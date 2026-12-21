@@ -438,6 +438,7 @@ const CARD_HANDLERS = {
 const W5_GAME_ROUNDS = 12;   // the game's end at most this many rounds from the start, the rounds played off (D-119): the sim tables' median game (11 rounds at four seats, 12 at five, v0.6.230's 240 and V5 smoke) -- a runway read from a forecast near 0 is no end (pool / 0.25 = 120 rounds)
 const W5_KNOBBED = new Set(['jack']);   // priced before the engine (D-114 / D-115): its defence and its burns read the engine only with `cardWorth` (0 = v0.6.229); its play and discard never (D-121)
 const CARD_WORTH = {
+  war: (bot, card, owner) => { const pr = bot.nextLive(owner); return { flows: (pr && pr !== owner) ? { [pr]: { d: -1 } } : {}, now: owner === bot.seat ? 1 : 0 }; },   // V5C: War of Ages -- 1 pool a round from the owner's prey, 3 to the owner at its oust
   /* V5C (the V5 library round, D-150): what a counter card in play is worth to its owner's table. */
   revolution: (bot, card, owner) => { const f = {}; bot._w5Live().forEach(st => { if(st !== owner) f[st] = { d: -0.35 * Math.max(1, bot._v5CntN(card)), g: -0.35 }; }); return { flows: f }; },   // a card at random or a pool from each other seat, one more every turn of the owner's
   gate: (bot, card, owner) => { const pr = bot.nextLive(owner), ash = pr ? bot._seatCards(pr).filter(c => c && c.kind === 'lib' && c.zone === 'ash').length : 0, n = Math.max(1, bot._v5CntN(card)); return { flows: (pr && pr !== owner) ? { [pr]: { d: ash > 2 * n ? -0.15 * n : -0.8 * n, g: -0.4 } } : {} }; },   // the owner's prey: its ash heap first, then its pool
@@ -1519,7 +1520,7 @@ class Bot {
         if(this._bountyFrom && this._bountyFrom.has(m.from)){ this.o.log('bounty from ' + m.from + ' already collected (no-server net)'); return; }   // v0.6.147
         this.pool += 6;
         this.push();
-        this.note('Trainbot collects the bounty from ' + m.from + ': +6 pool (' + this.pool + ') and 1 VP. The Jyhad provides.');
+        this.note('Trainbot collects the bounty from ' + m.from + ': +6 pool (' + this.pool + ') and 1 VP. The Jyhad provides.'); this._v5PreyOusted();   // V5C: War of Ages
       }
     };
   }
@@ -3980,6 +3981,7 @@ class Bot {
     /* Synchronous unless a wake's beat comes first: v0.6.233 cast in the same tick as the open edge (the hotseat bridge and the sim
        deliver inside the send; the suite's 58b, 86d and 86g call this unawaited), so the card and the cast stay in that tick. */
     let reacted = false, waited = false;
+    if(this._v5Delay(m)) return;   // V5C: Delaying Tactics -- the referendum is over
     if(!this._votedThisRef){
       const tr = this._tyrannyReactFor(m, this._titleCastPreview());   // v0.6.234 (V5 wave 6b, D-124): Absolute Tyranny -- only when the referendum passes as it stands and a mode turns it
       if(tr){ let r = this._playTyrannyReact(tr, m); if(r && typeof r.then === 'function'){ waited = true; r = await r; } reacted = r; }
@@ -4042,7 +4044,7 @@ class Bot {
   _myTitleVotes(){
     let n = 0; const who = [];
     (this.board || []).forEach(c => {
-      if(!c || c.kind !== 'crypt' || c.zone !== 'ready') return;
+      if(!c || c.kind !== 'crypt' || c.zone !== 'ready' || !this._v5CanVote(c)) return;   // V5C: a sect bar, Expulsion
       const tt = this._titleOf(c), v = tt.votes;   // v0.6.217: _titleOf (a title card replaces the printed title)
       if(v > 0){ n += v; who.push(c.name + ' (' + (tt.title || '?') + ', ' + v + ')'); }
     });
@@ -4332,6 +4334,9 @@ class Bot {
     (this.hand || []).forEach((nm, idx) => {
       const h = this.fxLookup(nm); if(!h || h.kind !== 'lib' || (h.e.t || []).indexOf('political') < 0) return;
       const e = h.e;
+      if(e.by && !this._caWhoOk(vamp, e.by)) return;   // V5C: who may call it, as printed (a titled Sabbat vampire ...)
+      if(this._v5NoRef && this._v5NoRef.turn === (this.ownTurns | 0) && this._v5NoRef.name === FX_NORM(h.name)) return;   // V5C: Delaying Tactics, this turn
+      if(e.ref && e.ref.v5){ const c5 = this._v5RefFor(h, vamp); if(c5 && (!best || c5.value * c5.pass > best.value * best.pass)) best = Object.assign(c5, { idx }); return; }   // V5C
       if(e.ref && e.ref.fx && e.ref.fx.titleCard){ const tc = this._titleRefFor(h, vamp); if(tc && (!best || tc.value * tc.pass > best.value * best.pass)) best = Object.assign(tc, { idx }); return; }   // v0.6.217 (V5 wave 4): a title referendum (Toreador Justicar)
       if(!e.ref || !e.ref.pool) return;
       if(!this._mayPlay(h.name, e, null, true)) return;
@@ -4358,6 +4363,7 @@ class Bot {
       const cand = { idx, name: h.name, kind: 'political', n: Math.max(0, -(rd.deltas[prey] | 0)), st: 1, cost: e.cost || null, deltas: rd.deltas, note: rd.note, value, pass, mine, agst, forO };
       if(!best || cand.value * cand.pass > best.value * best.pass) best = cand;
     });
+    { const r5 = this._v5InPlayRef(vamp); if(r5 && (!best || r5.value * r5.pass > best.value * best.pass)) best = r5; }   // V5C: Black Forest Base
     { const br = this._w5BurnRefFor(vamp); if(br && (!best || br.value * br.pass > best.value * best.pass)) best = br; }   // v0.6.230 (V5 wave 5): a referendum to burn a card in play (Anarch Revolt) -- no card from hand
     return best;
   }
@@ -4366,7 +4372,7 @@ class Bot {
     if(!this._mayPlay(h.name, e, null, true) || this._uniqueInPlay(h.name) || (e.title && this._titleInPlay(e.title, tc.clan))) return null;   // the egress review: a PRINTED Toreador justicar in play holds the title too [LSJ 20100129]
     if(e.cost && e.cost.blood && e.cost.blood > (vamp.blood | 0)) return null; if(e.cost && e.cost.pool && e.cost.pool >= (this.pool | 0)) return null;
     const gain = v => (e.votes | 0) - this._titleOf(v).votes;
-    const term = this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && (!tc.clan || this._vampClan(v) === tc.clan) && (!tc.sect || this._vampSect(v) === tc.sect) && gain(v) > 0)
+    const term = this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && (!tc.clan || this._vampClan(v) === tc.clan) && (!tc.sect || this._vampSect(v) === tc.sect) && (!tc.capMin || this._capOf(v) >= tc.capMin) && gain(v) > 0)
       .sort((a, b) => (gain(b) - gain(a)) || ((b.blood | 0) - (a.blood | 0)))[0];
     if(!term) return null;
     const mine = this._myTitleVotes().n + 1 + this._refReadyVotes(e, this.seat) + this._voteBoosts(vamp).reduce((a, b) => a + b.n, 0);
@@ -4494,7 +4500,7 @@ class Bot {
   }
   async _callReferendum(v, act){     // the CALLER: terms -> announce -> block step (prey + predator) -> polling -> verdict -> effects
     const h = this.fxLookup(act.name), e = h && h.e;
-    const terms = act.titleTerm ? act.titleTermName + ' takes the title (' + act.title + ', ' + act.votes + ' votes)' : act.inPlayBurn ? 'burn ' + act.inPlayBurn.owner + "'s " + act.inPlayBurn.card : this._refTermsText(act.deltas);   // v0.6.230 (V5 wave 5): a referendum to burn a card in play names it (no pool term: every stake reads from the card)   // v0.6.217: a title referendum's term names the vampire (no pool term: every stake reads 0)
+    const terms = act.v5 ? act.terms : act.titleTerm ? act.titleTermName + ' takes the title (' + act.title + ', ' + act.votes + ' votes)' : act.inPlayBurn ? 'burn ' + act.inPlayBurn.owner + "'s " + act.inPlayBurn.card : this._refTermsText(act.deltas);   // v0.6.230 (V5 wave 5): a referendum to burn a card in play names it (no pool term: every stake reads from the card)   // v0.6.217: a title referendum's term names the vampire (no pool term: every stake reads 0)
     this._actingVamp.kind = 'political'; this._actingVamp.target = null;
     if(act.cost && act.cost.blood) { v.blood = Math.max(0, (v.blood | 0) - act.cost.blood); this._park(act.cost.blood, 0); }   // costs at announce (debt 1)
     if(act.cost && act.cost.pool){ this.pool = Math.max(0, (this.pool | 0) - act.cost.pool); this._park(0, act.cost.pool); if(this.ev) this._invOnEvent(this.ev.push({ kind: 'pool', delta: -act.cost.pool, via: 'cost', card: act.name || null, own: true, seat: this.seat })); }   // v0.6.180: paid at announce without its own line
@@ -4522,7 +4528,8 @@ class Bot {
     /* polling */
     this._callingReferendum = true;
     const rc = this._refCall = { for: 0, against: 0, by: {}, heard: new Set(), paused: new Set(), lastA: 0, lastB: 0, closed: null, timer: null, line: null };
-    let mine = this._myTitleVotes().n + (act.inPlayBurn ? 0 : 1) + this._refReadyVotes(e, this.seat);   // v0.6.230: no political card, no card's vote   // v0.6.217: + Toreador Justicar's '+1 vote for each ready Toreador' (mine)
+    if(!this._w5DiaFor(v)) this._v5PollOpen(v, act, e);   // V5C: Private Audience, Cardinal Benediction's own bar -- before any vote is cast
+    let mine = this._myTitleVotes().n + (act.inPlayBurn || act.inPlayRef ? 0 : 1) + this._refReadyVotes(e, this.seat);   // v0.6.230: no political card, no card's vote   // v0.6.217: + Toreador Justicar's '+1 vote for each ready Toreador' (mine)
     const w5auto = this._w5DiaFor(v);   // v0.6.230 (V5 wave 5): D\u00eda de los Muertos -- this referendum passes automatically: no polling, no vote, boost or abstain, no margin [LSJ 19980107]
     try {
       let t;
@@ -4532,6 +4539,7 @@ class Bot {
       this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> casts <b>' + mine + '</b> vote' + (mine === 1 ? '' : 's') + ' <b>for</b>.' });
       this.chat(mine > 0 ? 'I vote ' + mine + ' for.' : 'No votes from me.');   // v0.6.230: a burn referendum's caller with no title has no card's vote
       await this._refPoll(rc);
+      if(rc.cancel) return this._v5RefCancelled(v, act, rc);   // V5C: Delaying Tactics
       const tot = () => { const f0 = Math.max(mine + rc.for, rc.lastA | 0, rc.line ? rc.line.a : 0), a0 = Math.max(rc.against, rc.lastB | 0, rc.line ? rc.line.b : 0);
         if(!rc.tyr || rc.line) return { f: f0, a: a0 };   // a human's Resolve: its numbers stand
         const c = this._tyrannyCut(rc); return { f: Math.max(0, f0 - c.for), a: Math.max(0, a0 - c.against), cut: c }; };   // v0.6.234 (D-124): Absolute Tyranny -- one vote off each voting vampire off the Path (recomputed: a later vote is cut too)
@@ -4555,6 +4563,7 @@ class Bot {
             this.chat('I add ' + add + ' votes for.'); }
           this._writeTally({ mode: 'vote', a: mine + rc.for });   // uncut while the poll is open: tot() takes the counter's echo beside the casts, so a cut value written here would be cut again (the egress review, finding 2); the verdict's write is the cut one
           if(!rc.line){ rc.closed = null; await this._refPoll(rc); }               // the table may answer the boost
+          if(rc.cancel) return this._v5RefCancelled(v, act, rc);   // V5C
           t = tot();
         }
       }
@@ -4570,7 +4579,9 @@ class Bot {
       if(passed && act._voidNote){ this.note(act._voidNote); act._voidNote = null; }   // v0.6.223: the part of a seat ousted in the window, after the terms as announced
       this.chat(w5auto ? 'The referendum passes (Día de los Muertos).' : passed ? 'The referendum passes, ' + t.f + ' to ' + t.a + '.' : 'The referendum fails, ' + t.f + ' to ' + t.a + '.');
       this._emit('referendum', { vamp: v.name, card: act.name, passed, for: t.f, against: t.a, mine, deltas: act.deltas, closed: rc.closed });
-      if(!act.inPlayBurn && !(passed && act.titleTerm && this._takeTitle(act))) this._toAsh(act.name);   // v0.6.217: a passed title referendum puts the card on its vampire instead
+      if(act.inPlayRef){ const bc = this.board.find(c => c && c.id === act.inPlayRef.id); if(bc) bc.refTurn = this.ownTurns | 0; }   // V5C: 'Once each turn'
+      if(!act.inPlayBurn && !act.inPlayRef && !(passed && act.v5 && V5_REF[act.v5.op].stays) && !(passed && act.titleTerm && this._takeTitle(act))) this._toAsh(act.name);
+      if(passed && act.v5) await this._v5RefDone(v, act);   // V5C   // v0.6.217: a passed title referendum puts the card on its vampire instead
       this._writeTally({ mode: null, a: 0, b: 0 });
       if(passed){
         const my = act.inPlayBurn ? 0 : (act.deltas[this.seat] | 0);   // v0.6.230: a burn's stakes move no pool
@@ -4584,19 +4595,20 @@ class Bot {
         this._w5RefPass = (this._w5RefPass | 0) + 1;   // v0.6.230: Privileged Position's rate
         if(act.inPlayBurn && this._isHumanName(act.inPlayBurn.owner)) this.chat(act.inPlayBurn.owner + ': your ' + act.inPlayBurn.card + ' is burned (the referendum passed).');   // a bot owner reads the result line
         { const ppPrey = this._w5PrivilegedPosition(); if(ppPrey) await this._settleOust(ppPrey, 1); }   // v0.6.230 (V5 wave 5): Privileged Position -- my prey burns 1 pool
-        if(!w5auto) this._maybeMarginBlood(v, t.f - t.a);   // v0.6.230: no margin on an automatic pass [LSJ 19980107]   // v0.6.125: Voter Captivation -- before the act-again look, so its blood can pay Freak Drive
+        if(!w5auto) this._maybeMarginBlood(v, t.f - t.a);
+        this._v5AfterRef(v, w5auto ? 0 : t.f - t.a);   // V5C: Amici Noctis, Magnetic Authority   // v0.6.230: no margin on an automatic pass [LSJ 19980107]   // v0.6.125: Voter Captivation -- before the act-again look, so its blood can pay Freak Drive
         for(const k of (act.inPlayBurn ? [] : Object.keys(act.deltas))){ const st = k | 0; if(st !== this.seat && act.deltas[st] < 0) await this._settleOust(st, -act.deltas[st]); }
       } else {
         this._unblockedStreak = 0;
         this.say('It resolves');                                                   // the ACTION is over either way -- clears every seat's short-term memory (decision A)
       }
-    } finally { this._callingReferendum = false; this._refCall = null; if(rc.timer) clearTimeout(rc.timer); }
+    } finally { this._callingReferendum = false; this._refCall = null; this._v5Ban = null; if(rc.timer) clearTimeout(rc.timer); }
   }
   _onRefTerms(who, card, txt){       // a caller's terms line: remember my stake until the action is over
     const st = this._seatOfName(who); if(!st || st === this.seat || this.out) return;
     let deltas = this._parseRefTerms(txt);
     { const bm = String(txt).match(/^burn (.+?)'s (.+)$/); if(bm){ const os = this._seatOfName(bm[1]), c = os && this._seatCards(os).find(x => x && x.kind === 'lib' && x.name === bm[2] && !this._outOfPlay(x)); deltas = (c && this._w5BurnDeltas(os, c)) || {}; } }   // v0.6.230 (V5 wave 5): a referendum to burn a card in play -- my stake is what the card takes from me
-    this._refT = { who, seat: st, card, deltas, at: Date.now(), applied: false };
+    this._refT = { who, seat: st, card, deltas, at: Date.now(), applied: false }; if(this._v5RefHeard(this._refT, txt)) deltas = this._refT.deltas;   // V5C: terms that are no pool ledger
     this.o.log('referendum terms from ' + who + ' (' + card + '): ' + txt + ' -- mine ' + (deltas[this.seat] | 0));
   }
   _refWindow(who, vampName){         // the block step on a bot-called referendum: prey and predator only (undirected), my stake = what the terms take from me
@@ -4620,7 +4632,9 @@ class Bot {
     const st = this._seatOfName(who); if(!st || st === this.seat || this.out) return;
     const rt = this._refT;
     if(this.pending && this.pending.sub === 'political') this._clearPending('referendum ' + (passed ? 'passed' : 'failed'));
+    this._v5Ban = null;   // V5C
     if(!passed){ this._refT = null; return; }
+    { const d5 = (rt && rt.v5) || this._v5RefRead(txt); if(d5){ if(rt && rt.applied) return; if(rt) rt.applied = true; this._refT = null; this._v5RefApply(d5, st, card); return; } }   // V5C
     if(rt && rt.applied) return;
     { const bm = String(txt).match(/^burn (.+?)'s (.+)$/); if(bm){ if(rt) rt.applied = true; this._refT = null; if(bm[1] === this.seatName(this.seat)){ const c = this.board.find(x => this._w5Ok(x) && x.name === bm[2]); if(c){ c.zone = 'ash'; c.locked = false; this.push(); this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(c.name) + '</b> (the referendum passed).' }); this._emit('card-burned', { card: c.name, by: who }); } } return; } }   // v0.6.230 (V5 wave 5): the burn passed -- my card goes
     const deltas = this._parseRefTerms(txt), my = deltas[this.seat] | 0;
@@ -5820,7 +5834,8 @@ class Bot {
       (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return; const theirs = rd[st] | 0; if(theirs < 0) agst += this._seatTitleVotes(st); else if(theirs > 0) forO += this._seatTitleVotes(st); });
       if(mine + forO <= 0) continue;   // the egress review: a referendum nobody votes for fails
       const pass = (mine + forO > agst) ? 0.85 : (mine + forO === agst ? 0.2 : 0.08);
-      const cand = { idx: null, name: x.card.name, kind: 'political', n: 0, st: 1, cost: null, deltas: rd, note: 'burn', value, pass, mine, agst, forO, inPlayBurn: { seat: x.seat, owner: this.seatName(x.seat), cardId: x.card.id, card: x.card.name } };
+      const bp5 = ((x.e.modes || []).map(mo => mo.fx && mo.fx.burnByRef && mo.fx.burnPool).find(Boolean)) | 0; if(bp5 && this.pool < bp5 + 2) continue;   // V5C: 'as a +1 stealth political action that costs 1 pool' (War of Ages)
+      const cand = { idx: null, name: x.card.name, kind: 'political', n: 0, st: 1, cost: bp5 ? { pool: bp5 } : null, deltas: rd, note: 'burn', value, pass, mine, agst, forO, inPlayBurn: { seat: x.seat, owner: this.seatName(x.seat), cardId: x.card.id, card: x.card.name } };
       if(!best || cand.value * cand.pass > best.value * best.pass) best = cand;
     }
     return best;
@@ -11502,6 +11517,8 @@ class Bot {
       return;
     }
     if(this._atRead(who, t)) return;   // V5C: an action term (V5_TERMS)
+    if((m = t.match(V5_BAN))){ if(who !== this.o.name) this._v5Ban = { sect: m[2], who, at: Date.now() }; return; }   // V5C: the polling step
+    if((m = t.match(V5_DELAY))){ const rc5 = this._refCall; if(who !== this.o.name && rc5){ rc5.cancel = { by: who, vamp: m[1], card: m[2] }; if(!rc5.closed && rc5.done) rc5.done('cancelled by ' + who); } else if(who !== this.o.name) this._refT = null; return; }
     if(this._onV5Line(who, t)) return;   // V5C: a directed card action, control for a turn, the uncontrolled region, an ash heap
     if((m = t.match(V5_CANCEL_LOCK))){ if(this._standing && this._standing.who === m[3]){ this._standing = null; if(m[3] !== this.seatName(this.seat)) this._standingEnded(); } this._onCancelLock(m); return; }   // V5C: Hedonism
     if((m = t.match(V5_FIGHT))){ if(who !== this.o.name) this._onFight(who, m); return; }   // V5C
@@ -13128,7 +13145,7 @@ class Bot {
       if(this._ask && this._ask.target === seat) this._answer('no', null);
       if(wasMyPrey){ this._bountyFrom = this._bountyFrom || new Set();
         if(!this._bountyFrom.has(pl.name)){ this._bountyFrom.add(pl.name); this.pool += 6; this.push();
-          this.note('Trainbot collects the bounty from ' + pl.name + ': +6 pool (' + this.pool + ') and 1 VP. The Jyhad provides.'); } }
+          this.note('Trainbot collects the bounty from ' + pl.name + ': +6 pool (' + this.pool + ') and 1 VP. The Jyhad provides.'); this._v5PreyOusted(); } }   // V5C: War of Ages
     } else if(pub.pool > 0 && pl.out && pl._outInferred){ pl.out = false; pl._outInferred = false; this._emit('oust-inferred', { seat, name: pl.name, undone: true }); this._resumeHeldTurn('oust-undone'); }
   }
   _oust(byHost){
@@ -14417,6 +14434,7 @@ const V5C = {
   _atToll(p, ally){ return this._atLive(p).reduce((n, t) => n + (t.k === 'toll' ? (ally && !t.life ? 99 : t.n | 0) : 0), 0); },   // an ally has no blood to burn (Seeds of Terror: 'burn 1 blood'; Unthinkable Humiliation: '1 blood or life')
   _atMalus(p){ return (p && typeof p === 'object') ? this._atLive(p).reduce((n, t) => n + (t.k === 'malus' ? t.n | 0 : 0), 0) : 0; },
   _atBars(c, p){                     // may this minion of mine not attempt to block: named by a term, or it cannot pay the toll
+    if(c && c.expel && c.expel === (this._turnSerial | 0)) return true;   // Expulsion: 'cannot play reaction cards, block or cast votes this turn'
     const L = this._atLive(p || this.pending); if(!L.length || !c) return false;
     if(L.some(t => t.k === 'noBlock' && this._atMine(t, c))) return true;
     const toll = this._atToll(p || this.pending, c.kind !== 'crypt'); return toll > 0 && this._v5Vital(c) < toll + (c.kind === 'crypt' ? 0 : 1);   // an ally that burns its last life to attempt is gone
@@ -14429,6 +14447,7 @@ const V5C = {
   },
   _atReactTax(){ const p = this.pending, L = this._atLive(p); if(!L.length) return 0; return L.reduce((n, t) => n + (t.k === 'reactCost' ? t.n | 0 : (t.k === 'nextCost' && !t.used) ? t.n | 0 : 0), 0); },
   _atReactOk(e, v){                  // a reaction card of mine during an action with terms: a banned minion, a price it cannot pay
+    if(v && v.expel && v.expel === (this._turnSerial | 0) && e && (e.t || []).includes('react')) return false;   // Expulsion
     if(!e || !(e.t || []).includes('react') || this._inCombat || !this.pending) return true;
     const L = this._atLive(this.pending); if(!L.length) return true;
     if(v && L.some(t => t.k === 'noReact' && this._atMine(t, v))) return false;
@@ -14727,7 +14746,7 @@ const V5C = {
     const a = this._bestCaFor(v); return a && ((a.op === 'ashFeed' && a.gain === 'blood') || (a.op === 'heal' && a.on === v.id)) && (a.n | 0) - ((a.cost && a.cost.blood) | 0) >= 2 ? a : null; },
   _caWhoOk(v, by){                   // a requirement the card prints on the acting minion beyond its discipline: { sect, titled, clan, capMin, baron, kind }
     if(!by) return true; if(by.sect && this._vampSect(v) !== by.sect) return false; if(by.clan && this._vampClan(v) !== by.clan) return false;
-    if(by.titled && !this._titleOf(v).title) return false; if(by.baron && String(this._titleOf(v).title || '').toLowerCase().indexOf('baron') !== 0) return false;
+    if(by.titled && !this._titleOf(v).title) return false; if(by.titles && !by.titles.some(t => String(this._titleOf(v).title || '').toLowerCase() === t)) return false; if(by.baron && String(this._titleOf(v).title || '').toLowerCase().indexOf('baron') !== 0) return false;
     if(by.capMin && !(this._capOf(v) >= by.capMin)) return false; return true; },
   _caAct(x, a, o){                   // a find's partial act made whole
     const st = (o.st | 0) + (a.st | 0);
@@ -14845,7 +14864,7 @@ const V5C = {
   _v5PitTarget(X){                   // Pit of Contemplation: the best vampire of my predator's or prey's with capacity less than X
     let best = null; [this.preySeat(), this.predSeat()].filter((s, i, a) => s && s !== this.seat && a.indexOf(s) === i).forEach(st => this._seatCards(st).forEach(c => { if(!c || c.kind !== 'crypt' || (c.zone !== 'ready' && c.zone !== 'torpor')) return; const cap = this.fxCryptCap(c.name); if(!(cap > 0 && cap < X)) return;
       const w = (c.zone === 'ready' ? 0.35 * cap + 0.08 * (c.blood | 0) + 0.3 : 0.1 * cap) * (st === this.preySeat() ? 1 : 0.6 + 0.2 * Math.min(3, this._predPressureLast | 0)); if(!best || w > best.w) best = { seat: st, owner: this.seatName(st), name: c.name, id: c.id, cap, w: +w.toFixed(2) }; })); return best; },
-  _v5Is(e, is){ return !!e && (e.modes || []).some(m => m.fx && m.fx.ca && m.fx.ca.is === is); },
+  _v5Is(e, is){ return !!e && ((e.modes || []).some(m => m.fx && m.fx.ca && m.fx.ca.is === is) || !!(e.ref && e.ref.v5 && e.ref.v5.op === is)); },
 
   /* ---- my unlock phase, after the older helpers ---- */
   _v5PreUnlock(){                    // before the cards unlock: a stunned minion, a minion under Puppet Master
@@ -14864,10 +14883,11 @@ const V5C = {
     if(this._isHumanName(t.owner)) this.chat(t.owner + ': move ' + t.name + ' to your uncontrolled region (' + p.name + ').');
     this._emit('v5-uncontrol', { card: p.name, target: t.name, owner: t.owner, X }); return true; },
   _v5Bills(){                        // the cards of other seats that make me pay in my unlock phase: each seat bills itself (D-120)
-    const pred = this.predSeat(); this._w5InPlay(e => this._v5Is(e, 'revolution') || this._v5Is(e, 'augury') || this._v5Is(e, 'gate')).forEach(x => { if(x.seat === this.seat || this.out) return; const n = this._v5CntN(x.card);
+    const pred = this.predSeat(); this._w5InPlay(e => this._v5Is(e, 'revolution') || this._v5Is(e, 'augury') || this._v5Is(e, 'gate') || this._v5Is(e, 'war')).forEach(x => { if(x.seat === this.seat || this.out) return; const n = this._v5CntN(x.card);
       if(this._v5Is(x.e, 'revolution')){ let k = 0, p = 0; for(let i = 0; i < n; i++){ if(this.hand.length && ((this.libN | 0) > 2 || this.hand.length > 2 || this.pool <= 6)){ const j = Math.min(this.hand.length - 1, Math.floor(this._rand() * this.hand.length)), c = this.hand.splice(j, 1)[0]; this._toAsh(c); k++; } else p++; }   // the hand is drawn back to its size: a card at random is the cheaper half
         this._drawOwed = (this._drawOwed || 0) + k; if(p) this._v5Pay(p, x.card.name); this.note('Trainbot: ' + x.card.name + ' (' + n + '): burns ' + k + ' card' + (k === 1 ? '' : 's') + ' at random' + (p ? ' and ' + p + ' pool' : '') + '.'); this._emit('v5-bill', { card: x.card.name, n, cards: k, pool: p }); this._flushDraws(); return; }
       if(x.seat !== pred) return;
+      if(this._v5Is(x.e, 'war')){ this._v5Pay(1, x.card.name); this._emit('v5-bill', { card: x.card.name, n: 1, pool: 1 }); return; }
       if(this._v5Is(x.e, 'augury')){ const t = this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'torpor').length; if(t){ this._v5Pay(t, x.card.name); this._emit('v5-bill', { card: x.card.name, n: t, pool: t }); } return; }
       let k = 0, p = 0; for(let i = 0; i < n; i++){ const L = this.board.filter(c => c && c.kind === 'lib' && c.zone === 'ash'); if(L.length){ const c = L[Math.min(L.length - 1, Math.floor(this._rand() * L.length))]; this.board = this.board.filter(y => y !== c); k++; } else p++; }
       if(p) this._v5Pay(p, x.card.name); this.note('Trainbot: ' + x.card.name + ' (' + n + '): removes ' + k + ' card' + (k === 1 ? '' : 's') + ' at random in my ash heap from the game' + (p ? ' and burns ' + p + ' pool' : '') + '.'); this._emit('v5-bill', { card: x.card.name, n, ash: k, pool: p }); });
@@ -14875,7 +14895,8 @@ const V5C = {
   /* ---- another seat's turn begins ---- */
   _v5OnTurn(seat){                   // what a card of mine does, or a human owes me, in that seat's unlock phase; what my minions may do then
     if(!this.started || this.out || !seat || seat === this.seat) return; const who = this.seatName(seat), human = this._isHumanName(who), prey = seat === this.preySeat();
-    this._w5Mine(e => this._v5Is(e, 'augury') || this._v5Is(e, 'gate') || this._v5Is(e, 'revolution')).forEach(c => { const e = this._w5E(c.name), n = this._v5CntN(c);
+    this._w5Mine(e => this._v5Is(e, 'augury') || this._v5Is(e, 'gate') || this._v5Is(e, 'revolution') || this._v5Is(e, 'war')).forEach(c => { const e = this._w5E(c.name), n = this._v5CntN(c);
+      if(this._v5Is(e, 'war')){ if(prey && human) this.chat(who + ': ' + c.name + ' \u2014 burn 1 pool.'); return; }
       if(this._v5Is(e, 'augury')){ if(!prey) return; const t = this._seatCards(seat).filter(x => x && x.kind === 'crypt' && x.zone === 'torpor').length; if(!t){ this.note('Trainbot: ' + c.name + ' is burned (' + who + ' has no vampire in torpor).'); this._v5Burn(c, 'no vampire in torpor'); } else if(human) this.chat(who + ': ' + c.name + ' \u2014 burn ' + t + ' pool (your vampires in torpor).'); return; }
       if(!human || !n) return; if(this._v5Is(e, 'revolution')) this.chat(who + ': ' + c.name + ' \u2014 burn ' + n + ' in pool and/or cards at random from your hand.'); else if(prey) this.chat(who + ': ' + c.name + ' \u2014 for each of its ' + n + ' counters burn 1 pool or remove a library card at random in your ash heap from the game.'); });
     this._v5HomunculusUse(seat); },
@@ -14912,9 +14933,9 @@ const V5C = {
     if((m = t.match(V5_FAIL))){ const av = this._actingVamp; if(who !== this.o.name && av && av.v && this._acting && av.target && this.seatName(av.target) === who){ av.failed = m[2]; this._answer('none', who); } return true; }
     if((m = t.match(V5_ASHOUT))){ if(who !== this.o.name && m[2] === this.seatName(this.seat)){ const c = this.board.find(x => x && x.kind === 'lib' && x.name === m[3] && (x.zone === 'ash' || x.zone === 'burned')); if(c){ this.board = this.board.filter(x => x !== c); this.push(); } } return true; }
     return false; },
-  _v5ToUncontrolled(name, why){      // my vampire goes back to my uncontrolled region with its blood; what is on it is burned
-    const c = this.board.find(x => x && x.kind === 'crypt' && x.name === name && (x.zone === 'ready' || x.zone === 'torpor')); if(!c) return false; (c.attached || []).slice().forEach(id => { const a = this.board.find(x => x && x.id === id); if(a) this._v5Burn(a, why); });
-    c.attached = []; c.zone = 'uncontrolled'; c.faceDown = true; c.locked = false; c.stun = 0; c.puppet = null; c.counters = undefined; { const p = this._openSlot('uncontrolled'); c.x = p.x; c.y = p.y; } if(this.unc && !this.unc.includes(c)){ if(!c.cap) c.cap = this.fxCryptCap(c.name) || undefined; this.unc.push(c); }
+  _v5ToUncontrolled(name, why, keep){ // my vampire goes back to my uncontrolled region with its blood; what is on it is burned, or kept with it out of play (Banishment)
+    const c = this.board.find(x => x && x.kind === 'crypt' && x.name === name && (x.zone === 'ready' || x.zone === 'torpor')); if(!c) return false; (c.attached || []).slice().forEach(id => { const a = this.board.find(x => x && x.id === id); if(!a) return; if(keep) a.zone = 'uncontrolled'; else this._v5Burn(a, why); });
+    if(!keep) c.attached = []; c.zone = 'uncontrolled'; c.faceDown = true; c.locked = false; c.stun = 0; c.puppet = null; c.counters = undefined; { const p = this._openSlot('uncontrolled'); c.x = p.x; c.y = p.y; } if(this.unc && !this.unc.includes(c)){ if(!c.cap) c.cap = this.fxCryptCap(c.name) || undefined; this.unc.push(c); }
     this.note('Trainbot: ' + name + ' goes to my uncontrolled region (' + why + ').'); this._emit('v5-uncontrolled', { vamp: name, why, blood: c.blood | 0 }); this.push(); return true; },
 
   /* ==================== WHAT A CARD ON A MINION GIVES IT ====================
@@ -15026,6 +15047,70 @@ const V5C = {
     const best = this._v5Foes(c => c.kind === 'lib' && c.zone === 'ready' && this._v5IsLoc(c.name)).map(t => ({ t, w: this._v5LocWorth(t.c, t.seat) * (0.3 + this._v5Hurt(t.seat)) })).sort((a, b) => b.w - a.w)[0]; const own = 0.6 + 0.42 * (g.blood | 0); if(!best || best.w <= own) return;
     const t = best.t; g.locked = true; this._v5Burn(g, 'its own text'); this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(g.name) + '</b>: <b>' + esc(t.owner) + "</b>'s <b>" + esc(t.c.name) + '</b> is burned.' });   // V5_LOCBURN
     if(this._isHumanName(t.owner)) this.chat(t.owner + ': burn ' + t.c.name + ' (' + g.name + ').'); this._emit('v5-loc-burn', { by: g.name, card: t.c.name, owner: t.owner, w: +best.w.toFixed(2) }); },
+
+  /* ==================== REFERENDUMS WITH OTHER TERMS THAN POOL ====================
+     cardfx `ref.v5: { op, ... }` names one entry of V5_REF: what the caller can choose (plan), the terms as the table hears them (say / read), what a
+     passed referendum does on each seat's own board (apply) and on the caller's (done). `vd` is what the terms are worth to each seat in pool-like
+     points: the vote's direction and the pass estimate read it as they read a pool ledger, and no pool moves by it. */
+  _v5RefFor(h, v){                   // the best call of this card by v, in _bestPoliticalFor's shape
+    const e = h.e, x = e.ref && e.ref.v5, op = x && V5_REF[x.op]; if(!op || !this._mayPlay(h.name, e, null, true)) return null; if(e.by && !this._caWhoOk(v, e.by)) return null; if(!this._entryReqOk(e, v) || !this._titleOk(h, v)) return null;
+    const cB = (e.cost && e.cost.blood) | 0, cP = (e.cost && e.cost.pool) | 0; if(cB > (v.blood | 0) || (cP && this.pool < cP + 2)) return null; if(this._v5NoRef && this._v5NoRef.turn === (this.ownTurns | 0) && this._v5NoRef.name === FX_NORM(h.name)) return null;
+    let best = null; (op.plan(this, v, x, e, h) || []).forEach(o => { const c = this._v5RefCand(h.name, v, o, e, 1); if(c && (!best || c.value * c.pass > best.value * best.pass)) best = c; }); return best; },
+  _v5RefCand(name, v, o, e, own){    // one choice of terms with its pass estimate (_bestPoliticalFor's: the title votes on the table by what the terms do to each seat)
+    const vd = o.vd || o.deltas || {}, value = o.value != null ? o.value : this._refValue(o.deltas || {}); if(!(value > 0)) return null; const loss = Math.max(0, -((o.deltas || {})[this.seat] | 0)); if(loss && loss >= (this.pool | 0)) return null;
+    const mine = this._myTitleVotes().n + own + this._voteBoosts(v).reduce((a, b) => a + b.n, 0), ban = (e && e.voteBan) || (this._v5BanCard(v) ? 'Sabbat' : null), votes = st => ban ? this._v5SectVotes(st, ban) : this._seatTitleVotes(st); let agst = 0, forO = 0;
+    (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return; const t = vd[st] | 0, pr = this.nextLive(st), led = t - (pr === st ? 0 : (vd[pr] | 0)); if(t < 0 || led < 0) agst += votes(st); else if(led > 0) forO += votes(st); });
+    const me = ban ? this._v5SectVotes(this.seat, ban) + own : mine, pass = me + forO > agst ? 0.85 : me + forO === agst ? 0.2 : 0.08;
+    return Object.assign({ idx: null, name, kind: 'political', n: Math.max(0, -((o.deltas || {})[this.preySeat()] | 0)), st: 1, cost: (e && e.cost) || null, deltas: o.deltas || {}, note: 'v5', value: +value.toFixed(2), pass, mine: me, agst, forO, vd }, o.v5 ? { v5: o.v5, terms: o.terms } : null, o.inPlayRef ? { inPlayRef: o.inPlayRef } : null); },
+  _v5SectVotes(st, sect){ return this._seatCards(st).reduce((n, c) => n + (c && c.kind === 'crypt' && c.zone === 'ready' && this._vampSect(c) === sect ? this._titleOf(c, this._seatCards(st)).votes : 0), 0); },
+  _v5InPlayRef(v){                   // a referendum a card in play lets this vampire call (Black Forest Base)
+    let best = null; this._w5Mine(e => (e.modes || []).some(m => m.fx && m.fx.refIn)).forEach(c => { const e = this._w5E(c.name), f = (e.modes || []).find(m => m.fx && m.fx.refIn).fx.refIn; if(c.refTurn === (this.ownTurns | 0) || !this._caWhoOk(v, f.by)) return;
+      if(this._v5NoRef && this._v5NoRef.turn === (this.ownTurns | 0) && this._v5NoRef.name === FX_NORM(c.name)) return; const d = {}; d[this.seat] = f.gain | 0; const x = this._v5RefCand(c.name, v, { deltas: d, inPlayRef: { id: c.id } }, null, 0); if(x && (!best || x.value * x.pass > best.value * best.pass)) best = x; }); return best; },
+  /* ---- the other seats: the terms heard, the vote, the result ---- */
+  _v5RefRead(txt){ for(const k of Object.keys(V5_REF)){ const op = V5_REF[k], m = op.re && String(txt).match(op.re); if(m){ const d = op.read(this, m); if(d) return Object.assign({ op: k }, d); } } return null; },
+  _v5RefHeard(rt, txt){ const d = this._v5RefRead(txt); if(!d) return false; rt.v5 = d; rt.deltas = V5_REF[d.op].vd(this, d, rt.seat); return true; },
+  _v5RefApply(d, seat, card){ const op = V5_REF[d.op]; if(op.apply) op.apply(this, d, seat, card); this.push(); if((this.pool | 0) <= 0 && !this.out) this._oust(false); },
+  /* ---- the caller, once it has passed ---- */
+  async _v5RefDone(v, act){ const op = act.v5 && V5_REF[act.v5.op]; if(!op) return; if(op.apply) op.apply(this, act.v5, this.seat, act.name); if(op.done) op.done(this, v, act);
+    if(op.human) (this.players || []).filter(p => p && !p.bot && this.live(p.seat)).forEach(p => { const t = op.human(this, act.v5, p); if(t) this.chat(p.name + ': ' + act.name + ' \u2014 ' + t + '.'); }); this.push(); },
+  _v5AfterRef(v, margin){            // after a referendum that passed: Amici Noctis, Magnetic Authority (action modifiers of the acting vampire)
+    if(!v || v.zone !== 'ready' || this.out) return; const av = this._actingVamp, played = av && av.v === v ? av.played : null;
+    for(let k = 0; k < 2; k++){ let best = null; this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('mod') || !(h.e.modes || []).some(m => m.fx && m.fx.afterRef) || (played && played.has(FX_NORM(h.name))) || !this._entryReqOk(h.e, v)) return;
+        (h.e.modes || []).forEach(m => { const f = m.fx && m.fx.afterRef; if(!f || !this._modeUsableBy(m, v)) return; const p = f.op === 'margin' ? this._v5Amici(v, margin) : this._v5Magnetic(f); if(p && p.w > 0.35 && (!best || p.w > best.p.w)) best = { idx, h, m, p }; }); });
+      if(!best) return; this.hand.splice(this.hand.indexOf(best.h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(best.h.name); if(played) played.add(FX_NORM(best.h.name)); this._emitPlay(best.h.name, 'after-ref', v.name);
+      const lvl = best.m.at ? ' [' + best.m.at + ']' : ''; best.p.play(); this.fxClone({ name: best.h.name, kind: 'lib' }, best.p.say, { actor: v }); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(best.h.name) + '</b>' + esc(lvl) + ': ' + esc(best.p.say) + '.' }); this._emit('v5-after-ref', { vamp: v.name, card: best.h.name, margin, w: +best.p.w.toFixed(2) }); this.push(); } },
+  _v5Amici(v, margin){               // 'For each vote by which the referendum passed, distribute 1 blood among the ready Lasombra you control and your pool' -- 1 a vampire, 1 to the pool (2 when this acting Lasombra is titled)
+    let left = margin | 0; if(!(left > 0)) return null; const max = this._titleOf(v).title ? 2 : 1, L = this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && this._vampClan(c) === 'Lasombra' && (c.blood | 0) < (this._capOf(c) || 99)).sort((a, b) => (a.blood | 0) - (b.blood | 0));
+    const pool = Math.min(max, left); left -= pool; const vs = L.slice(0, left); return { w: pool + 0.55 * vs.length, say: '+' + pool + ' pool' + (vs.length ? ', 1 blood to ' + vs.map(c => c.name).join(', ') : ''), play: () => { const p0 = this.pool | 0; this.pool = p0 + pool; this._w5Pool(p0, 'amici'); vs.forEach(c => { c.blood = (c.blood | 0) + 1; }); } }; },
+  _v5Magnetic(f){                    // 2 blood to one Sabbat vampire in my uncontrolled region, or 1 to each
+    const L = (this.unc || []).filter(u => this._vampSect(u) === 'Sabbat' && (u.blood | 0) < (u.cap | 0)).sort((a, b) => ((b.cap | 0) - (a.cap | 0))); if(!L.length) return null;
+    if(f.each) return { w: 0.6 * f.each * L.length, say: '1 blood to each Sabbat vampire in my uncontrolled region', play: () => L.forEach(u => { u.blood = (u.blood | 0) + f.each; }) };
+    const u = L.find(x => (x.cap | 0) - (x.blood | 0) >= f.n) || L[0], n = Math.min(f.n, (u.cap | 0) - (u.blood | 0)); return { w: 0.6 * n, say: n + ' blood to a Sabbat vampire in my uncontrolled region', play: () => { u.blood = (u.blood | 0) + n; } }; },
+  /* ---- the polling step ---- */
+  _v5BanCard(v){                     // Private Audience in hand, playable by the caller
+    if(!v) return null; for(let i = 0; i < this.hand.length; i++){ const h = this.fxLookup(this.hand[i]); if(h && h.kind === 'lib' && (h.e.modes || []).some(m => m.fx && m.fx.voteBan) && this._titleOk(h, v) && this._entryReqOk(h.e, v)) return h; } return null; },
+  _v5PollOpen(v, act, e){            // before any vote is cast: the card's own ban (Cardinal Benediction), or Private Audience when it cuts more against than for me
+    let sect = e && e.voteBan, card = act.name, h = null; if(!sect){ h = this._v5BanCard(v); if(!h || (this._actingVamp && this._actingVamp.played && this._actingVamp.played.has(FX_NORM(h.name)))) return; const vd = act.vd || act.deltas || {}; let cut = 0, lose = 0; (this.players || []).forEach(p => { if(!p || !this.live(p.seat)) return; const n = this._seatTitleVotes(p.seat) - this._v5SectVotes(p.seat, 'Sabbat'); if(p.seat === this.seat) lose += n; else { const t = vd[p.seat] | 0; if(t < 0) cut += n; else if(t > 0) lose += n; else cut += p.bot ? 0 : n; } }); if(!(cut > lose) || act.mine > act.agst + cut) return;
+      sect = 'Sabbat'; card = h.name; this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(this._actingVamp && this._actingVamp.played) this._actingVamp.played.add(FX_NORM(h.name)); this._emitPlay(h.name, 'vote-ban', v.name); this.fxClone({ name: h.name, kind: 'lib' }, 'only Sabbat vampires vote', { actor: v }); }
+    this._v5Ban = { sect, who: this.o.name, at: Date.now() }; this.send({ t: 'log', html: '<b>' + esc(card) + '</b> \u2014 only ' + esc(sect) + ' vampires cast votes in this referendum.' });   // V5_BAN
+    if((this.players || []).some(p => p && !p.bot && this.live(p.seat))) this.chat(card + ': only ' + sect + ' vampires cast votes or ballots in this referendum.'); this._emit('v5-vote-ban', { card, sect }); },
+  _v5CanVote(c){ const b = this._v5Ban; if(b && Date.now() - b.at < 600000 && this._vampSect(c) !== b.sect) return false; return !(c && c.expel && c.expel === (this._turnSerial | 0)); },
+  _v5DelayFor(m){                    // Delaying Tactics: a referendum that hurts me, about to pass as the count stands with my own votes in
+    const rt = this._refT; if(!rt || this.out || this._callingReferendum) return null; const my = Math.max(0, -(rt.deltas[this.seat] | 0)), pr = rt.deltas[this.preySeat()] | 0; if(!(my >= 2 || (my > 0 && my >= (this.pool | 0) - 1) || pr >= 4)) return null;
+    const h0 = this.hand.map(n => this.fxLookup(n)).find(h => h && h.kind === 'lib' && (h.e.modes || []).some(x => x.fx && x.fx.cancelRef)); if(!h0) return null; const t = this._voteCounter(m), a = t.a | 0, b = (t.b | 0) + (this._myTitleVotes().n | 0); if(a <= b) return null;
+    const cost = (h0.e.cost && h0.e.cost.blood) | 0, vs = this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && !(v.expel === (this._turnSerial | 0) && v.expel) && (v.blood | 0) >= cost && (!v.locked || this._wakeCardFor(v))).sort((x, y) => (x.locked ? 1 : 0) - (y.locked ? 1 : 0) || (y.blood | 0) - (x.blood | 0)); return vs.length ? { h: h0, v: vs[0], cost, my } : null; },
+  _v5Delay(m){                       // true: played, the referendum is over
+    const d = this._v5DelayFor(m); if(!d) return false; if(d.v.locked){ const w = this._wakeCardFor(d.v); if(!w || (d.v.blood | 0) < d.cost + ((w.cost && w.cost.blood) | 0)) return false; this.hand.splice(this.hand.indexOf(w.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(w.name); if(w.cost && w.cost.blood) d.v.blood -= w.cost.blood; this._emitPlay(w.name, 'wake', d.v.name); this.send({ t: 'log', html: '<b>' + esc(d.v.name) + '</b> plays <b>' + esc(w.name) + '</b>: may react as though unlocked.' }); }
+    const j = this.hand.indexOf(d.h.name); if(j < 0) return false; this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(d.h.name); d.v.blood = Math.max(0, (d.v.blood | 0) - d.cost); this._emitPlay(d.h.name, 'cancel-ref', d.v.name); this.fxClone({ name: d.h.name, kind: 'lib' }, 'cancels the referendum', { actor: d.v });
+    this.send({ t: 'log', html: '<b>' + esc(d.v.name) + '</b> plays <b>' + esc(d.h.name) + '</b>: the referendum is cancelled.' });   // V5_DELAY
+    const rt = this._refT; if(rt && this._isHumanName(rt.who)) this.chat(rt.who + ': ' + d.h.name + ' \u2014 the referendum is cancelled: unlock your acting vampire, take the political card back into your hand; your minions cannot call it again this turn.');
+    this._emit('v5-cancel-ref', { vamp: d.v.name, card: d.h.name, saved: d.my }); this._castThisRef = true; this.push(); return true; },
+  _v5RefCancelled(v, act, rc){       // the caller: the card comes back, the vampire unlocks, no minion of mine calls it again this turn
+    v.locked = false; this._returnParked(); if(!act.inPlayBurn && !act.inPlayRef){ this.hand.push(act.name); if((this._drawOwed | 0) > 0) this._drawOwed--; }
+    this._v5NoRef = { turn: this.ownTurns | 0, name: FX_NORM(act.name) }; this.send({ t: 'log', html: 'Referendum fails \u2014 <b>' + esc(act.name) + '</b>: cancelled.' }); this.note('Trainbot: ' + rc.cancel.card + ' cancels the referendum \u2014 ' + v.name + ' unlocks, ' + act.name + ' returns to my hand.');
+    this._writeTally({ mode: null, a: 0, b: 0 }); this._emit('referendum', { vamp: v.name, card: act.name, passed: false, cancelled: rc.cancel.card, by: rc.cancel.by }); this.say('It resolves'); this.push(); if(this._actorQueue && !this._actorQueue.slice(this._v5ActorIdx + 1).includes(v)) this._actorQueue.push(v); },
+  _v5PreyOusted(){                   // War of Ages: 'After your prey is ousted, burn this card and gain 3 additional pool'; Augury of Doom burns
+    this._w5Mine(e => this._v5Is(e, 'war') || this._v5Is(e, 'augury')).forEach(c => { const war = this._v5Is(this._w5E(c.name), 'war'); if(war){ const p0 = this.pool | 0; this.pool = p0 + 3; this._w5Pool(p0, 'war-of-ages'); this.note('Trainbot: ' + c.name + ' \u2014 my prey is ousted: +3 pool (' + this.pool + '), the card is burned.'); } this._v5Burn(c, 'my prey is ousted'); }); },
 };
 for(const k of Object.keys(V5C)){ const d = Object.getOwnPropertyDescriptor(V5C, k); Object.defineProperty(Bot.prototype, k, d.get ? { get: d.get, configurable: true, enumerable: false } : { value: d.value, writable: true, configurable: true, enumerable: false }); }
 
@@ -15040,6 +15125,9 @@ const V5_UNCONTROL = /^(.+?) (?:burns|passes|plays) (.+?) \u2014 (.+?)'s (.+) go
 const V5_ASHOUT = /^(.+?) removes (.+?)'s (.+) from the ash heap \((.+)\)\.$/;
 const V5_LOCBURN = /^(.+?) burns (.+?): (.+?)'s (.+) is burned\.$/;
 const V5_FAIL = /^(.+?) burns (.+?): the action at (.+) fails\.$/;
+/* The polling step (bot grammar): only one sect votes; the referendum is cancelled. */
+const V5_BAN = /^(.+?) \u2014 only (.+?) vampires cast votes in this referendum\.$/;
+const V5_DELAY = /^(.+?) plays (.+?): the referendum is cancelled\.$/;
 /* ---- the card actions, one entry an effect ---- */
 const V5_CA = {
   self: {                            // 'Put this card on this vampire': `bearer` says what the vampire then has
@@ -15132,6 +15220,37 @@ const V5_COUNT = {
 };
 /* What an equipment is worth to its bearer as the action that equips it, where that depends on the board. */
 const V5_GEAR = {};
+/* ---- referendums with other terms than pool ---- */
+const V5_REF = {
+  banish: {                          // Banishment: 'Choose a ready younger vampire ... moved to the uncontrolled region'
+    re: /^(.+?)'s (.+) goes to the uncontrolled region$/, read: (b, m) => { const st = b._seatOfName(m[1]); return st ? { owner: m[1], seat: st, name: m[2] } : null; },
+    vd: (b, d) => { const c = b._seatCards(d.seat).find(x => x && x.name === d.name), cap = b.fxCryptCap(d.name) || 3; return { [d.seat]: -Math.max(2, Math.round(0.5 * cap + 0.15 * ((c && c.blood) | 0))) }; },
+    plan: (b, v, x, e, h) => { const cap = b._ageCap(v) || 0; return b._v5Foes(c => c.kind === 'crypt' && c.zone === 'ready' && (b.fxCryptCap(c.name) || 99) < cap).map(t => { const d = { owner: t.owner, seat: t.seat, name: t.c.name }, vd = V5_REF.banish.vd(b, d); return { value: -vd[t.seat] * (t.seat === b.preySeat() ? 0.75 : t.seat === b.predSeat() ? 0.35 + 0.15 * Math.min(3, b._predPressureLast | 0) : 0.05), vd, v5: Object.assign({ op: 'banish' }, d), terms: t.owner + "'s " + t.c.name + ' goes to the uncontrolled region' }; }); },
+    apply: (b, d, seat, card) => { if(d.seat === b.seat) b._v5ToUncontrolled(d.name, card, true); }, human: (b, d, p) => p.seat === d.seat ? 'move ' + d.name + ' to your uncontrolled region (what is on them stays with them, out of play)' : null
+  },
+  expel: {                           // Expulsion: 'Choose up to two minions ... cannot play reaction cards, block or cast votes or ballots this turn'
+    re: /^(.+) cannot react, block or vote this turn$/, read: (b, m) => { const L = m[1].split(/ and (?=.+?'s )/).map(s => { const k = s.match(/^(.+?)'s (.+)$/), st = k && b._seatOfName(k[1]); return st ? { seat: st, owner: k[1], name: k[2] } : null; }).filter(Boolean); return L.length ? { L } : null; },
+    vd: (b, d) => { const o = {}; d.L.forEach(x => { o[x.seat] = (o[x.seat] | 0) - 1; }); return o; },
+    plan: (b, v, x, e, h) => { const left = b._actorQueue && b._acting ? b._actorQueue.slice(b._v5ActorIdx + 1).filter(y => y && y !== v && y.zone === 'ready' && !y.locked) : []; if(!left.length) return []; const L = b._potBlockers(b.preySeat()).filter(m => m.unlocked).sort((p, q) => (q.icp - p.icp) || (q.vital - p.vital)).slice(0, 2); if(!L.length) return [];
+      const n = b._potBlockers(b.preySeat()).filter(m => m.unlocked).length, d = { L: L.map(m => ({ seat: m.seat, owner: m.owner, name: m.name })) }; return [{ value: (L.length >= n ? 0.75 : 0.4) * Math.min(3, left.length) * L.length * 0.8, vd: V5_REF.expel.vd(b, d), v5: Object.assign({ op: 'expel' }, d), terms: d.L.map(m => m.owner + "'s " + m.name).join(' and ') + ' cannot react, block or vote this turn' }]; },
+    apply: (b, d) => { d.L.filter(x => x.seat === b.seat).forEach(x => { const c = b.board.find(y => y && y.name === x.name && y.zone === 'ready'); if(c){ c.expel = b._turnSerial | 0; b.note('Trainbot: ' + c.name + ' cannot react, block or vote this turn.'); } }); }, human: (b, d, p) => { const L = d.L.filter(x => x.seat === p.seat); return L.length ? L.map(x => x.name).join(' and ') + ' cannot play reaction cards, block or vote this turn' : null; }
+  },
+  war: {                             // War of Ages: put in play; my prey burns 1 pool in each unlock phase, 3 more pool when it is ousted
+    re: /^put in play \((.+?) burns 1 pool in each unlock phase\)$/, read: (b, m) => { const st = b._seatOfName(m[1]); return st ? { seat: st, owner: m[1] } : null; }, vd: (b, d, caller) => ({ [d.seat]: -3, [caller || b.seat]: 1 }),
+    plan: (b, v, x, e, h) => { if(b._w5Mine(y => y === e).length) return []; const pr = b.preySeat(); if(pr === b.seat) return []; const d = { seat: pr, owner: b.seatName(pr) }; return [{ value: 1 + 0.85 * Math.min(6, Math.max(1.5, (b.plan && b.plan.reads && b.plan.reads.preyTto) || 4)), vd: V5_REF.war.vd(b, d, b.seat), v5: Object.assign({ op: 'war' }, d), terms: 'put in play (' + d.owner + ' burns 1 pool in each unlock phase)' }]; },
+    stays: true, done: (b, v, act) => { b._v5Table(act.name, 0); }
+  },
+  coldwar: {                         // Cold War with a location in it (the pool alone is the plain ledger): 'the chosen Methuselah burns 3 pool and the chosen location is burned'
+    re: /^(?:(.+?) \u22123; )?burn the location (.+?)'s (.+)$/, read: (b, m) => { const st = b._seatOfName(m[2]); return st ? { pay: m[1] || null, paySeat: m[1] ? b._seatOfName(m[1]) : 0, seat: st, owner: m[2], name: m[3] } : null; },
+    vd: (b, d) => { const o = {}; if(d.paySeat) o[d.paySeat] = -3; const c = b._seatCards(d.seat).find(x => x && x.name === d.name); o[d.seat] = (o[d.seat] | 0) - Math.max(1, Math.round(c ? b._v5LocWorth(c, d.seat) : 1)); return o; },
+    plan: (b, v, x, e, h) => { const pr = b.preySeat(), both = /cardinal|regent/i.test(b._titleOf(v).title || ''), out = []; if(pr !== b.seat) out.push({ deltas: { [pr]: -3 } });
+      b._v5Foes(c => c.kind === 'lib' && c.zone === 'ready' && b._v5IsLoc(c.name)).forEach(t => { const w = b._v5LocWorth(t.c, t.seat) * b._v5Hurt(t.seat), d = { pay: both && pr !== b.seat ? b.seatName(pr) : null, paySeat: both && pr !== b.seat ? pr : 0, seat: t.seat, owner: t.owner, name: t.c.name }; out.push({ value: w + (d.paySeat ? 3 : 0), vd: V5_REF.coldwar.vd(b, d), v5: Object.assign({ op: 'coldwar' }, d), terms: (d.pay ? d.pay + ' \u22123; ' : '') + 'burn the location ' + t.owner + "'s " + t.c.name }); }); return out; },
+    apply: (b, d, seat, card) => { if(d.paySeat === b.seat) b._v5Pay(3, card); if(d.seat === b.seat){ const c = b.board.find(y => y && y.kind === 'lib' && y.name === d.name && y.zone === 'ready'); if(c) b._v5Burn(c, card); } }, human: (b, d, p) => [d.paySeat === p.seat ? 'burn 3 pool' : null, d.seat === p.seat ? 'burn ' + d.name : null].filter(Boolean).join(' and ') || null
+  },
+  empires: {                         // Empires Fall: 'each chosen Methuselah burns 1 pool, plus 3 additional pool if they control a ready vampire with capacity 8 or more' -- a pool ledger, chosen by value x pass
+    plan: (b, v) => { const cost = st => 1 + (b._refCount(st, 'cap8Vamp') > 0 ? 3 : 0), pr = b.preySeat(), O = b._w5Live().filter(s => s !== b.seat), mk = L => { const d = {}; L.forEach(s => { d[s] = -cost(s); }); return { deltas: d }; }; if(pr === b.seat) return []; return [mk([pr])].concat(O.length > 1 ? [mk(O)] : [], b.predSeat() !== pr ? [mk([pr, b.predSeat()])] : []); }
+  }
+};
 /* ==================== end of the card engine ==================== */
 
 /* ---------- CLI ---------- */

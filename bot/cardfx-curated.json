@@ -6665,6 +6665,265 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. [obl] or [tha] Remove an ally in an ash heap from the game to gain 2 blood or to add 2 life to a zombie ally you control. [OBL] or [THA] As above, but for 3 blood or life.'"
+  },
+  "Empires Fall": {
+   "t": [
+    "political"
+   ],
+   "by": {
+    "sect": "Sabbat"
+   },
+   "ref": {
+    "v5": {
+     "op": "empires"
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires a Sabbat vampire. Choose one or more Methuselahs. Successful referendum means each chosen Methuselah burns 1 pool, plus 3 additional pool if they control a ready vampire with capacity 8 or more.' A pool ledger; whom to choose is the best of my prey, my prey and my predator, and every other Methuselah by value x pass."
+  },
+  "Banishment": {
+   "t": [
+    "political"
+   ],
+   "ref": {
+    "v5": {
+     "op": "banish"
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Choose a ready younger vampire. Successful referendum means the chosen vampire is moved to the uncontrolled region (breaking any temporary control effects); any cards and counters on the chosen vampire stay with them but are out of play as long as the chosen vampire remains uncontrolled.' Any vampire may call it; younger than the acting vampire."
+  },
+  "Expulsion": {
+   "t": [
+    "political"
+   ],
+   "by": {
+    "titles": [
+     "primogen",
+     "prince"
+    ]
+   },
+   "ref": {
+    "v5": {
+     "op": "expel"
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires a primogen or prince. Choose up to two minions. Successful referendum means the chosen minions cannot play reaction cards, block or cast votes or ballots this turn.' Worth something only before my other minions act."
+  },
+  "War of Ages": {
+   "t": [
+    "political"
+   ],
+   "unique": true,
+   "persistent": true,
+   "worth": "war",
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "burnByRef": true,
+      "burnPool": 1
+     }
+    }
+   ],
+   "by": {
+    "sect": "Sabbat",
+    "titled": true
+   },
+   "ref": {
+    "v5": {
+     "op": "war"
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique. Requires a titled Sabbat vampire. Successful referendum means this card is put in play. During your prey's unlock phase, they burn 1 pool. After your prey is ousted, burn this card and gain 3 additional pool. Vampires can call a referendum to burn this card as a +1 stealth political action that costs 1 pool.'"
+  },
+  "Cold War": {
+   "t": [
+    "political"
+   ],
+   "by": {
+    "sect": "Sabbat",
+    "titled": true
+   },
+   "ref": {
+    "v5": {
+     "op": "coldwar"
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires a titled Sabbat vampire. Choose a Methuselah or a location. If this acting vampire is a cardinal or regent, you can choose both instead. Successful referendum means the chosen Methuselah burns 3 pool and the chosen location is burned.'"
+  },
+  "Camarilla's Iron Fist": {
+   "t": [
+    "political"
+   ],
+   "by": {
+    "sect": "Camarilla",
+    "titled": true
+   },
+   "ref": {
+    "pool": [
+     {
+      "sign": -1,
+      "scope": "alloc",
+      "n": 5,
+      "min": 2,
+      "others": true
+     },
+     {
+      "sign": 1,
+      "scope": "chosen",
+      "n": 1
+     }
+    ],
+    "tags": [
+     "poolDmg",
+     "poolGain"
+    ],
+    "fx": {
+     "poolDmg": 1
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires a titled Camarilla vampire. Choose a Methuselah and allocate 5 points among two or more other Methuselahs. Successful referendum means each Methuselah burns 1 pool for each point allocated and the chosen Methuselah gains 1 pool.' The pool ledger is v1.7.0's; the requirement was the unmodelled part."
+  },
+  "Cardinal Benediction": {
+   "t": [
+    "political"
+   ],
+   "persistent": true,
+   "by": {
+    "sect": "Sabbat"
+   },
+   "title": "Cardinal",
+   "votes": 3,
+   "voteBan": "Sabbat",
+   "ref": {
+    "fx": {
+     "titleCard": {
+      "sect": "Sabbat",
+      "capMin": 7
+     }
+    }
+   },
+   "note": "V5 library (22 Dec 2026, D-150). 'Title. Requires a Sabbat vampire. Choose a Sabbat vampire with capacity 7 or more. Successful referendum means this card is put on the chosen vampire to represent the Sabbat title of cardinal. During this referendum, non-Sabbat vampires cannot cast votes or ballots.' Toreador Justicar's title referendum, with the polling bar (voteBan)."
+  },
+  "Private Audience": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "title": true,
+    "titles": [
+     "archbishop",
+     "priscus",
+     "cardinal",
+     "regent"
+    ]
+   },
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "voteBan": "Sabbat"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires an archbishop, priscus, cardinal or regent. Only usable during the polling step of a political action before votes and ballots are cast. Non-Sabbat vampires cannot cast votes or ballots during this referendum.' Played as the polls open when it cuts more votes against than for."
+  },
+  "Delaying Tactics": {
+   "t": [
+    "react"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "cancelRef": true
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable during the polling step of a political action. Cancel the referendum. Unlock the acting vampire. If a political action card was played to call this referendum, return it to its owner's hand (discard down afterward). Minions controlled by the acting Methuselah cannot perform the same political action again this turn.' Any vampire; 1 blood. Never against a referendum that passes automatically [LSJ 19980107]."
+  },
+  "Amici Noctis": {
+   "t": [
+    "mod"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "afterRef": {
+       "op": "margin"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable after resolution of a political action whose referendum passed. For each vote by which the referendum passed, distribute 1 blood from the blood bank among the ready Lasombra you control and your pool. A vampire cannot gain more than 1 blood this way. You cannot gain more than 1 pool this way or more than 2 pool this way if this acting Lasombra is titled.'"
+  },
+  "Magnetic Authority": {
+   "t": [
+    "mod"
+   ],
+   "modes": [
+    {
+     "at": "dom",
+     "fx": {
+      "afterRef": {
+       "op": "unc",
+       "n": 2
+      }
+     }
+    },
+    {
+     "at": "pot",
+     "fx": {
+      "afterRef": {
+       "op": "unc",
+       "n": 2
+      }
+     }
+    },
+    {
+     "at": "DOM",
+     "fx": {
+      "afterRef": {
+       "op": "unc",
+       "each": 1
+      }
+     }
+    },
+    {
+     "at": "POT",
+     "fx": {
+      "afterRef": {
+       "op": "unc",
+       "each": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable after resolution of a political action whose referendum passed. [dom] or [pot] Add 2 blood to a Sabbat vampire in your uncontrolled region. [DOM] or [POT] Add 1 blood to each Sabbat vampire in your uncontrolled region.'"
+  },
+  "Black Forest Base": {
+   "t": [
+    "master"
+   ],
+   "unique": true,
+   "persistent": true,
+   "req": {
+    "sect": "Sabbat"
+   },
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "refIn": {
+       "gain": 2,
+       "by": {
+        "sect": "Sabbat"
+       }
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique location. Requires a ready Sabbat vampire. Once each turn, a Sabbat vampire can call a referendum to have their controller gain 2 pool as a +1 stealth political action. Changeling allies can burn this location as a +1 stealth (D) action.' refIn = the referendum the card in play lets a vampire call; no political card is played, so it brings no vote of its own."
   }
  },
  "crypt": {

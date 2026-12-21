@@ -30,7 +30,7 @@ const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t ==
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics']) require(path.join(__dirname, 'tests', f + '.js'));
 
 async function main(){
   const only = arg('--card'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
