@@ -29,7 +29,7 @@
        { name: 'Viktor', pool: 2, hand: [], ready: [{ name: 'Adelaide Davis (G3)', blood: 4 }] } ] });
      r.passed · r.lines (every seat's log and chat text, in order: { seat, who, tier, txt, ms }) · r.wire (every message a bot handed the
      bridge) · r.tallies (every tally a seat wrote) · r.seats[i] (each bot's hand, board, pool and ash heap after the window).
-   A seat: { name, pool, hand: [card], ready: [{ name, blood?, cap?, locked?, torpor? }], persona?, knobs?, edge?, board?, unc?, lib? }: `board` the
+   A seat: { name, pool, hand: [card], ready: [{ name, blood?, cap?, locked?, torpor?, counters? }], persona?, knobs?, edge?, board?, unc?, lib? }: `board` the
    cards in play beside the vampires ([{ name, zone?, blood?, locked?, counters?, on? (the name of the vampire it is on) }]), `unc` the uncontrolled
    vampires ([{ name, blood }]), `lib` the cards the seat draws, in order (none by default). A spec: { acting (the seat whose turn is played), seats,
    askSecs (3), capMs (virtual, 120000), seed (1), turns (the seats whose turns are played, in order: [acting]), setup (bots, bridge) => void (anything
@@ -126,6 +126,7 @@ async function runWindow(spec){
       (x.ready || []).forEach((v, k) => { const c = crypt[k]; if(!c) return;
         if(v.locked) c.locked = true;
         if(v.torpor) c.zone = 'torpor';
+        if(v.counters) c.counters = v.counters.slice();
         if(typeof v.blood === 'number') c.blood = v.blood; });
       if(x.edge) b.edge = true;
       b.unc = []; b.cryptN = 0; b.libN = 0;
@@ -148,7 +149,7 @@ async function runWindow(spec){
       await sleep(50);
     }
     const seats = bots.map((b, i) => ({ seat: i + 1, name: S[i].name, hand: (b.hand || []).slice(), pool: b.pool, edge: !!b.edge, ash: (b.ash || b._ash || []).slice ? (b.ash || b._ash || []).slice() : [],
-      board: (b.board || []).filter(c => c).map(c => ({ name: c.name, kind: c.kind, zone: c.zone, blood: c.blood, locked: !!c.locked })) }));
+      board: (b.board || []).filter(c => c).map(c => ({ name: c.name, kind: c.kind, zone: c.zone, blood: c.blood, locked: !!c.locked, counters: Array.isArray(c.counters) ? c.counters.slice() : c.counters, on: ((b.board || []).find(x => x && (x.id === c.host || (x.attached || []).includes(c.id))) || {}).name || null, owner: c.owner || null, at: c.at || null })) }));
     return { tool: 'elysium-bot-abstract ' + ABSTRACT_VERSION, bot: bot().BOT_VERSION, client: L.version, passed, ms: Date.now() - t0, wire, lines, tallies, seats, names: S.map(x => x.name) };
   } finally {
     bots.forEach(b => { try { b.out = true; b.close(); } catch(e){} });

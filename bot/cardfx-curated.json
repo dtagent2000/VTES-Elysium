@@ -2361,7 +2361,6 @@
     "beforeRangeDetermined": true
    },
    "oncePerRound": true,
-   "persistent": true,
    "modes": [
     {
      "at": "dom+pro",
@@ -3687,7 +3686,33 @@
     "combat"
    ],
    "persistent": true,
-   "note": "V5 wave 6a (18 Nov 2026, bot v0.6.233, RULINGS D-123): no modes. The auto tier read '+1 stealth' on [cel] and [tha] from 'attempt to enter combat with the attached minion as a +1 stealth (D) action' -- wrong, and inert (a combat card never reaches the stealth finder: 0 plays in the V5 smoke). '[cel] or [tha] Only usable if combat is about to end. Put this card on the opposing minion ... [CEL] or [THA] Only usable if combat would end. Instead, this vampire burns 1 blood to start a new round.' Both go with the maneuver / press grants round (BOARD); until then the bot holds the card."
+   "modes": [
+    {
+     "at": "cel",
+     "fx": {
+      "quarry": "mark"
+     }
+    },
+    {
+     "at": "tha",
+     "fx": {
+      "quarry": "mark"
+     }
+    },
+    {
+     "at": "CEL",
+     "fx": {
+      "quarry": "new"
+     }
+    },
+    {
+     "at": "THA",
+     "fx": {
+      "quarry": "new"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable if both combatants are still ready. A vampire can play only one Hunting the Quarry each combat. [cel] or [tha] Only usable if combat is about to end. Put this card on the opposing minion. You still control this card. Vampires you control can burn this card to attempt to enter combat with the attached minion as a +1 stealth (D) action. [CEL] or [THA] Only usable if combat would end. Instead, this vampire burns 1 blood to start a new round.'"
   },
   "Shadow Cloak": {
    "t": [
@@ -6924,6 +6949,363 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). 'Unique location. Requires a ready Sabbat vampire. Once each turn, a Sabbat vampire can call a referendum to have their controller gain 2 pool as a +1 stealth political action. Changeling allies can burn this location as a +1 stealth (D) action.' refIn = the referendum the card in play lets a vampire call; no political card is played, so it brings no vote of its own."
+  },
+  "Touch of Oblivion": {
+   "t": [
+    "combat"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "strikeFx": {
+       "op": "card",
+       "n": 2
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "strikeFx": {
+       "op": "torpor"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[obl] Strike: put this card on the opposing minion with 2 counters. The attached minion burns 1 counter from this card instead of unlocking as normal. If this card has no counters, burn it. [OBL] Strike: send the opposing vampire to torpor or burn the opposing ally.' strikeFx = a strike that is no number; close range only."
+  },
+  "Obedience": {
+   "t": [
+    "react"
+   ],
+   "modes": [
+    {
+     "at": "dom",
+     "fx": {
+      "obey": "unlock"
+     }
+    },
+    {
+     "at": "DOM",
+     "fx": {
+      "obey": "stay"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable if this vampire is about to enter combat with an acting younger vampire. [dom] Unlock the acting vampire and end the action. (Do not lock this vampire if they are blocking.) The acting vampire cannot perform the same action this turn. [DOM] As above, but do not unlock the acting vampire.'"
+  },
+  "Morbidity": {
+   "t": [
+    "combat"
+   ],
+   "persistent": true,
+   "oncePerRound": true,
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "before": {
+       "op": "morbidity"
+      }
+     }
+    },
+    {
+     "at": "tha",
+     "fx": {
+      "before": {
+       "op": "morbidity"
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "before": {
+       "op": "morbidity",
+       "tax": 1
+      }
+     }
+    },
+    {
+     "at": "THA",
+     "fx": {
+      "before": {
+       "op": "morbidity",
+       "tax": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable before range is determined in combat with a vampire. A vampire can play only one Morbidity each round. [obl] or [tha] Put this card in play and move up to 2 blood from the opposing vampire to this card. After combat ends, move all the blood from this card to the opposing vampire and burn this card. [OBL] or [THA] As above, and combat cards cost the opposing vampire +1 blood.'"
+  },
+  "Weighted Walking Stick": {
+   "t": [
+    "combat"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "before": {
+       "op": "stick",
+       "n": 5
+      },
+      "bearer": {
+       "strike": {
+        "plus": 1,
+        "stick": true
+       }
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable before range is determined during the first round. Put this card with 5 counters on it on this minion; it becomes a melee weapon equipment that can strike: strength+1 damage. For each damage inflicted by this strike (even if prevented), burn 1 counter from this card. Burn this card if it has no counters. A minion can have only one Weighted Walking Stick.'"
+  },
+  "Target Vitals": {
+   "t": [
+    "combat"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "aim": 2
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Aim. Only usable as this minion chooses a strike. A minion can play only one aim each strike. If any damage from this strike is successfully inflicted on the opposing minion, they take +2 damage from this strike, and they cannot press this round. They can discard two combat cards to cancel this card as it is played.'"
+  },
+  "Pack Alpha": {
+   "t": [
+    "combat"
+   ],
+   "persistent": true,
+   "oncePerRound": true,
+   "modes": [
+    {
+     "at": "ani",
+     "fx": {
+      "before": {
+       "op": "pack"
+      }
+     }
+    },
+    {
+     "at": "ANI",
+     "fx": {
+      "packSelf": 1,
+      "bearer": {
+       "str": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'A vampire can play only one Pack Alpha each round. [ani] Only usable before range is determined. Employ an animal retainer from your hand (requirements and cost apply as normal). [ANI] Burn an animal retainer employed by this vampire to put this card on this vampire. This minion gets +1 strength. A minion can have only one Pack Alpha.'"
+  },
+  "Touch of Valeren": {
+   "t": [
+    "action",
+    "combat"
+   ],
+   "modes": [
+    {
+     "at": "for",
+     "use": "action",
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "heal",
+       "n": 3
+      }
+     }
+    },
+    {
+     "at": "for",
+     "use": "combat",
+     "fx": {
+      "prevent": "all"
+     }
+    },
+    {
+     "at": "FOR",
+     "use": "combat",
+     "fx": {
+      "helperPrevent": "all"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[for] [ACTION] +1 stealth action. Add 3 blood or life to a minion, not to exceed their starting life. [for] [COMBAT] Prevent all damage from the opposing minion's strike. [FOR] [COMBAT] Only usable by a ready vampire not involved in the combat involving another minion you control. Prevent all damage to that minion from the opposing minion's strike.'"
+  },
+  "Abuse of Power": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "actStealth": 1,
+      "rush": true,
+      "rushTo": "minion",
+      "afterRush": {
+       "pool": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. (D) Enter combat with a minion. At the end of that combat, if only one combatant is ready, the controller of the opposing minion burns 1 pool.'"
+  },
+  "Pillars Fall": {
+   "t": [
+    "action"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "rush": true,
+      "afterRush": {
+       "attach": true
+      }
+     }
+    },
+    {
+     "at": null,
+     "when": "attached",
+     "fx": {
+      "bearer": {
+       "bleed": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '(D) Enter combat with a vampire; at the end of that combat, if the opposing vampire is not ready, you can put this card on this acting vampire. This vampire gets +1 bleed. A vampire can have only one Pillars Fall.'"
+  },
+  "Break the Bonds": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "bleedAct": true
+     }
+    },
+    {
+     "at": "ani",
+     "fx": {
+      "bleed": 1
+     }
+    },
+    {
+     "at": "obf",
+     "fx": {
+      "ifBled": {
+       "lock": 1
+      }
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "ifBled": {
+       "unc": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires an Anarch. More than one Discipline can be used to play this card. (D) Bleed. [ani] The bleed is with +1 bleed. [obf] If the bleed is successful, you can lock a minion controlled by the target Methuselah. [pre] If the bleed is successful, add 1 blood to a vampire in your uncontrolled region.'"
+  },
+  "The Platinum Protocol": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "bleedAct": true
+     }
+    },
+    {
+     "at": "obf",
+     "fx": {
+      "actStealth": 1
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "bleed": 1
+     }
+    },
+    {
+     "at": "pro",
+     "fx": {
+      "ifBled": {
+       "corrupt": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires an Anarch. More than one Discipline can be used to play this card. (D) Bleed. [obf] This is a +1 stealth action. [pre] The bleed is with +1 bleed. [pro] Put 1 corruption counter on a minion controlled by the target Methuselah if the bleed is successful (for 1 or more).'"
+  },
+  "Revelation of the Serpent": {
+   "t": [
+    "mod"
+   ],
+   "limited": true,
+   "onlyBleed": true,
+   "modes": [
+    {
+     "at": "pre+pro",
+     "fx": {
+      "bleed": 1,
+      "stealth": 1,
+      "stealthOpt": true
+     }
+    },
+    {
+     "at": "PRE+PRO",
+     "fx": {
+      "bleed": 1,
+      "stealth": 1,
+      "stealthOpt": true,
+      "serpent": 2
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable during a bleed action. [pre][pro] +1 bleed (limited), or +1 stealth and +1 bleed (limited). [PRE][PRO] As above, and if the bleed is successful, this vampire can burn 2 of your corruption counters from a minion controlled by the target Methuselah to unlock.'"
+  },
+  "Enchanting Gaze": {
+   "t": [
+    "mod"
+   ],
+   "modes": [
+    {
+     "at": "pre+pro",
+     "fx": {
+      "stealth": 1
+     }
+    },
+    {
+     "at": "PRE+PRO",
+     "fx": {
+      "stealth": 1,
+      "gaze": 1
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pre][pro] +1 stealth. [PRE][PRO] As above, and once this action, you can burn 1 of your corruption counters from a blocking minion to have their block attempt fail, and they cannot attempt to block this action again.'"
   }
  },
  "crypt": {
