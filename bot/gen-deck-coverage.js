@@ -52,7 +52,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const COV_VERSION = '1.1.56';   // v1.1.56 (25 Nov 2026, the exactness round, bot v0.6.241): + plusIf ('paired': the conditional additional bleed / intercept, read beside bleed and intercept by _plusIf) and blockedLockEnd ('paired': Mirror Walk [THA]'s lock-and-end rider on its stealth) in the CLASS map   // v1.1.55 (20 Nov 2026, the pilot's review, pass 2: F6, F1): `modeOf` (the bot loader's mode -> entry map, bot v0.6.236 K2) is a loader internal, not an fx key -- every run had printed it as an unclassified key; modeReachableBy mirrors _modeUsableBy's new gate (a level-less mode on a card with req.disc needs one of those disciplines, Flight from the crypt's flight)   // v1.1.44 (C2): the one version the report and the exports print -- bump it with the header comment's
+const COV_VERSION = '1.1.57';   // v1.1.57 (22 Dec 2026, the V5 library, bot v0.7.0): the card engine's keys classed. v1.1.56 (25 Nov 2026, the exactness round, bot v0.6.241): + plusIf ('paired': the conditional additional bleed / intercept, read beside bleed and intercept by _plusIf) and blockedLockEnd ('paired': Mirror Walk [THA]'s lock-and-end rider on its stealth) in the CLASS map   // v1.1.55 (20 Nov 2026, the pilot's review, pass 2: F6, F1): `modeOf` (the bot loader's mode -> entry map, bot v0.6.236 K2) is a loader internal, not an fx key -- every run had printed it as an unclassified key; modeReachableBy mirrors _modeUsableBy's new gate (a level-less mode on a card with req.disc needs one of those disciplines, Flight from the crypt's flight)   // v1.1.44 (C2): the one version the report and the exports print -- bump it with the header comment's
 
 const BOT = require('./elysium-bot.js');           // FX_NORM, loadCardfx, CARD_HANDLERS, DEFAULT_DECK
 const fx = BOT.loadCardfx(path.join(__dirname, 'elysium-cardfx.json'));
@@ -215,6 +215,15 @@ const CLASS = {
   maneuverEach: 'play', attach: 'paired', rushBy: 'paired', hostOf: 'paired', poolOnHostLeave: 'paired', employAnimal: 'play', nullOppWeapons: 'meta', animal: 'meta',
   blockedLockEnd: 'paired',   // v1.1.56 (bot v0.6.241): Mirror Walk [THA]'s rider -- _bestStealthFor takes the mode on the stealth tie, _ifBlockedStep applies it when the action is blocked (a rider of the stealth)
   plusIf: 'paired',   // v1.1.56 (bot v0.6.241, the sweep register 7.1, 7.2): Aire of Elation's +1 bleed for a Toreador, The Warrens' +1 intercept for a titled Nosferatu -- _plusIf, read beside fx.bleed (_bestBleedModifierFor) and fx.intercept (_bestInterceptFor, _interceptStack); conditions other than selfClan / selfTitled fail closed
+  /* v1.1.57 (22 Dec 2026, bot v0.7.0, the V5 library, RULINGS D-150): the card engine's keys (elysium-bot.js, THE CARD ENGINE), each with its
+     reader. An ally's or a retainer's own abilities (ab, ret), an equipment's (gear), what a card on a minion gives it (bearer), the action a
+     card takes (ca) or one in play grants (caIn), the terms a modifier puts on an action (annTerms), the answers to a block (helperCancel,
+     gaze), a reaction outside the usual rights (blockAny, obey), combat (before, aim, strikeFx, quarry, packSelf, helperPrevent), a
+     referendum's step (cancelRef, afterRef, refIn, voteBan). Riders of another key: paired. */
+  ab: 'play', ret: 'play', gear: 'play', bearer: 'play', ca: 'play', caIn: 'play', annTerms: 'play', helperCancel: 'play', gaze: 'paired', blockAny: 'play', obey: 'play',
+  before: 'play', aim: 'play', strikeFx: 'play', quarry: 'play', packSelf: 'play', helperPrevent: 'play', cancelRef: 'play', afterRef: 'play', refIn: 'play', voteBan: 'play',
+  allyPump: 'play', bleedX: 'play', ifBled: 'play', serpent: 'paired', afterRush: 'paired', ifBlockedGrant: 'paired', blockGrant: 'paired', burnPool: 'paired', rescue: 'play',
+  lockHost: 'paired', lockStealthKind: 'paired', lockInterceptKind: 'paired', stealthOpt: 'paired', zombieBleed: 'play',
   press: 'contextual',   // v1.1.5: consumed via the press@ special-case below (Apportation's clean standalone shape only) -- 'contextual' here only silences the unknown-key warning for the excluded instances (co-located maneuver/strike/stealBlood, or an unverifiable req flag)
 };
 const cls = k => String(CLASS[k] || '');
@@ -240,6 +249,7 @@ const MASTER_KEYS = new Set(['poolGain', 'bloodToPool', 'poolToBlood', 'handSize
   'lostMinionTax', 'noAnarchTax', 'burnByRef', 'frontalRush', 'bleedCounter', 'counterUnlock', 'refPassPreyBurn', 'pressContinue', 'ashSwapAnarch',
   'endCombatAnarch', 'discardBonus', 'stealCardAction', 'stealBy', 'hostageCap', 'hostageBlood', 'rackBlood', 'huntBonusSabbat', 'covenPass', 'covenBlood',
   'piperRecruit', 'autoPassRef', 'zombieCounter',   // v1.1.48: + V5 wave 5a (zombieBleed stays out: Cursed Abattoir's bleed rider waits for allies that act)
+  'rescue', 'caIn', 'refIn', 'zombieBleed',   // v1.1.57: the V5 library
   'cancelMaster', 'cancelFrenzy', 'yawpCombat', 'wonCounters', 'wonBleed', 'wonStrength', 'wonStealHunt']);   // v1.1.49: + V5 wave 5b
 function modeConsumed(mo, e){
   if(((e && e.t) || []).includes('master') && !Object.keys(mo.fx || {}).some(k => MASTER_KEYS.has(k)))
@@ -275,6 +285,7 @@ function modeConsumed(mo, e){
        recruit path' short-circuit retires. Only an ally WITHOUT a scanned
        recruitAlly mode still earns the label; recruited allies fall through to
        the generic key-driven verdict engine like every other type. */
+    if(e.body && (mo.fx.ab !== undefined || mo.fx.caIn !== undefined || mo.fx.lockStealth !== undefined || mo.fx.lockIntercept !== undefined)) return { ok: true, via: 'ally: the card engine (body, ab)' };   // v1.1.57 (bot v0.7.0): _v5RecruitFor, _v5AllyAct
     return { ok: false, via: 'ally: awaits the recruit path' };
   }
   if(((e && e.t) || []).includes('retainer')){
@@ -285,6 +296,7 @@ function modeConsumed(mo, e){
     const _rk = Object.keys(mo.fx || {});
     if(_rk.length && _rk.every(k => ['intercept','prevent','maneuver','strike','handStrike','envDmgPerRound','ranged'].includes(k)))   // v1.1.39: + ranged (a flag on the strike)
       return { ok: true, via: 'attach-grant (bearer readers)' };
+    if(mo.fx.ret !== undefined && scanned.has('ret')) return { ok: true, via: 'retainer: the card engine (ret)' };   // v1.1.57: _v5EquipFor, _v5Ret
     return { ok: false, via: 'retainer: key outside the grant set' };
   }
   if(((e && e.t) || []).includes('equip')){
@@ -295,6 +307,7 @@ function modeConsumed(mo, e){
     const _ek = Object.keys(mo.fx || {});
     if(_ek.length && _ek.every(k => EQUIP_GRANT.includes(k)))
       return { ok: true, via: 'equip-grant (bearer readers)' };
+    if(mo.fx.gear !== undefined && scanned.has('gear')) return { ok: true, via: 'equipment: the card engine (gear)' };   // v1.1.57: _v5EquipFor
     return { ok: false, via: 'equip: key outside the grant set' };
   }
   /* v1.1.16 (R3): an actStealth-ONLY header mode is consumed by the PEEK branch's own
@@ -524,6 +537,10 @@ function judgeLib(h, cryptEs, text){
              reach: cryptEs.some(ce => modeReachableBy(mo, ce, e)),
              fxKeys: Object.keys(mo.fx || {}).join(',') || '—' };
   });
+  /* v1.1.57 (the V5 library): a level-free mode that holds only the printed '+N stealth action' is the header of an action whose own line the bot
+     takes (_cardActStealth), and a discipline line of a level-free bleed ('More than one Discipline can be used to play this card') adds to it */
+  { const F = k => modes[k].fx || {}, only = (k, ks) => Object.keys(F(k)).length > 0 && Object.keys(F(k)).every(x => ks.includes(x)), any = per.some(p => p.consumed), lf = modes.some(m => !m.at && m.fx && m.fx.bleedAct);
+    per.forEach((p, k) => { if(p.consumed) return; if(any && !modes[k].at && only(k, ['actStealth'])){ p.consumed = true; p.via = 'the action\u2019s header'; } else if(lf && modes[k].at && only(k, ['bleed', 'actStealth', 'ifBled'])){ p.consumed = true; p.via = 'a line of the level-free bleed'; } }); }
   const consumed = per.filter(p => p.consumed);
   const reachConsumed = per.filter(p => p.consumed && p.reach);
   const isMaster = (e.t || []).includes('master');
@@ -534,6 +551,7 @@ function judgeLib(h, cryptEs, text){
     verdict = reachConsumed.length ? (consumed.length === per.filter(p => !p.dominated).length ? 'FULL' : 'PARTIAL') : 'UNREACHABLE';   // v1.1.40: a dominated mode is set aside
   }
   else if (e.ref && e.ref.fx && e.ref.fx.titleCard && scanned.has('titleCard')) verdict = 'FULL';   // v1.1.43 (V5 wave 4): a title referendum (Toreador Justicar) -- _titleRefFor / _takeTitle
+  else if (e.ref && e.ref.v5) verdict = REF_CALLER ? 'FULL' : 'REF-TERMS';   // v1.1.57: a referendum with other terms (V5_REF, _v5RefFor)
   else if (e.ref && e.ref.pool) verdict = REF_CALLER ? 'FULL' : 'REF-TERMS';   // v1.1.31 (18 Sep 2026, cardfx v1.7.0): a political card with referendum terms (e.ref.pool) is playable the day the bot has a referendum caller that reads them -- detected by source scan, like everything else here
   else if (isMaster) verdict = 'TABLED-ONLY';
   else if (modes.length) verdict = 'INERT';

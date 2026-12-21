@@ -7012,6 +7012,14 @@
    ],
    "persistent": true,
    "oncePerRound": true,
+   "req": {
+    "disc": [
+     "obl",
+     "tha"
+    ],
+    "beforeRangeDetermined": true,
+    "path": "Death and the Soul"
+   },
    "modes": [
     {
      "at": "obl",
@@ -7055,6 +7063,9 @@
     "combat"
    ],
    "persistent": true,
+   "req": {
+    "beforeRangeDetermined": true
+   },
    "modes": [
     {
      "at": null,
@@ -7160,7 +7171,6 @@
      "fx": {
       "actStealth": 1,
       "rush": true,
-      "rushTo": "minion",
       "afterRush": {
        "pool": 1
       }
@@ -7180,6 +7190,7 @@
      "dir": true,
      "fx": {
       "rush": true,
+      "rushTo": "vampire",
       "afterRush": {
        "attach": true
       }

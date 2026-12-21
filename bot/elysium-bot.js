@@ -14730,7 +14730,7 @@ const V5C = {
   _v5Bleed(c){                       // an ally's bleed now: printed, and what is on it
     let n = this._v5Body(c).bleed; (c.attached || []).forEach(id => { const a = this.board.find(x => x && x.id === id), m = a && this._v5Mode(a, 'bearer'); if(m) n += m.fx.bearer.bleed | 0; }); return n; },
   _v5AllyChoice(c){                  // { pick, why } as decide('action') gives: a bleed, a fight, or one of its own actions
-    const P = this.persona, offW = this._planOffW(), ab = this._v5Ab(c), n = this._v5Bleed(c), out = [];
+    const P = this.persona, offW = this._planOffW(), n = this._v5Bleed(c), out = [];
     if(n > 0 && !(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has('bleed'))) out.push({ s: n * P.aggression * offW, pick: { n }, why: c.name + ' (ally) bleeds for ' + n });
     const r = this._v5AllyRushFor(c); if(r && !(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has(this._actSameKey(r, c)))) out.push({ s: r.s, pick: r, why: r.why });
     this._caBoardActs(c).forEach(a => out.push({ s: this._caScore(a), pick: a, why: a.why }));
