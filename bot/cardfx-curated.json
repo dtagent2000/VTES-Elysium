@@ -207,7 +207,31 @@
      "dom"
     ]
    },
-   "note": "Verified card_text (16 July, vtes.json upload): 'Only usable as the action is announced. [dom] Choose a younger vampire. The chosen vampire cannot block this action. [DOM] As above, but choose any vampire.' Genuinely different from Conditioning/Bonding/Leverage: a BLOCK-PREVENTION effect (targets a specific opposing vampire, not a bleed-amount change), strictly pre-announce-only (no 'before or after' flexibility), and the [dom] mode needs GENERATION comparison ('younger') which no current bot code tracks at all. Official ruling on file: must be played (along with any other 'as the action is announced' modifier) BEFORE modifiers that aren't restricted to that moment (e.g. Conditioning) -- a real sequencing constraint once a pre-block window exists. Deliberately NOT built this session (16 July) -- `t`/`req` reproduced here verbatim from the (otherwise-correct) auto tier purely so this curated override doesn't blank them out (curated is a whole-entry replacement -- see cardfx-compile.js), no fx/modes assigned yet. Needs, in order: (1) the pre-block \"when announced\" window itself (design-decisions.md §13 step 2), (2) generation data surfaced somewhere the bot can read it, (3) a new fx concept (e.g. fx.preventBlock naming a target) plus the wire/log convention to tell a defending bot which of ITS OWN vampires is disqualified from _pickBlocker's candidates, (4) the Seduction-before-Conditioning sequencing rule once both can coexist in the same window. Flagged as its own follow-up phase, not invented ahead of that design work."
+   "modes": [
+    {
+     "at": "dom",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noBlock",
+        "pick": "younger"
+       }
+      ]
+     }
+    },
+    {
+     "at": "DOM",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noBlock",
+        "pick": "vampire"
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable as the action is announced. [dom] Choose a younger vampire. The chosen vampire cannot block this action. [DOM] As above, but choose any vampire.' Younger is the capacity in play below the acting vampire's."
   },
   "Effective Management": {
    "t": [
@@ -2089,7 +2113,11 @@
     {
      "at": "dom",
      "fx": {
-      "blockBar": "allies"
+      "annTerms": [
+       {
+        "k": "allies"
+       }
+      ]
      }
     },
     {
@@ -2099,7 +2127,7 @@
      }
     }
    ],
-   "note": "29 Oct 2026, V5 wave 1 (RULINGS D-98): 'Requires an Anarch. [ani] This Anarch gets +1 strength this action. [dom] This Anarch cannot be blocked by allies this action. [pro] This Anarch's hand strikes are aggravated this action.' The auto tier missed [ani] and the Anarch requirement (req.sect, checked against the crypt entry's printed sect). An action modifier: played before the action resolves; once blocked, combat is the action's resolution (VEKN rules forum, Rules Director 2022). The bot plays [pro] / [ani] on a rush, where combat is certain; [dom] is a free block bar with no consumer yet (the blockBar class)."
+   "note": "V5 wave 1 (29 Oct 2026, D-98) and V5 library (22 Dec 2026, D-150). 'Requires an Anarch. [ani] This Anarch gets +1 strength this action. [dom] This Anarch cannot be blocked by allies this action. [pro] This Anarch's hand strikes are aggravated this action.' An action modifier: played before the action resolves; once blocked, combat is the action's resolution (VEKN rules forum, Rules Director 2022). The bot plays [pro] / [ani] on a rush, where combat is certain; [dom] as the action is announced, against an unlocked ally."
   },
   "Flash": {
    "t": [
@@ -5320,6 +5348,461 @@
     }
    ],
    "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +1 / +2 bleed is the bearer's after the card is put on it (\"This vampire gets +1 bleed\"), not this action's."
+  },
+  "Stygian Shroud": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "obl"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "icpVs": {
+       "n": -1,
+       "who": [
+        "this"
+       ]
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "cancelBlock": true,
+      "payBlood": 1
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable if a minion attempts to block. [obl] The blocking minion gets -1 intercept. [OBL] Burn 1 blood to have that attempt fail; the blocking minion cannot attempt to block this action again.' Forced Confessional's key at [obl]; the superior's blood is the mode's own price (payBlood)."
+  },
+  "Dominant Personality": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "pot",
+     "pre"
+    ]
+   },
+   "modes": [
+    {
+     "at": "pot",
+     "fx": {
+      "icpVs": {
+       "n": -1,
+       "who": [
+        "this"
+       ]
+      }
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "icpVs": {
+       "n": -1,
+       "who": [
+        "this"
+       ]
+      }
+     }
+    },
+    {
+     "at": "POT",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noBlock",
+        "pick": "vampire"
+       }
+      ]
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noBlock",
+        "pick": "vampire"
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pot] or [pre] Only usable if a minion attempts to block. The blocking minion gets -1 intercept. [POT] or [PRE] Only usable as the action is announced. Choose a vampire. The chosen vampire cannot block this action.' The superior is an announce term (annTerms), the inferior an answer to the attempt."
+  },
+  "Form of the Bat": {
+   "t": [
+    "mod",
+    "react"
+   ],
+   "req": {
+    "disc": [
+     "pro"
+    ]
+   },
+   "modes": [
+    {
+     "at": "pro",
+     "use": "mod",
+     "fx": {
+      "icpVs": {
+       "n": -1,
+       "who": [
+        "this"
+       ]
+      },
+      "ifBlockedGrant": {
+       "mv": 1,
+       "noEquip": true
+      }
+     }
+    },
+    {
+     "at": "PRO",
+     "use": "react",
+     "fx": {
+      "intercept": 1,
+      "blockGrant": {
+       "mv": 1,
+       "noEquip": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pro] [ACTION MODIFIER] Only usable if a minion attempts to block. The blocking minion gets -1 intercept. If this action is blocked, this vampire gets 1 optional maneuver and cannot use equipment during the resulting combat. [PRO] [REACTION] +1 intercept. If this vampire blocks, they get 1 optional maneuver and cannot use equipment during the resulting combat.' The riders are the combat's: ifBlockedGrant on the acting side, blockGrant on the blocker's."
+  },
+  "Hedonism": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "for",
+     "pre"
+    ]
+   },
+   "modes": [
+    {
+     "at": "for",
+     "fx": {
+      "helperCancel": "fight"
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "helperCancel": "fight"
+     }
+    },
+    {
+     "at": "FOR",
+     "fx": {
+      "helperCancel": true
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "helperCancel": true
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable by a ready unlocked vampire other than the acting minion if a minion attempts to block. [for] or [pre] That attempt fails and the blocking minion cannot attempt to block this action again. Lock this vampire and the blocking minion, and queue a combat between them. [FOR] or [PRE] As above, but queue no combat.' The queued combat follows the action's resolution, a block's own combat first [ANK 20250613]; it does not occur if the action ends early [LSJ 20090826]."
+  },
+  "Unthinkable Humiliation": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "pot",
+     "pre"
+    ]
+   },
+   "modes": [
+    {
+     "at": "pot",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1,
+        "life": true
+       }
+      ]
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1,
+        "life": true
+       }
+      ]
+     }
+    },
+    {
+     "at": "POT",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1,
+        "life": true
+       },
+       {
+        "k": "malus",
+        "n": 1
+       }
+      ]
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1,
+        "life": true
+       },
+       {
+        "k": "malus",
+        "n": 1
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pot] or [pre] Minions must burn 1 blood or life to attempt to block this action. [POT] or [PRE] As above, and minions get -1 intercept.' Playable at any time in the action; the bot plays it as the action is announced, where it reaches every attempt."
+  },
+  "Seeds of Terror": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "obf",
+     "pre"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obf",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1
+       }
+      ]
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1
+       }
+      ]
+     }
+    },
+    {
+     "at": "OBF",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1
+       },
+       {
+        "k": "noBlock",
+        "pick": "vampire"
+       }
+      ]
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "toll",
+        "n": 1
+       },
+       {
+        "k": "noBlock",
+        "pick": "vampire"
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable as the action is announced. [obf] or [pre] Minions must burn 1 blood to attempt to block this action. [OBF] or [PRE] As above, and choose a vampire. The chosen vampire cannot block this action.' Blood, not life: an ally cannot pay it."
+  },
+  "The Sleeping Mind": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "dom"
+    ]
+   },
+   "modes": [
+    {
+     "at": "dom",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noBlock",
+        "pick": "locked"
+       }
+      ]
+     }
+    },
+    {
+     "at": "DOM",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noUnlock"
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable as the action is announced. [dom] Choose a locked vampire. The chosen vampire cannot block this action. [DOM] During this action, minions cannot unlock.' A wake ('as though unlocked') is no unlock and still answers the superior."
+  },
+  "Consign to Oblivion": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "obl"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "reactCost",
+        "n": 1
+       }
+      ]
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "reactCost",
+        "n": 1,
+        "hold": true
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable as the action is announced. [obl] Reaction cards cost +1 blood or life. [OBL] As above, and those cards are not replaced until the end of the action.'"
+  },
+  "Unleashing the Bestial Soul": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "dom"
+    ],
+    "clan": [
+     "Salubri"
+    ]
+   },
+   "modes": [
+    {
+     "at": "dom",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noReact",
+        "pick": "minion"
+       }
+      ]
+     }
+    },
+    {
+     "at": "DOM",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "noReact",
+        "pick": "minion"
+       },
+       {
+        "k": "nextCost",
+        "n": 1
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable as the action is announced. [dom] Choose a minion. The chosen minion cannot play reaction cards this action. [DOM] As above, and the next reaction card played this action costs +1 blood or life.'"
+  },
+  "Visions of Gehenna": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "pre"
+    ],
+    "clan": [
+     "Ravnos"
+    ]
+   },
+   "limited": true,
+   "modes": [
+    {
+     "at": "pre",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "allies"
+       }
+      ]
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "allies"
+       }
+      ],
+      "bleed": 2
+     },
+     "onlyBleed": true
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pre] Allies cannot block this action. [PRE] Only usable during a bleed action. As above, with +2 bleed (limited).' The bleed is played once the blocks are declined, as every bleed modifier; the bar is worth a play of its own only against an unlocked ally."
   }
  },
  "crypt": {

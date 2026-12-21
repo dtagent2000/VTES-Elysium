@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* elysium-bot-abstract.js v1.0.0 (27 Nov 2026) -- THE ABSTRACT TABLE, layer 1: a table state built directly, the bots' real code answers.
+/* elysium-bot-abstract.js v1.1.0 (22 Dec 2026: a seat's `board`, `unc` and `lib`, a spec's `setup` and `turns` -- the V5 card bench's states; v1.0.0 27 Nov 2026) -- THE ABSTRACT TABLE, layer 1: a table state built directly, the bots' real code answers.
 
    One table, in layers (RULINGS D-147, the owner's idea: the abstract table as a steerable test source for many more games). This file
    is its first layer: it builds a state (each seat's vampires, hand and pool) and plays ONE window on it -- the acting seat's turn -- with
@@ -29,13 +29,16 @@
        { name: 'Viktor', pool: 2, hand: [], ready: [{ name: 'Adelaide Davis (G3)', blood: 4 }] } ] });
      r.passed · r.lines (every seat's log and chat text, in order: { seat, who, tier, txt, ms }) · r.wire (every message a bot handed the
      bridge) · r.tallies (every tally a seat wrote) · r.seats[i] (each bot's hand, board, pool and ash heap after the window).
-   A seat: { name, pool, hand: [card], ready: [{ name, blood?, cap?, locked?, attached? }], persona?, knobs?, edge? }. A spec: { acting
-   (the seat whose turn is played), seats, askSecs (3), capMs (virtual, 120000), seed (1) }.
+   A seat: { name, pool, hand: [card], ready: [{ name, blood?, cap?, locked?, torpor? }], persona?, knobs?, edge?, board?, unc?, lib? }: `board` the
+   cards in play beside the vampires ([{ name, zone?, blood?, locked?, counters?, on? (the name of the vampire it is on) }]), `unc` the uncontrolled
+   vampires ([{ name, blood }]), `lib` the cards the seat draws, in order (none by default). A spec: { acting (the seat whose turn is played), seats,
+   askSecs (3), capMs (virtual, 120000), seed (1), turns (the seats whose turns are played, in order: [acting]), setup (bots, bridge) => void (anything
+   else the state needs, before the last push) }.
    CLI: node elysium-bot-abstract.js --self-test [--bot FILE]   (the table's own rules, one line a case; exit 1 on a failure; --bot plays them
    with another bot file, e.g. a mutant for the destructive proof)
 */
 const path = require('path'), fs = require('fs');
-const ABSTRACT_VERSION = '1.0.0';
+const ABSTRACT_VERSION = '1.1.0';
 const SIM = require(path.join(__dirname, 'elysium-bot-sim.js'));
 let CLOCK = null;
 function install(){ if(!CLOCK) CLOCK = SIM.installClock(SIM.EPOCH); return CLOCK; }
@@ -120,14 +123,27 @@ async function runWindow(spec){
       const crypt = b.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready');
       (x.ready || []).forEach((v, k) => { const c = crypt[k]; if(!c) return;
         if(v.locked) c.locked = true;
+        if(v.torpor) c.zone = 'torpor';
         if(typeof v.blood === 'number') c.blood = v.blood; });
       if(x.edge) b.edge = true;
       b.unc = []; b.cryptN = 0; b.libN = 0;
-      b.push();
+      (x.board || []).forEach(e => { const on = e.on && b.board.find(c => c && c.kind === 'crypt' && c.name === e.on);   // v1.1.0: cards in play
+        const c = { id: b.gid(), name: e.name, kind: 'lib', zone: e.zone || 'ready', faceDown: false, x: 64, y: 64, locked: !!e.locked };
+        if(typeof e.blood === 'number') c.blood = e.blood;
+        if(e.counters) c.counters = JSON.parse(JSON.stringify(e.counters));
+        if(on){ c.host = on.id; on.attached = (on.attached || []).concat([c.id]); }
+        b.board.push(c); });
+      (x.unc || []).forEach(u => { const c = { id: b.gid(), name: u.name, kind: 'crypt', zone: 'uncontrolled', faceDown: true, x: 40, y: 40, blood: u.blood | 0, cap: u.cap }; b.board.push(c); b.unc.push(c); });
+      if(x.lib && rec){ rec.lib = x.lib.slice().reverse(); b.libN = x.lib.length; }
     }
+    if(spec.setup) spec.setup(bots, HB);
+    bots.forEach(b => b.push());
     await sleep(400);
-    const passed = await new Promise(res => { const to = setTimeout(() => res(false), spec.capMs || 120000); HB.onPass = s2 => { if(s2 === acting){ clearTimeout(to); res(true); } }; HB.turn(acting); });
-    await sleep(50);
+    let passed = true;
+    for(const st of (spec.turns || [acting])){
+      passed = await new Promise(res => { const to = setTimeout(() => res(false), spec.capMs || 120000); HB.onPass = s2 => { if(s2 === st){ clearTimeout(to); res(true); } }; HB.turn(st); }) && passed;
+      await sleep(50);
+    }
     const seats = bots.map((b, i) => ({ seat: i + 1, name: S[i].name, hand: (b.hand || []).slice(), pool: b.pool, edge: !!b.edge, ash: (b.ash || b._ash || []).slice ? (b.ash || b._ash || []).slice() : [],
       board: (b.board || []).filter(c => c).map(c => ({ name: c.name, kind: c.kind, zone: c.zone, blood: c.blood, locked: !!c.locked })) }));
     return { tool: 'elysium-bot-abstract ' + ABSTRACT_VERSION, bot: bot().BOT_VERSION, client: L.version, passed, ms: Date.now() - t0, wire, lines, tallies, seats, names: S.map(x => x.name) };
@@ -202,7 +218,7 @@ async function selfTest(){
   return fail;
 }
 
-module.exports = { runWindow, pickVampire, linesOf, tallyOf, bloodAt, install, useBot, strip, SELF, selfTest, ABSTRACT_VERSION };
+module.exports = { fxData, runWindow, pickVampire, linesOf, tallyOf, bloodAt, install, useBot, strip, SELF, selfTest, ABSTRACT_VERSION };
 if(require.main === module){
   const a = process.argv.slice(2), bi = a.indexOf('--bot');
   if(bi >= 0 && a[bi + 1]) useBot(a[bi + 1]);
