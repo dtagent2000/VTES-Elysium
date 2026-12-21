@@ -4909,14 +4909,24 @@
    "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Requires a titled Sabbat vampire. Put this card in play with 3 counters. Once each action, a Sabbat vampire you control can burn 1 counter from this card to unlock and attempt to block with +1 intercept, even if intercept is not yet needed. If this card has no counters, burn it.'"
   },
   "Codex of the Edenic Groundskeepers": {
-   "merge": true,
+   "t": [
+    "equip"
+   ],
+   "unique": true,
+   "persistent": true,
    "modes": [
     {
      "at": null,
-     "drop": true
+     "fx": {
+      "gear": {
+       "worth": "codex",
+       "bleedStealth": -2,
+       "bleedPlus": 3
+      }
+     }
     }
    ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +3 bleed is a granted bleed action with a condition (not modelled); the bearer's -2 stealth on bleeds is not modelled either."
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique. The bearer gets -2 stealth during bleed actions. This vampire can bleed as a (D) action that costs 1 blood; this action gets +3 bleed if the target Methuselah controls no ready unlocked minions.' gear = what the equipment does, worth = the price's name (V5_GEAR)."
   },
   "Shell Break": {
    "merge": true,
@@ -7306,6 +7316,161 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). '[pre][pro] +1 stealth. [PRE][PRO] As above, and once this action, you can burn 1 of your corruption counters from a blocking minion to have their block attempt fail, and they cannot attempt to block this action again.'"
+  },
+  "Heart of Nizchetus": {
+   "t": [
+    "equip"
+   ],
+   "unique": true,
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "gear": {
+       "worth": "sift",
+       "sift": 3
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique. If the bearer is ready during your unlock phase, you can draw up to 3 cards without discarding and then move the same number of cards from your hand to the bottom of your library.'"
+  },
+  "Living Manse": {
+   "t": [
+    "equip"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "gear": {
+       "worth": "manse",
+       "endCombat": true
+      },
+      "bearer": {
+       "bleed": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Location. While in play, this card does not count as equipment. This vampire gets +1 bleed. They can burn this card before range is determined to end combat. A vampire can have only one Living Manse.'"
+  },
+  "Shilmulo Tarot": {
+   "t": [
+    "equip"
+   ],
+   "unique": true,
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "gear": {
+       "worth": "tarot",
+       "tarot": 2
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique. Move the top 2 cards of your library to this equipment, face down and out of play (you can look at the cards at any time). While this Ravnos is ready, if you would draw a card from your library, you can draw one of these cards instead. During your unlock phase, you can move the top card of your library to this equipment.'"
+  },
+  "Treasured Samadji": {
+   "t": [
+    "equip"
+   ],
+   "unique": true,
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "gear": {
+       "worth": "samadji",
+       "dodge": true
+      },
+      "bearer": {
+       "bleed": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique. This Ravnos gets +1 bleed. Once each combat, this Ravnos can strike: dodge.'"
+  },
+  "Saulot's Healing Touch": {
+   "t": [
+    "master"
+   ],
+   "unique": true,
+   "persistent": true,
+   "archetype": true,
+   "hostReq": {
+    "clan": "Salubri"
+   },
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "rescue": {
+       "less": 2,
+       "give": 1,
+       "not": "Tremere"
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "caIn": {
+       "op": "heal",
+       "n": 1,
+       "st": 1,
+       "who": "host",
+       "other": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique archetype. Put this card on a Salubri you control. Rescuing a non-Tremere vampire from torpor costs this Salubri -2 blood, and if the action is successful, the rescued vampire gains 1 blood. This Salubri can add 1 blood or life to another ready minion, not to exceed starting life, as a +1 stealth action. A vampire can have only one archetype.'"
+  },
+  "Childe of the Revolution": {
+   "t": [
+    "action"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "born",
+       "by": {
+        "baron": true,
+        "fertile": true
+       }
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Requires a non-sterile baron. Put this card in play. It becomes a 1-capacity (non-unique) Anarch vampire of the same clan as the acting vampire and must hunt this turn. You can search your library (shuffle afterward), hand and/or ash heap for a Discipline master card and put it on this new vampire.'"
+  },
+  "Monkey Wrench": {
+   "t": [
+    "mod"
+   ],
+   "limited": true,
+   "onlyBleed": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "bleedX": 3
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires an Anarch. Only usable during a bleed action. +X bleed (limited). X must be 1, 2 or 3.' It costs X blood."
   }
  },
  "crypt": {

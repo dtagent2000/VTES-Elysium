@@ -1246,6 +1246,7 @@ function cryptEntry(c){
   }
   if(c.banned) e.banned = c.banned;
   if(/(?:^|[.:]\s*)Contracts cannot be placed on [^.]+\./.test(ct)) e.noContracts = true;   // v1.11.2 (bot v0.6.236, the pilot's review P7): 'Contracts cannot be placed on Iliana.' -- the one vampire of the crypt that prints it; the contract's host pick reads it
+  if(/(?:^|[.:]\s*)Sterile\b/m.test(ct)) e.sterile = true;   // v1.14.0: 'Sterile.' (a card that asks for a non-sterile vampire: Childe of the Revolution)
   if(/(?:^|[.:]\s*)Flight \[FLIGHT\](?:\.|$)/m.test(ct)) e.flight = true;   // v1.11.3 (the pilot's review, pass 2, F1): KRCG codes Flight on a vampire as its text ('Flight [FLIGHT].': 26 vampires, the Gargoyles), not in its disciplines; a library card's requirement is req.disc 'flight' (9 cards: Pounce, Roll, Swoop ...) -- the bot's discipline gate reads this marker
   return e;
 }
@@ -1554,6 +1555,7 @@ function compile(cards, curated){
       if(auto && auto.animal && e.animal === undefined) e.animal = true;   // v1.11.0: the animal marker survives a curated entry too (Murder of Crows)
       if(auto && auto.contract && e.contract === undefined) e.contract = true;   // v1.11.3 (the pilot's review, pass 2, F7): P7's markers survive a curated entry as the others do -- the contract keyword,
       if(auto && auto.noContracts && e.noContracts === undefined) e.noContracts = true;   // the crypt's 'Contracts cannot be placed on <name>.' (Iliana) -- no curated entry carries either today (Priority Contract is a merge),
+      if(auto && auto.sterile && e.sterile === undefined) e.sterile = true;
       if(auto && auto.flight && e.flight === undefined) e.flight = true;   // and the crypt's Flight [FLIGHT] (v1.11.3, F1; no curated Gargoyle today)
       if(auto && auto.onlyDirected && e.onlyDirected === undefined) e.onlyDirected = true;   // v1.9.11: the header's 'Only usable during an action directed at you' survives a curated entry (a line's own stays with the curated modes)
       if(auto && auto.frenzy && e.frenzy === undefined) e.frenzy = auto.frenzy;   // v1.9.10: the frenzy tag survives a curated entry (Rage of Apedemak's 'self')
