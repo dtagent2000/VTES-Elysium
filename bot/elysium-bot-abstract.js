@@ -71,6 +71,8 @@ function pickVampire(want){
     if(w.without && w.without.some(x => (d.all || []).includes(String(x).toLowerCase()))) continue;   // none of these disciplines at any level
     if(w.clan && ![].concat(w.clan).some(c => String(e.clan || '').split('/').includes(c))) continue;   // a clan, or any of a list
     if(w.sect && e.sect !== w.sect) continue;
+    if(w.path && e.path !== w.path) continue;   // v1.1.0: a follower of this Path
+    if(w.maxCap && !((e.cap | 0) <= w.maxCap)) continue;
     if(w.titled === true && !e.title) continue;
     if(w.titles && !w.titles.some(t => { const a = String(e.title || '').toLowerCase(), b = String(t).toLowerCase(); return !!a && (a === b || (b === 'inner circle member' && a === 'inner circle')); })) continue;
     if(w.titled === false && e.title) continue;
@@ -110,7 +112,7 @@ async function runWindow(spec){
       const b = new Bot(Object.assign({ name: x.name, room: 'abstract', pass: '', transport: HB.dialFor(seat, x.name), cardfxData: fxData(), deck,
         persona: x.persona || 'expert', paceMs: 0, askSecs: spec.askSecs || 3, startPool: 30, rngSeed: (Math.imul(((spec.seed | 0) || 1) >>> 0, 2654435761) + Math.imul(seat, 40503)) >>> 0,
         rig: { hand: (x.hand || []).slice(), unc: [], ready, pool: typeof x.pool === 'number' ? x.pool : 30 },
-        log: () => {}, onEvent: () => {} }, x.knobs || {}));
+        log: spec.log ? (...m) => spec.log(seat, m.join(' ')) : () => {}, onEvent: () => {} }, x.knobs || {}));
       bots.push(b); await b.connect();
       const w0 = Date.now(); while(!(HB.seats[seat] && HB.seats[seat].deck) && Date.now() - w0 < 5000) await sleep(10);
       if(!(HB.seats[seat] && HB.seats[seat].deck)) throw new Error('abstract table: the deck upload never arrived for seat ' + seat);
@@ -130,6 +132,7 @@ async function runWindow(spec){
       (x.board || []).forEach(e => { const on = e.on && b.board.find(c => c && c.kind === 'crypt' && c.name === e.on);   // v1.1.0: cards in play
         const c = { id: b.gid(), name: e.name, kind: 'lib', zone: e.zone || 'ready', faceDown: false, x: 64, y: 64, locked: !!e.locked };
         if(typeof e.blood === 'number') c.blood = e.blood;
+        if(e.at){ c.at = e.at; if(e.at !== String(e.at).toLowerCase()) c.sup = true; }
         if(e.counters) c.counters = JSON.parse(JSON.stringify(e.counters));
         if(on){ c.host = on.id; on.attached = (on.attached || []).concat([c.id]); }
         b.board.push(c); });

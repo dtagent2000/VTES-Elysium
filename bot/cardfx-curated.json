@@ -2361,22 +2361,31 @@
     "beforeRangeDetermined": true
    },
    "oncePerRound": true,
+   "persistent": true,
    "modes": [
     {
      "at": "dom+pro",
+     "use": "combat",
      "fx": {
       "strengthCombat": 1
      }
     },
     {
      "at": "DOM+PRO",
-     "lock": true,
+     "use": "action",
      "fx": {
-      "actStealth": 1
+      "actStealth": 1,
+      "ca": {
+       "op": "self",
+       "say": "on themselves: +1 strength, a maneuver or a press each combat"
+      },
+      "bearer": {
+       "lock": 1
+      }
      }
     }
    ],
-   "note": "29 Oct 2026, V5 wave 2 (RULINGS D-102): '[dom][pro] Only usable before range is determined. This vampire gets +1 strength this combat. A vampire can play only one Monstrous Form each round. [DOM][PRO] +1 stealth action. Put this card on this vampire. During combat, you can lock this card to give this vampire +1 strength this round, or 1 maneuver or press.' The combat mode is wave 2's (the auto tier missed it). Not modelled (amber): the superior ACTION -- the card on the vampire, locked in combat for strength, a maneuver or a press; a grant from a card played outside combat, a later wave -- so the row stays partial."
+   "note": "V5 library (22 Dec 2026, D-150). '[dom][pro] Only usable before range is determined. This vampire gets +1 strength this combat. A vampire can play only one Monstrous Form each round. [DOM][PRO] +1 stealth action. Put this card on this vampire. During combat, you can lock this card to give this vampire +1 strength this round, or 1 maneuver or press.' bearer.lock = the attached card's lock, once an unlock."
   },
   "Soul Burn": {
    "t": [
@@ -3835,24 +3844,30 @@
    "note": "The exactness round (25 Nov 2026, bot v0.6.241; Claude's spot check of the base starters' auto entries, the project owner's go-ahead at 20:43; tremere holds 6). KRCG: '[tha] +1 stealth. [THA] As above, and if this action is blocked, lock the blocking minion and end the action before block resolution.' A merge over the compiled entry (its two +1 stealth modes and noReplace stay the compiler's): fx.blockedLockEnd on [THA] -- with knob riderTie 1 _bestStealthFor takes the [THA] mode over [tha] on the stealth tie (0 = the first mode, v0.6.240's), the play books it on the action and names the level, and _ifBlockedStep applies it when the action is blocked: the blocker is locked and the action ends unsuccessfully, before any other card [ANK 20220116; RTR 20180719] (on a leave-torpor action too: no diablerie, PIB 20121216). A bot blocker hears the rider at the stealth line (RIDER_STEALTH) and ends at its own verdict, locked, with no combat; one that missed it reads the actor's BLOCKED_LOCK line; a human locks their own minion."
   },
   "Abbot": {
-   "merge": true,
+   "t": [
+    "action"
+   ],
+   "persistent": true,
    "modes": [
     {
      "at": null,
      "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
+      "actStealth": 1,
+      "ca": {
+       "op": "self",
+       "unlock": true,
+       "by": {
+        "sect": "Sabbat"
        },
-       "if": {
-        "unread": "an action directed at the bearer's controller or a card they control (the bearer's ongoing intercept)"
-       }
+       "say": "on themselves: they unlock, +1 intercept against actions directed at their controller"
+      },
+      "bearer": {
+       "icpDir": 1
       }
      }
     }
    ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept is the bearer's, against actions directed at its controller only; not this action's."
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Requires a Sabbat vampire. Put this card on this Sabbat vampire and unlock them. This Sabbat vampire gets +1 intercept during actions directed at their controller. A vampire can have only one Abbot.'"
   },
   "Protection Racket": {
    "merge": true,
@@ -3894,24 +3909,32 @@
    "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [PRO]: the +1 stealth belongs to the continued action after combat, not to this play."
   },
   "Gravebound Drone": {
-   "merge": true,
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
    "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "ab": {
+       "copyPrevent": 1,
+       "noEquip": true
+      }
+     }
+    },
     {
      "at": "OBL",
      "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "during a bleed action, by locking another copy of this ally (or, at [OBL], a Hecata burning 1 blood)"
-       }
+      "ab": {
+       "copyPrevent": 1,
+       "copyBleed": 1,
+       "noEquip": true
       }
      }
     }
    ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the printed 1 bleed is the ally's own stat; the +1 holds only on its bleed action, paid by another copy or a Hecata."
+   "note": "V5 library (22 Dec 2026, D-150). 'Zombie with 2 life. 1 strength, 1 bleed. [obl] This ally can burn 1 life to prevent 1 damage to another copy of this ally you control in combat. This ally cannot have or use equipment. [OBL] As above, and during a bleed action, this ally can burn 1 life from another copy of this ally you control to get +1 bleed.' `ab` = the ally's own abilities (the engine's allies as minions); `body` is the compiler's."
   },
   "Baltimore Purge": {
    "merge": true,
@@ -4836,16 +4859,29 @@
    "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the bleed bonus is one per life above 2 (X)."
   },
   "Under Siege": {
-   "merge": true,
+   "t": [
+    "action"
+   ],
+   "unique": true,
+   "persistent": true,
    "modes": [
     {
      "at": null,
      "fx": {
-      "intercept": null
+      "actStealth": 1,
+      "ca": {
+       "op": "table",
+       "is": "siege",
+       "n": 3,
+       "by": {
+        "sect": "Sabbat",
+        "titled": true
+       }
+      }
      }
     }
    ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept belongs to the counters' later burn, not to this action."
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Requires a titled Sabbat vampire. Put this card in play with 3 counters. Once each action, a Sabbat vampire you control can burn 1 counter from this card to unlock and attempt to block with +1 intercept, even if intercept is not yet needed. If this card has no counters, burn it.'"
   },
   "Codex of the Edenic Groundskeepers": {
    "merge": true,
@@ -5224,66 +5260,47 @@
    "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +2 intercept is a one-shot bought by burning the mask, at no level; the superior Obfuscate the mask gives its bearer is not modelled."
   },
   "Gifts From Hereafter": {
-   "merge": true,
+   "t": [
+    "mod"
+   ],
+   "limited": true,
    "modes": [
     {
      "at": "dom",
      "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "the acting minion is a wraith or zombie ally; played by another ready unlocked vampire you control"
-       }
+      "allyPump": {
+       "n": 1
       }
      }
     },
     {
      "at": "obl",
      "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "the acting minion is a wraith or zombie ally; played by another ready unlocked vampire you control"
-       }
+      "allyPump": {
+       "n": 1
       }
      }
     },
     {
      "at": "DOM",
      "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "the acting minion is a wraith or zombie ally; played by another ready unlocked vampire you control"
-       }
+      "allyPump": {
+       "n": 1,
+       "unlock": true
       }
      }
     },
     {
      "at": "OBL",
      "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "the acting minion is a wraith or zombie ally; played by another ready unlocked vampire you control"
-       }
+      "allyPump": {
+       "n": 1,
+       "unlock": true
       }
      }
     }
    ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +1 bleed goes to an acting wraith or zombie ally, the card played by another ready unlocked vampire (SWEEP-REGISTER 10.24): never the bot's own vampire's bleed."
+   "note": "V5 library (22 Dec 2026, D-150). 'Only usable by a ready unlocked vampire other than the acting wraith or zombie ally. [dom] or [obl] The acting ally gets +1 bleed (limited). [DOM] or [OBL] As above, and after action resolution, this vampire can burn 1 blood to unlock the acting ally.' Played by another vampire of mine on a wraith's or zombie's bleed (allyPump), never by the acting minion."
   },
   "Revelation of Desire": {
    "merge": true,
@@ -5326,13 +5343,25 @@
    "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +1 intercept costs 1 pool when that minion does not block."
   },
   "Heart of the City": {
-   "merge": true,
+   "t": [
+    "action"
+   ],
+   "persistent": true,
    "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1
+     }
+    },
     {
      "at": "pre",
      "fx": {
-      "bleed": null,
-      "bearerStat": {
+      "ca": {
+       "op": "self",
+       "say": "on themselves: +1 bleed"
+      },
+      "bearer": {
        "bleed": 1
       }
      }
@@ -5340,14 +5369,17 @@
     {
      "at": "PRE",
      "fx": {
-      "bleed": null,
-      "bearerStat": {
+      "ca": {
+       "op": "self",
+       "say": "on themselves: +2 bleed"
+      },
+      "bearer": {
        "bleed": 2
       }
      }
     }
    ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +1 / +2 bleed is the bearer's after the card is put on it (\"This vampire gets +1 bleed\"), not this action's."
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. [pre] Put this card on this vampire. This vampire gets +1 bleed. A vampire can have only one Heart of the City. [PRE] As above, but this vampire gets +2 bleed.' ca = the card action's operation, bearer = what the minion then has."
   },
   "Stygian Shroud": {
    "t": [
@@ -5803,6 +5835,836 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). '[pre] Allies cannot block this action. [PRE] Only usable during a bleed action. As above, with +2 bleed (limited).' The bleed is played once the blocks are declined, as every bleed modifier; the bar is worth a play of its own only against an unlocked ally."
+  },
+  "Aggressive Corpse": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "rush": "minion",
+       "noDomPre": true,
+       "undodge": true,
+       "noGain": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Zombie with 3 life. 2 strength, 0 bleed. This ally can enter combat with a minion as a (D) action. This ally cannot be the target of directed actions requiring Dominate [dom] or Presence [pre]. In combat, strikes made by this ally cannot be dodged. This ally cannot gain life (instead, any life it would gain goes to the blood bank).'"
+  },
+  "Spectral Servitor": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "ab": {
+       "haste": true,
+       "unlockRecruiter": true,
+       "disc": [
+        "obl"
+       ],
+       "dieAtUnlock": true
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "ab": {
+       "haste": true,
+       "unlockRecruiter": true,
+       "disc": [
+        "obl"
+       ],
+       "dieAtUnlock": "pool"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Wraith with 1 life. 1 strength, 1 bleed. [obl] This ally can perform actions the turn it is recruited. Unlock this vampire if this is their first successful recruit ally action this turn. This ally can play non-action cards requiring basic Oblivion [obl] as a vampire. During your unlock phase, burn this ally. [OBL] As above, but during your unlock phase, you can burn 1 pool instead of burning this ally.'"
+  },
+  "Freakish Conglomeration": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "ab": {
+       "unlockBurn": 1,
+       "rush": "minion"
+      }
+     }
+    },
+    {
+     "at": "tha",
+     "fx": {
+      "ab": {
+       "unlockBurn": 1,
+       "rush": "minion"
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "ab": {
+       "unlockBurn": 1,
+       "rush": "minion",
+       "life": 4
+      }
+     }
+    },
+    {
+     "at": "THA",
+     "fx": {
+      "ab": {
+       "unlockBurn": 1,
+       "rush": "minion",
+       "life": 4
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Zombie with 3 life. 3 strength, 1 bleed. [obl] or [tha] During your unlock phase, this ally burns 1 life. This ally can enter combat with a minion as a (D) action. [OBL] or [THA] As above, but this ally has 4 life.'"
+  },
+  "Screamer": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "burnStealth": 1,
+       "burnFailAtAlly": true,
+       "last": 1,
+       "worth": 0.3
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Wraith with 1 life. 1 strength, 1 bleed. You can burn this ally to give a minion controlled by your predator or prey -1 stealth. You can burn this ally as an action directed at an ally you control is announced to have it fail.'"
+  },
+  "War Ghoul": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "etbBurn": true,
+       "prevRound": 1,
+       "rush": "vampire",
+       "lockBurnLoc": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Ghoul with 5 life. 4 strength, 0 bleed. After this ally enters play, burn an ally or retainer you control. It can prevent 1 damage each round of combat. It can enter combat with a vampire as a (D) action. It can lock and burn itself to burn a location, except during combat.' With no other ally or retainer it burns itself: held until there is one."
+  },
+  "The Vozhd of Sofia": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "unique": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "etbBurn": true,
+       "strike": {
+        "n": 3,
+        "r": true
+       },
+       "rush": "minion",
+       "discardLife": 2
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique ghoul with 5 life. 3 strength, 0 bleed. After this ally enters play, burn an ally or retainer you control. It can strike: 3R damage. It can enter combat with a minion as a (D) action. During your unlock phase, you can discard an ally or retainer card to add 2 life to this ally.'"
+  },
+  "47th Street Royals": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "unique": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "burnReduce": 3,
+       "worth": 1.0,
+       "keep": 1.2
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique mortal with 2 life. 1 strength, 0 bleed. You can burn 47th Street Royals to reduce a bleed against you by 3.' Free to recruit."
+  },
+  "City Star Taxi": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "strike": {
+        "n": 1,
+        "r": true
+       },
+       "mv": 1,
+       "worth": 0.75
+      }
+     }
+    },
+    {
+     "at": null,
+     "lock": true,
+     "fx": {
+      "lockStealth": 1,
+      "lockStealthClan": "Ravnos"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Mortal with 2 life. 0 strength, 0 bleed. This ally can strike: 1R damage. This ally gets 1 optional maneuver each combat. This ally can lock to give a Ravnos you control +1 stealth.' The lock is the location's machinery (_lockStealthFor)."
+  },
+  "Double Deuce": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "unique": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "st": 1,
+       "regen": 2
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique werewolf with 3 life. 1 strength, 1 bleed. Double Deuce has +1 stealth. If Double Deuce has 2 or fewer life during your unlock phase, he gains 1 life.'"
+  },
+  "Fiorella, Empty One": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "unique": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "last": 1,
+       "worth": 0.2
+      }
+     }
+    },
+    {
+     "at": null,
+     "lock": true,
+     "fx": {
+      "lockStealth": 1,
+      "lockStealthKind": "zombie|wraith",
+      "lockIntercept": 1,
+      "lockInterceptKind": "zombie|wraith"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique wraith with 1 life. 1 strength, 1 bleed. Fiorella can lock to give another wraith or zombie ally you control +1 stealth or +1 intercept.'"
+  },
+  "Heartrender": {
+   "t": [
+    "ally"
+   ],
+   "persistent": true,
+   "unique": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ab": {
+       "worth": 0.1
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "caIn": {
+       "op": "removeBurnAlly",
+       "who": "self",
+       "st": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Unique wraith with 1 life. 1 strength, 1 bleed. The Heartrender can remove itself from the game to burn a non-wraith non-zombie ally or retainer as a +1 stealth (D) action.'"
+  },
+  "Feral Hound": {
+   "t": [
+    "retainer"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "ani",
+     "lock": true,
+     "fx": {
+      "ret": {
+       "unlock": "discard",
+       "worth": 1.3
+      },
+      "lockIntercept": 1,
+      "lockHost": true
+     }
+    },
+    {
+     "at": "ANI",
+     "lock": true,
+     "fx": {
+      "ret": {
+       "unlock": "now",
+       "worth": 2.1
+      },
+      "lockIntercept": 1,
+      "lockHost": true
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Animal with 1 life. [ani] If the action to employ this retainer is successful, unlock this vampire during the next discard phase. You can lock this retainer to give the employer +1 intercept. [ANI] As above, but unlock this vampire after resolution of this action instead.' The intercept is a lock, no passive bonus."
+  },
+  "Dread Mastiff": {
+   "t": [
+    "retainer"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "ani",
+     "fx": {
+      "ret": {
+       "envClose": 1,
+       "worth": 1.15,
+       "fight": true
+      }
+     }
+    },
+    {
+     "at": "ANI",
+     "fx": {
+      "ret": {
+       "envClose": 1,
+       "press": 1,
+       "worth": 1.3,
+       "fight": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Animal with 2 life. [ani] This retainer inflicts 1 damage on the opposing minion each round of combat during normal strike resolution at close range. [ANI] As above, and the employer gets 1 optional press each combat.'"
+  },
+  "Twisted Bloodhound": {
+   "t": [
+    "retainer"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "ret": {
+       "rush": "minion",
+       "worth": 1.45,
+       "fight": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Ghoul with 3 life. The employer can enter combat with a minion as a (D) action.'"
+  },
+  "Homunculus": {
+   "t": [
+    "retainer"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "pro",
+     "fx": {
+      "ret": {
+       "bloodUnlock": 1,
+       "worth": 1.25
+      }
+     }
+    },
+    {
+     "at": "PRO",
+     "fx": {
+      "ret": {
+       "bloodUnlock": 1,
+       "life": 2,
+       "worth": 1.3
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Retainer with 1 life. [pro] During any Methuselah's unlock phase, the employer can burn 1 blood to unlock. [PRO] As above, but Homunculus has 2 life.'"
+  },
+  "Thing": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "bloodAdd": 2,
+      "bloodAddTo": "unc",
+      "bloodAddClan": "Gangrel",
+      "actStealth": 1
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Add 2 blood to a Gangrel in your uncontrolled region.' The blood-stock action, for one clan."
+  },
+  "Heroic Might": {
+   "t": [
+    "action"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 3
+     }
+    },
+    {
+     "at": "pot",
+     "fx": {
+      "ca": {
+       "op": "self",
+       "say": "on themselves: +1 strength"
+      },
+      "bearer": {
+       "str": 1,
+       "strikeBurnEquip": 1,
+       "torporBurn": 1
+      }
+     }
+    },
+    {
+     "at": "POT",
+     "fx": {
+      "ca": {
+       "op": "self",
+       "say": "on themselves: +2 strength"
+      },
+      "bearer": {
+       "str": 2,
+       "strike": {
+        "n": 2,
+        "r": true
+       },
+       "strikeBurnEquip": 1,
+       "torporBurn": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+3 stealth action. [pot] Put this card on this vampire. This vampire gets +1 strength. This vampire can strike: burn equipment. Burn this card if this vampire is in torpor. A vampire can have only one Heroic Might. [POT] As above, with an additional +1 strength, and this vampire can strike: 2R damage.'"
+  },
+  "Constant Revolution": {
+   "t": [
+    "action"
+   ],
+   "unique": true,
+   "persistent": true,
+   "anarchReq": true,
+   "worth": "revolution",
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "table",
+       "is": "revolution",
+       "n": 1
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "burnCardAction": true,
+      "burnBy": "vampire",
+      "burnPool": 1
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Requires an Anarch. Unique. Put this card in play with 1 counter. During your unlock phase, add 1 counter to this card. During each other Methuselah's unlock phase, that Methuselah burns X pool and/or cards at random from their hand, where X is the number of counters on this card. Vampires can burn this card as a (D) action that costs 1 pool.' Each seat bills itself (D-120)."
+  },
+  "Augury of Doom": {
+   "t": [
+    "action"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "table",
+       "is": "augury"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Put this card in play. During your prey's unlock phase, for each vampire in torpor they control, they burn 1 pool. If your prey controls no vampires in torpor or after they are ousted, burn this card. A Methuselah can have only one Augury of Doom.'"
+  },
+  "Dance of the Dead": {
+   "t": [
+    "action"
+   ],
+   "unique": true,
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "table",
+       "is": "dance",
+       "n": 4
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 4 counters. Once each combat, you can burn 1 counter from this card to give a wraith or zombie ally you control 1 maneuver or press. If this card has no counters, burn it.'"
+  },
+  "Pit of Contemplation": {
+   "t": [
+    "action"
+   ],
+   "unique": true,
+   "persistent": true,
+   "worth": "pit",
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "table",
+       "is": "pit",
+       "n": 1
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "caIn": {
+       "op": "count",
+       "is": "pit",
+       "st": 1,
+       "by": {
+        "clan": "Hecata"
+       }
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "burnCardAction": true,
+      "burnBy": "vampire"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 1 counter. Hecata you control can add 1 counter to this card as a +1 stealth action. During your unlock phase, you can burn this card to move a vampire controlled by your predator or prey with capacity less than X to their owner's uncontrolled region, where X is the number of counters on this card. Vampires can burn this card as a (D) action.'"
+  },
+  "The Gate of Acheron": {
+   "t": [
+    "action"
+   ],
+   "unique": true,
+   "persistent": true,
+   "worth": "gate",
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "table",
+       "is": "gate",
+       "n": 1
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "caIn": {
+       "op": "count",
+       "is": "gate",
+       "st": 1,
+       "by": {
+        "clan": "Hecata",
+        "capMin": 4
+       }
+      }
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "burnCardAction": true,
+      "burnBy": "vampire"
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 1 counter. During your unlock phase, add 1 counter to this card. During your prey's unlock phase, for each counter on this card, they burn 1 pool or remove a library card at random in their ash heap from the game. Hecata you control with capacity 4 or more can add 1 counter to this card as a +1 stealth action. Vampires can burn this card as a (D) action.'"
+  },
+  "Mind Numb": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": "pre",
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "stun"
+      }
+     }
+    },
+    {
+     "at": "PRE",
+     "dir": true,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "stun"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pre] (D) Stun an unlocked vampire. [PRE] As above, and this is a +1 stealth action.' A stun locks the vampire and puts a stun counter on it: it does not unlock as normal in its controller's next unlock phase, where the counter is burned."
+  },
+  "Graverobbing": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": "dom",
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "stealTorpor"
+      }
+     }
+    },
+    {
+     "at": "DOM",
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "stealTorpor",
+       "up": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[dom] (D) Steal a vampire in torpor controlled by another Methuselah. [DOM] As above, and this acting vampire can burn 2 blood to move the stolen vampire to your ready region.'"
+  },
+  "Rewilding": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "burnLoc",
+       "pool": 2
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '(D) Burn a location and burn 2 pool from its controller.'"
+  },
+  "Entrancement": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": "pre",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 1
+     }
+    },
+    {
+     "at": "PRE",
+     "dir": true,
+     "fx": {
+      "actStealth": 1,
+      "ca": {
+       "op": "stealAlly"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[pre] (D) Bleed with +1 bleed. [PRE] +1 stealth action. (D) Steal an ally controlled by another Methuselah.'"
+  },
+  "Puppet Master": {
+   "t": [
+    "action"
+   ],
+   "persistent": true,
+   "modes": [
+    {
+     "at": "dom",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 2
+     }
+    },
+    {
+     "at": "DOM",
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "puppet"
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[dom] (D) Bleed with +2 bleed. [DOM] (D) Put this card on a younger vampire and lock them; you still control this card. The attached vampire does not unlock as normal. During your next minion phase, burn this card to unlock the attached vampire and take control of them until the end of your turn.'"
+  },
+  "Line Brawl": {
+   "t": [
+    "action"
+   ],
+   "anarchReq": true,
+   "modes": [
+    {
+     "at": "cel",
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "stealPool",
+       "n": 1
+      }
+     }
+    },
+    {
+     "at": "pot",
+     "dir": true,
+     "fx": {
+      "rush": true
+     }
+    },
+    {
+     "at": "pre",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 1
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). 'Requires an Anarch. [cel] (D) Steal 1 pool from another Methuselah. [pot] (D) Enter combat with a minion. [pre] (D) Bleed with +1 bleed.'"
+  },
+  "Putrescent Sustenance": {
+   "t": [
+    "action"
+   ],
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "actStealth": 1
+     }
+    },
+    {
+     "at": "obl",
+     "fx": {
+      "ca": {
+       "op": "ashFeed",
+       "n": 2
+      }
+     }
+    },
+    {
+     "at": "tha",
+     "fx": {
+      "ca": {
+       "op": "ashFeed",
+       "n": 2
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "ca": {
+       "op": "ashFeed",
+       "n": 3
+      }
+     }
+    },
+    {
+     "at": "THA",
+     "fx": {
+      "ca": {
+       "op": "ashFeed",
+       "n": 3
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. [obl] or [tha] Remove an ally in an ash heap from the game to gain 2 blood or to add 2 life to a zombie ally you control. [OBL] or [THA] As above, but for 3 blood or life.'"
   }
  },
  "crypt": {

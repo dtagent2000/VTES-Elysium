@@ -17,15 +17,20 @@ const FX = T.fxData();
 const CASES = [];
 const add = (card, what, spec, want, o) => CASES.push(Object.assign({ card, what, spec, want: want || [] }, o || {}));
 const pv = w => { const n = T.pickVampire(Object.assign({ noText: true }, w)); if(!n) throw new Error('no vampire for ' + JSON.stringify(w)); return n; };
+const DEATH = 'Death and the Soul', POWER = 'Power and the Inner Voice', CAINE = 'Caine', CATHARI = 'Cathari';
+const stakes = n => bots => { bots[0]._annStakes = () => n; };   // the action is worth n: the announce modifiers' question isolated from the bleed in hand
+const loves = (...names) => bots => { const b = bots[0], f = b._caScore.bind(b); b._caScore = a => f(a) + (names.includes(a.name) ? 20 : 0); };   // the acting bot takes that card's action if it is legal at all: the card's effect, not its price
+const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const crypt = f => { const n = Object.keys(FX.crypt).sort().find(k => f(Object.assign({ disc: { all: [], sup: [] } }, FX.crypt[k]), k)); if(!n) throw new Error('no such vampire'); return n; };
 const IDLE = { name: 'Lisa', pool: 30, hand: [], ready: [] };
 const seat = (name, pool, hand, ready, o) => Object.assign({ name, pool, hand, ready }, o || {});
 const on = (r, st, name) => r.seats[st - 1].board.filter(c => c.name === name);
 const card1 = (r, st, name) => on(r, st, name)[0] || null;
 const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t === 'board' && x.m.pub && (x.m.pub.cards || []).some(c => c && c.name === name && pred(c)));   // did that seat's board ever show the card so
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
-module.exports = { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
+module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions']) require(path.join(__dirname, 'tests', f + '.js'));
 
 async function main(){
   const only = arg('--card'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
@@ -33,15 +38,16 @@ async function main(){
     if(only && c.card !== only) continue;
     let r = null, why = null;
     try {
-      r = await T.runWindow(c.spec);
-      if(!r.passed) why = 'the turn never ended';
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m)) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
+      if(!why && !r.passed) why = 'the turn never ended';
       for(const [st, re] of c.want) if(!why && !T.linesOf(r, st, re).length) why = 'not heard: ' + re;
       for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
       if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }
     } catch(e){ why = 'threw: ' + (e && e.stack || e); }
     if(why) bad++; else ok++;
     if(why || verbose) console.log((why ? '✗ ' : '✓ ') + c.card + ' — ' + c.what + (why ? '\n    ' + why : ''));
-    if(r && (why || argv.includes('--lines'))) r.lines.forEach(l => { if(l.tier !== 'log' || !/^⚙/.test(l.txt) || argv.includes('--weights')) console.log('      ' + l.seat + ' ' + l.tier + ': ' + l.txt); });
+    if(r && (why || argv.includes('--lines'))){ const L = r.lines.filter(l => argv.includes('--weights') || !/^⚙|^Phase: |^Turn passed|is seated\. We answer|^With several bots|^Hold on|does not maneuver|does not press|has nothing before/.test(l.txt)); L.slice(argv.includes('--lines') ? 0 : -14).forEach(l => console.log('      ' + l.seat + ' ' + l.tier + ': ' + l.txt.slice(0, 220))); }
   }
   if(argv.includes('--missing')){ const have = new Set(CASES.map(c => c.card)); console.log('cards with a case: ' + have.size); }
   console.log('V5 card bench: ' + ok + '/' + (ok + bad) + ' (' + new Set(CASES.map(c => c.card)).size + ' cards)');
