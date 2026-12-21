@@ -1,8 +1,8 @@
 globalThis.ELYSIUM_CARDFX = {
  "fxv": 1,
- "generated": "2026-12-21T23:34:54.517Z",
+ "generated": "2026-12-21T23:36:31.701Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
- "counts": {"crypt":1822,"lib":2391,"libWithFx":1673,"libPersistent":1238,"libLock":163,"curated":372,"alias":5021,"formats":{"v3":4212,"v5":0}},
+ "counts": {"crypt":1822,"lib":2391,"libWithFx":1673,"libPersistent":1238,"libLock":163,"curated":373,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
   "\"Coach\" Tyrone Soros (G6)": {"cap":3,"clan":"Ministry","sect":"Anarch","group":"6","disc":{"all":["obf","pre"],"sup":[]}},
   "\"Mother\" Anja Giovanni (G6)": {"cap":8,"clan":"Hecata","sect":"Independent","group":"6","disc":{"all":["aus","dom","for","obl","pot"],"sup":["aus","for","obl"]}},
@@ -2447,7 +2447,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Dusk Work": {"t":["mod"],"modes":[{"at":null,"fx":{"unlock":true}}],"src":"auto"},
   "Dust to Dust": {"t":["combat"],"req":{"disc":["obf","thn"]},"modes":[{"at":"obf","fx":{"press":true},"pressDir":"end"},{"at":"thn","fx":{"press":true,"dodge":true}},{"at":"THN","fx":{"press":true,"dodge":true,"maneuver":true}}],"src":"auto"},
   "Dust Up": {"t":["combat"],"req":{"disc":["ani","cel","pot"]},"limited":true,"modes":[{"at":"ani","fx":{"handBonus":1,"handStrike":true}},{"at":"cel","fx":{"dodge":true,"addStrike":true}},{"at":"pot","fx":{"handBonus":2,"handStrike":true}}],"anarchReq":true,"src":"auto"},
-  "Eagle's Sight": {"t":["react"],"req":{"disc":["aus"]},"modes":[{"at":"aus","fx":{"intercept":1}}],"src":"auto"},
+  "Eagle's Sight": {"t":["react"],"modes":[{"at":"aus","fx":{"intercept":1}},{"at":"AUS","fx":{"blockAny":true}}],"note":"V5 library (22 Dec 2026, D-150). '[aus] +1 intercept. [AUS] This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions for blocking actions.' blockAny: the bot plays it at its prey's bleed that would oust another seat (_v5EagleLook).","src":"hand","req":{"disc":["aus"]}},
   "Ears of the Hare": {"t":["react"],"req":{"disc":["pro","spi"]},"modes":[{"at":"pro","fx":{"intercept":1,"payBlood":1}},{"at":"spi","fx":{"intercept":1}},{"at":"SPI","fx":{"intercept":2}}],"src":"auto"},
   "Earth Control": {"t":["mod"],"cost":{"blood":1},"req":{"disc":["pro"]},"modes":[{"at":"pro","fx":{"stealth":1}},{"at":"PRO","fx":{"stealth":2}}],"src":"auto"},
   "Earth Meld": {"t":["combat"],"req":{"disc":["pro"]},"modes":[{"at":"pro","fx":{"combatEnds":true,"strikeCE":true}},{"at":"PRO","fx":{"combatEnds":true,"strikeCE":true,"unlock":true}}],"src":"auto"},

@@ -8942,6 +8942,7 @@ class Bot {
     this._emitSnapshot('react');       // A2 (rich option): the state every reaction decision saw                    // the symmetric window: Hold on… (thinking) → a real decision (M2) → Pass
     if(!this.pending || this.out) return;
     const p = this.pending;
+    if(p.cross){ if(!p.contested) this._clearPending('no other right at this action'); return; }   // V5C: Eagle's Sight -- the one attempt is over
     if(p.passTimer) clearTimeout(p.passTimer);
     { const sa = this._standingFor(p); if(sa){ p._held = sa.who; this.o.log('react window: ' + sa.who + '’s block attempt (' + (sa.vamp || 'a minion') + ') stands -- nothing of mine until its verdict'); return; } p._held = null; }   // v0.6.245 (11.11, part 1): one attempt at a time -- its verdict line reopens this window (_verdictAsTarget), its success ends my record, an end with no verdict reopens it too (_standingEnded)
     if(p.lateWait) this._lateWordEnd(p, 'answer');   // v0.6.237: the human actor's modifier ended the wait for their word -- here, before the early returns (the egress review, pass 2: a Pass below left the wait live, and it swallowed the actor's It resolves)
@@ -9258,6 +9259,7 @@ class Bot {
     return true;                                 // the question (the 200 ms cascade each), and a bot target answered the add line before the question was out (Pass +0.3 s, the question +1.8 s)
   }
   _pickBlocker(reacted, attempted, p){  // v0.4.3: the DECISION (interceptPotential) sums capability across ALL vampires -- the pick must agree, or a wrong-disc vampire first in board order leaves the counted card unplayable (proven: Zip picked while only Abderrahim could use the aus intercept). Best usable intercept wins; ties/no-cards fall back to board order. fas A+ (16 July): `attempted` excludes vampires whose block attempt already FAILED this action -- same-minion retries are illegal.   // VA: p brings kind + actingVampName for the crypt mods + the Navar age filter
+    if(p && p.forceBlocker){ const c = this.board.find(x => x && x.id === p.forceBlocker); return c && c.zone === 'ready' && !c.locked && !(attempted && attempted.has(c.id)) ? c : null; }   // V5C: the vampire that played Eagle's Sight
     let best = null, bestS = -1;
     this.board.forEach(c => {
       if(c.zone !== 'ready' || !this._isMinion(c) || c.locked) return;   // V5C: + my allies
@@ -11296,7 +11298,7 @@ class Bot {
         const matchesPending = (this.pending.actingVampName && this.pending.actingVampName === vampName) ||
                                this.pending.who === who;
         if(matchesPending) this._clearPending('re-targeted to ' + poolT);
-      }
+      } else if(who !== this.o.name && this.hand.length) this._v5EagleLook(who, vampName, amount, poolT);   // V5C: Eagle's Sight [AUS]
       return;
     }
     if((m = t.match(L12.reduce)) && this._actingVamp && this._actingVamp.target && who === this.seatName(this._actingVamp.target)){   // v0.6.200 (point 15): my bleed's target reduced it -- the amount is theirs to state ('now N'); no return: the line is still a card play for the event log
@@ -11541,6 +11543,7 @@ class Bot {
       return;
     }
     if(this._atRead(who, t)) return;   // V5C: an action term (V5_TERMS)
+    if((m = t.match(V5_ANYBLOCK))){ if(who !== this.o.name) this._v5Extra(who); return; }
     if((m = t.match(V5_MORB))){ if(who !== this.o.name) this._onMorb(who, m); return; }   // V5C: combat
     if((m = t.match(V5_STRIKE))){ if(who !== this.o.name && this._inCombat && this._combatMyVamp && this._combatMyVamp.name === m[4]) this._v5Str = { card: m[2], at: m[3], op: m[6] ? 'card' : 'torpor', n: m[6] | 0, who, tok: this._combatTok }; return; }
     if((m = t.match(V5_AIM))){ if(who !== this.o.name) this._onAim(who, m); return; }
@@ -11814,6 +11817,7 @@ class Bot {
   _attemptOver(a){ if(a){ a.attemptBy = null; a._refused = null; } }   // the standing attempt at my action is resolved (a verdict, a cancel, the counter withdrawn)
   _mayBlockAt(a, who){                // a seat that may block my action: the undirected window's prey and predator (and a seat Hold on promoted), a directed action's target
     if(!a || !who) return false;
+    if(a.extra && a.extra.has(who)) return true;   // V5C: Eagle's Sight [AUS]
     if(a.undirected) return !!(a.eligible && a.eligible.has(who));
     return who === this.seatName((this._actingVamp && this._actingVamp.target) || a.target || this.preySeat());
   }
@@ -15359,6 +15363,19 @@ const V5C = {
     if(limitedUsed || !v) return best; let out = best; this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('mod') || !this._mayPlay(h.name, h.e, played) || !this._entryReqOk(h.e, v)) return; const mo = (h.e.modes || []).find(m => m.fx && m.fx.bleedX && this._modeUsableBy(m, v)); if(!mo) return;
       const max = Math.min(mo.fx.bleedX | 0, v.blood | 0); if(!(max > 0)) return; const av = this._actingVamp, ts = av && av.target, tp = ts && (this.table[ts] || {}).pub, need = tp && typeof tp.pool === 'number' ? tp.pool - (av.n | 0) : 99, x = need > 0 && need <= max ? need : Math.max(1, Math.min(max, (v.blood | 0) - 2)); if(!(need > 0 && need <= max) && (v.blood | 0) < 2) return;
       const w = x - 0.25 * x; if(!out || w > out.n || (need > 0 && need <= max && out.n < need)) out = { idx, name: h.name, n: x, cost: { blood: x }, costEdge: false, edgeLock: false, limited: true }; }); return out; },
+
+  /* ==================== A BLOCK OUTSIDE THE USUAL RIGHTS ==================== */
+  _v5EagleLook(who, vampName, amount, targetName){ // Eagle's Sight [AUS]: 'This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions' -- my prey's bleed that would oust another seat (their 6 pool and a victory point)
+    const st = this._seatOfName(who), ts = targetName ? this._seatOfName(targetName) : (st ? this.nextLive(st) : 0); if(!st || !ts || st !== this.preySeat() || ts === this.seat || ts === st || this.out || this.pending || this._inCombat || !this.live(ts)) return false;
+    const tp = (this.table[ts] || {}).pub; if(!tp || typeof tp.pool !== 'number' || tp.pool > amount || (this._blockBar && this._blockBar.who === who)) return false; const p = { who, amount: 0, kind: 'cross', actingVampName: vampName, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), annAt: Date.now(), directed: false, cross: ts };
+    const a = this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : 0; let best = null;
+    this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && !v.locked && !this._outOfPlay(v) && !this._cryptCannotBlock(v, vampName, p)).forEach(v => this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('react') || !this._entryReqOk(h.e, v)) return; const m = (h.e.modes || []).find(x => x.fx && x.fx.blockAny && this._modeUsableBy(x, v)), cost = (h.e.cost && h.e.cost.blood) | 0; if(!m || cost > (v.blood | 0)) return;
+      const ic = this._bestInterceptFor(v, new Set([FX_NORM(h.name)]), p), have = this._equipIntercept(v, p) + this._hostedIntercept(v, p) + this._cryptIntercept(v, p) + (ic ? ic.s : 0); if(have < a) return; const w = have * 2 + (v.blood | 0) * 0.3 + this._v5Fist(v); if(!best || w > best.w) best = { v, h, m, cost, w }; }));
+    if(!best) return false; const { v, h, m, cost } = best; this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) v.blood -= cost; p.reacted.add(FX_NORM(h.name)); p.forceBlocker = v.id; this.pending = p;
+    this._emitPlay(h.name, 'react-any', v.name); this.fxClone({ name: h.name, kind: 'lib' }, 'attempts to block', { actor: v }); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b> [' + esc(m.at) + ']: attempts to block the action of <b>' + esc(vampName) + '</b>, whatever its target.' });   // V5_ANYBLOCK
+    if(this._isHumanName(who)) this.chat(who + ': ' + v.name + ' attempts to block ' + vampName + ' (' + h.name + ' lets them, whatever the target).'); this._emit('v5-eagle', { vamp: v.name, actor: vampName, seat: st, target: ts, n: amount }); this.push();
+    this._commitBlock(p, { why: h.name + ': ' + vampName + ' would oust ' + this.seatName(ts), parts: { body: v.name } }).catch(e => this.o.log('react error: ' + e.message)); return true; },
+  _v5Extra(who){ const a = this._ask; if(a){ (a.extra = a.extra || new Set()).add(who); } },   // the acting side: a seat whose card lets it block this action
 };
 for(const k of Object.keys(V5C)){ const d = Object.getOwnPropertyDescriptor(V5C, k); Object.defineProperty(Bot.prototype, k, d.get ? { get: d.get, configurable: true, enumerable: false } : { value: d.value, writable: true, configurable: true, enumerable: false }); }
 
@@ -15390,6 +15407,7 @@ const V5_CORRUPT = /^(.+?) puts (\d+) corruption counters? on (.+?)'s (.+) \((.+
 const V5_CORRBURN = /^(.+?) burns (\d+) corruption counters? from (.+?)'s (.+) \((.+)\)\.$/;
 /* A library card that becomes a vampire: what every seat knows of it by its name. */
 const V5_BORN = { 'Childe of the Revolution': { cap: 1, sect: 'Anarch' } };
+const V5_ANYBLOCK = /^(.+?) plays (.+?) \[(.+?)\]: attempts to block the action of (.+), whatever its target\.$/;
 /* ---- the card actions, one entry an effect ---- */
 const V5_CA = {
   self: {                            // 'Put this card on this vampire': `bearer` says what the vampire then has

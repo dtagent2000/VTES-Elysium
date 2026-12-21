@@ -7471,6 +7471,26 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). 'Requires an Anarch. Only usable during a bleed action. +X bleed (limited). X must be 1, 2 or 3.' It costs X blood."
+  },
+  "Eagle's Sight": {
+   "t": [
+    "react"
+   ],
+   "modes": [
+    {
+     "at": "aus",
+     "fx": {
+      "intercept": 1
+     }
+    },
+    {
+     "at": "AUS",
+     "fx": {
+      "blockAny": true
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[aus] +1 intercept. [AUS] This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions for blocking actions.' blockAny: the bot plays it at its prey's bleed that would oust another seat (_v5EagleLook)."
   }
  },
  "crypt": {
