@@ -152,6 +152,7 @@ gate precon 0 g_vtes node gen-precon.js --check
 gate ledger-self 0 node gen-card-ledger.js --self-test
 gate sheet-self 1 node gen-review-sheet.js --self-test
 gate cross-self 0 node gen-cross-check.js --self-test
+gate zero-self 0 node zero-defs.js --self-test
 gate table-self 0 node elysium-bot-abstract.js --self-test
 gate reader 0 g_selfrun gen-reader-gate.js 'reader gate'
 gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'

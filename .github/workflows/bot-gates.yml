@@ -146,6 +146,9 @@ jobs:
       - name: The cross-check's self-test (gen-cross-check --self-test; invented cards and effect names, no zero-vtes checkout)
         if: ${{ !cancelled() }}
         run: node gen-cross-check.js --self-test
+      - name: The reader of zero-vtes's JSON export (zero-defs --self-test; invented definitions, no zero-vtes checkout)
+        if: ${{ !cancelled() }}
+        run: node zero-defs.js --self-test
       - name: "The abstract table's own rules (elysium-bot-abstract.js --self-test: real bots on the client's bridge, the virtual clock; D-147)"
         if: ${{ !cancelled() }}
         run: node elysium-bot-abstract.js --self-test
