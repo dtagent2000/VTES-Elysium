@@ -13,6 +13,8 @@ sin ordning, det ingen har provat, det som väntar mellan halvorna, och det som 
 **Två saker jag hade fel om.** Jag skrev att tre av fynden i #123 och hela #124 och #125 var oprovade. Två korskontroller hade redan gått igenom dem, den ena i en riktig
 webbläsare, men de stod som kommentarer i #123 till #125 och jag hade bara läst filerna. Och manifestet sa fortfarande bot v0.6.245.
 
+**Fem beslut samma kväll.** Ägaren sa ja till allt som de två korskontrollerna av #123 rekommenderar (Q1 till Q5). Besluten står i listan, avsnitt 3.1, så att nästa session kan börja bygga.
+
 **Osäkert.** Det som bara syns på servern eller i ett konto kan ingen härifrån svara på (W18). Några punkter är prövade i koden och inte vid ett bord; det står vid dem.
 
 ## [LÄS KORTET] (22 december 2026, klient v2.6.195, srv-2.6.56 oförändrad, regelmotor 1.2.0, bot v0.7.0)

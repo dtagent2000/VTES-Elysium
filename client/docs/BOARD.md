@@ -15,16 +15,6 @@ the pass over the whole library, W27 and W28, and they come after 3.1. `client/e
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
 
-**For #123.** Both cross-checks in its comments recommend the same.
-
-| | The question | Recommended |
-|---|---|---|
-| Q1 | Does a returning seat get its table back without a question? | Yes. The open question is what wipes the server's copy (W2) |
-| Q2 | The server has a hand, and the page has no password in memory | Ask for the room password, and keep the derived key in the tab's session, so that a reload needs no question |
-| Q3 | An old save has the same card on the table and in the hand | Keep both, and name them in the line about the restore |
-| Q4 | A save is taken while a seat is in the middle of a move | Save, and tell the host which seat |
-| Q5 | A hotseat table after a reload | Not saved for now, and the page says so |
-
 **For #124.**
 
 | | The question | Recommended |
@@ -63,13 +53,20 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 ## 3. The work
 
 ### 3.1 Save, restore and undo (#123)
+**Decided by the owner on 22 December**, each as both cross-checks recommend, so the building can begin:
+- *Q1* A returning seat gets its table back without a question.
+- *Q2* When the server has a hand and the page has no password in memory, the client asks for the room password. The derived key is kept in the tab's session, so that a reload needs no question.
+- *Q3* An old save with the same card on the table and in the hand: both are kept, and the line about the restore names them.
+- *Q4* A save taken while a seat is in the middle of a move is saved, and the host is told which seat.
+- *Q5* A hotseat table is not saved over a reload for now, and the page says so.
+
 All nine findings are confirmed, 01 to 03 also in a browser. The comments of #123 hold the evidence of two cross-checks, seven rules for the mending, each kept in one place,
 and the tests. 01, 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195. Two more findings in the same code are with the owner and are not written here.
 
 | | | |
 |---|---|---|
 | W1 | **Hand cards are shown to everybody** (01) after a loaded match, a rejoin or a seat takeover; on the open table too, with the suggested setup | Critical. First, and in a release of its own |
-| W2 | **The server's copy of a table is wiped** while the question about it stands open (02), and four more faults on the same path | Critical |
+| W2 | **The server's copy of a table is wiped** while the question about it stands open (02), and four more faults on the same path. Q1 takes the question away | Critical |
 | W3 | **A named save loses cards** for as long as its room plays on (03) | High; small, server only |
 | W4 | **A save gets an old hand**: the hand is sent only when the table is quiet (04) | High |
 | W5 | **Loading a match throws the other players out**, and their automatic tries count as wrong passwords (second cross-check) | High; server |
