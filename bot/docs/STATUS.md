@@ -19,7 +19,7 @@
    per action (register 11.15 + 11.17) and the readers of a human's cards.
 3. **C1c** (D-148): the cross-check compares the price and the condition beside the number; a second sample of the agreeing rows.
 4. **The 172 other cards of the V5 sets**, then C2's rest (combat) and the sweep's horizon.
-5. **A shared engine** for helpers and bots: `reports/REPORT-shared-engine-2026-12-22.md` weighs the options for the owner and main.
+5. **A shared engine** for helpers and bots: `reports/REPORT-shared-engine-2026-12-22.md` weighs the options.
 6. The owner's answers, then a PR each: O-53 (the playtests' table questions), O-15 (diablerie: what the Path of Caine lacks most); O-36
    and O-52 to close.
 
