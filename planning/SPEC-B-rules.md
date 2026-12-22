@@ -17,8 +17,8 @@ go wrong, not the sentences on them. That is the best reason there is to write t
 - **A source at every rule**, as today, with the id of the ruling where the rulebook alone does not settle it.
 
 ## 2. In the file already, and checked against the bots' copies
-Random tables, the same for both, on bot v0.7.1 and rules 1.1.0, and again on v0.7.2 and 1.2.0 with the same result. A scratch run, to be a test in the
-suite when #127 is on `main`.
+Random tables, the same for both, on bot v0.7.1 and rules 1.1.0, and again on v0.7.2 and 1.2.0 with the same result. It was a scratch run. Rules 1.2.0 is on
+`main` since 23 December, so nothing keeps it from being a test of our suite, and that is the first thing we do for this part (section 5).
 
 | row | the file | the bots' copy | tried | different |
 |---|---|---|---|---|

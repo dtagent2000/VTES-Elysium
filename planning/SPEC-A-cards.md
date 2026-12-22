@@ -280,8 +280,8 @@ that becomes a weapon.
 **A verdict:** `{ card, line, field, said: { text, defs, hand }, is, why, by, on }`. `why` is the sentence of the card or the id of the ruling, never a witness's name. It holds
 only for the values it was given on: when a witness changes its mind, the verdict is void and the build stops again.
 
-**Where they are kept.** Each half writes its own file, `client/cards/verdicts.json` and `bot/cards/verdicts.json`, and the generator reads both. Two verdicts that
-contradict each other stop the build. So the rule that neither half edits the other's files stands as it is.
+**Where they are kept** *(changed on 23 December, when the bot half took on the cards).* In one list, `bot/cards/verdicts.json`. The client half overrules a verdict with a sentence of the card
+or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
 ## 7. The generator
 - **Reads:** KRCG's v5 dump, zero-vtes's `defs.json` at a pinned version, `client/elysium-rules.js` of the release on `main`, the two verdict files and
@@ -289,7 +289,7 @@ contradict each other stop the build. So the rule that neither half edits the ot
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, the cards without a line.
 - **`--check`** writes them again and compares, in CI. A run on the same inputs gives the same bytes.
-- **It lives in `bot/`**, where the pipeline is, and is run by the half that needs a new file. The client half's fields come from the client half's own
+- **It lives in `bot/`**, where the pipeline is, and the bot half runs it with every lot. The client half's fields come from the client half's own
   functions, so the reading of a price is never written twice.
 
 **How far their words carry.** Their definitions use 1,337 words, 906 of them on a single card. A table of the 100 commonest covers 86 % of the effects on
@@ -335,6 +335,8 @@ The client starts at the other end: a helper that lacks something reads it from 
 | `fight: true` · `wears` ("with at least three Aye") | `fight: true` · `has: [{ named, n }]` | 3 · 3 |
 | `puts().to: 'actorSeat'` | the same: on the side of whoever controls the acting minion | 3 |
 | `musters().gehenna: 'all'`, `'others'` | `{ gehenna: n }`, with `of: 'others'` where the card says so | 15 |
+
+   *23 December:* round 3 of the cards (part E, section 10) builds on the words under *the file says*, unless you give one of them another name before that.
 
    On about twenty levels the text names a vampire in an uncontrolled region and `aim` says nothing (Govern the Unaligned [DOM], Enchant Kindred [PRE], Fourth Tradition). You do not ask for that slot
    yet (7.1 of the plan). In the file it should stand from the start, for a bot aims there every game.

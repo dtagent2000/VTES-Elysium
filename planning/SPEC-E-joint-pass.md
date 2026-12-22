@@ -1,7 +1,7 @@
 # SPEC E — the joint pass over the whole library
 
-*Draft of 22 December 2026 by the bot half, for the client half to shape. It builds on 5.2 of the plan and on what the first answer key showed
-(`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).*
+*Draft of 22 December 2026 by the bot half, for the client half to shape. Sections 2, 3, 8, 9 and 10 were written anew on 23 December, when the bot half took on the
+cards. It builds on 5.2 of the plan and on what the first answer key showed (`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).*
 
 **In short.** Waves, by how much a card is played. A card is through when both halves read it from one entry, its sentences have been seen to
 work on a bench, and what it can do is offered at the table. After each wave somebody who wrote none of it draws cards at random and reads
@@ -23,32 +23,44 @@ wave is put to tested positions, not only read**, and **whoever mends a card is 
 independent reviewers who ran what had only been read found four faults more. Twelve of 226 tests sorted by reading stood in the wrong class.
 
 ## 2. Before it starts
-| | what | whose |
-|---|---|---|
-| 1 | Parts A to D say what is to be built, and each half could build from the other's | both |
-| 2 | The generator writes the bots' old file out of the new one, equal on the 308 cards and 186 vampires (A, 8) | bot |
-| 3 | The rows 4 to 7 of part B are in the rules file, with `oust` taken by the server, the hotseat and the bots | client, then bot |
-| 4 | The event carries action cards (part C) | client |
-| 5 | The answer key's wrong positions are right: done in bot v0.7.1 | bot |
+| | what | whose | state |
+|---|---|---|---|
+| 1 | Parts A to E say what is to be built, and each half could build from the other's | both | one reading left (plan, section 6, the third round) |
+| 2 | The answer key's wrong positions are right | bot | done in v0.7.1 |
+| 3 | The generator writes the bots' old file out of the new one, equal on the 308 cards and 186 vampires (A, 8) | bot | round 3 of section 10 |
+| 4 | `oust`, and rows 4 to 7 of part B, are in the rules file and taken by the server, the hotseat and the bots | client, then bot | before wave 2 |
+| 5 | The event carries action cards (part C) | client | before wave 2 |
+
+Wave 1 needs none of the last two: it is cards that both halves play today.
 
 ## 3. The waves
-Shares are of the copies in the 997 tournament decks since January 2024. *Tested* counts zero-vtes's positions about the wave's library cards.
+Shares are of the copies in the 997 tournament decks since January 2024 (KRCG's archive of 11 November). *Lines* are printed lines in zero-vtes's definitions, played, used,
+triggered and holding, library and crypt. *New effects* counts the effect words in the library's definitions that no earlier wave has, and in brackets the cards that need one. *Tested*
+counts zero-vtes's positions about the wave's cards that no earlier wave has met, as its table of rulings names them.
 
-| wave | library | crypt | after it | tested | new effects | what it is for |
-|---|---|---|---|---|---|---|
-| **1** | the 308 of the V5 decks | their 186 | 69 % of the library copies, 41 % of the crypt | 362 (put once) | none | Does the method hold? Every card has been read once, so what goes wrong here is the way of working |
-| **2** | the next 125 by play | the next 58 | 90 %, 70 % | about 195 | some 170 | The cards people meet and our bots do not know |
-| **3** | the next 134 | by play | 95 % | to be counted | to be counted | |
-| **4 …** | on down the list | | | | about one a card | Only on the owner's word. Until a card is through, the helper shows its text and the bot does not play it |
+| wave | library | crypt | after it | lines | new effects | tested | what it is for |
+|---|---|---|---|---|---|---|---|
+| **1** | the 308 of the V5 decks | their 186 | 69 % of the library copies, 41 % of the crypt | 742 + 98 | none | 362 (put once) | Does the method hold? Every card has been read once, so what goes wrong here is the way of working |
+| **2** | the next 125 by play | the next 58 | 90 %, 70 % | 287 + 93 | 80 (61 cards) | 201 | The cards people meet and our bots do not know |
+| **3** | the next 134 | the next 142 | 95 %, 85 % | 358 + 171 | 78 (56 cards) | 207 | The same, a step further out |
+| **4 …** | the other 722 that somebody has played | the other 645 | 100 % | 1,806 + 639 | 396 (344 cards) | 831 | Only on the owner's word |
+| | 1,101 that no such deck has held | 791 | | 2,863 + 897 | 527 (488 cards) | 1,140 | The same |
 
-A wave is taken in lots of 20 to 30 cards that share effects, so that a word is built once and all its cards are read with it fresh in mind.
+**What the count says.** Waves 1 to 3 are 567 cards, 386 vampires and some 1,750 printed lines, and hold 95 % of what people put in their libraries. Half of wave 2 (64 cards) and more than half of
+wave 3 (78) need no effect that our cards do not use already. After that the return falls: 722 cards share the last 5 %.
+
+**So we propose to stop after wave 3 and look** (section 6), and to let the machine read the tail. A fact on which the text and the definitions agree is written, one on which they differ is
+left out and asked about, and a card is read by hand on the day somebody brings it to a table. The owner decides that then, with the figures of three waves before him.
+
+A wave is taken in lots of 20 to 30 cards that share effects, so that a word is built once and all its cards are read with it fresh in mind. Until a card is through, the helper shows its text and
+the bot does not play it.
 
 ## 4. A card's way through
 | | step | who | done when |
 |---|---|---|---|
 | 1 | **Side by side.** The generator puts what the text reader, the definitions and any hand entry say of each line in one row | tool | the lot's differences are listed |
-| 2 | **Verdicts.** Each difference is read against KRCG's text and the rulings by a reader that wrote none of the readings and is not told who said what | a reader agent of either half | each verdict names a sentence or a ruling |
-| 3 | **The entry.** The generator writes the line; a sentence without a word gets one, or stays in `rest` | the half whose field it is | the schema passes |
+| 2 | **Verdicts.** Each difference is read against KRCG's text and the rulings by a reader that wrote none of the readings and is not told who said what | a reader agent of the bot half | each verdict names a sentence or a ruling |
+| 3 | **The entry.** The generator writes the line; a sentence without a word gets one, or stays in `rest` | bot; a fault in the reader of the texts goes to the client half as a case | the schema passes |
 | 4 | **A case a sentence**, on the bots' bench: who holds what, what the table must hear, how the boards end. Then **the situation beside the usual one**: nobody fits, one lies there already, two are equal, the other side plays it, it is taken back | bot | red without the card (`--without`), red on the bytes before, green after |
 | 5 | **The tested positions** that name the card | bot; as data for `test-rules.js` | each has its class, and a wrong one is mended before the lot closes |
 | 6 | **The table offers it.** The helper asks who, at whom and when, shows what a card in play lets one do, and says what it does not know | client | its suite holds one play of the card |
@@ -103,7 +115,8 @@ beside the eighteen: they test the wave, and they are what a player would like t
 ## 8. Who does what
 | | |
 |---|---|
-| the two leads (one chat a half) | plan a lot together in its request, own their fields and their code, close their steps |
+| the bot half | leads the pass: plans the lots, keeps the file and the list of verdicts, writes the cases, closes steps 1 to 5 and 7, writes the page after each wave |
+| the client half | its reader of the texts, and the faults the pass finds in it; step 6 of every lot, in its own order; its own fields in thirty cards of the first file; a word whenever a verdict looks wrong |
 | reader agents | verdicts, a card at a time, from the text and the rulings; never the ones who wrote a reading |
 | reviewers | fresh for each wave, one of another model than the leads |
 | the owner | the order, the stops, the matches, and whatever the text does not settle |
@@ -112,5 +125,39 @@ A question of rules that KRCG's sources do not settle goes to the owner with the
 that a source of others is wrong, he gets the text to pass on.
 
 ## 9. What it takes
-The first answer key gives a measure: 362 positions sorted, 201 cases and seventeen faults were one long day for one chat and its reviewers. Wave 1 is mostly side-by-side
-reading, two to four rounds a half. Wave 2 is new effects as well, and more like the V5 round in size. We will know better after the first lot, and say so then.
+The first answer key gives a measure: 362 positions sorted, 201 cases and seventeen faults were one long day for one chat and its reviewers. Rounds 1 to 4 below are one chat each. Wave 2 is new
+effects as well, and more like the V5 round in size. We will know better after the first lot, and say so then.
+
+## 10. The first rounds of the cards (the bot half)
+Each round is a chat, a request and a page of figures. The predictions are written down here before anything is counted.
+
+**Round 1. The readings side by side** (step 2a).
+- *What:* three askers, one a witness, and one table. `text`: the client half's functions, by the list in part A, 3.8; a draft has asked them about all 3,510 levels. `defs`: zero-vtes's definitions,
+  through a table from their words to ours. `hand`: our library, through a table from its 264 keys to the forty words, which exists.
+- *In which order:* first what has one answer (level, player, requirement, price, target, place, replacement, direction, stealth), then the numbers with the price or the condition beside them, then
+  the effects.
+- *Done when* the differences on the 308 cards and 186 vampires stand in one list, counted by field and by witness; a fault planted in each witness is found; and the facts with one witness are counted.
+- *We expect* most of them where our library never held the fact: who may play a card, whom it is for, what has to be there. Few in stealth, intercept and bleed, which have been read twice. Of the differences that
+  are somebody's fault, most are ours, some are the reader's, and at most a handful the definitions'.
+
+**Round 2. The verdicts.**
+- *What:* each difference is read by somebody who wrote none of the readings and is not told who said what. Beside them the 120 lines of section 5, drawn from those where all agree.
+- *Done when* each difference has its verdict or stands in the list as open; the share of wrong lines stands beside the bars of section 6; your reader's faults have gone to you as cases; and ours are mended in a
+  release, with a prediction and a footprint for each family.
+- *We expect* six or fewer wrong lines of the 120. In November it was 6 of 60 on our side, before two readings more.
+
+**Round 3. The file.**
+- *What:* the generator, the schema and the check that writes the file again and compares. CI fetches KRCG's texts already; zero-vtes's definitions are fetched the same way, at the pin.
+- *Done when* the bots' old file comes out of the new one, equal key by key on those cards, and thirty cards, drawn with a seed, have gone to the client half.
+- *We expect* some of today's keys to turn out to say two things at once. Fourteen are known (part A, 2.6).
+
+**Round 4. The bots read it**, one word at a time (part A, section 8), each with a case that has been seen to fail and with its old key deleted. *Done when* the old file is gone. *We expect* the same play in every match, but where
+a verdict of round 2 has changed a card.
+
+**Round 5 and on. Wave 2, in lots.**
+- *The first lots* are the 64 cards that need no new effect: they show what a lot costs when nothing has to be built. Then the cards that become a minion in play (fourteen of those
+  become vampires), which the client half waits for (its W23). Then the rest, by what they share.
+- *Faults known today* go with their cards: thirteen in wave 2 and eight in wave 3, named in the head of `bot/docs/SWEEP-REGISTER.md`.
+- *After each lot* four figures go into the wave's page (section 5): its lines, its differences, whose fault they were, and how many rounds it took.
+
+**What a card round leaves alone.** It changes no judgement of the bots, builds no word for one card, and takes no card outside its lot. What it finds beside the road goes into a list.
