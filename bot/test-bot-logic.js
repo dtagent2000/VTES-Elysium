@@ -1546,7 +1546,7 @@ async function connectWithRetry(client, tries = 30){
       const vamp = { id: 'v1', name: 'Abraham DuSable (G6)', kind: 'crypt', zone: 'ready', blood: 5, cap: 8 };
       u.board = [hg, vamp];
       await u._considerHuntingGround('unlock');
-      ok(vamp.blood === 6 && u._huntingGroundUsedThisTurn === true, 'basic case: a ready vampire gains 1 blood, the once-per-turn flag is set');
+      ok(vamp.blood === 6 && u._hgPaid.has('hg1') && u._hgFed.has('v1'), 'basic case: a ready vampire gains 1 blood; the ground has paid and the vampire has eaten for this turn');
 
       const u2 = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U2', log: () => {} });
       u2._huntingGroundUsedThisTurn = false;
@@ -1558,8 +1558,8 @@ async function connectWithRetry(client, tries = 30){
       await u2._considerHuntingGround('unlock');
       const midBlood = [v1.blood, v2.blood];
       await u2._considerHuntingGround('unlock');   // called again, same turn -- must be a no-op
-      ok(v1.blood === midBlood[0] && v2.blood === midBlood[1] && (v1.blood === 6) !== (v2.blood === 3),
-         '"only one hunting ground each turn" holds across TWO copies in play -- exactly one vampire gained blood, and a second call the same turn changes nothing further');
+      ok(v1.blood === midBlood[0] && v2.blood === midBlood[1] && v1.blood === 6 && v2.blood === 3,
+         '"A vampire can gain blood from only one hunting ground each turn" is the VAMPIRE\'s limit (v0.7.0): two grounds feed two vampires 1 each, and a second call the same turn changes nothing further');
 
       const u3 = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U3', log: () => {} });
       u3._huntingGroundUsedThisTurn = false;
@@ -2848,11 +2848,11 @@ async function connectWithRetry(client, tries = 30){
       ok(zSteal.blood === 1, '37f: exact mend math — 1 start + 2 stolen = 3, pays the incoming 2 in full, 3-2=1 remaining (not torpored, not overflowed — cap 8 never binds in this case)');
 
       sent37f.length = 0;
-      const zOverflow = { id: 'c6', name: thaSup, kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 5 };
+      const cap37f = u.fxCryptCap(thaSup), zOverflow = { id: 'c6', name: thaSup, kind: 'crypt', zone: 'ready', locked: true, blood: cap37f - 1, cap: cap37f };   // v0.7.0: the printed capacity is the one that binds (_v5Cap)
       u._oppStrike = { vamp: 'Ghoul', dodge: false, dealt: 0 };   // v0.6.172: a strike for 0 (a DODGE now undoes the steal -- main v2.6.138: no Stolen notice when they dodged)
       u.hand = ['Theft of Vitae'];
       await u._resolveCombatRound(zOverflow);
-      ok(zOverflow.blood === 5, '37f: CAPACITY OVERFLOW — the rulebook\'s own worked example (Chrysanthemum cap 5 + 4 blood steals 2 -> 6 -> capped to 5): 4 + 2 stolen would be 6, capped at cap 5, the excess "drains off immediately"');
+      ok(zOverflow.blood === cap37f, '37f: CAPACITY OVERFLOW — the rulebook\'s own worked example (Chrysanthemum cap 5 + 4 blood steals 2 -> 6 -> capped to 5): 4 + 2 stolen would be 6, capped at cap 5, the excess "drains off immediately"');
 
       u.send = oldSend37f;
     }
@@ -4096,14 +4096,16 @@ async function connectWithRetry(client, tries = 30){
       const H = { id:'h1', name:'Horace Radcliffe (G6)', kind:'crypt', zone:'ready', blood:4, locked:true };
       const ST = { id:'s1', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false };
       u.board = [H, ST];
-      u._maybeWarsawRefresh(H);
-      ok(ST.locked === true && H.locked === false, '53a a successful undirected action by a Nosferatu: the Station locks, the actor UNLOCKS (pure tempo)');
+      const warsaw = (v, undirected) => { u._actingVamp = { v, played: new Set() }; u._v5WarsawAsk(undirected !== false); };   // v0.7.0: 'You can lock this card as a Nosferatu ANNOUNCES an undirected action; after action resolution, if that action was successful, unlock the acting Nosferatu'
+      warsaw(H); const atAnnounce = ST.locked === true && H.locked === true; u._maybeWarsawRefresh(H);
+      ok(atAnnounce && ST.locked === true && H.locked === false, '53a the Station locks as a Nosferatu announces an undirected action; the action succeeded: the actor UNLOCKS (pure tempo)');
+      { const ST9 = { id:'s9', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false }; H.locked = true; u.board = [H, ST9]; warsaw(H, false); u._maybeWarsawRefresh(H); ok(ST9.locked === false && H.locked === true, '53a a DIRECTED action locks no Station and unlocks nobody'); }
       const A = { id:'a1', name:'Aisling Sturbridge', kind:'crypt', zone:'ready', blood:3, locked:true };
       u.board = [A, { id:'s2', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false }];
-      u._maybeWarsawRefresh(A);
+      warsaw(A); u._maybeWarsawRefresh(A);
       ok(A.locked === true && u.board[1].locked === false, '53a a non-Nosferatu actor is clan-gated out (Aisling stays locked, the Station stays ready)');
       u.board = [H, { id:'s3', name:'Warsaw Station', kind:'lib', zone:'ready', locked:true }];
-      H.locked = true; u._maybeWarsawRefresh(H);
+      H.locked = true; warsaw(H); u._maybeWarsawRefresh(H);
       ok(H.locked === true, '53a an already-locked Station cannot refresh');
       /* 53b) the burn-rescue at my unlock -- works even on a LOCKED Station */
       const T2 = { id:'t1', name:'Belinde (G6)', kind:'crypt', zone:'torpor', blood:0 };
@@ -4246,12 +4248,12 @@ async function connectWithRetry(client, tries = 30){
       const ST = { id:'s1', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false };
       u.board = [H, ST];
       const q = [H]; u._actorQueue = q;
-      u._maybeWarsawRefresh(H);
+      u._actingVamp = { v: H, played: new Set() }; u._v5WarsawAsk(true); u._maybeWarsawRefresh(H);   // v0.7.0: the lock is the announce's
       ok(q.length === 2 && q[1] === H && H.locked === false && ST.locked === true, '57a the refresh pushes the actor back onto the live queue -- the index loop will revisit it (the extra action is REAL)');
       const H2 = { id:'h2', name:'Horace Radcliffe (G6)', kind:'crypt', zone:'ready', blood:4, locked:true };
       const ST2 = { id:'s2', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false };
       u.board = [H2, ST2]; u._actorQueue = null;
-      u._maybeWarsawRefresh(H2);
+      u._actingVamp = { v: H2, played: new Set() }; u._v5WarsawAsk(true); u._maybeWarsawRefresh(H2);
       ok(H2.locked === false && ST2.locked === true, '57a ...and without a queue (defensive contexts) the unlock itself still lands, no crash');
     }
 
@@ -4671,8 +4673,8 @@ async function connectWithRetry(client, tries = 30){
       ok(u.interceptPotential(new Set()) === 0, '70b ...and the legacy no-pending call keeps the crypt layer a graceful no-op');
       u.board = [C];
       ok(u.interceptPotential(new Set(), { kind:'bleed' }) === -1, '70b bare Christine reads RAW -1 in the decision (rulebook: below-0 is real; she cannot block 0 stealth without a card)');
-      u.board = [N]; u.hand = ['Ensnare a Beast'];   // the pilot's review (K2): Deep Ecology 'Requires an Anarch' and Navar is Camarilla -- a legal [ani] intercept card instead (+1, no cost)
-      ok(u.interceptPotential(new Set(), { kind:'bleed', actingVampName:'Royce (G2)' }) === 1, '70b Navar + a usable [ani] +1 intercept (Ensnare a Beast) counts vs an equal-cap actor...');
+      u.board = [N]; u.hand = ['Speak with Spirits'];   // the pilot's review (K2): Deep Ecology 'Requires an Anarch' and Navar is Camarilla; v0.7.0: Ensnare a Beast requires the Path of Caine -- a legal [ani] intercept card instead (+1, no cost)
+      ok(u.interceptPotential(new Set(), { kind:'bleed', actingVampName:'Royce (G2)' }) === 1, '70b Navar + a usable [ani] +1 intercept (Speak with Spirits) counts vs an equal-cap actor...');
       ok(u.interceptPotential(new Set(), { kind:'bleed', actingVampName:'Lenny Burkhead (G6)' }) === 0, '70b ...and contributes NOTHING vs an older one -- decision/pick filter parity (the OLD code counted the card)');
       /* 70c) Lenny at option construction: decision and announce agree from birth (Computer Hacking is printed "+1 bleed" -- base 1 + 1 = 2 for ANYONE; the first draft of this test assumed printed 1 and its vanilla case caught the bonus sitting in the WRONG finder) */
       u.hand = ['Computer Hacking'];
@@ -5294,7 +5296,7 @@ async function connectWithRetry(client, tries = 30){
       ok(u80g.board[0].blood === 0 && u80g.pool === 7, '80d blood 1 but pool at poolFloor: survival wins, the last blood is drained');
       /* 80e) the A1 riders, by source: the per-actor re-decide sits AFTER the pace beat; _settleOusts watches the prey only */
       const src80 = require('fs').readFileSync(__dirname + '/elysium-bot.js', 'utf8');
-      ok(/await pace\(\);\n\s*(?:if\(this\._gameOver\(\)\) break;[^\n]*\n\s*)?if\(_ai > 0\) prey = this\.decide\('bleed-target', \{\}\)\.seat;/.test(src80), '80e the per-actor prey re-decide follows the pace beat (v0.6.221: only the game-over break may sit between)');
+      ok(/await pace\(\);\n\s*(?:if\(this\._gameOver\(\)\) break;[^\n]*\n\s*)?(?:if\(v\.locked\)\{[^\n]*\n\s*)?if\(_ai > 0\) prey = this\.decide\('bleed-target', \{\}\)\.seat;/.test(src80), '80e the per-actor prey re-decide follows the pace beat (v0.6.221: only the game-over break may sit between; v0.7.0: and the actor a card locked meanwhile)');
       const iS = src80.indexOf('async _settleOusts(ms){'); const bodyS = src80.slice(iS, iS + 700);
       ok(iS > 0 && /this\.preySeat\(\)/.test(bodyS) && !/\.some\(q => q && !q\.out/.test(bodyS), '80e _settleOusts is prey-only (no all-seat scan)');
     }
@@ -6715,7 +6717,8 @@ async function connectWithRetry(client, tries = 30){
   ok(bA && bA.kind === 'political' && bA.mine === 3 && bA.deltas, '96b Alexa Draper (Prince): a candidate with my votes = 2 title + 1 card (' + (bA && bA.name) + ')');
   ok(a._bestPoolDmgActionFor(a.board[0]) === null, '96b ...and the pool-damage finder still sees none of them (95 holds)');
   const iron = mk96(); iron.board = [vm('v1', 'Alexa Draper')]; iron.hand = ["Camarilla's Iron Fist"]; seatPub(iron, 1, 25, []); seatPub(iron, 3, 12, []); seatPub(iron, 4, 18, []);
-  ok(iron._bestPoliticalFor(iron.board[0]) === null, "96b a requirement the data cannot verify (Camarilla's Iron Fist: req.unmodelled) is never called");
+  { const pf = iron._bestPoliticalFor(iron.board[0]); ok(pf && pf.name === "Camarilla's Iron Fist", "96b Camarilla's Iron Fist is read since v0.7.0: a candidate for a Camarilla prince"); }
+  iron.hand = ['Anarch Salon']; ok((iron.fxLookup('Anarch Salon').e.req || {}).unmodelled && iron._bestPoliticalFor(iron.board[0]) === null, '96b a requirement the data cannot verify (Anarch Salon: req.unmodelled) is never called');
   const dec = a.decide('action', { plain: { n: 1 }, pol: bA, readyCrypt: 3, edge: false });
   ok(dec.pick === bA && /referendum/.test(dec.why), '96b decide(action): the referendum beats a plain bleed (' + dec.why + ')');
 
@@ -7032,7 +7035,8 @@ async function connectWithRetry(client, tries = 30){
   ok(dtd.modes.length === 2 && dtd.modes.every(m => m.fx.blockBar === 'vampires' && m.fx.selfAggr && !m.fx.aggr) && dtd.modes[0].fx.selfDmg === 2 && dtd.modes[1].fx.selfDmg === 1, '101a Daring the Dawn: blockBar vampires + selfDmg 2 / 1 aggravated -- and no longer an aggravated STRIKER');
   ok(dayop.modes.every(m => m.fx.blockBar === 'vampires' && m.fx.selfTorpor && !m.fx.torpor), '101a Day Operation: blockBar + selfTorpor -- no longer a torpor SENDER');
   ok(fow.modes.every(m => m.fx.selfDmg && !m.fx.aggr && m.fx.bleedAct), '101a Force of Will: the self damage is a price, not a strike');
-  ok(d.fxLookup('Seduction') && d.fxLookup('The Sleeping Mind').e.modes.some(m => m.fx.blockBar === 'chosen') && d.fxLookup('Propaganda').e.modes.some(m => m.fx.blockBar === 'titled') && d.fxLookup('Mantle of the Moon').e.modes.some(m => m.fx.blockBar === 'all') && d.fxLookup('Visions of Gehenna').e.modes.some(m => m.fx.blockBar === 'allies'), '101a the sweep: chosen / titled / all / allies are fields of ONE tag');
+  ok(d.fxLookup('Seduction') && d.fxLookup('Propaganda').e.modes.some(m => m.fx.blockBar === 'titled') && d.fxLookup('Mantle of the Moon').e.modes.some(m => m.fx.blockBar === 'all'), '101a the sweep: titled / all are fields of ONE tag');
+  ok(d.fxLookup('The Sleeping Mind').e.modes.some(m => (m.fx.annTerms || []).some(t => t.k === 'noBlock' && t.pick === 'locked')) && d.fxLookup('Visions of Gehenna').e.modes.some(m => (m.fx.annTerms || []).some(t => t.k === 'allies')), '101a ...and a bar the card names as the action is announced is one of its TERMS since v0.7.0 (annTerms: The Sleeping Mind, Visions of Gehenna)');
   ok(!(d.fxLookup('Sound of a Breaking Oath').e.modes || []).some(m => m.fx.selfDmg) && !(d.fxLookup('Rant!').e.modes || []).some(m => m.fx && m.fx.selfDmg), '101a not self: the OPPONENT\'s acting minion (Breaking Oath) and a conditional hit (Rant!) stay untagged');
   ok(d._cryptSelfUnlockFx({ name: 'Sybren van Oosten' }).when === 'refPassed' && d._cryptVoteBoostFx({ name: 'Alexa Draper' }).disc === 'dom' && d._cryptVoteTax('Alexander Silverson') === 1 && !d.fxLookup('Alexander Silverson').e.docOnly, '101a crypt: Sybren selfUnlock, Alexa voteBoostDiscard, Silverson voteTaxAgainst (no longer docOnly)');
   const F = { name: 'Brock Sterling' };   // for / FOR
@@ -7260,7 +7264,7 @@ async function connectWithRetry(client, tries = 30){
   /* 103b) rescue stealth */
   const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8');
   const blk = src.slice(src.indexOf("if(act.kind === 'ownRescue'){"), src.indexOf("if(act.kind === 'enemyRescue'){"));
-  ok(/this\._announceTallyA\(1 \+ this\._cryptStealthMod\(v, 'ownRescue', false\)\)/.test(blk) && !/this\._announceTallyA\(0[ )]/.test(blk), '103b the own rescue announces +1 stealth (rulebook: same controller) plus the crypt\'s own (v0.6.219, crypt wave A); the enemy rescue keeps 0');
+  ok(/this\._announceTallyA\(1 \+ this\._cryptStealthMod\(v, 'ownRescue', false\) \+ this\._v5Und\(v, 'ownRescue'\)\)/.test(blk) && !/this\._announceTallyA\(0[ )]/.test(blk), '103b the own rescue announces +1 stealth (rulebook: same controller) plus the crypt\'s own (v0.6.219, crypt wave A); the enemy rescue keeps 0');
 
   /* 103c) Daring the Dawn on a referendum */
   const mkR = (pass, preyPool, icpSum, tries) => { const u = mk103(); const br = vm('v1', 'Alice Chen', 5, true); u.board = [br, vm('v2', 'Naomi Stewart', 4)]; u.hand = ['Daring the Dawn'];
@@ -7311,7 +7315,7 @@ async function connectWithRetry(client, tries = 30){
   ok(c.pool === 20 && x.blood === 3, '104c pool costs too; blood never above capacity (Brock: 3 of 3)');
   const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8');
   const paid = (src.match(/this\._park\(act\.cost\.blood, 0\)/g) || []).length + (src.match(/this\._park\(act\.costBlood, 0\)/g) || []).length;
-  ok(paid === 11 && !/v\.blood = Math\.max\(0, \(v\.blood \| 0\) - act\.cost\.blood\);(?! this\._park)/.test(src), '104d every announce-time blood cost in the action branches is parked (' + paid + ' sites; v0.6.241: + Creeping Sabotage\u2019s X blood; v0.6.236: + the card rush\u2019s, Fleetness; + the attach / the experiment\u2019s employ, Shadow of the Beast and New Moon Sigil)');
+  ok(paid === 12 && !/v\.blood = Math\.max\(0, \(v\.blood \| 0\) - act\.cost\.blood\);(?! this\._park)/.test(src), '104d every announce-time blood cost in the action branches is parked (' + paid + ' sites; v0.6.241: + Creeping Sabotage\u2019s X blood; v0.6.236: + the card rush\u2019s, Fleetness; + the attach / the experiment\u2019s employ, Shadow of the Beast and New Moon Sigil)');
     }
 
     /* 105) v0.6.131 — debt 23b: when a referendum beats build-first */
@@ -7859,7 +7863,7 @@ async function connectWithRetry(client, tries = 30){
   const src121 = require('fs').readFileSync(require('path').join(__dirname, 'elysium-bot.js'), 'utf8');
   const NS = /^(.+?) (?:plays|burns|locks) .+?: \+(\d+) stealth\.$/, NU = /^(.+?) attempts to block with \+(\d+) intercept \(.+\)\.$/;   // v0.6.205: + 'locks' (The Labyrinth)
   ok(NS.test('Colette plays Lost in Crowds: +1 stealth.') && NS.test('Colette burns The Path of Night: +1 stealth.') && NS.test('Ryan (G6) locks The Labyrinth: +1 stealth.') && NU.test('Oshri attempts to block with +2 intercept (Second Tradition: Domain).'), '121f the net\'s two readers match the bot\'s own stealth line and the unlock-reaction attempt line');
-  ok(/\(st\.fromBoard \? \(st\.lock \? 'locks' : 'burns'\) : 'plays'\) \+ ' ' \+ esc\(st\.name\) \+ \(st\.blockedLockEnd && st\.at \? ' \[' \+ esc\(st\.at\) \+ '\]' : ''\) \+ why \+ ': \+' \+ st\.s \+ ' stealth\.'/.test(src121) && NS.test('Rosalina Cortez plays Mirror Walk [THA]: +1 stealth.') && /attempts to block with \+' \+ unIc \+ ' intercept \(<b>'/.test(src121), '121f ...and those strings are still what the source emits (v0.6.228: a conditional stealth\'s rider sits before the colon, `why`; the reader still matches -- 173b)');
+  ok(/\(st\.lend \? 'burns ' \+ st\.lend \+ ' blood of' : st\.fromBoard \? \(st\.lock \? 'locks' : 'burns'\) : 'plays'\) \+ ' ' \+ esc\(st\.name\) \+ \(st\.blockedLockEnd && st\.at \? ' \[' \+ esc\(st\.at\) \+ '\]' : ''\) \+ why \+ ': \+' \+ st\.s \+ ' stealth\.'/.test(src121) && NS.test('Rosalina Cortez plays Mirror Walk [THA]: +1 stealth.') && /attempts to block with \+' \+ unIc \+ ' intercept \(<b>'/.test(src121), '121f ...and those strings are still what the source emits (v0.6.228: a conditional stealth\'s rider sits before the colon, `why`; the reader still matches -- 173b)');
     }
 
     /* 122) v0.6.152 — THE BREATH: the beat anchored on the table's last event, the stealth first look after the beat, 'I currently have N stealth', intercept by chat */
