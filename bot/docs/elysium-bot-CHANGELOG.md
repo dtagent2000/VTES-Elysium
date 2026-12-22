@@ -14,6 +14,16 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **v0.7.0, the V5 library (22 Dec 2026, bot v0.7.0; PR #126)** — D-150, D-152. Every card of the 18 V5 decks read clause by clause and
+  played: 308 of 308 library cards (212 before), 76 of 76 vampires' own texts, through one card engine; rules corrections in the finished
+  decks ride along. The 13 other V5 decks stand in the client's menu. The discard phase throws the card that has waited longest
+  (`flowDiscard`); near the end somebody stays up for the bounce in hand (`lastStand`), a prey in reach gets every bleed (`killTurn`), an
+  expert never hunts by choice. A block between two bots ends with both sides' last word (`contestMs`), a human's ally gets its combat
+  steps (the handoff, §7). New: the V5 card bench, `ana-req.py`, `ana-hindsight.py`, `tools/coin-bench.py`, 43 line
+  shapes for main's §12. Register 135 → 109.
+  *Gates:* `tools/gates.sh --sim --smokes` on `v5-complete` `a441b68` + the working tree (22 Dec; bytes `d821b9ce` / `ae6e403c` / cardfx `dc70f17e`): PASS 26 · FAIL 0 · SKIPPED 0 (sim-240 240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes d821b9ce ae6e403c dc70f17e). CI's suite 2956/0 ×3, `bot-gates` success on `a441b68`.
+  *Egress:* 118 findings (half-done 72, stale-doc 28, unproven 9, test-weakened 8, rule-missed 1) in 11 passes (Opus 74, Fable 11, 5, 4, 4, 3, 9, 5, 2, 1, 0), 116 fixed, 2 settled
+  *Report:* `reports/REPORT-v5-library-2026-12-22.md`.
 - **v0.6.245, 11.11 (27 Nov 2026, bot v0.6.245; PR #122)** — D-149. One block attempt at a time (the rulebook): no bot attempts
   while another seat's attempt stands (only a seat that may block holds one) and the acting bot takes up one (a human who tries is
   told); an undirected action's predator weighs after its prey's decline, the pool question's window included (a record of a human's

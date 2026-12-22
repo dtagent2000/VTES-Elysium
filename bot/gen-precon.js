@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-precon.js v1.1.1 (2 Nov 2026, bot v0.6.216: card bundles left out; v1.1.0 bot v0.6.214; v1.0.0 bot v0.6.212) -- the V5 preconstructed decks, built from KRCG's card data.
+/* gen-precon.js v1.2.0 (22 Dec 2026, bot v0.7.0, RULINGS D-108, D-150: --embed writes the precons into the bot; v1.1.1 2 Nov 2026, bot v0.6.216: card bundles left out; v1.1.0 bot v0.6.214; v1.0.0 bot v0.6.212) -- the V5 preconstructed decks, built from KRCG's card data.
 
    Why: the V5 plan (BOARD) makes the V5 precons playable in waves. Their lists are in vtes.json's `sets` data (each card says
    which precon carries it and how many copies), so they are generated, not typed. The four starters the bot already plays
@@ -25,16 +25,19 @@
      node gen-precon.js --check    write nothing; the same comparisons (a gate-style check after a vtes.json refresh)
      node gen-precon.js --list     print the precon keys with their set, release date and card counts
      node gen-precon.js --posture  write the POSTURE table's `combat` into the existing precon files (their cards are never touched)
+     node gen-precon.js --embed    write every deck file the bot does not define by hand into elysium-bot.js's V5_DECKS block (the client's menu offers
+                                   ARCHETYPES), and drop the posture from those files: DECK_STRATEGY carries it
    Options: --vtes FILE (default ./vtes.json) · --dir DIR (where deck files live, default this folder)                      */
 
 const fs = require('fs'), path = require('path');
 
-const GEN_PRECON_VERSION = '1.1.1';
+const GEN_PRECON_VERSION = '1.2.0';
 /* The combat posture of each precon the bot does not embed (D-102, the owner 29 Oct 2026): chase = the fight is at close range (the strength
    decks: Brujah, Gangrel, Tzimisce, Path of Caine); snipe = long range with a ranged strike or steal in hand (Banu Haqim: Hunger of
-   Marduk); every other precon waves (long range defensively). The embedded decks keep theirs in the bot's DECK_STRATEGY. */
+   Marduk); every other precon waves (long range defensively). An embedded deck keeps its posture in the bot's DECK_STRATEGY (v1.2.0: checked against this table). */
 const POSTURE = { brujah: 'chase', gangrel: 'chase', tzimisce: 'chase', pathcaine: 'chase', banuhaqim: 'snipe' };
 const postureOf = key => POSTURE[key] || 'wave';
+const BY_HAND = new Set(['malkavian', 'tremere', 'nosferatu', 'ventrue', 'toreador']);   // the starters' postures are rulings of their own (DECK_STRATEGY), not this table's
 const V5_SETS = ['Fifth Edition', 'Fifth Edition (Anarch)', 'Fifth Edition (Companion)', 'Sabbat V5'];
 const SET_LABEL = { 'Fifth Edition': 'Starter', 'Fifth Edition (Anarch)': 'Anarch', 'Fifth Edition (Companion)': 'Companion', 'Sabbat V5': 'Sabbat' };
 const isCrypt = c => (c.types || []).some(t => t === 'Vampire' || t === 'Imbued');
@@ -53,6 +56,7 @@ function parseArgs(argv){
     if (a === '--check') o.check = true;
     else if (a === '--list') o.list = true;
     else if (a === '--posture') o.posture = true;
+    else if (a === '--embed') o.embed = true;
     else if (a === '--vtes') o.vtes = argv[++i];
     else if (a === '--dir') o.dir = argv[++i];
     else if (a === '--help' || a === '-h') o.help = true;
@@ -139,6 +143,16 @@ function main(){
 
   let bad = 0, wrote = 0;
   const embedded = k => Object.prototype.hasOwnProperty.call(B.ARCHETYPES, k);
+  if (o.embed){   // v1.2.0 (D-108, D-150): the block between the markers is this tool's; a deck written there by hand is lost
+    const bot = path.join(__dirname, 'elysium-bot.js'), src = fs.readFileSync(bot, 'utf8'), A = '/* V5_DECKS (gen-precon.js --embed) */\n', Z = '/* end of V5_DECKS */\n', i = src.indexOf(A), j = src.indexOf(Z);
+    if (i < 0 || j < i){ console.error('gen-precon: elysium-bot.js has no V5_DECKS block'); process.exit(2); }
+    const own = new Set((/const ARCHETYPES = Object\.assign\(\{([^}]*)\}/.exec(src) || ['', ''])[1].split(',').map(x => x.split(':')[0].trim()));
+    const rows = order.filter(d => !own.has(d.key) && fs.existsSync(path.join(o.dir, 'deck-' + d.key + '.json'))).map(d => { const f = path.join(o.dir, 'deck-' + d.key + '.json'), book = JSON.parse(fs.readFileSync(f, 'utf8'));
+      if (book.combat !== undefined){ delete book.combat; fs.writeFileSync(f, JSON.stringify(book) + '\n'); }
+      const L = x => '[' + x.map(c => JSON.stringify({ name: c.name, qty: c.qty })).join(',') + ']'; return '  ' + d.key + ': { name: ' + JSON.stringify(book.name) + ', crypt: ' + L(book.crypt) + ',\n    library: ' + L(book.library) + ' }'; });
+    fs.writeFileSync(bot, src.slice(0, i) + A + 'const V5_DECKS = {\n' + rows.join(',\n') + '\n};\n' + src.slice(j));
+    console.log('gen-precon --embed: ' + rows.length + ' decks written into elysium-bot.js'); return;
+  }
   for (const d of order){
     const file = path.join(o.dir, 'deck-' + d.key + '.json');
     const unresolved = d.crypt.concat(d.library).filter(x => !lookup(x.name)).map(x => x.name);
@@ -153,6 +167,7 @@ function main(){
       const dd = diff(book, d, 'file', 'generated');
       if (!embedded(d.key) && book.combat !== postureOf(d.key)) dd.push('combat posture: file ' + (book.combat || '(none)') + ', table ' + postureOf(d.key));
       if (embedded(d.key) && book.combat !== undefined) dd.push('combat posture in the file of an embedded deck (the bot\'s DECK_STRATEGY carries it)');
+      if (embedded(d.key) && !BY_HAND.has(d.key) && B.DECK_STRATEGY && (B.DECK_STRATEGY[d.key] || {}).combat !== postureOf(d.key)) dd.push('combat posture: DECK_STRATEGY ' + ((B.DECK_STRATEGY[d.key] || {}).combat || '(none)') + ', table ' + postureOf(d.key));   // v1.2.0
       state = dd.length ? 'DIFF  ' + dd.join('; ') : 'IDENTICAL (by KRCG id and quantity' + (embedded(d.key) ? '' : '; posture ' + book.combat) + ')';
       if (dd.length) bad++;
     } else if (o.check){

@@ -12,7 +12,7 @@
 # Usage: bash bot/tools/setup.sh [--refresh] [--twda] [--zero DIR] [--zero-ref REF]
 set -u
 B=$(cd "$(dirname "$0")/.." && pwd); R=$(cd "$B/.." && pwd)
-ZERO_PIN=f9f227f   # zero-vtes's commit the sweep reads (26 Nov 2026: 2,130 CardDef statics in crates/engine/src/cards/defs.rs, 2,120 of them `pub static` cards)
+ZERO_PIN=f45ca17   # zero-vtes's commit the sweep reads (18 Dec 2026, protocol 3.14: every non-banned card defined, exported as data/defs.json, which zero-defs.js reads; f9f227f of 26 Nov before it)
 ZERO_URL=https://github.com/lionel-panhaleux/zero-vtes
 KRCG=https://static.krcg.org/data/v5
 refresh=0; twda=0; zdir="$HOME/zero-vtes"; zref="$ZERO_PIN"; fail=0
@@ -58,9 +58,10 @@ case "$zabs/" in
     if [ -d "$zdir/.git" ]; then
       git -C "$zdir" cat-file -e "$zref^{commit}" 2>/dev/null || git -C "$zdir" fetch --quiet origin 2>/dev/null
       if git -C "$zdir" -c advice.detachedHead=false checkout --quiet "$zref" 2>/dev/null; then
-        n=$(grep -c ': CardDef = CardDef' "$zdir/crates/engine/src/cards/defs.rs" 2>/dev/null)
+        n=$(node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log(d.library.length+" library and "+d.crypt.length+" crypt definitions in data/defs.json")' "$zdir/data/defs.json" 2>/dev/null)
+        [ -n "$n" ] || n="$(grep -c ': CardDef = CardDef' "$zdir/crates/engine/src/cards/defs.rs" 2>/dev/null) CardDef statics"   # a commit older than the export
         head=$(git -C "$zdir" rev-parse --short origin/HEAD 2>/dev/null || git -C "$zdir" rev-parse --short origin/main 2>/dev/null)
-        say zero-vtes "$zdir at $(git -C "$zdir" log -1 --format='%h %cs') ($n CardDef statics)$( [ "$zref" = "$ZERO_PIN" ] && echo ', the pin' || echo ", NOT the pin $ZERO_PIN")$( [ -n "$head" ] && echo "; origin's head $head")"
+        say zero-vtes "$zdir at $(git -C "$zdir" log -1 --format='%h %cs') ($n)$( [ "$zref" = "$ZERO_PIN" ] && echo ', the pin' || echo ", NOT the pin $ZERO_PIN")$( [ -n "$head" ] && echo "; origin's head $head")"
       else say zero-vtes "FAIL: cannot check out $zref in $zdir"; fail=1; fi
     fi ;;
 esac

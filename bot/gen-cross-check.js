@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-cross-check.js v1.2.0 (27 Nov 2026, C1's corrections: an ability that grants an action is set apart from the family and
+/* gen-cross-check.js v1.3.0 (22 Dec 2026: zero-vtes's definitions come from its JSON export, zero-defs.js; v1.2.0 27 Nov 2026, C1's corrections: an ability that grants an action is set apart from the family and
    flagged ("granted action", the pairing's `granted`), `--cardfx FILE` reads a scratch compile, the pairing's extra cost reads their
    'burn N blood' token; v1.1.0 the same day: the first full run's noise -- a level-free mode of ours is read at
    every level, a card in play's uses are compared one by one and not summed, a use of theirs that ours lacks is flagged; v1.0.0
@@ -44,8 +44,8 @@
                              node gen-cross-check.js --self-test       (fixed inputs: no zero-vtes, no vtes.json) */
 
 const fs = require('fs'), path = require('path'), cp = require('child_process');
-const RS = require('./gen-review-sheet.js');
-const VERSION = '1.2.0';
+const RS = require('./gen-review-sheet.js'), ZD = require('./zero-defs.js');
+const VERSION = '1.3.0';
 const here = f => path.join(__dirname, f);
 const PAIRING = 'cross-check-pairing.json';   // the committed pairing (D-140)
 
@@ -363,7 +363,8 @@ if (require.main === module){
   const P = JSON.parse(fs.readFileSync(pairing, 'utf8'));
   const cards = JSON.parse(fs.readFileSync(here('vtes.json'), 'utf8')), lib = JSON.parse(fs.readFileSync(opt('--cardfx') || here('elysium-cardfx.json'), 'utf8')).lib;   // v1.2.0: --cardfx reads a scratch compile
   const cdir = path.join(zero, 'crates', 'engine', 'src', 'cards'), modrs = path.join(cdir, 'mod.rs');
-  const { defs, ctx } = RS.parseDefs(fs.readFileSync(path.join(cdir, 'defs.rs'), 'utf8'), fs.existsSync(modrs) ? fs.readFileSync(modrs, 'utf8') : '');
+  const { defs, ctx } = fs.existsSync(ZD.fileOf(zero)) ? ZD.readDefs(zero)   // v1.3.0: the JSON export (zero-defs.js); a checkout older than it reads the Rust source
+    : RS.parseDefs(fs.readFileSync(path.join(cdir, 'defs.rs'), 'utf8'), fs.existsSync(modrs) ? fs.readFileSync(modrs, 'utf8') : '');
   let commit = '?'; try { commit = cp.execFileSync('git', ['-C', zero, 'log', '-1', '--format=%h %cs'], { encoding: 'utf8' }).trim(); } catch (e){ commit = '? (not a git checkout)'; }
   const decks = {}, want = (opt('--decks') || '').split(',').filter(Boolean);
   for (const f of fs.readdirSync(__dirname).filter(x => /^deck-[a-z]+\.json$/.test(x))){

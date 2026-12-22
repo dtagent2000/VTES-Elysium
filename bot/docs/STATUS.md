@@ -1,35 +1,30 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.6.245** · arena v1.4.17 · sim table v1.1.0 · cardfx compiler v1.13.0, curated 301 · hotseat tool v1.5.0 · coverage tool v1.1.56 · card ledger v1.3.0 · review sheet v1.1.0 · cross-check v1.2.0 · precon generator v1.1.1 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.1.4 · abstract table v1.0.0 · reader gate v1.1.0 · scenario bench v1.1.0 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.192 / srv-2.6.54 (the canary's second run).
+**Bot v0.7.0** · arena v1.4.17 · sim table v1.1.0 · cardfx compiler v1.14.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.2.0 · abstract table v1.1.0 · reader gate v1.1.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.192 / srv-2.6.54 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 28 Nov): `main` `60c59e8` carries bot v0.6.244 at the root, with client v2.6.192 / srv-2.6.54. Open pull requests: #122 `r11-11` (draft); the private data repo: #11 `words-11-11-order-2026-11-27`.
+**Deploy state** (read at the round's end, 22 Dec): `main` `b6d887e` carries bot v0.6.245 at the root, with client v2.6.192 / srv-2.6.54. Open pull requests: #127 `client-v2.6.193-stage`, #126 `v5-complete` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #13 `words-v5-library-2026-12-21`.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
 ## Last gates (`docs/round-record.json`)
-`tools/gates.sh --sim` on `r11-11` `58cb57d` + the working tree (28 Nov; bytes `421f5256` / `c92475b9` / cardfx `21ef103f`): PASS 20 · FAIL 0 · SKIPPED 0 — check 38 of 38 scripts parse · lint clean · canary 235/0 · canary-root 235/0 · cardfx 524/0 · precon 18 precons, no problems · ledger-self 81/0 · sheet-self 23/0 · cross-self 19/0 · table-self abstract table 1.0.0: 6/0 (416 ms) · reader 871 rows, 363 gated, 286 read, 65 unread (65 listed, 0 new), 0 stale, 12 no value · self-test 8/0 · bench 821 kept rows, 235 with a scenario, 306 scenarios, 306 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · ana-gates-self 35/0 · hb1 11/0 (0 skip) · hotseat 12/0 · doc-budget bootstrap 39337 / 50000 · standing pages 186898 / 187000 · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files · sim-240 240 matches: SAME-PLAY 240 · 0.6.244 -> 0.6.245, with the version put back: 240 matches: IDENTICAL 240 · ana-gates PASS (6 of 6) · bytes 421f5256 c92475b9 21ef103f. CI's suite 2878/0 ×3, `bot-gates` success on `cf2cf29`.
+`tools/gates.sh --sim --smokes` on `v5-complete` `a441b68` + the working tree (22 Dec; bytes `d821b9ce` / `ae6e403c` / cardfx `dc70f17e`): PASS 26 · FAIL 0 · SKIPPED 0 — check 40 of 40 scripts parse · lint clean · canary 279/0 · canary-root 279/0 · cardfx 535/0 · precon 18 precons, no problems · ledger-self 85/0 · sheet-self 23/0 · cross-self 19/0 · zero-self 7/0 · table-self abstract table 1.1.0: 6/0 (391 ms) · reader 871 rows, 359 gated, 282 read, 60 unread (60 listed, 0 new), 0 stale, 17 no value · self-test 8/0 · bench 821 kept rows, 226 with a scenario, 292 scenarios, 292 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · v5-cards V5 card bench: 411/411 (235 cards) · ana-gates-self 40/0 · ana-req-self 23/0 · ana-hindsight-self ana-hindsight self-test: ok · coin-self 5/0 · hb1 11/0 (0 skip) · hotseat 12/0 · doc-budget bootstrap 37755 / 50000 · standing pages 186940 / 187000 · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files · sim-240 240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes d821b9ce ae6e403c dc70f17e · v5-smokes 14 of 14 smokes PASS. CI's suite 2956/0 ×3, `bot-gates` success on `a441b68`.
 <!-- /round.py:gates -->
 
-## Next (the owner's order, 26–28 Nov: D-144, D-145, D-147, D-148, D-149)
-1. **Register 11.15 + 11.17** (the owner, 28 Nov): one record per action, a design round.
-2. **C1c** (D-148 (2)): the cross-check compares the price and the condition beside the number; a second sample of the agreeing
-   rows is read (`reports/REPORT-c1b-2026-11-27.md`).
-3. **Main's replies** (D-148 (3)), a round of their own: "Not yet consumed" below.
-4. **The first readers' round** (D-132): its design to the owner first (spec §11.6) and the bundle's exactness field (D-144 (2)).
-   Then C2, combat.
-5. The register's 8.3 and 11.1: a small release each (D-135).
-6. The owner's answers, then a PR each: O-53 (the playtests' table questions; the resolution panel is main's, a handoff) and O-52
-   (the pool floor); Cloak the Gathering (8.7) and Raven Spy (1.3). Then the owner playtests the combined version.
-7. Faceless Night [OBF] (10.1) waits for its design; O-51, and the 20 Nov proposals with no go-ahead (the pilot's flow, BOARD's
-   read-through, class 1's design question, R-47); the rest of BOARD in its order.
+## Next (the owner's order: D-144, D-145, D-147 – D-151)
+1. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
+2. **Main's replies**: "Not yet consumed" below. **Its structured play event** (D-151), when designed: one record
+   per action (register 11.15 + 11.17) and the readers of a human's cards.
+3. **C1c** (D-148): the cross-check compares the price and the condition beside the number; a second sample of the agreeing rows.
+4. **The 172 other cards of the V5 sets**, then C2's rest (combat) and the sweep's horizon.
+5. **A shared engine**, our own (the owner, 22 Dec): `reports/REPORT-shared-engine-2026-12-22.md` proposes E.
+6. The owner's answers, then a PR each: O-53 (the playtests' table questions), O-15 (diablerie: what the Path of Caine lacks most); O-36
+   and O-52 to close.
 
 ## Not yet consumed from main
-Client v2.6.187 (#102), v2.6.188 (#104), v2.6.189 (#115), v2.6.190 (#116, comments only), v2.6.191 (#117: a human's blood and pool
-moves, no wire change; its reply relays the owner's answer on O-46, no tempo wait: close it) and v2.6.192 (#118, the tutorial's
-texts). v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight handoffs (the queued bridge,
-v0.6.235, the guide for v2.6.179, the licence, v0.6.236, v0.6.237, v0.6.240, v0.6.241): its items built or declined, the handoffs
-to history, the copies refreshed to the root's release / canary v1.7.0, `bot/README.md` pointing at the root `LICENSE`. Open: the
-public repository (main's own scope, the reply's §6); the guide (301 curated) to re-embed.
+- **Client v2.6.193** (#127, open: the Stage, bots at the open table, `client/elysium-rules.js`): its reply of 22 Dec is answered (the
+  v0.7.0 handoff, §7). Ours still: register 4.26–4.28, 9.15 and 11.18, and a parity test of our rules against its file.
+- **v2.6.187–v2.6.192** (#102, #104, #115–#118): v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight
+  handoffs: build or decline its items, handoffs to history, refresh the copies, point `bot/README.md` at the root `LICENSE`.
