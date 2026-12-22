@@ -90,13 +90,13 @@ decks, a regression on deck, table and seat. The null control (four switches tha
 | hecata, pathpower, pathcathari without the grinding quota | +0.20 | 0.07 | yes (two samples) |
 | other axes for ten decks | −0.01 | 0.05 | no |
 
-**The decks at these tables** (759 matches, VP a match, ±0.1): ministry 2.2 · malkavian 1.6 · ravnos 1.3 · toreador 1.3 · tremere 1.2 ·
-gangrel 1.1 · tzimisce 1.1 · brujah 1.1 · ventrue 1.0 · pathcathari 0.9 · banuhaqim 0.9 · pathpower 0.9 · lasombra 0.8 · hecata 0.6 ·
-pathdeath 0.5 · nosferatu 0.5 · pathcaine 0.5 · salubri 0.4. A deck's number says what bots do to each other, not what the list is
-worth: the Path of Caine takes a vampire down in every third combat and has few cards that turn that into pool; its diablerie waits for
-the owner (O-15).
+**The decks at these tables** (2,688 matches of the last bench, VP a match, ±0.03 to 0.12): malkavian 1.9 · gangrel 1.7 · banuhaqim 1.7 ·
+ministry 1.5 · pathpower 1.3 · ventrue 1.2 · brujah 1.1 · ravnos 1.1 · lasombra 1.0 · toreador 1.0 · tremere 0.9 · tzimisce 0.8 ·
+pathcaine 0.6 · nosferatu 0.6 · pathdeath 0.5 · hecata 0.5 · salubri 0.4 · pathcathari 0.4. A deck's number says what bots do to each other,
+not what the list is worth: the Path of Caine takes a vampire down in every third combat and has few cards that turn that into pool; its
+diablerie waits for the owner (O-15).
 
-**The requirement audit**: 77,906 cards played by a vampire in the 840 matches of the 14 smokes at 60 deals a deck, none against its
+**The requirement audit**: 84,416 cards played by a vampire in the 840 matches of the 14 smokes at 60 deals a deck, none against its
 discipline, clan, sect, Path, title or capacity.
 
 ## Predictions
@@ -105,14 +105,18 @@ discipline, clan, sect, Path, title or capacity.
    discard alone moves every hand). VP a match before and after, paired: malkavian 1.61 → 1.60, nosferatu 0.60 → 0.53, tremere 0.55 →
    0.70, ventrue 1.24 → 1.18, each within two standard errors (0.09–0.12; all four seats play the new rules, so they gain nothing on each
    other). A match is a round shorter and takes 32 minutes at the client's pace, 39 before.
-2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (@@WIDE@@).
-3. No V5 card is unseen in the ledger's sims. *Observed:* @@LEDGER@@
+2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (840 matches,
+   before the release's last change: three masters' look ahead).
+3. No V5 card is unseen in the ledger's sims. *Observed:* all 308 seen, in those 840 matches and 240 more with the two decks
+   that hold the rarest (Codex of the Edenic Groundskeepers 3 times in 180 matches, Día de los Muertos 11).
 
 **A card that was held and never played.** Over 120 matches the Path of Power's Día de los Muertos ("the first referendum a Sabbat vampire you
 control calls on this turn passes automatically") waited in hand 186 times and was played 0. Its plan asked what the vampire would call
 anyway, at the table's odds; the card is for the referendum the table would vote down. It asks twice now, with the card and without, and a
-referendum's chance is 1 while the card is in play. On the same 120 deals it is now played 3 times, each for a referendum that passes by
-itself, and waits when no political card is in hand or the votes are there without it (what the referendum gains is set against the
+referendum's chance is 1 while the card is in play. On the same 120 deals it was then played 3 times, and in the last 180
+matches 11 times: nine carried a referendum that the vote could have stopped, one prey fell to a bleed first, and one was wasted -- the only
+caller was then kept at home by the last stand. So Día, Piper and Week of Nightmares now ask first whether the vampire they count on will
+act at all. Día waits when no political card is in hand or the votes are there without it (what the referendum gains is set against the
 action it replaces: a bleed at its amount and my hit rate, anything else at 1 pool). The first Sabbat vampire that calls takes the
 certainty; the key order (`keyLast`) gives the political cards to the best caller. The other masters that wait (Piper, Frontal Assault,
 Week of Nightmares) wait for a reason their text gives.
@@ -153,7 +157,9 @@ Predicted first, then measured by coin over 2,688 matches (14 tables of four, ei
 | the last body with an answer stays up | +0.03 to +0.10 | +0.02 |
 | *not built:* a master that costs pool waits near the end (O-52) | 0.00 to +0.05 | −0.02 |
 
-The body kept up lowers the share of the first row from 48 to 44 % (predicted 42): the predator often has more hits than one body has answers.
+The 840 matches with both rules in place: a prey at 1, 2 and 3 pool falls in 69, 55 and 48 % of the turns with three ready vampires (62, 46 and
+42 before), nobody hunts by choice while it stands there, and 22 lethal bleeds are stopped with such stealth in hand, not 209. The body kept
+up lowers the share of the first row from 48 to 44 % where only one side of a coin has it (predicted 42): the predator often has more hits than one body has answers.
 O-52's floor for masters gains nothing.
 
 **No hunt of choice at all.** With the kill turn in place for everybody the next run asked whether a vampire with blood should ever hunt by

@@ -524,6 +524,7 @@ const CARD_WORTH = {
       if(life < left) now -= 7;
       const pp = prey ? bot._seatPool(prey) : 0; let base = 0, k = 0;
       if(pp > 0) for(const c of rv.filter(c => !c.locked && (c.blood | 0) > 0)){   // the look-ahead rule (D-58; 5b's egress review): only a Ravnos whose OWN scorer would bleed now, by the amount it would bleed
+        if(bot._aheadNoAct(c)) continue;   // v0.7.0: one the posture keeps up does not bleed
         const a = bot._aheadPick(c), pk = a && a.pick; if(!pk || pk.kind || pk.illegal || !((pk.n | 0) > 0)) continue;
         base += pk.n | 0; k++; }
       if(k && base < pp && base + k >= pp) now += 6;   // the +1 on each of this turn's planned bleeds would take my prey out (if they land: the finisher's read, a prior)
@@ -6088,7 +6089,7 @@ class Bot {
   _w5HuntBonus(v){ return (this._vampSect(v) === 'Sabbat' && this._w5Mine(e => (e.modes || []).some(mo => mo.fx && mo.fx.huntBonusSabbat)).length) ? 1 : 0; }   // The Hungry Coyote: 'Sabbat vampires you control get +1 hunt' (fx.huntBonusSabbat)
   _w5PiperPlan(){                    // Piper (requires a ready Anarch): the look ahead (D-58) -- an unlocked ready Anarch whose own scorer would recruit now; Piper makes it unblockable and no action (no Charisma [LSJ 20090115-1])
     let best = null;
-    this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && this._vampSect(c) === 'Anarch').forEach(v => { if(best) return;
+    this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && this._vampSect(c) === 'Anarch').forEach(v => { if(best || this._aheadNoAct(v)) return;   // v0.7.0: Piper locks it -- not the one the posture keeps up
       const a = this._aheadPick(v), pk = a && a.pick; if(pk && pk.kind === 'equip' && pk.isRetainer){ best = { vamp: v, r: { name: pk.name, costBlood: pk.costBlood | 0, costPool: pk.cost | 0 }, ret: true, card: pk.name }; return; }   // V5C: 'recruits or employs an ally or retainer'
       if(!pk || pk.kind !== 'recruit') return;
       const r = this._bestRecruitFor(v, { noDiscount: true }); if(r) best = { vamp: v, r, card: r.name }; });
@@ -6109,6 +6110,7 @@ class Bot {
   _w5DiaPlan(){                      // Día de los Muertos: the look ahead (D-58) -- each ready unlocked Sabbat of mine is asked twice, with the card in play (its referendum passes by itself: _passP) and without: the referendum the table would vote down is the one the card is for. Worth what that turn gains over the action it would take instead (its own referendum at the table's odds, a bleed's amount at my hit rate, or 1). v0.7.0: until then only the referendum it would call anyway was asked, at its odds, and in 120 matches the card was held 186 times and never played
     let best = null; const had = this._w5Dia, ask = (v, on) => { this._w5Dia = on ? { turn: this._turnSerial | 0, used: false } : null; try { return this._aheadPick(v); } finally { this._w5Dia = had; } };
     this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && this._vampSect(c) === 'Sabbat').forEach(v => {
+      if(this._aheadNoAct(v)) return;   // the minion loop would keep it home, or it must hunt
       const a1 = ask(v, true), pk = a1 && a1.pick; if(!pk || pk.kind !== 'political') return;
       const a0 = ask(v, false), p0 = a0 && a0.pick, odds = p0 && p0.kind === 'political' ? (p0.value || 0) * (p0.pass || 0) : Math.max(1, p0 && !p0.kind ? (p0.n | 0) * this._pBleedThrough() : 1);
       const gain = (pk.value || 0) - odds; if(!best || gain > best.gain) best = { vamp: v, gain, why: 'Día de los Muertos: ' + v.name + '’s ' + pk.name + ' passes by itself -- worth ' + (pk.value || 0).toFixed(2) + ' against ' + odds.toFixed(2) }; });
