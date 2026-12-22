@@ -35,7 +35,7 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; Claude orders the rounds, D-137).
-Active entries: 8.3, 11.1. Missed: 4.6, 5.2, 7.6, 8.6, 9.8, 10.1, 10.2, 10.16, 10.24, 12.2, 13.10.
+Active entries: none. Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 
 ## 1. Retainers: version and holder
 A retainer with a discipline icon is employed only by a minion with that discipline, and the level used fixes its version
@@ -95,13 +95,11 @@ is a handoff first. Bot-to-bot gaps are marked.
   read them, or never skip step 1.
 - **4.5 The ban on the opponent's side** — Mind of the Wilds [ANI][AUS] (the action), Dog Pack (every combat with the employer),
   Sanguine Entrapment (the round): the banned side does not read it. [pilot] · latent (no deck holds them).
-- **4.6 The bounce's other halves** — a human's bounce of a bot's bleed is read since v0.6.237 (D-136): the client's bot ring
+- **4.6 A human's bounce card** — a human's bounce of a bot's bleed is read since v0.6.237 (D-136): the client's bot ring
   (v2.6.187) writes the re-announce the acting bot follows and a bot at the new seat arms from (so a HUMAN's bleed bounced by a
   human to a bot arms too), and a typed `bounce <name>` (the bot writes the re-announce); the card's play line is not read, the owner:
-  many cards bounce. Left: a bot that is a bounce's new target cannot bounce onward (that half is the bot's own play); a bounce
-  card played from the hand with no ring and no typed line still moves nothing. [B; O-3; the playtest round] · **missed** (the
-  onward bounce; v0.6.238's 240, a scratch count: of 597 bounces the new target held a usable bounce of its own in 146, and 62 of
-  those landed on it, 21 of them bleeds of 2 or more, which a first target bounces every time: 345 of 345) / human.
+  many cards bounce. Left: a bounce card played from the hand with no ring and no typed line moves nothing. (The onward bounce, a
+  bot that is a bounce's new target sending it on, was built in v0.7.0.) [B; O-3; the playtest round] · human.
 - **4.7 A human's Change of Target after a right-click action** names no vampire or another: `_onCot` misses it. Main (11 Nov §1):
   such a line from the blocked seat within `_myBlockOf`'s 30 s is that vampire's. [B] · human (toreador ×2).
 - **4.8 A human's Sudden Reversal at a bot's master**: no line says it cancelled the master (main, 19 Nov). [B: the waves' riders
@@ -203,8 +201,8 @@ A value the text conditions or caps, compiled as a plain number.
   and one each (Achilles' Heel, Bear-Baiting, Communal Haven: Temple, Form of Mist [PRO]: 9.8, Gravebound Drone [OBL], Guinea-Bissau
   Carnival, Hexaped, Mithraic Cultist, Pallid, Phased Motion Detector, Sunset Strip, Unlicensed Taxicab, Charigger's hunt stealth;
   Baltimore Purge's `selfClan` Ravnos, which the actStealth path does not read). Unlicensed Taxicab's own `actStealth` 2: the equip
-  announce books the basic +1 only. [C1's readers and the lead; C1b] · missed (Abbot: pathcaine ×1, Gravebound Drone: pathdeath) /
-  latent (the rest: no deck) · a reader per condition kind where the number is summed, the price paid where the bot plays the card.
+  announce books the basic +1 only. [C1's readers and the lead; C1b] · latent (Abbot's and
+  Gravebound Drone's were built in v0.7.0; the rest: no deck) · a reader per condition kind where the number is summed, the price paid where the bot plays the card.
 
 - **7.7 A family value of X** — Unleash the Hounds [VIS] ("+1 bleed for each ready vampire of the enslaving clan you control",
   KRCG) and Inevitability of the Void [AUS][NEC] (+1 bleed for every 10 cards in the target's ash heap) carry `bleed: 'X'`; the finders take a number only, so the mode is never played.
@@ -237,10 +235,7 @@ a legal play the bot refuses.
   usable during an equip action" (KRCG; C1b's sample: its stealth agrees, the gate is not read); the leftover +1
   intercept mode of The Mole plays at any action (Dogged Pursuit [ANI] and Speak with Spirits [SPI] were corrected in C1, v0.6.243); the condition sentences' untagged
   variants (their list: `specs/spec-card-sweep-2026-11-18.md`'s status block, "The finished decks' round"). [w6 §8; B] · latent
-  (the named cards: no deck) / reachable (the list's Protected District, "… or during the polling step": nosferatu ×4).
-- **8.7 Sport Bike** is one vehicle per minion (the equip guard is one per name). [sweep §4.3] · latent. (The cards another minion of mine
-  plays -- Cloak the Gathering [OBF], Veil the Legions, Hedonism, Touch of Valeren [FOR], Gifts From Hereafter -- and Lost in Crowds
-  beside Into Thin Air were built in v0.7.0.)
+  (the named cards: no deck; Protected District's two halves are each read in their own window only, v0.7.0's audit).
 - **8.8 Flight from a card** (Concordance [DAI], Taking the Skin: Vulture) is not read (a vampire's Flight is read from its text,
   the crypt's `flight`; Pounce needs Flight). [pilot] · latent.
 - **8.10 Over-strict: hosts** — allies are never offered as hosts for a card on a minion. [pilot; w3] · reachable. (The hunting
@@ -329,7 +324,7 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   off the play they were booked on (Taking the Skin: Minion, Psychic Veil, Dream World [PRE], Defender of the Haven, Sins of the
   Cauchemar [AUS], Dogged Pursuit [ANI], Marked Territory, Guard Duty, Under Siege, Shell Break, The Portrait's follow-up bleed,
   Unholy Penance [PRE], Codex's granted bleed, Strained Vitae Supply's -1 on hunts). Blithe Acceptance's bearer stealth is the first
-  `bearerStat`. [C1's readers] · missed (Codex: ministry; Under Siege: pathcaine, pathcathari, pathpower) / latent (the rest).
+  `bearerStat`. [C1's readers] · latent (Codex's and Under Siege's were built in v0.7.0; the rest: no deck).
 - **10.22 Punish [COMBAT]** — the entry models the [ACTION] half (a +1 stealth action); "As [ACTION] above, but put this card on the
   opposing vampire as a hand strike" is a combat use the entry's mode does not split out. [C1's readers] · latent (no deck).
 
@@ -344,8 +339,8 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   removal from the game; Draught of the Soul's "only after burning a vampire" and its blood; Shell Game unlocks a Blood Brother at
   [san] too, two at [SAN]; The Guruhi Are the Land's hunt and equip uses; Walk of Caine's blood per pick and its circle cap; Madman's
   Quill [AUS][DEM]'s +1 bleed for Dementation vampires against the Methuselah whose minion bears it; Drink the Blood of Ahriman [obt]'s `aggr` mode is a misread (the
-  text names aggravated damage only in its burn trigger). [C1's readers, read by bot-card-reader] · reachable (Gifts From Hereafter:
-  pathdeath) / missed (Enthrall: pathcathari) / latent (the rest) · eleven need a reader the bot has none of (the data file names
+  text names aggravated damage only in its burn trigger). [C1's readers, read by bot-card-reader] · latent (Gifts From
+  Hereafter's and Enthrall's were built in v0.7.0; the rest: no deck) · eleven need a reader the bot has none of (the data file names
   them); Soul Painting, Drink the Blood of Ahriman and Shell Game's [san] unlock are data fixes.
 
 
@@ -397,20 +392,15 @@ Who may answer an action or a card, and in which window; a line read after its w
   back to the acting bot after it passed; no dodge or combat ends in an additional pair
   (a steal there since v0.7.0); no
   strike card that brings one (Backstab-class: a strike and `addStrike` in one mode); a human's declaration after the bot stepped
-  past Damage; Taste of Vitae is decided before the presses; the combat panel's `xa` / `xb` and labels cleared at a new pair (main,
+  past Damage; the combat panel's `xa` / `xb` and labels cleared at a new pair (main,
   3 Nov §4). [w1; w2] · reachable (banuhaqim holds Hunger of Marduk ×10; Quickness in banuhaqim, brujah) / human (a human's
   declaration after Damage).
-- **12.3 Wave 1's latent combat** — Arms of Ahriman [OBL] would be offered as a plain dodge after the limit was used (the dodge is
-  offered at the first strike only); Claws of the Dead checks its own blood, not a strike card's picked the same round, and is
-  played at the first strike only; no prevention (the Wall included) is offered against Carrion Crows' damage. [w1] · latent
-  (Arms of Ahriman, Claws of the Dead: wave 1 graded them unreachable with the decks) / reachable (Carrion Crows: nosferatu's
-  against ventrue's Hidden Strength in the 240).
+- **12.3 Claws of the Dead at the first strike only** — an additional pair's hand strikes are aggravated when it was played at the
+  first, but it is never played for them alone. [w1] · latent. (Its price beside a strike card's, and prevention against Carrion
+  Crows' damage, were built in v0.7.0; Arms of Ahriman [OBL] is offered at the first strike only, before any limited strike.)
 - **12.4 Wave 2's second review** — a weapon's strike sends a clone and a play row every time; the press step waits up to 1.5 s for
-  a taken line after a clean dodge; Taste of Vitae's wait returns an earlier round's pending taken line at once (the clean-dodge
-  path reads this round's only); `_xLossSum` sums nothing (a later taken line marks the pending one replaced: after an additional
-  pair Taste counts the last pair). [w2] · reachable (tremere's gun; Taste of Vitae in brujah, nosferatu, pathcaine) · each fixed
+  a taken line after a clean dodge. [w2] · debt (no play changes; tremere's gun) · each fixed
   with a positive test and its footprint read.
-- **12.5 A gun's maneuver binds its strike only under Immortal Grapple** (no chase deck carries a gun). [w2] · latent.
 - **12.6 The weapon nullifier does not model first strike** [LSJ 20040928]. [pilot] · latent.
 - **12.7 Tested or traced less** — the mirror-image race (the acting bot declares, the answering bot meets it during its press
   step's first await) is tested on the 30 ms relay only; 159p tests the human-acting question through `_xBeforeLine`, not through a
@@ -435,11 +425,6 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
 - **13.8 The voter's preview** skips a Silverson-class tax and an Alexa-class discard. [w6 §9.5] · reachable (ventrue holds Alexa
   Draper).
 - **13.9 Forced Confessional [dom]** unseen in 12 matches: a pricing question first (L-9). [w6 §8] · reachable (salubri ×4).
-- **13.10 A host's income with no host ends the master phase** — a Blood Doll or Vessel picked with no vampire to carry it `break`s
-  the master phase's loop, so a later candidate (Dreams of the Sphinx, a Location) waits a turn; Guardian Angel's own case tries
-  the next. [v0.6.238's egress; v0.6.241's egress review, pass 3: the count] · missed (v0.6.241's 240: 312 picks of the two in
-  round 1, before the picker has a vampire, none placed and the phase over; 120 of them with another master waiting, as The
-  Barrens; v0.6.240's the same).
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

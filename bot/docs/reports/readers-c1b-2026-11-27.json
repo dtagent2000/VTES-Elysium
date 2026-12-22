@@ -834,7 +834,7 @@
    ],
    "why": "Our entry has only a bare lock; the who-plays, the failed attempt, the no-reblock and the queued combat are missing.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 8.7"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 8.7)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -848,7 +848,7 @@
    "rulings": [],
    "why": "Superior differs from inferior only by queuing no combat, which our identical entries cannot express.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 8.7"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 8.7)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1559,7 +1559,7 @@
    ],
    "why": "The cost (1 blood) is paid by the playing vampire; the wording 'prevent all damage from the opposing minion's strike' at [for] is for the combatant, [FOR] is for another vampire.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 8.7"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 8.7)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1591,7 +1591,7 @@
    ],
    "why": "The stealth value is right, the who and the limit are missing.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 8.7"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 8.7)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1608,7 +1608,7 @@
    ],
    "why": "This is a priced value (X blood) that the entry omits: the +1 stealth for later actions is sold for blood.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 8.7"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 8.7)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1624,7 +1624,7 @@
    ],
    "why": "Covered by the two level lines.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 8.7"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 8.7)"
   },
   {
    "batch": "c1b-fidelity-2",

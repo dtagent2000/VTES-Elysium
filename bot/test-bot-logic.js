@@ -11489,9 +11489,9 @@ async function connectWithRetry(client, tries = 30){
         ok(got.join() === 'chase,snipe,wave,snipe,chase,wave,wave',
            '160k the posture: a deck file’s own (chase / snipe / wave) when the bot has no manifest for it; DECK_STRATEGY wins where it has one; an unknown word or none = wave (got ' + got.join() + ')');
         let gp = null; try { gp = require('./gen-precon.js'); } catch(e){}
-        const files = ['brujah', 'gangrel', 'tzimisce', 'pathcaine', 'banuhaqim', 'ministry'].map(k => { try { return JSON.parse(require('fs').readFileSync('deck-' + k + '.json', 'utf8')).combat || '-'; } catch(e){ return '?'; } });
-        ok(!!gp && gp.postureOf && gp.postureOf('brujah') === 'chase' && gp.postureOf('banuhaqim') === 'snipe' && gp.postureOf('hecata') === 'wave' && files.join() === 'chase,chase,chase,chase,snipe,wave',
-           '160k ...the precon files carry D-102’s postures, written and checked by gen-precon.js v1.1.0 (got ' + files.join() + ')');
+        const files = ['brujah', 'gangrel', 'tzimisce', 'pathcaine', 'banuhaqim', 'ministry'].map(k => { try { return (JSON.parse(require('fs').readFileSync('deck-' + k + '.json', 'utf8')).combat || '-') + '/' + P(k, null); } catch(e){ return '?'; } });   /* v0.7.0: all embedded -- the posture is DECK_STRATEGY's, the files carry none */
+        ok(!!gp && gp.postureOf && gp.postureOf('brujah') === 'chase' && gp.postureOf('banuhaqim') === 'snipe' && gp.postureOf('hecata') === 'wave' && files.join() === '-/chase,-/chase,-/chase,-/chase,-/snipe,-/wave',
+           '160k ...the embedded precons’ DECK_STRATEGY carries D-102’s postures, checked by gen-precon.js, and their files none (got ' + files.join() + ')');
         { let tf = '?'; try { tf = JSON.parse(require('fs').readFileSync('deck-toreador.json', 'utf8')).combat || '-'; } catch(e){} const tp = P('toreador', null);   // v0.6.219 (crypt wave A): Toreador is embedded -- the bot's manifest carries its posture, and gen-precon.js --check refuses one in an embedded deck's file
           ok(tf === '-' && tp === 'wave', '160k ...the embedded Toreador: no posture in its file, DECK_STRATEGY’s wave (got file ' + tf + ', posture ' + tp + ')'); } }
 
@@ -17617,6 +17617,68 @@ async function connectWithRetry(client, tries = 30){
 
 
 
+    }
+
+    /* 190) v0.7.0 -- the V5 library (RULINGS D-150) at the seams the card bench (test-v5-cards.js) does not reach: (a) the every-round damage is one
+       block with the strike's (register 12.3; the advanced rules 4.4.5): a prevention that names no source covers both, one that names the opposing
+       minion's strike does not, and it lands after my dodge too; (b) a weapon's maneuver chooses the strike (12.5; the rulebook, Determine Range);
+       (c) Taste of Vitae counts every pair of the round and no other round's line (12.4) and is played in the end-of-round step, after the presses
+       (12.1; the rulebook, 7. End of Round); (d) one vehicle a minion (8.7); (e) Claws of the Dead beside a strike card that costs blood (12.3);
+       (f) a bleed bounced to me goes onward (4.6); (g) the flow discard: the card that waited longest for its job, never an out-of-turn master. */
+    {
+      console.log('\n[190] v0.7.0 -- the V5 library: the round\'s damage as one block, the weapon\'s strike, Taste of Vitae\'s step, one vehicle, the onward bounce, the flow discard');
+      const mk190 = (deckName, opt) => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', persona: 'expert', deckName, paceMs: 0, askSecs: 0.05, log: () => {} }, opt || {}));
+        u.seat = 2; u.started = true; u.caps.tally = true; u.send = () => {}; u.push = () => {}; u.say = () => {}; u.chat = () => {}; u.notes = []; u.note = m => u.notes.push(m); u.emits = []; u._emit = (t, d) => u.emits.push({ t, d }); u.fxClone = () => {};
+        u.players = [{ seat: 1, name: 'Jonna', online: true }, { seat: 2, name: 'U', online: true, bot: true }, { seat: 3, name: 'Anna', online: true }];
+        u._awaitOppPress = () => Promise.resolve(null); u._awaitOppManeuver = () => Promise.resolve(null); u._awaitOppGrapple = () => Promise.resolve(null); u._combatOppName = 'Ghoul'; return u; };
+      const vamp = (name, blood, x) => Object.assign({ id: 'z190', name, kind: 'crypt', zone: 'ready', locked: true, blood, cap: 8, attached: [] }, x || {});
+      // a) Carrion Crows for 2 each round against my prevention cards
+      const crows = async (hand, strike, blood, name) => { const u = mk190('ventrue'), v = vamp(name || 'Abaddon (G7)', blood == null ? 6 : blood); u.board = [v]; u.hand = hand.slice(); u._oppCarrionCrows = { n: 2 };
+        u._awaitOppStrike = () => Promise.resolve(strike ? { vamp: 'Ghoul', dodge: false, dealt: strike } : { vamp: 'Ghoul', dodge: true, dealt: 0 }); u._awaitOppTaken = () => Promise.resolve(null); await u._resolveCombatRound(v);
+        return { left: u.hand.length, blood: v.blood, zone: v.zone, taken: u._rnd && u._rnd.taken }; };
+      const a0 = await crows([], 1), a1 = await crows(['Hidden Strength'], 0), a2 = await crows(['Hidden Strength'], 1), a3 = await crows(['Rego Motum'], 0, 6, 'Abraham DuSable (G6)'), a4 = await crows(['Rego Motum'], 1, 6, 'Abraham DuSable (G6)'), a5 = await crows(['Hidden Strength'], 0, 1);
+      ok(a0.taken === 3 && a0.blood === 3, '190a a strike of 1 and Carrion Crows for 2: 3 taken together (got ' + JSON.stringify(a0) + ')');
+      ok(a1.left === 0 && a1.taken === 0 && a1.blood === 5, '190a my opponent dodges, its Carrion Crows land: Hidden Strength prevents both, 1 blood for the second (got ' + JSON.stringify(a1) + ')');
+      ok(a2.left === 0 && a2.taken === 0 && a2.blood === 4, '190a one Hidden Strength covers the strike and the Crows of its round, X = 2 (got ' + JSON.stringify(a2) + ')');
+      ok(a3.left === 1 && a3.taken === 2, '190a Rego Motum ("from the opposing minion\u2019s strike") is no answer to the Crows alone (got ' + JSON.stringify(a3) + ')');
+      ok(a4.left === 0 && a4.taken === 2, '190a ...and what it prevents beyond the strike does not reach them (got ' + JSON.stringify(a4) + ')');
+      ok(a5.zone === 'ready' && a5.left === 0, '190a at 1 blood the Crows would send me down: the card is played (got ' + JSON.stringify(a5) + ')');
+      { const u = mk190('ventrue'), v = vamp('Abaddon (G7)', 6); u.board = [v]; u._oppCarrionCrows = { n: 2 }; u.hand = ['Hidden Strength']; const n1 = await u._v5EnvTaken(v); u.hand = []; const n0 = await u._v5EnvTaken(v);
+        ok(n1 === 0 && n0 === 2, '190a after my own dodge the Crows still land, and the card still answers them (got ' + n1 + ', ' + n0 + ')'); }
+      // b) the gun's maneuver is the gun's strike
+      { const u = mk190('tremere'), v = vamp('Abraham DuSable (G6)', 4); const gun = { id: 'g190', name: '.44 Magnum', kind: 'lib', zone: 'ready', host: 'z190' }; v.attached = ['g190']; u.board = [v, gun]; u.hand = ['Theft of Vitae']; u._range = 'long'; u._xr = u._xrFresh();
+        const free = u._strikePick(v, false); u._v5GunBind(v, { name: '.44 Magnum' }); const bound = u._strikePick(v, false); u._handStrikeOnly = true; const barred = u._strikePick(v, false);
+        ok(free.kind === 'steal' && bound.kind === 'strike' && bound.card === '.44 Magnum' && bound.out === 2 && barred.kind === 'none', '190b a maneuver from the .44 Magnum: the strike is the gun\u2019s, not the Theft of Vitae in hand; under Immortal Grapple none (got ' + [free.kind, bound.what, barred.kind].join(', ') + ')'); }
+      // c) Taste of Vitae: the round's sum, and its step
+      { const u = mk190('brujah'); u._combatOppName = 'Ghoul'; u._stashAccept = () => true; u._rndAt = Date.now() - 5;
+        u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 1 (loses 1 blood, now 4).'); u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 2 (loses 2 blood, now 2).'); u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 2 (loses 2 blood, now 2).');
+        const t = u._xLossSum(await u._awaitOppTaken(5)); ok(t && t.n === 3, '190c two pairs of one round, 1 and 2 lost, the last line told twice: 3 (got ' + JSON.stringify(t) + ')');
+        u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 2 (loses 2 blood, now 0).'); u._v5Loop = true; u._rndAt = Date.now() + 1; const old = await u._awaitOppTaken(5); u._v5Loop = false;
+        ok(old == null, '190c an earlier round\u2019s line is not this round\u2019s loss (got ' + JSON.stringify(old) + ')'); }
+      { const u = mk190('nosferatu'), v = vamp('Wauneka (G6)', 3); u.board = [v]; u.hand = ['Taste of Vitae']; u._awaitOppStrike = () => Promise.resolve({ vamp: 'Ghoul', dodge: false, dealt: 0 }); u._awaitOppTaken = () => Promise.resolve({ vamp: 'Ghoul', n: 2 });
+        u._awaitOppPress = () => { u.notes.push('THE PRESS STEP'); return Promise.resolve(null); }; await u._resolveCombat(v, 'Ghoul');
+        const p = u.notes.indexOf('THE PRESS STEP'), t = u.notes.findIndex(x => /plays Taste of Vitae: gains 2 blood/.test(x)); ok(p >= 0 && t > p && v.blood === 5, '190c Taste of Vitae is played after the presses, at the end of the round (got ' + JSON.stringify([p, t, v.blood]) + ')'); }
+      // d) one vehicle a minion
+      { const u = mk190('tremere'), v = vamp('Abraham DuSable (G6)', 4), hawg = { id: 'h190', name: 'Hawg', kind: 'lib', zone: 'ready', host: 'z190' }; u.board = [v]; const none = u._equipLadderTier('Sport Bike', v); v.attached = ['h190']; u.board.push(hawg); const two = u._equipLadderTier('Sport Bike', v), gun = u._equipLadderTier('.44 Magnum', v);
+        ok(none > 0 && two === 0 && gun > 0, '190d a minion with a vehicle takes no second one, and still a gun (got ' + [none, two, gun].join(', ') + ')'); }
+      // e) Claws of the Dead and Blood Fury: 2 blood
+      { const claws = blood => { const u = mk190('gangrel'), v = vamp('Anousha, The Maniac (G6)', blood); u.board = [v]; u.hand = ['Claws of the Dead', 'Blood Fury']; u._range = 'close'; u._xr = u._xrFresh(); u._aggrWorth = () => true; const pick = u._strikePick(v, false); return { card: pick.card, plan: !!u._clawsPlan(v, pick, false, null) }; };
+        const one = claws(1), three = claws(3); ok(one.card === 'Blood Fury' && !one.plan && three.plan, '190e Claws of the Dead waits when the strike card takes the last blood (got ' + JSON.stringify([one, three]) + ')'); }
+      // f) the onward bounce
+      { const u = mk190('salubri'), ctx = { icp: 0, amount: 3, stealthA: 1, hasBounce: true, bounceN: 1, blockAllowed: true, isBleed: true, kind: 'bleed' }, on = u.decide('block-as-target', Object.assign({ bouncedIn: true }, ctx)), small = u.decide('block-as-target', Object.assign({ bouncedIn: true }, ctx, { amount: 1 }));
+        ok(on.bounce && on.tag === 'bounce-onward' && small.tag !== 'bounce-onward', '190f a bleed of 3 bounced to me goes on at once, a single bleed does not take the card (got ' + on.tag + ', ' + small.tag + ')'); }
+      // g) the flow discard
+      { const u = mk190('brujah'), key = require('./elysium-bot.js').FX_NORM; u.libN = 40; u.hand = ['Immortal Grapple', 'Majesty', 'Majesty', 'Sudden Reversal']; u._v5Age = {}; const fresh = u._v5FlowIdx(); u.hand.forEach(n => { u._v5Age[key(n)] = 9; }); const old = u.hand[u._v5FlowIdx()]; u.libN = 8; const thin = u._v5FlowIdx(); u.libN = 40; u.o.flowDiscard = 0; const off = u._v5FlowIdx();
+        ok(fresh === -1 && old === 'Majesty' && thin === -1 && off === -1, '190g the flow discard: nothing while the hand is fresh, then the doubled Majesty -- not the Grapple of a fighting deck, not the out-of-turn master; not with a thin library, not when switched off (got ' + [fresh, old, thin, off].join(', ') + ')'); }
+      // h) a master with no vampire to go on is no end of the master phase (13.10)
+      { const u = mk190('malkavian', { phaseSecs: 0.3 }); u.board = []; u.hand = ['Vessel', 'Dreams of the Sphinx']; u.pool = 20; u.edge = false; u.cryptN = 0; u.unc = []; u.turnSeat = 2; u.table = { 1: { pub: { pool: 20, cards: [] } }, 3: { pub: { pool: 20, cards: [] } } };
+        let err = null; await Promise.race([u._playTurn().catch(e => { err = e.message; }), sleep(8000)]); await sleep(60);
+        ok(!err && u.board.some(c => c && c.name === 'Dreams of the Sphinx') && !u.board.some(c => c && c.name === 'Vessel'), '190h with no vampire yet the Vessel waits and Dreams of the Sphinx is played in the same phase (got ' + JSON.stringify([err, u.board.map(c => c && c.name)]) + ')'); }
+      // i) all 18 V5 precons are in the registry the client's menu reads (D-108): equal to their files, known from the deck object the client passes, each with a strategy line
+      { const BM = require('./elysium-bot.js'), fs190 = require('fs'), keys = fs190.readdirSync(__dirname).filter(f => /^deck-.*\.json$/.test(f)).map(f => [f.slice(5, -5), JSON.parse(fs190.readFileSync(require('path').join(__dirname, f), 'utf8'))]).filter(([, d]) => /^V5 /.test(d.name));
+        const bad = keys.filter(([k, d]) => { const A = BM.ARCHETYPES[k], u = A && new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', deck: JSON.parse(JSON.stringify(A)), log: () => {} });
+          const L = x => JSON.stringify([x.crypt, x.library].map(q => q.map(c => BM.FX_NORM(c.name.replace(/ \(G\d+\)$/, '')) + ' ' + c.qty).sort())); return !A || L(A) !== L(d) || u.o.deckName !== k || !u._deckAxes().length || !(BM.DECK_STRATEGY[k] || {}).strategy; }).map(([k]) => k);
+        ok(keys.length === 18 && !bad.length, '190i the 18 V5 precons stand in ARCHETYPES as their files say, each known by its list and with a strategy (got ' + keys.length + ', wrong: ' + bad.join() + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));

@@ -1218,6 +1218,11 @@ function libEntry(c, sink){
     if(bm){ e.body = { life: parseInt(bm[2], 10) }; if(bm[3] !== undefined){ e.body.str = parseInt(bm[3], 10); e.body.bleed = parseInt(bm[4], 10); }
       const kinds = String(bm[1] || '').toLowerCase().replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(w => w && !['retainer', 'ally', 'a', 'an', 'the', 'or', 'and'].includes(w)); if(kinds.length) e.body.kinds = kinds; } }
   if(e.t.includes('equip') && /\bgun\b/i.test(String(txt).split('\n')[0] || '') && /\bweapon\b/i.test(String(txt).split('\n')[0] || '')) e.gun = true;   // v1.14.0: 'Weapon: gun.' (Kevlar Vest: '2 damage from gun strikes')
+  if(e.t.includes('equip') && /(?:^|\n)\s*(?:unique\s+)?vehicle\b/i.test(String(txt))) e.vehicle = true;   // v1.14.0 (register 8.7): 'A minion can have only one vehicle.'
+  if(e.t.includes('combat')){ let named = null; const any = [];   // v1.14.0 (register 12.3): a prevention that names no source ('Prevent X+1 damage.') also covers the every-round damage of its pair -- one block (advanced rules 4.4.5); one from 'the opposing minion's strike' does not
+    String(txt).split('\n').forEach(l => { const lv = (l.match(/^\s*((?:\[[^\]]+\]\s*(?:or\s*)?)+)/) || [])[1] || '', m = l.match(/\bprevents? (?:up to )?(?:all|X\+1|X|\d+) (?:non-aggravated )?damage([^.,]*)/i);
+      if(m) named = /^(?: with 1 optional press| each round| this round)?\s*$/.test(m[1]); else if(!/^\s*(?:\[[^\]]+\]\s*)+as above/i.test(l)) return; if(named) any.push(lv.replace(/\[([^\]]+)\]\s*(?:or\s*)?/g, '$1+').replace(/\+$/, '')); });
+    if(any.length) e.preventAny = any; }
   if((e.t.includes('master') || e.persistent) && /^\s*(?:master[^.]*\.\s*)?(?:unique\s+)?(?:[a-z' -]+\s)?location\b/i.test(String(txt).split('\n')[0] || '')) e.loc = true;
   if(typeof c.path === 'string' && c.path && !e.t.includes('master')) e.req = Object.assign({}, e.req || {}, { path: c.path });
   e.src = 'auto';
@@ -1553,6 +1558,7 @@ function compile(cards, curated){
       if(auto && auto.zombie && e.zombie === undefined) e.zombie = true;
       if(auto && auto.body && e.body === undefined) e.body = auto.body;   // v1.14.0: body and loc survive a curated entry
       if(auto && auto.gun && e.gun === undefined) e.gun = true;
+      if(auto && auto.vehicle && e.vehicle === undefined) e.vehicle = true; if(auto && auto.preventAny && e.preventAny === undefined) e.preventAny = auto.preventAny;   // v1.14.0 (register 8.7, 12.3)
       if(auto && auto.loc && e.loc === undefined) e.loc = true;
       if(auto && auto.animal && e.animal === undefined) e.animal = true;   // v1.11.0: the animal marker survives a curated entry too (Murder of Crows)
       if(auto && auto.contract && e.contract === undefined) e.contract = true;   // v1.11.3 (the pilot's review, pass 2, F7): P7's markers survive a curated entry as the others do -- the contract keyword,
