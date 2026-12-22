@@ -40,7 +40,7 @@ const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.b
 const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastActAt _beatUntil _lastTableAt _lastChatAt _lastChatObj
   _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _hsLastSeq _turnSerial _mSeq _ashSeq _combatTok _combatSerial5 _fitCache _engCache _cfCross _rcT
   _inCombat _curRound _combatAt _combatMyVamp _combatOppOf _combatDmgTaken _cb _cep _cBase _cBaseRound _cSide _rnd _rndAt _xr _oppStrikeCard _rushScoreExp _stealGain
-  _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5PairEnds
+  _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5Off _v5PairEnds
   _v5PreEnd _v5WantAll`.split(/\s+/));
 const flat = x => { if(x == null || x === false || x === 0 || x === '' || typeof x === 'function') return ''; try { const s = JSON.stringify(x, (k, v) => v instanceof Set || v instanceof Map ? [...v] : v); return s === '{}' || s === '[]' ? '' : s; } catch(e){ return 'a ' + typeof x; } };
 const FRESH = {};
