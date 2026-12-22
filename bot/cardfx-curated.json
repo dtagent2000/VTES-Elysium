@@ -2000,6 +2000,15 @@
    "t": [
     "combat"
    ],
+   "persistent": true,
+   "req": {
+    "disc": [
+     "pro"
+    ],
+    "clan": [
+     "Tzimisce"
+    ]
+   },
    "modes": [
     {
      "at": "pro",
@@ -2013,11 +2022,23 @@
      "at": "PRO",
      "fx": {
       "handBonus": 1,
-      "handStrike": true
+      "handStrike": true,
+      "strikeAttach": true
+     }
+    },
+    {
+     "at": null,
+     "fx": {
+      "hostBill": 1,
+      "caIn": {
+       "op": "shed",
+       "st": 1,
+       "who": "any"
+      }
      }
     }
    ],
-   "note": "29 Oct 2026, V5 wave 1 (RULINGS D-98): '[pro] Strike: hand strike, aggravated. [PRO] Strike: hand strike at +1 damage and put this card on the opposing minion. During their unlock phase, the attached minion burns 1 blood or life. Minions can burn this card as a +1 stealth action.' Requires Tzimisce (inherited). The auto tier read [PRO]'s '+1 stealth action' (the burn action) as a stealth effect and gave [pro] no damage. Not modelled (amber): [PRO]'s card on the opposing minion and its unlock-phase burn; the bot strikes with [PRO] for strength + 1 and the card goes to the ash heap."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[pro] Strike: hand strike, aggravated. [PRO] Strike: hand strike at +1 damage and put this card on the opposing minion. During their unlock phase, the attached minion burns 1 blood or life. Minions can burn this card as a +1 stealth action.' strikeAttach (_v5SculptLand), hostBill (_v5HostBills), caIn shed."
   },
   "Wall of Filth": {
    "t": [
@@ -2878,6 +2899,7 @@
    ],
    "unique": true,
    "persistent": true,
+   "worth": "montreal",
    "modes": [
     {
      "at": null,
@@ -2887,9 +2909,17 @@
       "bloodAdd": 1,
       "bloodAddTo": "unc"
      }
+    },
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "stealCardAction": true,
+      "stealBy": "vampire"
+     }
     }
    ],
-   "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Unique location. During your influence phase, you can add 1 blood to a vampire in your uncontrolled region. Vampires can steal this location as a (D) action.' No lock: once in the phase (`once`, _considerLockIncome). Another Methuselah's vampire stealing it is not read (amber)."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'During your influence phase, you can add 1 blood to a vampire in your uncontrolled region. Vampires can steal this location as a (D) action.'"
   },
   "Haqim's Law: Retribution": {
    "t": [
@@ -8541,6 +8571,26 @@
     "Lost in Crowds"
    ],
    "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Into Thin Air and <Lost in Crowds> cannot both be played on the same action.' notWith (_v5NotWith)."
+  },
+  "Galaric's Legacy": {
+   "merge": true,
+   "makesAnarch": true,
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). Makes a vampire Anarch: Powerbase: Los Angeles counts its discard."
+  },
+  "Go Anarch": {
+   "merge": true,
+   "makesAnarch": true,
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). Makes a vampire Anarch: Powerbase: Los Angeles counts its discard."
+  },
+  "The Red Question": {
+   "merge": true,
+   "makesAnarch": true,
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). Makes a vampire Anarch: Powerbase: Los Angeles counts its discard."
+  },
+  "Anarch Secession": {
+   "merge": true,
+   "makesAnarch": true,
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). Makes a vampire Anarch: Powerbase: Los Angeles counts its discard."
   }
  },
  "crypt": {
