@@ -1,11 +1,11 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.7.2** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.14.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.2.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.192 / srv-2.6.54 (the canary's second run).
+**Bot v0.7.2** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.15.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.3.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.192 / srv-2.6.54 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 22 Dec): `main` `6aa55d2` carries bot v0.7.0 at the root, with client v2.6.192 / srv-2.6.54. Open pull requests: #130 `answer-key` (draft), #128 `shared-plan` (draft), #127 `client-v2.6.193-stage`, #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #15 `words-answer-key-2026-12-22`.
+**Deploy state** (read at the round's end, 22 Dec): `main` `6aa55d2` carries bot v0.7.0 at the root, with client v2.6.192 / srv-2.6.54. Open pull requests: #131 `open-points`, #130 `answer-key`, #128 `shared-plan` (draft), #127 `client-v2.6.193-stage`, #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #15 `words-answer-key-2026-12-22`.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
@@ -14,17 +14,16 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-153)
-1. **The shared plan** (#128, D-153): the bot half's parts are in it; next, with main, the finished design specification.
+1. **The shared plan** (#128, D-153): all five parts are drafted, the bots' answers in each; next, with main, the finished specification.
 2. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
-3. **Main's replies**: "Not yet consumed" below. **Its structured play event** (D-151), when designed: one record per action (register
-   11.15 + 11.17) and the readers of a human's cards.
+3. **Main's replies** (below), and **its play event** (D-151; part C) when built: one record per action, the readers of a human's cards.
 4. **The joint pass** over the library (D-153), C1c with it.
 5. The owner's answers, then a PR each: O-53 (the playtests' table questions), O-15 (diablerie: what the Path of Caine lacks most); O-36
    and O-52 to close.
 
 ## Not yet consumed from main
-- **Client v2.6.193–194** (#127, open: the Stage, bots at the open table, `client/elysium-rules.js`): its two replies of 22 Dec are answered (the
-  v0.7.0 and v0.7.1 handoffs). Ours still: register 4.26–4.28, 9.15 and 11.18, `askHumansTotal` as our default (BOARD C5), and a parity
-  test of our rules against its file.
+- **Client v2.6.193–195** (#127, open: the Stage, bots at the open table, `client/elysium-rules.js`): its three replies of 22 Dec are answered (the
+  v0.7.0–v0.7.2 handoffs). Ours still: register 4.26–4.28, 4.33–4.35, 9.15 and 11.18, `askHumansTotal` as our default (BOARD C5), and a
+  parity test of our rules against its file.
 - **v2.6.187–v2.6.192** (#102, #104, #115–#118): v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight
   handoffs: build or decline its items, handoffs to history, refresh the copies, point `bot/README.md` at the root `LICENSE`.

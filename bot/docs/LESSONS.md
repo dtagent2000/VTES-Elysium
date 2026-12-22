@@ -89,7 +89,7 @@
 - L-56 **Specific before generic, and test a parser on the line as SENT** (16 Oct, `NAME (bot)`); a looser pattern for a new line can swallow an old line on the same words.
 - L-57 **Lines are the contract, fields the accelerator** (23 Sep); two carriers for one fact means parsing both, not choosing (15 Sep).
 - L-58 **A stash that overwrites cannot hold two sources**; one field, one meaning; a value written as a total undoes every adjustment it did not see (16 Oct).
-- L-59 **A refusal the refused party cannot hear is a silent state split** (16 Oct, the vanished bleed).
+- L-59 **A line nobody hears is a silent state split** (16 Oct, the vanished bleed; 22 Dec, `recruits War Ghoul []`): a test of what a bot says does not show who hears it. Count the unanswered (`heard`).
 - L-60 **A rule fixed at one site is wrong at its neighbour**; a doctrine applied in one place is not applied (12 Sep, 16 Oct).
 - L-61 **Any id that crosses seats must be table-unique; a silent `return` in a handler is a lost card** (18 Sep, give / given).
 - L-62 **A rollback knob must not carry rules** (23 Sep); a derived default multiplies somebody else's knob (9 Oct).
@@ -99,7 +99,7 @@
 - L-66 **A comment that explains a bug is still a bug; a clever loop condition is a comment that did not get written** (16–18 Sep).
 - L-67 **A name variant in the curated layer is a silent miss for the other spelling** (19 Oct, Pentex); a comment that says "client-identical" is a claim — pin it with a test against the client's own code (19 Oct).
 - L-68 **A trailing `//` comment is a statement killer** (26 Sep); never tail-append to a line ending in a comment.
-- L-88 **What one mechanism keeps about a card belongs in the bot's own map, keyed by the card's id, not on the card** (13 Nov): a field stored on the vampire rode into every decide row and the pub and changed the footprint; a Map by id gave IDENTICAL. Tokens likewise derive from the fields the rules read (`_memoMap`).
+- L-88 **What one mechanism keeps about a card belongs in the bot's own map, keyed by the card's id, not on the card** (13 Nov): a field stored on the vampire rode into every decide row and the pub and changed the footprint. Tokens likewise derive from the fields the rules read (`_memoMap`).
 - L-89 **A flow that can be superseded stops at every await, not at one step** (13 Nov): read the token at entry and check it after EVERY await; end the old flow's pending waits when the new one starts; prove it by superseding the real flow at each wait it passes (166e, 166i).
 - L-95 **New per-game state goes into `GAME_MARKS`, which a new game drops, in the same commit** (18 Nov, 22 Dec; an egress class six rounds running): a second game would begin with a hand seen in the first. `test-v5-cards.js --newgame` finds it.
 
@@ -111,11 +111,11 @@
 - L-73 **A rename is done when you have grepped everything that SHIPS** (21 Sep, the persona names in START-HERE).
 - L-74 **Keep the series' bytes still** (22 Sep); read the PR's state before promising to add to it (17 Oct).
 - L-75 **A data file's name is a contract with the script that reads it** (15 Oct, `twda.json` vs `twda-vdb.json`).
-- L-76 **A tool that "exists" in a changelog may not exist in the project** (19 Sep, the price referee).
-- L-77 **The standing question ("anything I'm unsure about") is not a formality** — it has caught three silent-wrongness classes (em-dash anchors, a no-op filter, a seat race).
+- L-76 **A tool that "exists" in a changelog may not exist** (19 Sep, the price referee).
+- L-77 **The standing question ("anything I'm unsure about") is no formality**: it caught three silent wrongs (em-dash anchors, a no-op filter, a seat race).
 - L-78 **A chat review's findings must land in a project file the same day** (11 Sep); a release that skips its gate leaves the next session a false baseline (14 Sep).
 - L-79 **Seat and deck attribution comes from manifests, never from names or emission order** (4 Aug, bitten twice).
 - L-80 **Split by OWNERSHIP, then consume releases** (9 Sep); never share files between two projects again.
-- L-81 **Three brains is the disease, not the bots** (carried in from main): one source of truth per fact.
+- L-81 **Three brains is the disease, not the bots**: one source of truth per fact.
 - L-84 **A stacked PR still targets `main`; the order goes in its body ("merge #N first")** (3 Nov): a PR opened on another's branch merged into that branch, not `main`. Check the base before handing a PR over.
 - L-87 **A figure a page repeats moves with the change** (12 Nov; the stale-doc class, the ratchet): write a figure once (the round record, D-145) and let the tools render its copies; a figure still typed by hand (a count, a version, an owed list, a sentence on what the code does) is grepped on every page before each review pass. L-73 is the rename case.

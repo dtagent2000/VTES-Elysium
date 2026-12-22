@@ -551,7 +551,7 @@ const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves'
 /* The marks of one game (L-95): a fresh bot has none of these fields, so a new deal at the same table drops them all. Without it a second game began with what
    I had seen of a hand, a debt for a card fetched from the last library, 6 pool already collected from a prey of that name, Fame, Pentex Subversion. A new
    per-game field goes in here, or into the session's list in test-v5-cards.js (--newgame: what a second game still carries). */
-const GAME_MARKS = ['handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
+const GAME_MARKS = ['handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
   '_ashurSeenBurned', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast', '_v5Quarry', '_v5QuarryUsed', '_v5Puppets', '_v5Age',
   '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt',
   '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
@@ -11975,7 +11975,7 @@ class Bot {
     p._held = null; if(!(p.role === 'predator' && p.waitingFor)) this._reactWindow();
   }
   _obsIsAction(o){                   // (finding 4) is a remembered line an ACTION (a new one, after the last) -- an action row, or a card played as an action -- and not a modifier, reaction or combat card
-    if(!o) return false;
+    if(!o || (this.turnSeat && o.seat && o.seat !== this.turnSeat)) return false;   // v0.7.2: only the Methuselah whose turn it is acts -- 'Crossbreaker plays Under Siege: +1 intercept.' names an action card that lies in play: the prey's block with it read as a new action, its Pass then declined nothing, and the predator was never asked
     if(!o.card) return /^(bleeds for|hunts|calls a political action|attempts to rescue|takes an undirected action|takes a card action|commits diablerie)/.test(o.verb || '');
     const look = c => { const mm = c.match(/^(.+?) \[[a-zA-Z]+\]$/); return this.fxLookup(mm ? mm[1] : c); };
     const raw = String(o.card); let h = look(raw) || look(raw.replace(/\s*(?::|\u2014|--)\s.*$/, '').trim());   // a bot's play line names the card, then ': …' or ' — …' before its period (a human's ends at the card): the sim's 240 diverged on a bot's 'plays Eyes of Argus: may react as though unlocked.'
@@ -15941,7 +15941,8 @@ const V5C = {
   _titleMark(c, w){ c.counters = (Array.isArray(c.counters) ? c.counters : []).filter(x => !/^title (?:contested|yielded)$/i.test(String(x))); if(w) c.counters.push(w); if(!c.counters.length) delete c.counters; },
   _titleMine(){ return (this.board || []).filter(c => c && c.kind === 'crypt' && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && !this._outOfPlay(c)); },
   _titleNotice(){                    // a contest began: the word goes on my vampire at once -- it stays there until an unlock phase of mine, also when the rival is gone before
-    let n = 0; this._titleMine().forEach(v => { if(this._v5Told(v, 'title contested')) return; const key = this._titleKey(v), R = key ? this._titleRivals(v, key) : []; if(!R.length) return; this._titleMark(v, 'Title contested'); n++;
+    let n = 0; const of = this._titleOf_k = this._titleOf_k || {}; this._titleMine().forEach(v => { const key = this._titleKey(v), R = key ? this._titleRivals(v, key) : []; if(this._v5Told(v, 'title contested')){ if(!key || !of[v.id] || of[v.id] === key || R.length){ of[v.id] = key; return; } this._titleMark(v, null); n++; }   // 'If a vampire with a contested title gains a title, they immediately yield the contested title' [rulebook:6-vampire-sects]: the new one nobody contests
+      if(!R.length) return; of[v.id] = key; this._titleMark(v, 'Title contested'); n++;
       if(!R.some(x => this._v5Told(x.c, 'title contested'))) this.note('Trainbot: ' + v.name + ' and ' + R.map(x => (x.seat === this.seat ? '' : this.seatName(x.seat) + "'s ") + x.c.name).join(' and ') + ' contest ' + (/^city /.test(key) ? 'the title of ' + key.slice(5) : 'one title') + ': none of them has it.');   // the first seat to see it says it
       this._emit('title-contest', { vamp: v.name, key, with: R.map(x => x.c.name) }); }); if(n) this.push(); },
   _titleFor(){                       // does my deck want a title: a political card, or one that asks for a titled vampire

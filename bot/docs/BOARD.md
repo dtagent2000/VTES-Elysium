@@ -1,4 +1,4 @@
-# BOARD — the open asks (22 Dec 2026, v0.7.1). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (22 Dec 2026, v0.7.2). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
@@ -22,9 +22,9 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   shared plan's joint pass (#128): C1c (the cross-check reads the price and the condition beside the number), the readers of a
   human's play when main's play event exists (D-151), the next cards by what people play. *Done when* that pass has its
   specification and C's riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
-- **The structured play event** (D-151, `handoffs/HANDOFF-to-main-2026-11-28-v0.6.245-structured-play.md`): when main has designed it, the
-  bot's half is one record per action (register 11.15 + 11.17). *Done when* the event fills it and today's lines fill it without one.
-- **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
+- **The structured play event** (D-151; the shared plan, part C). *Done when* main has built it and the bot keeps one record per action
+  (register 11.15 + 11.17), filled by the event or, without one, by today's lines.
+- **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has seen or played a match with each and what he sees is built or ruled out.
 - **Reads the bench round left** (D-118): my referendums' block rate at the table (proposal 2); a stealth bleeder read from
   its deck (proposal 7's loss); `keyLast`'s hold with two political cards; `engineW` only while no stock engine of mine is
   ready; the Ball's wait by expected payoff against punishment and risk (the owner, 17 Nov). *Done when* built and benched, or
@@ -127,9 +127,8 @@ ballots, 4.17 and 4.18, which are between bots. Section 13 is Claude's priors, e
 - **The sim's `zeroPool` misses a self-oust by payment**: it counts decisions at pool ≤ 0; a payment of the last pool that ousts at
   once leaves none (3 of the 4 Chantry cases in v0.6.212's smoke). *Done when* the sim also flags an oust on my own turn whose last
   pool change was my own payment.
-- **The 14 Oct playtest scenario** (`client/playtest/`, `--dir` on a scratch copy of the root) not re-run since v0.6.207; **the
-  larger re-measure** against a v0.6.207 baseline; at that table also The Dowager's +1 in a human's directed action (D-111). *Done
-  when* both reports exist with the sim as the first read.
+- **The 14 Oct playtest scenario** (`client/playtest/`, `--dir` on a scratch copy of the root) not re-run since v0.6.207; at that
+  table also The Dowager's +1 in a human's directed action (D-111). *Done when* its report exists.
 - **Forecast calibration** (`gen-forecast-calibration.js`) not re-run since 18 Sep; the seed of the abstract model's calibration
   gate. *Done when* it runs on a sim series and the ratio is reported.
 - **Main's replies of 17–18 Oct** (robustness, v0.6.206, v0.6.207, open hand) unconsumed; v0.6.207's R-38 (negative stealth /

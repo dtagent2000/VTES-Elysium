@@ -165,6 +165,16 @@ is a handoff first. Bot-to-bot gaps are marked.
   that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half.
 - **4.32 A human's toll** (Where the Veil Thins [OBL], Seeds of Terror, Unthinkable Humiliation) — a bot's is a line of its own that my blocker
   pays or resigns on; a human's card says nothing we read. [the answer key's review] · human · with the play event (D-151).
+- **4.33 A card given to a Methuselah who is away** — the server answers "the card stays with you" (`err`, a text no bot reads), and the bot
+  has taken it off its board already (`_v5Give`): a vampire another seat takes, with what is on it, is lost. [v0.7.2] · human · taken back on
+  the code and the id the relay will give (the shared plan, part D).
+- **4.34 A contested card** — two Methuselahs with one unique card in play: every copy lies face down, out of play, for 1 pool in each unlock
+  phase, or is burned [rulebook:advanced-rules-contested-cards]. The bots do nothing about it, between themselves or with a person (whom the
+  client reminds of the pool). Fifteen unique library cards stand in two or more of the bots' decks (Information Highway, Dreams of the
+  Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
+  the wire first: a card that lies face down has no name (the shared plan, part B, row 16).
+- **4.35 A person's Hard Case** ("cancel the resulting combat") — the acting bot goes on into the combat. [main, 22 Dec] · human · `end` of the
+  play event (D-151).
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -359,6 +369,10 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   location as a +1 stealth Ⓓ action"): no bot takes either. [v0.7.0's egress review] · reachable (pathpower ×1; no deck holds a
   Changeling).
 
+- **10.28 Main's reading of the whole library** (22 Dec, card by card in `client/docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md` §5) —
+  the direction on 98 levels of 89 cards (a Ⓓ of the card in play read as the action's own), a replacement that waits on 17, `persistent` or
+  `limited` kept per card where the text says it per level on six, the X of Living Wood Staff's conviction. No play of a V5 deck turns on one
+  of them (looked at in v0.7.2). · latent · the joint pass (D-153).
 
 ## 11. Windows: who is asked, and when
 Who may answer an action or a card, and in which window; a line read after its window closed.
@@ -406,6 +420,10 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
   answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
   on the wire (`_wired`) is not taken.
+- **11.19 A silent person's clock ends the window for the predator too** — a bot's undirected action asks the prey first and the predator once
+  the prey has declined (D-149). A person who is the prey and says nothing lets the clock run out: the action goes on, and a bot predator
+  has never been asked (`_askTimeout`). [v0.7.2, counting who answers] · human · the end of the clock is the prey's decline: a word the
+  predator reads, and a time of its own.
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -429,6 +447,8 @@ Who may answer an action or a card, and in which window; a line read after its w
   step's first await) is tested on the 30 ms relay only; 159p tests the human-acting question through `_xBeforeLine`, not through a
   round; the `prevent-x` row's `incoming` is the plain damage (X covers aggravated damage too); Wall of Filth is counted twice in a
   receiving bot's `cardsShown` (its fx clone and its typed line, capped at 2). [w1] · debt.
+- **12.9 The strike checker and a dodge that brings an additional strike** — `strike-taken` flags the second pair, though nothing is wrong at the
+  table. [v0.7.1's V5 series] · debt.
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).

@@ -5,7 +5,7 @@ Everything runs from inside `bot/`. Third-party data (`vtes.json`, the TWDA) is 
 `krcg-v5.js` (`--compare OLD.json` prints the field diff against a v3 file by card id), clones zero-vtes at its pin outside the
 repository, and with `--twda` fetches KRCG's v5 TWDA as `twda.json` (`twda.py` refuses the old list). When the network policy blocks
 it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo and copy the two dump files in. KRCG's v3 file
-(static.krcg.org/data/v4/vtes.json) is only a `--compare` input now. Check what a reader `open()`s before naming a file.
+(static.krcg.org/data/v4/vtes.json) is only a `--compare` input now.
 
 ## Running
 - **The sim table** — `node elysium-bot-sim.js --decks malkavian,tremere,nosferatu,ventrue --seeds 10 --trace /tmp/sim-x`: every
@@ -67,11 +67,10 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   doc-budget version line on a PR -- main released, re-render STATUS (`tools/round.py status`). The correctness lint by hand, from
   `bot/`: `npx --yes eslint@10.13.0 -c tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json .` -- every
   finding fails; the suppressions only shrink (CI fails a PR that adds one).
-- **The canary against main's release** (`tools/gates.sh`'s canary-root): a scratch dir with `client/test-bot-canary.js`,
-  `bot/elysium-bot.js`, `bot/elysium-cardfx.json`, the root's `elysium-vtes-bord.html` and `client/ELYSIUM-PROTOCOL.md`; run it there.
+- **The canary against main's release** — `bash tools/canary-root.sh` (gates and CI): main's own, on the root's client. A line of ours that main
+  has not read yet stands when `tests/lines-ahead.json` names its handoff; take it out when that release is consumed.
 - **Main's client suite beside the release bytes** (when the wire or the timing changed): a scratch copy of `client/` (never the
-  real one — THE RULE), the bot bundle from `bot/` copied into it (`elysium-bot.js`, `elysium-cardfx.json/.js`,
-  `elysium-twd-profile.json/.js`, `elysium-twd-archetypes.json/.js`, `START-HERE-BOTS.html`), then `node test-client-logic.js`
+  real one — THE RULE), the bot bundle copied into it (`tools/release.sh`'s BUNDLE), then `node test-client-logic.js`
   there (main's CI does the same with the root's bundle, `.github/workflows/client-gates.yml`). Its LIVE tests drive the real bot.
 - **One section, any bot** — `bash tools/run-section.sh <bot.js> <section.js> [cardfx.json]`: the suite's own preamble (`ok`,
   `sleep`, `SI`, `mkClient` / `connectWithRetry`) + a fresh server on a random port + the section, in a temp dir. Cut a section from
@@ -144,9 +143,11 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:
-  a case for each sentence no other test holds (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards must
-  end) on the abstract table, 10 s in all; `--missing` names the V5 cards with no case, `--without` the cases still green when their card is
-  taken away (each must say that nothing happens), `--key` runs zero-vtes's positions alone (`tests/answer-key.json`), `--newgame` has the same bots play each case twice (the same lines) and holds their fields against a fresh bot's (`GAME_MARKS`, or the bench's `SESSION`). A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.
+  a case for each sentence no other test holds (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards end)
+  on the abstract table; a question no bot answers and a counter left open fail it too. `--missing` names the V5 cards with no case, `--without`
+  the cases still green without their card (each must say that nothing happens), `--key` runs zero-vtes's positions alone
+  (`tests/answer-key.json`), `--newgame` plays each case twice with the same bots (the same lines, no field carried over: `GAME_MARKS`, the bench's
+  `SESSION`). A new card gets its case with its entry, a new line its example in the canary's section 11.
 - **The precons in the bot** — a changed or new `deck-*.json`: `node gen-precon.js --embed` (writes the V5_DECKS block), then `--check`.
 - **The card chain** (D-147) — `node gen-reader-gate.js --list` and `node test-card-scenarios.js [--card NAME] [--list] [--bot F]`
   (on `elysium-bot-abstract.js`: `runWindow(spec)` plays one turn on a built state); a new family adds its READERS and its windows
@@ -156,8 +157,8 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   byte for byte by the old script (O-37); a new share is APPENDED.
 
 ## Analysing a series (sim or arena)
-- `ana-gates.py DIR` (the gate after a series: one PASS / FAIL line per audit below, `ana-req.py`'s requirements, the matches and `zeroPool`; its header is the
-  policy; `--self-test` plants a fault per gate) · `ana-sim-diff.py A B` (the footprint) · `ana-hindsight.py DIR` (a series read backwards:
+- `ana-gates.py DIR` (the gate after a series: a PASS / FAIL line per audit below, the requirements, `heard`, the matches and `zeroPool`; its header is the
+  policy) · `ana-sim-diff.py A B` (the footprint) · `ana-hindsight.py DIR` (a series read backwards:
   L-102) · `ana-ledger.py` (bleed pairing both
   ways, `VANISHED` = 0; steal pairs equal, a `STOLE > VICTIM LOST` row a lead; dealt vs taken) · `ana-block.py` (0 violations) ·
   `ana-inv.py` (invariants; ~1 flag in 3 matches is the baseline, a new kind or a jump is a line the log cannot type or a real

@@ -14,6 +14,16 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **v0.7.2, who heard it (22 Dec 2026, bot v0.7.2; PR #130)** — D-153, R-49, main's ten points. Rules: a recruit that needs no Discipline was
+  heard by nobody and could not be blocked (nine V5 allies); a contested title counts for nobody and is paid for or yielded; the rescue
+  of another's vampire may be blocked by its Methuselah, and it rises as it resolves; a term for allies, vampires or a capacity binds those;
+  a block of an action from torpor begins no combat; an action called off lands nothing. Hearing: a third seat's late line calls no
+  attempt off, no counter outlives its action, a Pass behind the table's chat is waited for, the predator gets a clock of its own
+  and is asked after a block with a card in play. `ana-gates.py` 1.3.0: `heard`, 0 unanswered questions and open counters; the bench
+  fails on them. cardfx-compile 1.15.0: a title's city. `tools/canary-root.sh`: a handed-over line stands until main has read it.
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `reports/REPORT-answer-key-2026-12-22.md`, its second part.
 - **v0.7.1, the answer key (22 Dec 2026, bot v0.7.1; PR #130)** — D-153, R-44, R-48. Of zero-vtes's 362 tested positions about our cards
   232 could be judged on the V5 bench; v0.7.0 had 19 wrong (8.2 %), all mended as rules corrections. What a card gives an action lasts
   until it ends and comes afresh at a second block; a target that no longer qualifies: no effect, no cost; a queued combat comes before
