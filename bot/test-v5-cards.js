@@ -8,13 +8,13 @@
    { card, what, spec, want, not, check }: `want` [[seat, /line/]] each heard at least once, in any order; `not` never heard; `check(r)`
    returns true or what is wrong. A card with no case here is listed (--missing): the round is done when the list is empty.
 
-   Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--bot FILE]   (exit 1 on a failure)                              */
+   Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--bot FILE]   (exit 1 on a failure)                              */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
 const path = require('path');
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 if(arg('--bot')) T.useBot(arg('--bot'));
 const FX = T.fxData();
-const CASES = [];
+const CASES = [], HEARD = {};
 const add = (card, what, spec, want, o) => CASES.push(Object.assign({ card, what, spec, want: want || [] }, o || {}));
 const pv = w => { const n = T.pickVampire(Object.assign({ noText: true }, w)); if(!n) throw new Error('no vampire for ' + JSON.stringify(w)); return n; };
 const DEATH = 'Death and the Soul', POWER = 'Power and the Inner Voice', CAINE = 'Caine', CATHARI = 'Cathari';
@@ -39,6 +39,7 @@ async function main(){
     let r = null, why = null;
     try {
       const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m)) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
       if(!why && !r.passed) why = 'the turn never ended';
       for(const [st, re] of c.want) if(!why && !T.linesOf(r, st, re).length) why = 'not heard: ' + re;
@@ -49,6 +50,8 @@ async function main(){
     if(why || verbose) console.log((why ? '✗ ' : '✓ ') + c.card + ' — ' + c.what + (why ? '\n    ' + why : ''));
     if(r && (why || argv.includes('--lines'))){ const L = r.lines.filter(l => argv.includes('--weights') || !/^⚙|^Phase: |^Turn passed|is seated\. We answer|^With several bots|^Hold on|does not maneuver|does not press|has nothing before/.test(l.txt)); L.slice(argv.includes('--lines') ? 0 : -14).forEach(l => console.log('      ' + l.seat + ' ' + l.tier + ': ' + l.txt.slice(0, 220))); }
   }
+  if(argv.includes('--grammar')){   // every line one engine bot reads from another, heard from a bot in this run: a reader with no speaker is a line that changed
+    const G = T.bot().V5_GRAMMAR; let mute = 0; Object.keys(G).forEach(k => { const x = HEARD[k]; if(!x) mute++; console.log((x ? '✓ ' : '✗ ') + k + (x ? ' ×' + x.n + '  ' + x.ex : '  never heard')); }); console.log('grammar: ' + (Object.keys(G).length - mute) + '/' + Object.keys(G).length); if(mute) bad++; }
   if(argv.includes('--missing')){ const have = new Set(CASES.map(c => c.card)); console.log('cards with a case: ' + have.size); }
   console.log('V5 card bench: ' + ok + '/' + (ok + bad) + ' (' + new Set(CASES.map(c => c.card)).size + ' cards)');
   process.exit(bad ? 1 : 0);

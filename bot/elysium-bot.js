@@ -15967,6 +15967,8 @@ const V5_KINDS = [['term', /^(.+?) \u2014 (?:minions|allies|Anarchs|vampires wit
   ['after', V5_AFTER], ['tax', V5_TAX], ['owndmg', V5_OWNDMG], ['ownpeek', V5_OWNPEEK], ['pay', V5_PAY], ['anyblock', V5_ANYBLOCK], ['pump', V5_PUMP], ['banked', V5_BANKED], ['enter', /^(.+?) enters play(?: \(life \d+\)| with \d+ life)\.$/], ['bear', /^(.+?) now bears (.+)\.$/], ['on', /^(.+?) (?:is put|goes) on (.+?)(?:: .+)?\.$/],
   ['range-end', /^(.+?) (?:locks|burns)(?::)? .+? (?:\u2014 the combat of .+? ends )?before range\.$/], ['stun', /^(.+?) (?:is stunned|does not unlock as normal)\b/], ['fails', /^(.+?) fails \(.+\)\.$/], ['counters', /^(.+?) (?:has \d+ counters?|has no counters left)\b/], ['gone', /^(.+?) (?:is burned|is removed from the game)\b/], ['votes', /^(.+?) (?:plays|locks) (.+?) \u2014 \+\d+ votes? (?:for|against) the referendum\.$/],
   ['intercept', /^(.+?) \(.+?\): (.+?) gets \+\d+ intercept\.$/], ['gain', /^(.+?) (?:gains|gets) \d+ (?:blood|life|pool)\b/], ['burns', /^(.+?) burns \d+ (?:blood|life|pool|cards?)\b/], ['cannot', /^(.+?) cannot react, block or vote this turn\.$/]];
+/* The lines the engine's bots read from each other (section 12's candidates): one reader a key, the action's terms by theirs. The card bench hears each of them from a bot (test-v5-cards.js --grammar) and the canary holds one example of each. */
+const V5_GRAMMAR = Object.assign({ UACT: V5_UACT, DACT: V5_DACT, CONTROL: V5_CONTROL, RETURN: V5_RETURN, UNCONTROL: V5_UNCONTROL, ASHOUT: V5_ASHOUT, PUMP: V5_PUMP, BANKED: V5_BANKED, ROUND: V5_ROUND, MIST: V5_MIST, SWORD: V5_SWORD, DISCARD: V5_DISCARD, AFTER: V5_AFTER, TAX: V5_TAX, OWNDMG: V5_OWNDMG, OWNPEEK: V5_OWNPEEK, LOCBURN: V5_LOCBURN, FAIL: V5_FAIL, BAN: V5_BAN, DELAY: V5_DELAY, MORB: V5_MORB, STRIKE: V5_STRIKE, AIM: V5_AIM, AIMX: V5_AIMX, OBEY: V5_OBEY, PAY: V5_PAY, OFF: V5_OFF, LOCK: V5_LOCK, CORRUPT: V5_CORRUPT, CORRBURN: V5_CORRBURN, ANYBLOCK: V5_ANYBLOCK, FIGHT: V5_FIGHT, CANCEL_LOCK: V5_CANCEL_LOCK }, ...V5_TERMS.map(x => ({ ['TERM_' + x.k]: x.re })));
 /* ---- the card actions, one entry an effect ---- */
 const V5_CA = {
   self: {                            // 'Put this card on this vampire': `bearer` says what the vampire then has
@@ -16177,7 +16179,7 @@ if(typeof require !== 'undefined' && require.main === module){   // v0.6.94 (HB0
 }
 
 const BOT_EXPORTS = { PERSONA_ALIAS, personaKey, Bot, wsConnect, wsFrame, parseArgs, parseTempoArg, DEFAULT_DECK, WALL_DECK, SEWER_DECK, ARCHETYPES, BOT_VERSION, WIRE_V,
-                      SAY, sayIdx, FX_NORM, L12, stripTags, loadCardfx, prepCardfx, PERSONAS, CARD_HANDLERS };
+                      SAY, sayIdx, FX_NORM, L12, stripTags, loadCardfx, prepCardfx, PERSONAS, CARD_HANDLERS, V5_GRAMMAR };
 if(IS_NODE && typeof module !== 'undefined' && module.exports) module.exports = BOT_EXPORTS;   // Node: the require() surface is unchanged (+ prepCardfx)
 else if(typeof globalThis !== 'undefined') globalThis.ElysiumBot = BOT_EXPORTS;                // v0.6.96: browser -- ALSO when the page carries a module shim: IS_NODE, not module, discriminates (the project owner's first client-page spawn-fail round)
 })();                                           // v0.6.97: the lexical-armor IIFE closes

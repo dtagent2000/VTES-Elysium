@@ -222,7 +222,7 @@ async function selfTest(){
   return fail;
 }
 
-module.exports = { fxData, runWindow, pickVampire, linesOf, tallyOf, bloodAt, install, useBot, strip, SELF, selfTest, ABSTRACT_VERSION };
+module.exports = { bot, fxData, runWindow, pickVampire, linesOf, tallyOf, bloodAt, install, useBot, strip, SELF, selfTest, ABSTRACT_VERSION };
 if(require.main === module){
   const a = process.argv.slice(2), bi = a.indexOf('--bot');
   if(bi >= 0 && a[bi + 1]) useBot(a[bi + 1]);

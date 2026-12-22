@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================================
-   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.4.0
+   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.5.0
    ----------------------------------------------------------------------------
    PROTOCOL.md §12 is the authoritative, "frozen" bot contract. Three things
    must agree at all times: (1) what §12 DOCUMENTS, (2) what the CLIENT
@@ -537,6 +537,65 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(CLIENT.includes('this._q.push({ seat, r, txt: JSON.stringify(msg) }); this._arm(); },') && CLIENT.includes('else Promise.resolve().then(() => B.drain());'), 'client source: the bridge queues a message at the send and delivers it in a drain after the sender\'s code (v2.6.177)');
   const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){')), pf = CLIENT.slice(CLIENT.indexOf('async function playFromHand(c,faceDown){'), CLIENT.indexOf('async function playOnActive(c,faceDown){'));
   ok(dc.includes('log(playLineHtml(c, a));') && dc.includes('await modeChooseGate(c, false)') && pf.includes('log(playLineHtml(c, a));'), 'client source: a drag and the menu\'s Play write one play line, the level asked on both (v2.6.177)');
+}
+
+/* ---- 11) v0.7.0 (RULINGS D-150): the lines the bots' card engine reads from each other, one example of each as a bot wrote it in
+   the card bench (`node test-v5-cards.js --grammar` hears all of them again). They are the BOT's own: section 12 names them
+   when main documents them (bot/docs/handoffs/, the V5 library), and a `sec12.includes` line then joins each here. Until
+   then this holds what both halves need: the reader reads the line, the event log types it, and no frozen reader of section 12
+   takes it for something else. */
+{
+  const { Bot, V5_GRAMMAR } = require('./elysium-bot.js');
+  const LINES = [
+   ['UACT', "Aabbt Kindred (G2) plays Heart of the City [pre] — undirected: on themselves: +1 bleed."],
+   ['DACT', "Heartrender uses Heartrender — at Viktor's Double Deuce: removes itself from the game to burn it."],
+   ['CONTROL', "Hanna burns Puppet Master: takes control of Viktor's Adelaide Davis (G3) until the end of the turn."],
+   ['RETURN', "Hanna returns Adelaide Davis (G3) to Viktor."],
+   ['UNCONTROL', "Hanna burns Pit of Contemplation — Viktor's Almodo Giovanni (G4) goes to the uncontrolled region."],
+   ['ASHOUT', "Hanna removes Viktor's Double Deuce from the ash heap (Putrescent Sustenance)."],
+   ['PUMP', "Andreas, The Bard of Crete (G1) gets +1 strength this combat — Monstrous Form [dom+pro]."],
+   ['BANKED', "Gravebound Drone burns a counter from Cursed Abattoir: +1 bleed."],
+   ['ROUND', "Aríete (G6) burns 1 blood (Hunting the Quarry): a new round begins against Viktor's Amenophobis (G4)."],
+   ['MIST', "Caitlin (G2) burns 1 blood (Form of Mist): the action continues with +1 stealth, as if unblocked."],
+   ['SWORD', "Barachiel (G7) burns 1 blood (Sword of the Archangel): Target Vitals is cancelled."],
+   ['DISCARD', "Shroud of Decay: Viktor discards 2 cards of their choice."],
+   ['AFTER', "Aisha (G2) (Catatonic Fear): Viktor's Adelaide Davis (G3) takes 1 unpreventable damage."],
+   ['TAX', "Aríete (G6) (Ensnare a Beast): strike cards cost Hanna's Addison Payne (G6) +1 blood or life this combat."],
+   ['OWNDMG', "Gnaeus Aemilius Augustinus (G6) — Viktor chooses a ready minion: it takes 1 unpreventable damage."],
+   ['OWNPEEK', "Ilonka (G7) — Hanna discards 1 card at random."],
+   ['LOCBURN', "Hanna burns War Ghoul: Viktor's Powerbase: Montreal is burned."],
+   ['FAIL', "Viktor burns Screamer: the action at War Ghoul fails."],
+   ['BAN', "Cardinal Benediction — only Sabbat vampires cast votes in this referendum."],
+   ['DELAY', "Adelaide Davis (G3) plays Delaying Tactics: the referendum is cancelled."],
+   ['MORB', "Nadezhda (G6) plays Morbidity [obl]: moves 2 blood from Amenophobis (G4) to the card until combat ends."],
+   ['STRIKE', "Hiromitsu Asano (G6) strikes with Touch of Oblivion [obl]: Amenophobis (G4) takes the card with 2 counters."],
+   ['AIM', "Abraham DuSable (G6) plays Target Vitals: +2 damage if any of this strike gets through; Amenophobis (G4) cannot press this round then."],
+   ['AIMX', "Amenophobis (G4) discards Claws of the Dead and Majesty: Target Vitals is cancelled."],
+   ['OBEY', "Ardan Lane (G3) plays Obedience [dom]: the action of Agatha (G2) ends and they unlock; no combat."],
+   ['PAY', "The Gate of Acheron (3): removes 1 card at random in my ash heap from the game and burns 2 pool."],
+   ['OFF', "Hanna burns Hunting the Quarry: it leaves Viktor's Amenophobis (G4)."],
+   ['LOCK', "Break the Bonds locks Viktor's Amenophobis (G4)."],
+   ['CORRUPT', "Hanna puts 1 corruption counter on Viktor's Amenophobis (G4) (The Platinum Protocol)."],
+   ['CORRBURN', "Adana de Sforza (G4) burns 2 corruption counters from Viktor's Amenophobis (G4) (Revelation of the Serpent)."],
+   ['ANYBLOCK', "Abiku (G4) plays Eagle's Sight [AUS]: attempts to block the action of Boss Callihan (G3 ADV), whatever its target."],
+   ['FIGHT', "Glissando (G6) fights Viktor's Adelaide Davis (G3) (Hedonism) — combat begins."],
+   ['CANCEL_LOCK', "Agnieszka, Tempter of Legions (G6) plays Hedonism: cancels the block attempt by Viktor — Adelaide Davis (G3) is locked and cannot try again."],
+   ['TERM_noBlock', "Dominant Personality — Viktor's Adelaide Davis (G3) cannot block this action."],
+   ['TERM_noReact', "Unleashing the Bestial Soul — Viktor's Afifa, The Herald (G4) cannot play reaction cards this action."],
+   ['TERM_toll', "Unthinkable Humiliation — minions burn 1 blood or life to attempt to block this action."],
+   ['TERM_malus', "Unthinkable Humiliation — minions get −1 intercept this action."],
+   ['TERM_reactCost', "Consign to Oblivion — reaction cards cost +1 blood or life this action and are not replaced until it ends."],
+   ['TERM_nextCost', "Unleashing the Bestial Soul — the next reaction card this action costs +1 blood or life."],
+   ['TERM_capMax', "Rexton \"Savage\" Abernathy (G6) — vampires with capacity 3 or less cannot block this action."],
+   ['TERM_mill', "Parijat, the Dark Oracle (G6) — minions burn the top card of their library to attempt to block this action."],
+   ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."]];
+  const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }); u.send = () => {}; u.chat = () => {}; u.push = () => {};
+  ok(Object.keys(V5_GRAMMAR).length === LINES.length && LINES.every(([k]) => V5_GRAMMAR[k]), 'the engine\'s grammar and this list name the same ' + LINES.length + ' lines');
+  const frozen = Object.keys(L12).filter(k => L12[k] instanceof RegExp && k !== 'actObs');
+  LINES.forEach(([k, line]) => {
+    const ev = u._evClassify('Hanna', line), other = frozen.filter(f => L12[f].test(line));
+    ok(V5_GRAMMAR[k].test(line) && !!ev && !!ev.kind && !other.length, 'the engine\'s line ' + k + ' is read, typed (' + (ev && ev.kind) + ') and no frozen section 12 reader takes it' + (other.length ? ' -- ' + other.join(', ') + ' does' : ''));
+  });
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' \u2014 FAIL' : ' \u2014 all green'));
