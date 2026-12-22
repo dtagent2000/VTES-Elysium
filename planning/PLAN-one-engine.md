@@ -116,7 +116,9 @@ match against a person is the figure neither half has.
 | D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | 7.2 (4) |
 | E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | sketched in 5.2 |
 
-A part is ready when the other half has said that it could build from it without asking.
+Each part gets a file of its own beside this page, so that both halves can write at once: `SPEC-A-cards.md`, `SPEC-B-rules.md`, `SPEC-C-play.md`,
+`SPEC-D-relay.md` and `SPEC-E-joint-pass.md`. The half that drafts a part writes in its file, and in A each writes its own fields. A part is
+ready when the other half has said that it could build from it without asking.
 
 ### 5.2 The joint pass over the library (a sketch)
 - **In waves, by how much a card is played.** The 308 cards of the V5 decks are the first wave: we know them best, so they show whether the
