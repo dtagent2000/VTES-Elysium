@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* test-card-scenarios.js v1.1.0 (27 Nov 2026, C1b: a mode's price (fx.payBlood) is part of what the card costs; the plusIf conditions bot
+/* test-card-scenarios.js v1.1.1 (22 Dec 2026: a Path card's scenario takes a follower; v1.1.0 27 Nov 2026, C1b: a mode's price (fx.payBlood) is part of what the card costs; the plusIf conditions bot
    v0.6.244 reads (the actor's title and sect, the action's form) are read against the scenario's actor and its bleed; a stealth mode's own
    bleed is said in the add line once the blocks are declined (10.17); the 'or' option's bleed alone is a B window (10.25); v1.0.0 27 Nov
    2026) -- THE SCENARIO BENCH: the card chain's dynamic link, card by card through the bot's real
@@ -40,7 +40,7 @@
    Needs elysium-bot.js, elysium-cardfx.json, cardfx-exact.json, the read-only client copy and the abstract table beside it.         */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
 const fs = require('fs'), path = require('path');
-const BENCH_VERSION = '1.1.0';
+const BENCH_VERSION = '1.1.1';
 const here = f => path.join(__dirname, f);
 const KEPT = new Set(['agree', 'graded', 'corrected', 'explained']);
 const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -94,6 +94,7 @@ function vampireFor(e, mo){
   if(e.anarchReq) want.sect = 'Anarch';
   if(r.title || (r.titles && r.titles.length)){ want.titled = true; if(r.titles && r.titles.length) want.titles = r.titles; }
   if(r.capMin) want.minCap = Math.max(want.minCap || 0, r.capMin);
+  if(r.path) want.path = r.path;   // v1.1.1: a card of one Path is played by its followers (bot v0.7.0 requires it: req.path)
   const n = T.pickVampire(want);
   return n ? { name: n } : { none: 'no vampire in the crypt for ' + JSON.stringify(want) };
 }

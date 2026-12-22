@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+# ana-req.py <serie>... | --self-test -- the requirement audit (v1.1.0, 22 Dec 2026, bot v0.7.0, RULINGS D-150): every card a vampire
+# played -- a `play` row's (modifiers, reactions, combat cards) and an action's (`through`, `blocked`: action and political cards, an
+# equipment, a retainer, an ally) -- against that vampire: a discipline level one of the card's modes asks (the levels from
+# elysium-cardfx.json), the clan, the sect ('Requires an Anarch' too), the Path, the title (printed, or taken in play: the `title` rows),
+# who may call it (`by`) and the least capacity. Masters are the Methuselah's and are not read here. A card another minion of the bot
+# plays for the one the row names (Cloak the Gathering, Organized Resistance) is asked of the bot's ready vampires. An ally's or a
+# retainer's row is counted, not judged. Exit 1 on a fault.
+import json, glob, sys, re, os, collections
+HERE = os.path.dirname(os.path.abspath(__file__))
+HELP = {'stealthOther', 'helperCancel', 'interceptBy', 'helperPrevent', 'allyPump', 'wakeAlly'}   # the effect keys of a card played for another minion
+bare = lambda n: re.sub(r' \(G[0-9A-Z]+\)$', '', n or '')
+low = lambda s: str(s or '').strip().lower()
+
+def load(path=None):
+    fx = json.load(open(path or os.path.join(HERE, 'elysium-cardfx.json')))
+    by = {}
+    for n, e in fx['crypt'].items(): by.setdefault(bare(n), []).append(e)
+    return fx['lib'], by
+
+def level_ok(at, v):               # 'pot+pre' = both, an upper-case level = superior; None = no discipline
+    if not at: return True
+    d = v.get('disc') or {}; has, sup = set(d.get('all') or []), set(d.get('sup') or [])
+    return any(all((x.lower() in sup) if x.isupper() else (x.lower() in has) for x in part.split('+')) for part in re.split(r'/| or ', at))
+
+def faults(e, v, title=None):      # what the card asks that this vampire has not
+    q = e.get('req') or {}; w = []; ms = [m for m in e.get('modes') or []]
+    if ms and not any(level_ok(m.get('at'), v) for m in ms): w.append('discipline ' + '/'.join(str(m.get('at')) for m in ms))
+    if not ms and q.get('disc') and not all(x in ((v.get('disc') or {}).get('all') or []) for x in q['disc']): w.append('discipline ' + '+'.join(q['disc']))
+    if q.get('clan') and not any(low(k) == low(v.get('clan')) for k in q['clan']): w.append('clan %s, not %s' % ('/'.join(q['clan']), v.get('clan')))
+    if q.get('path') and low(v.get('path')) != low(q['path']): w.append('Path %s, not %s' % (q['path'], v.get('path')))
+    if q.get('sect') and low(v.get('sect')) != low(q['sect']): w.append('sect %s, not %s' % (q['sect'], v.get('sect')))
+    if q.get('titles'):
+        t = [low(title)] if title else [low(v.get('title'))]
+        if not any(k and any(k == x or x in k for x in map(low, q['titles'])) for k in t): w.append('title %s, not %s' % ('/'.join(q['titles']), title or v.get('title')))
+    elif q.get('title') and not (title or v.get('title')): w.append('a title')
+    if e.get('anarchReq') and low(v.get('sect')) != 'anarch': w.append('an Anarch, not %s' % v.get('sect'))
+    y = e.get('by') or {}; t = low(title or v.get('title'))
+    if y.get('sect') and low(v.get('sect')) != low(y['sect']): w.append('called by a %s, not %s' % (y['sect'], v.get('sect')))
+    if (y.get('titled') and not t) or (y.get('titles') and not any(x in t for x in map(low, y['titles']))): w.append('called by a titled vampire, not %s' % (t or 'one without'))
+    if q.get('capMin') and (v.get('cap') or 0) < q['capMin']: w.append('capacity %d+, not %s' % (q['capMin'], v.get('cap')))
+    return w
+
+PUT = {'equip': {'equip', 'retainer'}, 'recruit': {'ally'}}   # what an action puts in play, by its kind
+def action_card(e, d):             # is this row's card the one the vampire played for the action (not a card in play it used or burned)
+    ty, k = set(e.get('t') or []), d.get('kind')
+    if k == 'burnCard' or d.get('inPlay') or (k == 'rush' and d.get('via') not in (None, 'card')): return False
+    return bool(ty & {'action', 'political'}) or bool(PUT.get(k, set()) & ty)
+
+def audit_rows(rows, lib, crypt, out):
+    deck = {}; ready = {}; title = {}
+    for r in rows:
+        t, b, d = r.get('type'), r.get('bot'), r.get('data') or {}
+        if t == 'manifest': deck[b] = d.get('deck')
+        elif t == 'snapshot': ready[b] = [x.get('n') for x in d.get('ready') or [] if isinstance(x, dict)]
+        elif t == 'title' and d.get('vamp'): title[bare(d['vamp'])] = d.get('title')
+        elif t in ('play', 'through', 'blocked') and d.get('card') and d.get('vamp'):
+            e = lib.get(d['card']); who = bare(d['vamp'])
+            if t != 'play' and not (e and action_card(e, d)): continue
+            if not e: out['unknown'][d['card']] += 1; continue
+            if who not in crypt: out['other'] += 1; continue
+            out['n'] += 1
+            helps = any(set((m.get('fx') or {})) & HELP for m in e.get('modes') or [])
+            names = [who] + ([bare(x) for x in ready.get(b) or []] if helps else [])
+            best = None
+            for nm in names:
+                for v in crypt.get(nm) or []:
+                    w = faults(e, v, title.get(nm))
+                    if best is None or len(w) < len(best): best = w
+                if best == []: break
+            if best: out['bad'][(d['card'], who, deck.get(b), d.get('window') or d.get('kind') or 'action', '; '.join(best))] += 1
+
+def audit(S, data=None):           # one series directory -> its counts (importable)
+    lib, crypt = data or load()
+    out = {'n': 0, 'other': 0, 'matches': 0, 'bad': collections.Counter(), 'unknown': collections.Counter()}
+    for f in sorted(glob.glob(S + '/match-*.jsonl')):
+        out['matches'] += 1
+        with open(f) as h: audit_rows((json.loads(l) for l in h if '"play"' in l or '"through"' in l or '"blocked"' in l or '"manifest"' in l or '"snapshot"' in l or '"title"' in l), lib, crypt, out)
+    return out
+
+def self_test():
+    lib = {'Slam': {'req': {'disc': ['pot']}, 'modes': [{'at': 'pot', 'fx': {}}, {'at': 'POT', 'fx': {}}]}, 'Domain': {'req': {'title': True, 'titles': ['prince', 'justicar']}, 'modes': [{'at': None, 'fx': {}}]},
+           'Cloak': {'modes': [{'at': 'OBF', 'fx': {'stealthOther': {}}}]}, 'Pair': {'modes': [{'at': 'cel+PRE', 'fx': {}}]}, 'Clan': {'req': {'clan': ['Ravnos'], 'path': None, 'capMin': 5}, 'modes': []}, 'Faith': {'req': {'path': 'Caine'}, 'modes': []},
+           'Rally': {'t': ['action'], 'anarchReq': True, 'modes': []}, 'Edict': {'t': ['political'], 'by': {'sect': 'Camarilla', 'titled': True}, 'modes': []}, 'Raid': {'t': ['action'], 'req': {'disc': ['obf']}, 'modes': [{'at': 'obf', 'fx': {}}]}, 'Rank': {'req': {'title': True}, 'modes': []}, 'Gun': {'t': ['equip'], 'req': {'clan': ['Ravnos']}, 'modes': []}}
+    crypt = {'Ann': [{'cap': 4, 'clan': 'Brujah', 'sect': 'Anarch', 'disc': {'all': ['cel', 'pot', 'pre'], 'sup': ['pre']}}], 'Bo': [{'cap': 6, 'clan': 'Ravnos', 'sect': 'Camarilla', 'title': 'Prince', 'path': 'Caine', 'disc': {'all': ['obf'], 'sup': ['obf']}}]}
+    def run(*rows):
+        o = {'n': 0, 'other': 0, 'matches': 1, 'bad': collections.Counter(), 'unknown': collections.Counter()}
+        audit_rows([{'type': 'manifest', 'bot': 'B', 'data': {'deck': 'x'}}, {'type': 'snapshot', 'bot': 'B', 'data': {'ready': [{'n': 'Ann (G6)'}, {'n': 'Bo'}]}}] + [{'type': t, 'bot': 'B', 'data': d} for t, d in rows], lib, crypt, o); return sum(o['bad'].values())
+    P = lambda c, v: ('play', {'card': c, 'vamp': v}); A = lambda c, v, k=None, t='through', **o: (t, dict({'card': c, 'vamp': v, 'kind': k}, **o))
+    T = [(run(P('Slam', 'Ann (G6)')), 0, 'the basic level is enough'), (run(P('Slam', 'Bo')), 1, 'planted: no Potence'), (run(P('Pair', 'Ann')), 0, 'two disciplines, one superior'), (run(P('Pair', 'Bo')), 1, 'planted: neither'),
+         (run(P('Domain', 'Bo')), 0, 'a printed prince'), (run(P('Domain', 'Ann')), 1, 'planted: no title'), (run(('title', {'vamp': 'Ann', 'title': 'Justicar'}), P('Domain', 'Ann')), 0, 'a title taken in play'),
+         (run(P('Cloak', 'Ann')), 0, 'a helper: another ready vampire has it'), (run(P('Clan', 'Bo')), 0, 'clan and capacity'), (run(P('Clan', 'Ann')), 1, 'planted: clan and capacity'), (run(P('Faith', 'Ann')), 1, 'planted: no Path'), (run(P('Slam', 'A Zombie')), 0, 'an ally is not judged'),
+         (run(A('Rally', 'Ann')), 0, 'an action by an Anarch'), (run(A('Rally', 'Bo')), 1, 'planted: an action that asks an Anarch'), (run(A('Rally', 'Bo', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Rally', 'Bo', 'burnCard')), 0, 'an action to burn it is no play of it'),
+         (run(A('Edict', 'Bo', 'political')), 0, 'called by a titled vampire of the sect'), (run(A('Edict', 'Ann', 'political')), 1, 'planted: called by another'), (run(A('Raid', 'Ann')), 1, 'planted: an action card without the discipline'),
+         (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action')]
+    bad = [m for g, w, m in T if g != w]
+    print('ana-req --self-test: %d of %d checks passed%s' % (len(T) - len(bad), len(T), ''.join('\n  FAIL ' + m for m in bad))); return 1 if bad else 0
+
+if __name__ == '__main__':
+    if '--self-test' in sys.argv: sys.exit(self_test())
+    data = load(); rc = 0
+    for S in sys.argv[1:]:
+        o = audit(S, data); n = sum(o['bad'].values()); rc |= 1 if n or not o['n'] else 0
+        print('%s  %s: %d matches, %d cards played by a vampire (%d by an ally), %d against the card\'s requirements%s' % ('FAIL' if n or not o['n'] else 'PASS', S, o['matches'], o['n'], o['other'], n, (' · cards the data lacks: ' + ', '.join(o['unknown'])) if o['unknown'] else ''))
+        for k, c in o['bad'].most_common(20): print('  %4d  %s by %s (%s, %s): %s' % (c, k[0], k[1], k[2], k[3], k[4]))
+    sys.exit(rc)

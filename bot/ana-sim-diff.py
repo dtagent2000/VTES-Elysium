@@ -7,7 +7,7 @@
 #   order), or DIVERGED with the first decision that differs for some bot (its n-th decision: round, bot, question, A vs B),
 #   and the outcome on both sides (winner, VP, rounds).
 #   Use: golden-run regression (the reference table before/after a change), sim vs real clock (--real), version vs version.
-#   Generated card ids are blinded (bot<seat>_xxxx -> ID). Decisions = `decide` rows (q + the deciding fields of out) and `play` rows.
+#   Generated card ids are blinded (bot<seat>c<n>_xxxx, before v0.7.0 bot<seat>_xxxx -> ID). Decisions = `decide` rows (q + the deciding fields of out) and `play` rows.
 #   --vp (3 Nov 2026, round C3, with sim v1.1.0): the PAIRED read of two arms of one design (T6) -- per deck the VP per match in A and B,
 #   B - A as the mean of per-match differences with its paired SE and 95 % interval, wins A -> B; for a --bench design also the variant
 #   seat (VP, B - A, wins, and each arm's edge = the seat's VP minus the table's mean). The per-match lines are left out; the verdict
@@ -16,7 +16,7 @@
 #   control is read at the arm's variant seat (it doubles as a pinned control). Usage: ana-sim-diff.py --vp CONTROL ARM.
 import json, os, re, sys
 
-ID = re.compile(r'bot\d+_[a-z0-9]{4,}')
+ID = re.compile(r'bot\d+(?:c\d+)?_[a-z0-9]{4,}')
 KEYS = ('pick', 'block', 'bounce', 'play', 'seat', 'hunt', 'dodge', 'drain', 'toBlood', 'dir', 'tag', 'press', 'end', 'strike', 'name', 'n', 'ms')
 
 def load(path):

@@ -67,7 +67,7 @@ ok(fx.counts.alias >= 1500, 'alias map populated (' + fx.counts.alias + ')');
 {
   const s1 = mode('Shroud of Decay', 'obl'), s2 = mode('Shroud of Decay', 'OBL');
   ok(s1 && s1.fx.bleedAct === true && s1.fx.bleed === 1, 'Shroud of Decay: [obl] is a bleed action at +1');
-  ok(s2 && s2.fx.poolDmg === 3, 'Shroud of Decay: [OBL] burns 3 pool — a blockable non-bleed pool threat');
+  ok(s2 && s2.dir === true && s2.fx.poolDmg === undefined && JSON.stringify(s2.fx.ca) === '{"op":"ashPool","n":7,"pool":3}', 'Shroud of Decay: [OBL] removes 7 cards of their ash heap and burns 3 pool -- a card action of the V5 engine since v0.7.0 (fx.ca), so the ash heap is asked first');
 }
 
 /* 6) type brackets on a multi-type card */
@@ -92,7 +92,7 @@ ok(mode('Forced Awakening', null) && mode('Forced Awakening', null).fx.wake === 
   ok(hrm && hrm.dir, 'Harmony: "Ⓓ Your prey burns 3 pool" — a GENUINE immediate directed burn IS tagged (v1.5.2 exemplar; v1.5.0 had picked Creeping Sabotage off the aggregate list without reading it — an ongoing drain, the very class the guard strips: test exemplars inherit their source list\'s blindness)');
   ok(noPd(fx.lib['Contagion']) && noPd(fx.lib['Creeping Sabotage']) && noPd(fx.lib['Fame']), 'v1.5.2 ongoing-drain guard: "During … unlock phase … burns N pool" (Contagion, Creeping Sabotage, Fame — 10 cards + inert-curated Enticement) is NOT immediate poolDmg — the bot\'s play path would mis-resolve it as an instant burn, and coverage v1.1 classes the key playable');
   let nPd = 0; for(const n in fx.lib) for(const mo of fx.lib[n].modes || []) if(mo.fx && mo.fx.poolDmg !== undefined) nPd++;
-  ok(nPd === 13, 'poolDmg volume post-guard (' + nPd + ' modes; 41 -> 29 by the unlock-phase drain guard, 29 -> 14 in v1.7.0: the 15 modes on 14 POLITICAL cards moved to ref.fx -- a referendum outcome is not a play effect; 14 -> 13 in bot v0.6.230: Privileged Position\u2019s lock after a passed referendum is curated, fx.refPassPreyBurn)');
+  ok(nPd === 12, 'poolDmg volume post-guard (' + nPd + ' modes; 13 -> 12 in v0.7.0: Shroud of Decay [OBL] is a card action, fx.ca; 41 -> 29 by the unlock-phase drain guard, 29 -> 14 in v1.7.0: the 15 modes on 14 POLITICAL cards moved to ref.fx -- a referendum outcome is not a play effect; 14 -> 13 in bot v0.6.230: Privileged Position\u2019s lock after a passed referendum is curated, fx.refPassPreyBurn)');
 }
 
 /* 9) crypt entries — structured fields, titles, votes, discipline levels */
@@ -297,7 +297,7 @@ ok(fx.counts.libLock >= 140,
   /* OR-mode split (22 cards): one emitted mode per alternative */
   const fpModes = (fx.lib['Fever Pitch'].modes || []).map(m => m.at).sort().join(',');
   ok(fpModes === 'FOR,PRE,for,pre', 'Fever Pitch: "[for] or [pre]" fans out to one mode per alternative incl. as-above inheritance across the OR-composite (' + fpModes + ')');
-  ok((fx.lib['Hedonism'].modes || []).length === 4 && (fx.lib['Hedonism'].modes || []).every(m => m.lock), 'Hedonism: 4 OR-alternative modes, all carrying the lock tag');
+  ok((fx.lib['Hedonism'].modes || []).length === 4 && (fx.lib['Hedonism'].modes || []).every(m => m.fx.helperCancel), 'Hedonism: 4 OR-alternative modes, all a cancel by another vampire (v1.14.0, D-150: helperCancel; the lock is its price)');
 
   /* As-[ref]-above resolution (89 cards): Under My Skin was the collapse instance */
   const u1 = mode('Under My Skin', 'obf'), u2 = mode('Under My Skin', 'thn'), u3 = mode('Under My Skin', 'THN');
@@ -324,7 +324,7 @@ ok(fx.counts.libLock >= 140,
   let bR = 0; for(const n in fx.lib) if(fx.lib[n].req && fx.lib[n].req.beforeRangeDetermined) bR++;
   let nF = 0; for(const n in fx.lib) if(fx.lib[n].req && fx.lib[n].req.notFirstRound) nF++;
   ok(fx.lib['Walk of Flame'].req.notFirstRound === true && !(fx.lib['Shotgun Ritual'].req && fx.lib['Shotgun Ritual'].req.notFirstRound), 'req.notFirstRound (compiler v1.9.4): Walk of Flame ("Not usable during the first round.") tagged; Shotgun Ritual, which lifts the restriction, not');
-  ok(rC === 20 && rL === 21 && bR === 84 && nF === 12, 'req flag volumes (' + rC + '/' + rL + '/' + bR + '/' + nF + '): the raw 410-Combat-type scan found 19/17/83/4 (v1.9.4: + 5 "during the first round": 9; v1.9.5: + 3 "Not usable (the) first round": 12), but the compiler correctly also tags EQUIPMENT carrying the same range-restricted text (Sniper Rifle, RPG Launcher, Smoke Grenade, Spike-Thrower, Starshell Grenade Launcher, Garrote) and one Reaction (Foresee) -- req doesn\'t filter by type, and shouldn\'t: a sniper rifle IS long-range-restricted regardless of its own card type');
+  ok(rC === 20 && rL === 21 && bR === 81 && nF === 12, 'req flag volumes (' + rC + '/' + rL + '/' + bR + '/' + nF + '): the raw 410-Combat-type scan found 19/17/83/4 (v0.7.0: Bear\u2019s Skin, Obedient Flesh and Pack Alpha [ani] are `before` modes, played in that window by the engine; v1.9.4: + 5 "during the first round": 9; v1.9.5: + 3 "Not usable (the) first round": 12), but the compiler correctly also tags EQUIPMENT carrying the same range-restricted text (Sniper Rifle, RPG Launcher, Smoke Grenade, Spike-Thrower, Starshell Grenade Launcher, Garrote) and one Reaction (Foresee) -- req doesn\'t filter by type, and shouldn\'t: a sniper rifle IS long-range-restricted regardless of its own card type');
   const ctl = fx.lib['Call the Lamprey'].modes || [];
   ok(ctl.find(m => m.at === 'obt').fx.stealBlood === undefined && ctl.find(m => m.at === 'OBT').fx.stealBlood === 1,
      'Call the Lamprey curated: [obt] (ally-only, unverifiable) emptied, [OBT] (unrestricted "opposing minion") kept clean');
@@ -453,8 +453,8 @@ ok(fx.counts.libLock >= 140,
     for(const n of ['Academic Hunting Ground', 'Asylum Hunting Ground', 'Amusement Park Hunting Ground', 'Shanty Town Hunting Ground'])
       ok(fx.lib[n].modes[0].fx.bloodAdd === 1 && fx.lib[n].modes[0].fx.bloodAddTo === 'own-ready' && fx.lib[n].modes[0].phase === 'unlock' && !fx.lib[n].modes[0].lock,
          n + ': the clean core shape -- bloodAdd:1, bloodAddTo:own-ready, phase:unlock, NOT lock-gated (a third shape distinct from both Life in the City\'s one-shot handler and Dreams of the Sphinx/Arcane Library\'s lock-gated choices)');
-    ok(fx.lib['Papillon'].modes[0].fx.bloodAdd === 2 && JSON.stringify(fx.lib['Papillon'].req) === JSON.stringify({ title: true }),
-       'Papillon: bloodAdd:2 (not 1) + req.title -- fails closed at the consumer (titles untracked), same established precedent as _bestBloodStockFor');
+    ok(fx.lib['Papillon'].modes[0].fx.bloodAdd === 2 && fx.lib['Papillon'].modes[0].fx.bloodAddTitled === true && JSON.stringify(fx.lib['Papillon'].req) === JSON.stringify({ title: true, titles: ['prince', 'baron', 'archbishop'] }),
+       'Papillon: 2 blood to a titled vampire, and only a Methuselah with a ready vampire that holds a city title plays it');
     ok(fx.lib['Meditative Grove'].modes[0].fx.bloodAddTo === 'own-ready' && JSON.stringify(fx.lib['Meditative Grove'].req.clan) === JSON.stringify(['Salubri']) && fx.lib['Meditative Grove'].modes.length === 2,
        'Meditative Grove: blood-gain mode gated on req.clan Salubri; its SEPARATE frenzy-cancel lock mode stays untagged (frenzy isn\'t modelled)');
   }
@@ -497,7 +497,7 @@ ok(fx.counts.libLock >= 140,
 
   /* attach-burn template → stealthLater, exact 5-card set */
   const sL = Object.keys(fx.lib).filter(n => (fx.lib[n].modes || []).some(m => m.fx && m.fx.stealthLater)).sort();
-  ok(sL.join('|') === 'Marked Path|Pass Through Shadow|Shadow Cast|Under My Skin|Zip Line', 'stealthLater: exactly the 5 template cards (' + sL.join(', ') + ')');
+  ok(sL.join('|') === 'Marked Path|Shadow Cast|Under My Skin|Zip Line' && fx.lib['Pass Through Shadow'].modes.some(m => m.at === 'OBL' && m.fx.afterEnds && m.fx.afterEnds.stealth === 1), 'stealthLater: exactly the 4 template cards (' + sL.join(', ') + '); Pass Through Shadow is a combat card that keeps itself after its combat ends (fx.afterEnds, v0.7.0)');
   const zl = (fx.lib['Zip Line'].modes || [])[0];
   ok(zl && zl.fx.stealthLater === 1 && zl.fx.actStealth === 2 && zl.fx.stealth === undefined, 'Zip Line: burn = stealthLater 1, built-in header = actStealth 2, NO playable-modifier stealth');
   ok(!fx.lib['Zip Line'].attachAfterSuccess && !fx.lib['Pass Through Shadow'].attachAfterSuccess && !fx.lib['Under My Skin'].attachAfterSuccess, 'Zip Line/PTS/UMS: NO attachAfterSuccess (they attach via their own play, not the post-success window) — inert-safe at the auto tier');
@@ -587,19 +587,19 @@ ok(fx.counts.libLock >= 140,
   ok(c['Skidmark (G4)'].archFull === true && c['Skidmark (G4)'].fx.noReplaceActing === true, 'Skidmark: archFull — FULL-BY-ARCHITECTURE, the _flushDraws proof lives in the note');
   ok(['Wauneka (G6)', 'Rosalina Cortez (G6)', 'Mustafa Rahman (G2)', 'Ayelech (G6)'].every(n => c[n] && !c[n].fx),
      'vanilla/title-only vampires stay fx-free (Wauneka, Rosalina, Mustafa, Ayelech)');
-  ok(fx.counts.curated === 301, 'curated count = 250 lib + 51 crypt = 301 (got ' + fx.counts.curated + ') -- 27 Nov (C1, bot v0.6.243): + 80 merges, the readers\u2019 corrections of the stealth / intercept / bleed family; 25 Nov (the exactness round, bot v0.6.241): + Aire of Elation, The Warrens (merges: the sweep register 7.1 and 7.2, fx.plusIf), Mirror Walk (a merge: [THA]\u2019s fx.blockedLockEnd); 20 Nov (the Banu Haqim pilot, compiler v1.11.0): + Biothaumaturgic Experiment, Shadow of the Beast, New Moon Sigil, Priority Contract, Night Terrors (the first merge opt-ins: each layer carries its remainder only); 18 Nov (V5 wave 6b, bot v0.6.234): + Shadow Cloak, Sleep Unseen, Absolute Tyranny; 18 Nov (V5 wave 6a, bot v0.6.233): + True Love\'s Face, Hunting the Quarry; 18 Nov (V5 wave 5b, bot v0.6.232): + Sudden Reversal, Yawp Court, Week of Nightmares; 17 Nov (V5 wave 5a, bot v0.6.230): + Tension in the Ranks, Anarch Revolt, Frontal Assault, Forward Momentum, Privileged Position, Mob Connections, Garibaldi-Meucci Museum, Powerbase: Los Angeles, Carver\u2019s Meat Packing and Storage, The Rack, The Hungry Coyote, The Coven, Piper, D\u00eda de los Muertos, Cursed Abattoir; 14 Nov (round F, bot v0.6.228): + Perfect Paragon, Elysium: The Palace of Versailles, Eyes of the Wild; 12 Nov (crypt wave A, bot v0.6.219): + 31 vampires (the bleed, strength, intercept, stealth, vote and dodge forms, D-108); 3 Nov (V5 wave 4): + Oblivion, Charisma, Depravity, Terrifying Visage, Monster, Saulot\u2019s Avenging Fist, Saulot\u2019s Guiding Wisdom, Regent, Toreador Grand Ball, Change of Target, Scalpel Tongue, Toreador Justicar; 2 Nov (V5 wave 3): + 20 masters (Anarch Railroad, Backways, Elysian Fields, Fortune Teller Shop, Opium Den, Creepshow Casino, Market Square, Channel 10, KRCG News Radio, Wall Street Night, Unholy Sacrament, Family Gathering, Carfax Abbey, Burial Site Hunting Ground, Art Museum, Ecoterrorists, Powerbase: Montreal, Haqim\u2019s Law: Retribution, Club Illusion, Archon Investigation); 20 Sep: + Second Tradition: Domain; 25 Sep: + Bowl of Convergence (the [AUS] paid intercept, sweep pilot), + Legion, + Madman\u2019s Quill (full sweep); 16 Oct (R4): + the six V5 masters (Elder Library, Ventrue Headquarters, The Labyrinth, Guardian Angel, Wasserschloss Anif, Haven Uncovered); 29 Oct (V5 wave 1): + Villein, Quickness, Pursuit, Arms of Ahriman, Claws of the Dead, Sculpt the Flesh, Wall of Filth, Rutor\u2019s Hand, Sword of the Archangel, Invigorate; 29 Oct (V5 wave 2): + Flash, Resist Earth\u2019s Grasp, Slam, Hunger of Marduk, Rage of Apedemak, Torn Signpost, Form of the Wolf, Monstrous Form, Soul Burn');
+  ok(fx.counts.curated === 455, 'curated count = 365 lib + 90 crypt = 455 (got ' + fx.counts.curated + ') -- 22 Dec (the V5 library, compiler v1.14.0, D-150): + 43 library and 39 crypt entries, the V5 decks\u2019 cards that had none; 27 Nov (C1, bot v0.6.243): + 80 merges, the readers\u2019 corrections of the stealth / intercept / bleed family; 25 Nov (the exactness round, bot v0.6.241): + Aire of Elation, The Warrens (merges: the sweep register 7.1 and 7.2, fx.plusIf), Mirror Walk (a merge: [THA]\u2019s fx.blockedLockEnd); 20 Nov (the Banu Haqim pilot, compiler v1.11.0): + Biothaumaturgic Experiment, Shadow of the Beast, New Moon Sigil, Priority Contract, Night Terrors (the first merge opt-ins: each layer carries its remainder only); 18 Nov (V5 wave 6b, bot v0.6.234): + Shadow Cloak, Sleep Unseen, Absolute Tyranny; 18 Nov (V5 wave 6a, bot v0.6.233): + True Love\'s Face, Hunting the Quarry; 18 Nov (V5 wave 5b, bot v0.6.232): + Sudden Reversal, Yawp Court, Week of Nightmares; 17 Nov (V5 wave 5a, bot v0.6.230): + Tension in the Ranks, Anarch Revolt, Frontal Assault, Forward Momentum, Privileged Position, Mob Connections, Garibaldi-Meucci Museum, Powerbase: Los Angeles, Carver\u2019s Meat Packing and Storage, The Rack, The Hungry Coyote, The Coven, Piper, D\u00eda de los Muertos, Cursed Abattoir; 14 Nov (round F, bot v0.6.228): + Perfect Paragon, Elysium: The Palace of Versailles, Eyes of the Wild; 12 Nov (crypt wave A, bot v0.6.219): + 31 vampires (the bleed, strength, intercept, stealth, vote and dodge forms, D-108); 3 Nov (V5 wave 4): + Oblivion, Charisma, Depravity, Terrifying Visage, Monster, Saulot\u2019s Avenging Fist, Saulot\u2019s Guiding Wisdom, Regent, Toreador Grand Ball, Change of Target, Scalpel Tongue, Toreador Justicar; 2 Nov (V5 wave 3): + 20 masters (Anarch Railroad, Backways, Elysian Fields, Fortune Teller Shop, Opium Den, Creepshow Casino, Market Square, Channel 10, KRCG News Radio, Wall Street Night, Unholy Sacrament, Family Gathering, Carfax Abbey, Burial Site Hunting Ground, Art Museum, Ecoterrorists, Powerbase: Montreal, Haqim\u2019s Law: Retribution, Club Illusion, Archon Investigation); 20 Sep: + Second Tradition: Domain; 25 Sep: + Bowl of Convergence (the [AUS] paid intercept, sweep pilot), + Legion, + Madman\u2019s Quill (full sweep); 16 Oct (R4): + the six V5 masters (Elder Library, Ventrue Headquarters, The Labyrinth, Guardian Angel, Wasserschloss Anif, Haven Uncovered); 29 Oct (V5 wave 1): + Villein, Quickness, Pursuit, Arms of Ahriman, Claws of the Dead, Sculpt the Flesh, Wall of Filth, Rutor\u2019s Hand, Sword of the Archangel, Invigorate; 29 Oct (V5 wave 2): + Flash, Resist Earth\u2019s Grasp, Slam, Hunger of Marduk, Rage of Apedemak, Torn Signpost, Form of the Wolf, Monstrous Form, Soul Burn');
   { const C = fx.crypt, F = n => (C[n] && C[n].fx) || {};   // v0.6.219 (crypt wave A, RULINGS D-108): 31 vampires -- the whole-entry overlay keeps the base facts (cap, disc, the title and votes, the V5 Path), each form as its reader reads it
     const WA = ['Catalina Vega (G6)', 'Kamile Paukstys (G6)', 'Kasim Bayar (G6)', 'Marchesa Liliana (G6)', 'Mora, the Death Seer (G6)', 'Nonu Dis (G6)',
       'Agnieszka, Tempter of Legions (G6)', 'Ashur-uballit, Son of the Abyss (G6)', 'Huldu, The Desecrator (G6)', 'Aaradhya, The Callous Tyrant (G6)', 'Sreelekha (G7)',
       'Martina Srnankova (G6)', 'Rinaldo Albizzi (G6)', 'Verrix, Naughty Boy (G6)', 'Massimiliano (G6)', 'Valeriya Zinovieva (G6)', 'Anousha, The Maniac (G6)',
       'Theo Bell (G6)', 'Faruq Abd al-Qadir (G6)', "Abderrahim, Death's Hand (G6)", 'Castellan (G7)', 'Bret Stryker (G6)', 'Branimira (G6)', 'Azucena (G6)',
       'Kalyani, Agent of Doom (G6)', 'Frau Schädel (G6)', 'Ariane (G5)', 'Devorah (G6)', 'Yewon Ong (G6)', 'Flávio Gonçalves (G6)', 'Phaibun (G7)'];
-    ok(WA.length === 31 && WA.every(n => C[n] && C[n].src === 'hand' && C[n].fx && typeof C[n].cap === 'number' && C[n].disc && Array.isArray(C[n].disc.all) && /^Crypt wave A/.test(C[n].note || '')),
-       'crypt wave A: 31 entries curated (src hand, fx and a note), cap and disc survive the overlay');
+    ok(WA.length === 31 && WA.every(n => C[n] && C[n].src === 'hand' && C[n].fx && typeof C[n].cap === 'number' && C[n].disc && Array.isArray(C[n].disc.all) && /^(Crypt wave A|V5 library, crypt wave B)/.test(C[n].note || '')),
+       'crypt wave A: 31 entries curated (src hand, fx and a note), cap and disc survive the overlay (v0.7.0: twelve of them carry the rest of their text too, crypt wave B)');
     ok(C['Catalina Vega (G6)'].title === 'Prince' && C['Catalina Vega (G6)'].votes === 2 && C['Agnieszka, Tempter of Legions (G6)'].path === 'Cathari' && C["Abderrahim, Death's Hand (G6)"].path === 'Death and the Soul' && C['Massimiliano (G6)'].title === 'Baron',
        'crypt wave A: the titles, votes and Paths survive (Catalina a Prince with 2 votes, Agnieszka of Cathari, Abderrahim of Death and the Soul, Massimiliano a Baron)');
-    ok(WA.slice(0, 11).every(n => F(n).bleedBonus === 1 && Object.keys(F(n)).length === 1) && ['Massimiliano (G6)', 'Valeriya Zinovieva (G6)', 'Anousha, The Maniac (G6)', 'Theo Bell (G6)', 'Faruq Abd al-Qadir (G6)', "Abderrahim, Death's Hand (G6)"].every(n => JSON.stringify(F(n)) === '{"strengthMod":{"n":1}}'),
-       'crypt wave A: eleven +1 bleeds (Catalina, Kamile and the bleed halves) and six +1 strengths, one key each');
+    ok(WA.slice(0, 11).every(n => F(n).bleedBonus === 1) && ['Massimiliano (G6)', 'Valeriya Zinovieva (G6)', 'Anousha, The Maniac (G6)', 'Theo Bell (G6)', 'Faruq Abd al-Qadir (G6)', "Abderrahim, Death's Hand (G6)"].every(n => JSON.stringify(F(n).strengthMod) === '{"n":1}'),
+       'crypt wave A: eleven +1 bleeds (Catalina, Kamile and the bleed halves) and six +1 strengths');
     ok(JSON.stringify(F('Martina Srnankova (G6)').interceptMod) === '{"n":1,"when":"bleed"}' && JSON.stringify(F('Rinaldo Albizzi (G6)').interceptMod) === '{"n":1}' && JSON.stringify(F('Castellan (G7)').interceptMod) === '{"n":1,"when":"directed","undirected":-1}'
        && JSON.stringify(F('Bret Stryker (G6)').interceptMod) === '{"n":-1,"vsTitled":true}' && JSON.stringify(F('Branimira (G6)').interceptMod) === '{"n":1,"poolMax":9}' && JSON.stringify(F('Azucena (G6)').interceptMod) === '{"vsClan":"Lasombra","younger":1,"older":-1}',
        'crypt wave A: the intercept forms -- Martina on bleeds, Rinaldo always, Castellan directed / undirected, Bret against titled vampires, Branimira at 9 pool or fewer, Azucena by the Lasombra actor’s age');
@@ -701,7 +701,7 @@ ok(fx.counts.libLock >= 140,
   const L = res.out.lib;
   const pol = Object.keys(L).filter(k => L[k].t.includes('political'));
   ok(pol.length === 178, 'political cards in the db (' + pol.length + '; 177 + Information Exchange, Secrets of New York, since the v5 dump, compiler v1.9.7)');
-  ok(pol.every(k => (L[k].modes || []).every(mo => Object.keys(mo.fx).every(x => x === 'actStealth'))), 'STRUCTURAL GATE: no political card carries an outcome key in modes[].fx (actStealth only) -- no play finder can see a referendum outcome as a play effect (bot debt 14)');
+  ok(pol.every(k => (L[k].modes || []).every(mo => Object.keys(mo.fx).every(x => x === 'actStealth' || (k === 'War of Ages' && (x === 'burnByRef' || x === 'burnPool'))))), 'STRUCTURAL GATE: no political card carries an outcome key in modes[].fx (actStealth only; v1.14.0: and War of Ages, a card in play afterwards, what burns it) -- no play finder can see a referendum outcome as a play effect (bot debt 14)');
   const krc = L['Kine Resources Contested'], ae = L['Ancilla Empowerment'], ps = L['Parity Shift'], cb = L['Consanguineous Boon'];
   ok(!krc.modes && JSON.stringify(krc.ref.pool) === JSON.stringify([{ sign: -1, scope: 'alloc', n: 4, min: 2 }]), 'Kine Resources Contested: alloc 4 among >= 2, no modes');
   ok(krc.ref.fx && krc.ref.fx.poolDmg === 1 && krc.ref.tags.join() === 'poolDmg', 'KRC: the old auto key survives as ref.fx.poolDmg, tag poolDmg');
@@ -712,12 +712,12 @@ ok(fx.counts.libLock >= 140,
   ok(ps.req.title === true && ps.req.titles.join() === 'prince,justicar' && !ps.req.unmodelled, 'Parity Shift: req.titles = prince, justicar -- verifiable, so not unmodelled');
   ok(cb.ref.tags.join() === 'poolGain' && cb.ref.pool[0].per === 'clanVamp' && cb.ref.pool[0].sign === 1, 'Consanguineous Boon lands in the poolGain tag unasked (each +1 per clanVamp)');
   ok(L['Conservative Agitation'].ref.pool[0].n === 'players', "Conservative Agitation: n = 'players'");
-  ok(L["Camarilla's Iron Fist"].ref.pool.length === 2 && L["Camarilla's Iron Fist"].req.unmodelled === true, "Camarilla's Iron Fist: two terms; 'Requires a titled Camarilla vampire' = req.unmodelled (fail closed)");
+  ok(L["Camarilla's Iron Fist"].ref.pool.length === 2 && !!L["Camarilla's Iron Fist"].by && L["Camarilla's Iron Fist"].by.titled === true && L["Camarilla's Iron Fist"].by.sect === 'Camarilla', "Camarilla's Iron Fist: two terms; 'Requires a titled Camarilla vampire' = by {sect, titled} (v1.14.0: read by _caWhoOk; it was req.unmodelled, fail closed)");
   ok(L['Reckless Agitation'].req.unmodelled === true && L['Reckless Agitation'].ref.pool[0].others === true, 'Reckless Agitation: others-only alloc, unmodelled requirement');
   const NEG = ['Finding the Path', 'Lily Prelude', 'Screw the Masquerade!', 'Sabbat Threat', 'Neonate Breach', 'Reins of Power', 'Ancient Influence', 'Mark of the Damned', 'War of Ages'];
   ok(NEG.every(k => !(L[k].ref && L[k].ref.pool)), 'NEGATIVES get no ref.pool: split text, discipline modes, conditional extras, ongoing drains, X (a wrong term misleads)');
   ok(L['Screw the Masquerade!'].ref.tags.join() === 'poolDmg' && L['Sabbat Threat'].ref.tags.join() === 'poolDmg', 'tag-only cards keep the poolDmg THREAT tag for readers');
-  ok(pol.filter(k => L[k].ref && L[k].ref.pool).length === 15, 'exactly 15 cards carry ref.pool (14 + Information Exchange, the v5 dump; got ' + pol.filter(k => L[k].ref && L[k].ref.pool).length + ')');
+  ok(pol.filter(k => L[k].ref && L[k].ref.pool).length === 14, 'exactly 14 cards carry ref.pool (15 with Information Exchange until v1.14.0: Cold War\u2019s terms are ref.v5 now; got ' + pol.filter(k => L[k].ref && L[k].ref.pool).length + ')');
   ok(Object.keys(L).filter(k => !L[k].t.includes('political') && L[k].ref).length === 0, 'ref exists on political cards only');
   ok(L['Fourth Tradition: The Accounting'].req.titles.join() === 'prince,justicar', 'req.titles is additive on non-political cards (Fourth Tradition)');
   const { refTerms } = require('./cardfx-compile.js');
@@ -743,7 +743,7 @@ ok(fx.counts.libLock >= 140,
   const mj = L['Majesty'];
   ok(mj.modes.every(mo => mo.fx.strikeCE === true && mo.fx.combatEnds === true) && mj.modes.find(mo => mo.at === 'PRE').fx.unlock === true && !mj.modes.find(mo => mo.at === 'pre').fx.unlock, 'Majesty: strikeCE on both modes, unlock on [PRE] only');
   const nCE = Object.keys(L).filter(k => (L[k].modes || []).some(mo => mo.fx.strikeCE)).length, nAll = Object.keys(L).filter(k => (L[k].modes || []).some(mo => mo.fx.combatEnds)).length;
-  ok(nCE === 40 && nAll === 59, 'strikeCE is the PLAYABLE subset of combatEnds: ' + nCE + ' of ' + nAll + ' (45 of 64 until compiler v1.11.0: the four cards that print \u2018cannot strike: combat ends\u2019 -- Hunter\u2019s Mark, Sanguine Entrapment, Mind of the Wilds, Dog Pack -- are a ban on the opponent, ceBan, never the player\u2019s own strike; and Night Terrors\u2019 [OBF][PRE] is a strike its block grants, its curated ceGrant)');
+  ok(nCE === 40 && nAll === 58, 'strikeCE is the PLAYABLE subset of combatEnds: ' + nCE + ' of ' + nAll + ' (v1.14.0: Morbidity\u2019s \u2018After combat ends\u2019 was read as one; 45 of 64 until compiler v1.11.0: the four cards that print \u2018cannot strike: combat ends\u2019 -- Hunter\u2019s Mark, Sanguine Entrapment, Mind of the Wilds, Dog Pack -- are a ban on the opponent, ceBan, never the player\u2019s own strike; and Night Terrors\u2019 [OBF][PRE] is a strike its block grants, its curated ceGrant)');
 }
 
 /* ---- v1.9.0: the block bar + self damage sweep (the owner's sweep rule, 18 Sep 2026 late) ---- */
@@ -752,7 +752,7 @@ ok(fx.counts.libLock >= 140,
   const L = res.out.lib, C = res.out.crypt;
   const bar = who => Object.keys(L).filter(k => (L[k].modes || []).some(mo => mo.fx && mo.fx.blockBar === who)).sort();
   ok(bar('vampires').join('|') === 'Beast Meld|Daring the Dawn|Day Operation|Flaming Candle|Strange Day', 'blockBar vampires: exactly five (' + bar('vampires').join(', ') + ')');
-  ok(bar('all').length === 6 && bar('allies').length === 4 && bar('chosen').length === 10 && bar('titled').join() === 'Propaganda' && bar('cond').length === 8, 'all 6 / allies 4 / chosen 10 / titled 1 / cond 8 -- 34 cards, one tag');
+  ok(bar('all').length === 6 && bar('allies').length === 2 && bar('chosen').length === 7 && bar('titled').join() === 'Propaganda' && bar('cond').length === 8, 'all 6 / allies 2 / chosen 7 / titled 1 / cond 8 (v1.14.0: Invigorate, Visions of Gehenna, Dominant Personality, Seeds of Terror and The Sleeping Mind are annTerms now, played as terms of the action)');
   ok(!(L['Pentex\u2122 Subversion'].modes || []).some(mo => mo.fx && mo.fx.blockBar) && !(L['Libertas'].modes || []).some(mo => mo.fx && mo.fx.blockBar), 'NEGATIVES: a standing bar on a minion is not a THIS-ACTION bar');
   const dd = L['Daring the Dawn'];
   ok(dd.modes[0].fx.selfDmg === 2 && dd.modes[1].fx.selfDmg === 1 && dd.modes.every(mo => mo.fx.selfAggr && !mo.fx.aggr), 'Daring the Dawn: selfDmg 2 / 1, selfAggr -- aggr no longer leaks');
@@ -828,7 +828,7 @@ ok(fx.counts.libLock >= 140,
      "Rutor's Hand: [tha] dominated (a self-torpor), [THA] 3 blood buys immunity, both lock the card to unlock and carry the printed +1 stealth (no mode without a discipline); its aggravated damage is its own price");
   ok(M('Sword of the Archangel', null).fx.strBonus === 1 && M('Sword of the Archangel', null).fx.aggr === true && L['Sword of the Archangel'].cost.pool === 2 && JSON.stringify(L['Sword of the Archangel'].req.clan) === '["Salubri"]',
      'Sword of the Archangel: a strike at strength+1, aggravated, 2 pool, requires Salubri (the auto tier had no damage)');
-  ok(M('Invigorate', 'ani').fx.strengthAction === 1 && M('Invigorate', 'dom').fx.blockBar === 'allies' && M('Invigorate', 'pro').fx.aggrHands === 'action' && L['Invigorate'].req.sect === 'Anarch',
+  ok(M('Invigorate', 'ani').fx.strengthAction === 1 && JSON.stringify(M('Invigorate', 'dom').fx.annTerms) === '[{"k":"allies"}]' && M('Invigorate', 'pro').fx.aggrHands === 'action' && L['Invigorate'].req.sect === 'Anarch',
      'Invigorate: [ani] +1 strength this action (the auto tier missed it), [dom] no ally blocks, [pro] aggravated hand strikes this action; requires an Anarch');
   const ib = M('Ivory Bow', null);
   ok(L['Ivory Bow'].src === 'auto' && ib.fx.strike === 1 && ib.fx.ranged === true && ib.fx.aggr === true, 'Ivory Bow: the auto tier is right (1R aggravated), not curated');
@@ -974,8 +974,8 @@ ok(fx.counts.libLock >= 140,
      'True Love\u2019s Face: [obf][pre] +1 bleed (limited), [OBF][PRE] the block-cancel its blocker\u2019s controller may cancel for 1 pool (fx.cancelBlockPay); the disciplines inherited');
   ok(cur('Forced Confessional') && JSON.stringify(M('Forced Confessional', 'dom').fx.icpVs) === '{"n":-1,"who":["this"]}' && M('Forced Confessional', 'DOM').fx.cancelBlock === true,
      'Forced Confessional: [dom] -1 intercept for the blocking minion (icpVs who this), [DOM] the block-cancel');
-  ok(cur('Hunting the Quarry') && !(L['Hunting the Quarry'].modes || []).length && JSON.stringify(L['Hunting the Quarry'].req.disc) === '["cel","tha"]',
-     'Hunting the Quarry: no modes until the grants round -- the auto tier\u2019s +1 stealth on [cel]/[tha] was a misread');
+  ok(cur('Hunting the Quarry') && ['cel', 'tha'].every(d => M('Hunting the Quarry', d).fx.quarry === 'mark') && ['CEL', 'THA'].every(d => M('Hunting the Quarry', d).fx.quarry === 'new') && JSON.stringify(L['Hunting the Quarry'].req.disc) === '["cel","tha"]',
+     'Hunting the Quarry: the card on the opposing minion, or a new round (v1.14.0; until then no modes: the auto tier\u2019s +1 stealth on [cel]/[tha] was a misread)');
   /* V5 wave 6b (18 Nov 2026, bot v0.6.234, RULINGS D-124, spec-v5-wave6 \u00a79): the after-success cloak and the vote cut, curated (two cards with the
      cloak sentence, worded apart; one with the cut). Each reading against the printed text; what the auto tier read is kept or pinned. */
   console.log('\nV5 wave 6b -- Shadow Cloak, Sleep Unseen, Absolute Tyranny (18 Nov 2026)');
@@ -1179,27 +1179,29 @@ ok(fx.counts.libLock >= 140,
     /* compiler v1.11.0 (20 Nov 2026, the Banu Haqim pilot): the guard that went red on purpose when the first entry opted in now pins the
        first opt-ins -- exactly the pilot's five opt in, and exactly their compiled and committed entries carry merged and handKeys */
     const C1M = [   // v0.6.243 (C1): the readers' corrections of the stealth / intercept / bleed family, 80 merges (their notes begin 'C1 (27 Nov 2026'); v0.6.244 (C1b): 74 -- the six prices the compiler reads now (payBlood, v1.13.0) left, and C1b's six joined (C1BM)
-      'Abbot', 'Achilles\' Heel', 'Anarch Manifesto, An', 'Asanbonsam Ghoul', 'Baltimore Purge', 'Bear-Baiting', 'Blessings of the Loa',
+      'Achilles\' Heel', 'Anarch Manifesto, An', 'Asanbonsam Ghoul', 'Baltimore Purge', 'Bear-Baiting', 'Blessings of the Loa',
       'Blithe Acceptance', 'Bloodstone', 'Bloodwork', 'Canopic Jar', 'Carlton Van Wyk', 'Charigger, The Axe', 'Charnas the Imp',
-      'Codex of the Edenic Groundskeepers', 'Communal Haven: Temple', 'Corpse Balloon', 'Cãoera', 'Defender of the Haven', 'Divine Sign',
-      'Dogged Pursuit', 'Dream World', 'Form of Mist', 'Giuseppe, Gravedigger', 'Gravebound Drone', 'Guard Duty',
+      'Communal Haven: Temple', 'Corpse Balloon', 'Cãoera', 'Defender of the Haven', 'Divine Sign',
+      'Dogged Pursuit', 'Dream World', 'Form of Mist', 'Giuseppe, Gravedigger', 'Guard Duty',
       'Guinea-Bissau Carnival', 'Hexaped', 'Hidden Pathways', 'High Aye', 'Illuminate', 'Ilomba', 'Inevitability of the Void', 'Lock',
       'Marijava Ghoul', 'Marked Territory', 'Ministry', 'Mirror\'s Visage', 'Mithraic Cultist', 'No Secrets From the Magaji',
       'Nosferatu Performance Art', 'Pallid', 'Pentex™ Loves You!', 'Phased Motion Detector', 'Priestess of Sekhmet',
       'Protection Racket', 'Psalm of the Damned', 'Psychic Veil', 'Pulled Fangs', 'Rampage', 'Samuel Haight', 'Scarlet Lore', 'Sense the Sin',
       'Shell Break', 'Sins of the Cauchemar', 'Songs of the Distant Vitae', 'Soul Painting', 'Speak with Spirits', 'Special Report',
       'Strained Vitae Supply', 'Sunset Strip, Hollywood', 'Swarm', 'Taking the Skin: Minion', 'The Ancestor\'s Talisman',
-      'The Portrait', 'The Rumor Mill, Tabloid Newspaper', 'The Unmasking', 'Tremere Convocation', 'Under Siege', 'Unholy Penance',
+      'The Portrait', 'The Rumor Mill, Tabloid Newspaper', 'The Unmasking', 'Tremere Convocation', 'Unholy Penance',
       'Unleash the Hounds', 'Unlicensed Taxicab', 'Warning Sirens', 'Watchtower: The Wolves Feed'];
-    const C1BM = ['Changeling Skin Mask', 'Gifts From Hereafter', 'Heart of the City', 'Polaris Coach', 'Revelation of Desire', 'WMRH Talk Radio'];   // v0.6.244 (C1b): the sample's five and the fidelity pass's one (their notes begin 'C1b (27 Nov 2026')
-    const PILOT = ['Biothaumaturgic Experiment', 'New Moon Sigil', 'Night Terrors', 'Priority Contract', 'Shadow of the Beast', 'Aire of Elation', 'The Warrens', 'Mirror Walk'].concat(C1M, C1BM), srt = x => JSON.stringify((x || []).slice().sort());   // v0.6.241: + the exactness round's three (7.1, 7.2, Mirror Walk [THA]); v0.6.243: + C1's 80
+    const C1BM = ['Changeling Skin Mask', 'Polaris Coach', 'Revelation of Desire', 'WMRH Talk Radio'];   // v0.6.244 (C1b): the sample's five and the fidelity pass's one (their notes begin 'C1b (27 Nov 2026')
+    const V5M = ['Anarch Secession', 'Burial Site Hunting Ground', 'Catatonic Fear', 'Dance with the Devil', 'Ensnare a Beast', 'Enthrall', 'Faceless Night', "Galaric's Legacy", 'Go Anarch', 'Instinctive Reaction', 'Into Thin Air', 'Kiss of Cathari', 'Lost in Crowds', 'Murder of Crows', 'Papillon', 'Precognition', 'Raven Spy', 'Rego Motum', "Spirit's Touch", 'The Red Question', 'Truth in Darkness', 'Voracious Vermin'];   // v0.7.0 (D-150): a line of the text the engine reads beside the compiled ones
+    const PILOT = ['Biothaumaturgic Experiment', 'New Moon Sigil', 'Night Terrors', 'Priority Contract', 'Shadow of the Beast', 'Aire of Elation', 'The Warrens', 'Mirror Walk'].concat(C1M, C1BM, V5M), srt = x => JSON.stringify((x || []).slice().sort());   // v0.6.241: + the exactness round's three (7.1, 7.2, Mirror Walk [THA]); v0.6.243: + C1's 80
     const shipped = (() => { try { return JSON.parse(shippedTxt); } catch (e) { return null; } })();
     const mergedIn = lib => Object.keys((lib && lib.lib) || {}).filter(n => lib.lib[n].merged !== undefined || lib.lib[n].handKeys !== undefined);
     const delOnly = n => { const L = curated.lib[n] || {}, ms = L.modes || []; return ms.some(m => m.drop === true) || ms.some(m => Object.values(m.fx || {}).some(v => v === null)); };   // v0.6.243 (C1): a correction that only deletes compiled keys sets no hand key
+    const entryOnly = n => Object.keys(curated.lib[n] || {}).some(k => k === 'notWith' || k === 'makesAnarch');   // v0.7.0: a line about the CARD (Lost in Crowds / Into Thin Air, never both in an action), no mode's key
     ok(srt(realOpt) === srt(PILOT) && !!a && srt((ra.merged || []).map(m => m.name)) === srt(PILOT) && srt(mergedIn(a)) === srt(PILOT)
-       && PILOT.every(n => a.lib[n].merged === true && a.lib[n].src === 'hand' && Array.isArray(a.lib[n].handKeys) && (a.lib[n].handKeys.length > 0 || delOnly(n)))
+       && PILOT.every(n => a.lib[n].merged === true && a.lib[n].src === 'hand' && Array.isArray(a.lib[n].handKeys) && (a.lib[n].handKeys.length > 0 || delOnly(n) || entryOnly(n)))
        && !!shipped && srt(mergedIn(shipped)) === srt(PILOT) && (shippedTxt.match(/"merged":true/g) || []).length === PILOT.length,
-       'the real opt-ins are the pilot\u2019s five, the exactness round\u2019s three, C1\u2019s 74 and C1b\u2019s six (' + realOpt.length + ': ' + realOpt.join(', ') + '): exactly their compiled and committed entries carry merged and handKeys (until v1.11.0 this guard held that none opted in)'); }
+       'the real opt-ins are the pilot\u2019s five, the exactness round\u2019s three, C1\u2019s 70, C1b\u2019s four and the V5 library\u2019s 22 (v1.14.0: Abbot, Codex of the Edenic Groundskeepers, Gifts From Hereafter, Gravebound Drone, Heart of the City and Under Siege have whole entries now) (' + realOpt.length + ': ' + realOpt.join(', ') + '): exactly their compiled and committed entries carry merged and handKeys (until v1.11.0 this guard held that none opted in)'); }
 }
 /* end: the merge of hand entries */
 /* The Banu Haqim pilot (20 Nov 2026, compiler v1.11.0; spec-sweep-pilot-2026-11-20.md §3.1, RULINGS D-125 / D-127 / D-132): the whole-mode
@@ -1218,24 +1220,24 @@ ok(fx.counts.libLock >= 140,
      'Fleetness (banuhaqim \u00d72): [CEL] \u2018Enter combat with a locked minion\u2019 + 1 optional maneuver -> rushTo locked, maneuverGrant 1 ([ANK 20210124]: an unlocked target fizzles); the +1 stealth action and the 1 blood stay; [cel] stays a bleed');
   ok(FX('Ambush', null) === '{"rush":true,"rushTo":"locked","maneuverGrant":1}' && FX("Bum's Rush", null) === '{"rush":true,"maneuverGrant":1}' && E("Bum's Rush").noReplace === 'action',
      'Ambush (a locked minion, 1 maneuver) and Bum\u2019s Rush (a minion, 1 maneuver; \u2018Do not replace until after this action\u2019 is its noReplace) -- whole, the header sentence read');
-  ok(FX('Line Brawl', 'pot') === '{"rush":true}' && FX('Line Brawl', 'cel') === '{}' && FX('Line Brawl', 'pre') === '{"bleedAct":true,"bleed":1}' && E('Line Brawl').anarchReq === true,
-     'Line Brawl [pot] (brujah \u00d76): \u2018Enter combat with a minion.\u2019 is a bare rush (no rushTo); \u2018Requires an Anarch\u2019 is the compiler\u2019s anarchReq; [cel] and [pre] unchanged');
+  ok(FX('Line Brawl', 'pot') === '{"rush":true}' && FX('Line Brawl', 'cel') === '{"ca":{"op":"stealPool","n":1}}' && FX('Line Brawl', 'pre') === '{"bleedAct":true,"bleed":1}' && E('Line Brawl').anarchReq === true,
+     'Line Brawl [pot] (brujah \u00d76): \u2018Enter combat with a minion.\u2019 is a bare rush (no rushTo); \u2018Requires an Anarch\u2019 is the compiler\u2019s anarchReq; [cel] steals 1 pool (v1.14.0), [pre] unchanged');
   ok(FX('Sense Death', 'ani') === '{"rush":true,"rushTo":"younger"}' && FX('Sense Death', 'val') === '{"rush":true,"pressGrant":1}' && FX('Sense Death', 'VAL') === '{"rush":true,"maneuverGrant":1,"pressGrant":1}'
      && FX('Taunt the Caged Beast', 'ani') === '{"rush":true,"rushTo":"vampire","maneuverGrant":1}' && FX('Umbrous Clutch', 'obl') === '{"rush":true}' && FX('Umbrous Clutch', 'OBL') === '{"rush":true,"maneuverGrant":1}'
      && FX('Hunting the Beast', 'aus') === '{"rush":true,"rushTo":"vampire"}' && FX('Charge of the Buffalo', 'for') === '{"rush":true,"rushTo":"locked"}' && FX('Nose of the Hound', 'aus') === '{"rush":true,"rushTo":"locked","maneuverGrant":1}',
      'the rest of the library: Sense Death (younger; [val] \u2018during this combat\u2019 press; [VAL] \u2018As [val] above, and\u2019 a maneuver too), Taunt [ani] (\u2018with an optional maneuver in that combat\u2019), Umbrous Clutch (\u2018As above, and\u2019), Hunting the Beast [aus], Charge of the Buffalo [for], Nose of the Hound [aus] (a ready locked minion of another Methuselah)');
   { const rushers = Object.keys(L).filter(n => (L[n].modes || []).some(mo => mo.fx && mo.fx.rush)).sort();
-    const want = ['Ambush', "Bum's Rush", 'Charge of the Buffalo', 'Deep Song', 'Fleetness', "Hunter's Mark", 'Hunting the Beast', 'Line Brawl', 'Nose of the Hound', 'Sense Death', 'Taunt the Caged Beast', 'Umbrous Clutch'];
+    const want = ['Abuse of Power', 'Ambush', "Bum's Rush", 'Charge of the Buffalo', 'Deep Song', 'Fleetness', "Hunter's Mark", 'Hunting the Beast', 'Line Brawl', 'Nose of the Hound', 'Pillars Fall', 'Sense Death', 'Taunt the Caged Beast', 'Umbrous Clutch'];
     const modes = rushers.flatMap(n => L[n].modes.filter(mo => mo.fx && mo.fx.rush).map(mo => ({ n, mo })));
-    ok(JSON.stringify(rushers) === JSON.stringify(want) && modes.length === 18 && modes.every(({ n, mo }) => mo.dir === true && L[n].t.includes('action') && mo.fx.maneuver === undefined && mo.fx.press === undefined)
+    ok(JSON.stringify(rushers) === JSON.stringify(want) && modes.length === 20 && modes.every(({ n, mo }) => mo.dir === true && L[n].t.includes('action') && mo.fx.maneuver === undefined && mo.fx.press === undefined)
        && modes.every(({ n, mo }) => mo.fx.lockTarget === undefined || n === 'Deep Song'),
-       'the rush\u2019s volume: 18 modes on 12 cards (Deep Song\u2019s hand entry and 17 compiled modes on 11 cards; v1.11.1: + Nose of the Hound [spi] and [SPI]), each a directed action mode with no maneuver / press beside it; lockTarget on Deep Song only -- got ' + rushers.join(', ') + ' (' + modes.length + ' modes)'); }
+       'the rush\u2019s volume: 20 modes on 14 cards (v1.14.0: + the hand entries of Abuse of Power and Pillars Fall, their riders afterRush; Deep Song\u2019s and 17 compiled modes on 11 cards; v1.11.1: + Nose of the Hound [spi] and [SPI]), each a directed action mode with no maneuver / press beside it; lockTarget on Deep Song only -- got ' + rushers.join(', ') + ' (' + modes.length + ' modes)'); }
   /* the rush refused: a mode with a sentence no key reads (the R cards: specs/spec-sweep-pilot-2026-11-20.md \u00a72, the rush\u2019s row) */
-  { const R = ['Abuse of Power', 'Pillars Fall', 'Big Game', 'Dive Bomb', 'Clandestine Contract', 'Harass', 'Make the Misere', 'Purity of the Beast', 'Games of Instinct', 'Rumble', 'Monomancy', 'Coagulated Entity', 'Steely Tenacity', 'Consume the Dead'];
+  { const R = ['Big Game', 'Dive Bomb', 'Clandestine Contract', 'Harass', 'Make the Misere', 'Purity of the Beast', 'Games of Instinct', 'Rumble', 'Monomancy', 'Coagulated Entity', 'Steely Tenacity', 'Consume the Dead'];
     const refused = new Set((res.wholeRefused || []).map(r => r.name));
     ok(R.every(n => !!L[n] && !anyKey(n, 'rush') && !anyKey(n, 'rushTo') && !anyKey(n, 'maneuverGrant') && !anyKey(n, 'pressGrant') && refused.has(n))
-       && FX('Big Game', null) === '{"maneuver":true,"press":true}' && FX('Harass', null) === '{"press":true}' && FX('Abuse of Power', null) === '{"actStealth":1}',
-       'the whole-mode rule refuses the rush on the rider cards and lists each in the report: Abuse of Power and Pillars Fall (after combat), Big Game (Red List), Dive Bomb ([FLIGHT], first round), Clandestine Contract (the card on the target), Harass (an or-condition), Make the Misere (the header), Purity of the Beast (an ally), Games of Instinct, Rumble and Monomancy (Sabbat), Coagulated Entity, Steely Tenacity, Consume the Dead -- their compiled keys untouched'); }
+       && FX('Big Game', null) === '{"maneuver":true,"press":true}' && FX('Harass', null) === '{"press":true}',
+       'the whole-mode rule refuses the rush on the rider cards and lists each in the report (v1.14.0: Abuse of Power and Pillars Fall have hand entries): Big Game (Red List), Dive Bomb ([FLIGHT], first round), Clandestine Contract (the card on the target), Harass (an or-condition), Make the Misere (the header), Purity of the Beast (an ally), Games of Instinct, Rumble and Monomancy (Sabbat), Coagulated Entity, Steely Tenacity, Consume the Dead -- their compiled keys untouched'); }
   ok(FX('Charge of the Buffalo', 'spi') === '{"handBonus":1,"handStrike":true}' && FX('Charge of the Buffalo', 'SPI') === '{"handBonus":2,"handStrike":true}'
      && FX('Hunting the Beast', 'AUS') === '{"bloodAdd":2}',
      'a refused mode beside a whole one keeps its compiled keys: Charge of the Buffalo [spi] / [SPI] (the range and the initial strike), Hunting the Beast [AUS] (after combat); compiler v1.11.1: Charge [SPI] \u2018As [spi] above, but the strike is at +2 damage\u2019 carries +2 (it inherited [spi]\u2019s +1: a wrong value -- the number is the text\u2019s, the mode stays refused and listed)');
@@ -1259,7 +1261,7 @@ ok(fx.counts.libLock >= 140,
      && !anyKey('Olid Loa', 'maneuver') && !anyKey('Olid Loa', 'press') && FX('Condemnation: Languid', 'DAI') === '{}' && M('Condemnation: Languid', 'DAI').dir === true && !anyKey('Rigor Mortis', 'addStrike') && !anyKey('Decompose', 'addStrike'),
      'NEGATIVES (v1.11.1): \u2018the opposing minion cannot dodge / maneuver / press\u2019, \u2018cannot use (any) additional strikes\u2019 and \u2018the attached minion cannot press\u2019 give the player nothing -- Skin Trap, Veil of Silence [QUI], Shoulder Drop, Sympathetic Agony, Target Vitals, Target Head, Lapse [tem], Terror Frenzy, Ni Dieu ni Ma\u00eetre, Imprison, Olid Loa, Condemnation: Languid [DAI], Rigor Mortis [pre], Decompose');
   ok(FX('Backstep', null) === '{"maneuver":true,"maneuverTo":"long"}' && FX('Pounce', null) === '{"handBonus":2,"handStrike":true}' && FX('Dive Bomb', null) === '{"maneuver":true,"actStealth":1}'
-     && FX('Bloodform', 'VIC') === '{"press":true,"aggr":true}' && M('Bloodform', 'VIC').pressDir === 'end' && FX('Form of the Bat', 'pro') === '{"maneuver":true}' && FX('Foldable Machine Gun', null).indexOf('"maneuver":true') >= 0
+     && FX('Bloodform', 'VIC') === '{"press":true,"aggr":true}' && M('Bloodform', 'VIC').pressDir === 'end' && JSON.stringify(M('Form of the Bat', 'pro').fx.ifBlockedGrant) === '{"mv":1,"noEquip":true}' && FX('Foldable Machine Gun', null).indexOf('"maneuver":true') >= 0
      && FX('Rigor Mortis', 'thn') === '{"press":true}' && FX('Whistling Up the Beast', 'ABO') === '{"maneuver":true}',
      'the same reads keep what is the player\u2019s (v1.11.1): an opponent\u2019s \u2018gets an optional press\u2019 is cut (Backstep\u2019s own maneuver -- to long range since v1.11.3 --, Pounce\u2019s strike, Dive Bomb\u2019s maneuver stay); \u2018cannot strike and gets 1 optional press\u2019 keeps Bloodform [VIC]\u2019s press, \u2018gets 1 optional maneuver and cannot use equipment\u2019 Form of the Bat\u2019s, \u2018This maneuver cannot be used during the first round\u2019 the gun\u2019s; Rigor Mortis [thn] \u2018with an optional press\u2019 and Whistling Up the Beast [ABO]\u2019s own maneuver stay');
   { const ds = E('Deep Song'), cds = curated && curated.lib['Deep Song'];
@@ -1281,15 +1283,15 @@ ok(fx.counts.libLock >= 140,
      'Blood Fury [THA] \u2018As above, but at +2 damage\u2019 is handBonus 2 (it read +1); Bollix [tha] gets both riders (its only strike mode prints them); Bollix [cel] unchanged');
   ok(FX('Soul Burn', 'tha') === '{"strike":1,"ranged":true,"noPreventDisc":"for","nullOppWeapons":true}' && FX('Soul Burn', 'THA') === '{"strike":2,"ranged":true,"noPreventDisc":"for","nullOppWeapons":true}' && E('Soul Burn').src === 'hand' && !E('Soul Burn').merged,
      'Soul Burn (banuhaqim, a whole hand entry): nullOppWeapons on both modes beside its noPreventDisc');
-  ok(!anyKey('Soulgrinder', 'noPreventDisc') && !anyKey('Dead Hand', 'noPreventDisc') && FX('Soulgrinder', 'THA') === '{"handBonus":2,"handStrike":true}' && FX('Dead Hand', 'NEC') === '{"handBonus":1,"handStrike":true}'
+  ok(FX('Soulgrinder', 'tha') === '{"handBonus":2,"handStrike":true}' && FX('Soulgrinder', 'THA') === '{"handBonus":2,"handStrike":true,"noPreventDisc":"for"}' && !anyKey('Dead Hand', 'noPreventDisc') && FX('Dead Hand', 'NEC') === '{"handBonus":1,"handStrike":true}'
      && !anyKey('Personal Scourge', 'nullOppWeapons') && !anyKey('Personal Scourge', 'noPreventDisc'),
-     'NEGATIVES: Soulgrinder and Dead Hand print the Fortitude rider at superior only -- the struck bot reads the key by the card\u2019s name, so neither gets it; Personal Scourge\u2019s \u2018equipment or cards requiring Fortitude\u2019 is another sentence (no riders)');
+     'Soulgrinder prints the Fortitude rider at superior only and carries it there (v0.7.0: the struck bot asks whether the striker has that level, _noPreventDiscIn); Dead Hand, in no V5 deck, still goes without; Personal Scourge\u2019s \u2018equipment or cards requiring Fortitude\u2019 is another sentence (no riders)');
   ok(['Cobra Fangs|ser', 'Dagon\'s Call|qui', 'Dagon\'s Call|QUI', 'Withering|thn', 'Creeping Infection|thn', 'Anesthetic Touch|obe', 'Grasp of the Python|ser'].every(x => { const [n, at] = x.split('|'); const mo = M(n, at); return !!mo && mo.fx.handStrike === true && mo.fx.handBonus === undefined; })
      && FX('Lead Fist', 'VIS') === '{"handBonus":2,"handStrike":true,"press":true}' && FX('Lead Fist', 'vis') === '{"handBonus":1,"handStrike":true,"press":true}',
      'NEGATIVES: a hand strike with a rider no key reads gets no handBonus 0 (Cobra Fangs, Dagon\u2019s Call both levels, Withering, Creeping Infection, Anesthetic Touch, Grasp of the Python); Lead Fist [VIS] \u2018As [vis] above, but at +2 damage\u2019 keeps its compiled keys (its reference [vis] is not whole) at the text\u2019s +2 (v1.11.1: the inherited +1 was a wrong value)');
   { const zero = Object.keys(L).filter(n => (L[n].modes || []).some(mo => mo.fx && mo.fx.handBonus === 0)).sort(), nw = Object.keys(L).filter(n => anyKey(n, 'nullOppWeapons')).sort(), np = Object.keys(L).filter(n => anyKey(n, 'noPreventDisc')).sort();
-    ok(JSON.stringify(zero) === '["Blood Rage","Donnybrook","Sculpt the Flesh"]' && L['Sculpt the Flesh'].src === 'hand' && JSON.stringify(nw) === '["Blood Fury","Blood Rage","Bollix","Soul Burn"]' && JSON.stringify(np) === '["Blood Fury","Blood Rage","Bollix","Soul Burn"]',
-       'the hand strike\u2019s volume: handBonus 0 on Blood Rage and Donnybrook (compiled; v1.11.1: + Donnybrook) and Sculpt the Flesh (its hand entry, V5 wave 1); nullOppWeapons and noPreventDisc on Blood Fury, Blood Rage, Bollix and Soul Burn -- got ' + [zero, nw, np].map(x => x.join(', ')).join(' / ')); }
+    ok(JSON.stringify(zero) === '["Blood Rage","Donnybrook","Sculpt the Flesh"]' && L['Sculpt the Flesh'].src === 'hand' && JSON.stringify(nw) === '["Blood Fury","Blood Rage","Bollix","Soul Burn"]' && JSON.stringify(np) === '["Blood Fury","Blood Rage","Bollix","Soul Burn","Soulgrinder"]',
+       'the hand strike\u2019s volume: handBonus 0 on Blood Rage and Donnybrook (compiled; v1.11.1: + Donnybrook) and Sculpt the Flesh (its hand entry, V5 wave 1); nullOppWeapons and noPreventDisc on Blood Fury, Blood Rage, Bollix and Soul Burn (v0.7.0: + Soulgrinder\u2019s superior level for the latter) -- got ' + [zero, nw, np].map(x => x.join(', ')).join(' / ')); }
   /* the animal marker */
   { const an = Object.keys(L).filter(n => L[n].animal === true).sort();
     ok(an.length === 13 && an.every(n => L[n].t.includes('retainer')) && L['Raven Spy'].animal === true && L['Dog Pack'].animal === true && L['Murder of Crows'].animal === true && L['Murder of Crows'].src === 'hand'
@@ -1314,8 +1316,8 @@ ok(fx.counts.libLock >= 140,
     const nt = cl(B0['Night Terrors']); { const mo = nt.modes.find(x => x.at === 'OBF+PRE'); delete mo.fx.combatEnds; delete mo.fx.strikeCE; mo.fx.ceGrant = 'r1'; } Object.assign(nt, { src: 'hand', merged: true, handKeys: ['ceGrant'] });
     ok(JSON.stringify(strip(E('Night Terrors'))) === JSON.stringify(nt) && FX('Night Terrors', 'OBF+PRE') === '{"stealthToZero":true,"ceGrant":"r1"}' && FX('Night Terrors', 'obf+pre') === '{"stealthToZero":true}',
        'Night Terrors (merged): [OBF][PRE] ceGrant r1 (\u2018if this vampire blocks, they can strike: combat ends during the first round\u2019), its compiled strikeCE and combatEnds deleted; [obf][pre] and the cost are the compiler\u2019s');
-    ok(JSON.stringify(E('Haven Uncovered').modes) === '[{"at":null,"fx":{"rushGrant":1}}]' && !E('Haven Uncovered').merged,
-       'Haven Uncovered is unchanged (rushGrant 1; no rushBy or hostOf: the bot reads their absence as any)'); }
+    ok(JSON.stringify(E('Haven Uncovered').modes) === '[{"at":null,"fx":{"rushGrant":1,"burnCardAction":true,"burnBy":"host","burnStealth":1}}]' && !E('Haven Uncovered').merged,
+       'Haven Uncovered: rushGrant 1 (no rushBy or hostOf: the bot reads their absence as any), and since v0.7.0 its own way out -- the vampire it is on can burn it as a +1 stealth action'); }
 }
 /* end: the Banu Haqim pilot */
 /* compiler v1.11.2 (the pilot's review of executor B2, P7): the contract keyword and the vampire that bars contracts */
@@ -1350,7 +1352,7 @@ ok(fx.counts.libLock >= 140,
       'Dark Steel': ['obt+pot', 'close'], 'High Ground': [null, 'long'], Leapfrog: ['obf', 'long'], Repulsion: ['pre', 'long'], 'Shadow Boxing': ['obf+pot', 'close'], Slam: ['POT', 'close'], Swoop: [null, 'close'] };
     const carriers = Object.keys(L).filter(n => anyKey(n, 'maneuverTo')).sort();
     ok(JSON.stringify(carriers) === JSON.stringify(Object.keys(want).sort()) && Object.keys(want).every(n => (M(n, want[n][0]) || { fx: {} }).fx.maneuverTo === want[n][1] && M(n, want[n][0]).fx.maneuver === true)
-       && ['obf', 'tha', 'OBF', 'THA'].every(at => FX('Dance with the Devil', at) === '{"maneuver":true,"maneuverTo":"close"}') && FX('Leapfrog', 'spi') === '{"maneuver":true}' && L.Slam.src === 'hand',
+       && ['obf', 'tha'].every(at => FX('Dance with the Devil', at) === '{"maneuver":true,"maneuverTo":"close"}') && ['OBF', 'THA'].every(at => FX('Dance with the Devil', at) === '{"maneuver":true,"maneuverTo":"close","maneuverAgain":{"pay":1,"to":"close"}}') && FX('Leapfrog', 'spi') === '{"maneuver":true}' && L.Slam.src === 'hand',
        'F1, maneuverTo: ‘Maneuver, only usable to go / get to long / close range’ (and ‘1 optional maneuver (this round / each combat), only usable to ...’) on exactly the 13 cards that print it (Slam’s hand entry among them, unchanged); Leapfrog [spi]’s plain maneuver none -- got ' + carriers.join(', ')); }
   ok(FX('Taming the Beast', 'abo') === '{"handStrike":true}' && !M('Taming the Beast', 'ABO') && FX('Pounce', null) === '{"handBonus":2,"handStrike":true}' && FX('Stutter-Step', 'CEL') === '{"dodge":true,"addStrike":true,"handStrike":true}',
      'F1, a hand strike beside ‘this minion cannot’ is not certified: Taming the Beast [abo] (‘This combat, this minion cannot cancel frenzy cards nor press to end’) keeps handStrike, no handBonus (the chooser never plays it); its [ABO] ‘As above, but strike: burn equipment’ has no strike left (F3); Pounce keeps +2 (its [FLIGHT] is the bot’s gate); Stutter-Step [CEL] (no bonus) unchanged -- got ' + FX('Taming the Beast', 'abo'));
@@ -1648,10 +1650,10 @@ ok(fx.counts.libLock >= 140,
     ok(JSON.stringify(nd) === JSON.stringify(['Rooftop Shadow', 'The Mole']) && mode('Rooftop Shadow', 'cel').notActorDisc === 'cel' && mode('Rooftop Shadow', 'CEL').notActorDisc === 'CEL' && mode('The Mole', 'cel').notActorDisc === 'cel' && !mode('The Mole', 'dom').notActorDisc,
       'C1b: notActorDisc -- "Not usable if the acting minion has Celerity [cel]" on its own line\'s modes, the token\'s case its level (' + nd.join(', ') + ')');
     const pb = Object.keys(L).filter(n => (L[n].modes || []).some(m => m.fx && m.fx.payBlood > 0 && m.when !== 'lockedBlock')).sort();
-    ok(JSON.stringify(pb) === JSON.stringify(['Aura Absorption', 'Ears of the Hare', 'Falcon\'s Eye', 'Mole\'s Tunneling', 'Pocket Out of Time', 'Savannah Runner', 'Siren\'s Lure', 'Stone Travel', 'Voices of the Castle'])
+    ok(JSON.stringify(pb) === JSON.stringify(['Aura Absorption', 'Ears of the Hare', 'Falcon\'s Eye', 'Mole\'s Tunneling', 'Pocket Out of Time', 'Rolling with the Punches', 'Savannah Runner', 'Siren\'s Lure', 'Stone Travel', 'Stygian Shroud', 'Voices of the Castle'])
       && mode('Stone Travel', 'obt').fx.stealth === 1 && mode('Stone Travel', 'obt').fx.payBlood === 1 && mode('Siren\'s Lure', 'cel').fx.payBlood === 2 && mode('Mole\'s Tunneling', 'SPI').fx.stealth === 2
       && mode('Ears of the Hare', 'pro').fx.intercept === 1 && mode('Ears of the Hare', 'pro').fx.interceptPaid === undefined && mode('Aura Absorption', 'myt').fx.payBlood === undefined,
-      'C1b: payBlood on a line that sells its value ("Burn 1 blood to get +1 stealth.", "This vampire burns 1 blood to get +1 intercept."): the nine, each value with its price, the free lines without (' + pb.length + ')');
+      'C1b: payBlood on a line that sells its value ("Burn 1 blood to get +1 stealth.", "This vampire burns 1 blood to get +1 intercept."; v1.14.0: + Stygian Shroud [OBL], the attempt that fails; v0.7.0: + Rolling with the Punches [FOR], the prevention of a whole round): the eleven, each value with its price, the free lines without (' + pb.length + ')');
     const V5 = JSON.parse(fs.readFileSync(here('vtes.json'), 'utf8')), uq = V5.filter(c => L[c.name] && /(?:^|[.:]\s+)Unique\b/.test((c.card_text || '').split('\n')[0]) && !/^unique\b/i.test((c.card_text || '').trim())).map(c => c.name);
     ok(uq.length === 46 && uq.every(n => L[n].unique === true) && ['Gather', 'Pit of Contemplation', 'The Gate of Acheron', 'Under Siege', 'Constant Revolution', 'Dance of the Dead'].every(n => L[n].unique === true),
       'C1b: "Unique." as a sentence of the header line ("+1 stealth action. Unique.", "Requires a ready Seraph. Unique.") is unique -- the 46 whose header line carries it (45 the line-start reading missed; Carfax Abbey\'s hand entry had it), Gather and Under Siege among them (' + uq.filter(n => L[n].unique !== true).join(', ') + ')'); }
@@ -1726,6 +1728,27 @@ ok(fx.counts.libLock >= 140,
   for (const n in fx.lib) for (const m of fx.lib[n].modes || []) if (m.fx && m.fx.plusIf){ const pi = m.fx.plusIf;
     if (!pi.add || typeof pi.add !== 'object' || !Object.keys(pi.add).length || !pi.if || !Object.keys(pi.if).length || Object.keys(pi.if).some(k => !IFK.has(k)) || (pi.if.unread !== undefined && !(typeof pi.if.unread === 'string' && pi.if.unread.length > 8))) badIf.push(n); }
   ok(!badIf.length, 'C1: every plusIf names what it adds and a condition the vocabulary knows (selfClan, selfTitled, actorTitled, actorSect, actDirected, actUndirected, or an unread condition in words)' + (badIf.length ? ': ' + badIf.join(', ') : ''));
+}
+
+/* ==================== compiler v1.14.0 (22 Dec 2026, the V5 library, RULINGS D-150) ==================== */
+{
+  console.log('\nthe V5 library -- v1.14.0');
+  const L = fx.lib, C = fx.crypt, M = (n, at) => ((L[n] || {}).modes || []).find(m => (m.at || null) === (at || null)) || { fx: {} };
+  const al = Object.keys(L).filter(n => (L[n].t || []).some(t => t === 'ally' || t === 'retainer')), noBody = al.filter(n => !L[n].body).sort();
+  ok(al.length === 179 && JSON.stringify(noBody) === JSON.stringify(['Harzomatuili', 'Malajit Chandramouli']), 'body: ' + (al.length - noBody.length) + ' of ' + al.length + ' allies and retainers carry their printed life, strength, bleed and kinds; without: ' + noBody.join(', '));
+  ok(JSON.stringify(L['Gravebound Drone'].body) === '{"life":2,"str":1,"bleed":1,"kinds":["zombie"]}' && L['War Ghoul'].body.life === 5 && L['War Ghoul'].body.str === 4 && !L['War Ghoul'].body.bleed && L['Dread Mastiff'].body.life === 2, 'body: Gravebound Drone (zombie, 2 life, 1 strength, 1 bleed), War Ghoul (5, 4, 0), Dread Mastiff (2 life): ' + JSON.stringify([L['Gravebound Drone'].body, L['War Ghoul'].body, L['Dread Mastiff'].body]));
+  const locs = Object.keys(L).filter(n => L[n].loc), paths = Object.keys(L).filter(n => L[n].req && L[n].req.path);
+  ok(locs.length === 187 && ['The Rack', 'Living Manse', 'Carfax Abbey', 'Powerbase: Chicago', 'Catacombs', 'Gran Madre di Dio, Italy'].every(n => L[n].loc === true) && !['Dreams of the Sphinx', 'Political Seizure', 'Disputed Territory'].some(n => L[n].loc), 'loc: 187 locations -- after a requirement (Carfax Abbey), in the old wording (Powerbase: Chicago), an equipment that represents one (Catacombs); not a card that chooses one (Political Seizure) (' + locs.length + ')');
+  ok(L['Cursed Abattoir'].req.path === 'Death and the Soul' && L['Burial Site Hunting Ground'].req.path === 'Death and the Soul' && L['Forward Momentum'].req.path === 'Cathari' && L['Terrifying Visage'].req.path === 'Cathari' && L['Privileged Position'].req.pathN === 2, 'req.path: a master that prints a Path requires it (R-42), under a curated entry too');
+  ok(paths.length === 38 && L['Seeds of Terror'].req.path === 'Cathari' && L['Morbidity'].req.path === 'Death and the Soul' && L['Hunting the Quarry'].req.path === 'Caine' && L['Dominant Personality'].req.path === 'Power and the Inner Voice', 'req.path: 38 cards that print a Path, the four masters among them (' + paths.length + ')');
+  ok(Object.values(C).filter(e => e.sterile).length === 42 && !C['Branimira (G6)'].sterile, 'sterile: the crypt\u2019s \u2018Sterile.\u2019 (Childe of the Revolution asks for a non-sterile baron): ' + Object.values(C).filter(e => e.sterile).length);
+  /* the engine's keys: each on the card that brought it, at its level */
+  const at = (n, l, k) => M(n, l).fx[k];
+  ok(at('Touch of Oblivion', 'obl', 'strikeFx').op === 'card' && at('Touch of Oblivion', 'OBL', 'strikeFx').op === 'torpor' && at('Target Vitals', null, 'aim') === 2 && at('Obedience', 'dom', 'obey') === 'unlock' && at('Obedience', 'DOM', 'obey') === 'stay', 'combat: Touch of Oblivion\u2019s two strikes, Target Vitals\u2019 aim, Obedience\u2019s two endings');
+  ok(at('Morbidity', 'obl', 'before').op === 'morbidity' && !at('Morbidity', 'obl', 'before').tax && at('Morbidity', 'THA', 'before').tax === 1 && at('Weighted Walking Stick', null, 'before').n === 5 && at('Pack Alpha', 'ani', 'before').op === 'pack' && at('Pack Alpha', 'ANI', 'packSelf') === 1, 'before range: Morbidity (the superior\u2019s tax), Weighted Walking Stick (5 counters), Pack Alpha');
+  ok(at('Enchanting Gaze', 'PRE+PRO', 'gaze') === 1 && !at('Enchanting Gaze', 'pre+pro', 'gaze') && at('Revelation of the Serpent', 'PRE+PRO', 'serpent') === 2 && at('The Platinum Protocol', 'pro', 'ifBled').corrupt === 1 && at('Break the Bonds', 'obf', 'ifBled').lock === 1 && at('Break the Bonds', 'pre', 'ifBled').unc === 1, 'corruption counters and a bleed\u2019s riders: each at the level that prints it');
+  ok(at("Eagle's Sight", 'aus', 'intercept') === 1 && at("Eagle's Sight", 'AUS', 'blockAny') === true && at('Monkey Wrench', null, 'bleedX') === 3 && at('Abuse of Power', null, 'afterRush').pool === 1 && at('Pillars Fall', null, 'afterRush').attach === true && at('Pillars Fall', null, 'rushTo') === 'vampire', 'Eagle\u2019s Sight, Monkey Wrench, Abuse of Power, Pillars Fall');
+  ok(!L['Monstrous Form'].persistent && at('Monstrous Form', 'DOM+PRO', 'bearer').lock === 1, 'Monstrous Form: the combat card goes to the ash heap, the action\u2019s stays (its op says so)');
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));

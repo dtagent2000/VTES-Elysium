@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+'use strict';
+/* test-v5-cards.js v1.0.0 (22 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
+   docs/specs/spec-v5-complete-2026-12-22.md) played by the bots' real code on the abstract table, and what the table then shows.
+
+   test-card-scenarios.js proves a NUMBER from the exactness record; this bench proves a card's own SENTENCE: the state that calls for
+   the card, the lines the table hears, what the other seats' bots do with them, and the counters, zones and pools afterwards. A case is
+   { card, what, spec, want, not, check }: `want` [[seat, /line/]] each heard at least once, in any order; `not` never heard; `check(r)`
+   returns true or what is wrong. --missing lists the V5 cards with no case here: their entries stood before the round and have their tests in
+   the suite, test-cardfx.js or the scenario bench; it names those that have none anywhere. --grammar: every line shape is heard, and every
+   forbidden line has the shape of one that is.
+
+   Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--bot FILE]   (exit 1 on a failure)                              */
+const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
+const path = require('path');
+const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
+if(arg('--bot')) T.useBot(arg('--bot'));
+const FX = T.fxData();
+const CASES = [], HEARD = {}, SAID = new Set(), FORBID = [];
+const add = (card, what, spec, want, o) => CASES.push(Object.assign({ card, what, spec, want: want || [] }, o || {}));
+const pv = w => { const n = T.pickVampire(Object.assign({ noText: true }, w)); if(!n) throw new Error('no vampire for ' + JSON.stringify(w)); return n; };
+const DEATH = 'Death and the Soul', POWER = 'Power and the Inner Voice', CAINE = 'Caine', CATHARI = 'Cathari';
+const stakes = n => bots => { bots[0]._annStakes = () => n; };   // the action is worth n: the announce modifiers' question isolated from the bleed in hand
+const loves = (...names) => bots => { const b = bots[0], f = b._caScore.bind(b); b._caScore = a => f(a) + (names.includes(a.name) ? 20 : 0); };   // the acting bot takes that card's action if it is legal at all: the card's effect, not its price
+const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const crypt = f => { const n = Object.keys(FX.crypt).sort().find(k => f(Object.assign({ disc: { all: [], sup: [] } }, FX.crypt[k]), k)); if(!n) throw new Error('no such vampire'); return n; };
+const IDLE = { name: 'Lisa', pool: 30, hand: [], ready: [] };
+const seat = (name, pool, hand, ready, o) => Object.assign({ name, pool, hand, ready }, o || {});
+const on = (r, st, name) => r.seats[st - 1].board.filter(c => c.name === name);
+const card1 = (r, st, name) => on(r, st, name)[0] || null;
+const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t === 'board' && x.m.pub && (x.m.pub.cards || []).some(c => c && c.name === name && pred(c)));   // did that seat's board ever show the card so
+const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
+module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
+
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review']) require(path.join(__dirname, 'tests', f + '.js'));
+
+async function main(){
+  const only = arg('--card'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
+  for(const c of CASES){
+    if(only && !c.card.startsWith(only)) continue;
+    let r = null, why = null;
+    try {
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m)) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
+      if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
+      if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
+      if(!why && !r.passed) why = 'the turn never ended';
+      for(const [st, re] of c.want) if(!why && !T.linesOf(r, st, re).length) why = 'not heard: ' + re;
+      for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
+      if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }
+    } catch(e){ why = 'threw: ' + (e && e.stack || e); }
+    if(why) bad++; else ok++;
+    if(why || verbose) console.log((why ? '✗ ' : '✓ ') + c.card + ' — ' + c.what + (why ? '\n    ' + why : ''));
+    if(r && (why || argv.includes('--lines'))){ const L = r.lines.filter(l => argv.includes('--weights') || !/^⚙|^Phase: |^Turn passed|is seated\. We answer|^With several bots|^Hold on|does not maneuver|does not press|has nothing before/.test(l.txt)); L.slice(argv.includes('--lines') ? 0 : -14).forEach(l => console.log('      ' + l.seat + ' ' + l.tier + ': ' + l.txt.slice(0, 220))); }
+  }
+  if(argv.includes('--grammar')){   // every line one engine bot reads from another, heard from a bot in this run: a reader with no speaker is a line that changed
+    const G = T.bot().V5_GRAMMAR; let mute = 0; Object.keys(G).forEach(k => { const x = HEARD[k]; if(!x) mute++; console.log((x ? '✓ ' : '✗ ') + k + (x ? ' ×' + x.n + '  ' + x.ex : '  never heard')); }); console.log('grammar: ' + (Object.keys(G).length - mute) + '/' + Object.keys(G).length); if(mute) bad++;
+    // every forbidden line, whoever's name is in it, is one some case hears: a line the bot never writes cannot be missed (egress pass 2)
+    const who = Object.keys(FX.crypt).map(esc).concat('Hanna', 'Viktor', 'Lisa').sort((a, b) => b.length - a.length), said = [...SAID], any = re => { let x = re.source; who.forEach(n => { if(x.includes(n)) x = x.split(n).join('.+?'); }); const g = new RegExp(x, re.flags); return said.some(t => g.test(t)); };
+    const dumb = only ? [] : FORBID.filter(([, re]) => !any(re)); dumb.forEach(([c, re]) => console.log('✗ ' + c.card + ' — ' + c.what + ': no case ever hears the forbidden ' + re)); console.log('forbidden lines: ' + (FORBID.length - dumb.length) + '/' + FORBID.length + ' have the shape of a line heard'); if(dumb.length) bad++; }
+  if(argv.includes('--missing')){   // the V5 decks' library cards with no case here (their entries stood before the round), and which of them no other test names either
+    const fs = require('fs'), N = T.bot().FX_NORM, have = new Set(CASES.map(c => N(c.card))), names = new Map();
+    fs.readdirSync(__dirname).filter(f => /^deck-[a-z]+\.json$/.test(f)).forEach(f => { const d = JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); if(/^V5 /.test(d.name)) d.library.forEach(c => names.set(N(c.name), c.name)); });
+    const tmp = path.join(require('os').tmpdir(), 'v5-missing-' + process.pid + '.json'); require('child_process').execFileSync(process.execPath, ['test-card-scenarios.js', '--json', tmp], { cwd: __dirname, stdio: 'ignore' });   // the scenario bench's cards: a row of the exactness record proves nothing until a window plays it
+    const played = JSON.parse(fs.readFileSync(tmp, 'utf8')).details.map(d => d.card).join('\n'); fs.unlinkSync(tmp);
+    const other = ['test-bot-logic.js', 'test-cardfx.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n') + played, L = [...names].filter(([k]) => !have.has(k)).map(([, n]) => n).sort(), bare = L.filter(n => !other.includes(n) && !other.includes(n.replace(/'/g, "\\'")));
+    console.log('V5 library cards: ' + names.size + ', with a case here ' + (names.size - L.length) + ', without ' + L.length + ': ' + L.join('; ')); console.log('of those, named in no other test: ' + bare.length + (bare.length ? ': ' + bare.join('; ') : '')); }
+  console.log('V5 card bench: ' + ok + '/' + (ok + bad) + ' (' + new Set(CASES.map(c => c.card)).size + ' cards)');
+  process.exit(bad ? 1 : 0);
+}
+if(require.main === module) main().catch(e => { console.error(e); process.exit(2); });

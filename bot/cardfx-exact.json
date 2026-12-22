@@ -2495,9 +2495,6 @@
  },
  "gaps": {
   "reader": {
-   "Abbot": {
-    "intercept": "7.6"
-   },
    "Achilles' Heel": {
     "bleed": "7.6"
    },
@@ -2553,16 +2550,8 @@
    "Entrancement": {
     "stealth": "9.13"
    },
-   "Form of Mist": {
-    "stealth": "7.6"
-   },
    "Giuseppe, Gravedigger": {
     "stealth": "7.6"
-   },
-   "Gravebound Drone": {
-    "bleed": {
-     "OBL": "7.6"
-    }
    },
    "Gremlins": {
     "stealth": "9.13"
@@ -2687,12 +2676,6 @@
    },
    "WMRH Talk Radio": {
     "intercept": "7.6"
-   },
-   "Gifts From Hereafter": {
-    "bleed": {
-     "OBL": "10.24",
-     "obl": "10.24"
-    }
    }
   },
   "bench": {}

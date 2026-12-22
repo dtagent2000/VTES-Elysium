@@ -37,7 +37,23 @@ function bridgeIn(L, extra){   // v1.2.0: the ONE context the lift runs in -- ma
   const ctx = vm.createContext(Object.assign({ console, setTimeout, clearTimeout, JSON, Math, Object, Array, String, Date, parseInt, VERSION: L.version, localTable: true, net: { boards: {}, roster: [] },
     MP_HANDLERS: { board(){}, log(){}, say(){}, chat(){}, fx(){} }, log(){} }, extra || {}));
   vm.runInContext((L.cmbSrc ? L.cmbSrc + '\n' : '') + L.bridgeSrc + '\n' + L.fanSrc + '\nthis.hotBridge = hotBridge; this.hotFanOut = hotFanOut;', ctx);
-  return ctx;
+  withPiles(ctx.hotBridge, L.bridgeSrc); return ctx;
+}
+/* The server's pile messages (pileReturn, shufPile, reveal, pileTake), which the client's bridge does not answer yet (handoff to main, 22 Dec 2026):
+   answered here field for field, and `joined` says so (piles: true), so the serverless tables play the cards that look at or move cards of
+   the library as an online table does. A bridge with its own cases is left alone. */
+function withPiles(HB, src){
+  if(/case 'pileReturn'/.test(src)) return;
+  const from = HB._fromBot, to = HB.toBot, pile = (rec, k) => k === 'crypt' ? rec.crypt : rec.lib, counts = rec => ({ lib: rec.lib.length, crypt: rec.crypt.length });
+  HB.toBot = function(seat, m){ return to.call(this, seat, m && m.t === 'joined' && m.piles === undefined ? Object.assign({}, m, { piles: true }) : m); };
+  HB._fromBot = function(seat, rec, m){
+    const t = m && m.t; if(!rec || !rec.lib || !(t === 'pileReturn' || t === 'shufPile' || t === 'reveal' || t === 'pileTake')) return from.call(this, seat, rec, m);
+    if(t === 'pileReturn'){ const name = String(m.name || '').trim(), p = pile(rec, m.kind); if(!name) return; if(m.pos === 'bottom') p.unshift(name); else { p.push(name); if(m.pos === 'shuffle') this._shuffle(p); } }
+    else if(t === 'shufPile') this._shuffle(pile(rec, m.pile));
+    else if(t === 'reveal'){ const p = pile(rec, m.kind), names = []; for(let i = 0; i < Math.min(30, Math.max(1, m.n | 0)) && p.length; i++) names.push(p.pop()); this.toBot(seat, Object.assign({ t: 'revealed', names, kind: m.kind === 'crypt' ? 'crypt' : 'lib' }, counts(rec))); }
+    else { const p = pile(rec, m.pile), i = p.lastIndexOf(m.name); if(i < 0) return this.toBot(seat, { t: 'err', msg: 'That card is no longer there.' }); p.splice(i, 1); this.toBot(seat, Object.assign({ t: 'drew', zone: m.pile === 'crypt' ? 'uncontrolled' : 'hand', kind: m.pile === 'crypt' ? 'crypt' : 'lib', name: m.name, took: true }, counts(rec))); }
+    rec.lastAt = Date.now(); if(t !== 'reveal' && t !== 'pileTake') this.toBot(seat, Object.assign({ t: 'pileN' }, counts(rec)));
+  };
 }
 
 async function runTable(opts){

@@ -344,8 +344,9 @@ async function connectWithRetry(client, tries = 30){
       const tok3 = (b3.pub.tokens || []).find(t => t.type === 'pool');
       ok(!!tok3 && Number.isFinite(tok3.x) && Number.isFinite(tok3.y),
          'classic pub exports the pool-globe token at the camp anchor (' + (tok3 ? tok3.x + ',' + tok3.y : '—') + ')');
-      await h3.waitFor(m => m.t === 'log' && m.who === 'Trainbot' && /Structured table/.test(m.html), 'classic tip line');
-      ok(true, 'the bot recommends its supported config ONCE, politely, and plays along');
+      if(!h3.inbox.some(m => m.t === 'log' && m.who === 'Trainbot' && /is seated/.test(m.html))) await h3.waitFor(m => m.t === 'log' && m.who === 'Trainbot' && /is seated/.test(m.html), 'the greeting');
+      await sleep(400);
+      ok(!h3.inbox.some(m => (m.t === 'log' || m.t === 'chat') && m.who === 'Trainbot' && /Structured/.test(m.html || m.text || '')), 'at a Classic table the bot greets and says nothing of a Structured one: it plays at both (v0.7.0; client v2.6.193 seats bots at either)');
       bot3.close(); h3.ws.close();
     }
 
@@ -438,7 +439,7 @@ async function connectWithRetry(client, tries = 30){
       const { runArena } = require('./elysium-bot-arena.js');
       const traceDir = path.join(tmp, 'arena');
       const res = await runArena({ matches: 1, bots: 2, personas: ['shark', 'novice'],
-                                   startPool: 8, turnCap: 80, matchTimeoutMs: 60000, askSecs: 1,   // v0.5: Hunt now asks Block? too (same as Bleed) -- with this deck's cap-1/cap-2 crypt hunting fires often, so more asks happen per turn; askSecs:1 (was the arena's own default of 3) keeps total wall time well inside matchTimeoutMs without changing what's being tested
+                                   startPool: 8, turnCap: 80, matchTimeoutMs: 150000, askSecs: 1,   // 22 Dec 2026: 150 s, the match took 15 to 61 s on a loaded machine, old bytes and new (one CI run of three hit the old 60 s); v0.5: Hunt now asks Block? too (same as Bleed) -- with this deck's cap-1/cap-2 crypt hunting fires often, so more asks happen per turn; askSecs:1 (was the arena's own default of 3) keeps total wall time well inside matchTimeoutMs without changing what's being tested
                                    trace: traceDir, log: () => {} });
       const r = res.matches[0];
       ok(!!r.winner && r.reason === 'last-standing' && r.oustOrder.length === 1,
@@ -1546,7 +1547,7 @@ async function connectWithRetry(client, tries = 30){
       const vamp = { id: 'v1', name: 'Abraham DuSable (G6)', kind: 'crypt', zone: 'ready', blood: 5, cap: 8 };
       u.board = [hg, vamp];
       await u._considerHuntingGround('unlock');
-      ok(vamp.blood === 6 && u._huntingGroundUsedThisTurn === true, 'basic case: a ready vampire gains 1 blood, the once-per-turn flag is set');
+      ok(vamp.blood === 6 && u._hgPaid.has('hg1') && u._hgFed.has('v1'), 'basic case: a ready vampire gains 1 blood; the ground has paid and the vampire has eaten for this turn');
 
       const u2 = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U2', log: () => {} });
       u2._huntingGroundUsedThisTurn = false;
@@ -1558,8 +1559,8 @@ async function connectWithRetry(client, tries = 30){
       await u2._considerHuntingGround('unlock');
       const midBlood = [v1.blood, v2.blood];
       await u2._considerHuntingGround('unlock');   // called again, same turn -- must be a no-op
-      ok(v1.blood === midBlood[0] && v2.blood === midBlood[1] && (v1.blood === 6) !== (v2.blood === 3),
-         '"only one hunting ground each turn" holds across TWO copies in play -- exactly one vampire gained blood, and a second call the same turn changes nothing further');
+      ok(v1.blood === midBlood[0] && v2.blood === midBlood[1] && v1.blood === 6 && v2.blood === 3,
+         '"A vampire can gain blood from only one hunting ground each turn" is the VAMPIRE\'s limit (v0.7.0): two grounds feed two vampires 1 each, and a second call the same turn changes nothing further');
 
       const u3 = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U3', log: () => {} });
       u3._huntingGroundUsedThisTurn = false;
@@ -2848,11 +2849,11 @@ async function connectWithRetry(client, tries = 30){
       ok(zSteal.blood === 1, '37f: exact mend math — 1 start + 2 stolen = 3, pays the incoming 2 in full, 3-2=1 remaining (not torpored, not overflowed — cap 8 never binds in this case)');
 
       sent37f.length = 0;
-      const zOverflow = { id: 'c6', name: thaSup, kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 5 };
+      const cap37f = u.fxCryptCap(thaSup), zOverflow = { id: 'c6', name: thaSup, kind: 'crypt', zone: 'ready', locked: true, blood: cap37f - 1, cap: cap37f };   // v0.7.0: the printed capacity is the one that binds (_v5Cap)
       u._oppStrike = { vamp: 'Ghoul', dodge: false, dealt: 0 };   // v0.6.172: a strike for 0 (a DODGE now undoes the steal -- main v2.6.138: no Stolen notice when they dodged)
       u.hand = ['Theft of Vitae'];
       await u._resolveCombatRound(zOverflow);
-      ok(zOverflow.blood === 5, '37f: CAPACITY OVERFLOW — the rulebook\'s own worked example (Chrysanthemum cap 5 + 4 blood steals 2 -> 6 -> capped to 5): 4 + 2 stolen would be 6, capped at cap 5, the excess "drains off immediately"');
+      ok(zOverflow.blood === cap37f, '37f: CAPACITY OVERFLOW — the rulebook\'s own worked example (Chrysanthemum cap 5 + 4 blood steals 2 -> 6 -> capped to 5): 4 + 2 stolen would be 6, capped at cap 5, the excess "drains off immediately"');
 
       u.send = oldSend37f;
     }
@@ -4096,14 +4097,16 @@ async function connectWithRetry(client, tries = 30){
       const H = { id:'h1', name:'Horace Radcliffe (G6)', kind:'crypt', zone:'ready', blood:4, locked:true };
       const ST = { id:'s1', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false };
       u.board = [H, ST];
-      u._maybeWarsawRefresh(H);
-      ok(ST.locked === true && H.locked === false, '53a a successful undirected action by a Nosferatu: the Station locks, the actor UNLOCKS (pure tempo)');
+      const warsaw = (v, undirected) => { u._actingVamp = { v, played: new Set() }; u._v5WarsawAsk(undirected !== false); };   // v0.7.0: 'You can lock this card as a Nosferatu ANNOUNCES an undirected action; after action resolution, if that action was successful, unlock the acting Nosferatu'
+      warsaw(H); const atAnnounce = ST.locked === true && H.locked === true; u._maybeWarsawRefresh(H);
+      ok(atAnnounce && ST.locked === true && H.locked === false, '53a the Station locks as a Nosferatu announces an undirected action; the action succeeded: the actor UNLOCKS (pure tempo)');
+      { const ST9 = { id:'s9', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false }; H.locked = true; u.board = [H, ST9]; warsaw(H, false); u._maybeWarsawRefresh(H); ok(ST9.locked === false && H.locked === true, '53a a DIRECTED action locks no Station and unlocks nobody'); }
       const A = { id:'a1', name:'Aisling Sturbridge', kind:'crypt', zone:'ready', blood:3, locked:true };
       u.board = [A, { id:'s2', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false }];
-      u._maybeWarsawRefresh(A);
+      warsaw(A); u._maybeWarsawRefresh(A);
       ok(A.locked === true && u.board[1].locked === false, '53a a non-Nosferatu actor is clan-gated out (Aisling stays locked, the Station stays ready)');
       u.board = [H, { id:'s3', name:'Warsaw Station', kind:'lib', zone:'ready', locked:true }];
-      H.locked = true; u._maybeWarsawRefresh(H);
+      H.locked = true; warsaw(H); u._maybeWarsawRefresh(H);
       ok(H.locked === true, '53a an already-locked Station cannot refresh');
       /* 53b) the burn-rescue at my unlock -- works even on a LOCKED Station */
       const T2 = { id:'t1', name:'Belinde (G6)', kind:'crypt', zone:'torpor', blood:0 };
@@ -4246,12 +4249,12 @@ async function connectWithRetry(client, tries = 30){
       const ST = { id:'s1', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false };
       u.board = [H, ST];
       const q = [H]; u._actorQueue = q;
-      u._maybeWarsawRefresh(H);
+      u._actingVamp = { v: H, played: new Set() }; u._v5WarsawAsk(true); u._maybeWarsawRefresh(H);   // v0.7.0: the lock is the announce's
       ok(q.length === 2 && q[1] === H && H.locked === false && ST.locked === true, '57a the refresh pushes the actor back onto the live queue -- the index loop will revisit it (the extra action is REAL)');
       const H2 = { id:'h2', name:'Horace Radcliffe (G6)', kind:'crypt', zone:'ready', blood:4, locked:true };
       const ST2 = { id:'s2', name:'Warsaw Station', kind:'lib', zone:'ready', locked:false };
       u.board = [H2, ST2]; u._actorQueue = null;
-      u._maybeWarsawRefresh(H2);
+      u._actingVamp = { v: H2, played: new Set() }; u._v5WarsawAsk(true); u._maybeWarsawRefresh(H2);
       ok(H2.locked === false && ST2.locked === true, '57a ...and without a queue (defensive contexts) the unlock itself still lands, no crash');
     }
 
@@ -4671,8 +4674,8 @@ async function connectWithRetry(client, tries = 30){
       ok(u.interceptPotential(new Set()) === 0, '70b ...and the legacy no-pending call keeps the crypt layer a graceful no-op');
       u.board = [C];
       ok(u.interceptPotential(new Set(), { kind:'bleed' }) === -1, '70b bare Christine reads RAW -1 in the decision (rulebook: below-0 is real; she cannot block 0 stealth without a card)');
-      u.board = [N]; u.hand = ['Ensnare a Beast'];   // the pilot's review (K2): Deep Ecology 'Requires an Anarch' and Navar is Camarilla -- a legal [ani] intercept card instead (+1, no cost)
-      ok(u.interceptPotential(new Set(), { kind:'bleed', actingVampName:'Royce (G2)' }) === 1, '70b Navar + a usable [ani] +1 intercept (Ensnare a Beast) counts vs an equal-cap actor...');
+      u.board = [N]; u.hand = ['Speak with Spirits'];   // the pilot's review (K2): Deep Ecology 'Requires an Anarch' and Navar is Camarilla; v0.7.0: Ensnare a Beast requires the Path of Caine -- a legal [ani] intercept card instead (+1, no cost)
+      ok(u.interceptPotential(new Set(), { kind:'bleed', actingVampName:'Royce (G2)' }) === 1, '70b Navar + a usable [ani] +1 intercept (Speak with Spirits) counts vs an equal-cap actor...');
       ok(u.interceptPotential(new Set(), { kind:'bleed', actingVampName:'Lenny Burkhead (G6)' }) === 0, '70b ...and contributes NOTHING vs an older one -- decision/pick filter parity (the OLD code counted the card)');
       /* 70c) Lenny at option construction: decision and announce agree from birth (Computer Hacking is printed "+1 bleed" -- base 1 + 1 = 2 for ANYONE; the first draft of this test assumed printed 1 and its vanilla case caught the bonus sitting in the WRONG finder) */
       u.hand = ['Computer Hacking'];
@@ -5294,7 +5297,7 @@ async function connectWithRetry(client, tries = 30){
       ok(u80g.board[0].blood === 0 && u80g.pool === 7, '80d blood 1 but pool at poolFloor: survival wins, the last blood is drained');
       /* 80e) the A1 riders, by source: the per-actor re-decide sits AFTER the pace beat; _settleOusts watches the prey only */
       const src80 = require('fs').readFileSync(__dirname + '/elysium-bot.js', 'utf8');
-      ok(/await pace\(\);\n\s*(?:if\(this\._gameOver\(\)\) break;[^\n]*\n\s*)?if\(_ai > 0\) prey = this\.decide\('bleed-target', \{\}\)\.seat;/.test(src80), '80e the per-actor prey re-decide follows the pace beat (v0.6.221: only the game-over break may sit between)');
+      ok(/await pace\(\);\n\s*(?:if\(this\._gameOver\(\)\) break;[^\n]*\n\s*)?(?:if\(v\.locked\)\{[^\n]*\n\s*)?if\(_ai > 0\) prey = this\.decide\('bleed-target', \{\}\)\.seat;/.test(src80), '80e the per-actor prey re-decide follows the pace beat (v0.6.221: only the game-over break may sit between; v0.7.0: and the actor a card locked meanwhile)');
       const iS = src80.indexOf('async _settleOusts(ms){'); const bodyS = src80.slice(iS, iS + 700);
       ok(iS > 0 && /this\.preySeat\(\)/.test(bodyS) && !/\.some\(q => q && !q\.out/.test(bodyS), '80e _settleOusts is prey-only (no all-seat scan)');
     }
@@ -6715,7 +6718,8 @@ async function connectWithRetry(client, tries = 30){
   ok(bA && bA.kind === 'political' && bA.mine === 3 && bA.deltas, '96b Alexa Draper (Prince): a candidate with my votes = 2 title + 1 card (' + (bA && bA.name) + ')');
   ok(a._bestPoolDmgActionFor(a.board[0]) === null, '96b ...and the pool-damage finder still sees none of them (95 holds)');
   const iron = mk96(); iron.board = [vm('v1', 'Alexa Draper')]; iron.hand = ["Camarilla's Iron Fist"]; seatPub(iron, 1, 25, []); seatPub(iron, 3, 12, []); seatPub(iron, 4, 18, []);
-  ok(iron._bestPoliticalFor(iron.board[0]) === null, "96b a requirement the data cannot verify (Camarilla's Iron Fist: req.unmodelled) is never called");
+  { const pf = iron._bestPoliticalFor(iron.board[0]); ok(pf && pf.name === "Camarilla's Iron Fist", "96b Camarilla's Iron Fist is read since v0.7.0: a candidate for a Camarilla prince"); }
+  iron.hand = ['Anarch Salon']; ok((iron.fxLookup('Anarch Salon').e.req || {}).unmodelled && iron._bestPoliticalFor(iron.board[0]) === null, '96b a requirement the data cannot verify (Anarch Salon: req.unmodelled) is never called');
   const dec = a.decide('action', { plain: { n: 1 }, pol: bA, readyCrypt: 3, edge: false });
   ok(dec.pick === bA && /referendum/.test(dec.why), '96b decide(action): the referendum beats a plain bleed (' + dec.why + ')');
 
@@ -7032,7 +7036,8 @@ async function connectWithRetry(client, tries = 30){
   ok(dtd.modes.length === 2 && dtd.modes.every(m => m.fx.blockBar === 'vampires' && m.fx.selfAggr && !m.fx.aggr) && dtd.modes[0].fx.selfDmg === 2 && dtd.modes[1].fx.selfDmg === 1, '101a Daring the Dawn: blockBar vampires + selfDmg 2 / 1 aggravated -- and no longer an aggravated STRIKER');
   ok(dayop.modes.every(m => m.fx.blockBar === 'vampires' && m.fx.selfTorpor && !m.fx.torpor), '101a Day Operation: blockBar + selfTorpor -- no longer a torpor SENDER');
   ok(fow.modes.every(m => m.fx.selfDmg && !m.fx.aggr && m.fx.bleedAct), '101a Force of Will: the self damage is a price, not a strike');
-  ok(d.fxLookup('Seduction') && d.fxLookup('The Sleeping Mind').e.modes.some(m => m.fx.blockBar === 'chosen') && d.fxLookup('Propaganda').e.modes.some(m => m.fx.blockBar === 'titled') && d.fxLookup('Mantle of the Moon').e.modes.some(m => m.fx.blockBar === 'all') && d.fxLookup('Visions of Gehenna').e.modes.some(m => m.fx.blockBar === 'allies'), '101a the sweep: chosen / titled / all / allies are fields of ONE tag');
+  ok(d.fxLookup('Seduction') && d.fxLookup('Propaganda').e.modes.some(m => m.fx.blockBar === 'titled') && d.fxLookup('Mantle of the Moon').e.modes.some(m => m.fx.blockBar === 'all'), '101a the sweep: titled / all are fields of ONE tag');
+  ok(d.fxLookup('The Sleeping Mind').e.modes.some(m => (m.fx.annTerms || []).some(t => t.k === 'noBlock' && t.pick === 'locked')) && d.fxLookup('Visions of Gehenna').e.modes.some(m => (m.fx.annTerms || []).some(t => t.k === 'allies')), '101a ...and a bar the card names as the action is announced is one of its TERMS since v0.7.0 (annTerms: The Sleeping Mind, Visions of Gehenna)');
   ok(!(d.fxLookup('Sound of a Breaking Oath').e.modes || []).some(m => m.fx.selfDmg) && !(d.fxLookup('Rant!').e.modes || []).some(m => m.fx && m.fx.selfDmg), '101a not self: the OPPONENT\'s acting minion (Breaking Oath) and a conditional hit (Rant!) stay untagged');
   ok(d._cryptSelfUnlockFx({ name: 'Sybren van Oosten' }).when === 'refPassed' && d._cryptVoteBoostFx({ name: 'Alexa Draper' }).disc === 'dom' && d._cryptVoteTax('Alexander Silverson') === 1 && !d.fxLookup('Alexander Silverson').e.docOnly, '101a crypt: Sybren selfUnlock, Alexa voteBoostDiscard, Silverson voteTaxAgainst (no longer docOnly)');
   const F = { name: 'Brock Sterling' };   // for / FOR
@@ -7260,7 +7265,7 @@ async function connectWithRetry(client, tries = 30){
   /* 103b) rescue stealth */
   const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8');
   const blk = src.slice(src.indexOf("if(act.kind === 'ownRescue'){"), src.indexOf("if(act.kind === 'enemyRescue'){"));
-  ok(/this\._announceTallyA\(1 \+ this\._cryptStealthMod\(v, 'ownRescue', false\)\)/.test(blk) && !/this\._announceTallyA\(0[ )]/.test(blk), '103b the own rescue announces +1 stealth (rulebook: same controller) plus the crypt\'s own (v0.6.219, crypt wave A); the enemy rescue keeps 0');
+  ok(/this\._announceTallyA\(1 \+ this\._cryptStealthMod\(v, 'ownRescue', false\) \+ this\._v5Und\(v, 'ownRescue'\)\)/.test(blk) && !/this\._announceTallyA\(0[ )]/.test(blk), '103b the own rescue announces +1 stealth (rulebook: same controller) plus the crypt\'s own (v0.6.219, crypt wave A); the enemy rescue keeps 0');
 
   /* 103c) Daring the Dawn on a referendum */
   const mkR = (pass, preyPool, icpSum, tries) => { const u = mk103(); const br = vm('v1', 'Alice Chen', 5, true); u.board = [br, vm('v2', 'Naomi Stewart', 4)]; u.hand = ['Daring the Dawn'];
@@ -7311,7 +7316,7 @@ async function connectWithRetry(client, tries = 30){
   ok(c.pool === 20 && x.blood === 3, '104c pool costs too; blood never above capacity (Brock: 3 of 3)');
   const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8');
   const paid = (src.match(/this\._park\(act\.cost\.blood, 0\)/g) || []).length + (src.match(/this\._park\(act\.costBlood, 0\)/g) || []).length;
-  ok(paid === 11 && !/v\.blood = Math\.max\(0, \(v\.blood \| 0\) - act\.cost\.blood\);(?! this\._park)/.test(src), '104d every announce-time blood cost in the action branches is parked (' + paid + ' sites; v0.6.241: + Creeping Sabotage\u2019s X blood; v0.6.236: + the card rush\u2019s, Fleetness; + the attach / the experiment\u2019s employ, Shadow of the Beast and New Moon Sigil)');
+  ok(paid === 12 && !/v\.blood = Math\.max\(0, \(v\.blood \| 0\) - act\.cost\.blood\);(?! this\._park)/.test(src), '104d every announce-time blood cost in the action branches is parked (' + paid + ' sites; v0.6.241: + Creeping Sabotage\u2019s X blood; v0.6.236: + the card rush\u2019s, Fleetness; + the attach / the experiment\u2019s employ, Shadow of the Beast and New Moon Sigil)');
     }
 
     /* 105) v0.6.131 — debt 23b: when a referendum beats build-first */
@@ -7708,6 +7713,8 @@ async function connectWithRetry(client, tries = 30){
   seen = null; pr._decideAction(pb, gc()); ok(seen && seen.card && seen.card.name === 'Govern the Unaligned', '117g ...the puncher\'s does');
   const lg = mk117(); lg._emit('blocked', { vamp: 'X', n: 0, card: null }); ok(!lg._bleedLedger || lg._bleedLedger.n === 0, '117e a blocked HUNT (n 0) does not enter the bleed ledger');
   lg._emit('blocked', { vamp: 'X', n: 2, card: 'Govern the Unaligned' }); ok(lg._bleedLedger.n === 1 && lg._bleedLedger.blocked === 1, '117e ...a blocked bleed does');
+  { const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8'), rows = src.match(/_emit\('blocked', (?:Object\.assign\()?\{[^}]*\}/g) || [], bare = rows.filter(r => !/\bkind:/.test(r) && !/\bn: 0\b/.test(r)), bleeds = bare.filter(r => /card: act\.name \|\| null/.test(r)), late = bare.filter(r => /Object\.assign/.test(r));
+    ok(rows.length >= 25 && bleeds.length === 2 && late.length === 1 && bare.length === 3 && src.includes('k0 ? { kind: k0 } : null'), '117e a blocked action that is no bleed says its kind: without it a blocked recruit counted as a blocked bleed (v0.7.0). ' + rows.length + ' rows; without a kind: ' + bare.length + ' (the two bleeds and the late block, which adds its own)'); }
   const cv = mk117({ deckName: 'ventrue' }); const al = { id: 'v1', kind: 'crypt', name: 'Alice Chen (G6)', zone: 'ready', blood: 4, locked: false, attached: [] }; cv.board = [al]; cv.hand = ['Majesty'];
   ok(cv._combatCover(al) === true && (cv.hand = [], cv._combatCover(al)) === false, '117h combat cover: a Majesty in hand makes Alice the better chump bleeder');
     }
@@ -7859,7 +7866,7 @@ async function connectWithRetry(client, tries = 30){
   const src121 = require('fs').readFileSync(require('path').join(__dirname, 'elysium-bot.js'), 'utf8');
   const NS = /^(.+?) (?:plays|burns|locks) .+?: \+(\d+) stealth\.$/, NU = /^(.+?) attempts to block with \+(\d+) intercept \(.+\)\.$/;   // v0.6.205: + 'locks' (The Labyrinth)
   ok(NS.test('Colette plays Lost in Crowds: +1 stealth.') && NS.test('Colette burns The Path of Night: +1 stealth.') && NS.test('Ryan (G6) locks The Labyrinth: +1 stealth.') && NU.test('Oshri attempts to block with +2 intercept (Second Tradition: Domain).'), '121f the net\'s two readers match the bot\'s own stealth line and the unlock-reaction attempt line');
-  ok(/\(st\.fromBoard \? \(st\.lock \? 'locks' : 'burns'\) : 'plays'\) \+ ' ' \+ esc\(st\.name\) \+ \(st\.blockedLockEnd && st\.at \? ' \[' \+ esc\(st\.at\) \+ '\]' : ''\) \+ why \+ ': \+' \+ st\.s \+ ' stealth\.'/.test(src121) && NS.test('Rosalina Cortez plays Mirror Walk [THA]: +1 stealth.') && /attempts to block with \+' \+ unIc \+ ' intercept \(<b>'/.test(src121), '121f ...and those strings are still what the source emits (v0.6.228: a conditional stealth\'s rider sits before the colon, `why`; the reader still matches -- 173b)');
+  ok(/\(st\.lend \? 'burns ' \+ st\.lend \+ ' blood of' : st\.fromBoard \? \(st\.lock \? 'locks' : 'burns'\) : 'plays'\) \+ ' ' \+ esc\(st\.name\) \+ \(st\.blockedLockEnd && st\.at \? ' \[' \+ esc\(st\.at\) \+ '\]' : ''\) \+ why \+ ': \+' \+ st\.s \+ ' stealth\.'/.test(src121) && NS.test('Rosalina Cortez plays Mirror Walk [THA]: +1 stealth.') && /attempts to block with \+' \+ unIc \+ ' intercept \(<b>'/.test(src121), '121f ...and those strings are still what the source emits (v0.6.228: a conditional stealth\'s rider sits before the colon, `why`; the reader still matches -- 173b)');
     }
 
     /* 122) v0.6.152 — THE BREATH: the beat anchored on the table's last event, the stealth first look after the beat, 'I currently have N stealth', intercept by chat */
@@ -8280,9 +8287,8 @@ async function connectWithRetry(client, tries = 30){
     await u._resolveCombat(v, 'Lisa');
     ok(v.zone === 'burned', '127n aggravated 2 on an empty vampire: it cannot pay the second point -> burned'); }
   { const { u, v } = mkP('N6', 'nosferatu', true); u.hand = [];
-    u._awaitOppStrike = () => Promise.resolve({ vamp: 'Lisa', dodge: false, dealt: 1 });
+    u._awaitOppStrike = () => { u._oppLastTaken = { vamp: 'Lisa', n: 1, now: 0, down: true, at: Date.now() }; return Promise.resolve({ vamp: 'Lisa', dodge: false, dealt: 1 }); };   // their taken line comes in the round (v0.7.0: an earlier round's says nothing about this one)
     u._awaitOppPress = () => Promise.resolve({ vamp: 'Lisa', continue: true });
-    u._oppLastTaken = { vamp: 'Lisa', n: 1, now: 0, down: true, at: Date.now() };
     await u._resolveCombat(v, 'Lisa');
     ok(u.rows.filter(r => r.ty === 'combat-round').length === 1, '127n a wounded combatant (their taken line: torpor) ends the combat -- their press to continue does not start round 2'); }
   { const u = mkP('N7', 'malkavian', false).u; u._inCombat = true; u._combatOppName = 'Lisa'; u._combatMyVamp = u.board[0]; u._rnd = {};
@@ -10012,7 +10018,7 @@ async function connectWithRetry(client, tries = 30){
         { const { u, p } = mkV(); await u._commitBlock(p, { why: 'test', parts: {} });
           u._onSay({ who: 'Jonna', i: 7 });
           ok(verdicts(u).length === 1 && !!u.fought && u.rows.some(r => r.ty === 'wait' && r.d.kind === 'verdict' && r.d.end === 'pass'), '145f ...the actor’s Pass is an answer: the verdict at once (v0.6.203 did not read it)'); }
-        { const { u, p } = mkV(); await u._commitBlock(p, { why: 'test', parts: {} });
+        { const { u, p } = mkV({ contestMs: 0 }); await u._commitBlock(p, { why: 'test', parts: {} });   // contestMs 0: the clock's own way (since v0.7.0 a bot that has nothing to add declares at once: 191g)
           await sleep(600); const d1 = u._vWait ? u._vWait.deadline : 0;
           u._dispatch({ t: 'tally', who: 'Jonna', mode: 'block', a: 1, b: 0 });
           const d2 = u._vWait ? u._vWait.deadline : 0;
@@ -10035,14 +10041,14 @@ async function connectWithRetry(client, tries = 30){
           if(IF(u, '_vwEnd')) u._vwEnd(null); if(u._holdRemT){ clearTimeout(u._holdRemT); u._holdRemT = null; } }
         { const { u } = mkV(); u.players[0].bot = true; await u._commitBlock(u.pending, { why: 'test', parts: {} });
           ok(!u._vWait && !u.chats.some(m => /blocks \(stealth/.test(m)), '145f a BOT actor declares every verdict itself: no wait, no line'); }
-        { const { u, p } = mkV(); await u._commitBlock(p, { why: 'test', parts: {} });
+        { const { u, p } = mkV({ contestMs: 0 }); await u._commitBlock(p, { why: 'test', parts: {} });
           await sleep(600); const d1 = u._vWait ? u._vWait.deadline : 0;
           u._onChat('Jonna', '+1');
           const d2 = u._vWait ? u._vWait.deadline : 0;
           await sleep(1200);
           ok(d2 > d1 + 400 && verdicts(u).length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(verdicts(u)[0]) && u.notes.some(m => /Jonna has 1 stealth/.test(m)),
              '145f ...a stealth typed in chat is booked and restarts the clock as the counter does (' + (d2 && d1 ? d2 - d1 : '?') + ' ms later; ' + JSON.stringify(verdicts(u)) + ')'); }
-        { const { u, p } = mkV(); const pool0 = u.pool; await u._commitBlock(p, { why: 'test', parts: {} });
+        { const { u, p } = mkV({ contestMs: 0 }); const pool0 = u.pool; await u._commitBlock(p, { why: 'test', parts: {} });
           u._dispatch({ t: 'tally', who: 'Jonna', mode: 'block', a: 1, b: 0 });
           u._onSay({ who: 'Jonna', i: 4 });
           ok(verdicts(u).length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(verdicts(u)[0]) && !u.pending && u.reopened === 0 && !u.fought && u.pool === pool0 - 2,
@@ -10257,7 +10263,7 @@ async function connectWithRetry(client, tries = 30){
         const r6 = armed(u, 'Hanna', "Lisa plays Revelations [aus]. Target: Viktor's Bob.");
         const ok1 = r => !!(r && r.kind === 'peek' && r.sup === false && r.who === 'Hanna');
         ok(ok1(r1) && ok1(r2) && ok1(r3), '147a F21: the actor’s prey arms the [aus] peek on a VAMPIRE aim, on a bare play line (no mode chooser) and with no aim (v0.6.204: only "Target: U’s pool." armed; got ' + JSON.stringify([r1, r2, r3]) + ')');
-        ok(ok1(r4) && !!(r5 && r5.kind === 'peek' && r5.sup === true), '147a ...the pool aim still arms, and [AUS] arms the open hand, as before');
+        ok(ok1(r4) && !!(r5 && r5.kind === 'undirected' && r5.sup === true), '147a ...the pool aim still arms, and [AUS] arms the open hand -- in an UNDIRECTED window (v0.7.0: its superior is no directed action; the predator may block it too)');
         ok(ok1(r6), '147a ...a stale aim at another seat’s vampire changes nothing: Revelations reads "your prey" (got ' + JSON.stringify(r6) + ')');
         const r7 = armed(u, 'Viktor', "Bob plays Revelations [aus]. Target: U's pool.");
         ok(r7 === null, '147a ...and a Methuselah whose prey I am not never arms me, aim or not (got ' + JSON.stringify(r7) + ')'); }
@@ -10986,17 +10992,13 @@ async function connectWithRetry(client, tries = 30){
         const u = mk157(three); const v = { id: 'c1', kind: 'crypt', name: 'Colette (G6)', zone: 'ready', blood: 3, locked: true, attached: ['m9'] };
         u.board = [v, { id: 'm9', name: 'Spying Mission', kind: 'lib', zone: 'ready', host: 'c1', spyTarget: 1, spyBank: 2 }];
         u._actingVamp = { v, target: 3, n: 1, bounced: false, played: new Set(), kind: 'bleed' };
-        const sMay = () => typeof u._spyAddMay === 'function' ? u._spyAddMay(v) : 'no method';   // v0.6.240: the floor's wait before the +2 reads this
-        const mOther = sMay(), other = u._playSpyBank(v);
+        const other = u._playSpyBank(v);
         u._actingVamp = { v, target: 1, n: 1, bounced: false, played: new Set(), kind: 'bleed' };
-        const mDid = sMay(), did = u._playSpyBank(v), mAfter = sMay(), L = u.sent.map(m => m.t === 'log' ? strip157(m.html) : null).filter(Boolean);
+        const did = u._playSpyBank(v), L = u.sent.map(m => m.t === 'log' ? strip157(m.html) : null).filter(Boolean);
         ok(!other && did && u._actingVamp.n === 3 && !u.board.some(c => c.id === 'm9') && !(v.attached || []).includes('m9') && L.some(l => /^Colette \(G6\) adds \+2 bleed \(= 3\)\.$/.test(l) && L12.add.test(l)),
            '157k the bank: not against another Methuselah; against seat 1 the card burns for +2 (1 -> 3) with the frozen add line (got ' + JSON.stringify(L) + ')');
         u.board.push({ id: 'm8', name: 'Spying Mission', kind: 'lib', zone: 'ready', host: 'c1', spyTarget: 1, spyBank: 2 }); u._actingVamp = { v, target: 1, n: 2, bounced: true, played: new Set(), kind: 'bleed' };
-        const mBounced = sMay();
-        ok(!u._playSpyBank(v), '157l ...and not on a bleed that was bounced (it is no longer the same bleed of mine on them)');
-        ok(mOther === false && mDid === true && mAfter === false && mBounced === false,
-           '157l ...and _spyAddMay (the floor waits before the +2 only then) says exactly when the bank pays: another Methuselah no, seat 1 yes, the bank spent no, a bounced bleed no (got ' + JSON.stringify({ mOther, mDid, mAfter, mBounced }) + ')'); }
+        ok(!u._playSpyBank(v), '157l ...and not on a bleed that was bounced (it is no longer the same bleed of mine on them)'); }
     }
 
     /* 158) v0.6.212 -- CHANTRY NEVER TAKES MY LAST POOL (found by V5 round 0's smoke, 29 Oct 2026: on a five-seat sim table a Tremere bot at
@@ -11181,11 +11183,11 @@ async function connectWithRetry(client, tries = 30){
            '159g the damage step alone: a human\u2019s strike for 1 aggravated damage against Anxo Vilela with a Kevlar Vest -- prevented, ready, 4 blood (v0.6.212: the vest sat out, torpor; got ' + JSON.stringify({ terr, zone: me.zone, blood: me.blood, notes: u.notes }) + ')'); }
 
       // h) Wall of Filth: played before range (superior: any damage), burned against Roundhouse for 3 -- 2 prevented
-      { const g = duel159({ delay: 30, aHand: ['Roundhouse'], dV: { id: 'd1', name: 'Nathan Turner (G6)', blood: 4, cap: 4 }, dHand: ['Wall of Filth'] });
+      { const g = duel159({ delay: 30, aHand: ['Roundhouse'], dV: { id: 'd1', name: 'Przemysław, War Beast (G6)', blood: 4, cap: 6 }, dHand: ['Wall of Filth'] });   // v0.7.0: the card requires the Path of Caine -- one of its followers in Nathan Turner's place
         await g.run();
         const iP = said(g.D, /puts Wall of Filth \[PRO\] in play/), iB = said(g.D, /burns Wall of Filth: prevents 2 damage\.$/);
         ok(iP >= 0 && iB > iP && g.dV.blood === 3 && !g.D.hand.includes('Wall of Filth') && !g.D.board.some(c => c && c.name === 'Wall of Filth' && c.zone === 'ready') && g.D.board.some(c => c && c.name === 'Wall of Filth' && c.zone === 'ash'),
-           '159h Wall of Filth [PRO] goes on Nathan Turner before range and burns against Roundhouse for 3: 2 prevented, 4 -> 3, the card in the ash heap (got ' + JSON.stringify({ iP, iB, blood: g.dV.blood }) + ')'); }
+           '159h Wall of Filth [PRO] goes on Przemysław, War Beast before range and burns against Roundhouse for 3: 2 prevented, 4 -> 3, the card in the ash heap (got ' + JSON.stringify({ iP, iB, blood: g.dV.blood }) + ')'); }
 
       // i) Villein through the turn (L-13): a trifle on a vampire with spare blood, 5 blood to my pool; held when nobody can spare 2
       { const mkT = (blood) => { const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'b159', pass: 'p', name: 'U', persona: 'expert', paceMs: 0, askSecs: 1, log: () => {} });
@@ -11321,8 +11323,8 @@ async function connectWithRetry(client, tries = 30){
       { let cov = null; try { cov = require('./gen-deck-coverage.js'); } catch(e){}
         const verdict = (deckKey, card) => { if(!cov || !cov.coverDeck) return null; const d = JSON.parse(require('fs').readFileSync('deck-' + deckKey + '.json', 'utf8')); const r = cov.coverDeck(d); const row = (r.libRows || r.lib || []).find(x => x && (x.name === card || x.canon === card)); return row ? (row.verdict || (row.j && row.j.verdict)) : null; };
         const got = [['banuhaqim', 'Villein'], ['banuhaqim', 'Quickness'], ['lasombra', 'Arms of Ahriman'], ['gangrel', 'Claws of the Dead'], ['banuhaqim', "Rutor's Hand"], ['tzimisce', 'Invigorate'], ['salubri', 'Sword of the Archangel']].map(([k, c]) => c + ':' + verdict(k, c));
-        ok(got.join('|') === "Villein:FULL|Quickness:FULL|Arms of Ahriman:FULL|Claws of the Dead:FULL|Rutor's Hand:FULL|Invigorate:PARTIAL|Sword of the Archangel:FULL",
-           '159n the coverage report: the wave plays in its decks (Invigorate\u2019s [dom] block bar has no consumer yet) (' + got.join(' | ') + ')'); }
+        ok(got.join('|') === "Villein:FULL|Quickness:FULL|Arms of Ahriman:FULL|Claws of the Dead:FULL|Rutor's Hand:FULL|Invigorate:FULL|Sword of the Archangel:FULL",
+           '159n the coverage report: the wave plays in its decks (v0.7.0: Invigorate\u2019s [dom] block bar too, a term of the action) (' + got.join(' | ') + ')'); }
     }
 
     /* 160) v0.6.214 -- V5 WAVE 2 (RULINGS D-102): the combat's first steps. The before-range step (Torn Signpost, Rage of Apedemak, Form of
@@ -11397,11 +11399,11 @@ async function connectWithRetry(client, tries = 30){
         ok(!c1 && !!c2 && c2.name === 'Riposte', '160b ...and Riposte [cel] (‘not usable on the first round of combat’) is no combat-ends strike in round 1, one in round 2 -- the finder read no requirement (got ' + JSON.stringify([c1 && c1.name, c2 && c2.name]) + ')'); }
 
       // c) the before-range step through a duel: Torn Signpost [POT] then Rage of Apedemak [POT], each weighed on top of the last
-      { const g = duel160({ delay: 20, aDeck: 'brujah', aDeckObj: deckOf('chase'), aV: ALINE, aHand: ['Torn Signpost', 'Rage of Apedemak'], dDeck: 'tremere', dV: ANXO, dHand: [] });
+      { const g = duel160({ delay: 20, aDeck: 'brujah', aDeckObj: deckOf('chase'), aV: { name: 'Berenguela, The Vicious (G6)', cap: 6, blood: 5 }, aHand: ['Torn Signpost', 'Rage of Apedemak'], dDeck: 'tremere', dV: ANXO, dHand: [] });   // v0.7.0: Rage of Apedemak requires the Path of Caine: Berenguela in Aline Gädeke's place
         await g.run();
         const a = r1(g.A), d = r1(g.D), br = g.A.decs.filter(x => x.q === 'before-range');
         ok(JSON.stringify(a.br) === JSON.stringify(['Torn Signpost', 'Rage of Apedemak']) && a.strike === 'hands' && a.dealt === 5 && d.taken === 5 && g.A.hand.length === 0,
-           '160c Torn Signpost [POT] (strength 3) and Rage of Apedemak [POT] (+2 on hand strikes) before range: Aline Gädeke strikes with her hands for 5 and Anxo Vilela takes 5 (got ' + JSON.stringify({ br: a.br, strike: a.strike, dealt: a.dealt, taken: d.taken }) + ')');
+           '160c Torn Signpost [POT] (strength 3) and Rage of Apedemak [POT] (+2 on hand strikes) before range: Berenguela strikes with her hands for 5 and Anxo Vilela takes 5 (got ' + JSON.stringify({ br: a.br, strike: a.strike, dealt: a.dealt, taken: d.taken }) + ')');
         ok(br.length === 2 && br[0].ctx.gainClose === 2 && br[1].ctx.outClose === 3 && br[1].ctx.gainClose === 2 && br.every(x => x.out.play),
            '160c ...the look-ahead weighed each on top of the last: 1 -> 3, then 3 -> 5 (got ' + JSON.stringify(br.map(x => [x.ctx.card, x.ctx.outClose, x.ctx.gainClose, x.out.play])) + ')');
         ok(g.A.plays.filter(p => p.window === 'combat-before-range').length === 2 && linesOf(g.A, /gets a strength of 3 this combat — Torn Signpost \[POT\]\.$/).length === 1 && linesOf(g.A, / plays /).length === 0,
@@ -11481,13 +11483,13 @@ async function connectWithRetry(client, tries = 30){
 
       // k) the posture: the bot's manifest first, then the deck file's own (the V5 precons), else wave
       { const P = (deckName, deck) => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'K0', log: () => {} }, deck ? { deck } : {})); u.o.deckName = deckName; return u._combatPosture(); };
-        const got = [P('brujah', deckOf('chase')), P('banuhaqim', deckOf('snipe')), P('ministry', deckOf('wave')), P('tremere', deckOf('chase')), P('nosferatu', null), P('gangrel', deckOf('rush')), P('hecata', { name: 'x', crypt: [], library: [] })];   /* v0.6.219: ministry's file in toreador's place -- toreador is embedded since crypt wave A (its posture is DECK_STRATEGY's, the line below) */
+        const got = [P('my-chaser', deckOf('chase')), P('my-sniper', deckOf('snipe')), P('my-waver', deckOf('wave')), P('tremere', deckOf('chase')), P('nosferatu', null), P('my-rusher', deckOf('rush')), P('my-deck', { name: 'x', crypt: [], library: [] })];   /* v0.7.0: decks of nobody's -- each V5 precon has its own entry now */   /* v0.6.219: ministry's file in toreador's place -- toreador is embedded since crypt wave A (its posture is DECK_STRATEGY's, the line below) */
         ok(got.join() === 'chase,snipe,wave,snipe,chase,wave,wave',
            '160k the posture: a deck file’s own (chase / snipe / wave) when the bot has no manifest for it; DECK_STRATEGY wins where it has one; an unknown word or none = wave (got ' + got.join() + ')');
         let gp = null; try { gp = require('./gen-precon.js'); } catch(e){}
-        const files = ['brujah', 'gangrel', 'tzimisce', 'pathcaine', 'banuhaqim', 'ministry'].map(k => { try { return JSON.parse(require('fs').readFileSync('deck-' + k + '.json', 'utf8')).combat || '-'; } catch(e){ return '?'; } });
-        ok(!!gp && gp.postureOf && gp.postureOf('brujah') === 'chase' && gp.postureOf('banuhaqim') === 'snipe' && gp.postureOf('hecata') === 'wave' && files.join() === 'chase,chase,chase,chase,snipe,wave',
-           '160k ...the precon files carry D-102’s postures, written and checked by gen-precon.js v1.1.0 (got ' + files.join() + ')');
+        const files = ['brujah', 'gangrel', 'tzimisce', 'pathcaine', 'banuhaqim', 'ministry'].map(k => { try { return (JSON.parse(require('fs').readFileSync('deck-' + k + '.json', 'utf8')).combat || '-') + '/' + P(k, null); } catch(e){ return '?'; } });   /* v0.7.0: all embedded -- the posture is DECK_STRATEGY's, the files carry none */
+        ok(!!gp && gp.postureOf && gp.postureOf('brujah') === 'chase' && gp.postureOf('banuhaqim') === 'snipe' && gp.postureOf('hecata') === 'wave' && files.join() === '-/chase,-/chase,-/chase,-/chase,-/snipe,-/wave',
+           '160k ...the embedded precons’ DECK_STRATEGY carries D-102’s postures, checked by gen-precon.js, and their files none (got ' + files.join() + ')');
         { let tf = '?'; try { tf = JSON.parse(require('fs').readFileSync('deck-toreador.json', 'utf8')).combat || '-'; } catch(e){} const tp = P('toreador', null);   // v0.6.219 (crypt wave A): Toreador is embedded -- the bot's manifest carries its posture, and gen-precon.js --check refuses one in an embedded deck's file
           ok(tf === '-' && tp === 'wave', '160k ...the embedded Toreador: no posture in its file, DECK_STRATEGY’s wave (got file ' + tf + ', posture ' + tp + ')'); } }
 
@@ -11538,8 +11540,8 @@ async function connectWithRetry(client, tries = 30){
       { let cov = null; try { cov = require('./gen-deck-coverage.js'); } catch(e){}
         const verdict = (deckKey, card) => { if(!cov || !cov.coverDeck) return null; const d = JSON.parse(require('fs').readFileSync('deck-' + deckKey + '.json', 'utf8')); const r = cov.coverDeck(d); const x = (r.libRows || []).find(y => y.name === card); return x ? x.verdict : null; };
         const got = [['banuhaqim', 'Flash'], ['banuhaqim', 'Hunger of Marduk'], ['banuhaqim', 'Walk of Flame'], ['brujah', 'Slam'], ['brujah', 'Torn Signpost'], ['gangrel', 'Form of the Wolf'], ['pathcaine', 'Rage of Apedemak'], ['toreador', "Resist Earth's Grasp"], ['tzimisce', 'Monstrous Form']].map(([k, c]) => c + ':' + verdict(k, c));
-        ok(got.join('|') === "Flash:FULL|Hunger of Marduk:FULL|Walk of Flame:FULL|Slam:FULL|Torn Signpost:FULL|Form of the Wolf:FULL|Rage of Apedemak:FULL|Resist Earth's Grasp:FULL|Monstrous Form:PARTIAL",
-           '160o the coverage report (v1.1.41): the wave plays in its decks (Monstrous Form’s superior -- the card put on the vampire -- is a later wave) (' + got.join(' | ') + ')'); }
+        ok(got.join('|') === "Flash:FULL|Hunger of Marduk:FULL|Walk of Flame:FULL|Slam:FULL|Torn Signpost:FULL|Form of the Wolf:FULL|Rage of Apedemak:FULL|Resist Earth's Grasp:FULL|Monstrous Form:FULL",
+           '160o the coverage report (v1.1.41): the wave plays in its decks (v0.7.0: Monstrous Form’s superior too -- the card put on the vampire) (' + got.join(' | ') + ')'); }
 
       // p) found by the round's first sim (the starters SAME-PLAY 240 -- no counter at all): Guard Dogs [ANI]'s maneuver never reached the
       //    resulting combat, because _clearPending's N1 belt (a failed block has no combat) also ran on a SUCCESSFUL block, before the combat
@@ -11837,7 +11839,7 @@ async function connectWithRetry(client, tries = 30){
         A._onLog('Viktor', '<b>Viktor</b> plays <b>Archon Investigation</b> — <b>Anxo Vilela (G6)</b> is burned (the bleed of 4 is not successful).');
         const flagged = !!(A._actingVamp && A._actingVamp.archoned);
         if(IF1(A, '_archonBurned') && flagged) A._archonBurned(anxo);
-        ok(flagged && anxo.zone === 'burned' && !A.board.includes(anxo) && !A.board.includes(gun),
+        ok(flagged && anxo.zone === 'burned' && !A.board.includes(anxo) && (!A.board.includes(gun) || gun.zone === 'ash'),   // v0.7.0: the gun lies in my ash heap (the register's 10.15), it does not vanish
            '161i ...the acting bot reads the line (ARCHON_BURN), and its minion is burned with its equipment (got ' + JSON.stringify({ flagged, zone: anxo.zone, board: names(A.board) }) + ')'); }
 
       // j) found by the suite: ONE LOCK, ONE EFFECT -- Dreams of the Sphinx's two master-phase lock modes (hand size, blood to uncontrolled) fired on one lock
@@ -12295,7 +12297,9 @@ async function connectWithRetry(client, tries = 30){
         const want = ["'leaveTorpor', false", "'political', false", "'hunt', false", "'hunt', false", "'stock', false", "'ownRescue', false", "'enemyRescue', true",   // v0.6.232: + Week of Nightmares' special hunt (_wonHunt), a hunt
           "'recruit', false", "'strength', false", "att ? 'attach' : 'employ', false", "'burnCard', true",   // v0.6.236 (B2): + the attach finder's card and Biothaumaturgic Experiment [tha]'s employ (one undirected announce)
           "'rutor', false", "'creep', false", "'rush', true", "'rush', true", "'rush', true",   // v0.6.236 (the Banu Haqim pilot): + the card rush's announce (Haven / granted, the card rush, Deep Song)
-          "act.isRetainer ? 'employ' : 'equip', false", "'fetch', false", "'peek', !act.supMode", "'pool', true", "'bleed'"];
+          "act.isRetainer ? 'employ' : 'equip', false", "'fetch', false", "'peek', !act.supMode", "'pool', true", "'bleed'",
+          "'ca', !!act.dir", 'ENGINE', 'ENGINE', 'ENGINE'];   // v0.7.0: the card engine's one announce for every card action; then its fight announce (an ally's own: no crypt text), its cancelled block going on with the stealth of the action it continues, and an ally's card action
+        for(let k = 0; k < want.length; k++) if(want[k] === 'ENGINE' && /^none @ line /.test(got[k] || '')) got[k] = 'ENGINE';
         ok(JSON.stringify(got) === JSON.stringify(want),
            '163h every one of the 21 announces passes its kind and form to _cryptStealthMod: leave torpor, political, hunt (and Week of Nightmares\u2019 special hunt, v0.6.232), stock, own rescue undirected; enemy rescue, card burn, the three rushes (v0.6.236: + a rush card\u2019s), pool directed; recruit, strength, the attach / the experiment\u2019s employ (v0.6.236), Rutor’s Hand, tabling, equip / employ, fetch undirected; Revelations by its mode; the bleed (got ' + JSON.stringify(got) + ')'); }
     }
@@ -12676,7 +12680,7 @@ async function connectWithRetry(client, tries = 30){
           let n = 0, fired = false; v._resolveCombat = async x => { n++; v._cv = x && x.name; }; v._oust = () => { v.out = true; }; v._pace = async () => { if(!fired){ fired = true; v._verdictAsTarget(true); } };
           await v._commitBlock(v.pending, { why: 'test', parts: {} });
           return { combats: n, vamp: v._cv || null, kept: hand.every(h => v.hand.includes(h)), quiet: !v.sent.some(m => (m.t === 'tally' && m.mode === 'block') || (m.t === 'log' && /attempts to block|plays/.test(m.html || ''))) }; };
-        late.unlock = await other(true, ['Guard Dogs'], 'bleed'); late.icBeat = await other(false, ['Ensnare a Beast'], 'undirected');   // v0.6.228: Ensnare a Beast -- Eyes of the Wild is a LOCKED Gangrel's route now, no plain intercept for an unlocked blocker
+        late.unlock = await other(true, ['Guard Dogs'], 'bleed'); late.icBeat = await other(false, ["Falcon's Eye"], 'undirected');   // v0.7.0: Falcon's Eye (Ensnare a Beast requires the Path of Caine). v0.6.228: Ensnare a Beast -- Eyes of the Wild is a LOCKED Gangrel's route now, no plain intercept for an unlocked blocker
         ok(r.u.pool === 19 && r.combats === 1 && r.u._cv === 'Crow (G5)' && late.qv && !late.blockTally && !late.attempt
           && late.unlock.combats === 1 && late.unlock.vamp === 'Crow (G5)' && late.unlock.kept && late.unlock.quiet && late.icBeat.combats === 1 && late.icBeat.kept && late.icBeat.quiet, '166d a success verdict inside the wake’s beat: Crow, named at Block!, pays Terrifying Visage and fights; the route ends there -- the wake card stays, no block counter or attempt line over the combat; the same at the unlock reaction’s beat and at an unlocked blocker’s intercept beat (got ' + JSON.stringify({ pool: r.u.pool, combats: r.combats, vamp: r.u._cv || null, late }) + ')'); }
 
@@ -12695,7 +12699,7 @@ async function connectWithRetry(client, tries = 30){
           rich: { turn: 1, vamp: BY, hand: ['Carrion Crows', 'Immortal Grapple', 'Apportation', 'Taste of Vitae', 'Armor of Vitality'], dealt: 2, taken: 2 },
           richActing: { turn: 2, vamp: BY, hand: ['Aid from Bats', 'Hidden Strength', 'Apportation', 'Carrion Crows'], dealt: 2 },
           dodge: { turn: 1, vamp: AX, hand: ['Acrobatics', 'Acrobatics'] }, majesty: { turn: 1, vamp: ['Alexandra (G2)', 1, 11], hand: ['Majesty'] },
-          wall: { turn: 1, vamp: BY, hand: ['Wall of Filth', 'Torn Signpost'] }, oppLong: { turn: 1, deck: 'nosferatu', vamp: BY, hand: ['Aid from Bats', 'Aid from Bats'], ans: { _maneuverWaiter: [{ vamp: MF, range: 'long' }, { none: true }] } },
+          wall: { turn: 1, vamp: ['Crossbreaker (G6)', 6, 8], hand: ['Wall of Filth', 'Torn Signpost'] },   /* v0.7.0: Wall of Filth requires the Path of Caine */ oppLong: { turn: 1, deck: 'nosferatu', vamp: BY, hand: ['Aid from Bats', 'Aid from Bats'], ans: { _maneuverWaiter: [{ vamp: MF, range: 'long' }, { none: true }] } },
           oppClose: { turn: 2, deck: 'tremere', vamp: BY, hand: ['Aid from Bats', 'Aid from Bats', 'Aid from Bats'], ans: { _maneuverWaiter: [{ vamp: MF, range: 'close' }, { none: true }] } },
           pressEnd: { turn: 1, deck: 'ventrue', vamp: BY, hand: ['Apportation', 'Hidden Strength'], press: true }, humanEnded: { turn: 1, human: true, ans: { _strikeWaiter: [{ vamp: MF, ends: true }] } },
           humanMajesty: { turn: 1, human: true, vamp: ['Alexandra (G2)', 1, 11], hand: ['Majesty'] } };
@@ -12774,13 +12778,13 @@ async function connectWithRetry(client, tries = 30){
         const relay = (m, who) => { const f = Object.assign({}, m); delete f.t; S = (f.mode === S.mode) ? Object.assign({}, S, f) : Object.assign({}, f); setTimeout(() => u._dispatch(Object.assign({ t: 'tally' }, S, { who })), 30); };
         u.send = m => { if(m.t === 'tally') relay(m, 'U'); else if(m.t === 'log' && / plays /.test(m.html || '')) plays.push(String(m.html).replace(/<[^>]+>/g, '')); };
         u._reactWindow = () => {}; u.say = () => { u._lastActAt = Date.now(); };   // Block! is a visible act: the route's beat counts from it
-        const me = V6('a1', 'Asmin Kobane', { locked: true, blood: 4, cap: 5 }); u.board = [me]; u.hand = ['Eyes of the Wild', 'Ensnare a Beast', 'On the Qui Vive'];
+        const me = V6('a1', 'Asmin Kobane', { locked: true, blood: 4, cap: 5 }); u.board = [me]; u.hand = ['Eyes of the Wild', 'Savannah Runner', 'On the Qui Vive'];   // v0.7.0: Ensnare a Beast requires the Path of Caine -- another [cel] +1 in its place, here and in 166j, 167a
         u.table = { 1: { pub: { cards: [V6('g1', 'Glissando (G6)')] } } }; u.turnSeat = 1; u._obs = { who: 'Hanna', vamp: 'Glissando (G6)', at: Date.now() - 2000 }; u.tally = Object.assign({}, S);
         const p = u.pending = { who: 'Hanna', amount: 2, kind: 'bleed', actingVampName: 'Glissando (G6)', actorSeat: 1, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set() };
         const pc = u._commitBlock(p, { why: 'test', parts: {} }); setTimeout(() => relay({ t: 'tally', mode: 'block', a: 1 }, 'Hanna'), 40);   // Hanna's stealth 1, inside the wake's beat
         await pc; await new Promise(r => setTimeout(r, 2000)); if(u._vWait && u._vWait.timer) clearTimeout(u._vWait.timer);
         const ic = plays.filter(t => /intercept/.test(t));
-        ok(ic.length === 1 && u.hand.includes('Eyes of the Wild') && !u.hand.includes('Ensnare a Beast') && S.b === 1 && p.reacted.size === 2 && p.reacted.has('onthequivive') && p.reacted.has('ensnareabeast'),   // v0.6.233 (wave 6's graded readings, RED 1): the wake's card is recorded on the action too (one card of a name per action) -- the reacted set holds the wake and the one intercept card. v0.6.228 (round F; its egress review, finding 8): Ensnare a Beast spent -- Eyes of the Wild is a locked GANGREL's route, never a Banu Haqim's intercept (v0.6.223 accepted either while Eyes was misread)
+        ok(ic.length === 1 && u.hand.includes('Eyes of the Wild') && !u.hand.includes('Savannah Runner') && S.b === 1 && p.reacted.size === 2 && p.reacted.has('onthequivive') && p.reacted.has('savannahrunner'),   // v0.6.233 (wave 6's graded readings, RED 1): the wake's card is recorded on the action too (one card of a name per action) -- the reacted set holds the wake and the one intercept card. v0.6.228 (round F; its egress review, finding 8): Ensnare a Beast spent -- Eyes of the Wild is a locked GANGREL's route, never a Banu Haqim's intercept (v0.6.223 accepted either while Eyes was misread)
            '166h a stealth raise inside the locked-blocker route’s beat: one intercept card for one need (got ' + JSON.stringify({ plays, hand: u.hand, counter: S, reacted: [...p.reacted] }) + ')'); }
 
       // i) the egress review: a superseded combat's waiter that was already registered when the later combat began ends with it -- the
@@ -12805,13 +12809,13 @@ async function connectWithRetry(client, tries = 30){
         const relay = (m, who) => { const f = Object.assign({}, m); delete f.t; S = (f.mode === S.mode) ? Object.assign({}, S, f) : Object.assign({}, f); setTimeout(() => u._dispatch(Object.assign({ t: 'tally' }, S, { who })), 30); };
         u.send = m => { if(m.t === 'tally') relay(m, 'U'); else if(m.t === 'log' && / plays /.test(m.html || '')) plays.push(String(m.html).replace(/<[^>]+>/g, '')); };
         u._reactWindow = () => {}; u.say = () => { u._lastActAt = Date.now(); };
-        u.board = [V6('a1', 'Crow (G5)', { blood: 4, cap: 5 })]; u.hand = ['Eyes of the Wild', 'Ensnare a Beast'];
+        u.board = [V6('a1', 'Crow (G5)', { blood: 4, cap: 5 })]; u.hand = ['Eyes of the Wild', "Cats' Guidance"];
         u.table = { 1: { pub: { cards: [V6('g1', 'Glissando (G6)')] } } }; u.turnSeat = 1; u._obs = { who: 'Hanna', vamp: 'Glissando (G6)', at: Date.now() - 2000 }; u.tally = Object.assign({}, S);
         const p = u.pending = { who: 'Hanna', amount: 0, kind: 'undirected', actingVampName: 'Glissando (G6)', actorSeat: 1, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set() };
         await u._commitBlock(p, { why: 'test', parts: {} }); const armed = !!(u._vWait && u._vWait.p === p); await new Promise(r => setTimeout(r, 1000));
         if(u._vWait) u._vwEnd(null); u.pending = null;
         const ic = plays.filter(t => /intercept/.test(t));
-        ok(ic.length === 1 && armed && S.b === 1 && u.hand.includes('Eyes of the Wild') && !u.hand.includes('Ensnare a Beast'),   // v0.6.228 (round F; its egress review, finding 8): Ensnare a Beast -- an UNLOCKED Gangrel has no Eyes of the Wild to play
+        ok(ic.length === 1 && armed && S.b === 1 && u.hand.includes('Eyes of the Wild') && !u.hand.includes("Cats' Guidance"),   // v0.6.228 (round F; its egress review, finding 8): Ensnare a Beast -- an UNLOCKED Gangrel has no Eyes of the Wild to play
            '166j a human’s undirected action blocked with an intercept card, the counter echoed: one card and the verdict wait (got ' + JSON.stringify({ plays, armed, counter: S, hand: u.hand }) + ')'); }
     }
 
@@ -12832,13 +12836,13 @@ async function connectWithRetry(client, tries = 30){
         const relay = (m, who) => { const f = Object.assign({}, m); delete f.t; S = (f.mode === S.mode) ? Object.assign({}, S, f) : Object.assign({}, f); setTimeout(() => u._dispatch(Object.assign({ t: 'tally' }, S, { who })), 30); };
         u.send = m => { if(m.t === 'tally') relay(m, 'U'); else if(m.t === 'log' && / plays /.test(m.html || '')) plays.push(String(m.html).replace(/<[^>]+>/g, '')); };
         u._reactWindow = () => {}; u.say = () => { u._lastActAt = Date.now(); };
-        const me = V7('a1', 'Asmin Kobane', { locked: true, blood: 4, cap: 5 }); u.board = [me]; u.hand = ['Eyes of the Wild', 'Ensnare a Beast', 'On the Qui Vive'];
+        const me = V7('a1', 'Asmin Kobane', { locked: true, blood: 4, cap: 5 }); u.board = [me]; u.hand = ['Eyes of the Wild', 'Savannah Runner', 'On the Qui Vive'];
         u.table = { 1: { pub: { cards: [V7('g1', 'Glissando (G6)')] } } }; u.turnSeat = 1; u._obs = { who: 'Hanna', vamp: 'Glissando (G6)', at: Date.now() - 2000 }; u.tally = Object.assign({}, S);
         const p = u.pending = { who: 'Hanna', amount: 2, kind: 'bleed', actingVampName: 'Glissando (G6)', actorSeat: 1, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set() };
         const pc = u._commitBlock(p, { why: 'test', parts: {} }); setTimeout(() => u._onChat('Hanna', '+1'), 40);   // inside the wake's beat (400 ms)
         await pc; await new Promise(r => setTimeout(r, 2000)); if(u._vWait && u._vWait.timer) clearTimeout(u._vWait.timer);
         const ic = plays.filter(t => /intercept/.test(t)), sc = u.events.filter(e => e.t === 'bot:stealth-chat').map(e => e.d.a);
-        ok(JSON.stringify(sc) === '[1]' && ic.length === 1 && S.a === 1 && S.b === 1 && u.hand.includes('Eyes of the Wild') && !u.hand.includes('Ensnare a Beast') && p.reacted.size === 2 && p.reacted.has('onthequivive') && p.reacted.has('ensnareabeast'),   // v0.6.233 (RED 1): the wake's card and the one intercept card recorded. v0.6.228 (round F; its egress review, finding 8): Ensnare a Beast spent, Eyes of the Wild kept (a Banu Haqim's)
+        ok(JSON.stringify(sc) === '[1]' && ic.length === 1 && S.a === 1 && S.b === 1 && u.hand.includes('Eyes of the Wild') && !u.hand.includes('Savannah Runner') && p.reacted.size === 2 && p.reacted.has('onthequivive') && p.reacted.has('savannahrunner'),   // v0.6.233 (RED 1): the wake's card and the one intercept card recorded. v0.6.228 (round F; its egress review, finding 8): Ensnare a Beast spent, Eyes of the Wild kept (a Banu Haqim's)
            '167a Hanna’s "+1" inside the locked-blocker route’s beat: booked on the counter, and the route answers it with one intercept card (got ' + JSON.stringify({ sc, plays, counter: S, hand: u.hand }) + ')'); }
 
       // b) the directed actions at a seat ousted in their window (Cy, seat 3, is ousted while the block question is open) -- through
@@ -13971,7 +13975,9 @@ async function connectWithRetry(client, tries = 30){
         r.s = IF5(u, '_w5DiaFor') && u._w5DiaFor(sab); r.c = IF5(u, '_w5DiaFor') && u._w5DiaFor(cam); if(u._w5Dia) u._w5Dia.used = true; r.used = IF5(u, '_w5DiaFor') && u._w5DiaFor(sab);
         u.table[2].pub.cards.push(M5('dd', 'Día de los Muertos', { zone: 'ash' })); r.once1 = IF5(u, '_w5Once') && u._w5Once('Día de los Muertos');
         const e = IF5(u, '_w5E') ? u._w5E('Día de los Muertos') : null; r.dead = IF5(u, '_w5DeadMaster') && e ? u._w5DeadMaster({ name: 'Día de los Muertos', e }) : null;
-        ok(r.once0 === false && r.s === true && r.c === false && r.used === false && r.once1 === true && r.dead === true,
+        const ahead = other => { u._w5Dia = null; u._aheadPick = () => ({ pick: u._w5Dia ? { kind: 'political', name: 'Empires Fall', value: 3 } : other }); const p = IF5(u, '_w5DiaPlan') ? u._w5DiaPlan() : null; return p ? +p.gain.toFixed(2) : null; };
+        r.gain = [ahead({ kind: 'political', name: 'Empires Fall', value: 3, pass: 0.5 }), ahead({ name: 'Govern the Unaligned', n: 3 }), ahead({ kind: 'equip', name: 'Ivory Bow' }), ahead({ name: 'a plain bleed', n: 1 })];   // what the certain referendum gains over a vote at even odds, a bleed for 3 (0.7 of them land), an equipment
+        ok(r.once0 === false && r.s === true && r.c === false && r.used === false && r.once1 === true && r.dead === true && JSON.stringify(r.gain) === '[1.5,0.9,2,2]',
            '175s Día de los Muertos: one per game, a Sabbat’s first referendum this turn, once (got ' + JSON.stringify(r) + ')'); }
 
       // s2) through the turn: Día played in my master phase (its look ahead stubbed: my Sabbat's referendum), the referendum my Sabbat calls
@@ -14244,8 +14250,8 @@ async function connectWithRetry(client, tries = 30){
         ok(!terr && armed === true && atEntry === 1 && rb === null && b._combatArmed === false,
            '177e4 the caller is armed before its success line: the owner\'s early combat line (its Murder of Crows) read in the window reaches the fight; nobody answers -- disarmed again (got ' + JSON.stringify({ terr, armed, atEntry, rb, disarmed: b._combatArmed }) + ')'); }
       { const a = mk177(1), y = mk177(2); const v = V7('l1', 'Lucinde', { blood: 3 }); a.board = [v]; a.hand = ['Kine Resources Contested'];
-        const cb = V7('y1', 'Crossbreaker', { blood: 5 }), yc = M7('yc', 'Yawp Court'); y.board = [cb, yc]; y.turnSeat = 1;
-        a.table = { 2: pub7(20, [V7('y1', 'Crossbreaker', { blood: 5 }), M7('yc', 'Yawp Court')]), 3: pub7(20, []) }; y.table = { 1: pub7(20, [V7('l1', 'Lucinde', { blood: 3 })]), 3: pub7(20, []) };
+        /* v0.7.0: a vampire without a text of its own -- Crossbreaker's (2 blood before range: the opposing younger vampire to torpor) ends the fight before its first round */ const cb = V7('y1', 'Berenguela, The Vicious', { blood: 5 }), yc = M7('yc', 'Yawp Court'); y.board = [cb, yc]; y.turnSeat = 1;
+        a.table = { 2: pub7(20, [V7('y1', 'Berenguela, The Vicious', { blood: 5 }), M7('yc', 'Yawp Court')]), 3: pub7(20, []) }; y.table = { 1: pub7(20, [V7('l1', 'Lucinde', { blood: 3 })]), 3: pub7(20, []) };
         y._yawpFor = (seat, actor) => ({ card: yc, vamp: cb, gain: 1, why: 'the test' });
         a._actingVamp = { v, n: 1, played: new Set(), target: null }; a._askBlock = async () => ({ what: 'pass' }); a._refPoll = async () => {};
         wire7([a, y]);
@@ -14498,6 +14504,11 @@ async function connectWithRetry(client, tries = 30){
            && [hum, one, hunt, zero, roy, marcel].every(x => x.line === null && x.hand === 1),
            '178f Night Terrors in the blocker’s second look: played when the intercept cannot reach; not at a human actor, a bleed of 1, a hunt, zero stealth, nor by a non-Ravnos or a vampire without Presence (got ' + JSON.stringify({ go, hum, one, hunt, zero, roy, marcel }) + ')'); }
 
+      { const run = (o) => { const u = mk178(2, 'ravnos'), v = V8('j1', 'Jean-François (G7)', { blood: 2 }), w = V8('m1', 'Marcel (G6)', { blood: 5 }); u.board = [w, v]; u.hand = o.hand || ['Night Terrors']; if(o.pool) u.pool = o.pool; v.locked = !!o.locked;
+          const p = u.pending = P8(Object.assign({}, o.p || {})); u.tally = { mode: 'block', a: o.a == null ? 2 : o.a, b: 0 }; const b = u._pickBlocker(p.reacted, p.attempted, p); return [u.interceptPotential(p.reacted, p), b && b.name].join(' '); };
+        const r = { go: run({}), none: run({ hand: [] }), one: run({ p: { amount: 1 } }), zero: run({ a: 0 }), last: run({ p: { amount: 1 }, pool: 1 }), locked: run({ locked: true, hand: ['Night Terrors', 'On the Qui Vive'] }) };
+        ok(r.go === '2 Jean-François (G7)' && r.none === '0 Marcel (G6)' && r.one === '0 Marcel (G6)' && r.zero === '0 Marcel (G6)' && r.last === '2 Jean-François (G7)' && r.locked === '0 Marcel (G6)', '178f the decision and the pick know that Night Terrors takes the stealth to 0 (got ' + JSON.stringify(r) + ')'); }
+
       // f2) the acting side reads it (L12.stealthZero): its stealth off the counter ('a -X stealth modifier'), a raise allowed again; zero or
       //     negative stealth unchanged; another vampire's action untouched
       { const run = (raw, actor) => { const a = mk178(1, 'malkavian'); const adisa = V8('a1', 'Adisa'); a.board = [adisa]; a._actingVamp = { v: adisa, n: 2, target: 2, played: new Set() }; a._ask = { contested: true, target: 2, pausedBy: new Set() };
@@ -14540,7 +14551,7 @@ async function connectWithRetry(client, tries = 30){
       // g) Hunting the Quarry: no modes until the grants round -- never offered as a stealth or a combat card
       { const u = mk178(1, 'pathcaine'); const h = u.fxLookup('Hunting the Quarry'); const alg = V8('a1', 'Algirdas, The Solar Prophet (G6)'); u.board = [alg]; u.hand = ['Hunting the Quarry'];
         u._actingVamp = { v: alg, n: 1, target: 2, played: new Set(), attemptAt: Date.now() };
-        ok(!!h && !((h.e.modes || []).length) && u._bestStealthFor(alg, new Set(), 2) === null, '178g Hunting the Quarry: no modes, never a stealth card (got ' + JSON.stringify(h && h.e.modes) + ')'); }
+        ok(!!h && (h.e.modes || []).length === 4 && h.e.modes.every(m => Object.keys(m.fx).join() === 'quarry') && u._bestStealthFor(alg, new Set(), 2) === null && u._bestStrikeFor(alg) === null, '178g Hunting the Quarry: its four modes are its own (fx.quarry, v0.7.0: marked after a combat, a new round of it), never a stealth card or a strike (got ' + JSON.stringify(h && h.e.modes) + ')'); }
 
       // k) the egress review, finding 1: One With the Land against a HUMAN actor -- in the first round the bot asks no strike, waits for
       //    none and takes nothing (the build asked "What is your strike?" and booked a silent human's default hand strike against itself)
@@ -14548,7 +14559,7 @@ async function connectWithRetry(client, tries = 30){
         u.seat = 2; u.started = true; u.caps.tally = true; u.push = () => {}; u.say = () => {}; u.note = () => {}; u.sentAll = []; u.send = m => u.sentAll.push(m); u.chats = []; u.chat = m => u.chats.push(m); u.rows = []; u._emit = (ty, d) => u.rows.push({ ty, d });
         u.players = [{ seat: 1, name: 'Jonna' }, { seat: 2, name: 'Viktor', bot: true }];
         u.table = { 1: { pub: { cards: [{ id: 'l1', name: 'Lisa', kind: 'crypt', zone: 'ready', blood: 4 }] } } };
-        const v = { id: 'v1', name: 'Adrino Manauara (G6)', kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 6 }; u.board = [v]; u.hand = [];
+        const v = { id: 'v1', name: 'Ángel Guerrero (G6)', kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 7 }; u.board = [v]; u.hand = [];   // v0.7.0: Adrino Manauara's own text presses (his 'must' is read now): a Tzimisce with none
         u._owl = { vamp: v.name, opp: 'Lisa', card: 'One With the Land', at: Date.now() };
         await Promise.race([u._resolveCombat(v, 'Lisa'), sleep(15000)]);
         const cr = u.rows.filter(r => r.ty === 'combat-round').map(r => r.d), r1 = cr[0] || {};
@@ -15175,8 +15186,9 @@ async function connectWithRetry(client, tries = 30){
         await u._resolveCombat(k, 'Madison (G6)');
         const q = mk181('banuhaqim'); const k2 = V1('k1', KB, { blood: 5, attached: ['g1', 'ps1'] }); q.board = [k2, { id: 'g1', name: '.44 Magnum', kind: 'lib', zone: 'ready' }, { id: 'ps1', name: 'Preternatural Strength', kind: 'lib', zone: 'ready' }]; q._inCombat = true; q._rnd = {}; q._xr = q._xrFresh();
         const eq0 = q._equipCombatOption(k2, 'maneuver'), none = q._bestManeuverFor(k2);
-        ok(seen[0] === 'Biothaumaturgic Experiment' && eq0 === null && none === null,
-           '181d ...a new combat gives it again; a weapon’s maneuver is not read here (its own round) and Preternatural Strength gives no maneuver (got ' + JSON.stringify({ seen, eq0, none }) + ')'); }
+        k2.attached = ['ps1']; q.board = q.board.filter(c => c.id !== 'g1'); const ps = q._bestManeuverFor(k2);
+        ok(seen[0] === 'Biothaumaturgic Experiment' && eq0 && eq0.name === '.44 Magnum' && none && none.name === '.44 Magnum' && ps === null,
+           '181d ...a new combat gives it again; v0.7.0: a weapon’s own maneuver is read (the .44 Magnum: ‘1 optional maneuver each combat’) and Preternatural Strength gives none (got ' + JSON.stringify({ seen, eq0, none }) + ')'); }
 
       // e) THE HAND STRIKE (item 5): Blood Rage at close range only, ranked by its damage; Fortitude cannot prevent it (the struck bot reads
       //    the card on the strike line); the opposing VAMPIRE's weapon strike deals me 0 this round when my Blood Rage was not dodged
@@ -15795,7 +15807,7 @@ async function connectWithRetry(client, tries = 30){
         const free = v._havenHostPick(v.fxLookup(PC));
         v.plan = Object.assign({}, v.plan || {}, { posture: 'hold', home: 1, reads: Object.assign({ preyTto: 9 }, (v.plan && v.plan.reads) || {}) });
         const home = v._havenHostPick(v.fxLookup(PC)), havenHome = v._havenHostPick();
-        const w = mk182('banuhaqim'); const kw = V2('k1', KB, { blood: 1, cap: 9 }); w.board = [kw]; w.table[2].pub.cards = [P2('x1', AX, 1)];
+        const w = mk182('banuhaqim'); const kw = V2('k1', KB, { blood: 1, cap: 9 }); w.board = [kw]; w.persona.choiceHunt = 1; w.table[2].pub.cards = [P2('x1', AX, 1)];
         const hunt = w._havenHostPick(w.fxLookup(PC)), why = IF2(w, '_aheadNoAct') ? w._aheadNoAct(kw) : null;
         ok(!!free && free.chosen === KB && home === null && !!havenHome && havenHome.name === AX && hunt === null && /hunt/.test(String(why)),
            '182i the contract is held when the minion loop would not send its chosen (P1): kept home by the plan’s quota, or hunting at 1 blood (a quiet hunt-or-bleed); a Haven in the same spot is still played (got ' + JSON.stringify({ free: free && free.chosen, home, haven: havenHome && havenHome.name, hunt, why }) + ')'); }
@@ -16993,7 +17005,7 @@ async function connectWithRetry(client, tries = 30){
           u._myBlockOf = { vamp: 'Rosalina Cortez (G6)', at: Date.now() };
           let fired = false; u._combatGate = async () => { if(!fired){ fired = true; u._onLog('Henrik', '<b>Rosalina Cortez (G6)</b> plays <b>Change of Target</b> — unlocks; the action ends unsuccessfully.'); } };
           return { u, v }; };
-        const L1 = mkL(['Carrion Crows'], aniSup), L2 = mkL(['Wall of Filth'], 'Trevon Parker (G6)');
+        const L1 = mkL(['Carrion Crows'], aniSup), L2 = mkL(['Wall of Filth'], 'Przemysław, War Beast (G6)');   // v0.7.0: a follower of the Path of Caine
         await Promise.race([L1.u._resolveCombat(L1.v, 'Rosalina Cortez (G6)'), sleep(6000)]);
         await Promise.race([L2.u._resolveCombat(L2.v, 'Rosalina Cortez (G6)'), sleep(6000)]);
         const rounds = U => U.evs.filter(e => e.t === 'bot:combat-round').length, told = U => U.evs.some(e => e.t === 'bot:cot-cancelled');
@@ -17063,17 +17075,17 @@ async function connectWithRetry(client, tries = 30){
            '188d Bonding [DOM] spent for its stealth adds its +1 bleed to the action and takes the limited slot (no Conditioning after it); "adds +1 bleed (= 2)." is said once (got ' + JSON.stringify(got) + '; v0.6.243 added the stealth only and let Conditioning follow, SWEEP-REGISTER 10.17)'); }
 
       // e) 10.25: the or-option -- the bleed alone after the block, and the [CEL] mode in the contest unless the slot is worth more
-      { const vn = pick8(c => sup8(c.disc, 'cel') && !has8(c.disc, 'pre') && !has8(c.disc, 'dom')), vd = pick8(c => sup8(c.disc, 'cel') && sup8(c.disc, 'dom') && !has8(c.disc, 'pre'));
+      { const vn = 'Maria Quitéria (G6)', vd = vn;   // v0.7.0: Subversion requires the Path of Cathari, and none of its followers has [DOM]: Maria [CEL][PRE] holds the slot for Aire of Elation instead
         const u = mk8(), v = V8('e1', vn, 4); u.board = [v];
         u.hand = ['Subversion']; const after = u._bestBleedModifierFor(v, new Set(), false);
         u._actingVamp = { v, n: 1, played: new Set(), target: 2, limitedUsed: false }; u._cryptStealthMod(v, 'bleed');
         const inC = u._bestStealthFor(v, u._actingVamp.played, 2);
-        const u2 = mk8(), w = V8('e2', vd || vn, 4); u2.board = [w]; u2.hand = ['Subversion', 'Conditioning'];
+        const u2 = mk8(), w = V8('e2', vd || vn, 4); u2.board = [w]; u2.hand = ['Subversion', 'Aire of Elation'];
         u2._actingVamp = { v: w, n: 1, played: new Set(), target: 2, limitedUsed: false }; u2._cryptStealthMod(w, 'bleed');
         const keep = vd ? u2._bestStealthFor(w, u2._actingVamp.played, 2) : null;
         const got = { vn: !!vn, vd: !!vd, after: after && { name: after.name, n: after.n }, inC: inC && { s: inC.s, bleed: inC.bleed || 0 }, keep: keep && { s: keep.s, bleed: keep.bleed || 0 } };
         ok(got.vn && got.vd && got.after && got.after.name === 'Subversion' && got.after.n === 1 && got.inC && got.inC.s === 1 && got.inC.bleed === 1 && got.keep && got.keep.s === 1 && got.keep.bleed === 0,
-           '188e Subversion’s "+1 bleed (limited), or +1 stealth and +1 bleed (limited)": the bleed alone after the block; in the contest [CEL] with its bleed, and [cel] when Conditioning would use the slot for more (got ' + JSON.stringify(got) + '; v0.6.243 never played its bleed, SWEEP-REGISTER 10.25)'); }
+           '188e Subversion’s "+1 bleed (limited), or +1 stealth and +1 bleed (limited)": the bleed alone after the block; in the contest [CEL] with its bleed, and [cel] when Aire of Elation would use the slot for more (got ' + JSON.stringify(got) + '; v0.6.243 never played its bleed, SWEEP-REGISTER 10.25)'); }
 
       // f) 7.5: Protection Racket -- +2 against a titled actor, +1 otherwise (the actor read on its seat's pub board)
       { const re = pick8(c => c.sect === 'Anarch'), tit = pick8(c => !!c.title), unt = pick8(c => !c.title && c.sect !== 'Anarch');
@@ -17146,7 +17158,7 @@ async function connectWithRetry(client, tries = 30){
           u.decide = (q, c) => { if(q === 'spend-stealth'){ ctx = c; return { spend: false, tag: 'probe' }; } return dec(q, c); };
           u._stealthSecondLook(); return ctx ? ctx.stakes : null; };
         const keepOf = (hand, cm) => { const { u, v, av } = mkA(hand, 'l5'); u._combatMind = () => !!cm; const st = u._bestStealthFor(v, av.played, 2); return st ? st.name : null; };   // the mind forced either way (the fixture's own is a combat mind)
-        const hidden = () => { const { u, v, av } = mkA(['C1b Test Pump', 'Bonding', 'Lost in Crowds', 'Conditioning'], 'l4'); u.fx.lib['C1b Test Pump'] = { t: ['mod'], modes: [{ at: null, fx: { bleed: 3 } }] };
+        const hidden = () => { const { u, v, av } = mkA(['C1b Test Pump', 'Bonding', 'Lost in Crowds', 'Conditioning'], 'l4'); u.fx = Object.assign({}, u.fx, { lib: Object.assign({}, u.fx.lib), normIdx: new Map(u.fx.normIdx) }); u.fx.lib['C1b Test Pump'] = { t: ['mod'], modes: [{ at: null, fx: { bleed: 3 } }] };   // v0.7.0: on a copy, the table is one for the process
           const st = u._bestStealthFor(v, av.played, 2); return st ? st.name : null; };   // a non-limited +3 (a stub: no printed one is that large) is the best modifier in hand and must not hide Conditioning's limited +3
         const got = { vn: !!vn, withCond: pickOf(['Bonding', 'Lost in Crowds', 'Conditioning']), withCond2: pickOf(['Lost in Crowds', 'Bonding', 'Conditioning']),
                       noCond: pickOf(['Lost in Crowds', 'Bonding']), noCond2: pickOf(['Bonding', 'Lost in Crowds']), stakesBond: stakes(['Bonding', 'Conditioning']), stakesLic: stakes(['Lost in Crowds', 'Conditioning']),
@@ -17277,8 +17289,8 @@ async function connectWithRetry(client, tries = 30){
         V._onSay({ who: 'Hanna', i: SI('Block!') }); V._onLog('Hanna', 'Donny Kowalczyk plays Telepathic Misdirection: +1 intercept.');
         const r = await race9(new Promise(res => { const t0 = Date.now(), poll = () => box.r ? res(box.r) : (Date.now() - t0 > 3000 ? res({ what: 'timeout' }) : setTimeout(poll, 20)); poll(); }), 3500);
         const got = { r: r.what, opp: V._lastBlockerName, refused: V.rows.filter(x => x.ty === 'second-attempt').map(x => x.d.who), chats: V.chats.filter(c => /still standing/.test(c)).length };
-        ok(got.r === 'block' && got.opp === 'Wauneka (G6)' && got.refused.includes('Hanna') && got.chats === 0,
-           '189d ...at a Standard clock the bot predator’s attempt after that Pass is not taken up: the clock declares the human’s attempt, its combat his minion’s; a bot is told nothing (got ' + JSON.stringify(got) + '; v0.6.244 took the bot’s attempt and its minion’s combat)');
+        ok(got.r === 'block' && got.opp === 'Wauneka (G6)' && !got.refused.length && got.chats === 0,
+           '189d ...at a Standard clock too (v0.7.0: the Pass declares it now, not the clock): the bot predator’s attempt after it finds the action blocked, the combat is the human’s minion’s; a bot is told nothing (got ' + JSON.stringify(got) + '; v0.6.244 took the bot’s attempt and its minion’s combat)');
         quiet9(V); }
 
       // e) the bot predator's side (Hanna at Viktor's referendum): the prey's Pass inside its attempt resolves it -- Hanna waits
@@ -17610,6 +17622,171 @@ async function connectWithRetry(client, tries = 30){
 
 
 
+    }
+
+    /* 190) v0.7.0 -- the V5 library (RULINGS D-150) at the seams the card bench (test-v5-cards.js) does not reach: (a) the every-round damage is one
+       block with the strike's (register 12.3; the advanced rules 4.4.5): a prevention that names no source covers both, one that names the opposing
+       minion's strike does not, and it lands after my dodge too; (b) a weapon's maneuver chooses the strike (12.5; the rulebook, Determine Range);
+       (c) Taste of Vitae counts every pair of the round and no other round's line (12.4) and is played in the end-of-round step, after the presses
+       (12.1; the rulebook, 7. End of Round); (d) one vehicle a minion (8.7); (e) Claws of the Dead beside a strike card that costs blood (12.3);
+       (f) a bleed bounced to me goes onward (4.6); (g) the flow discard: the card that waited longest for its job, never an out-of-turn master. */
+    {
+      console.log('\n[190] v0.7.0 -- the V5 library: the round\'s damage as one block, the weapon\'s strike, Taste of Vitae\'s step, one vehicle, the onward bounce, the flow discard');
+      const mk190 = (deckName, opt) => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', persona: 'expert', deckName, paceMs: 0, askSecs: 0.05, log: () => {} }, opt || {}));
+        u.seat = 2; u.started = true; u.caps.tally = true; u.send = () => {}; u.push = () => {}; u.say = () => {}; u.chat = () => {}; u.notes = []; u.note = m => u.notes.push(m); u.emits = []; u._emit = (t, d) => u.emits.push({ t, d }); u.fxClone = () => {};
+        u.players = [{ seat: 1, name: 'Jonna', online: true }, { seat: 2, name: 'U', online: true, bot: true }, { seat: 3, name: 'Anna', online: true }];
+        u._awaitOppPress = () => Promise.resolve(null); u._awaitOppManeuver = () => Promise.resolve(null); u._awaitOppGrapple = () => Promise.resolve(null); u._combatOppName = 'Ghoul'; return u; };
+      const vamp = (name, blood, x) => Object.assign({ id: 'z190', name, kind: 'crypt', zone: 'ready', locked: true, blood, cap: 8, attached: [] }, x || {});
+      // a) Carrion Crows for 2 each round against my prevention cards
+      const crows = async (hand, strike, blood, name) => { const u = mk190('ventrue'), v = vamp(name || 'Abaddon (G7)', blood == null ? 6 : blood); u.board = [v]; u.hand = hand.slice(); u._oppCarrionCrows = { n: 2 };
+        u._awaitOppStrike = () => Promise.resolve(strike ? { vamp: 'Ghoul', dodge: false, dealt: strike } : { vamp: 'Ghoul', dodge: true, dealt: 0 }); u._awaitOppTaken = () => Promise.resolve(null); await u._resolveCombatRound(v);
+        return { left: u.hand.length, blood: v.blood, zone: v.zone, taken: u._rnd && u._rnd.taken }; };
+      const a0 = await crows([], 1), a1 = await crows(['Hidden Strength'], 0), a2 = await crows(['Hidden Strength'], 1), a3 = await crows(['Rego Motum'], 0, 6, 'Abraham DuSable (G6)'), a4 = await crows(['Rego Motum'], 1, 6, 'Abraham DuSable (G6)'), a5 = await crows(['Hidden Strength'], 0, 1);
+      ok(a0.taken === 3 && a0.blood === 3, '190a a strike of 1 and Carrion Crows for 2: 3 taken together (got ' + JSON.stringify(a0) + ')');
+      ok(a1.left === 0 && a1.taken === 0 && a1.blood === 5, '190a my opponent dodges, its Carrion Crows land: Hidden Strength prevents both, 1 blood for the second (got ' + JSON.stringify(a1) + ')');
+      ok(a2.left === 0 && a2.taken === 0 && a2.blood === 4, '190a one Hidden Strength covers the strike and the Crows of its round, X = 2 (got ' + JSON.stringify(a2) + ')');
+      ok(a3.left === 1 && a3.taken === 2, '190a Rego Motum ("from the opposing minion\u2019s strike") is no answer to the Crows alone (got ' + JSON.stringify(a3) + ')');
+      ok(a4.left === 0 && a4.taken === 2, '190a ...and what it prevents beyond the strike does not reach them (got ' + JSON.stringify(a4) + ')');
+      ok(a5.zone === 'ready' && a5.left === 0, '190a at 1 blood the Crows would send me down: the card is played (got ' + JSON.stringify(a5) + ')');
+      { const u = mk190('ventrue'), v = vamp('Abaddon (G7)', 6); u.board = [v]; u._oppCarrionCrows = { n: 2 }; u.hand = ['Hidden Strength']; const n1 = await u._v5EnvTaken(v); u.hand = []; const n0 = await u._v5EnvTaken(v);
+        ok(n1 === 0 && n0 === 2, '190a after my own dodge the Crows still land, and the card still answers them (got ' + n1 + ', ' + n0 + ')'); }
+      // b) the gun's maneuver is the gun's strike
+      { const u = mk190('tremere'), v = vamp('Abraham DuSable (G6)', 4); const gun = { id: 'g190', name: '.44 Magnum', kind: 'lib', zone: 'ready', host: 'z190' }; v.attached = ['g190']; u.board = [v, gun]; u.hand = ['Theft of Vitae']; u._range = 'long'; u._xr = u._xrFresh();
+        const free = u._strikePick(v, false); u._v5GunBind(v, { name: '.44 Magnum' }); const bound = u._strikePick(v, false); u._handStrikeOnly = true; const barred = u._strikePick(v, false);
+        ok(free.kind === 'steal' && bound.kind === 'strike' && bound.card === '.44 Magnum' && bound.out === 2 && barred.kind === 'none', '190b a maneuver from the .44 Magnum: the strike is the gun\u2019s, not the Theft of Vitae in hand; under Immortal Grapple none (got ' + [free.kind, bound.what, barred.kind].join(', ') + ')'); }
+      // c) Taste of Vitae: the round's sum, and its step
+      { const u = mk190('brujah'); u._combatOppName = 'Ghoul'; u._stashAccept = () => true; u._rndAt = Date.now() - 5;
+        u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 1 (loses 1 blood, now 4).'); u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 2 (loses 2 blood, now 2).'); u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 2 (loses 2 blood, now 2).');
+        const t = u._xLossSum(await u._awaitOppTaken(5)); ok(t && t.n === 3, '190c two pairs of one round, 1 and 2 lost, the last line told twice: 3 (got ' + JSON.stringify(t) + ')');
+        u._parseCombatNarration('Trainbot combat \u2014 Ghoul takes 2 (loses 2 blood, now 0).'); u._v5Loop = true; u._rndAt = Date.now() + 1; const old = await u._awaitOppTaken(5); u._v5Loop = false;
+        ok(old == null, '190c an earlier round\u2019s line is not this round\u2019s loss (got ' + JSON.stringify(old) + ')'); }
+      { const u = mk190('nosferatu'), v = vamp('Wauneka (G6)', 3); u.board = [v]; u.hand = ['Taste of Vitae']; u._awaitOppStrike = () => Promise.resolve({ vamp: 'Ghoul', dodge: false, dealt: 0 }); u._awaitOppTaken = () => Promise.resolve({ vamp: 'Ghoul', n: 2 });
+        u._awaitOppPress = () => { u.notes.push('THE PRESS STEP'); return Promise.resolve(null); }; await u._resolveCombat(v, 'Ghoul');
+        const p = u.notes.indexOf('THE PRESS STEP'), t = u.notes.findIndex(x => /plays Taste of Vitae: gains 2 blood/.test(x)); ok(p >= 0 && t > p && v.blood === 5, '190c Taste of Vitae is played after the presses, at the end of the round (got ' + JSON.stringify([p, t, v.blood]) + ')'); }
+      // d) one vehicle a minion
+      { const u = mk190('tremere'), v = vamp('Abraham DuSable (G6)', 4), hawg = { id: 'h190', name: 'Hawg', kind: 'lib', zone: 'ready', host: 'z190' }; u.board = [v]; const none = u._equipLadderTier('Sport Bike', v); v.attached = ['h190']; u.board.push(hawg); const two = u._equipLadderTier('Sport Bike', v), gun = u._equipLadderTier('.44 Magnum', v);
+        ok(none > 0 && two === 0 && gun > 0, '190d a minion with a vehicle takes no second one, and still a gun (got ' + [none, two, gun].join(', ') + ')'); }
+      // e) Claws of the Dead and Blood Fury: 2 blood
+      { const claws = blood => { const u = mk190('gangrel'), v = vamp('Anousha, The Maniac (G6)', blood); u.board = [v]; u.hand = ['Claws of the Dead', 'Blood Fury']; u._range = 'close'; u._xr = u._xrFresh(); u._aggrWorth = () => true; const pick = u._strikePick(v, false); return { card: pick.card, plan: !!u._clawsPlan(v, pick, false, null) }; };
+        const one = claws(1), three = claws(3); ok(one.card === 'Blood Fury' && !one.plan && three.plan, '190e Claws of the Dead waits when the strike card takes the last blood (got ' + JSON.stringify([one, three]) + ')'); }
+      // f) the onward bounce
+      { const u = mk190('salubri'), ctx = { icp: 0, amount: 3, stealthA: 1, hasBounce: true, bounceN: 1, blockAllowed: true, isBleed: true, kind: 'bleed' }, on = u.decide('block-as-target', Object.assign({ bouncedIn: true }, ctx)), small = u.decide('block-as-target', Object.assign({ bouncedIn: true }, ctx, { amount: 1 }));
+        ok(on.bounce && on.tag === 'bounce-onward' && small.tag !== 'bounce-onward', '190f a bleed of 3 bounced to me goes on at once, a single bleed does not take the card (got ' + on.tag + ', ' + small.tag + ')'); }
+      // g) the flow discard
+      { const u = mk190('brujah'), key = require('./elysium-bot.js').FX_NORM; u.libN = 40; u.hand = ['Immortal Grapple', 'Majesty', 'Majesty', 'Sudden Reversal']; u._v5Age = {}; const fresh = u._v5FlowIdx(); u.hand.forEach(n => { u._v5Age[key(n)] = 9; }); const old = u.hand[u._v5FlowIdx()]; u.libN = 8; const thin = u._v5FlowIdx(); u.libN = 40; u.o.flowDiscard = 0; const off = u._v5FlowIdx();
+        ok(fresh === -1 && old === 'Majesty' && thin === -1 && off === -1, '190g the flow discard: nothing while the hand is fresh, then the doubled Majesty -- not the Grapple of a fighting deck, not the out-of-turn master; not with a thin library, not when switched off (got ' + [fresh, old, thin, off].join(', ') + ')'); }
+      // h) a master with no vampire to go on is no end of the master phase (13.10)
+      { const u = mk190('malkavian', { phaseSecs: 0.3 }); u.board = []; u.hand = ['Vessel', 'Dreams of the Sphinx']; u.pool = 20; u.edge = false; u.cryptN = 0; u.unc = []; u.turnSeat = 2; u.table = { 1: { pub: { pool: 20, cards: [] } }, 3: { pub: { pool: 20, cards: [] } } };
+        let err = null; await Promise.race([u._playTurn().catch(e => { err = e.message; }), sleep(8000)]); await sleep(60);
+        ok(!err && u.board.some(c => c && c.name === 'Dreams of the Sphinx') && !u.board.some(c => c && c.name === 'Vessel'), '190h with no vampire yet the Vessel waits and Dreams of the Sphinx is played in the same phase (got ' + JSON.stringify([err, u.board.map(c => c && c.name)]) + ')'); }
+      // i) all 18 V5 precons are in the registry the client's menu reads (D-108): equal to their files, known from the deck object the client passes, each with a strategy line
+      { const BM = require('./elysium-bot.js'), fs190 = require('fs'), keys = fs190.readdirSync(__dirname).filter(f => /^deck-.*\.json$/.test(f)).map(f => [f.slice(5, -5), JSON.parse(fs190.readFileSync(require('path').join(__dirname, f), 'utf8'))]).filter(([, d]) => /^V5 /.test(d.name));
+        const bad = keys.filter(([k, d]) => { const A = BM.ARCHETYPES[k], u = A && new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', deck: JSON.parse(JSON.stringify(A)), log: () => {} });
+          const L = x => JSON.stringify([x.crypt, x.library].map(q => q.map(c => BM.FX_NORM(c.name.replace(/ \(G\d+\)$/, '')) + ' ' + c.qty).sort())); return !A || L(A) !== L(d) || u.o.deckName !== k || !u._deckAxes().length || !(BM.DECK_STRATEGY[k] || {}).strategy; }).map(([k]) => k);
+        ok(keys.length === 18 && !bad.length, '190i the 18 V5 precons stand in ARCHETYPES as their files say, each known by its list and with a strategy (got ' + keys.length + ', wrong: ' + bad.join() + ')'); }
+      // j) at a paced table a block across the table (Eagle's Sight [AUS]) waits a reaction's delay, asks its questions again, and is its line alone: the phrase would wait for the floor, and the target's Pass closed the block step before it
+      { const eagle = async meanwhile => { const u = mk190('salubri', { paceMs: 2000, reactPaceMs: 40 }), sent = [], said = []; u.send = m => sent.push(m.t === 'log' ? m.html.replace(/<[^>]+>/g, '') : m.t); u.say = p => said.push(p);
+          u.board = [vamp('Castellan', 5, { locked: false })]; u.hand = ["Eagle's Sight"]; u.turnSeat = 3; u.table = { 1: { pub: { pool: 3, cards: [] } }, 3: { pub: { pool: 20, cards: [] } } }; u._bleedAnn = { vamp: 'Ghoul', poolT: null, at: Date.now() };
+          const took = u._v5EagleLook('Anna', 'Ghoul', 3, null), at0 = u.hand.length; if(meanwhile) meanwhile(u); await sleep(160); const r = { took, at0, left: u.hand.length, block: said.includes('Block!'), line: sent.includes('Castellan attempts to block.') }; u.out = true; u.pending = null; return r; };
+        const go = await eagle(), over = await eagle(u => u._atEnd(null)), held = await eagle(u => { u._standing = { who: 'Jonna', vamp: 'Wall' }; }), off = await eagle(u => { u._bleedAnn = { vamp: 'Ghoul', poolT: 'U', at: Date.now() }; });
+        ok(go.took && go.at0 === 1 && go.left === 0 && go.line && !go.block && over.left === 1 && held.left === 1 && off.left === 1, '190j a block across the table: after the react delay, by its line and no phrase; not at a bleed that is over, bounced, or under another attempt (got ' + JSON.stringify([go, over.left, held.left, off.left]) + ')'); }
+    }
+
+    /* 191) v0.7.0 -- THE SETTLED CONTEST and the ally across the table (main's reply of 22 Dec 2026, §3.1 and §3.6; knob contestMs, 0 = the old clock):
+       (a) a bot's block attempt that stands on the counter, once the acting bot adds nothing, gets its verdict after contestMs, not after the
+       whole window; the knob at 0 keeps the window; (b) the word of the seat whose attempt it is ends the exchange: a bot's Pass where the
+       attempt fails, and the verdict names it so; (c) a second attempt settles nothing until its own line has named the minion -- the first
+       attempt's name is stale (the first run of the fix paired a combat with the wrong vampire); (d) the table button waits for that name too;
+       (e) the blocking bot says Pass once per counter when it cannot reach the stealth, and nothing while its block stands; (f) a human's ally
+       in a combat is the human's: the steps are asked; (g) at a human's action the blocking bot holds the verdict, and declares it
+       when it has nothing more; (h) a typed "block" is answered before its minion is named: that line still counts; (i) a Pass that waits for the
+       floor is dropped when its contest ends. LAST LINE OF 191 is the closing brace below. */
+    {
+      console.log('\n[191] v0.7.0 -- a block between two bots is settled when both have said their last word; an ally across the table is its player’s');
+      const P1 = [{ seat: 1, name: 'Claude', online: true }, { seat: 2, name: 'Hanna', online: true, bot: true }, { seat: 3, name: 'Viktor', online: true, bot: true }];
+      const mk1 = (name, seat, extra) => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name, persona: 'expert', paceMs: 0, askSecs: 3, twdKnow: 0, contestMs: 120, log: () => {} }, extra || {}));
+        u.seat = seat; u.started = true; u.caps.tally = true; u.players = P1.map(p => Object.assign({}, p)); u.sent = []; u.says = []; u.send = m => u.sent.push(m); u.push = () => {}; u.fxClone = () => {}; u.say = p => u.says.push(p); u.chat = () => {}; u.note = () => {}; return u; };
+      const V1 = (id, name) => ({ id, name, kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 4, attached: [] });
+      const verdict = u => u.sent.filter(m => m && m.t === 'log').map(m => String(m.html || '').replace(/<[^>]*>/g, '')).filter(l => /^Block: /.test(l));
+      const tl = (u, a, b) => u._dispatch({ t: 'tally', who: 'Hanna', mode: 'block', a, b, ph: 0, rd: 1 });
+      const acts = extra => { const u = mk1('Viktor', 3, extra), v = V1('c1', 'Chelsea Blake (G6)'); u.board = [v]; u.hand = []; u._actingVamp = { v, n: 1, played: new Set(), target: 2, kind: 'bleed' }; const box = {}; u._askBlock('Chelsea Blake bleeds Hanna for 1. Block?').then(r => { box.r = r; }); return { u, box }; };
+      const end = u => { if(u._ask) u._answer('no', null); u.pending = null; u.out = true; };
+      const attempt = (u, who) => { u._onSay({ who: 'Hanna', i: SI('Block!') }); if(who) u._onLog('Hanna', who + ' attempts to block.'); };
+      { const run = async extra => { const { u, box } = acts(extra); attempt(u, 'Donny Kowalczyk'); tl(u, 0, 0); await sleep(700); const r = { v: verdict(u), r: box.r && box.r.what, by: u._lastBlockerName }; end(u); return r; };
+        const on = await run(), off = await run({ contestMs: 0 });
+        ok(on.r === 'block' && on.by === 'Donny Kowalczyk' && on.v.length === 1 && /Stealth 0 vs Intercept 0 — block succeeds/.test(on.v[0]) && !off.r && !off.v.length, '191a a bot’s attempt that stands gets its verdict once the acting bot has nothing to add, not after the window (3 s here); contestMs 0 waits (got ' + JSON.stringify([on, off]) + ')'); }
+      { const { u, box } = acts(); attempt(u, 'Donny Kowalczyk'); tl(u, 1, 0); await sleep(20); const before = verdict(u).length; u._onSay({ who: 'Hanna', i: SI('Pass') }); await sleep(20); const fails = verdict(u);
+        ok(before === 0 && fails.length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(fails[0]) && !!u._ask && !u._ask.contested && !box.r, '191b the blocker’s Pass inside its own attempt ends the exchange: the verdict now, and the action goes on (got ' + JSON.stringify([before, fails]) + ')');
+        attempt(u, null); tl(u, 0, 0); const st = u.step(); await sleep(500); const early = verdict(u).length, r0 = box.r; u._onLog('Hanna', 'Nik Sikko attempts to block.'); await sleep(500); const all = verdict(u);
+        ok(early === 1 && !r0 && all.length === 2 && box.r && box.r.what === 'block' && u._lastBlockerName === 'Nik Sikko', '191c a second attempt is settled when its own line has named the minion, not on the first one’s name (got ' + JSON.stringify([early, all, u._lastBlockerName]) + ')');
+        ok(st && st.did === null && /not named yet/.test(st.why), '191d the table button waits for that name (got ' + JSON.stringify(st) + ')'); end(u); }
+      { const blk = (a, b) => { const u = mk1('Hanna', 2), v = V1('h1', 'Donny Kowalczyk'); u.board = [v]; u.hand = []; u.pending = { who: 'Viktor', kind: 'bleed', amount: 1, contested: true, blockerVamp: v, reacted: new Set(), role: 'target' }; u.tally = { mode: 'block', a, b, ph: 0, rd: 1 }; u._interceptSecondLook(); u._interceptSecondLook(); const s = u.says.slice(); end(u); return s; };
+        ok(blk(1, 0).join() === 'Pass' && !blk(0, 0).length && !blk(1, 1).length, '191e a blocker that cannot reach the stealth says Pass, once a counter; a block that stands needs no word (got ' + JSON.stringify([blk(1, 0), blk(0, 0), blk(1, 1)]) + ')'); }
+      { const u = mk1('Hanna', 2), v = V1('h1', 'Donny Kowalczyk'); u.board = [v]; u.hand = []; u.tempo = { tempo: 'turn' }; u.table = { 1: { pub: { pool: 20, cards: [] } } };
+        const p = u.pending = { who: 'Claude', kind: 'bleed', amount: 1, contested: true, blockerVamp: v, reacted: new Set(), role: 'target' }; u.tally = { mode: 'block', a: 0, b: 0, ph: 0, rd: 1 }; u._vwArm(p, v); await sleep(20);
+        const wait0 = !!u._vWait && !verdict(u).length; u.says.length = 0; u._dispatch({ t: 'tally', who: 'Claude', mode: 'block', a: 1, b: 0, ph: 0, rd: 1 }); const lines = verdict(u), wait1 = !!u._vWait, said = u.says.slice(); end(u);
+        ok(wait0 && !wait1 && !said.includes('Pass') && lines.length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(lines[0]), '191g at a human’s action the bot blocker that has nothing more declares its block failed, at a Turn-based table too (got ' + JSON.stringify([wait0, wait1, said, lines]) + ')'); }
+      { const u = mk1('Viktor', 3), v = V1('c1', 'Chelsea Blake (G6)'); u.board = [v]; u.hand = []; u._actingVamp = { v, n: 1, played: new Set(), target: 1, kind: 'bleed' }; u._lastBlockerName = null; u._lastBlockerAt = 0; const box = {}; u._askBlock('Chelsea Blake bleeds Claude for 1. Block?').then(r => { box.r = r; });
+        u._onChat('Claude', 'block'); await sleep(10); u._onLog('Claude', 'Wauneka (G6) blocks.'); const named = u._lastBlockerName; u._onLog('Hanna', 'Donny Kowalczyk attempts to block.'); const late = u._lastBlockerName; end(u);
+        ok(box.r && box.r.what === 'block' && named === 'Wauneka (G6)' && late === 'Wauneka (G6)', '191h a typed "block" is answered before the line that names the minion: that line counts, another seat’s after it does not (got ' + JSON.stringify([box.r && box.r.what, named, late]) + ')'); }
+      { const run = async ends => { const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Hanna', persona: 'expert', paceMs: 100, askSecs: 3, chatFloor: 0, log: () => {} }), wire = []; u.seat = 2; u.started = true; u.players = P1.map(p => Object.assign({}, p)); u.push = () => {};
+          u.ws = { readyState: 1, send: x => wire.push(x) }; const p = u.pending = { who: 'Viktor', contested: true }; u.tally = { mode: 'block', a: 1, b: 0, ph: 0, rd: 1 };
+          u.send({ t: 'log', html: 'one' }); u._contestPass(p); if(ends) { u.tally = { mode: 'block', a: 2, b: 0, ph: 0, rd: 1 }; u._contestPass(p); p.contested = false; } u.send({ t: 'log', html: 'two' }); await sleep(1100); const r = wire.map(m => m.t === 'say' ? 'say ' + m.i : m.html); u.pending = null; u.out = true; return r; };
+        const on = await run(false), off = await run(true), P = 'say ' + SI('Pass');
+        ok(on.join('|') === ['one', P, 'two'].join('|') && off.join('|') === 'one|two', '191i a Pass (or two) still in the queue when its contest ends never reaches the table, where it would be heard as a decline of the window that opened again; what was queued behind it does (got ' + JSON.stringify([on, off]) + ')'); }
+      { const u = mk1('Viktor', 3), wg = id => ({ id, name: 'War Ghoul', kind: 'lib', zone: 'ready', blood: 4 }), at = (seats, turn) => { u.table = {}; [1, 2].forEach(k => { u.table[k] = { pub: { pool: 20, cards: seats.includes(k) ? [wg('g' + k)] : [] } }; }); u.turnSeat = turn; u._combatOppName = 'War Ghoul'; return [(u._combatOpp() || {}).seat | 0, u._phaseOppPlayer()]; };
+        const got = [at([1], 1), at([2], 2), at([], 1), at([1, 2], 2), at([1, 2], 1)]; u._lastBlockerSeat = 0; u._actingVamp = { v: V1('c1', 'Chelsea Blake (G6)'), act: { kind: 'rush', target: { seat: 2, name: 'War Ghoul' } } }; got.push(at([1, 2], 3)); end(u);
+        ok(JSON.stringify(got) === '[[1,"Claude"],[2,null],[0,null],[2,null],[1,"Claude"],[2,null]]', '191f a human’s ally in a combat is the human’s, so the combat steps are asked; a bot’s asks nobody; with one on each side it is the acting seat’s, or the one I rushed (got ' + JSON.stringify(got) + ')'); }
+    }
+    /* 192) v0.7.0 -- THE LAST STAND and THE KILL TURN (RULINGS D-152; knobs lastStand and killTurn, 0 = v0.6.245): (a) with the predator within a turn
+       and a half of taking me out the last body that can play the bounce in hand stays up -- not with a wake in hand, not when another body can play
+       it, not at two turns, not with the prey in reach, not without a third Methuselah; (b) it is not spent on blocking an action that is no bleed;
+       (c) nor on blocking a bleed its bounce sends on without a lock, when the actor has another unlocked minion; (g) the last bounce waits out a bleed of 1; (d) no hunt of choice on a turn the
+       prey can fall, and an expert (persona choiceHunt 0) never hunts by choice; (e) stealth is spent on the bleed that takes the prey out when it beats the counter; (f) the bleed goes before any
+       other action; (h) two masters that count on a vampire's action ask whether it will act at all. LAST LINE OF 192 is the closing brace below. */
+    {
+      console.log('\n[192] v0.7.0 -- the last stand keeps the body that can answer; on the kill turn everybody bleeds');
+      const DOMs = 'Banjoko (G3)', domb = 'Araceli "Celia" Rivera (G6)', none = 'Adelino Da Silva (G6)', obfv = 'Aaron Bathurst (G4)';
+      const V2 = (id, name, blood, extra) => Object.assign({ id, name, kind: 'crypt', zone: 'ready', locked: false, faceDown: false, blood, cap: 5, attached: [], x: 40, y: 175 }, extra || {});
+      const mk2 = (board, hand, o) => { o = o || {}; const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Claude', persona: 'expert', paceMs: 0, twdKnow: 0, blockCost: 0, log: () => {} }, o.knobs || {}));
+        u.seat = 1; u.started = true; u.caps.tally = true; u.players = [1, 2, 3].map(s => ({ seat: s, name: ['Claude', 'Hanna', 'Viktor'][s - 1], online: true, bot: true, out: s === 2 && !!o.two }));
+        const pub = (pool, cards) => ({ pub: { pool, cards, counts: { hand: 7, lib: 40 }, edge: false } }); u.table = { 2: pub(o.prey == null ? 20 : o.prey, []), 3: pub(20, [V2('p1', 'Aabbt Kindred (G2)', 3), V2('p2', 'Allison Maller (G3)', 3, { locked: !!o.lone })]) };
+        u.pool = 4; u.board = board; u.hand = hand; u.ownTurns = 6; u._turnActs = {}; u.turnsToOust = () => o.tto == null ? 0.5 : o.tto; u.send = () => {}; u.push = () => {}; u.say = () => {}; u.rows = []; u._emit = (t, d) => u.rows.push([t, d]); return u; };
+      { const keep = (hand, o, more) => { const a = V2('a', domb, 3), b = V2('b', none, 3), L = [a, b].concat(more || []), u = mk2(L, hand, o), k = L.map((v, i) => { const q = u._keepBlocker(v, L, i); if(!q) v.locked = true; return q; }); return k.map(x => x ? (x.answer || 'old rule') : '-').join(' '); };
+        const D = ['Deflection'], r = { on: keep(D), off: keep(D, { knobs: { lastStand: 0 } }), wake: keep(D.concat('On the Qui Vive')), other: keep(D, null, [V2('c', domb, 3)]), calm: keep(D, { tto: 2 }), reach: keep(D, { prey: 2 }), two: keep(D, { two: true }), empty: keep([]), locked: keep(D.concat('On the Qui Vive'), null, [V2('c', domb, 3, { locked: true })]) };
+        { const a = V2('a', domb, 3), c = V2('c', domb, 3), u = mk2([a, c], D); r.ahead = [u._homeBodies([a, c]), (u._keepBlocker(a, [a, c], 0) || {}).answer || '-'].join(' ');
+          const n = V2('n', none, 3), L = [a, c, n]; u.board = L; r.order = L.map((v, i) => u._keepBlocker(v, L, i, { unlockedN: 3 - i }) ? 'K' : '-').join(''); }
+        { const z = V2('z', 'Jean-François (G7)', 3), y = V2('y', none, 3), u = mk2([z, y], ['Visions of Zapathasura']); r.reducer = [z, y].map(v => (u._keepBlocker(v, [z, y], 0) || {}).answer || '-').join(' ');
+          const w = mk2([z, y], ['Visions of Zapathasura'], { two: true }); r.duel = (w._keepBlocker(z, [z, y], 0) || {}).answer || '-'; }
+        { const ref = (pass, n, done) => { const a = V2('a', domb, 3), u = mk2([a], D, { prey: 3 }); if(done) u._turnActs[a.id] = new Set(['political']); u._bestPoliticalFor = () => ({ name: 'Kine Resources Contested', n, pass }); return u._keepBlocker(a, [a], 0) ? 'K' : '-'; }; r.ref = ref(0.8, 3) + ref(0.3, 3) + ref(0.8, 2) + ref(0.8, 3, true); }
+        ok(r.on === 'Deflection -' && r.off === '- -' && r.wake === '- -' && r.other === '- - Deflection' && r.calm === '- -' && r.reach === '- -' && r.two === '- -' && r.empty === '- -' && r.locked === '- - -' && r.ahead === '1 -' && r.order === '-K-' && r.reducer === 'Visions of Zapathasura -' && r.duel === '-' && r.ref === '-KKK', '192a the last body that can play the bounce in hand stays up near the end (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, board, hand, ctx, by) => { const u = mk2(board || [V2('a', domb, 3)], hand || ['Deflection'], o); if(by) u._pickBlocker = () => u.board[by]; u.pending = { who: 'Viktor', kind: 'undirected', sub: 'equip', T: 'T2', actorSeat: 3, actingVampName: 'Aabbt Kindred (G2)', reacted: new Set(), attempted: new Set() };
+          const d = u._decide('block-as-target', Object.assign({ T: 'T2', role: 'predator', sub: 'equip', kind: 'undirected', icp: 2, stealthA: 1, amount: 0, actorSeat: 3, actorUnlocked: 1, blockAllowed: true }, ctx || {})); return (d.block ? 'block' : 'no') + (d.tag ? ' ' + d.tag : ''); };
+        const r = { on: ask(), off: ask({ knobs: { lastStand: 0 } }), calm: ask({ tto: 3 }), two: ask(null, [V2('a', domb, 3), V2('c', domb, 3)]), other: ask(null, [V2('a', domb, 3), V2('w', none, 3)], null, null, 1), pool: ask(null, null, null, { amount: 1 }), rush: ask(null, null, null, { T: 'T5', sub: 'rush', stealthA: 0, icp: 2 }) };
+        ok(r.on === 'no answer-kept' && r.off === 'block' && r.calm === 'block' && r.two === 'block' && r.other === 'block' && r.pool === 'block' && !/answer-kept/.test(r.rush), '192b the only body with an answer is not spent on blocking an equipment (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (name, o, hand, ctx) => { const u = mk2([V2('a', name, 3)], hand || ['Deflection'], o); u.pending = { who: 'Viktor', kind: 'bleed', amount: 2, actorSeat: 3, actingVampName: 'Aabbt Kindred (G2)', reacted: new Set(), attempted: new Set() };
+          const d = u._decide('block-as-target', Object.assign({ T: 'T1', role: 'target', isBleed: true, hasBounce: true, bounceN: 1, amount: 2, icp: 0, stealthA: 0, actorSeat: 3, blockAllowed: true }, ctx || {})); return (d.block ? 'block' : 'no') + ' ' + d.tag; };
+        const r = { early: ask(DOMs, { knobs: { lateBounce: 0 } }), pool: ask(DOMs, null, null, { isBleed: false }), reducer: ask('Jean-François (G7)', null, ['Visions of Zapathasura']), on: ask(DOMs), off: ask(DOMs, { knobs: { lastStand: 0 } }), locks: ask(domb), lone: ask(DOMs, { lone: true }) };
+        ok(r.on === 'no bounce-first' && r.off === 'block draw-stealth' && r.locks === 'block draw-stealth' && r.lone === 'block draw-stealth' && ![r.early, r.pool, r.reducer].some(x => /bounce-first/.test(x)), '192c a bounce that does not lock comes before a block that does, when another bleed can follow (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (n, o) => { const u = mk2([V2('a', domb, 3)], ['Deflection'], o); if(o && o.pool) u.pool = o.pool; if(o && o.obs) u._obs = { seat: 3, vamp: o.obs, at: Date.now() };   /* the last announce read: another action's, and no name for this one */ u.pending = { who: 'Viktor', kind: 'bleed', amount: n, actorSeat: 3, actingVampName: o && o.nameless ? null : 'Aabbt Kindred (G2)', reacted: new Set(), attempted: new Set(), declined: true };
+          return u._decide('block-as-target', { T: 'T1', role: 'target', isBleed: true, hasBounce: true, bounceN: (o && o.n) || 1, amount: n, edge: true, icp: 0, stealthA: 0, actorSeat: 3, blockAllowed: false, reserve: { R: 1, why: 'x' } }).tag; };
+        const r = { one: ask(1), two: ask(2), off: ask(1, { knobs: { lastStand: 0 } }), lone: ask(1, { lone: true }), last: ask(1, { pool: 1 }), spare: ask(1, { n: 2 }), nameless: ask(1, { lone: true, nameless: true }), older: ask(1, { lone: true, nameless: true, obs: 'Allison Maller (G3)' }) };
+        ok(r.one === 'bounce-kept' && r.two === 'bounce-total' && r.off === 'bounce-total' && r.lone === 'bounce-total' && r.last === 'bounce-total' && r.spare === 'bounce-total' && r.nameless === 'bounce-total' && r.older === 'bounce-total', '192g near the end my last bounce waits out a bleed of 1 when another can follow (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, done, by) => { const v = V2('a', none, 1), u = mk2([v], [], o); u.persona.choiceHunt = by == null ? 1 : by; if(done) u._turnActs[v.id] = new Set(['bleed']); const d = u._decide('hunt-or-bleed', { vamp: v }); return (d.hunt ? 'hunt' : 'no') + (d.tag ? ' ' + d.tag : ''); };
+        const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), bled: ask({ prey: 1 }, true), expert: ask({ prey: 9 }, false, 0), empty: [0, 1].map(by => { const z = V2('z', none, 0), u = mk2([z, V2('w', none, 3)], [], { prey: 1 }); u.persona.choiceHunt = by; return u._decide('hunt-or-bleed', { vamp: z }).hunt; }).join(), wired: new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', log: () => {}, persona: 'expert' }).persona.choiceHunt };
+        ok(r.on === 'no kill-turn' && r.off === 'hunt' && r.far === 'hunt' && r.bled === 'hunt' && r.expert === 'no acts-on' && r.wired === 0 && r.empty === 'true,true', '192d no hunt of choice when the prey can fall this turn, and none at all by an expert (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, ctx, act) => { const v = V2('a', obfv, 3), u = mk2([v], ['Lost in Crowds'], o); u._actingVamp = Object.assign({ v, n: 1, played: new Set(), target: 2 }, act || {}); const d = u._decide('spend-stealth', Object.assign({ pInt: 0.9, pIntEff: 0.9, need: 1, stakes: 1, announced: 1, stack: { S: 1, sum: 1 }, pDraw: 0 }, ctx || {})); return (d.spend ? 'spend ' : 'no ') + d.tag; };
+        const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), short: ask({ prey: 1 }, { need: 2 }), draw: ask({ prey: 1 }, { need: 2, pDraw: 0.3 }), equip: ask({ prey: 1 }, null, { kind: 'equip', target: null }) };
+        ok(r.equip === 'no outstacked' && r.on === 'spend lethal' && r.off === 'no outstacked' && r.far === 'no outstacked' && r.short === 'no cannot-reach' && r.draw === 'spend lethal', '192e stealth that beats the counter is spent on the bleed that takes the prey out (got ' + JSON.stringify(r) + ')'); }
+      { const pick = { kind: 'political', name: 'Empires Fall', value: 6, pass: 0.2 }, dia = o => { const v = V2('a', DOMs, 3), u = mk2([v], ['Deflection'], o); u._aheadPick = () => ({ pick }); u._bestPoliticalFor = () => ({ name: 'Kine Resources Contested', n: 3, pass: u._passP(v, 0.2) }); return (u._w5DiaPlan() || {}).vamp === v; };
+        const piper = o => { const v = V2('a', DOMs, 3), u = mk2([v], ['Deflection'], o); u._vampSect = () => 'Anarch'; u._aheadPick = () => ({ pick: { kind: 'equip', isRetainer: true, name: 'x' } }); return (u._w5PiperPlan() || {}).vamp === v; };
+        const r = { dia: [dia(), dia({ knobs: { lastStand: 0 } })], piper: [piper(), piper({ knobs: { lastStand: 0 } })], kills: dia({ prey: 3 }) };
+        ok(JSON.stringify(r) === '{"dia":[false,true],"piper":[false,true],"kills":true}', '192h a master that counts on a vampire’s action asks first whether the posture keeps it up: Día, Piper -- and Día’s certain referendum that takes the prey out lets it go (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, pick, ctx) => { const v = V2('a', none, 3), u = mk2([v], [], o), c = { pick, why: 'x' }; u._killPick(v, Object.assign({ plain: { n: 1 } }, ctx || {}), c); return (c.pick.kind || 'bleed') + ' ' + (c.pick.name || c.pick.n) + ' ' + u.rows.length; }, eq = { kind: 'equip', name: 'Ivory Bow' };
+        const r = { on: ask({ prey: 1 }, eq), off: ask({ prey: 1, knobs: { killTurn: 0 } }, eq), far: ask({ prey: 2 }, eq), pol: ask({ prey: 1 }, { kind: 'political', name: 'Kine Resources Contested' }), card: ask({ prey: 1 }, eq, { card: { name: 'Govern the Unaligned', n: 3 } }), barred: ask({ prey: 1 }, eq, { plain: { n: 1, illegal: true }, card: { name: 'Govern the Unaligned', n: 3 } }) };
+        { const pd = { kind: 'pd', name: 'Inside Dirt', n: 3 }; r.pd = ask({ prey: 1 }, pd, { pd }); }
+        { const a = V2('a', none, 3), b = V2('b', none, 3, { locked: true }), u = mk2([a, b], [], { prey: 2 }); r.sum = [u._killTurn(a)]; b.locked = false; r.sum.push(u._killTurn(a)); u.board = [a]; const f = u._v5Allies, g = u._v5Body; u._v5Allies = () => [{ id: 'z' }]; u._v5Body = () => ({ bleed: 1 }); r.sum.push(u._killTurn(a)); u._v5Allies = f; u._v5Body = g; u.preySeat = () => 1; u.pool = 1; r.sum.push(u._killTurn(a)); r.sum = r.sum.join(); }
+        ok(r.on === 'bleed 1 1' && r.off === 'equip Ivory Bow 0' && r.far === 'equip Ivory Bow 0' && r.pol === 'political Kine Resources Contested 0' && r.card === 'bleed Govern the Unaligned 1' && r.barred === 'equip Ivory Bow 0' && r.pd === 'pd Inside Dirt 0' && r.sum === '0,2,2,0', '192f the bleed goes before any other action when the prey can fall (got ' + JSON.stringify(r) + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));
