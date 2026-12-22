@@ -104,8 +104,8 @@ point goes to the seat whose prey fell with it.
   that found Theo Bell too.
 - **A class given by reading is a guess**: 12 of the 14 wrong classes were "held", "an option" or "out", none of them run.
 - **Nobody had tested a second game.** Each round had added a field or two to the deal's reset by hand (L-95). `--newgame` lets the same bots play
-  every position twice and wants the same lines, then holds every field against a fresh bot's. On v0.7.0 they played 16 of the 612 positions
-  differently the second time; now none.
+  every position twice and wants the same lines, then holds every field against a fresh bot's. On v0.7.0 they played 16 of 571 positions
+  differently the second time (the 41 others are wrong there the first time already); now none of 612.
 - **One case was wrong itself** (Eagle's Sight against Seduction: the term's line lacked its owner); it counted as our fault until then.
 - **A word that stands on two levels of the data needs a reader on each**: the reader gate asks it now (`undodge`, an ally's and a strike's).
 
