@@ -36,29 +36,22 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; Claude orders the rounds, D-137).
 Active entries: none. Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
 A retainer with a discipline icon is employed only by a minion with that discipline, and the level used fixes its version
 [RTR 19941109] (R-46). R-47 (the owner's 19:45 answer to O-49, as Claude read it, with the rules directors' posts): the icon shows what
 it takes to employ the card; once in play the effect does not depend on the holder's disciplines (a temporary discipline lost
 later, a stolen retainer), unless the card restricts its own effect (Razor Bat: "The Gargoyle with this retainer") [ANK 20180612];
-a retainer brought in ignoring requirements comes in at its basic version [LSJ 20100302]. The round: the version stored at entry
-and read by every reader of an attached retainer. Its open design question (for the owner first): where the version of another seat's
-retainer comes from.
-- **1.1 Biothaumaturgic Experiment [tha]: the employ refused** — `_bestAnimalEmployFor` offers no retainer whose every mode needs a
-  discipline the employer lacks (Raven Spy or Murder of Crows for a vampire without Animalism). R-47: it comes in at its basic
-  version. [pilot: the review's P4; O-49] · latent (banuhaqim holds the experiment ×1 and no animal retainer) · drop the refusal;
-  store the basic version at the employ.
-- **1.2 The version is not stored** — the readers under `_attachedEquips` (`_borneEnvFor`, `_equipIntercept`,
-  `_equipPaidIntercept`, `_equipPrevent`, `_equipCombatOption`) gate a retainer's mode by the holder's current disciplines
-  (`_modeUsableBy(mo, vamp)`). R-47: the version the retainer entered at, whatever the holder. [pilot; R-46] · latent (the
-  readers take the holder's best level, which is the version a bot employs at; nothing known in the sims changes a holder's
-  disciplines or moves a retainer) · store the version on the card at entry: my own the level I used; another seat's the level
-  its play line names; read that in each reader.
+a retainer brought in ignoring requirements comes in at its basic version [LSJ 20100302]. Built in v0.7.1 (1.1 and 1.2, closed): the
+level is stored at the employ and read by every reader of an attached retainer (`_bornOk`).
 - **1.4 Equipment with a discipline requirement is equipped without it** (Baleful Doll, Canopic Jar, Inscription, Tinglestripe):
   R-46's twin — `_equipLadderTier` asks `_entryReqOk` (clan, sect, capacity), never `req.disc`. [pilot] · latent (no deck holds
   them) · the equip finder asks the discipline as `_retainerReqMet` does; whether an equipment's discipline mode follows its bearer
   or a version is the round's reading (KRCG's text and the rulings).
+- **1.5 A retainer from another seat with no marker** — the table's own marker (`sup`, played at superior) says which version it is; one that
+  comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (no deck moves
+  a retainer to another seat) · no marker = basic, once the client writes the marker on a human's retainer.
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
@@ -85,9 +78,11 @@ most of the class; these are left. [pilot]
 ## 4. Another seat's play the bots do not read (the readers' rounds, D-132)
 Mostly a human's: the client's line names no card, no level or no target, or the bots have no parser for it. A need on main's side
 is a handoff first. Bot-to-bot gaps are marked.
-- **4.1 A human's rush card** — a human's rush is read from chat (`rush`, D-55's interim), naming no card: its ban and grant are not
-  read (the bots read a bot's rush line with its card and level, `L12.havenRush`). [the evening's list, D-135] · human.
-- **4.2 A human's Haven Uncovered** — the frozen line does not arm `_havenHost*` for a human's card. [B] · human.
+- **4.1 A human's rush card** — with the helpers on, the client writes the bots' own line for it from v2.6.194 (`VAMP enters combat with NAME's
+  VAMP (CARD [LVL]).`: the card, its ban and its grant are read). Without them a human's rush is read from chat (`rush`, D-55's interim),
+  naming no card. [the evening's list, D-135; main, 22 Dec] · human.
+- **4.2 A human's Haven Uncovered** — the frozen line does not arm `_havenHost*` for a human's card; the rush through it is read from client
+  v2.6.194 (4.1's line). [B; main, 22 Dec] · human.
 - **4.3 A human's Priority Contract** names no chosen vampire, so no bot records it. [pilot] · human.
 - **4.4 Adaptive skips a maneuver a human holds without a card** — with an empty hand `_phaseSkip(1)` skips a vampire's own
   maneuver each combat (Abaddon, salubri; no crypt key) and one granted this combat (Guard Dogs [ANI], a rush card's
@@ -160,6 +155,13 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.27 A human's additional strike said before the first pair** counts as the human's strike, and the bot goes on with a default hand
   strike. [main, 22 Dec] · human.
 - **4.28 The label of a human's additional strike** stays on the counter from one pair to the next. [main, 22 Dec] · human.
+- **4.29 A human's action that goes on after a block** (Form of Mist) — the bots carry their own cards over from a bot's line (`V5_MIST`); a
+  human's says nothing they read, so what they played on the action does not come again at a second block (R-48). [the answer key] ·
+  human · with the structured play event (D-151).
+- **4.30 A human's Foreshadowing Destruction [DOM], sent on** — a bot that bounces it to a Methuselah with 10 pool or more keeps its +3 in the
+  amount it says; a bot actor's own is taken off since v0.7.1. [the answer key] · human · the card and its level from the play event.
+- **4.31 Two seats ousted by one event** — a bot takes no pool for its prey's prey since v0.7.1 (R-48); the server and the client still give
+  that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half.
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).

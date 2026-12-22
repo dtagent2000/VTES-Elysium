@@ -1,4 +1,4 @@
-# BOARD — the open asks (22 Dec 2026, v0.7.0). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (22 Dec 2026, v0.7.1). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
@@ -18,10 +18,10 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The abstract table's later layers** (D-147; layer 1, the scenarios, is built): random games from generated states (which cards
   reach play, in which windows), then the probabilities over card classes (D-83's model), calibrated against the sim before any
   consumer. *Done when* their spec is in `specs/` and the owner has given the go-ahead. Docs: RULINGS D-83, D-147, O-32.
-- **The sweep after the V5 decks** (D-125, D-130, D-132, D-150; `specs/spec-card-sweep-2026-11-18.md` §11): the 18 decks are done
-  (v0.7.0). Next C1c (the cross-check reads the price and the condition beside the number), the readers of a human's play when main's
-  play event exists (D-151), then the 172 other cards of the V5 sets and the rest of §11.4's horizon. *Done when* C's horizon is
-  reached and its riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
+- **The sweep after the V5 decks** (D-125, D-130, D-132, D-150, D-153): the 18 decks are done (v0.7.0). The rest goes into the
+  shared plan's joint pass (#128): C1c (the cross-check reads the price and the condition beside the number), the readers of a
+  human's play when main's play event exists (D-151), the next cards by what people play. *Done when* that pass has its
+  specification and C's riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
 - **The structured play event** (D-151, `handoffs/HANDOFF-to-main-2026-11-28-v0.6.245-structured-play.md`): when main has designed it, the
   bot's half is one record per action (register 11.15 + 11.17). *Done when* the event fills it and today's lines fill it without one.
 - **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
@@ -47,7 +47,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   compares the card score with and without the streak.
 
 ## The sweep register (D-135): `SWEEP-REGISTER.md` by class; a round takes one; *done when* its class is empty
-- **1. Retainers: version and holder** (R-47): next; its design question first (where another seat's retainer's version comes from).
+- **1. Retainers and equipment: version and requirement** (R-47; built in v0.7.1, the rest latent).
 - **2. `aggr` misreads.**
 - **3. Another minion's sentence read as the player's** (L-98's rest).
 - **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.12's

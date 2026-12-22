@@ -31,6 +31,9 @@
 - L-22 **A section that calls a brand-new method throws on the old bytes** — a destructive proof that the method is new, nothing more; name it as such (16 Sep).
 - L-23 **A two-sided effect needs a test from BOTH sides** (22 Sep, the steal); a unit test of each half is not a test of the wire (18 Sep, give / given).
 - L-24 **Source-shape assertions are tripwires for insertion order** (18 Sep, 80e) and the suite guards the docs too (15 Sep).
+- L-103 **A line nobody writes cannot be missed; a case that passes without its card proves nothing** (22 Dec, the answer key): 12 of 168 new cases
+  forbade a sentence in words no bot uses, 3 stayed green with their card taken away. `test-v5-cards.js --grammar` wants every forbidden
+  pattern heard somewhere, `--without` plays each case without its card.
 - L-85 **A value compared with itself passes for every value but NaN** (11 Nov): two sections had asserted `x === x` for a month until the lint's `no-self-compare` found them; an assertion that reads nothing the change decides is the same class one level up (69b, BOARD).
 - L-90 **A destructive check proves only the difference it ran against** (14 Nov, round B): 169f was red on v0.6.223 but green
   on bytes whose hard-coded gate left `burnBy` unread; run a new assertion against bytes that lack exactly the change, or a mutant.

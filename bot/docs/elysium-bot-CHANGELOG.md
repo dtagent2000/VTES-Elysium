@@ -14,6 +14,16 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **v0.7.1, the answer key (22 Dec 2026, bot v0.7.1; PR #130)** — D-153, R-44, R-48. zero-vtes's 362 tested positions about our cards, put to
+  the V5 bench as an outside judge: of 224 we could judge, 15 were wrong on v0.7.0 (6.7 %), thirteen faults, all mended, as rules
+  corrections with no knob. What a card gives an action lasts until it ends and comes afresh at a second block; an action whose target no
+  longer qualifies has no effect and costs nothing; a queued combat comes before the unlocks; a retainer keeps the version it was
+  employed at (register 1.1, 1.2); Dust Up [ani] cannot be dodged; two Methuselahs ousted together pay one bounty. The bench refuses a
+  forbidden line nobody writes and plays a case without its card (`--without`); the reader gate asks for a reader on each level of the data.
+  Three new lines and an ask to main: the v0.7.1 handoff.
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `reports/REPORT-answer-key-2026-12-22.md`.
 - **v0.7.0, the V5 library (22 Dec 2026, bot v0.7.0; PR #126)** — D-150, D-152. Every card of the 18 V5 decks read clause by clause and
   played: 308 of 308 library cards (212 before), 76 of 76 vampires' own texts, through one card engine; rules corrections in the finished
   decks ride along. The 13 other V5 decks stand in the client's menu. The discard phase throws the card that has waited longest
