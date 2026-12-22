@@ -151,13 +151,98 @@ needs it adds it to the schema with an example, in a request of its own.
   a reader that knows nothing of `ask` still sees no wrong value.
 
 ## 3. The client half's fields
-*To be written by the client half: `who`, `req`, `price`, `aim` (with its filters), `goes`, `later`, `at` and `any`. In the examples they are what the reader of
-client v2.6.194 says of the printed text, put right by hand on three lines (section 5).* What the bot half needs from them:
-- `price` on a `use` line too: `lock` (this card), `lockSelf`, `burn`, `counter`, `discard`, `life`, beside pool and blood. `late: true` as today: paid when the action succeeds.
-- `aim`'s filters in one place, because `if` and `to` use the same: `kind`, `side`, `ready`, `locked`, `torpor`, `other`, `younger`, `older`, `min`, `max`, `word`, `not`, and
-  added by us `disc`, `noDisc` and `where` (`uncontrolled`, `ash`, `hand`, `library`, `crypt`).
-- `raw`, the printed phrase, beside every filter: a helper shows it, and a filter that could not be made is seen.
-- `who` per line, not per card.
+*Written by the client half on 22 December, with client v2.6.195 finished. `elysium-rules.js` 1.2.0 answers every field below for one line of a card today; the function that does
+stands in 3.8. It reads the text and nothing else, so it can be your `text` witness as it is.*
+
+### 3.1 `at`, `any`, and what a line holds
+- `at` is the Disciplines printed before the line, `dom` inferior and `DOM` superior; empty when it is for everybody who may play the card. Several mean all of them
+  (`[dom][pro]`), and with `any: true` one is enough (`[for] or [pre]`).
+- **A line is whole.** "As above, but …" is written out, and what a text says above its levels stands in each of them (Break the Bonds' bleed). Nobody who reads an
+  entry has to put two lines together. That was the cause of half of our mistakes.
+- A line's place in `lines` is its number, and the play event's `m`. A card's lines are never reordered.
+
+### 3.2 `who`: the one who may play or use the line
+The usual player is not written: the acting minion for a modifier, a ready unlocked one of the other side for a reaction, a combatant for a combat card. What is printed beside it:
+
+| key | value | printed |
+|---|---|---|
+| `other` | `only` or `too` | "a ready vampire other than the acting minion" (Cloak the Gathering [OBF]) |
+| `locked` | `only` or `too` | "Only usable by a locked vampire" · "Usable by a locked vampire" |
+| `torpor` | `only` or `too` | "Only usable by a vampire in torpor" |
+| `out` | `only` | "not involved in the combat". Such a card may come from torpor too, unless it says "ready" [LSJ 20020416] |
+| `blocker` | `only` | "usable by the blocking minion" |
+| `open` | `true` | must be unlocked where a locked one could do |
+| `raw`, `side`, and filters | as in 3.5 | on a `use` line that is somebody else's: "Any minion can burn this card as a Ⓓ action" |
+
+`too` replaces the bare `true` our function gives today; `only` and `true` were too easy to read alike.
+
+### 3.3 `req` and `there`: what is asked for
+- `req` is asked of the minion: filters (3.5), with `raw`. "Requires a ready prince or justicar" is `{ raw, titles: ['prince','justicar'], ready: true }`.
+- **`there` is new.** What has to be so before the card can be played at all, beyond the one who plays it. A list:
+
+| entry | printed | cards |
+|---|---|---|
+| `{ one: 'minion' \| 'seat', of: 'card' \| 'archetype' \| 'haven' … }` | "A vampire can have only one …", "A Methuselah can have only one …" | 142 |
+| `{ once: 'game' }` | "Only one … can be played in a game" | 15 |
+| `{ n, want }` | "Requires 2 or more ready vampires who …" | 3 |
+| `{ gehenna: n, of: 'others' }` | "Requires at least one Gehenna card in play" | 15, of them 13 events |
+
+  One who has the card already may not have a second, so it cannot be played on or for them [LSJ 20070530]. *That does not hold for a place that hangs on something later* (3.6).
+- What a card *names* must exist as well [advanced:1.6.5], and that follows from `aim`. Where the card has something else to do without it, the entry says `aim.may: true`.
+
+### 3.4 `price`
+As your schema has it. Three notes.
+- `late: true`: an action's price, paid when it succeeds. The play event then has it in `paid`.
+- **A price in the text** ("Burn 1 blood to have that attempt fail", "burn X pool to reduce …") is `pay` on the effect when the player may leave it, and part of `price` when the line does nothing without it.
+- **What makes another card dearer or cheaper is a `holds` line** (`do: 'cost'`), 138 of them on 135 cards. The table adds first and takes off afterwards [advanced:1.7.1 to 1.7.6]. `of` says what
+  it reaches: `card` with filters (a type, a Discipline, "action cards"), `attempt`, `recruit`, `transfer`. `RULES.bill` does the sum.
+
+### 3.5 Filters, one vocabulary for `aim`, `who`, `req`, `if` and `to`
+Yours, and these that we meet in the texts and your schema lacks:
+
+| key | says |
+|---|---|
+| `titles`, `titled`, `nottitles` | `['prince','baron']`; `true` any title, `false` none |
+| `sects`, `clans`, `breeds`, `notsects`, `notclans` | lists; `breeds` for allies (`zombie`, `wraith`, `werewolf`) |
+| `minBlood`, `maxBlood` | "who has any amount of blood", "with 0 or 1 blood" |
+| `path` | the Path it follows |
+| `same` | `clan` or `sect`: the same as the one who plays it |
+| `on` | filters of what it lies on: "an equipment on a vampire controlled by your prey" |
+| `unique`, `gehenna` | of a card |
+| `n` | how many, when it is not one |
+| `any` | a list of filters: one or the other ("a Laibon or a vampire with Protean") |
+
+- `raw` is always there. A helper shows it, a reader of differences sees at once what was meant.
+- **`left`: the words we did not understand** (53 of the 642 targets of the library have some). A filter with `left` never says no: a helper asks, a bot does not count on it. In the
+  built file `left` becomes your `ask`.
+
+### 3.6 `aim` and `goes`
+- `aim` is who or what the play is *at* or *for*, and it is asked before the card leaves the hand. For a referendum it is what the terms choose, and must exist when it is called [advanced:3.7.5.2].
+- **`for: true` when it does its target good** ("Give another ready minion +1 intercept", a title, a second Discipline). A table lists one's own first then, and others' first when it harms. It cannot be
+  seen from `side`: a card that may go on any vampire says nothing of whose. We read it from the words (`helps`); it is a judgement of the text and not of the play, so it belongs in the file.
+- `goes` is where the card is afterwards: `{ to: 'self' | 'actor' | 'foe' | 'aim' | 'play' | 'seat' | 'uncontrolled' | 'gone', locked, if }`. No `goes`: it is used once and goes to the ash heap. `gone`: out of
+  the game, also when the action or the referendum fails.
+- **`goes.if` is a condition of its own**, in the words of 2.3 ("if this vampire does not block", "if the opposing vampire is not ready"). Until it is answered the card lies nowhere. A vampire that has a
+  Dogged Pursuit may therefore play another, and burns one if two would lie there [ANK 20260805]. A referendum's passing is not such an `if`: the vampire is chosen, and must be able to have it, when it is called.
+
+### 3.7 `later`: when the card is replaced
+Missing: at once [rulebook:drawing-cards]. Else `{ when, raw }`, with `when` one of `combat` `action` `turn` `unlock` `discard` `influence` `inPlay` (as long as it lies there) `diablerie` `oust` `preyOust` `hunt` `untorpor`
+`titledTorpor` `liaison` `handGone`, or `told`: the player says when. A card in play that delays *other* cards' replacement is a `holds` line (`do: 'cannot', of: 'replace'`, with the same `when` in `for`).
+
+### 3.8 The functions, for the generator
+| field | function of `elysium-rules.js` | asked with |
+|---|---|---|
+| `lines`, `at`, `any` | `usable(text, part, types)`, `said(text, mode)` | the part: `action` `modifier` `reaction` `combat` `master` `event` |
+| `who` | `players(text, part, mode)` | the mode |
+| `req` | `need(text, mode)` | the mode |
+| `there` | `onlyOne`, `onceAGame`, `musters` | the mode |
+| `price` | `cost(card, …)`, `tolls(text)` for what a card in play does to others | |
+| `aim`, `aim.may`, `for` | `aim(text, mode, part, types)`, `mustName`, `helps` | the mode |
+| `goes` | `puts(text, mode, part, types)`, `perhaps` for its `if` | the mode |
+| `later` | `replaceWhen(text)`, `holds(text)` | |
+| a number under a condition | `hangs(text, mode)` → `[{ k, was, add, when }]` | yours to write as an `fx` with `if` |
+
+They take a text and not a card id, so a card that is printed tomorrow is read tomorrow.
 
 ## 4. The card in play
 A card in play is its lines with `on: 'use'`, `'then'` and `'holds'`, and what the table remembers of it: the level it came in at, its counters, who

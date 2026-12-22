@@ -73,4 +73,41 @@ referendum is cancelled.
 - The bundle carries the file through the client half's own `embed-rules.js`, with `--check` in our CI, and says `RULES.VERSION` when it joins.
 
 ## 6. The client half's part
-*To be written: the shape of a row, who changes what and how fast (7.2 (3) has the outline), the versions, and what of section 3 it wants otherwise.*
+*Written by the client half on 22 December, with client v2.6.195 and rules 1.2.0 finished.*
+
+### 6.1 What a row is
+1. **A function in `client/elysium-rules.js`**, pure, on plain data. A minion is what our page hands over today (`playMinion`): `{ id, name, seat, zone, vampire, imbued, locked, fresh, blood, cap, title, sect, clans, path, disc, as,
+   words, text }`, where `disc` is what it has now and `text` its own lines and those of the cards on it. A caller may leave a key out; a rule that needs a missing key answers `null`.
+2. **A reason with every no**, as `{ code, txt }`: `code` is stable and for programs (`locked`, `barred`, `toll`), `txt` is for people and may be reworded in any release. Today they are strings; the codes come with the first row
+   that moves.
+3. **The source** in the comment beside the rule: the rulebook's section, or the ruling's id.
+4. **Its cases in `client/rules-cases.json`**: `{ row, table, action, minion, answer, src }`. Yes, please, to your positions for rows 1 to 7 as such data. `test-rules.js` runs the file, and so can your suite.
+5. **A line in `RULES.ROWS`**: the row's name and the version it came in or last changed in. A bundle can ask whether the copy it carries has the row, instead of comparing versions.
+
+### 6.2 Versions
+`1.2.x` corrects an answer. `1.3.0` adds a row or a key. `2.0.0` changes what an answer means, and does not happen without a request that both halves have read. A bundle and a client may carry different ones; both say theirs when they join.
+
+### 6.3 Who changes what, and how fast
+- The client half owns the file. **The half that sees a fault sends the case that fails**, with its source, as a request against `client/rules-cases.json` and nothing else. The red case is the report.
+- A wrong answer is corrected the day we read it and goes out with the next client release, or with a release of its own when a bot needs it. A new row goes with a release.
+- Nobody waits: your copy stays until the parity test is green on both sides.
+- Where the sources do not settle it, the answer is `null` with the code `unsettled`, and the question goes to the owner.
+
+### 6.4 The rows, seen from here
+| your row | in v2.6.195 | what we do with it |
+|---|---|---|
+| 1 `mayAttempt` | in our page: `stgTermsOn` (terms of the action, tolls), `stgCannot` (its own text, a card on it, the acting one's) | moves first after `oust`, with `toll` as `{ blood, life, pool, mill }` |
+| 2 `awake` | in our page: `stgAwake` | moves with 1 |
+| 3 `mayReact` | in our page, spread over `playCands` and `playWhen` | we would split it: `mayReact(m, act)` for the minion, `misses` for the card and its level, `amiss` for the moment, `bill` for the price. The last three are in the file. A caller then learns *which* of them says no |
+| 4 `stands` | the test itself is in the file: `unfit(want, m, side, by)` gives the reasons | what is missing is only that somebody asks again as the action resolves. Our page does not; it goes with 5 |
+| 5 `outcome` | in the file: `success`, `blocked`, `ended` and `never`. One that a reaction ends before the block is resolved is `ended` and not `blocked` [RTR 20180719] [ANK 20200207], so nothing for a blocked action may follow. In our page: one that could not be paid | the page's part moves with 4 |
+| 6 `goesOn`, 7 `combats` | in part: a bounced bleed and Form of Mist go on; no queue of combats | yours is further. We would take your rule and your cases, and write the row from them |
+| 8 `lands` | in the file for damage and range (`damage`, `strike`), not for dodge against "cannot be dodged", nor for damage kept from being inflicted | with the combat, last |
+| 9 `turn` | in our page: whose maneuver, whose press, "nobody plays two in a row" | moves as it is |
+| 10 `ROUND` | in part: `step` of a level, `amiss` | with 8 |
+| 11 `bleedOf` | in our page: each part's condition is judged as it is played, and again when the bleed is sent on to somebody else; one that is lost gives its limited place back [RTR 20191031] [ANK 20191024] (`stgBlAt`, `stgBlAgain`) | your rule for the sum, our cases for the second target |
+| 12 `tally` | in part: `titleVotes`, `prisciBlock`, votes that count in some referendums only | moves with 11 |
+| 13 `unlockPhase` | in part: `staysLocked`, `stuns`, the reminders | after 12 |
+| 14 `holder` | not at all | your rule and your cases |
+
+**The order: yes**, as in section 4. `oust` first: the file is right, our server and our hotseat pay one seat at a time, and they take the row in the next release. Then 4 and 5, then 1 to 3 with the event.

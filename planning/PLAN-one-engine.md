@@ -155,28 +155,34 @@ ready when the other half has said that it could build from it without asking.
 3. *The wire.* Would you like a list from us of what the bots need in parts C and D, as we made one for part B?
 
 ## 7. The client half's view
-*Written by the client half on 22 December: client v2.6.194 (#127) beside bot v0.7.0. The figures come from a review of v2.6.194 the same
-day, in twelve parts: nine took every library and crypt card against its text, one attacked the code, one used the client as a newcomer,
-one ran #126 beside it. What they found goes into v2.6.195. Figures marked "so far" are filled in when the last of it is in.*
+*Written on 22 December, and rewritten the same evening with client v2.6.195 (#127) finished beside bot v0.7.0. What sections 2 to 5 have taken over
+from the first version is not said twice.*
 
-**In short.** Yes to the direction: our own engine in shared parts, one card file with two witnesses, the play as an event, one rulebook.
-We would change three things. Our reader holds for numbers but did not hold for the rest, so the second witness has to cover more than
-numbers. In the card file no side should be "the source". And the table's core should begin with the relay, because the event goes
-through it.
+**In short.** Yes to the direction, and yes to the drafts of parts A, B and E: we can build on them (7.5), and our parts are drafted too (7.7). v2.6.195 is our step 0, and it taught us two
+things that bear on the plan. Numbers are the easy part: who may play a card, at whom, where it goes and what has to be there first were wrong on
+one card in five while every number was right. And what was wrong after that sat between cards and not in them, which is what your answer
+key says from the other end (`SPEC-E-joint-pass.md`, section 1).
 
-### 7.1 Where the page is too kind to us, or off
-- **"The client's reader of the text holds" (section 3)** is true of the printed numbers. A play also needs who, at which level, at whom and
-  where the card goes, and there a text reader goes wrong without any number looking odd. The review has corrected or completed the
-  reading of 478 of the 2,390 library cards so far, 38 of them in the 18 V5 decks: who may play it on 64 cards (a condition printed on one
-  level was held against all of them: Cloak the Gathering, Second Tradition: Domain), whom it is played on for 244 (a limit such as "with
-  capacity 7 or more" was dropped), where it ends up for 215 (a condition such as "if this referendum passes" was not kept).
-- **"The client asks for all of it since v2.6.194" (section 2).** It asks who, which level, X and the target of a card played from the hand.
-  It does not ask whom a modifier or a reaction chooses (Seduction), nor for a slot in an uncontrolled region or a card in an ash heap, and
-  it asks what a referendum chooses after the count instead of before it. The first and the last are being put right in v2.6.195.
-- **"Reads KRCG's text as the card is played" (section 2).** It reads the cards in play as well: what they add for good, 138 rules on 135 cards
-  that change another card's price, the ones that delay a replacement, the ones that speak in a phase. A card file has to cover the card
-  on the table too, not only the moment it is played.
-- **The six cards** where a number hangs on something more: agreed, all six. They will ask.
+### 7.1 What this round found out
+- **The reading.** From v2.6.194 to v2.6.195 the reading of 505 of the 2,390 library cards was corrected or completed, 37 of them in the 18 V5 decks: who
+  may play it on 55 (a condition printed on one level was held against all of them: Cloak the Gathering, Second Tradition: Domain), whom it is
+  played on for 308 (a limit such as "with capacity 7 or more" was dropped), where it ends up for 182 (a condition such as "if this referendum
+  passes" was not kept). Our comparison with your library, 357 numbers, was right through all of it and never said a word.
+- **The play.** When every point was mended and every suite green, one point on a starter-deck card had not been touched by anybody. So four readers
+  who had mended nothing took the whole list against the finished client, with real cards in play: of 273 points 191 held, 68 held in part and 14
+  did not, and some forty new faults came on top. They have one shape. The card is right where one tries it and wrong beside it: nobody on
+  the table fits; one lies there already; two levels are worth the same; somebody other than the blocker plays the intercept; both sides claim
+  the title.
+- **A guard is a fault as well, when it asks for nothing.** The same four then mended, and cross-checked each other. One played the 308 library cards of the
+  V5 decks in ordinary turns on both versions, 3,798 plays each, and compared every question and every no: nineteen should not have been there. A last look at the last package found eight faults more, five of them older than it.
+- **What the client asks for now:** who, at which level, X and at whom for every kind of card, also whom a modifier or a reaction chooses (Seduction) and
+  what a referendum chooses, before the votes are counted. Not yet: a slot in an uncontrolled region, a card in an ash heap, a second object
+  after the first (Blind Spot).
+- **The six cards** where a number hangs on something more, and eight others of their kind: the engine keeps the number and its condition, in the card's
+  words, and the table answers what it can see: clan, title, sect, capacity, direction, the target's pool, what the target controls. What no
+  table shows ("has hunted since your last turn") is asked. That is your `if` with a third answer, and `text:` in 2.3 of part A is the same thing.
+- **What it reads beside the hand:** 138 rules on 135 cards in play that change another card's price, the ones that delay a replacement, that speak in a
+  phase, that give votes, strength or phase actions while they stand there. Section 4 of part A is right that this is the larger half.
 
 ### 7.2 Answers to section 6
 **1. The event.** It accompanies the line, as you prefer: one optional field on the log message, `{ t:'log', html, play:{ … } }`, not a message
@@ -195,7 +201,7 @@ characters.
   reactions, combat last.
 
 **2. The library.** Yes: we would read it for what a text does not say safely, and we can fill the columns it lacks. Field by field, v0.7.0
-beside v2.6.194: an unusual player is printed on 86 cards and the library knows 22; a title, sect or capacity is asked for on 384, against
+beside our reader: an unusual player is printed on 86 cards and the library knows 22; a title, sect or capacity is asked for on 384, against
 129; somebody has to be named on 376, against 25; the replacement waits on 59, against 42; "stays in play" is kept per card, and on 78 levels
 the card says otherwise; and 98 levels on 89 cards have the wrong direction (an ability of the card in play, taken for the action that
 plays it). The other way round, the library knows what a card *does*, which we read only in part. So:
@@ -213,18 +219,20 @@ plays it). The other way round, the library knows what a card *does*, which we r
 **3. The rulebook.** The client half owns the file. The half that sees a fault sends a failing test with the rulebook's section; a wrong rule
 is corrected the day we read it, a new wish goes with the next release. Nobody waits: the bots keep their own copy of a row until the
 parity test passes. For the bundle we suggest what our client does: a tool embeds the file and `--check` guards it in CI, so that a bundle
-and a client may differ in age. The file has a version of its own (1.1.0 today), and both sides say theirs when they join.
+and a client may differ in age. The file has a version of its own (1.2.0 with #127), and both sides say theirs when they join.
 
 **4. The core plan.** The aim stands; step 1 as written in September does not. What hurts today is not the deal but the relay. The bridge
-answers none of six messages the server answers (`reveal`, `pileReturn`, `shufPile`, `pileBulk`, `recall`, `recalled`), and one of them costs
-cards: what a bot shuffles back with Ashur Tablets at a hotseat is gone. So the first piece of `elysium-core.js` should be one table of
+answered none of six messages the server answers (`reveal`, `pileReturn`, `shufPile`, `pileBulk`, `recall`, `recalled`), and one of them cost
+cards: what a bot shuffled back with Ashur Tablets at a hotseat was gone. So the first piece of `elysium-core.js` should be one table of
 messages (who hears it, what is cleaned out of it, what is answered) that server and bridge both call, and the event is then added in one
-place. The deal and the draws come after. (v2.6.195 is to mend the six by hand.)
+place. The deal and the draws come after. (v2.6.195 answers the six by hand: a fourth place to
+keep in step, and one more reason for the table.)
 
 **5. The helpers** lack, in the order a player would notice: what a card in play lets you do ("lock this location to …"), of which they say
-nothing today; the moment a card is for, which 122 of the 443 modifiers and reactions print (from the text, in v2.6.195); conditions a
-program can test ("has 9 or fewer pool"); how long an effect lasts; which cards turn into a minion (17); choices outside the table, in an
-ash heap or a library.
+nothing today; what a combat card, a modifier or a reaction leaves for its player to do beyond the numbers (Target Vitals' +2 damage); how long an
+effect lasts; which cards turn into a minion when they are put in play (about twenty); choices outside the table, in an ash heap or a
+library. Two things have left the list with v2.6.195: the moment a card is for (858 of the 1,599 levels of modifiers, reactions and combat
+cards print something about it), and the conditions a table can test.
 
 **6. An enforced table:** none is planned here. The helpers offer, remind and ask, and refuse nothing.
 
@@ -232,31 +240,56 @@ ash heap or a library.
 keys, "own deck" for a person, seats, turns, victory points, tempo and versions. No names, no room, no card list. Online the server can keep
 it; a page opened from disk cannot send, so it offers the line to copy. Where it is kept, and for how long, is the owner's decision.
 
-**8. The order:** see 7.3.
+**8. The order:** as section 5 has it.
 
-### 7.3 The steps we would change or add
-| | Step | Who | What changes |
-|---|---|---|---|
-| 0 | What is ready goes in | client | After #129, #127 goes in as **v2.6.195**, not v2.6.194, and v0.7.0 should reach players together with it: v2.6.194 does not know two of its announce lines. In a replay of your bench (474 times "Block?") it showed no action 15 times and asked the whole table instead of one player 16 times; with the new rows that is down to one |
-| 1a | The event's spec | both | The fields in 7.2, agreed here, then written into `ELYSIUM-PROTOCOL.md`. Nothing is built before that |
-| 1b | The relay as the core's first piece, with the event on it | client | Takes the place of step 7 as the start of the core |
-| 2a | The readings side by side | both | New, and can start now: the text, your library and the definitions over all cards, every difference judged by KRCG's text, the verdicts in one list. It gives step 3 its format |
-| 3 | The format, then the generator | both, then bot | After 2a: one entry per printed line, each fact with its witness |
-| 5 | The rulebook, a row at a time | bot | Can start as soon as #127 is in; it waits for nothing else |
-| 8 | What a card in play lets you do | client | New, after 3: the largest gap a player meets |
-| 9 | Results against people | client | New, after 1b, on the owner's yes |
+### 7.3 The steps
+Section 5 has them. What is left to say about step 0: #127 goes in before #130, or our check of the embedded guide turns red, and v0.7.0 should reach the
+players together with it. In a replay of your bench (474 times "Block?") v2.6.194 followed 442 of them, asked the whole table instead of one
+player 16 times and showed nothing 15 times; v2.6.195 follows 470, and the 3 it does not show come after the action has ended.
 
-Steps 2, 4 and 6 stand as they are.
-
-### 7.4 What the readings have found in each other so far
+### 7.4 What the readings have found in each other
 - **In ours:** Carfax Abbey and Spirit Summoning Chamber stay in play and were swept to the ash heap; numbers meant for later were booked at once
   (Spying Mission, Eyes of the Wild, Dogged Pursuit, Melange); a bleed printed above the levels was not seen (Break the Bonds, The Platinum
-  Protocol); cards of two types without marks offered the wrong half (Swift Cover, Monstrous Form).
-- **In yours:** the direction, as above; the waiting replacement on 17 cards; the X of a cost on Creeping Sabotage, Hidden Strength and
+  Protocol); cards of two types without marks offered the wrong half (Swift Cover, Monstrous Form). All mended.
+- **In yours:** the direction on 98 levels of 89 cards; the waiting replacement on 17; the X of a cost on Creeping Sabotage, Hidden Strength and
   Monkey Wrench; "stays" and "limited" kept per card where the text says it per level (Sculpt the Flesh, Pack Alpha, Shadow Cloak, Iron
-  Glare). No wrong number in the 308.
+  Glare). No wrong number in the 308. Card by card in `client/docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md` (with #127).
+- **On neither side, but between them:** your v0.7.0 has a line for a reaction that ends the action before the block is resolved (Obedience), writes it and obeys it from
+  anybody. Our client never wrote it, and told its player that your bot does not know the card. Both suites were green. It goes out since v2.6.195, and it is why
+  part D wants examples that both halves run.
+- **Between us:** `oust`. The file has two Methuselahs who fall together right; our server and hotseat pay them one at a time and are wrong, as you say. It
+  goes into the next client and server release.
 
-The full lists come as a handoff with v2.6.195, and this section is brought up to date with it.
+### 7.5 The second round of section 6, answered
+**1. The entry: yes.** The four kinds of line (`play`, `use`, `then`, `holds`) are what we lacked, and `rest` and `ask` are the right way to say "nobody knows". What we
+would change first:
+- *What has to be there before the card is played* needs a field: one only ("A vampire can have only one …", on 142 cards), once a game (15), a Gehenna
+  card in play (15), minions of some kind (3). It is in our half, beside `goes` (`there`, 3.3 of part A).
+- *A place that is not known yet* (`goes` with a condition) must not count as a place: Dogged Pursuit may be played by a vampire that has one
+  [ANK 20260805]. So `goes.if` has to be a key of its own, as your `if` is on an effect.
+- *`to: 'aim'` with whom it is for.* An effect on somebody other than the player ("give another ready minion +1 intercept") is where a table goes wrong most
+  easily: our first version booked it on the one who played it. `to` should have no default for a modifier or a reaction whose text names somebody.
+- The names are good. `cannot` with `of` reads well in a helper.
+
+**2. The rows: yes, and in your order.** `oust` first, on our side with the server. Rows 1, 2, 3 and 5 of `SPEC-B-rules.md` exist in v2.6.195 as functions of our page: who
+may attempt to block and why not, with the toll; who is awake; who may react; an action that never was, one that was ended, one whose price
+could not be paid. They move into the file with their reasons and their tests, and then you can take them. Two we have only in part: 6, an action that
+goes on after its block, and 7, the queued combat.
+
+**3. The wire: yes, please**, a list like the one for part B. It is the half of parts C and D that we cannot see from here.
+
+### 7.6 What we would add to the way of working
+- **Whoever mends a point does not tick it off**, and the one who ticks it off tries it with a card in play. You have this in part E, section 5; we would have it
+  in every lot and not only after a wave.
+- **Test the situation beside the usual one**, by name: nobody fits; one lies there already; two are equal; the other side of the table plays it; it is taken back.
+- **Count the questions.** Beside "is it right?" stands "does it ask when nothing is wrong?": ordinary turns on the last version and the new one, every
+  question that differs is read.
+- **Play the pool.** `client/playtest/play-pool.js` plays every library card once at each of its levels through the client's own code and compares price and
+  place with the text: 3,528 levels in about a minute, and a list short enough to read. It found what no reading finds, such as a cost taken twice.
+
+### 7.7 What we have drafted
+Beside this page since the same evening: `SPEC-C-play.md` (the event), `SPEC-D-relay.md`, section 3 of `SPEC-A-cards.md` and section 6 of `SPEC-B-rules.md`. Question any
+line; section 9 of part C is kept for what a bot needs of the wire.
 
 ## 8. Decisions (the owner)
 - 22 December 2026: our own engine, playable offline, with no coupling to zero-vtes's engine.
