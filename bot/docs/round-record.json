@@ -185,6 +185,15 @@
   "NOT RUN": 0
  },
  "seconds": 814,
+ "ci": {
+  "head": "a1c90d1",
+  "runs": [
+   "2965/0",
+   "2965/0",
+   "2965/0"
+  ],
+  "gates": "success"
+ },
  "egress": "30 findings (half-done 18, stale-doc 7, unproven 3, test-weakened 2) in 3 passes (Opus 18, Fable 8, 4), 30 fixed; the last fixes read by no new reviewer (the owner's call)",
  "note": "doc-budget: two lines pending then"
 }
