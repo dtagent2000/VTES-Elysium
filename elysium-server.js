@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.55';   // srv-2.6.55 (22 Dec 2026, THE STAGE; ships with client v2.6.193 -- the automated deploy restarts it when the server is empty): the helper policy knows two more keys, 'guide' and 'auto' (HELPER_KEYS), so a host can lock the Stage's turn guide and the seat's own bookkeeping like any other helper. A table on srv-2.6.54 or older leaves both to each player's own Settings. The oust that leaves one seat in the game now pays that seat one more VP, as the rulebook has it, and an un-oust takes it back (payLast, vpLast); a predator with no pool of their own at that moment gets the VP but not the 6 pool, as the rulebook's exception says. A spectator's `joined` carries the helper policy, and the live tally follows the boards, as for a player: no new verb, field or message.
+const VERSION = '2.6.56';   // srv-2.6.56 (22 Dec 2026, ONE WAY OUT OF THE HAND; ships with client v2.6.194): the helper policy knows one more key, 'replace' (HELPER_KEYS). Nothing else changed. A table on an older server leaves it to each player's own Settings.
                                // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
                                // on the logTo relay -- the first server logic change since 2.5.30.
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
@@ -433,7 +433,7 @@ function scheduleRoomList(){
     });
   }, 300);
 }
-const HELPER_KEYS = ['on','unlockPrompt','counts','passConfirm','warn','edge','hand','handReminder','pathBlood','resBlock','resVote','resCombat','modeChoice','guide','auto','chatFx'];   // srv-2.6.55: +guide, +auto (client v2.6.193, the Stage's turn guide and the seat's own bookkeeping).   // srv-2.6.37: +chatFx, the calmer chat-text animation tier (v2.6.107). THIS LIST AND THE CLIENT'S HELPER_DEFS ARE ONE CONTRACT: cleanHelperPolicy builds settings ONLY from here, so a key the client knows and this list does not is silently dropped from every host-locked policy.   // srv-2.6.24 (R1 port): +modeChoice, the pre-commit Inferior/Superior chooser   // host-lockable helpers — mirror the client's HELPER_DEFS (v2.6.15: +the three Played-tab resolvers)
+const HELPER_KEYS = ['on','unlockPrompt','counts','passConfirm','warn','edge','hand','handReminder','pathBlood','resBlock','resVote','resCombat','modeChoice','guide','replace','auto','chatFx'];   // srv-2.6.56: +replace (client v2.6.194, every card that leaves the hand is replaced).   // srv-2.6.55: +guide, +auto (client v2.6.193, the Stage's turn guide and the seat's own bookkeeping).   // srv-2.6.37: +chatFx, the calmer chat-text animation tier (v2.6.107). THIS LIST AND THE CLIENT'S HELPER_DEFS ARE ONE CONTRACT: cleanHelperPolicy builds settings ONLY from here, so a key the client knows and this list does not is silently dropped from every host-locked policy.   // srv-2.6.24 (R1 port): +modeChoice, the pre-commit Inferior/Superior chooser   // host-lockable helpers — mirror the client's HELPER_DEFS (v2.6.15: +the three Played-tab resolvers)
 function cleanHelperPolicy(raw){
   const s  = (raw && typeof raw === 'object') ? raw : {};
   const ss = (s.settings && typeof s.settings === 'object') ? s.settings : {};

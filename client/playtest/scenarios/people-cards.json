@@ -1,0 +1,125 @@
+{
+  "about": "One way out of the hand: a master put on somebody else's vampire, a location, an ally's own attack, and a card that is replaced later",
+  "board": "structured",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 9
+        },
+        {
+          "name": "Shambling Hordes",
+          "ally": true,
+          "blood": 3
+        }
+      ],
+      "hand": [
+        "Haven Uncovered",
+        "Bum's Rush",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 20,
+      "ready": [
+        {
+          "name": "Theo Bell (G6)",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 15,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: Master",
+    "Anna: *Lutz",
+    "Anna: ^Haven Uncovered",
+    "Anna: Theo Bell",
+    "900",
+    "Anna: Minion",
+    "Anna: *Shambling",
+    "Anna: Rush",
+    "Anna: Haven Uncovered",
+    "Bob: No block",
+    "Anna: Fight",
+    "Anna: To the strikes",
+    "Bob: To the strikes",
+    "Anna: Hand strike",
+    "Bob: Hand strike",
+    "Anna: Take it",
+    "Bob: Take it",
+    "Anna: No press",
+    "Bob: No press",
+    "Bob: End the combat",
+    "Anna: *Lutz",
+    "Anna: ^Bum's Rush",
+    "Anna: Alexa Draper",
+    "Cid: No block",
+    "Anna: Fight",
+    "Anna: To the strikes",
+    "Cid: To the strikes",
+    "Anna: Hand strike",
+    "Cid: Hand strike",
+    "Anna: Take it",
+    "Cid: Take it",
+    "Anna: No press",
+    "Cid: No press",
+    "Cid: End the combat",
+    "6500"
+  ],
+  "expect": {
+    "Anna": {
+      "pool": 25,
+      "hand": 7,
+      "action": false
+    },
+    "Bob": {
+      "ready": [
+        "Theo Bell (G6) 4"
+      ],
+      "action": false
+    },
+    "Cid": {
+      "ready": [
+        "Alexa Draper 6"
+      ],
+      "action": false
+    }
+  }
+}

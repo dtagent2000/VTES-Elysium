@@ -146,26 +146,32 @@ between bots, stolen blood, the Edge, cards logged "(uncurated — adjust if nee
 - "QUESTION AFTER THE WAIT CLOSED" should be gone for waits that ended on the clock, and the `clock` column near 0.
 - No table stands still after a bot blocks you (the 14 Oct play-test: four minutes).
 
-## People against people, and a careless player: `stage-run.js` (v2.6.193)
+## People against people, and a careless player: `stage-run.js` (v2.6.193, v2.6.194)
 
-The rig is one human against bots. Two kinds of fault it cannot show have a tool of their own:
+The rig is one human against bots. Three kinds of fault it cannot show have a tool of their own:
 
 ```bash
 node client/playtest/stage-run.js people client/playtest/scenarios/people-bounce.json     # add --vtes ~/data/vtes.json --offline in a sandbox
 node client/playtest/stage-run.js random --board classic --bots 3 --secs 600 --seed 7 --blocker --fast 500
+node client/playtest/stage-run.js cards --deck random --vtes ~/data/vtes.json --secs 120 --seed 7          # or --people 2 for a hotseat without bots
 ```
 
 - **`people`** opens three browsers against the real server and presses one named button at a time, on the player the scenario names.
-  It prints every Stage as it changes and checks the scenario's `expect` (pool, victory points, vampires, the Edge). Six scenarios are
-  kept: `people-block` (two rounds of combat), `people-bounce`, `people-vote`, `people-diablerie` (with its blood hunt), `people-rush`
-  and `people-double-oust` (two fall at the same moment).
+  It prints every Stage as it changes and checks the scenario's `expect` (pool, victory points, vampires, the Edge). Seven scenarios are
+  kept: `people-block` (two rounds of combat), `people-bounce`, `people-vote`, `people-diablerie` (with its blood hunt), `people-rush`,
+  `people-cards` (a master put on somebody else's vampire, an ally's own attack, a card replaced later) and `people-double-oust`
+  (two fall at the same moment). A button on the question sheet is pressed like any other: by how its text begins.
   Run them after a change to who may act when: a bot answers a question whatever the Stage shows, a person only answers what the
   Stage offers. The first run found a press that answered itself and a bounce that was refused.
 - **`random`** presses the Stage's own buttons, mostly the red one, against bots, and prints every error and every state that stands
   still for 32 s (14 s with `--fast`). Another `--seed` is another game. An attempt to block between two bots stands for their own
   20 s and shows up as a stop; the Stage's "Go on" ends it.
+- **`cards`** plays whatever is in the hand, by every gesture, and answers the question sheet with whatever it offers. After every step
+  it checks what must always hold: the hand is full but for the cards that are replaced later, no card is in two places or in none, a
+  minion card has a minion and a master has none, and each price is paid once and at its moment. `--deck random` deals a crypt of one
+  clan and 90 cards of any kind it might play, so the whole card pool comes by. Run a few seeds after a change to how a card is played.
 
-Both need the bot bundle beside the client (`START-HERE-CLIENT-CHAT.md` has the one-liner) and end with PASS or FAIL.
+All need the bot bundle beside the client (`START-HERE-CLIENT-CHAT.md` has the one-liner) and end with PASS or FAIL.
 
 ## After the game
 

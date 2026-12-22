@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================================
-   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.8.0
+   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.9.0
    ----------------------------------------------------------------------------
    PROTOCOL.md §12 is the authoritative, "frozen" bot contract. Three things
    must agree at all times: (1) what §12 DOCUMENTS, (2) what the CLIENT
@@ -51,6 +51,10 @@
    (the RULES block of the client, taken from the client source and executed) must know every line with which a bot announces
    an action. An action line it does not know leaves the Stage silent while the bot waits for an answer. Every `u...` key of L12
    needs an example here, so a new one turns this red until the engine reads it.
+   v1.9.0 (22 Dec 2026, client v2.6.194): section 14 -- one way out of the hand: the Grand Ball's pair from the lock and the token
+   (a master names no minion any more), a minion's own way into combat in the rush line, and the bots' option askHumansTotal, which
+   the client switches on for the bots of its tab. Two checks of the client's source follow the code to where it is now (the play
+   line in sections 7 and 10: every gesture goes through playCard); an older copy of this file finds them red on client v2.6.194.
    ========================================================================== */
 
 const fs = require('fs');
@@ -304,7 +308,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     ok(!!m && m[1] === 'Toreador Grand Ball' && m[2] === 'minions', 'bot L12.blockBar reads the Grand Ball\'s bar (minions)'); }
   { const m = 'Combat ends — Saulot’s Guiding Wisdom.'.match(L12.combatEnds || /$^/);
     ok(!!m && m[1] === 'Saulot’s Guiding Wisdom', 'bot L12.combatEnds reads a combat ended before range'); }
-  ok(CLIENT.includes("cardRefCap(a)+' plays '+cardRef(c)+_mt+'.'"), 'client source still names the selected vampire (the anchor) in its card-play line (the fragment a human\'s Change of Target rides on)');
+  ok(CLIENT.includes("return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();"), 'client source names the minion that plays a card in its card-play line (the fragment a human\'s Change of Target rides on), and nobody for its Methuselah\'s own cards');
 
   const { Bot, sayIdx } = require('./elysium-bot.js');
   const B = s => '<b>' + s + '</b>', CL = (id, s) => '<b class="clog" data-cid="' + id + '">' + s + '</b>';
@@ -555,8 +559,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(sec12.includes('the bridge delivers after the sender\'s code has returned, as the server does') && sec12.includes('a microtask') && sec12.includes('one hop at a time'), 'section 12.2 documents the queued bridge (v2.6.177): after the send returns, a microtask, one hop at a time');
   ok(sec12.includes('since v2.6.177, a drag') && sec12.includes('`VAMP plays CARD.` / `CARD was played.`'), 'section 12 documents the card-play line and that a drag writes it (v2.6.177)');
   ok(CLIENT.includes('this._q.push({ seat, r, txt: JSON.stringify(msg) }); this._arm(); },') && CLIENT.includes('else Promise.resolve().then(() => B.drain());'), 'client source: the bridge queues a message at the send and delivers it in a drain after the sender\'s code (v2.6.177)');
-  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){')), pf = CLIENT.slice(CLIENT.indexOf('async function playFromHand(c,faceDown){'), CLIENT.indexOf('async function playOnActive(c,faceDown){'));
-  ok(dc.includes('log(playLineHtml(c, a));') && dc.includes('await modeChooseGate(c, false)') && pf.includes('log(playLineHtml(c, a));'), 'client source: a drag and the menu\'s Play write one play line, the level asked on both (v2.6.177)');
+  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){'));
+  ok(dc.includes("await playCard(c, { on:target, x:X, y:Y })") && dc.includes("await playCard(c, { x:X, y:Y })") && CLIENT.includes("function playFromHand(c, faceDown){ return playCard(c, { faceDown:!!faceDown }); }") && CLIENT.split('playLineHtml(c, who)').length === 2, 'client source: a drag and the menu\'s Play go the same way (playCard) and write one play line (v2.6.177, v2.6.194)');
 }
 
 /* ---- 11) v2.6.187: the bot ring's Bounce. A human the bleed is aimed at sends it on to another Methuselah (Deflection and
@@ -709,6 +713,25 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['combat', 'Combat: 1 vs 2 damage dealt.', 'fightOver'], ['combatEnds', 'Combat ends \u2014 Some Card.', 'cmb'], ['strikeH', 'Vamp strikes (hands) for 1.', 'cmb'], ['strikeC', 'Vamp strikes with Some Gun for 2.', 'cmb'], ['strikeN', 'Vamp strikes for 2.', 'cmb'], ['strikeAgg', 'Vamp strikes for 2 aggravated damage.', 'cmb'], ['strikeSteal', 'Vamp strikes: steals 2 blood.', 'cmb'], ['strikeEnds', 'Vamp strikes: combat ends.', 'cmb'], ['strikeD', 'Vamp strikes: dodge \u2014 no damage either way this round.', 'cmb']
   ].forEach(([k, line, want]) => { if(!L12[k]) return; ok(L12[k].test(line) && read(line).k === want, 'the client\'s engine reads L12.' + k + ' as "' + want + '": "' + line + '" (' + JSON.stringify(read(line)) + ')'); });
   ok(RULES && RULES.hear('Trainbot: Vamp takes some new action (+1 stealth). Block? \u2014 say "block" or "no"').k === 'asks', 'and a bot\'s "Block?" about an action no line described is heard as one');
+}
+
+/* ---- section 14 (v1.9.0, client v2.6.194): one way out of the hand. A human's master names no minion any more, so the Grand Ball's pair comes from the lock and from the token the client puts
+   on the free one (the bots' own words); a minion's own ability to enter combat goes out as the rush line, its source in the brackets; and the client asks the bots of its tab to put a bleed to a
+   human once more after 'No block' (their option askHumansTotal). Positives only. ---- */
+{
+  const { Bot } = require('./elysium-bot.js'), BOTSRC = require('fs').readFileSync(require('path').join(__dirname, 'elysium-bot.js'), 'utf8'), B = x => '<b>' + x + '</b>', CL = (id, x) => '<b class="clog" data-cid="' + id + '">' + x + '</b>';
+  const mk14 = o => { const sent = []; const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', persona: 'expert', deckName: 'malkavian', paceMs: 0, askSecs: 30, log: () => {} }, o || {}));
+    u.seat = 2; u.started = true; u.send = m => sent.push(m); u.push = () => {}; u.chat = t => sent.push({ t: 'chat', text: t }); u._reactWindow = () => {}; u.players = [{ seat: 1, name: 'Viktor' }, { seat: 2, name: 'Bot', bot: true }, { seat: 3, name: 'Ann', bot: true }]; u._sent = sent; u._evs = []; u.onEvent = (t, d) => u._evs.push([t, d]); return u; };
+  const tor = (id, name, o) => Object.assign({ id, name, kind: 'crypt', zone: 'ready', blood: 4, faceDown: false, locked: false, counters: [] }, o || {}), FREE = 'Grand Ball: non-bleed actions unblockable', LOCK = 'Grand Ball: does not unlock';
+  ok(CLIENT.includes("t.lock.counters.push(n+': does not unlock'); t.free.counters.push(n+': non-bleed actions unblockable');"), 'client source: the pair a card names is noted in the words the bots put on their own');
+  let u = mk14(); u.table = { 1: { pub: { cards: [tor('c1', 'Catalina Vega'), tor('c2', 'Fl\u00e1vio Gon\u00e7alves'), tor('c4', 'Rafael de Corazon')] } } }; u._onLog('Viktor', CL('c3', 'Toreador Grand Ball') + ' was played.');
+  u.table[1].pub.cards = [tor('c1', 'Catalina Vega', { locked: true, counters: [LOCK] }), tor('c2', 'Fl\u00e1vio Gon\u00e7alves', { counters: [FREE] }), tor('c4', 'Rafael de Corazon'), { id: 'c3', name: 'Toreador Grand Ball', kind: 'lib', zone: 'ready', faceDown: false }];
+  u._onLog('Viktor', 'Phase: ' + B('Minion') + '.'); if (typeof u._hMemoBoard === 'function') u._hMemoBoard(1); const mm = u._evs.filter(x => x[0] === 'bot:memo').map(x => x[1])[0];
+  okFx(!!mm && mm.lock === 'Catalina Vega' && mm.free === 'Fl\u00e1vio Gon\u00e7alves' && mm.via === 'token' && !u._sent.some(m => m && m.t === 'chat'), 'a live bot reads the pair of a human\'s Ball from the lock and the token, with a third Toreador beside, and asks nobody (' + JSON.stringify(mm) + ')');
+  ['Shambling Hordes', 'Haven Uncovered'].forEach(src => { const w = mk14(); w.turnSeat = 1; w.board = [tor('m1', 'Sully'), tor('m2', 'Ozmo')]; w.table = { 1: { pub: { cards: [{ id: 'z1', name: 'Shambling Hordes', kind: 'lib', zone: 'ready', blood: 3, faceDown: false }] } } };
+    w._onLog('Viktor', CL('z1', 'Shambling Hordes') + ' enters combat with ' + B('Bot') + '\'s ' + B('Sully') + ' (' + src + ').'); const p = w.pending; ok(!!(p && p.kind === 'rush' && p.rushTarget === 'Sully'), 'a live bot whose Sully an ally attacks through ' + src + ' opens its window (' + JSON.stringify(p && { kind: p.kind, via: p.via, card: p.card, target: p.rushTarget }) + ')');
+    try { if (w.pending && w._clearPending) w._clearPending('canary end'); } catch (_e) {} w.out = true; });
+  ok(BOTSRC.includes('!!this.o.askHumansTotal') && /askHumansTotal[^]{0,400}'No block'/.test(BOTSRC) && CLIENT.includes('o.askHumansTotal=!net.spect'), 'the bot still has the option the client switches on for the bots of its tab: after a human\'s No block it asks once more about the total');
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green') + (skipN ? ' (' + skipN + ' SKIPPED: ' + FX_FILE + ' is not beside the canary)' : ''));

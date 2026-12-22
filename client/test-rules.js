@@ -310,6 +310,110 @@ test('an action that ends with no effect', () => {
   const o = play(T5, [[1,'Nana bleeds for 1.'],[2, say('No block')]]); eq([o.act.step, R.step(o, 1, { k:'void' }, T5).act.out], ['open', 'ended'], 'corrected by hand with nobody blocking: still no effect');
 });
 
+console.log('\nPlaying a card: the part it plays, and who plays it');
+/* the cards below are made up; their sentences are the templates the printed ones use */
+const D = '\u24b9';
+const card = (name, types, text, o) => Object.assign({ name, types: types.split('/'), text, disciplines: [], clans: [], pool: '', blood: '', conv: '' }, o);
+const vamp = (o) => Object.assign({ name:'Nana', vampire:true, zone:'ready', locked:false, fresh:false, blood:4, cap:5, title:'', sect:'Camarilla', clans:['Toreador'], disc:['aus','DOM'], as:[], text:'Camarilla: Nana gets +1 bleed.' }, o);
+const ally = (o) => Object.assign({ name:'Golem', vampire:false, zone:'ready', locked:false, fresh:false, blood:3, cap:0, title:'', sect:null, clans:[], disc:[], as:[], text:'Golem with 3 life. 2 strength, 0 bleed.' }, o);
+test('the part a card plays follows the moment: a modifier on my own action, a reaction to another\'s, a combat card in my combat, an action card otherwise [rulebook:action-modifier-cards] [rulebook:reaction-cards]', () => {
+  const p = (t, n) => R.part(t.split('/'), n); eq(p('Action Modifier/Reaction', { act:'mine', turn:true }), 'modifier'); eq(p('Action Modifier/Reaction', { act:'theirs' }), 'reaction'); eq(p('Action Modifier/Combat', { act:'mine', fight:true, turn:true }), 'combat'); eq(p('Action/Reaction', { turn:true }), 'action'); eq(p('Action/Reaction', { act:'theirs' }), 'reaction');
+  eq(p('Action Modifier', { act:'after', turn:true }), 'modifier', 'after the resolution it is still a card on that action'); eq(['Master','Event','Conviction','Equipment','Power','Political Action'].map(t => p(t, {})), ['master','event','conviction','action','action','action']); eq(p('Vampire', {}), null);
+  eq(['action','modifier','reaction','combat','master','event','conviction'].map(R.byMinion), [true,true,true,true,false,false,false], '[rulebook:minion-cards] a minion plays the first four; [rulebook:master-cards] its Methuselah the others');
+});
+test('who may play it: ready, unlocked for an action or a reaction, not an ally of this turn, with blood for it -- and only a vampire plays a political action [rulebook:requirements-for-playing-cards] [rulebook:political-action-cards] [rulebook:effect-in-recruit-ally]', () => {
+  const act = card('Do It', 'Action', '+1 stealth action. Gain 1 pool.', { blood:'2' }), why = (c, m, p) => R.lacks(c, m, p || 'action').join('; ');
+  eq(why(act, vamp()), ''); eq(why(act, vamp({ locked:true })), 'is locked'); eq(why(act, vamp({ blood:1 })), 'has 1 blood, it costs 2'); eq(why(act, vamp({ blood:0 })), 'has 0 blood, it costs 2; has no blood and must hunt'); eq(why(act, vamp({ zone:'torpor' })), 'is in torpor');
+  eq(why(act, ally()), 'has no blood to pay with', '[advanced:1.7.5] an ally has life, not blood'); eq(why(card('Go', 'Action', 'Gain 1 pool.'), ally()), '', 'without a price in blood it may'); eq(why(card('Go', 'Action', 'Gain 1 pool.'), ally({ fresh:true })), 'came into play this turn');
+  eq(why(card('Vote', 'Political Action', 'Each Methuselah burns 1 pool.'), ally()), 'is not a vampire'); eq(why(card('Gift', 'Power', '+1 stealth action.'), vamp()), 'is not an imbued');
+  const re = card('Ear', 'Reaction', '[aus] +1 intercept.', { disciplines:['aus'] }), wk = card('Wake', 'Reaction', 'Only usable during another Methuselah\'s action.\nThis vampire wakes.'), lk = card('Cat', 'Reaction', '[ani] Only usable by a locked vampire. Unlock this vampire.');
+  eq(why(re, vamp({ locked:true }), 'reaction'), 'is locked'); eq(why(wk, vamp({ locked:true }), 'reaction'), '', 'a wake is for the locked one'); eq(why(lk, vamp({ disc:['ani'] }), 'reaction'), 'is not locked');
+  eq(why(card('Sly', 'Action Modifier', '[obf] +1 stealth.'), vamp({ zone:'torpor', disc:['obf'], acting:true }), 'modifier'), '', '[rulebook:torpor] a vampire in torpor may play modifiers during its own action');
+});
+test('Disciplines: superior includes inferior; "[aus] or [cel]" is either; an ally has only what it plays "as a vampire", at the basic level, and pays with its life [rulebook:disciplines] [rulebook:advanced-rules-allies]', () => {
+  const c = card('Push', 'Action Modifier', '[dom] +1 bleed (limited).\n[DOM] +2 bleed (limited).', { disciplines:['dom'], blood:'1' }), M = m => R.usable(c.text, 'modifier').filter(k => R.mayUse(k, m)).map(k => k.at.join('')).join('|');
+  eq(M(vamp()), 'dom|DOM'); eq(M(vamp({ disc:['dom'] })), 'dom'); eq(M(vamp({ disc:['pot'] })), ''); eq(R.lacks(c, vamp({ disc:['pot'] }), 'modifier'), ['has no Dominate']);
+  const g = ally({ as:R.asVampire('Golem with 3 life. Golem can play cards requiring basic Dominate [dom] as a vampire.') }); eq(g.as, ['dom']); eq(M(g), 'dom'); eq(R.lacks(c, g, 'modifier'), [], 'its life is its blood for that card'); eq(R.lacks(c, Object.assign({}, g, { blood:0 }), 'modifier'), ['has 0 life, it costs 1']);
+  const o = card('Any', 'Reaction', '[aus] or [cel] +1 intercept.', { disciplines:['aus','cel'], any:true }); eq(R.lacks(o, vamp({ disc:['cel'] }), 'reaction'), []); eq(R.lacks(o, vamp({ disc:['pot'] }), 'reaction').length, 1);
+  const two = card('Two', 'Action Modifier/Reaction', '[myt] [REACTION] +1 intercept.\n[MYT] [ACTION MODIFIER] +1 stealth.', { disciplines:['myt'] }); eq(R.usable(two.text, 'modifier').map(m => m.at.join('')), ['MYT'], 'a card of two types: only the levels of the part it plays');
+});
+test('printed requirements: a title, a sect, a clan, a capacity -- and what a vampire\'s text mentions of other sects is not its own', () => {
+  const L = (t, m, o) => R.lacks(card('X', 'Action', t, o), vamp(m), 'action').join('; ');
+  eq(L('Requires a ready prince or justicar.', { title:'Prince of Testville' }), ''); eq(L('Requires a ready prince or justicar.', {}), 'is not a prince or justicar'); eq(L('Requires an Anarch.', {}), 'is not an Anarch'); eq(L('Requires an Anarch.', { sect:'Anarch' }), '');
+  eq(L('Requires a vampire with capacity 7 or more.', {}), 'is not a vampire with capacity 7 or more'); eq(L('Requires a vampire with capacity above 4.', {}), ''); eq(L('Requires a non-titled, non-Anarch vampire.', { title:'Primogen' }).length > 0, true); eq(L('Requires a Laibon or non-titled vampire.', {}), '');
+  eq(L('Gain 1 pool.', {}, { clans:['Ventrue'] }), 'is not Ventrue'); eq(R.need('Requires 1 or more other Gehenna events in play.'), null, 'the table looks after that one');
+  eq(R.sectOf('Camarilla: Nana can enter combat with a Sabbat vampire as a '+D+' action.'), 'Camarilla'); eq(R.sectOf('Advanced, Independent: Nana ...'), 'Independent');
+});
+
+console.log('\nPlaying a card: its price');
+test('blood from the minion, pool from its Methuselah; an action is paid for when it succeeds, every other card as it is played; X is chosen as it is played [advanced:1.7.1] [advanced:1.7.2]', () => {
+  eq(R.cost({ pool:'3', blood:'', conv:'' }, 'master'), { pool:3, blood:0, conv:0, x:null, late:false }); eq(R.cost({ pool:'', blood:'1' }, 'action').late, true); eq(R.cost({ pool:'', blood:'X' }, 'modifier'), { pool:0, blood:0, conv:0, x:'blood', late:false });
+});
+test('a discount that is always there is in the price; one that is locked, burned or chosen for is the player\'s', () => {
+  const eqp = card('Blade', 'Equipment', 'Melee weapon.', { pool:'2' }), vic = card('Skin', 'Combat', '[vic] Prevent 1 damage.', { blood:'1', disciplines:['vic'] }), loc = card('House', 'Master', 'Unique location.\nLock to gain 1 pool.', { pool:'3' });
+  eq(R.spares('Sabbat: Cards requiring Vicissitude [vic] cost Zed -1 blood.', ['Zed'], vic), { pool:0, blood:1 }); eq(R.spares('Sabbat: Cards requiring Vicissitude [vic] cost Zed -1 blood.', ['Zed'], eqp), { pool:0, blood:0 }); eq(R.spares('Equipment costs Zed 1 less pool (but never less than 0 pool).', ['Zed'], eqp).pool, 1);
+  eq(R.spares('Unique location.\nLocations cost you 1 less blood or pool.', ['you'], loc).pool, 1); eq(R.spares('Non-weapon equipment cards cost minions you control -1 blood or pool to equip.', ['minions you control'], eqp).pool, 0); eq(R.spares('You can lock this location to reduce the cost of a card you play by 1 pool.', ['you'], loc).pool, 0);
+});
+
+console.log('\nPlaying a card: whom it is played on, and where it ends up');
+test('a card that stays, stays: what it is put on, "Unique location." alone, a trophy, what a passed referendum puts in play; everything else is used once and burned', () => {
+  const to = (t, ty, p, at) => { const u = R.puts(t, at || null, p || 'master', ty || ['Master']); return u ? u.to : null; };
+  eq(to('Unique location.\nYou can lock this card to give a minion you control +2 intercept.'), 'play'); eq(to('Master: unique location.\nGain 1 pool during your unlock phase.'), 'play'); eq(to('Master. Trophy.\nThe vampire with this card gets +1 bleed.'), 'play'); eq(to('Put this card in play.'), 'play');
+  eq(to('Put this card on a vampire you control.'), 'chosen'); eq(to('Trifle.\nMove 2 blood from a vampire you control to your pool.'), null); eq(to('Choose a location controlled by another Methuselah. Burn it.'), null); eq(to('Discard your hand and draw a new one. Do not replace this card until after you discard your hand.'), null); eq(to('Master: out-of-turn.\nCancel a master card as it is played. You may play this card during your turn.'), null);
+  eq(to('+1 stealth action. Put this card on this acting vampire.', ['Action'], 'action'), 'self'); eq(to('Put this card on the acting minion.', ['Reaction'], 'reaction'), 'actor', 'somebody else is acting'); eq(to('[vic] Strike: 1 damage and put this card on the opposing minion.', ['Combat'], 'combat'), 'foe'); eq(to('Melee weapon.', ['Equipment'], 'action'), 'self'); eq(to('Golem with 3 life.', ['Ally'], 'action'), 'play');
+  eq(to('Choose a ready vampire. Successful referendum means this card is put on the chosen vampire to represent the title of prince.', ['Political Action'], 'action'), 'chosen'); eq(to('Successful referendum means this card is put on this vampire to represent the title of archbishop.', ['Political Action'], 'action'), 'self'); eq(to('Successful referendum means each Methuselah burns 1 pool.', ['Political Action'], 'action'), null);
+  eq(to('[obf] +1 stealth.\n[OBF] As above, and put this card on this vampire.', ['Action Modifier'], 'modifier', ['obf']), null, 'only at the level that says so'); eq(to('[obf] +1 stealth.\n[OBF] As above, and put this card on this vampire.', ['Action Modifier'], 'modifier', ['OBF']), 'self');
+});
+test('whom the player names as it is played -- and a referendum\'s choice is made when it is called, not when the action is announced [rulebook:targeting-of-cards] [rulebook:1-choose-the-terms]', () => {
+  const w = (t, ty, p) => { const x = R.aim(t, null, p, ty); return x && [x.kind, x.side || '', x.ready ? 'ready' : ''].join(',').replace(/,+$/, ''); };
+  eq(w('Put this card on a ready vampire you control.', ['Master'], 'master'), 'vampire,mine,ready'); eq(w(D+' Put this card on a minion controlled by another Methuselah.', ['Action'], 'action'), 'minion,others'); eq(w(D+' Enter combat with a minion.', ['Action'], 'action'), 'minion,others,ready', '[rulebook:combat] ready minions only, and never my own');
+  eq(w(D+' Burn a location.', ['Action'], 'action'), 'other'); eq(w(D+' Your prey burns 2 pool.', ['Action'], 'action'), 'seat,prey'); eq(w(D+' Look at another Methuselah\'s hand.', ['Action'], 'action'), 'seat,others'); eq(w(D+' Bleed with +1 bleed.', ['Action'], 'action'), null, 'a bleed is at the prey'); eq(w('Choose a ready vampire. Successful referendum means this card is put on the chosen vampire.', ['Political Action'], 'action'), null);
+  const W = R.want('a younger Sabbat vampire'), me = vamp({ cap:6 }); eq(R.suits(W, vamp({ sect:'Sabbat', cap:4 }), 'others', me), true); eq(R.suits(W, vamp({ sect:'Sabbat', cap:8 }), 'others', me), false); eq(R.suits(W, vamp(), 'others', me), false); eq(R.suits(R.want('an ally or younger vampire'), ally(), 'others', me), true);
+});
+test('an action is directed by its own '+D+', not by one it makes possible later, and its stealth is its own ("Vampires can burn this card as a +1 stealth '+D+' action.")', () => {
+  const f = t => { const m = R.modes(t)[0]; return [!!m.dir, m.ast === undefined ? null : m.ast]; };
+  eq(f('+1 stealth action. Put this card in play. Vampires can burn this card as a '+D+' action.'), [false, 1]); eq(f(D+' Put this card on a vampire. Vampires can burn this card as a +1 stealth '+D+' action.'), [true, null]); eq(f('+2 stealth '+D+' action.\n'+D+' Burn a location.')[0], true); eq(f('This is a +3 stealth action.'), [false, 3]);
+});
+
+console.log('\nA minion\'s own way into combat');
+test('"can enter combat with ... as a '+D+' action": on an ally, on a vampire, on a card it bears; and what a card lets others do to the one it is on', () => {
+  const z = R.rushes('Zombie with 3 life. 0 strength, 0 bleed.\nThis ally can enter combat with a minion as a '+D+' action.', false); eq([z.st, z.cost, z.want.kind], [0, 0, 'minion']); const b = R.rushes('Independent: Bak can enter combat with a minion as a +1 stealth '+D+' action that costs 1 blood.', false); eq([b.st, b.cost, b.pay], [1, 1, 'blood']);
+  eq(R.rushes('The bearer can enter combat with a minion as a +1 stealth '+D+' action.', false), null, 'the card itself does not'); eq(R.rushes('The bearer can enter combat with a minion as a +1 stealth '+D+' action.', true).st, 1);
+  const h = R.rushedBy('Put this card on a vampire. Minions can enter combat with this vampire as a +1 stealth '+D+' action.', ''); eq([h.st, h.who], [1, 'Minions']); eq(R.rushes('Minions can enter combat with this vampire as a '+D+' action.', true), null, 'the one it is on is attacked, it does not attack');
+  eq(R.among('Sabbat vampires', vamp({ sect:'Sabbat' })), true); eq(R.among('Sabbat vampires', vamp()), false); eq(R.among('Any vampire', ally()), false); eq(R.among('Minions', ally()), true); eq(R.among('Each ready minion you control', ally(), false), false); eq(R.among('Each ready minion you control', ally(), true), true);
+  eq(R.rushAll('Each ready minion you control can enter combat with a minion controlled by your prey as a '+D+' action.').want.side, 'prey');
+});
+
+console.log('\nWhen a card is replaced');
+test('at once, unless it says when [rulebook:drawing-cards]', () => {
+  eq(R.replaceWhen('Gain 1 pool.'), null); const w = t => R.replaceWhen(t).when; eq(['until after this action','until after the action','until after combat','until your next unlock phase','until your unlock phase','until your next discard phase','until your influence phase','until after the current turn','as long as this card is in play','until a vampire commits diablerie','until a Methuselah is ousted','until your prey is ousted','until a vampire successfully hunts','until a vampire moves from torpor to the ready region'].map(x => w('Do not replace ' + x + '.')),
+    ['action','action','combat','unlock','unlock','discard','influence','turn','inPlay','diablerie','oust','preyOust','hunt','untorpor']); eq(w('Do not replace this card until after you discard your hand.'), 'handGone'); eq(w('Do not replace until the moon is full.'), 'told', 'the player says when'); eq(R.replaceWhen('Any "Do not replace until" directive on that card is ended.'), null);
+});
+test('a delayed replacement is drawn at the first moment its condition is met [advanced:1.9.2]', () => {
+  const now = o => Object.assign({ turn:7, mine:true, phase:2, act:null, over:false, fight:false, inPlay:true, outs:0, preyOut:false }, o), e = o => Object.assign({ when:'action', turn:7, phase:2, act:3, outs:0 }, o);
+  eq(R.due(e(), now({ act:{ n:3, step:'fight' } })), false, 'blocked: not yet'); eq(R.due(e(), now({ act:{ n:3, step:'over' } })), false, 'cards may still be played after its resolution'); eq(R.due(e(), now({ act:{ n:3, step:'over' }, over:true })), true); eq(R.due(e(), now({ act:{ n:4, step:'block' } })), true); eq(R.due(e({ act:null }), now()), false); eq(R.due(e({ act:null }), now({ phase:3 })), true, 'no action was seen: the phase is over');
+  eq(R.due(e({ when:'combat' }), now({ act:{ n:3, step:'fight' } })), false); eq(R.due(e({ when:'combat' }), now({ act:{ n:3, step:'over' } })), true); eq(R.due(e({ when:'unlock' }), now()), false); eq(R.due(e({ when:'unlock' }), now({ turn:8, mine:false, phase:0 })), false, 'somebody else\'s'); eq(R.due(e({ when:'unlock' }), now({ turn:9, phase:0 })), true); eq(R.due(e({ when:'unlock', phase:0 }), now({ phase:1 })), false, 'played in this very phase: the next one');
+  eq(R.due(e({ when:'discard' }), now({ phase:4 })), true); eq(R.due(e({ when:'discard', phase:4 }), now({ phase:4 })), false); eq(R.due(e({ when:'turn' }), now({ turn:8, mine:false })), true); eq(R.due(e({ when:'inPlay' }), now()), false); eq(R.due(e({ when:'inPlay' }), now({ inPlay:false })), true); eq(R.due(e({ when:'oust' }), now({ outs:1 })), true); eq(R.due(e({ when:'preyOust' }), now({ outs:1 })), false); eq(R.due(e({ when:'told' }), now({ turn:99 })), false);
+});
+test('a card that is played after the blocks are declined, and one that locks the minion that plays it -- at the level that says so', () => {
+  const f = t => R.modes(t).map(m => [!!m.late, !!m.lock, !!m.bounce].map(Number).join('')).join(' '); eq(f('Only usable if a minion is bleeding you, after blocks are declined.\n[dom] Lock this reacting vampire. Change the target of the bleed to another Methuselah.\n[DOM] As above, but do not lock this vampire.'), '111 101'); eq(f('[aus] +1 intercept.\n[AUS] Only usable if a minion is bleeding you, after blocks are declined. Lock this reacting vampire. Change the target of the bleed to another Methuselah.'), '000 111');
+  eq(f('Lock this imbued before range is determined to end a combat.'), '000'); eq(f('[dem] Lock this vampire to unlock another ready minion.'), '010');
+});
+test('a card in play that delays the others: whose cards, which of them, until when -- they stack, the longest wins out [LSJ 20070320-1], and a delay ends with the card that imposed it [advanced:1.9.2]', () => {
+  const h = t => R.holds(t).map(x => [x.of, x.when, x.raw].join('|')).join(' ; ');
+  eq(h('Camarilla: Combat cards Nana plays are not replaced until your next unlock phase.'), 'self|unlock|until your next unlock phase'); eq(h('Sabbat: When Nana is acting, you do not replace any cards you play until the end of the action.'), 'me|action|until the end of the action'); eq(h('While she is unlocked, you do not replace cards you play during your turn until she locks or your turn ends.'), 'me|locks|until she locks or your turn ends');
+  eq(R.holds('During an action, cards minions play requiring 1 or more Disciplines are not replaced until the end of that action or until a Methuselah\'s hand is empty.')[0].disc, true); eq(R.holds('Each time you would replace a card other than this card, instead burn 1 counter from this card.')[0].burn, 1); eq(h('Do not replace until your next unlock phase.'), '', 'its own clause is not about the others');
+  const now = o => Object.assign({ turn:7, mine:true, phase:2, act:{ n:3, step:'over' }, over:true, here:() => true, free:() => true, empty:false }, o), e = o => Object.assign({ when:null, turn:7, phase:2, act:3 }, o), hold = (w, o) => [Object.assign({ when:w, by:'1:x' }, o)];
+  eq(R.due(e({ also:hold('action') }), now()), true); eq(R.due(e({ when:'unlock', also:hold('action') }), now()), false, 'the card\'s own clause is the longer one'); eq(R.due(e({ when:'action', also:hold('unlock') }), now()), false, 'and here the other\'s'); eq(R.due(e({ also:hold('unlock') }), now({ here:() => false })), true, 'the card that delayed it has left play');
+  eq(R.due(e({ also:hold('action', { empty:true }) }), now({ over:false, act:{ n:3, step:'block' }, empty:true })), true, 'a hand is empty'); eq(R.due(e({ also:hold('locks') }), now()), false); eq(R.due(e({ also:hold('locks') }), now({ free:() => false })), true); eq(R.due(e({ also:hold('locks') }), now({ turn:8 })), true); eq(R.due(e({ phase:0, also:hold('master') }), now({ phase:0 })), false); eq(R.due(e({ phase:0, also:hold('master') }), now({ phase:1 })), true);
+});
+test('a card that comes into play with counters: a printed number, at the level it is played at; one that has to be counted first is the player\'s', () => {
+  eq(R.counters('Unique.\nPut this card in play with 4 counters.'), 4); eq(R.counters('Put this card in play with 10 nightmare counters.'), 10); eq(R.counters('[chi] Put this card in play with 1 counter.\n[CHI] As above, but this card comes into play with 2 counters.', ['CHI']), 2); eq(R.counters('This card comes into play with 1 counter for each Anarch you control.'), 0); eq(R.counters('Put this card in play. During your unlock phase, add 1 counter to this card.'), 0);
+});
+test('after the action: a card for a success, one for a block, and what unlocks', () => {
+  const m = R.modes('Only usable after action resolution.\n[for] Only usable if the action was successful. Unlock this vampire.\n[FOR] Only usable if the action was blocked. Unlock this vampire.'); eq(m.map(x => [x.after, !!x.unlock]), [['success', true], ['blocked', true]]); eq(R.modes('[CEL] Only usable after resolution of a successful action. Unlock this vampire.')[0].after, 'success'); eq(!!R.modes('Unlock this vampire at the end of the turn.')[0].unlock, false);
+});
+
 console.log('\nThe trail the Stage shows');
 test('the sub-step follows the action', () => {
   const at = (list, tl) => { const st = play(T5, list), t = R.trail(st.act, tl); return t.list[t.at]; };

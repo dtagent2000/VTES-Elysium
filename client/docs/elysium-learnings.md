@@ -1,8 +1,34 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.193 / server v2.6.55 / bot v0.6.245 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.194 / server v2.6.56 / bot v0.6.245 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**22 Dec 2026, later (ONE WAY OUT OF THE HAND — v2.6.194 / srv-2.6.56):**
+- **Keep a rule where the state changes, not in each gesture.** Five gestures played a card, each with its own idea of the level, the
+  price and the replacement, and they did not agree. The replacement now sits in `move`, `attach` and `destroyLocal`, where a card
+  leaves the hand, and a sixth gesture gets it for nothing.
+- **Weigh the two ways of being wrong.** "Stays in play" was judged by the words that put a card in play, and 176 cards that only call
+  themselves a location were swept away. A card too many on the table is a drag away; one in the ash heap is lost to the game. In
+  doubt it stays.
+- **Read the whole pool, not examples.** Printing the engine's reading of all 4,000 cards by class, and looking at each class, found
+  240 modes called directed because of a later "as a Ⓓ action", five wrong stealths and 23 wrong sects. Every fixture was green.
+- **The price of a card is asked while it is still in the hand,** or it counts itself: a location that makes locations cheaper paid
+  one less for itself. `playSpares(F, who, self)`.
+- **The undo point goes after the last answer and before the first change.** The master action was counted before the snapshot, so
+  Undo gave back the card and not the action. And a test of "one step" needs two changes that would have been two steps: the first
+  version of it passed without the code.
+- **A question takes time.** After every `await` the card may be gone: another player sat down, Undo, a redeal. Ask (`here()`) before
+  acting on the answer.
+- **`innerWidth` is the page's width, not the screen's.** On a phone whose page overflows it was 1,103 on a screen of 390, and the
+  sheet stood outside. Use `visualViewport` for anything that has to be seen.
+- **A line comment inside a one-line function eats the rest of it.** It happened twice this round (a patch that ended in `// …`). A
+  comment put in the middle of a line is `/* … */`.
+- **"No block" to a bot ends its bleed** unless its option `askHumansTotal` is on; a bounce that is played "after blocks are declined"
+  had no moment. When a bot closes a window you need, look for its own knob before you work around it.
+- **Let the careless player hold cards.** `stage-run.js cards` plays anything by any gesture and checks four sentences after every step
+  (the hand is full, no card twice or nowhere, a minion card has a minion and a master none, each price once at its moment). It found
+  the open action whose card stayed behind at the turn's end; in some twenty games after that it found nothing more.
 
 **22 Dec 2026 (THE STAGE — v2.6.193 / srv-2.6.55):**
 - **Read the table's words; do not add a message.** Every screen reads the same frozen lines, phrases and counters and arrives at the

@@ -2,6 +2,56 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [EN VÄG UT UR HANDEN] (22 december 2026, klient v2.6.194, srv-2.6.56, regelmotor 1.1.0, bot v0.6.245 oförändrad)
+
+Ägaren provspelade v2.6.193 offline och kom tillbaka med sådant som inte höll. Ett masterkort som spelades på en minion ersattes inte
+på handen, och det gjorde inte heller ett kort som slängdes i discardfasen. Ett masterkort kunde visas som spelat av en vampyr som
+råkade vara markerad, och ett minionkort kunde spelas av ingen. Han hade sett att priset inte alltid betalades. Hans zombier kunde inte
+gå till strid av egen kraft. Och Channel 10 åkte till ash heap av sig självt. Han ville dessutom ha en ikon på panelen som fäller ut
+spelade kort, och frågade om korttolkningen borde hämtas ur botarnas bibliotek eller om KRCG:s data räcker.
+
+**Vad som egentligen var fel.** Fem gester spelade kort, och var och en hade sin egen kod: menyn, dubbelklicket, draget till bordet,
+draget till ett kort och draget till någon annans bräda. Några frågade efter nivå, andra inte. Några ersatte kortet, andra inte.
+Samma regel stod på flera ställen, och de var inte överens.
+
+**En dörr.** Nu går alla gester genom samma funktion. Regelmotorn läser ur KRCG:s text vem som får spela kortet, på vilken nivå, vad
+det kostar, vem det spelas på, var det hamnar och när det ersätts. Det gesten redan har sagt frågas inte igen, det som bara har ett
+svar frågas inte alls, och resten frågas på ett litet blad vid pekaren. De som inte kan spela kortet står längst ned med orsaken.
+Inget lämnar handen förrän sista svaret är givet. Ett masterkort eller ett event namnger aldrig en minion.
+
+**Ersättningen** sitter där ett kort lämnar handen, inte där det spelas, och gäller därför alla vägar. Regelboken säger att varje
+spelat kort ersätts om texten inte säger annat, och att handen alltid ska vara full. Kort som ersätts senare gör handen så mycket
+mindre, och räknaren visar det (6+1/7). De dras i samma stund som deras villkor uppfylls. Åtta kort i spel fördröjer andra korts
+ersättning (Hagar Stone, Blood Weakens, Port Authority …), och de läses också. Det längsta villkoret vinner. The Meddling of Semsith
+kan klienten inte avgöra, eftersom ingen rad säger vem som valdes, så handens meny kan pausa ersättningen.
+
+**Channel 10.** v2.6.193 dömde ett masterkort som förbrukat om texten inte sade att kortet läggs i spel. Men 176 kort säger bara
+"Unique location." eller motsvarande, och de sopades bort. Nu stannar ett kort som talar om sig självt på bordet, och i tveksamma fall
+stannar det: ett kort för mycket på bordet är ett drag bort, ett i ash heap är borta ur spelet.
+
+**Strid utan kort.** En minion vars text låter den gå till strid har en egen knapp, likaså den som ett kort i spel släpper fram.
+Bottarna hör den på samma rad som ett rushkort och svarar. Handlingens pris betalas när den lyckas, före striden.
+
+**Källfrågan.** Allt ovan läses ur KRCG:s fil: typer, kostnad, discipliner, klan och själva texten. Plus-ettan på Telepathic
+Misdirection kommer därifrån, inte ur botarnas bibliotek. Det biblioteket säger vad ett kort är värt för en bot, tillhör deras halva
+och laddas bara när en bot sitter vid bordet. Jag gick igenom hela kortpoolen med motorn i stället för att lita på exempel, och hittade
+tre fel hos oss på vägen: 240 kortnivåer togs för riktade handlingar, fem hade fel stealth och 23 vampyrer fel sekt.
+
+**Vad jag hittade som ingen hade frågat om.** Efter "No block" avgjorde en bot sin bleed direkt, så en Deflection kunde aldrig spelas
+när texten säger att den ska spelas, alltså när blockeringarna är avböjda. Botten har ett eget val för en andra fråga, och klienten slår nu på det.
+Ett Ångra tog tillbaka priset men inte kortet; nu är ett spelat kort ett steg och det en handling gjorde ett annat. På en telefon låg
+frågebladet utanför skärmen, eftersom sidan är bredare än rutan.
+
+**Kontrollen.** Sviterna är gröna (klienten 485, reglerna 81, servern 106, kanariefågeln 368), och v2.6.193 faller på 24 av testerna.
+Sjutton mutationer av den nya koden fångades. Mest gav en slarvig spelare som spelar allt den har på handen med
+alla gester, mot bottar och mot folk, även med slumpade lekar ur hela kortpoolen. Efter varje steg kontrolleras att handen är full, att inget
+kort är på två ställen, att varje minionkort har en minion och inget masterkort en, och att varje pris betalas en gång i rätt stund.
+Den ligger nu i `stage-run.js cards`.
+
+**Det som är osäkert.** Motorn läser regelbunden text; ett kort med egna undantag är fortfarande spelarens, och Scenen vägrar aldrig
+något. Rabatter som man låser eller bränner något för läggs inte på. Ett kort som ersätts när en vampyr blir liaison får spelaren säga
+till om. Ingen riktig telefon, ingen Firefox och ingen Safari har använts, och ingen hel match mellan människor online.
+
 ## [SCENEN] (22 december 2026, klient v2.6.193, srv-2.6.55, bot v0.6.245 konsumerad)
 
 Ägaren ville tre saker på en gång: att klientens hjälpfunktioner gås igenom så att de gör det reglerna säger, att bottarna går att
