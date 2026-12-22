@@ -13975,7 +13975,9 @@ async function connectWithRetry(client, tries = 30){
         r.s = IF5(u, '_w5DiaFor') && u._w5DiaFor(sab); r.c = IF5(u, '_w5DiaFor') && u._w5DiaFor(cam); if(u._w5Dia) u._w5Dia.used = true; r.used = IF5(u, '_w5DiaFor') && u._w5DiaFor(sab);
         u.table[2].pub.cards.push(M5('dd', 'Día de los Muertos', { zone: 'ash' })); r.once1 = IF5(u, '_w5Once') && u._w5Once('Día de los Muertos');
         const e = IF5(u, '_w5E') ? u._w5E('Día de los Muertos') : null; r.dead = IF5(u, '_w5DeadMaster') && e ? u._w5DeadMaster({ name: 'Día de los Muertos', e }) : null;
-        ok(r.once0 === false && r.s === true && r.c === false && r.used === false && r.once1 === true && r.dead === true,
+        const ahead = other => { u._w5Dia = null; u._aheadPick = () => ({ pick: u._w5Dia ? { kind: 'political', name: 'Empires Fall', value: 3 } : other }); const p = IF5(u, '_w5DiaPlan') ? u._w5DiaPlan() : null; return p ? +p.gain.toFixed(2) : null; };
+        r.gain = [ahead({ kind: 'political', name: 'Empires Fall', value: 3, pass: 0.5 }), ahead({ name: 'Govern the Unaligned', n: 3 }), ahead({ kind: 'equip', name: 'Ivory Bow' })];   // what the certain referendum gains over a vote at even odds, a bleed for 3 (0.7 of them land), an equipment
+        ok(r.once0 === false && r.s === true && r.c === false && r.used === false && r.once1 === true && r.dead === true && JSON.stringify(r.gain) === '[1.5,0.9,2]',
            '175s Día de los Muertos: one per game, a Sabbat’s first referendum this turn, once (got ' + JSON.stringify(r) + ')'); }
 
       // s2) through the turn: Día played in my master phase (its look ahead stubbed: my Sabbat's referendum), the referendum my Sabbat calls
@@ -17730,6 +17732,41 @@ async function connectWithRetry(client, tries = 30){
       { const u = mk1('Viktor', 3), wg = id => ({ id, name: 'War Ghoul', kind: 'lib', zone: 'ready', blood: 4 }), at = (seats, turn) => { u.table = {}; [1, 2].forEach(k => { u.table[k] = { pub: { pool: 20, cards: seats.includes(k) ? [wg('g' + k)] : [] } }; }); u.turnSeat = turn; u._combatOppName = 'War Ghoul'; return [(u._combatOpp() || {}).seat | 0, u._phaseOppPlayer()]; };
         const got = [at([1], 1), at([2], 2), at([], 1), at([1, 2], 2), at([1, 2], 1)]; u._lastBlockerSeat = 0; u._actingVamp = { v: V1('c1', 'Chelsea Blake (G6)'), act: { kind: 'rush', target: { seat: 2, name: 'War Ghoul' } } }; got.push(at([1, 2], 3)); end(u);
         ok(JSON.stringify(got) === '[[1,"Claude"],[2,null],[0,null],[2,null],[1,"Claude"],[2,null]]', '191f a human’s ally in a combat is the human’s, so the combat steps are asked; a bot’s asks nobody; with one on each side it is the acting seat’s, or the one I rushed (got ' + JSON.stringify(got) + ')'); }
+    }
+    /* 192) v0.7.0 -- THE LAST STAND and THE KILL TURN (RULINGS D-152; knobs lastStand and killTurn, 0 = v0.6.245): (a) with the predator within a turn
+       and a half of taking me out the last body that can play the bounce in hand stays up -- not with a wake in hand, not when another body can play
+       it, not at two turns, not with the prey in reach, not without a third Methuselah; (b) it is not spent on blocking an action that is no bleed;
+       (c) nor on blocking a bleed its bounce sends on without a lock, when the actor has another unlocked minion; (d) no hunt of choice on a turn the
+       prey can fall; (e) stealth is spent on the bleed that takes the prey out when it beats the counter; (f) the bleed goes before any
+       other action. LAST LINE OF 192 is the closing brace below. */
+    {
+      console.log('\n[192] v0.7.0 -- the last stand keeps the body that can answer; on the kill turn everybody bleeds');
+      const DOMs = 'Banjoko (G3)', domb = 'Araceli "Celia" Rivera (G6)', none = 'Adelino Da Silva (G6)', obfv = 'Aaron Bathurst (G4)';
+      const V2 = (id, name, blood, extra) => Object.assign({ id, name, kind: 'crypt', zone: 'ready', locked: false, faceDown: false, blood, cap: 5, attached: [], x: 40, y: 175 }, extra || {});
+      const mk2 = (board, hand, o) => { o = o || {}; const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Claude', persona: 'expert', paceMs: 0, twdKnow: 0, blockCost: 0, log: () => {} }, o.knobs || {}));
+        u.seat = 1; u.started = true; u.caps.tally = true; u.players = [1, 2, 3].filter(s => !o.two || s !== 2).map(s => ({ seat: s, name: ['Claude', 'Hanna', 'Viktor'][s - 1], online: true, bot: true }));
+        const pub = (pool, cards) => ({ pub: { pool, cards, counts: { hand: 7, lib: 40 }, edge: false } }); u.table = { 2: pub(o.prey == null ? 20 : o.prey, []), 3: pub(20, [V2('p1', 'Aabbt Kindred (G2)', 3), V2('p2', 'Allison Maller (G3)', 3, { locked: !!o.lone })]) };
+        u.pool = 4; u.board = board; u.hand = hand; u.ownTurns = 6; u._turnActs = {}; u.turnsToOust = () => o.tto == null ? 0.5 : o.tto; u.send = () => {}; u.push = () => {}; u.say = () => {}; u.rows = []; u._emit = (t, d) => u.rows.push([t, d]); return u; };
+      { const keep = (hand, o, more) => { const a = V2('a', domb, 3), b = V2('b', none, 3), L = [a, b].concat(more || []), u = mk2(L, hand, o), k = L.map((v, i) => { const q = u._keepBlocker(v, L, i); if(!q) v.locked = true; return q; }); return k.map(x => x ? (x.answer || 'old rule') : '-').join(' '); };
+        const D = ['Deflection'], r = { on: keep(D), off: keep(D, { knobs: { lastStand: 0 } }), wake: keep(D.concat('On the Qui Vive')), other: keep(D, null, [V2('c', domb, 3)]), calm: keep(D, { tto: 2 }), reach: keep(D, { prey: 2 }), two: keep(D, { two: true }), empty: keep([]) };
+        ok(r.on === 'Deflection -' && r.off === '- -' && r.wake === '- -' && r.other === '- - Deflection' && r.calm === '- -' && r.reach === '- -' && r.two === '- -' && r.empty === '- -', '192a the last body that can play the bounce in hand stays up near the end (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, board) => { const u = mk2(board || [V2('a', domb, 3)], ['Deflection'], o); u.pending = { who: 'Viktor', kind: 'undirected', sub: 'equip', T: 'T2', actorSeat: 3, actingVampName: 'Aabbt Kindred (G2)', reacted: new Set(), attempted: new Set() };
+          const d = u._decide('block-as-target', { T: 'T2', role: 'predator', sub: 'equip', kind: 'undirected', icp: 2, stealthA: 1, amount: 0, actorSeat: 3, actorUnlocked: 1, blockAllowed: true }); return (d.block ? 'block' : 'no') + (d.tag ? ' ' + d.tag : ''); };
+        const r = { on: ask(), off: ask({ knobs: { lastStand: 0 } }), calm: ask({ tto: 3 }), two: ask(null, [V2('a', domb, 3), V2('c', domb, 3)]) };
+        ok(r.on === 'no answer-kept' && r.off === 'block' && r.calm === 'block' && r.two === 'block', '192b the only body with an answer is not spent on blocking an equipment (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (name, o) => { const u = mk2([V2('a', name, 3)], ['Deflection'], o); u.pending = { who: 'Viktor', kind: 'bleed', amount: 2, actorSeat: 3, actingVampName: 'Aabbt Kindred (G2)', reacted: new Set(), attempted: new Set() };
+          const d = u._decide('block-as-target', { T: 'T1', role: 'target', isBleed: true, hasBounce: true, bounceN: 1, amount: 2, icp: 0, stealthA: 0, actorSeat: 3, blockAllowed: true }); return (d.block ? 'block' : 'no') + ' ' + d.tag; };
+        const r = { on: ask(DOMs), off: ask(DOMs, { knobs: { lastStand: 0 } }), locks: ask(domb), lone: ask(DOMs, { lone: true }) };
+        ok(r.on === 'no bounce-first' && r.off === 'block draw-stealth' && r.locks === 'block draw-stealth' && r.lone === 'block draw-stealth', '192c a bounce that does not lock comes before a block that does, when another bleed can follow (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, done) => { const v = V2('a', none, 1), u = mk2([v], [], o); if(done) u._turnActs[v.id] = new Set(['bleed']); const d = u._decide('hunt-or-bleed', { vamp: v }); return (d.hunt ? 'hunt' : 'no') + (d.tag ? ' ' + d.tag : ''); };
+        const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), bled: ask({ prey: 1 }, true) };
+        ok(r.on === 'no kill-turn' && r.off === 'hunt' && r.far === 'hunt' && r.bled === 'hunt', '192d no hunt of choice when the prey can fall this turn (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, ctx) => { const v = V2('a', obfv, 3), u = mk2([v], ['Lost in Crowds'], o); u._actingVamp = { v, n: 1, played: new Set(), target: 2 }; const d = u._decide('spend-stealth', Object.assign({ pInt: 0.9, pIntEff: 0.9, need: 1, stakes: 1, announced: 1, stack: { S: 1, sum: 1 }, pDraw: 0 }, ctx || {})); return (d.spend ? 'spend ' : 'no ') + d.tag; };
+        const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), short: ask({ prey: 1 }, { need: 2 }), draw: ask({ prey: 1 }, { need: 2, pDraw: 0.3 }) };
+        ok(r.on === 'spend lethal' && r.off === 'no outstacked' && r.far === 'no outstacked' && r.short === 'no cannot-reach' && r.draw === 'spend lethal', '192e stealth that beats the counter is spent on the bleed that takes the prey out (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, pick, ctx) => { const v = V2('a', none, 3), u = mk2([v], [], o), c = { pick, why: 'x' }; u._killPick(v, Object.assign({ plain: { n: 1 } }, ctx || {}), c); return (c.pick.kind || 'bleed') + ' ' + (c.pick.name || c.pick.n) + ' ' + u.rows.length; }, eq = { kind: 'equip', name: 'Ivory Bow' };
+        const r = { on: ask({ prey: 1 }, eq), off: ask({ prey: 1, knobs: { killTurn: 0 } }, eq), far: ask({ prey: 2 }, eq), pol: ask({ prey: 1 }, { kind: 'political', name: 'Kine Resources Contested' }), card: ask({ prey: 1 }, eq, { card: { name: 'Govern the Unaligned', n: 3 } }) };
+        ok(r.on === 'bleed 1 1' && r.off === 'equip Ivory Bow 0' && r.far === 'equip Ivory Bow 0' && r.pol === 'political Kine Resources Contested 0' && r.card === 'bleed Govern the Unaligned 1', '192f the bleed goes before any other action when the prey can fall (got ' + JSON.stringify(r) + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));

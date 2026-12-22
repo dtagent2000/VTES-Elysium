@@ -746,6 +746,8 @@ class Bot {
     jackBurn: 1,             // v0.6.224 (round B, RULINGS D-114, specs/spec-jack-burn-2026-11-13.md): 1 = a vampire of mine may burn another seat's Smiling Jack as a (D) action when its price (what Jack takes from me against what it takes from my prey, over my runway) beats the best other action, the most exposed bot first; and a burn at MY Jack is weighed by its worth to me (what it still takes from my prey). 0 = no Jack burn and T6's weight for a burn at my Jack (v0.6.223 plus step 1's guard). Default 1 since its release, after a mirror bench with no loss (the four starters, every seat, 288 matches) and a bench pinned to Nosferatu's seat for the owner's defence; with it on in every seat Nosferatu's paired VP on the 240 fell and Jack's median life with it -- the numbers: docs/elysium-bot-CHANGELOG.md v0.6.224
     jackRunway: 1,           // v0.6.226 (round D, RULINGS D-115, the project owner 14 Nov: O-40's self-consistent runway): 1 = a seat's runway against Jack pays its GROWING counter -- R solves R*(c1 + fc) + R(R-1)/2 = pool, so the price over it never passes the seat's pool; 0 = v0.6.225's flat runway, pool / max(0.25, c1 + fc), whose price could pass the pool (5 of 56 burns on the 240). Read only with jackBurn. Default 1 since its release, after a mirror bench with no loss (D-114's rule) -- the numbers: docs/elysium-bot-CHANGELOG.md v0.6.226  [v0.6.231: with cardWorth 1 (the default) the price of a defence or a burn is the engine's; jackRunway feeds cardWorth 0's price and the coordination's `shorter`]
     cardWorth: 1,            // v0.6.231 (RULINGS D-121, the project owner 17 Nov on O-44): the knob prices only Jack's DEFENCE and the BURNS of Jack; Jack's play and discard stay with the 14 July rule at both values (_w5PlayWorth). 1 on the benches (spec-v5-wave5 §11): the defence, Nosferatu-pinned 288: +0.00 VP (SE 0.01), Jack played in 89 at both, 16 burns at Jack blocked against 13; the burns, the variant pinned to malkavian / tremere / ventrue (288 each): +0.00 / -0.01 / -0.03 VP (SE 0.01-0.02), none past the registered -0.15; 0 = v0.6.230 (D-114 / D-115's price). v0.6.230's first reading (the engine for Jack's play too): RULINGS D-119, spec-v5-wave5 §2 / §11.
+    lastStand: 1,            // v0.7.0 (RULINGS D-152): 1 = with my predator within a turn and a half of taking me out and an answer to a bleed in hand, the last body that can play it stays up (_lastStand, _keepBlocker), and is spent neither on a block of an action that is no bleed nor on one its bounce does without a lock; 0 = v0.6.245
+    killTurn: 1,             // v0.7.0 (RULINGS D-152): 1 = on a turn my bodies can still land my prey's last pool nobody hunts by choice, a bleed goes before any other action, and stealth that beats the counter is spent on the bleed that takes it out (_killTurn); 0 = v0.6.245
     ballTurn: 1,             // v0.6.229 (default 1 after its bench, pinned to Toreador on the 600: Toreador +0.01 [-0.02, +0.05]; the free one calls on 95 % of its Ball turns, 66 % before) (the bench round, RULINGS D-117 / D-118, specs/spec-bench-round-2026-11-15.md §2): 1 = on a turn my Toreador Grand Ball is in play, its free Toreador -- when its own scorer calls a referendum -- acts before any other vampire of mine that could call one, the others leave the political cards to it, another body stays home; and the Ball waits when after its lock the free one would be the last body the posture keeps home (_minionKeyOrder, _ballGuard); 0 = v0.6.228
     keyLast: 1,              // v0.6.229 (default 1 after its benches, pinned to Toreador and to Ventrue on the 600: +0.04 [-0.05, +0.14] and +0.05 [-0.04, +0.15]; the referendum first in 3 % / 12 % of the turns, 46 % / 36 % before) (D-118, proposal 3; the Toreador guide: 'the least important action first, the most important last'): 1 = the actor whose look ahead calls the turn's best referendum acts after the cheap actions that draw blocks -- last, or just before the bodies the posture would keep home (when it would be one of them, another stays) -- and the others leave the political cards to it until its turn; with scalpelLock a referendum that would carry Scalpel Tongue's lock opens the turn instead (keyFirst-scalpel: the release's combined arm puts the referendum first more often than keyLast alone -- the numbers: CHANGELOG v0.6.229); a queue the probe order reordered is left alone (_minionKeyOrder); 0 = v0.6.228
     engineW: 6,              // v0.6.229 (default 6 after its benches on the 600: every seat in turn +0.00 [-0.09, +0.10], pinned to Toreador +0.04 [-0.07, +0.15]; Toreador's guide pick first in 67 %, 19 % before) (D-118, proposal 4; D-43: the help sheets' opening, measured): the influence planner adds engineW x the share of my other crypt cards younger than the plan's first vampire, when it can play a superior blood-stock action my library holds 4+ of (Enchant Kindred [PRE], Govern the Unaligned [DOM]; _engineY) -- on every influence plan of the game, not only the opening's (benched so); 0 = v0.6.228
@@ -2736,8 +2738,31 @@ class Bot {
     const ic = this._bestInterceptFor(c, null);
     return ((ic && ic.s) | 0) + this._equipIntercept(c) + this._hostedIntercept(c, 'bleed') + this._cryptIntercept(c, 'bleed') + (c.blood | 0) * 0.1;   // v0.6.205: + Guardian Angel (a bleed defence)
   }
+  /* v0.7.0 THE LAST STAND AND THE KILL TURN (RULINGS D-152; knobs lastStand, killTurn). 840 matches read backwards (ana-hindsight.py): at half a predator turn from
+     falling one turn in two ended in my oust -- with a bounce in hand as often as without, because every body that could play it was locked; and with the prey at one or two pool
+     vampires hunted 980 times by choice, and 209 bleeds that would have taken it out were blocked with stealth in hand that beat the counter. */
+  _lastStand(){ const pred = this.predSeat(); return this.o.lastStand !== 0 && !!pred && !!this._bounceSeat(pred) && this.turnsToOust(pred) <= 1.5; }   // a bounce needs a third Methuselah
+  _upAnswer(v, p){                   // the card in hand with which v, unlocked, answers a bleed once the blocks are over: a bounce, else a card that reduces it. { name, lock, bounce } or null
+    if(!v || v.kind !== 'crypt' || v.zone !== 'ready' || v.locked) return null; const used = (p && p.reacted) || new Set();
+    const b = this._bestBounceFor([v], used, p); if(b && !b.needsWake) return { name: b.name, lock: b.lock === true, bounce: true };
+    const pred = this.predSeat(), r = this._bestReduceFor([v], { kind: 'bleed', amount: 3, reacted: used, actorSeat: pred, who: this.seatName(pred) }); return r ? { name: r.name, lock: false, bounce: false } : null; }
+  _onlyAnswer(p){                    // the one unlocked body that can answer a bleed, when it is also the one that would block now: { c, a } or null
+    const A = this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked).map(c => ({ c, a: this._upAnswer(c) })).filter(x => x.a); if(A.length !== 1) return null;
+    const b = p ? this._pickBlocker(p.reacted, p.attempted, p) : null; return b && b === A[0].c ? A[0] : null; }
+  _moreBleeders(p){ const seat = p && (p.actorSeat || this._seatOfName(p.who)); return seat ? this._seatCards(seat).filter(c => c && c.zone === 'ready' && !c.locked && c.name !== p.actingVampName && (c.kind === 'crypt' || this._w5IsAlly(c.name))).length : 0; }   // the actor's other unlocked minions
+  _killTurn(v){                      // my prey's pool when what my unlocked bodies that have not bled (v among them) can still land this turn reaches it, else 0
+    const s = this.preySeat(), pp = s && s !== this.seat && this.o.killTurn !== 0 ? this._seatPool(s) : 0; if(!(pp > 0)) return 0;
+    const bled = c => !!(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has('bleed')); if(v && bled(v)) return 0;
+    const land = this._myBleedEach().filter(e => (e.v === v || !e.v.locked) && !bled(e.v)).reduce((a, e) => a + e.n, 0) + this._v5Allies(c => !c.locked && c !== v && c.inTurn !== (this.ownTurns | 0)).reduce((a, c) => a + (this._v5Body(c).bleed | 0), 0);
+    return land >= pp ? pp : 0; }
+  _killPick(v, ctx, choice){         // the action choice took something else on a turn my prey can fall: the bleed goes first (a referendum and a pool action stand: they burn pool too)
+    const pk = choice && choice.pick; if(!pk || !pk.kind || pk.kind === 'political' || pk === ctx.pd || !ctx.plain || ctx.plain.illegal) return; const pp = this._killTurn(v); if(!pp) return;
+    const C = [ctx.plain, ctx.card].filter(c => c && !c.illegal && (c.n | 0) > 0).sort((a, b) => (((b.n | 0) >= pp) - ((a.n | 0) >= pp)) || ((b.st | 0) - (a.st | 0)) || ((b.n | 0) - (a.n | 0))); if(!C.length) return;
+    this._emit('kill-turn', { vamp: v.name, was: pk.kind, card: pk.name || null, n: C[0].n | 0, prey: pp }); choice.why = 'my prey can fall this turn: a bleed for ' + (C[0].n | 0) + ' before ' + (pk.name || pk.kind); choice.pick = C[0]; }
   _keepBlocker(v, actors, ai, opt){    // v0.6.229: opt.unlockedN -- the unlocked count as it will be (_ballGuard asks before the Ball's lock). B2 posture: bodies stay home -- the grinding deck's quota by design, or the LAST body when the predator is a bleeder and my pool is within reach
     if((v.blood | 0) === 0) return null;                                           // the mandatory hunt wins
+    if(this._lastStand() && !this._wakeCardFor(v) && !this._killTurn(v)){ const a = this._upAnswer(v);   // v0.7.0: the last body that can play the answer in hand
+      if(a && !this.board.some(c => c && c !== v && (c.blood | 0) > 0 && this._upAnswer(c))) return { tto: this.turnsToOust(), quota: 1, answer: a.name, why: 'keeps ' + v.name + ' unlocked for ' + a.name + ': my predator is ' + this.turnsToOust() + ' turn(s) from taking me out' }; }
     const others = actors.slice(ai + 1).filter(c => c.zone === 'ready' && !c.locked);
     const preyT = this.table[this.preySeat()]; const preyPool = (preyT && preyT.pub && typeof preyT.pub.pool === 'number') ? preyT.pub.pool : 30;
     if(preyPool <= 4) return null;                                                 // The project owner: a body stays home unless an oust looks within reach -- a lunge beats a wall
@@ -3851,7 +3876,7 @@ class Bot {
   }
   _decideAction(v, ctx){
     this._actionCtxAdjust(v, ctx, false);
-    const choice = this.decide('action', ctx); if(this._v5MustBleed(v)){ const b5 = ctx.plain && ctx.plain.illegal ? null : (ctx.card || (ctx.plain && Object.assign({}, ctx.plain))); return b5 ? { pick: b5, why: v.name + ' must bleed (the vampire\u2019s own text)' } : { pick: null, why: v.name + ' must bleed and has bled: stays home [ANK 20211009-2]' }; }   // V5C: Elen Kamjian
+    const choice = this.decide('action', ctx); this._killPick(v, ctx, choice); if(this._v5MustBleed(v)){ const b5 = ctx.plain && ctx.plain.illegal ? null : (ctx.card || (ctx.plain && Object.assign({}, ctx.plain))); return b5 ? { pick: b5, why: v.name + ' must bleed (the vampire\u2019s own text)' } : { pick: null, why: v.name + ' must bleed and has bled: stays home [ANK 20211009-2]' }; }   // V5C: Elen Kamjian
     if(choice.pick && choice.pick.illegal) return { pick: null, why: 'already bled this turn and nothing else worth doing \u2014 stays home (one bleed per minion per turn)' };
     return choice;
   }
@@ -6073,11 +6098,11 @@ class Bot {
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> recruits <b>' + esc(r.name) + '</b> [' + esc(r.at || '') + '] (<b>Piper</b>: not an action, cannot be blocked).' });
     this._emit('w5-piper', { vamp: v.name, card: r.name });
   }
-  _w5DiaPlan(){                      // Día de los Muertos: the look ahead (D-58) -- each ready unlocked Sabbat of mine is asked twice, with the card in play (its referendum passes by itself: _passP) and without: the referendum the table would vote down is the one the card is for. Worth what that turn gains over the action it would take instead (its own referendum at the table's odds, or a bleed's 1). v0.7.0: until then only the referendum it would call anyway was asked, at its odds, and in 180 matches the card was held 186 times and never played
+  _w5DiaPlan(){                      // Día de los Muertos: the look ahead (D-58) -- each ready unlocked Sabbat of mine is asked twice, with the card in play (its referendum passes by itself: _passP) and without: the referendum the table would vote down is the one the card is for. Worth what that turn gains over the action it would take instead (its own referendum at the table's odds, a bleed's amount at my hit rate, or 1). v0.7.0: until then only the referendum it would call anyway was asked, at its odds, and in 120 matches the card was held 186 times and never played
     let best = null; const had = this._w5Dia, ask = (v, on) => { this._w5Dia = on ? { turn: this._turnSerial | 0, used: false } : null; try { return this._aheadPick(v); } finally { this._w5Dia = had; } };
     this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && this._vampSect(c) === 'Sabbat').forEach(v => {
       const a1 = ask(v, true), pk = a1 && a1.pick; if(!pk || pk.kind !== 'political') return;
-      const a0 = ask(v, false), p0 = a0 && a0.pick, odds = p0 && p0.kind === 'political' ? (p0.value || 0) * (p0.pass || 0) : 1;
+      const a0 = ask(v, false), p0 = a0 && a0.pick, odds = p0 && p0.kind === 'political' ? (p0.value || 0) * (p0.pass || 0) : Math.max(1, p0 && !p0.kind ? (p0.n | 0) * this._pBleedThrough() : 1);
       const gain = (pk.value || 0) - odds; if(!best || gain > best.gain) best = { vamp: v, gain, why: 'Día de los Muertos: ' + v.name + '’s ' + pk.name + ' passes by itself -- worth ' + (pk.value || 0).toFixed(2) + ' against ' + odds.toFixed(2) }; });
     return best;
   }
@@ -8036,6 +8061,7 @@ class Bot {
             const knob = P.bareBlock || 'chump', oc = ctx.actorSeat ? this.oppCombat(ctx.actorSeat | 0) : 0.5, chump = c => (this.fxCryptCap(c.name) | 0) <= 2 && (c.blood | 0) >= 1;
             if(knob === 'off' || (knob === 'chump' && oc >= 0.3 && !bodies.some(chump))) return { block: false, bounce: false, score: 0, why: 'bare block possible (a directed action at stealth 0) but bareBlock=' + knob + ' declines' + (knob === 'chump' ? ' (no chump body, oppCombat ' + oc + ')' : '') };
           }
+          if(!((ctx.amount | 0) > 0) && !directedT && this._lastStand()){ const o = this._onlyAnswer(this.pending); if(o) return { block: false, bounce: false, score: 0, tag: 'answer-kept', why: o.c.name + ', my only unlocked body with an answer to a bleed (' + o.a.name + '), stays up: my predator is ' + this.turnsToOust() + ' turn(s) from taking me out' }; }   // v0.7.0 (D-152)
           const odds = ctx.stealthA > 0 ? Math.min(1.3, ctx.icp / ctx.stealthA) : 1.3;
           const posture = this._posture(), axis = this._deckAxis();
           const W = { T2: (axis >= 1.15 ? 1.4 : 1.2), T3: (posture === 'disabling' ? 1.3 : posture === 'resisting' ? 0.6 : 1.0), T4: (ctx.role === 'predator' ? 0.9 : 0.4), T4b: Math.min(1.1, 0.4 + 0.15 * Math.max(0, (ctx.actorUnlocked | 0) + 1 - 2)), T5: ((posture === 'resisting') ? 0.2 : 0.7) + (ctx.famedTarget ? 0.3 : 0), T6: (axis >= 1.3 ? 0.6 : 0.3) };
@@ -8057,6 +8083,8 @@ class Bot {
         }
         if(this.o.lateBounce !== 0 && ctx.hasBounce && ctx.bouncedIn && ctx.blockAllowed !== false && ((ctx.amount | 0) >= 2 || ctx.edge || ((ctx.amount | 0) >= 1 && (ctx.bounceN | 0) >= 2)))   // V5C (4.6): the bleed was bounced to me -- the modifiers are over and no window on the total follows
           return { block: false, bounce: true, tag: 'bounce-onward', why: 'a bleed of ' + ctx.amount + ' was bounced to me: no window on the total follows \u2014 I send it on now' };
+        if(this.o.lateBounce !== 0 && ctx.hasBounce && ctx.blockAllowed !== false && ctx.isBleed !== false && this._lastStand() && this._moreBleeders(this.pending) > 0){ const o = this._onlyAnswer(this.pending);   // v0.7.0 (D-152): a block locks the body, this bounce does not
+          if(o && o.a.bounce && !o.a.lock) return { block: false, bounce: false, tag: 'bounce-first', why: 'no block: ' + o.c.name + ' sends the bleed on with ' + o.a.name + ' and stays unlocked for the next one' }; }
         if(this.o.lateBounce !== 0 && ctx.hasBounce){   // v0.6.144 THE LATE BOUNCE (the project owner: bouncing at once, and above all bouncing a bleed of 1, is a beginner's mistake -- the bounce is played on the TOTAL, after the +bleed modifiers). serie-bal5: the first response with a bounce in hand was BOUNCE 11 of 11 times, 6 of them on an announced bleed of 1; no bounce ever caught a pumped bleed.
           if(ctx.blockAllowed === false){                 // the blocks are over: this is the total
             if((ctx.amount | 0) >= 2 || ctx.edge) return { block: false, bounce: true, tag: 'bounce-total', why: 'the bleed stands at ' + ctx.amount + ' after the modifiers' + (ctx.edge ? ' and my pool is at the edge' : '') + ' \u2014 NOW the bounce (wake included: only on a total of 2+, the project owner)' };
@@ -8502,6 +8530,8 @@ class Bot {
         if(ctx.stack && this.o.stealthStack !== 0){   // v0.6.143 CONTEST BY STACK (the project owner's doctrine). The tally is PUBLIC: I know the stealth I need right now (their intercept - my stealth + 1, permanents included); what I do not know is what they can still ADD.
           const S = ctx.stack.S | 0, sum = ctx.stack.sum | 0, need = Math.max(1, ctx.need | 0), more = (ctx.pIntEff != null ? ctx.pIntEff : ctx.pInt) >= 0.5 ? 1 : 0, big = (ctx.stakes || 1) >= 3, axis = !!ctx.axis, pD = +ctx.pDraw || 0;
           let go, tag;
+          const av = this._actingVamp, left = this.o.killTurn !== 0 && av && this._myActIsBleed(av.v) ? this._seatPool(av.target || this.preySeat()) : 0, lethal = left > 0 && (ctx.stakes | 0) >= left;   // v0.7.0 (D-152): the bleed that takes the prey out
+          if(lethal && S > 0 && (sum >= need || (sum + 1 >= need && pD >= 0.2))){ go = true; tag = 'lethal'; } else
           if(S <= 0 || sum < need){ go = false; tag = S <= 0 ? 'no-stealth' : 'cannot-reach'; }                                  // even the whole stack does not beat what is already on the table: keep the cards
           else if(sum >= need + more){ go = true; tag = (S >= 3 || (S >= 2 && big)) ? 'strong-stack' : 'stack'; }                  // I beat the tally AND what they can plausibly add
           else if(big && (axis || P.aggression >= 1.2)){ go = true; tag = 'gamble'; }                                              // I beat the tally, they may still answer: taken when the bleed can become 3+ -- and an intercept card drawn out is one less for the next bleed
@@ -8567,6 +8597,7 @@ class Bot {
         const need = Math.max(0, cap - (ctx.vamp.blood | 0));
         const urgency = need / Math.max(1, cap);
         const score = (urgency * 1.5) / P.aggression;
+        if(score >= 1 && this._killTurn(ctx.vamp)) return { hunt: false, tag: 'kill-turn', why: 'blood ' + (ctx.vamp.blood | 0) + '/' + cap + ', but my prey can fall this turn: every body that can bleed bleeds' };   // v0.7.0 (D-152)
         return { hunt: score >= 1, why: 'blood ' + (ctx.vamp.blood | 0) + '/' + cap + ', urgency ' + urgency.toFixed(2) +
                                         ' \u00d7 1.5 \u00f7 aggr ' + P.aggression + ' = ' + score.toFixed(2) };
       }
