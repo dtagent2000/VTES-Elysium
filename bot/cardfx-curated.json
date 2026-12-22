@@ -1111,25 +1111,19 @@
    "note": "Hunting-ground core pattern (19 July, the project owner's go-ahead to process the whole family, as it gives many other decks their cards for free) -- 40 cards mention \"hunting ground\" total, measured before curating anything. 23 share this EXACT effect across two surface phrasings (\"a ready vampire you control can gain 1 blood\" / \"you may move 1 blood from the blood bank to a ready vampire you control\"), unlock-phase, NOT lock-gated (a genuinely new third shape -- freestanding, phase-triggered, optional-but-obviously-always-taken, distinct from both _applyPhaseIncome's host-attached automatic triggers and _considerLockIncome's lock-gated choices). bloodAddTo:'own-ready' already existed from Life in the City. New _considerHuntingGround consumer + a turn-scoped _huntingGroundUsedThisTurn flag (\"only one hunting ground each turn\" -- across ALL copies simultaneously, reset at turn start). The other 17 measured cards are genuinely distinct shapes (accumulate-then-spend counters, multiplayer-count-dependent targets, host-attached trophies, attack/burn effects, vampire-card abilities) -- documented, not guessed at, in elysium-bot-phase-income-v2-plan.md."
   },
   "Papillon": {
-   "t": [
-    "master"
-   ],
-   "unique": true,
-   "persistent": true,
-   "req": {
-    "title": true
-   },
+   "merge": true,
    "modes": [
     {
      "at": null,
      "phase": "unlock",
      "fx": {
       "bloodAdd": 2,
-      "bloodAddTo": "own-ready"
+      "bloodAddTo": "own-ready",
+      "bloodAddTitled": true
      }
     }
    ],
-   "note": "Hunting-ground core pattern (19 July, the project owner's go-ahead to process the whole family, as it gives many other decks their cards for free) -- 40 cards mention \"hunting ground\" total, measured before curating anything. 23 share this EXACT effect across two surface phrasings (\"a ready vampire you control can gain 1 blood\" / \"you may move 1 blood from the blood bank to a ready vampire you control\"), unlock-phase, NOT lock-gated (a genuinely new third shape -- freestanding, phase-triggered, optional-but-obviously-always-taken, distinct from both _applyPhaseIncome's host-attached automatic triggers and _considerLockIncome's lock-gated choices). bloodAddTo:'own-ready' already existed from Life in the City. New _considerHuntingGround consumer + a turn-scoped _huntingGroundUsedThisTurn flag (\"only one hunting ground each turn\" -- across ALL copies simultaneously, reset at turn start). The other 17 measured cards are genuinely distinct shapes (accumulate-then-spend counters, multiplayer-count-dependent targets, host-attached trophies, attack/burn effects, vampire-card abilities) -- documented, not guessed at, in elysium-bot-phase-income-v2-plan.md. Papillon: req.title (superior-Govern's own title-targeting precedent) + 2 blood, not 1."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'During your unlock phase, a ready titled vampire you control can gain 2 blood.'"
   },
   "Meditative Grove": {
    "t": [
@@ -1528,8 +1522,7 @@
     {
      "at": "ani",
      "fx": {
-      "recruitAlly": true,
-      "allyLife": 1,
+      "ab": {},
       "allyPressLife": true,
       "allyBurnUnlock": "directed"
      }
@@ -1537,14 +1530,16 @@
     {
      "at": "ANI",
      "fx": {
-      "recruitAlly": true,
-      "allyLife": 2,
+      "ab": {
+       "life": 2,
+       "str": 1
+      },
       "allyPressLife": true,
       "allyBurnUnlock": "directed"
      }
     }
    ],
-   "note": "N4d (26 July, the 100% push -- THE MINI-ALLY CLASS IS BORN). 'Animal with 1 life. 0 strength, 0 bleed. [ani] This ally can burn 1 life to give a minion you control 1 press. During an action directed at you (or a card you control), you can burn this ally if it is not blocking to unlock a ready minion you control. [ANI] As above, but this ally has 2 life and 1 strength.' The smallest honest ally model: the Stray never acts or blocks ITSELF -- it sits ready and is SPENT. Recruit = the STOCK/undirected action (Warsaw's SIXTH refresh site), [ani]-gated on the recruiter, richest mode wins (ANI = life 2); tabled as kind:'lib' with a BOT-LOCAL life field (both consumers are my-side, so life visibility is cosmetic -- zero wire risk; the [ANI] 1-strength is note-documented since the ally never strikes in this model, and combat-capable allies are the full ally class's future). Consumer A (allyPressLife): the press-decision FALLBACK in _resolveCombat -- no press card in hand, a Stray with life burns 1 (dying to 'burned' at 0) for the press. Consumer B (allyBurnUnlock): the _commitBlock locked-blocker chain's THIRD rung (unlockReact > wake > STRAY BURN -- the whole ally for a TRUE unlock of the blocker; 'if it is not blocking' is trivially satisfied, the Stray is never the blocker); the rush-at-me window = documented v1.1. v0.6.233 (V5 wave 6a, RULINGS D-123): allyBurnUnlock 'directed' -- the burn is 'During an action directed at you (or a card you control)': the third rung and _wakeRouteBlocker burn the Stray only when _pendDirected is true (v0.6.232 burned it at any action; the recruit and the press are unconditioned)."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). An ally in play is a minion: 'Animal with 1 life. 0 strength, 0 bleed. [ani] This ally can burn 1 life to give a minion you control 1 press. During an action directed at you (or a card you control), you can burn this ally if it is not blocking to unlock a ready minion you control. [ANI] As above, but this ally has 2 life and 1 strength.'"
   },
   "Spying Mission": {
    "t": [
@@ -2106,11 +2101,13 @@
      "at": null,
      "fx": {
       "strBonus": 1,
-      "aggr": true
+      "aggr": true,
+      "cancelGrappleAim": true,
+      "unlockOnBurn": true
      }
     }
    ],
-   "note": "29 Oct 2026, V5 wave 1 (RULINGS D-98): 'Unique melee weapon. Strike: strength+1 aggravated damage. Once each combat, this Salubri can burn 1 blood to cancel a grapple or aim card as it is played by the opposing minion, and its cost is not paid. Once each turn, if the opposing vampire is burned during this weapon's strike resolution and the bearer remains ready, the bearer can unlock at the end of combat.' Requires Salubri, 2 pool (inherited). The auto tier had only `aggr` (no damage). strBonus = a strike at strength + N, not a hand strike (melee: not at long range). Not modelled (amber): the cancel of a grapple or aim card, and the unlock after burning the opposing vampire."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Unique melee weapon. Strike: strength+1 aggravated damage. Once each combat, this Salubri can burn 1 blood to cancel a grapple or aim card as it is played by the opposing minion, and its cost is not paid. Once each turn, if the opposing vampire is burned during this weapon's strike resolution and the bearer remains ready, the bearer can unlock at the end of combat.'"
   },
   "Invigorate": {
    "t": [
@@ -2814,11 +2811,7 @@
    "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Requires a ready Anarch. Unique location. Hunting ground. During your unlock phase, a ready Anarch you control can gain 1 blood, and, if you control a ready baron, another ready Anarch you control can gain 1 blood as well. A vampire can gain blood from only one hunting ground each turn.' The hunting-ground pattern (_considerHuntingGround) with the sect gate on both the play (req.sect) and the target, and the baron's second Anarch."
   },
   "Burial Site Hunting Ground": {
-   "t": [
-    "master"
-   ],
-   "unique": true,
-   "persistent": true,
+   "merge": true,
    "modes": [
     {
      "at": null,
@@ -2826,11 +2819,12 @@
      "fx": {
       "bloodAdd": 1,
       "bloodAddTo": "own-ready",
-      "bloodAddPath": "Death and the Soul"
+      "bloodAddPath": "Death and the Soul",
+      "bloodAddAlly": "zombie|wraith"
      }
     }
    ],
-   "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Unique location. Hunting ground. During your unlock phase, a ready vampire you control who follows the Path of Death and the Soul can gain 1 blood, or a wraith or zombie ally you control can gain 1 life, not to exceed its starting life.' The vampire half; the Path from the crypt data (cardfx v1.9.6 crypt `path`). The ally's life is not modelled (amber)."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '... a ready vampire you control who follows the Path of Death and the Soul can gain 1 blood, or a wraith or zombie ally you control can gain 1 life, not to exceed its starting life.'"
   },
   "Art Museum": {
    "t": [
@@ -8488,6 +8482,30 @@
     }
    ],
    "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Unique. Requires a ready Anarch. Put this card in play. You can lock this card to give an Anarch you control +1 intercept. You can lock this card after an Anarch successfully hunts to add 1 blood to that Anarch.'"
+  },
+  "Organized Resistance": {
+   "t": [
+    "react"
+   ],
+   "req": {
+    "title": true,
+    "titles": [
+     "baron"
+    ]
+   },
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "interceptBy": {
+       "n": 1,
+       "sect": "Anarch",
+       "unlock": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Requires a baron. Usable by a locked baron. An Anarch you control gets +1 intercept. Also usable to unlock a locked Anarch you control; that Anarch attempts to block with +1 intercept, even if intercept is not yet needed.' interceptBy (_v5OrgFor)."
   }
  },
  "crypt": {
