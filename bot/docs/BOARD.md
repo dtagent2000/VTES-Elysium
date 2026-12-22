@@ -117,8 +117,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   against a random draw.
 - **The cancel cards** (the owner, 18 Nov: a classic case for the meta layer; D-122): Sudden Reversal decides on simple priors
   (spec-v5-wave5 §12.2: a master's worth to me against my next master phase action); the meta layer should price a cancel from the
-  table: the owner's threat, what the cancel denies, what my next action would buy. Eagle's Sight [AUS] (a block from a seat that
-  may not block, D-123) waits for the same layer. *Done when* it does and a lasombra-pinned bench shows no loss.
+  table: the owner's threat, what the cancel denies, what my next action would buy. *Done when* it does and a lasombra-pinned
+  bench shows no loss.
 - **Meta metrics at decision level, on padded decks** (their item 4): flip rate, a fork audit (does the option list hold opposite
   choices?), the vote-direction split, wrong-target audits, did-it-run counters, on a table padded with the cards a rule needs;
   an audit needs a known case before an alarming number is believed. *Done when* the meta layer's first bench reports them.

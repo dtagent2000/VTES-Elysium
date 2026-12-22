@@ -9371,7 +9371,7 @@ class Bot {
       return;
     }
     p.attemptVamp = blocker || plan.vamp; p._cancelComing = null;   // v0.6.233 (V5 wave 6a): the vampire this attempt raises, named before the shout -- an answer delivered inside it (the hotseat bridge, L-92: True Love's Face's 'as played' window) reads it; a new attempt has no cancel coming
-    this.say('Block!');              // v0.6.103 (#4): a blocker exists, or a route to one does -- never a phantom Block!
+    if(p.kind !== 'cross') this.say('Block!');              // v0.6.103 (#4). V5C: a block across the table (Eagle's Sight [AUS]) is its line alone -- a phrase waits for the floor, and the target's Pass closed the block step before mine had its turn in the ring: a blocker exists, or a route to one does -- never a phantom Block!
     p.routeVamp = blocker ? null : ((plan && plan.vamp) || null); p.attempted.add((blocker || plan.vamp).id);   // v0.6.222 (the egress review): the route's vampire, for the verdict alone (_verdictAsTarget), and attempted from Block! on; blockerVamp waits for the route (line below) -- naming it here opened the second looks inside the beat: two intercept cards for one need. The second review: a success verdict that lands inside the route's beat (the wake, the unlock card) finds its blocker: the Terrifying Visage burn and the combat hand-off
     if(!blocker){
       if(plan.kind === 'unlockReact'){ if(!(await this._playUnlockReact(plan.vamp, plan.un, () => this.pending === p && p.contested && !p._cancelComing))) return; blocker = plan.vamp; }   // v0.6.233: nor when I declined True Love's Face's counter (its cancel line ends this attempt: the route card stays in hand)   // v0.6.222 (the egress review): the verdict came under the beat -- the route ends, the card stays in hand
@@ -11411,7 +11411,7 @@ class Bot {
     }
     if((m = t.match(L12.block))){
       const success = m[3] === 'succeeds';
-      this._standing = null;   // v0.6.245 (11.11): the attempt that stood has its verdict
+      this._standing = null; if(success && this._bleedAnn) this._bleedAnn.over = true;   // v0.6.245 (11.11): the attempt that stood has its verdict (V5C: a block ends the bleed)
       if(!this._ask && this._oppLastAct && Date.now() - this._oppLastAct.at < 120000){   // v0.6.118: their action met a verdict -- the hit rate the forecast reads
         const la = this._oppLastAct; if(success && la.offensive) this._minionRec(la.seat, la.vamp).blocked++;   // v0.6.118d: only an OFFENSIVE action's block counts against the hit rate
         if(la.a > 0) this._opp(la.seat).stealthUsed.push(la.a);
@@ -14558,7 +14558,7 @@ const V5C = {
     this._emit('act-term', { by: who, card: r.card, term: r.k, vamp: r.vamp || null });
     return true;
   },
-  _atEnd(who){ if(this._atrm && (!who || this._atrm.who === who)) this._atrm = null; },   // the action is over: It resolves, a block that succeeded, the next turn
+  _atEnd(who){ if(this._atrm && (!who || this._atrm.who === who)) this._atrm = null; if(this._bleedAnn) this._bleedAnn.over = true; },   // the action is over: It resolves, a block that succeeded, the next turn
   _atLive(p){                        // the terms of the action my window p is about; the first window that asks claims them for its acting minion
     const a = this._atrm; if(!a || !p || a.who !== p.who) return V5_NONE;
     if(a.open){ a.open = false; a.vamp = p.actingVampName || null; }
@@ -15552,17 +15552,18 @@ const V5C = {
       const w = x - 0.25 * x; if(!out || w > out.n || (need > 0 && need <= max && out.n < need)) out = { idx, name: h.name, n: x, cost: { blood: x }, costEdge: false, edgeLock: false, limited: true }; }); return out; },
 
   /* ==================== A BLOCK OUTSIDE THE USUAL RIGHTS ==================== */
-  _v5EagleLook(who, vampName, amount, targetName){ // Eagle's Sight [AUS]: 'This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions' -- my prey's bleed that would oust another seat (their 6 pool and a victory point)
+  _v5EagleLook(who, vampName, amount, targetName, now){ // Eagle's Sight [AUS]: 'This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions' -- my prey's bleed that would oust another seat (their 6 pool and a victory point)
     const st = this._seatOfName(who), ts = targetName ? this._seatOfName(targetName) : (st ? this.nextLive(st) : 0); if(!st || !ts || st !== this.preySeat() || ts === this.seat || ts === st || this.out || this.pending || this._inCombat || !this.live(ts)) return false;
     const tp = (this.table[ts] || {}).pub; if(!tp || typeof tp.pool !== 'number' || tp.pool > amount || (this._blockBar && this._blockBar.who === who)) return false; const p = { who, amount: 0, kind: 'cross', actingVampName: vampName, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), annAt: Date.now(), directed: false, cross: ts };
     const a = this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : 0; let best = null;
     this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && !v.locked && !this._outOfPlay(v) && !this._cryptCannotBlock(v, vampName, p)).forEach(v => this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('react') || !this._entryReqOk(h.e, v)) return; const m = (h.e.modes || []).find(x => x.fx && x.fx.blockAny && this._modeUsableBy(x, v)), cost = (h.e.cost && h.e.cost.blood) | 0; if(!m || cost > (v.blood | 0)) return;
       const ic = this._bestInterceptFor(v, new Set([FX_NORM(h.name)]), p), have = this._equipIntercept(v, p) + this._hostedIntercept(v, p) + this._cryptIntercept(v, p) + (ic ? ic.s : 0); if(have < a) return; const w = have * 2 + (v.blood | 0) * 0.3 + this._v5Fist(v); if(!best || w > best.w) best = { v, h, m, cost, w }; }));
-    if(!best) return false; const { v, h, m, cost } = best; this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) v.blood -= cost; p.reacted.add(FX_NORM(h.name)); p.forceBlocker = v.id; this.pending = p;
+    if(!best || this._standing) return false; if(!now && (this.o.paceMs | 0) > 0){ const at = this._bleedAnn; setTimeout(() => { const b = this._bleedAnn; if(!this.out && b && at && b.vamp === vampName && !b.over && (b === at || !b.poolT || this._seatOfName(b.poolT) === ts)) this._v5EagleLook(who, vampName, amount, targetName, true); }, this.decide('react-delay', {}).ms); return true; }   // a reaction's own delay, then the same questions again: still on, still at that seat, nobody else's attempt standing
+    const { v, h, m, cost } = best; this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) v.blood -= cost; p.reacted.add(FX_NORM(h.name)); p.forceBlocker = v.id; this.pending = p;
     this._emitPlay(h.name, 'react-any', v.name); this.fxClone({ name: h.name, kind: 'lib' }, 'attempts to block', { actor: v }); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b> [' + esc(m.at) + ']: attempts to block the action of <b>' + esc(vampName) + '</b>, whatever its target.' });   // V5_ANYBLOCK
     if(this._isHumanName(who)) this.chat(who + ': ' + v.name + ' attempts to block ' + vampName + ' (' + h.name + ' lets them, whatever the target).'); this._emit('v5-eagle', { vamp: v.name, actor: vampName, seat: st, target: ts, n: amount }); this.push();
     this._commitBlock(p, { why: h.name + ': ' + vampName + ' would oust ' + this.seatName(ts), parts: { body: v.name } }).catch(e => this.o.log('react error: ' + e.message)); return true; },
-  _v5Extra(who){ const a = this._ask; if(a){ (a.extra = a.extra || new Set()).add(who); } },   // the acting side: a seat whose card lets it block this action
+  _v5Extra(who){ const a = this._ask; if(a) (a.extra = a.extra || new Set()).add(who); },   // the acting side: a seat whose card lets it block this action
   /* ==================== WHAT A CARD LEAVES BEHIND ====================
      Riders of cards the bot played before this round as their first half only (the sweep register, 9.8, 10.1, 10.16, 12.2). */
   _v5NoUnlockNow(){ const av = this._actingVamp; return !!(av && av.noUnlock) || !!(this.pending && this._atLive(this.pending).some(t => t.k === 'noUnlock')); },   // The Sleeping Mind [DOM]: 'During this action, minions cannot unlock' -- mine neither

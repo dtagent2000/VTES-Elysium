@@ -42,8 +42,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   gaps (`id@state`: a compound entry's half; not a mention, another card's reading of it, class 13: its `about`); the page prints per deck `text-checked` and `exact` and fails (as `test-cardfx.js`
   does) on a gap the register no longer lists.
   Regenerate it from the release bytes' runs: the 240 and the V5 smokes (`tools/gates.sh --sim --smokes` keeps both in its OUT).
-  The smokes deal from seed 1: a single copy deep in a library is never drawn ('unseen' is then the deal, not the bot) — add
-  `--seeds 4` to see one played.
+  The smokes play 15 deals a deck: a single copy can still go undrawn ('unseen' is then the deal, not the bot).
 - **The local gates and the suite** — `bash tools/gates.sh --out DIR` runs the fixed local gates (the hotseat gate and
   test-doc-budget when the diff touches them) and writes the PR's table and the round record in DIR (`--sim` the 240's footprint
   against the base's bundle, both sides frozen, `--smokes` the 14 V5 smokes; run those in the background and poll).
@@ -142,6 +141,8 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   scratch only. The pairing (their tokens for our keys) is `cross-check-pairing.json` (D-140). The readers (`bot-card-reader`,
   HARNESS) settle each row that does not agree against KRCG's text, from a brief per card (its rows, the text and rulings, our entry,
   their definition); the lead corrects, and `cardfx-exact.json` records each row's state (D-144; test-cardfx checks it).
+- **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
+  or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--missing]`: a case per
   sentence (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards must end) on the abstract table, 20 s
   in all. A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.

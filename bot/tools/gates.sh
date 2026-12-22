@@ -11,7 +11,7 @@
 #   --sim      the footprint: the 240-match client design (the four starters, every seating x 10 deals) on the base's bundle and on
 #              this one, in two frozen copies of this bot/ (HOWTO); ana-sim-diff.py, and ana-gates.py on the new run. When BOT_VERSION
 #              differs, the new traces are read again with the version put back (a clean-up round must be IDENTICAL).
-#   --smokes   the 14 V5 smokes (each other precon with the four starters, 12 random seatings from seed 1), ana-gates.py on each
+#   --smokes   the 14 V5 smokes (each other precon with the four starters, 15 matches from seed 1, a deal each: --bench none, L-100), ana-gates.py on each
 #   --suite N  N full suite runs, each in a frozen snapshot (6 GB heap, timeout 900): only when CI cannot run (D-139)
 #   --all      both when-hit gates, whatever the diff (the flags stay flags)
 # Output: OUT/summary.md (the PR's table: a row per gate, the release bytes' sha256, the totals; rewritten after every gate, so a
@@ -136,7 +136,7 @@ g_smokes(){
   local k bad=0 n=0 line="" r
   for k in $(node gen-precon.js --list 2>/dev/null | grep -oE '^[a-z]+' | grep -vxE 'malkavian|tremere|nosferatu|ventrue'); do
     n=$((n + 1))
-    node elysium-bot-sim.js --decks "$k,malkavian,tremere,nosferatu,ventrue" --seatings random --matches 12 --seed 1 --trace "$OUT/v5/$k" > "$OUT/v5-$k.out" 2>&1 || { line="$line $k:sim-failed"; bad=$((bad + 1)); continue; }
+    node elysium-bot-sim.js --decks "$k,malkavian,tremere,nosferatu,ventrue" --seatings random --bench none --matches 3 --seed 1 --trace "$OUT/v5/$k" > "$OUT/v5-$k.out" 2>&1 || { line="$line $k:sim-failed"; bad=$((bad + 1)); continue; }
     r=$(python3 ana-gates.py "$OUT/v5/$k" | tail -1); case "$r" in *PASS*) ;; *) bad=$((bad + 1)); line="$line $k:${r#gates: }" ;; esac
   done
   echo "RESULT: $((n - bad)) of $n smokes PASS${line:+ ·$line}"; [ "$n" -gt 0 ] && [ "$bad" = 0 ]

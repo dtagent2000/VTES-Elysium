@@ -159,6 +159,7 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 | Polling-step abstain | `_bestAbstainFor` / `_playAbstain` in `_callReferendum` (the poll reopens after it); the lock on my prey's voter (`_scalpelLockPlan`) | `rc.agBy`, the seat's title votes, my queue | `abstain` (`use: 'lock'`) |
 | Burn a card in play (Jack D-114) | `burnCard` (`_bestBurnCardFor`; Jack `_jackBurnValue`); the owner's `_complyBurnCard`; my Jack's worth on `_burnWindowOpens` | the owner's votes; `_planJack`'s reads | `burn-card`, `card-burned` |
 | Set-up cards (Haven, Priority Contract) | `_havenHostPick(card)`: the look-ahead through `_actionCtxFor` + `_actionCtxAdjust(…, ahead)` + `_decide` (the contract's chosen also by `_aheadNoAct`); the contract's 3 pool `_contractBurn` | the real action ctx | `haven`, `contract` |
+| Discard phase | a dead card first, then the flow (`_v5FlowIdx`: the card that has waited longest for its job; knob `flowDiscard`); a waiting card's action is worth 0.09 a turn more (`_v5Flow`) | the hand's ages (`_v5Ages`), the library | `shed` (`why: 'flow'`) |
 | Waits on a human | `_waitPlan(kind, who)`; block / react / pq / vote / phase / damage / verdict | the tempo (`botcfg`), the hold | `wait`, `tempo` |
 
 ## Files

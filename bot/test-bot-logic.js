@@ -17679,6 +17679,12 @@ async function connectWithRetry(client, tries = 30){
         const bad = keys.filter(([k, d]) => { const A = BM.ARCHETYPES[k], u = A && new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', deck: JSON.parse(JSON.stringify(A)), log: () => {} });
           const L = x => JSON.stringify([x.crypt, x.library].map(q => q.map(c => BM.FX_NORM(c.name.replace(/ \(G\d+\)$/, '')) + ' ' + c.qty).sort())); return !A || L(A) !== L(d) || u.o.deckName !== k || !u._deckAxes().length || !(BM.DECK_STRATEGY[k] || {}).strategy; }).map(([k]) => k);
         ok(keys.length === 18 && !bad.length, '190i the 18 V5 precons stand in ARCHETYPES as their files say, each known by its list and with a strategy (got ' + keys.length + ', wrong: ' + bad.join() + ')'); }
+      // j) at a paced table a block across the table (Eagle's Sight [AUS]) waits a reaction's delay, asks its questions again, and is its line alone: the phrase would wait for the floor, and the target's Pass closed the block step before it
+      { const eagle = async meanwhile => { const u = mk190('salubri', { paceMs: 2000, reactPaceMs: 40 }), sent = [], said = []; u.send = m => sent.push(m.t === 'log' ? m.html.replace(/<[^>]+>/g, '') : m.t); u.say = p => said.push(p);
+          u.board = [vamp('Castellan', 5, { locked: false })]; u.hand = ["Eagle's Sight"]; u.turnSeat = 3; u.table = { 1: { pub: { pool: 3, cards: [] } }, 3: { pub: { pool: 20, cards: [] } } }; u._bleedAnn = { vamp: 'Ghoul', poolT: null, at: Date.now() };
+          const took = u._v5EagleLook('Anna', 'Ghoul', 3, null), at0 = u.hand.length; if(meanwhile) meanwhile(u); await sleep(160); const r = { took, at0, left: u.hand.length, block: said.includes('Block!'), line: sent.includes('Castellan attempts to block.') }; u.out = true; u.pending = null; return r; };
+        const go = await eagle(), over = await eagle(u => u._atEnd(null)), held = await eagle(u => { u._standing = { who: 'Jonna', vamp: 'Wall' }; }), off = await eagle(u => { u._bleedAnn = { vamp: 'Ghoul', poolT: 'U', at: Date.now() }; });
+        ok(go.took && go.at0 === 1 && go.left === 0 && go.line && !go.block && over.left === 1 && held.left === 1 && off.left === 1, '190j a block across the table: after the react delay, by its line and no phrase; not at a bleed that is over, bounced, or under another attempt (got ' + JSON.stringify([go, over.left, held.left, off.left]) + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));
