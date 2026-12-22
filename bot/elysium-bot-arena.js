@@ -122,7 +122,7 @@ async function runMatch(mi, serverUrl, o, log){
     t0: Date.now(), events: 0,                          // v1.1.4 (T1): wall-clock from match entry + inbound-event count. v1.1.5 scope: ms INCLUDES connect+lobby+game but EXCLUDES the finally-teardown (~200ms) and the one-time server boot (800ms) — games/hour is ~1–2% optimistic vs true wall-clock-with-gaps, and ms/turn carries a few % of setup amortized over the match's turns
     roster: [], turns: 0, started: false, seating,   // v1.3.0
     per: {},                                            // name -> { persona, dealt, blocked, through, taken, decisions }
-    oustOrder: [], traceLines: []
+    oustOrder: [], together: {}, traceLines: []
   };
   const trace = (bot, type, data) => {
     if(!o.trace) return;
@@ -162,7 +162,7 @@ async function runMatch(mi, serverUrl, o, log){
       p.windows++;
       if(msg.block){ p.blocksDecided++; p.byT[msg.T || '?'] = (p.byT[msg.T || '?'] || 0) + 1; p.byRole[msg.role || '?'] = (p.byRole[msg.role || '?'] || 0) + 1; }
     }
-    if(type === 'bot:ousted') trace(name, 'ousted', msg);
+    if(type === 'bot:ousted'){ trace(name, 'ousted', msg); togetherOf(state.together, name, msg); }
     const TRACED = ['bot:decide', 'bot:dealt', 'bot:through', 'bot:blocked', 'bot:took-bleed', 'bot:ousted'];
     if(type.indexOf('bot:') === 0 && TRACED.indexOf(type) < 0) trace(name, type.slice(4), msg);   // v1.1.2 (fas C): forward-compatible catch-all -- NEW bot emits (mp-attach, perf-gain, took-pooldmg...) reach the trace without arena edits. Found the hard way: the fas-C mechanics fired invisibly behind this whitelist and looked like a bug (the fas-B trace-enrichment lesson, now structural)
   };
@@ -229,11 +229,13 @@ async function runMatch(mi, serverUrl, o, log){
   }
 }
 
-function computeVp(names, oustOrder, reason){   // v1.2.5 (VEKN winner fix, source-verified vekn.net 4 Aug): 1 VP per prey ousted (ouster = the victim's LIVE predator in the ring); at the TIME limit every non-ousted gets +0.5 EXCEPT a sole survivor; a sole survivor (any reason) gets the FULL +1 survival VP the rulebook awards -- the piece v1.2.4 missed for last-standing endings.
+function togetherOf(map, name, msg){ if(msg && Array.isArray(msg.with) && msg.with.length) map[name] = msg.with; return map; }   // the ousted bot's own word (`ousted`, with): who fell to the same event as it did
+function computeVp(names, oustOrder, reason, together){   // together: { name: [the others] }, and it counts when both said so -- seats ousted by one event each had the prey they had before it ('the Methuselah gets the victory point but does not gain 6 pool counters', the rulebook).  v1.2.5 (VEKN winner fix, source-verified vekn.net 4 Aug): 1 VP per prey ousted (ouster = the victim's LIVE predator in the ring); at the TIME limit every non-ousted gets +0.5 EXCEPT a sole survivor; a sole survivor (any reason) gets the FULL +1 survival VP the rulebook awards -- the piece v1.2.4 missed for last-standing endings.
   const seatOf = {}; names.forEach((n, i) => seatOf[n] = i + 1);
   const alive = new Set(names);
   const vp = {}; names.forEach(n => vp[n] = 0);
-  for(const ousted of (oustOrder || [])){
+  const ord = oustOrder || [], same = (x, y) => x === y || !!(together && (together[x] || []).includes(y) && (together[y] || []).includes(x));
+  for(let i = 0; i < ord.length; i++){ const ousted = ord[i], grp = ord.filter(n => same(ousted, n)); grp.forEach(n => { if(ord.indexOf(n) < i && seatOf[n]) alive.add(n); });   // the others of its event stand as they stood
     const vs = seatOf[ousted]; if(!vs) continue;
     let pred = null;
     for(let d = 1; d < names.length; d++){
@@ -241,7 +243,7 @@ function computeVp(names, oustOrder, reason){   // v1.2.5 (VEKN winner fix, sour
       if(alive.has(cand) && cand !== ousted){ pred = cand; break; }
     }
     if(pred) vp[pred] += 1;
-    alive.delete(ousted);
+    grp.forEach(n => { if(ord.indexOf(n) < i) alive.delete(n); }); alive.delete(ousted);
   }
   if(alive.size === 1){ vp[[...alive][0]] += 1; }                                          // the survival VP: full, regardless of how the game ended (vekn: "unless that player is the last one surviving... full Victory Point")
   else if(reason === 'timeout' || reason === 'turn-cap'){ for(const n of alive) vp[n] += 0.5; }   // vekn 3.7: half-point to time-limit survivors when MORE than one remains
@@ -260,7 +262,7 @@ function deriveWinner(vp, oustOrder, names){   // v1.2.5: VEKN "most victory poi
   return best;
 }
 function finish(mi, state, end, o){
-  const vpMap = computeVp(Object.keys(state.per), state.oustOrder, end.reason);
+  const vpMap = computeVp(Object.keys(state.per), state.oustOrder, end.reason, state.together);
   const vekWinner = deriveWinner(vpMap, state.oustOrder, Object.keys(state.per));   // v1.2.5: the winner is the VP leader per VEKN -- end.winner (last-standing) demotes to the tiebreak role inside deriveWinner; end.reason still names HOW the game ended
   const result = {
     match: mi, winner: (vekWinner != null ? vekWinner : end.winner), reason: end.reason, seating: state.seating || null,   // v1.3.0   // v1.2.5: VEKN most-VP winner (1 VP no longer beats 3)
@@ -302,7 +304,7 @@ async function runArena(opts){
 
   let owned = null;
   const serverUrl = o.serverUrl || (owned = await spawnServer(), owned.url);   // v1.4.10: a free port, and the server alive after its boot
-  log('arena v1.4.17 — Trainbot v' + BOT_VERSION + ' · ' + o.matches + ' match(es) × ' +
+  log('arena v1.4.18 — Trainbot v' + BOT_VERSION + ' · ' + o.matches + ' match(es) × ' +
       o.bots + ' bots · personas ' + o.personas.join('/') + ' · decks ' + o.decks.join('/') + ' · start pool ' + o.startPool);
   log('  seating: ' + (FIXED_SEATS ? 'FIXED (v1.2 rotation, neighbourhoods constant)' : 'RANDOM per match, seed ' + RUN_SEED + ' (repeat with --seed ' + RUN_SEED + ')'));   // v1.3.0
   if(Object.keys(o.knobs).length || Object.keys(o.seatKnobs).length){
@@ -394,7 +396,7 @@ async function runArena(opts){
   return results;
 }
 
-module.exports = { runArena, computeVp, deriveWinner, spawnServer };   // v1.4.10: spawnServer for its retry check   // v1.2.5: pure winner logic exported for the suite
+module.exports = { runArena, computeVp, togetherOf, deriveWinner, spawnServer };   // v1.4.10: spawnServer for its retry check   // v1.2.5: pure winner logic exported for the suite
 
 /* ---------- CLI ---------- */
 if(require.main === module){

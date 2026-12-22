@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================================
-   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.7.0
+   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.10.0
    ----------------------------------------------------------------------------
    PROTOCOL.md §12 is the authoritative, "frozen" bot contract. Three things
    must agree at all times: (1) what §12 DOCUMENTS, (2) what the CLIENT
@@ -47,6 +47,19 @@
    Experiment's employ, the 'if blocked' line that locks the blocker, and a rider mode's level on the stealth line. And the
    loud skip the bot project asked for on 19 Nov: without elysium-cardfx.json beside the canary, a check that needs the bots'
    card library prints a line with SKIPPED instead of failing (their CI fails on that word, so a missing file stays red there).
+   v1.8.0 (22 Dec 2026, client v2.6.193): section 13 -- the client READS the bots' lines too since the Stage: its rules engine
+   (the RULES block of the client, taken from the client source and executed) must know every line with which a bot announces
+   an action. An action line it does not know leaves the Stage silent while the bot waits for an answer. Every `u...` key of L12
+   needs an example here, so a new one turns this red until the engine reads it.
+   v1.9.0 (22 Dec 2026, client v2.6.194): section 14 -- one way out of the hand: the Grand Ball's pair from the lock and the token
+   (a master names no minion any more), a minion's own way into combat in the rush line, and the bots' option askHumansTotal, which
+   the client switches on for the bots of its tab. Two checks of the client's source follow the code to where it is now (the play
+   line in sections 7 and 10: every gesture goes through playCard); an older copy of this file finds them red on client v2.6.194.
+   v1.10.0 (22 Dec 2026, client v2.6.195): section 15 -- bot v0.7.0's lines (the handoff of 22 Dec, the V5 library): one real
+   example of each of its 43 and of the two forms its table leaves out, with what the client's engine reads in it or null; the
+   lines the client writes for a human's card that asks something of the blockers, which are the bots' own; a live bot that holds
+   to them in the middle of the human's action. Section 13 has the examples of uCa and caAt ready, the names the bot project
+   means to give the two announce lines in L12.
    ========================================================================== */
 
 const fs = require('fs');
@@ -300,7 +313,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     ok(!!m && m[1] === 'Toreador Grand Ball' && m[2] === 'minions', 'bot L12.blockBar reads the Grand Ball\'s bar (minions)'); }
   { const m = 'Combat ends — Saulot’s Guiding Wisdom.'.match(L12.combatEnds || /$^/);
     ok(!!m && m[1] === 'Saulot’s Guiding Wisdom', 'bot L12.combatEnds reads a combat ended before range'); }
-  ok(CLIENT.includes("cardRefCap(a)+' plays '+cardRef(c)+_mt+'.'"), 'client source still names the selected vampire (the anchor) in its card-play line (the fragment a human\'s Change of Target rides on)');
+  ok(CLIENT.includes("return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();"), 'client source names the minion that plays a card in its card-play line (the fragment a human\'s Change of Target rides on), and nobody for its Methuselah\'s own cards');
 
   const { Bot, sayIdx } = require('./elysium-bot.js');
   const B = s => '<b>' + s + '</b>', CL = (id, s) => '<b class="clog" data-cid="' + id + '">' + s + '</b>';
@@ -551,8 +564,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(sec12.includes('the bridge delivers after the sender\'s code has returned, as the server does') && sec12.includes('a microtask') && sec12.includes('one hop at a time'), 'section 12.2 documents the queued bridge (v2.6.177): after the send returns, a microtask, one hop at a time');
   ok(sec12.includes('since v2.6.177, a drag') && sec12.includes('`VAMP plays CARD.` / `CARD was played.`'), 'section 12 documents the card-play line and that a drag writes it (v2.6.177)');
   ok(CLIENT.includes('this._q.push({ seat, r, txt: JSON.stringify(msg) }); this._arm(); },') && CLIENT.includes('else Promise.resolve().then(() => B.drain());'), 'client source: the bridge queues a message at the send and delivers it in a drain after the sender\'s code (v2.6.177)');
-  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){')), pf = CLIENT.slice(CLIENT.indexOf('async function playFromHand(c,faceDown){'), CLIENT.indexOf('async function playOnActive(c,faceDown){'));
-  ok(dc.includes('log(playLineHtml(c, a));') && dc.includes('await modeChooseGate(c, false)') && pf.includes('log(playLineHtml(c, a));'), 'client source: a drag and the menu\'s Play write one play line, the level asked on both (v2.6.177)');
+  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){'));
+  ok(dc.includes("await playCard(c, { on:target, x:X, y:Y })") && dc.includes("await playCard(c, { x:X, y:Y })") && CLIENT.includes("function playFromHand(c, faceDown){ return playCard(c, { faceDown:!!faceDown }); }") && CLIENT.split('playLineHtml(c, who)').length === 2, 'client source: a drag and the menu\'s Play go the same way (playCard) and write one play line (v2.6.177, v2.6.194)');
 }
 
 /* ---- 11) v2.6.187: the bot ring's Bounce. A human the bleed is aimed at sends it on to another Methuselah (Deflection and
@@ -687,6 +700,90 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   u._onLog('Ann', B('Rosalina Cortez') + ' plays ' + B('Mirror Walk') + ' [THA]: +1 stealth.');
   okFx(!!(u.pending && u.pending.riderLock && u.pending.riderLock.vamp === 'Rosalina Cortez' && u.pending.riderLock.card === 'Mirror Walk' && u.pending.riderLock.at === 'THA'), 'a live bot that may block hears the rider on the stealth line and books it on the action (RIDER_STEALTH: ' + JSON.stringify(u.pending && u.pending.riderLock) + ')');
   done(u);
+}
+
+/* ---- section 13 (v1.8.0, client v2.6.193): the client's rules engine reads the bots' own lines ---- */
+{
+  const m = /\/\*@@RULES-BEGIN@@[^\n]*\n([\s\S]*?)\/\*@@RULES-END@@\*\//.exec(CLIENT); ok(!!m, 'the client carries the rules engine (the @@RULES block)');
+  const RULES = m ? new Function(m[1] + '\nreturn RULES;')() : null, read = l => (RULES && RULES.read(l)) || {};
+  const ACTION = { bleed: 'Vamp bleeds for 2.', political: 'Vamp calls a political action.', uHunt: 'Vamp hunts.', uRescue: 'Vamp attempts to rescue their own vampire from torpor.', uRescueOld: 'Vamp attempts to rescue a vampire from torpor.', uLeave: 'Vamp attempts to leave torpor.',
+    uCardAct: 'Vamp takes an undirected action.', uEquip: 'Vamp equips Some Gun.', uRecruit: 'Vamp recruits Some Ally [aus].', uStock: 'Vamp plays Some Card \u2014 3 blood onto an uncontrolled vampire.', uTabling: 'Vamp plays Some Card \u2014 puts it in play.', uFetch: 'Vamp plays Some Card [tha] \u2014 fetches Some Gun.',
+    uCa: 'Vamp plays Some Card [pre] \u2014 undirected: +1 bleed.', caAt: 'Vamp uses Some Card \u2014 at Ann\'s Nana: burns 1 blood.',
+    uStrength: 'Vamp plays Some Card [pot] \u2014 on themselves (+1 strength).', uAttach: 'Vamp plays Some Card [cel][tha] \u2014 on Other Vamp.', uEmployVia: 'Vamp plays Some Card [ani] \u2014 employs Some Retainer.', poolDmg: 'Vamp plays Some Card: burns the Edge \u2014 2 pool damage to Ann.', rush: 'Vamp plays Deep Song [ANI] \u2014 rushes Ann\'s Nana.',
+    havenRush: 'Vamp enters combat with Ann\'s Nana (Some Rush [cel][for]).', burnAct: 'Vamp takes an action to burn Ann\'s Some Card, The Longer.', stealAct: 'Vamp takes an action to steal Ann\'s Some Card.', rescueE: 'Vamp rescues Ann\u2019s Nana from torpor (Nana pays 1, Vamp pays 1).' };
+  Object.keys(L12).filter(k => /^u[A-Z]/.test(k)).forEach(k => ok(!!ACTION[k], 'bot L12.' + k + ' announces an action and has no example here: add one, and teach elysium-rules.js the line'));
+  Object.keys(ACTION).forEach(k => { if(!L12[k]) return; ok(L12[k].test(ACTION[k]), 'the example of L12.' + k + ' is a line the bots write: "' + ACTION[k] + '"'); const f = read(ACTION[k]); ok(f.k === 'act' && f.name === 'Vamp', 'the client\'s engine reads L12.' + k + ' as an action of Vamp\'s (' + JSON.stringify(f) + ')'); });
+  [['reduce', 'Vamp plays Some Card \u2014 reduces the bleed by 2 (now 1).', 'reduce'], ['reduceBy', 'Vamp reduces the bleed by 2 (Some Card).', 'reduce'], ['attempt', 'Vamp attempts to block.', 'attempt'], ['attemptIcp', 'Vamp attempts to block with +1 intercept (Some Card).', 'attempt'], ['cancel', 'Vamp plays Some Card: cancels the block attempt by Nana \u2014 that minion cannot try again.', 'cancelBlock'],
+   ['blockBar', 'Some Card \u2014 vampires cannot block this action.', 'bar'], ['refTerms', 'Referendum terms \u2014 Some Card: Ann \u22123.', 'terms'], ['refResult', 'Referendum passes \u2014 Some Card: Ann \u22123.', 'result'], ['autoPass', 'Referendum passes automatically \u2014 Some Card (D\u00eda de los Muertos).', 'refAuto'], ['votes', 'Vamp casts 2 votes for.', 'vote'],
+   ['polSuccess', 'Vamp\'s political action succeeds \u2014 the referendum follows.', 'succeeds'], ['yawp', 'Bot locks Yawp Court \u2014 Vamp enters combat with Ann\'s Nana.', 'inner'], ['groveCancel', 'Bot locks Meditative Grove \u2014 Deep Song is cancelled (its cost is still paid).', 'cancelCard'], ['spyNull', 'Vamp plays Spying Mission [OBF] \u2014 the bleed is unsuccessful and burns no pool.', 'fizzle'],
+   ['combat', 'Combat: 1 vs 2 damage dealt.', 'fightOver'], ['combatEnds', 'Combat ends \u2014 Some Card.', 'cmb'], ['strikeH', 'Vamp strikes (hands) for 1.', 'cmb'], ['strikeC', 'Vamp strikes with Some Gun for 2.', 'cmb'], ['strikeN', 'Vamp strikes for 2.', 'cmb'], ['strikeAgg', 'Vamp strikes for 2 aggravated damage.', 'cmb'], ['strikeSteal', 'Vamp strikes: steals 2 blood.', 'cmb'], ['strikeEnds', 'Vamp strikes: combat ends.', 'cmb'], ['strikeD', 'Vamp strikes: dodge \u2014 no damage either way this round.', 'cmb']
+  ].forEach(([k, line, want]) => { if(!L12[k]) return; ok(L12[k].test(line) && read(line).k === want, 'the client\'s engine reads L12.' + k + ' as "' + want + '": "' + line + '" (' + JSON.stringify(read(line)) + ')'); });
+  ok(RULES && RULES.hear('Trainbot: Vamp takes some new action (+1 stealth). Block? \u2014 say "block" or "no"').k === 'asks', 'and a bot\'s "Block?" about an action no line described is heard as one');
+}
+
+/* ---- section 14 (v1.9.0, client v2.6.194): one way out of the hand. A human's master names no minion any more, so the Grand Ball's pair comes from the lock and from the token the client puts
+   on the free one (the bots' own words); a minion's own ability to enter combat goes out as the rush line, its source in the brackets; and the client asks the bots of its tab to put a bleed to a
+   human once more after 'No block' (their option askHumansTotal). Positives only. ---- */
+{
+  const { Bot } = require('./elysium-bot.js'), BOTSRC = require('fs').readFileSync(require('path').join(__dirname, 'elysium-bot.js'), 'utf8'), B = x => '<b>' + x + '</b>', CL = (id, x) => '<b class="clog" data-cid="' + id + '">' + x + '</b>';
+  const mk14 = o => { const sent = []; const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', persona: 'expert', deckName: 'malkavian', paceMs: 0, askSecs: 30, log: () => {} }, o || {}));
+    u.seat = 2; u.started = true; u.send = m => sent.push(m); u.push = () => {}; u.chat = t => sent.push({ t: 'chat', text: t }); u._reactWindow = () => {}; u.players = [{ seat: 1, name: 'Viktor' }, { seat: 2, name: 'Bot', bot: true }, { seat: 3, name: 'Ann', bot: true }]; u._sent = sent; u._evs = []; u.onEvent = (t, d) => u._evs.push([t, d]); return u; };
+  const tor = (id, name, o) => Object.assign({ id, name, kind: 'crypt', zone: 'ready', blood: 4, faceDown: false, locked: false, counters: [] }, o || {}), FREE = 'Grand Ball: non-bleed actions unblockable', LOCK = 'Grand Ball: does not unlock';
+  ok(CLIENT.includes("t.lock.counters.push(n+': does not unlock'); t.free.counters.push(n+': non-bleed actions unblockable');"), 'client source: the pair a card names is noted in the words the bots put on their own');
+  let u = mk14(); u.table = { 1: { pub: { cards: [tor('c1', 'Catalina Vega'), tor('c2', 'Fl\u00e1vio Gon\u00e7alves'), tor('c4', 'Rafael de Corazon')] } } }; u._onLog('Viktor', CL('c3', 'Toreador Grand Ball') + ' was played.');
+  u.table[1].pub.cards = [tor('c1', 'Catalina Vega', { locked: true, counters: [LOCK] }), tor('c2', 'Fl\u00e1vio Gon\u00e7alves', { counters: [FREE] }), tor('c4', 'Rafael de Corazon'), { id: 'c3', name: 'Toreador Grand Ball', kind: 'lib', zone: 'ready', faceDown: false }];
+  u._onLog('Viktor', 'Phase: ' + B('Minion') + '.'); if (typeof u._hMemoBoard === 'function') u._hMemoBoard(1); const mm = u._evs.filter(x => x[0] === 'bot:memo').map(x => x[1])[0];
+  okFx(!!mm && mm.lock === 'Catalina Vega' && mm.free === 'Fl\u00e1vio Gon\u00e7alves' && mm.via === 'token' && !u._sent.some(m => m && m.t === 'chat'), 'a live bot reads the pair of a human\'s Ball from the lock and the token, with a third Toreador beside, and asks nobody (' + JSON.stringify(mm) + ')');
+  ['Shambling Hordes', 'Haven Uncovered'].forEach(src => { const w = mk14(); w.turnSeat = 1; w.board = [tor('m1', 'Sully'), tor('m2', 'Ozmo')]; w.table = { 1: { pub: { cards: [{ id: 'z1', name: 'Shambling Hordes', kind: 'lib', zone: 'ready', blood: 3, faceDown: false }] } } };
+    w._onLog('Viktor', CL('z1', 'Shambling Hordes') + ' enters combat with ' + B('Bot') + '\'s ' + B('Sully') + ' (' + src + ').'); const p = w.pending; ok(!!(p && p.kind === 'rush' && p.rushTarget === 'Sully'), 'a live bot whose Sully an ally attacks through ' + src + ' opens its window (' + JSON.stringify(p && { kind: p.kind, via: p.via, card: p.card, target: p.rushTarget }) + ')');
+    try { if (w.pending && w._clearPending) w._clearPending('canary end'); } catch (_e) {} w.out = true; });
+  ok(BOTSRC.includes('!!this.o.askHumansTotal') && /askHumansTotal[^]{0,400}'No block'/.test(BOTSRC) && CLIENT.includes('o.askHumansTotal=!net.spect'), 'the bot still has the option the client switches on for the bots of its tab: after a human\'s No block it asks once more about the total');
+}
+
+/* ---- section 15 (v1.10.0, client v2.6.195): bot v0.7.0's lines, both ways (bot/docs/handoffs/HANDOFF-to-main-2026-12-22-v0.7.0.md, section 3). One real example of each of the 43, in the order of that table, and what the
+   client's rules engine makes of it: the facts the Stage needs, or null for table talk it has no use for. A change of wording on the bots' side fails against their own grammar table (V5_GRAMMAR), a change of reading on
+   the client's side against this one. Then the other way round: the lines the client writes for a HUMAN's card of that kind are the bots' own, and a live bot holds to them in the middle of the human's action. ---- */
+{
+  const { Bot, V5_GRAMMAR } = require('./elysium-bot.js'), m = /\/\*@@RULES-BEGIN@@[^\n]*\n([\s\S]*?)\/\*@@RULES-END@@\*\//.exec(CLIENT), RULES = m ? new Function(m[1] + '\nreturn RULES;')() : null, D = '\u2014', V = "Viktor's Adelaide Davis (G3)", VO = { to: 'Viktor', obj: 'Adelaide Davis (G3)' };
+  const V5 = [
+    ['UACT', 'Aabbt Kindred (G2) plays Heart of the City [pre] ' + D + ' undirected: on themselves: +1 bleed.', { k: 'act', kind: 'cardU', name: 'Aabbt Kindred (G2)', card: 'Heart of the City', lvl: 'pre' }],
+    ['DACT', "Heartrender uses Heartrender " + D + " at Viktor's Double Deuce: removes itself from the game to burn it.", { k: 'act', kind: 'card', name: 'Heartrender', uses: true, card: 'Heartrender', to: 'Viktor', obj: 'Double Deuce' }],
+    ['CONTROL', 'Hanna burns Puppet Master: takes control of ' + V + ' until the end of the turn.', null], ['RETURN', 'Hanna returns Adelaide Davis (G3) to Viktor.', null], ['UNCONTROL', 'Hanna burns Pit of Contemplation ' + D + " Viktor's Almodo Giovanni (G4) goes to the uncontrolled region.", null],
+    ['ASHOUT', "Hanna removes Viktor's Double Deuce from the ash heap (Putrescent Sustenance).", null], ['HOME', "Sculpt the Flesh goes to Hanna's ash heap.", null], ['PUMP', 'Andreas, The Bard of Crete (G1) gets +1 strength this combat ' + D + ' Monstrous Form [dom+pro].', null], ['BANKED', 'Gilbert burns Spying Mission: +2 bleed.', null],
+    ['ROUND', "Ar\u00edete (G6) burns 1 blood (Hunting the Quarry): a new round begins against Viktor's Amenophobis (G4).", null], ['MIST', 'Caitlin (G2) burns 1 blood (Form of Mist): the action continues with +1 stealth, as if unblocked.', { k: 'goesOn', name: 'Caitlin (G2)', card: 'Form of Mist', n: 1 }],
+    ['SWORD', 'Barachiel (G7) burns 1 blood (Sword of the Archangel): Target Vitals is cancelled.', null], ['DISCARD', 'Shroud of Decay: Viktor discards 2 cards of their choice.', null], ['AFTER', 'Aisha (G2) (Catatonic Fear): ' + V + ' takes 1 unpreventable damage.', null], ['TAX', "Ar\u00edete (G6) (Ensnare a Beast): strike cards cost Hanna's Addison Payne (G6) +1 blood or life this combat.", null],
+    ['OWNDMG', 'Gnaeus Aemilius Augustinus (G6) ' + D + ' Viktor chooses a ready minion: it takes 1 unpreventable damage.', null], ['OWNPEEK', 'Ilonka (G7) ' + D + ' Hanna discards 1 card at random.', null], ['LOCBURN', "Hanna burns War Ghoul: Viktor's Powerbase: Montreal is burned.", null],
+    ['FAIL', 'Viktor burns Screamer: the action at War Ghoul fails.', { k: 'cut', card: 'Screamer' }], ['BAN', 'Cardinal Benediction ' + D + ' only Sabbat vampires cast votes in this referendum.', { k: 'only', sect: 'Sabbat' }], ['DELAY', 'Adelaide Davis (G3) plays Delaying Tactics: the referendum is cancelled.', { k: 'cut', card: 'Delaying Tactics', ref: true }],
+    ['MORB', 'Nadezhda (G6) plays Morbidity [obl]: moves 2 blood from Amenophobis (G4) to the card until combat ends.', { k: 'play', card: 'Morbidity', lvl: 'obl' }], ['STRIKE', 'Hiromitsu Asano (G6) strikes with Touch of Oblivion [obl]: Amenophobis (G4) takes the card with 2 counters.', { k: 'cmb', what: 'strike', lab: 'Touch of Oblivion' }],
+    ['AIM', 'Abraham DuSable (G6) plays Target Vitals: +2 damage if any of this strike gets through; Amenophobis (G4) cannot press this round then.', { k: 'play', card: 'Target Vitals' }], ['AIMX', 'Amenophobis (G4) discards Claws of the Dead and Majesty: Target Vitals is cancelled.', null],
+    ['OBEY', 'Ardan Lane (G3) plays Obedience [dom]: the action of Agatha (G2) ends and they unlock; no combat.', { k: 'cut', card: 'Obedience', lvl: 'dom', of: 'Agatha (G2)', unlock: true }], ['PAY', 'Abuse of Power: Viktor burns 1 pool.', null], ['OFF', "Hanna burns Hunting the Quarry: it leaves Viktor's Amenophobis (G4).", null], ['LOCK', "Break the Bonds locks Viktor's Amenophobis (G4).", null],
+    ['CORRUPT', "Hanna puts 1 corruption counter on Viktor's Amenophobis (G4) (The Platinum Protocol).", null], ['CORRBURN', "Adana de Sforza (G4) burns 2 corruption counters from Viktor's Amenophobis (G4) (Revelation of the Serpent).", null], ['ANYBLOCK', "Abiku (G4) plays Eagle's Sight [AUS]: attempts to block the action of Boss Callihan (G3 ADV), whatever its target.", { k: 'play', card: "Eagle's Sight", lvl: 'AUS' }],
+    ['FIGHT', 'Glissando (G6) fights ' + V + ' (Hedonism) ' + D + ' combat begins.', Object.assign({ k: 'fights', card: 'Hedonism' }, VO)], ['CANCEL_LOCK', 'Agnieszka, Tempter of Legions (G6) plays Hedonism: cancels the block attempt by Viktor ' + D + ' Adelaide Davis (G3) is locked and cannot try again.', Object.assign({ k: 'cancelBlock', card: 'Hedonism', lock: true }, VO)],
+    ['TERM_noBlock', 'Dominant Personality ' + D + ' ' + V + ' cannot block this action.', Object.assign({ k: 'term', t: 'noBlock', card: 'Dominant Personality' }, VO)], ['TERM_noReact', 'Unleashing the Bestial Soul ' + D + ' ' + V + ' cannot play reaction cards this action.', Object.assign({ k: 'term', t: 'noReact' }, VO)],
+    ['TERM_toll', 'Unthinkable Humiliation ' + D + ' minions burn 1 blood or life to attempt to block this action.', { k: 'term', t: 'toll', n: 1, life: true, no: null }], ['TERM_malus', 'Unthinkable Humiliation ' + D + ' minions get \u22121 intercept this action.', { k: 'term', t: 'malus', n: 1, who: 'minions' }],
+    ['TERM_reactCost', 'Consign to Oblivion ' + D + ' reaction cards cost +1 blood or life this action and are not replaced until it ends.', { k: 'term', t: 'reactCost', n: 1, hold: true }], ['TERM_nextCost', 'Unleashing the Bestial Soul ' + D + ' the next reaction card this action costs +1 blood or life.', { k: 'term', t: 'nextCost', n: 1 }],
+    ['TERM_capMax', 'Rexton "Savage" Abernathy (G6) ' + D + ' vampires with capacity 3 or less cannot block this action.', { k: 'term', t: 'capMax', n: 3 }], ['TERM_mill', 'Parijat, the Dark Oracle (G6) ' + D + ' minions burn the top card of their library to attempt to block this action.', { k: 'term', t: 'mill' }], ['TERM_noUnlock', 'The Sleeping Mind ' + D + ' minions cannot unlock this action.', { k: 'term', t: 'noUnlock' }],
+    // two forms of these that the handoff's table does not name; the bots' readers do
+    ['TERM_toll', 'Where the Veil Thins ' + D + ' minions without Auspex burn 1 blood to attempt to block this action.', { k: 'term', t: 'toll', n: 1, life: false, no: 'Auspex' }], ['TERM_malus', 'Fiendish Tongue ' + D + ' Anarchs get \u22121 intercept this action.', { k: 'term', t: 'malus', n: 1, who: 'Anarchs' }]
+  ];
+  if (!V5_GRAMMAR) console.log('  \u25cb bot older than v0.7.0: it has none of the 43 lines of section 15, so only the client\'s reading of them is checked');
+  else ok(Object.keys(V5_GRAMMAR).every(k => V5.some(x => x[0] === k)), 'every line of the bots\' V5 grammar has its example here (new: ' + Object.keys(V5_GRAMMAR).filter(k => !V5.some(x => x[0] === k)).join(', ') + ')');
+  V5.forEach(([k, line, want]) => { if (V5_GRAMMAR) ok(V5_GRAMMAR[k] && V5_GRAMMAR[k].test(line), 'the bots still write ' + k + ' so: "' + line + '"'); const f = RULES ? RULES.read(line) : undefined;
+    ok(want ? !!f && Object.keys(want).every(x => f[x] === want[x]) : f === null, 'the client reads ' + k + ' as ' + JSON.stringify(want) + ': "' + line + '" (' + JSON.stringify(f) + ')'); });
+  // the way back: every kind of term as the client writes it, from RULES.termSays (stgTermSay puts the card's name before it)
+  if (!RULES || !RULES.termSays) ok(false, 'this client is older than v2.6.195: it writes no line for a person\'s card that asks something of the blockers'); else {
+  const T = [{ k: 'noBlock' }, { k: 'noReact' }, { k: 'toll', who: 'minions', n: 1 }, { k: 'toll', who: 'minions', n: 1, life: true }, { k: 'toll', who: 'minions', no: 'Oblivion', n: 1 }, { k: 'malus', who: 'minions', n: 1 }, { k: 'reactCost', n: 1 }, { k: 'reactCost', n: 1, hold: true }, { k: 'nextCost', n: 1 }, { k: 'capMax', n: 4 }, { k: 'mill' }, { k: 'noUnlock' }, { k: 'bar', who: 'vampires' }, { k: 'bar', who: 'allies' }], say = x => 'Seduction ' + D + ' ' + RULES.termSays(x, "Bot's Sully") + '.';
+  T.forEach(x => { const l = say(x), hit = Object.keys(L12).filter(k => L12[k].test(l)); ok(hit.join() === (x.k === 'bar' ? 'blockBar' : ''), 'no other reader of the bots takes the client\'s line "' + l + '" (' + hit.join() + ')'); if (V5_GRAMMAR && x.k !== 'bar') ok(V5_GRAMMAR['TERM_' + x.k].test(l), 'and the bots read it as ' + x.k + ': "' + l + '"'); });
+  [{ k: 'toll', who: 'vampires', n: 1 }, { k: 'malus', who: 'allies', n: 1 }].forEach(x => { const l = say(x); ok(!Object.keys(L12).some(k => L12[k].test(l)), 'no reader of the bots takes "' + l + '" for something else'); if (V5_GRAMMAR && !V5_GRAMMAR['TERM_' + x.k].test(l)) console.log('  \u25cb the client writes "' + l + '" for a card that asks it of ' + x.who + ' only: this bot does not read that form -- reported, not checked'); });
+  }
+  ok(/log\('<b>'\+esc\(F\.name\)\+'<\/b> \\u2014 '\+RULES\.termSays\(x, own\)\+'\.'\)/.test(CLIENT), 'client source: a person\'s card is told in that line (stgTermSay)'); ok(/srv: 'hotseat-bridge ' \+ VERSION, piles: true/.test(CLIENT) && ['reveal', 'pileReturn', 'shufPile', 'pileBulk', 'recall', 'recalled'].every(t => CLIENT.includes("case '" + t + "':")), 'client source: the hotseat bridge says that it answers the pile messages, and does');
+  ['VAMP plays CARD [LVL] \u2014 undirected: WHAT.', "VAMP plays CARD [LVL] \u2014 at NAME's X: WHAT.", "CARD \u2014 NAME's VAMP cannot block this action.", 'CARD \u2014 minions[ without DISCIPLINE] burn N blood[ or life] to attempt to block this action.', 'CARD \u2014 vampires burn N blood[ or life] to attempt to block this action.', 'the action continues with +N stealth, as if unblocked.', 'VAMP plays CARD: the referendum is cancelled.', "VAMP fights NAME's VAMP (CARD) \u2014 combat begins.", '`piles: true`'].forEach(x => ok(PROTOCOL.includes(x), 'PROTOCOL section 12 documents: ' + x));
+  if (V5_GRAMMAR){ // a live bot, a person's bleed under way, and the person's card in the middle of it
+    const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', persona: 'expert', deckName: 'malkavian', paceMs: 0, askSecs: 30, log: () => {} }), tor = (id, name) => ({ id, name, kind: 'crypt', zone: 'ready', blood: 4, faceDown: false, locked: false, counters: [], attached: [] }), evs = [];
+    u.seat = 2; u.started = true; u.send = () => {}; u.push = () => {}; u.chat = () => {}; u._reactWindow = () => {}; u.players = [{ seat: 1, name: 'Viktor' }, { seat: 2, name: 'Bot', bot: true }]; u.onEvent = (t, d) => evs.push([t, d]); u.turnSeat = 1; u.board = [tor('m1', 'Sully'), tor('m2', 'Ozmo')]; u.table = { 1: { pub: { cards: [tor('v1', 'Nana')] } } };
+    u._onLog('Viktor', '<b class="clog" data-cid="v1">Nana</b> bleeds for 2. Target: <b>Bot</b>\'s pool.'); ok(!!u.pending, 'a live bot opens its window on a person\'s bleed'); const p = u.pending, before = [u._atBars(u.board[0], p), u._atToll(p, false, u.board[1])]; u._onLog('Viktor', '<b>Seduction</b> ' + D + ' <b>Bot</b>\'s <b>Sully</b> cannot block this action.'); u._onLog('Viktor', '<b>Seeds of Terror</b> ' + D + ' minions burn 1 blood to attempt to block this action.');
+    ok(evs.filter(e => e[0] === 'bot:act-term').map(e => e[1].term).join() === 'noBlock,toll' && before.join() === 'false,0' && u._atBars(u.board[0], u.pending) === true && u._atBars(u.board[1], u.pending) === false && u._atToll(u.pending, false, u.board[1]) === 1, 'a live bot holds to a person\'s Seduction and Seeds of Terror said after the announcement: the named vampire may not block, the other pays 1 (' + JSON.stringify([before, evs.filter(e => e[0] === 'bot:act-term').map(e => e[1])]) + ')');
+    try { if (u.pending && u._clearPending) u._clearPending('canary end'); } catch (_e) {} u.out = true; }
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green') + (skipN ? ' (' + skipN + ' SKIPPED: ' + FX_FILE + ' is not beside the canary)' : ''));

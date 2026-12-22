@@ -1,0 +1,95 @@
+{
+  "about": "A diablerie on another player's vampire in torpor, and the blood hunt that follows it",
+  "board": "classic",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 5
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 20,
+      "ready": [
+        {
+          "name": "Theo Bell (G6)",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ],
+      "torpor": [
+        {
+          "name": "Nassir",
+          "blood": 2
+        }
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 15,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: To the master phase",
+    "Anna: To the minion phase",
+    "Anna: *Lutz",
+    "Anna: =(()=>{ const c=stgPick(), o=stgOthersTorpid()[0]; stgAim(o.s, o.k); minionAct(c, 'commits diablerie!', 'commits diablerie'); })()",
+    "Bob: No block",
+    "Anna: Diablerise",
+    "Anna: Vote on the blood hunt",
+    "Bob: No votes",
+    "Cid: 2 for",
+    "Anna: 4 against",
+    "Anna: Count the votes"
+  ],
+  "expect": {
+    "Anna": {
+      "ready": [
+        "Lutz von Hohenzollern 7 L"
+      ],
+      "action": false
+    },
+    "Bob": {
+      "torpor": [],
+      "action": false
+    }
+  }
+}

@@ -70,6 +70,11 @@ jobs:
       - name: Client suite (with the released bot beside it)
         if: ${{ !cancelled() }}
         run: node test-client-logic.js
+      - name: The rules engine, and the client's embedded copy of it (client v2.6.193)
+        if: ${{ !cancelled() }}
+        run: |
+          node test-rules.js
+          node embed-rules.js --check
       - name: Section 12 canary
         if: ${{ !cancelled() }}
         run: node test-bot-canary.js

@@ -36,29 +36,23 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; Claude orders the rounds, D-137).
 Active entries: none. Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
 A retainer with a discipline icon is employed only by a minion with that discipline, and the level used fixes its version
 [RTR 19941109] (R-46). R-47 (the owner's 19:45 answer to O-49, as Claude read it, with the rules directors' posts): the icon shows what
 it takes to employ the card; once in play the effect does not depend on the holder's disciplines (a temporary discipline lost
 later, a stolen retainer), unless the card restricts its own effect (Razor Bat: "The Gargoyle with this retainer") [ANK 20180612];
-a retainer brought in ignoring requirements comes in at its basic version [LSJ 20100302]. The round: the version stored at entry
-and read by every reader of an attached retainer. Its open design question (for the owner first): where the version of another seat's
-retainer comes from.
-- **1.1 Biothaumaturgic Experiment [tha]: the employ refused** — `_bestAnimalEmployFor` offers no retainer whose every mode needs a
-  discipline the employer lacks (Raven Spy or Murder of Crows for a vampire without Animalism). R-47: it comes in at its basic
-  version. [pilot: the review's P4; O-49] · latent (banuhaqim holds the experiment ×1 and no animal retainer) · drop the refusal;
-  store the basic version at the employ.
-- **1.2 The version is not stored** — the readers under `_attachedEquips` (`_borneEnvFor`, `_equipIntercept`,
-  `_equipPaidIntercept`, `_equipPrevent`, `_equipCombatOption`) gate a retainer's mode by the holder's current disciplines
-  (`_modeUsableBy(mo, vamp)`). R-47: the version the retainer entered at, whatever the holder. [pilot; R-46] · latent (the
-  readers take the holder's best level, which is the version a bot employs at; nothing known in the sims changes a holder's
-  disciplines or moves a retainer) · store the version on the card at entry: my own the level I used; another seat's the level
-  its play line names; read that in each reader.
+a retainer brought in ignoring requirements comes in at its basic version [LSJ 20100302]. Built in v0.7.1 (1.1 and 1.2, closed): the
+level is stored at the employ and read by every reader of an attached retainer (`_bornOk`).
 - **1.4 Equipment with a discipline requirement is equipped without it** (Baleful Doll, Canopic Jar, Inscription, Tinglestripe):
   R-46's twin — `_equipLadderTier` asks `_entryReqOk` (clan, sect, capacity), never `req.disc`. [pilot] · latent (no deck holds
   them) · the equip finder asks the discipline as `_retainerReqMet` does; whether an equipment's discipline mode follows its bearer
   or a version is the round's reading (KRCG's text and the rulings).
+- **1.5 A retainer from another seat with no marker** — the table's own marker (`sup`, played at superior) says which version it is; one that
+  comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (Puppet Master
+  and Graverobbing take a vampire to another seat with its retainer, but the holder is still the vampire that employed it) · no marker =
+  basic, once the client writes the marker on a human's retainer.
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
@@ -85,9 +79,11 @@ most of the class; these are left. [pilot]
 ## 4. Another seat's play the bots do not read (the readers' rounds, D-132)
 Mostly a human's: the client's line names no card, no level or no target, or the bots have no parser for it. A need on main's side
 is a handoff first. Bot-to-bot gaps are marked.
-- **4.1 A human's rush card** — a human's rush is read from chat (`rush`, D-55's interim), naming no card: its ban and grant are not
-  read (the bots read a bot's rush line with its card and level, `L12.havenRush`). [the evening's list, D-135] · human.
-- **4.2 A human's Haven Uncovered** — the frozen line does not arm `_havenHost*` for a human's card. [B] · human.
+- **4.1 A human's rush card** — with the helpers on, the client writes the bots' own line for it from v2.6.194 (`VAMP enters combat with NAME's
+  VAMP (CARD [LVL]).`: the card, its ban and its grant are read). Without them a human's rush is read from chat (`rush`, D-55's interim),
+  naming no card. [the evening's list, D-135; main, 22 Dec] · human.
+- **4.2 A human's Haven Uncovered** — the frozen line does not arm `_havenHost*` for a human's card; the rush through it is read from client
+  v2.6.194 (4.1's line). [B; main, 22 Dec] · human.
 - **4.3 A human's Priority Contract** names no chosen vampire, so no bot records it. [pilot] · human.
 - **4.4 Adaptive skips a maneuver a human holds without a card** — with an empty hand `_phaseSkip(1)` skips a vampire's own
   maneuver each combat (Abaddon, salubri; no crypt key) and one granted this combat (Guard Dogs [ANI], a rush card's
@@ -160,6 +156,26 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.27 A human's additional strike said before the first pair** counts as the human's strike, and the bot goes on with a default hand
   strike. [main, 22 Dec] · human.
 - **4.28 The label of a human's additional strike** stays on the counter from one pair to the next. [main, 22 Dec] · human.
+- **4.29 A human's action that goes on after a block** (Form of Mist) — the bots carry their own cards over from a bot's line (`V5_MIST`); a
+  human's says nothing they read, so what they played on the action does not come again at a second block (R-48). [the answer key] ·
+  human · with the structured play event (D-151).
+- **4.30 A human's Foreshadowing Destruction [DOM], sent on** — a bot that bounces it to a Methuselah with 10 pool or more keeps its +3 in the
+  amount it says; a bot actor's own is taken off since v0.7.1. [the answer key] · human · the card and its level from the play event.
+- **4.31 Two seats ousted by one event** — a bot takes no pool for its prey's prey since v0.7.1 (R-48); the server and the client still give
+  that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half.
+- **4.32 A human's toll** (Where the Veil Thins [OBL], Seeds of Terror, Unthinkable Humiliation) — client v2.6.195 writes the term for a
+  person's card and my blocker pays or resigns on it, as on a bot's; an older client says nothing. [the answer key's review] · human · seen in
+  one match with a person, then out.
+- **4.33 A card given to a Methuselah who is away** — the server answers "the card stays with you" (`err`, a text no bot reads), and the bot
+  has taken it off its board already (`_v5Give`): a vampire another seat takes, with what is on it, is lost. [v0.7.2] · human · taken back on
+  the code and the id the relay will give (the shared plan, part D).
+- **4.34 A contested card** — two Methuselahs with one unique card in play: every copy lies face down, out of play, for 1 pool in each unlock
+  phase, or is burned [rulebook:advanced-rules-contested-cards]. The bots do nothing about it, between themselves or with a person (whom the
+  client reminds of the pool). Fifteen unique library cards stand in two or more of the bots' decks (Information Highway, Dreams of the
+  Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
+  the wire first: a card that lies face down has no name (the shared plan, part B, row 16).
+- **4.35 A person's Hard Case** ("cancel the resulting combat") — the acting bot goes on into the combat. [main, 22 Dec] · human · `end` of the
+  play event (D-151).
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -354,6 +370,10 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   location as a +1 stealth Ⓓ action"): no bot takes either. [v0.7.0's egress review] · reachable (pathpower ×1; no deck holds a
   Changeling).
 
+- **10.28 Main's reading of the whole library** (22 Dec, card by card in `client/docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md` §5) —
+  the direction on 98 levels of 89 cards (a Ⓓ of the card in play read as the action's own), a replacement that waits on 17, `persistent` or
+  `limited` kept per card where the text says it per level on six, the X of Living Wood Staff's conviction. No play of a V5 deck turns on one
+  of them (looked at in v0.7.2). · latent · the joint pass (D-153).
 
 ## 11. Windows: who is asked, and when
 Who may answer an action or a card, and in which window; a line read after its window closed.
@@ -401,6 +421,14 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
   answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
   on the wire (`_wired`) is not taken.
+- **11.20 Eagle's Sight [AUS] beside the target's own block** — two bots attempt to block one bleed in the same moment: the acting bot takes the
+  first and refuses the second (`second-attempt`), but tells only a person so, and after "block succeeds" both fight the acting vampire. By the
+  rules the target decides first. [the review of v0.7.2, one match in 50 with salubri; older than it] · reachable (salubri) · a refusal a bot
+  reads too (part C's `refuse`), and Eagle's Sight only when the target has declined.
+- **11.19 A silent person's clock ends the window for the predator too** — a bot's undirected action asks the prey first and the predator once
+  the prey has declined (D-149). A person who is the prey and says nothing lets the clock run out: the action goes on, and a bot predator
+  has never been asked (`_askTimeout`). [v0.7.2, counting who answers] · human · the end of the clock is the prey's decline: a word the
+  predator reads, and a time of its own.
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -417,10 +445,15 @@ Who may answer an action or a card, and in which window; a line read after its w
   a taken line after a clean dodge. [w2] · debt (no play changes; tremere's gun) · each fixed
   with a positive test and its footprint read.
 - **12.6 The weapon nullifier does not model first strike** [LSJ 20040928]. [pilot] · latent.
+- **12.8 No dodge against a combat-ends strike that was chosen first** — the answering bot sees it and strikes no more; a dodge would keep the
+  after-combat damage of Catatonic Fear [PRE] or the stun of Kiss of Cathari off [LSJ 20070124] (a dodge chosen first does, since v0.7.1). [the
+  answer key's review] · reachable · the dodge offered when such a rider would hurt.
 - **12.7 Tested or traced less** — the mirror-image race (the acting bot declares, the answering bot meets it during its press
   step's first await) is tested on the 30 ms relay only; 159p tests the human-acting question through `_xBeforeLine`, not through a
   round; the `prevent-x` row's `incoming` is the plain damage (X covers aggravated damage too); Wall of Filth is counted twice in a
   receiving bot's `cardsShown` (its fx clone and its typed line, capped at 2). [w1] · debt.
+- **12.9 The strike checker and a dodge that brings an additional strike** — `strike-taken` flags the second pair, though nothing is wrong at the
+  table. [v0.7.1's V5 series] · debt.
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).
@@ -440,6 +473,10 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
 - **13.8 The voter's preview** skips a Silverson-class tax and an Alexa-class discard. [w6 §9.5] · reachable (ventrue holds Alexa
   Draper).
 - **13.9 Forced Confessional [dom]** unseen in 12 matches: a pricing question first (L-9). [w6 §8] · reachable (salubri ×4).
+- **13.10 No bot blocks a recruit or a rescue** — over ten decks (240 five-seat matches, v0.7.2) 0 of the 376 recruits a bot's intercept
+  reached and 1 of the 497 rescues, against 137 of 327 equips and 206 of 746 stocks: the class's weight (`T4b`: 0.40 to 1.10, times factors
+  below 1) hardly ever reaches the threshold of 1. My predator's new ally bleeds me every turn after. [the pair of 22 Dec] · reachable ·
+  weigh the ally's own bleed as the prey, in a round with its prediction first.
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

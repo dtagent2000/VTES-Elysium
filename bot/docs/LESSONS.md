@@ -31,6 +31,10 @@
 - L-22 **A section that calls a brand-new method throws on the old bytes** — a destructive proof that the method is new, nothing more; name it as such (16 Sep).
 - L-23 **A two-sided effect needs a test from BOTH sides** (22 Sep, the steal); a unit test of each half is not a test of the wire (18 Sep, give / given).
 - L-24 **Source-shape assertions are tripwires for insertion order** (18 Sep, 80e) and the suite guards the docs too (15 Sep).
+- L-103 **A case that cannot fail proves nothing** (22 Dec): of some 200 new cases 12 forbade a line no bot writes, 3 were green without
+  their card, 9 never got to their position; each queued combat ran 11 s on the safety nets, its cases green. The card bench fails on a
+  net, `--grammar` wants a forbidden line heard, `--without` takes the card away; a negative case also wants the line that shows it arose.
+- L-104 **A class given by reading is a guess** (22 Dec): 12 of 226 ("held", "an option", "not ours") were wrong, three hid a fault. Run it.
 - L-85 **A value compared with itself passes for every value but NaN** (11 Nov): two sections had asserted `x === x` for a month until the lint's `no-self-compare` found them; an assertion that reads nothing the change decides is the same class one level up (69b, BOARD).
 - L-90 **A destructive check proves only the difference it ran against** (14 Nov, round B): 169f was red on v0.6.223 but green
   on bytes whose hard-coded gate left `burnBy` unread; run a new assertion against bytes that lack exactly the change, or a mutant.
@@ -42,9 +46,9 @@
 - L-27 **A wait's clock starts when its question reaches the wire; a send queue is not a timeline** (15–16 Oct).
 - L-28 **Time the whole flow, not the wait you changed** (9 Oct); a shortened wait that was somebody's only window becomes an asked step.
 - L-29 **Pace the thing the rule is about** (17 Oct, the chat beat): the beat was separating everything, not two bubbles.
-- L-99 **A bubble is the bots' transport too** (25 Nov): a rule for the humans' eyes held the bots' answers and broke the ledger and the handshake until acts, windows and clocks learned it. Run the sim's gates on a chat change, and list every clock that waits on what it holds.
-- L-101 **N matches can be one deal** (22 Dec): `--seatings random --matches N --seed s` moves the seats and keeps the cards, so four switches that did nothing stood at four standard errors. N deals: `--bench none` or `--seeds`. Measure a no-op beside every change (a coin per seat and factor in one run does both).
-- L-102 **Read a series backwards from its ousts** (22 Dec): a mean VP says that a deck loses, not why. Ask of every oust what was in hand and which body could have played it, and of every prey at one or two pool what the others did instead (`ana-hindsight.py`): it found the round's two largest gains.
+- L-99 **A bubble is the bots' transport too** (25 Nov): a rule for the humans' eyes held the bots' answers and broke the ledger and the handshake. Run the sim's gates on a chat change, and list every clock that waits on what it holds.
+- L-101 **N matches can be one deal** (22 Dec): `--seatings random --matches N --seed s` moves the seats and keeps the cards, so four switches that did nothing stood at four standard errors. N deals: `--bench none` or `--seeds`. Measure a no-op beside every change (a coin per seat does it in one run).
+- L-102 **Read a series backwards from its ousts** (22 Dec): a mean VP says that a deck loses, not why. Ask of every oust what was in hand and which body could have played it, and of every prey at one or two pool what the others did instead (`ana-hindsight.py`).
 - L-30 **A race at human pace is invisible at paceMs 0** (15 Oct); reproduce it on the 300 ms relay. A synchronous spin cannot be raced in-process.
 - L-31 **A wait that guards a race must wait for an EVENT, not for time** (16 Oct); two clocks with no coupling means the longer one always wins (16 Sep).
 - L-32 **Two pause mechanisms are one rule only where they agree** (12 Oct, the hold): a pause outliving the release hung the poll.
@@ -85,7 +89,7 @@
 - L-56 **Specific before generic, and test a parser on the line as SENT** (16 Oct, `NAME (bot)`); a looser pattern for a new line can swallow an old line on the same words.
 - L-57 **Lines are the contract, fields the accelerator** (23 Sep); two carriers for one fact means parsing both, not choosing (15 Sep).
 - L-58 **A stash that overwrites cannot hold two sources**; one field, one meaning; a value written as a total undoes every adjustment it did not see (16 Oct).
-- L-59 **A refusal the refused party cannot hear is a silent state split** (16 Oct, the vanished bleed).
+- L-59 **A line nobody hears is a silent state split** (16 Oct, the vanished bleed; 22 Dec, `recruits War Ghoul []`): a test of what a bot says does not show who hears it. Count the unanswered (`heard`).
 - L-60 **A rule fixed at one site is wrong at its neighbour**; a doctrine applied in one place is not applied (12 Sep, 16 Oct).
 - L-61 **Any id that crosses seats must be table-unique; a silent `return` in a handler is a lost card** (18 Sep, give / given).
 - L-62 **A rollback knob must not carry rules** (23 Sep); a derived default multiplies somebody else's knob (9 Oct).
@@ -95,9 +99,9 @@
 - L-66 **A comment that explains a bug is still a bug; a clever loop condition is a comment that did not get written** (16–18 Sep).
 - L-67 **A name variant in the curated layer is a silent miss for the other spelling** (19 Oct, Pentex); a comment that says "client-identical" is a claim — pin it with a test against the client's own code (19 Oct).
 - L-68 **A trailing `//` comment is a statement killer** (26 Sep); never tail-append to a line ending in a comment.
-- L-88 **What one mechanism keeps about a card belongs in the bot's own map, keyed by the card's id, not on the card** (13 Nov): a field stored on the vampire rode into every decide row and the pub and changed the footprint; a Map by id gave IDENTICAL. Tokens likewise derive from the fields the rules read (`_memoMap`).
+- L-88 **What one mechanism keeps about a card belongs in the bot's own map, keyed by the card's id, not on the card** (13 Nov): a field stored on the vampire rode into every decide row and the pub and changed the footprint. Tokens likewise derive from the fields the rules read (`_memoMap`).
 - L-89 **A flow that can be superseded stops at every await, not at one step** (13 Nov): read the token at entry and check it after EVERY await; end the old flow's pending waits when the new one starts; prove it by superseding the real flow at each wait it passes (166e, 166i).
-- L-95 **New per-game state is reset in `started` in the same commit** (18 Nov; the egress class five rounds running): a flag a feature adds lives on into the next game at the table. Add it to the `started` reset beside its first use, and check that a new game starts clean.
+- L-95 **New per-game state goes into `GAME_MARKS`, which a new game drops, in the same commit** (18 Nov, 22 Dec; an egress class six rounds running): a second game would begin with a hand seen in the first. `test-v5-cards.js --newgame` finds it.
 
 ## Tools and ways of working
 - L-69 **The smoke of the release is part of the release** (16 Oct): every R2–R4 release's own smoke found a bug its suite did not.
@@ -107,11 +111,11 @@
 - L-73 **A rename is done when you have grepped everything that SHIPS** (21 Sep, the persona names in START-HERE).
 - L-74 **Keep the series' bytes still** (22 Sep); read the PR's state before promising to add to it (17 Oct).
 - L-75 **A data file's name is a contract with the script that reads it** (15 Oct, `twda.json` vs `twda-vdb.json`).
-- L-76 **A tool that "exists" in a changelog may not exist in the project** (19 Sep, the price referee).
-- L-77 **The standing question ("anything I'm unsure about") is not a formality** — it has caught three silent-wrongness classes (em-dash anchors, a no-op filter, a seat race).
+- L-76 **A tool that "exists" in a changelog may not exist** (19 Sep, the price referee).
+- L-77 **The standing question ("anything I'm unsure about") is no formality**: it caught three silent wrongs (em-dash anchors, a no-op filter, a seat race).
 - L-78 **A chat review's findings must land in a project file the same day** (11 Sep); a release that skips its gate leaves the next session a false baseline (14 Sep).
 - L-79 **Seat and deck attribution comes from manifests, never from names or emission order** (4 Aug, bitten twice).
 - L-80 **Split by OWNERSHIP, then consume releases** (9 Sep); never share files between two projects again.
-- L-81 **Three brains is the disease, not the bots** (carried in from main): one source of truth per fact.
+- L-81 **Three brains is the disease, not the bots**: one source of truth per fact.
 - L-84 **A stacked PR still targets `main`; the order goes in its body ("merge #N first")** (3 Nov): a PR opened on another's branch merged into that branch, not `main`. Check the base before handing a PR over.
 - L-87 **A figure a page repeats moves with the change** (12 Nov; the stale-doc class, the ratchet): write a figure once (the round record, D-145) and let the tools render its copies; a figure still typed by hand (a count, a version, an owed list, a sentence on what the code does) is grepped on every page before each review pass. L-73 is the rename case.

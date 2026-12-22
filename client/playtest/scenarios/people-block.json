@@ -1,0 +1,125 @@
+{
+  "about": "A bleed is blocked and fought over two rounds: maneuvers and presses go back and forth, nobody plays two in a row",
+  "board": "classic",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 9
+        },
+        {
+          "name": "Alexa Draper",
+          "blood": 6
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 20,
+      "ready": [
+        {
+          "name": "Theo Bell (G6)",
+          "blood": 7
+        },
+        {
+          "name": "Nassir",
+          "blood": 4
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 15,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: To the master phase",
+    "Anna: To the minion phase",
+    "Anna: *Lutz",
+    "Anna: Bleed Bob",
+    "Bob: Block with",
+    "Bob: Theo",
+    "Anna: Accept the block",
+    "Anna: Maneuver to long",
+    "Bob: Maneuver to close",
+    "Anna: To the strikes",
+    "Bob: To the strikes",
+    "Anna: Hand strike",
+    "Bob: Hand strike",
+    "Anna: Take it",
+    "Bob: Take it",
+    "Anna: No press",
+    "Bob: Press to continue",
+    "Anna: Fight on",
+    "Anna: Round 2",
+    "Anna: To the strikes",
+    "Bob: To the strikes",
+    "Anna: Other",
+    "Anna: Dodge",
+    "Bob: Hand strike",
+    "Anna: Go on",
+    "Bob: Go on",
+    "Anna: No press",
+    "Bob: No press",
+    "Anna: End the combat"
+  ],
+  "expect": {
+    "Anna": {
+      "pool": 25,
+      "ready": [
+        "Lutz von Hohenzollern 7 L",
+        "Alexa Draper 6"
+      ],
+      "action": false
+    },
+    "Bob": {
+      "pool": 20,
+      "ready": [
+        "Theo Bell (G6) 6 L",
+        "Nassir 4"
+      ],
+      "action": false
+    },
+    "Cid": {
+      "pool": 15,
+      "action": false
+    }
+  }
+}

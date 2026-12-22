@@ -1,8 +1,141 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.192 / server v2.6.54 / bot v0.6.242 tested beside the suite, last updated 27 November 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.195 / server v2.6.56 / bot v0.7.0 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**22 Dec 2026, night (ONE LIST — documents only):**
+- **A pull request's answer may stand in its comments.** Three reviews were read as files, and START-HERE said that three of their findings and two of the reports were not tried. Both
+  cross-checks, a browser run among them, stood in the comments since the 17th. `gh api …/issues/N/comments` belongs to reading a request.
+- **An open point that lives in five sections is decided five times.** Fifteen of the points carried along had been settled for weeks, some since October, and the next session read them as
+  open. One list, a line deleted when it is done, and each line held against the code on the day the list is made.
+
+**22 Dec 2026, last (READ THE CARD — v2.6.195 / srv-2.6.56, engine 1.2.0):**
+- **A rule on a card belongs to a level.** The biggest class of faults: a sentence printed on one level was held against the whole card
+  (25 cards for "Only usable by …" alone, Second Tradition: Domain among them), or its number was read at another one. Every question
+  about a card takes the mode now, and the mode knows which lines it builds on (`said(text, mode)`).
+- **One question, one function.** Who may play a card was answered in four places (the sheet, the Stage's buttons, the block step, the wake), and
+  each had its own holes. `playCands` answers it once, with reasons; a button is the case with no reasons.
+- **A number under an "if" is two facts.** Read as one it is always there (Bloodwork's stealth) or never (Aire of Elation's extra bleed). The engine keeps
+  the number and its condition, in the card's words; the table answers what it can see, and only what it cannot is asked.
+- **Whoever mends a point does not tick it off.** Eight packages reported their part of the list as done, every suite was green, and a starter-deck
+  card had not been touched by any of them. Four readers who had mended nothing took the 273 points against the finished client: 191 held, 68 in part, 14 not.
+- **Test the situation beside the usual one.** The forty faults they found on top have one shape. The card does right where one tries it, and wrong next to it:
+  nobody on the table fits; one lies there already; two levels are worth the same; somebody other than the blocker plays the intercept; both sides claim
+  the title; the other side of the table plays the card. Each of these is a line in a test, once it has a name.
+- **A new question is a possible false alarm.** The second set of packages put many new reasons and questions in front of a play, and a cross-check that
+  played ordinary turns on both versions and compared every question found nineteen that should not be there. Count what a guard asks when nothing
+  is wrong before it ships.
+- **Before "the bots do not know this", grep the bundle for the line.** For half a day the Stage told players that an acting bot knows no reaction that ends
+  the action, and what to press instead. v0.7.0 writes a line for it and obeys the same line from anybody. We had never sent it.
+- **Two who can answer are two answers.** The best single answer hid the other one: of two vampires the one who takes 3 off a bleed of 5 stood on the button,
+  and the one who takes all of it, but locks for it, was not to be seen.
+- **Read the clock before you subtract.** A watcher took "damage has been taken" and "blood left" at two moments, counted the damage twice and called a
+  vampire with 3 blood torpid. Take the snapshot first, then the difference.
+- **Right by the rulebook, wrong at this table.** A contested title is nobody's. But a bot neither pays nor yields and goes on voting, so the rule applied by one
+  side alone took the title from the only one who follows it.
+- **Two packages can learn the same card.** Elen Kamjian's +1 was read by one function in each of two, and she bled for 3 until a test caught it. After a merge,
+  look for what both sides have taught, not only for what conflicts.
+- **A patch that writes two files writes them both at the end.** One that stops at an anchor between them leaves a client whose halves do not fit.
+- **Assert on what is painted.** A hint for the combat was put in the state and shown by a view that is not on screen during a combat. The test on the state was
+  green; the one on the rendered HTML was not.
+- **Keep apart what is true of the minion and what is true of the table.** "There is no action" is one sentence at the top of the sheet; as a
+  reason against each of five vampires it reads as five faults of theirs (`late.all`).
+- **An id belongs to a board.** Card ids start over at every seat of a hotseat (`c1`, `c2` …). Whatever is kept across a change of chairs (a card to
+  sweep, intercept given in advance, a counter's timer) needs its seat beside the id: a delayed sweep burned the NEXT player's card.
+- **Undo is a message, not only a snapshot.** Restoring my own board leaves the table with a bleed that is 2 too high and an action nobody
+  is taking. A step notes what it has told the others (`undoNote`) and Undo tells it back, in lines every reader knows already.
+- **What the client does by itself is no change made by hand.** The outcome compares the board with how it stood when the action began. A price
+  paid on the way looked like a player's own correction, and a hunt then gave no blood. Whatever the table pays moves the yardstick along (`stgPaid`).
+- **A computed number beats a stored one.** The hand size was added to and taken from as cards came and went; a stolen card, an Undo or a
+  reload left it wrong for the rest of the game. `handMax()` reads the table each time.
+- **Play the pool.** Reading 4,000 texts in classes finds what a pattern gets wrong; playing every card at every level finds what the client then
+  does with the right reading (a cost paid twice, a card on the wrong minion). Forty seconds, and the list of differences is short enough to read.
+- **Several hands in one 2.3 MB file:** give each package its own functions, start all of them from the same base, merge three ways one at a time with
+  the tests between, and let the merge leave the embedded engine out (merge the module, then embed). Forty-odd conflicts, nearly all where two
+  packages had added something at the same spot. A package that brings a script for its own conflicts saves the lead an hour.
+- **An async test can wait for ever.** One that awaits a question nobody answers stopped the suite in silence. Every test has a time limit now, and
+  the run says which one it was.
+- **A button that needs no card says that the thing is free.** "+1 stealth" beside the cards that give stealth was pressed as if it were an answer.
+  What is done by hand stands apart, in one quiet menu.
+- **The line comment in the middle of a one-line function: a third time.** It parses, the tests nearby pass, and the level is gone from every play
+  line. After a patch by script, run the round's own tests before the next patch.
+
+**22 Dec 2026, later (ONE WAY OUT OF THE HAND — v2.6.194 / srv-2.6.56):**
+- **Keep a rule where the state changes, not in each gesture.** Five gestures played a card, each with its own idea of the level, the
+  price and the replacement, and they did not agree. The replacement now sits in `move`, `attach` and `destroyLocal`, where a card
+  leaves the hand, and a sixth gesture gets it for nothing.
+- **Weigh the two ways of being wrong.** "Stays in play" was judged by the words that put a card in play, and 176 cards that only call
+  themselves a location were swept away. A card too many on the table is a drag away; one in the ash heap is lost to the game. In
+  doubt it stays.
+- **Read the whole pool, not examples.** Printing the engine's reading of all 4,000 cards by class, and looking at each class, found
+  240 modes called directed because of a later "as a Ⓓ action", five wrong stealths and 23 wrong sects. Every fixture was green.
+- **The price of a card is asked while it is still in the hand,** or it counts itself: a location that makes locations cheaper paid
+  one less for itself. `playSpares(F, who, self)`.
+- **The undo point goes after the last answer and before the first change.** The master action was counted before the snapshot, so
+  Undo gave back the card and not the action. And a test of "one step" needs two changes that would have been two steps: the first
+  version of it passed without the code.
+- **A question takes time.** After every `await` the card may be gone: another player sat down, Undo, a redeal. Ask (`here()`) before
+  acting on the answer.
+- **`innerWidth` is the page's width, not the screen's.** On a phone whose page overflows it was 1,103 on a screen of 390, and the
+  sheet stood outside. Use `visualViewport` for anything that has to be seen.
+- **A line comment inside a one-line function eats the rest of it.** It happened twice this round (a patch that ended in `// …`). A
+  comment put in the middle of a line is `/* … */`.
+- **"No block" to a bot ends its bleed** unless its option `askHumansTotal` is on; a bounce that is played "after blocks are declined"
+  had no moment. When a bot closes a window you need, look for its own knob before you work around it.
+- **Let the careless player hold cards.** `stage-run.js cards` plays anything by any gesture and checks four sentences after every step
+  (the hand is full, no card twice or nowhere, a minion card has a minion and a master none, each price once at its moment). It found
+  the open action whose card stayed behind at the turn's end; in some twenty games after that it found nothing more.
+
+**22 Dec 2026 (THE STAGE — v2.6.193 / srv-2.6.55):**
+- **Read the table's words; do not add a message.** Every screen reads the same frozen lines, phrases and counters and arrives at the
+  same state, so a bot, an older client and a spectator needed no change. The price is a grammar that must know every shape: a new §12
+  line that starts, answers or ends an action also goes into `elysium-rules.js` (`G`) with a test.
+- **A bot's words, its `status()` and its counters arrive in three orders.** It asks before its own strike is on the counters, writes
+  all of its counters at once (a write on its way wipes your press), and never wipes the last pair's strike label. So: never walk a
+  step back for a bot, wait for the number that belongs to a named strike, key a strike by round and pair, and put a wiped press back.
+- **A bot's own state runs ahead of its words.** `status()` can already wait on its NEXT question while the line that asks it is still
+  paced. A button that answered "the bot's open question" answered an action nobody had seen, and the block was lost. Answer the
+  question whose words are on the table; note right after your own word whether the window stayed open.
+- **Say Pass, not the verdict.** The verdict line ends the attempt for a bot at once. A Pass lets it play the stealth it was about to
+  play, and it declares the verdict itself.
+- **The combatant is the one the action names.** The client's default (whoever blocked last) put a failed blocker into the combat
+  instead of the rush's target. The state of the action knows; ask it first.
+- **`forced:true` is somebody else's oust.** The Stage's "Leave the game" called `ousted({ forced:true })`, the path for a server that has
+  already paid, and the predator got nothing. A flag's name says what it does, not who may use it: read the callers.
+- **A turn that comes back must ask whether its owner is still there.** The next human was chosen before the bots played, and one of
+  them ousted that human. The turn went to an empty seat.
+- **"It resolves" means "it is over" to a bot.** Said by a human when a political action succeeds, it makes the bots forget the
+  referendum. The Stage moves to the terms in silence and says the phrase after the count.
+- **Between people the same phrase is only the actor's word.** The other side may still react. The old tracker of a bleed forgot the
+  bleed at the phrase, so a bounce after it was refused, and no game against bots could show it. Test people against people too: three
+  browsers and the real server (a script presses one named button at a time) found that, a press that answered itself, and the next one.
+- **A spectator's welcome is built in another place than a player's.** `joinReply` carried the helper policy and the live tally, the
+  spectator's `joined` did not, so a spectator's client used its own Tournament mode setting (on in a fresh browser) and showed no action
+  at all, for as long as the policy has existed. A field added to one welcome belongs in the other.
+- **A shout is not yet a blocker.** A bot says "Block!" first and names its minion a moment later, or takes the shout back with a Pass.
+  The Stage offered "Go on" between the two, and the bots fought the whole combat a step apart, 20 s a step. Wait for the name, and
+  count a quiet moment from the last word of either side, not from the first.
+- **The counters can be ahead of the line that explains them.** A combat that opened before "block succeeds" was read had its second
+  combatant wiped by the line. A step that arrives late may add what is missing; it never empties what is known.
+- **A bot reads some announcements as news.** A card action, a diablerie, another's rescue: it answers none of them. "Any blocks?" does it.
+- **The one place a helper may write is its own seat's board.** Everything else is a request (`ctrl` to a bot) or a line. At a hotseat
+  the other human's board is not on the screen: queue the job and do it when they sit down.
+- **Bookkeeping needs a "before".** Note the board when the action begins and compare: a pool the player already lowered must not be
+  lowered again, and a second "It resolves" must do nothing.
+- **`move(c,'ash')` refuses a vampire and says so in the log.** Burn a crypt card to `burned`. Two rules of the Stage (a vampire
+  destroyed in combat, a diablerie) failed quietly on it until a test looked at the zone instead of the sentence.
+- **`move()` takes display coordinates for the ready region and canonical ones elsewhere.** On the free board use `pubXform` first, or
+  the vampire lands a third of the table away.
+- **A random player finds what a script does not.** `auto.js`-style play (press a likely button, now and then an unlikely one) against
+  three bots found a nameless combat, a wiped press and a deadlock on an additional strike that every scripted scenario had passed.
+- **A test that measures with its own numbers proves its own numbers.** The camp test first used a card of 100 × 140; the client's is
+  84 × 118, and the "overlap" was the test's.
+- **A live test that fails now and then has a cause; find it before pressing re-run.** The v2.6.189 test of the late wait was red on this
+  round's first CI run. It failed on the previous client as well, one run in ten: it looked a vampire's Disciplines up one level too
+  high, never found Dominate, and took the first card dealt. With Brock Sterling that bot can only pass. Ninety runs since, none red.
+- **An old test that fails is a question.** "My +1 stealth is still on my screen" caught a default stealth given to an action nobody
+  had announced.
 
 **27 Nov 2026, later still (THE TOUR LEARNS THE WHEEL — v2.6.192):**
 - **A tutorial text that names a setting reads the setting.** The move's key is a choice, so the pool step names it through
