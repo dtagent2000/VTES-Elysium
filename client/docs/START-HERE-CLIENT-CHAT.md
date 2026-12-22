@@ -17,14 +17,14 @@ origin/main` before a PR; CI runs it on the PR's added lines.
 
 | What | Version | Where |
 | --- | --- | --- |
-| client | **v2.6.194** (ONE WAY OUT OF THE HAND: every card is played, paid for and replaced by one path that reads the rules out of its text; a rush without a card; the played cards one press away. Before: v2.6.193, THE STAGE, in the same PR #127. Every release since v1.4: `docs/elysium-CHANGELOG.md`) | `client/elysium-vtes-bord.html`, copied to `/` |
+| client | **v2.6.195** (READ THE CARD: who, at which level, for how much, on whom, when and where to, read per level and tried on every card; bot v0.7.0's lines on the Stage; Undo that tells the table. Before: v2.6.194, ONE WAY OUT OF THE HAND, and v2.6.193, THE STAGE, in the same PR #127. Every release since v1.4: `docs/elysium-CHANGELOG.md`) | `client/elysium-vtes-bord.html`, copied to `/` |
 | server | **srv-2.6.56** (one helper key more in the policy, `replace`. Before: srv-2.6.55, the keys `guide` and `auto`, one more VP for the last one remaining, a spectator hears the helper policy and the live tally) | `client/elysium-server.js`, copied to `/` |
-| rules engine | **v1.1.0** (`elysium-rules.js`; the client carries it) | `client/elysium-rules.js` |
-| bot (consumed) | **v0.6.245** beside the suite (consumed at v2.6.193 with v0.6.243 and v0.6.244: `docs/handoffs/REPLY-to-bot-2026-12-22-the-stage.md`; v0.7.0 is open as PR #126, to be consumed when it is on main. Before: v0.6.242, consumed at v2.6.191) | the 8-file bundle at `/` and in `bot/` -- never edited here |
-| protocol | `ELYSIUM-PROTOCOL.md` header v2.6.194 / srv-2.6.56 (no verb or field; §12: who a play line names, a rush without a card, No block before a bounce) | `client/ELYSIUM-PROTOCOL.md` |
-| last gates | client 485/0 (bot v0.6.245 beside, no skips); v2.6.193 against the new suite 461/24; the rules engine's own tests 81/0; dispatch 106/0, protocol 6/0, canary 368/0, endpoint 40/0, served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical; `rules-audit` 363 numbers, 0 unexplained; seventeen mutations caught; the bot project's hotseat gate 12/0 in a scratch copy, its older copy of our canary 233/2 (two source checks, `REPLY-to-bot-2026-12-22-one-way-out-of-the-hand.md` §1). In headless Chrome: seven people-against-people scenarios, the tutorial's Stage chapter, some twenty-five careless games (22 Dec) | |
+| rules engine | **v1.2.0** (`elysium-rules.js`; the client carries it) | `client/elysium-rules.js` |
+| bot (consumed) | **v0.7.0** beside the suite (consumed at v2.6.195: `docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`. Before: v0.6.245, consumed at v2.6.193) | the 8-file bundle at `/` and in `bot/` -- never edited here |
+| protocol | `ELYSIUM-PROTOCOL.md` header v2.6.195 / srv-2.6.56 (no verb or field; §12: bot v0.7.0's lines, the term lines for a person's card, what Undo tells the table; §12.2: the piles and `recall` on the hotseat bridge) | `client/ELYSIUM-PROTOCOL.md` |
+| last gates | client **605/0** (bot v0.7.0 beside; v2.6.194 against the new suite 472/133), rules 146/0, dispatch 106/0, protocol 6/0, canary 500/0, endpoint 40/0, served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical; `play-pool.js` 3,528 levels, 48 to look at, all explained (22 Dec) | |
 
-**Deploy v2.6.193–194 + srv-2.6.56 (THE STAGE and ONE WAY OUT OF THE HAND, 22 Dec, one PR):** purge the client; the automated deploy restarts the server when it is empty (until then a host's lock does not cover the three new helpers, the last one remaining gets no extra VP, and a spectator with a fresh browser sees no Stage). Purge `/elysium-bot.js` and `/elysium-cardfx.json` if bot v0.6.243–245 are not live yet. If v2.6.192 or an earlier client is not live yet, the one purge covers it.
+**Deploy v2.6.193–195 + srv-2.6.56 (THE STAGE, ONE WAY OUT OF THE HAND and READ THE CARD, 22 Dec, one PR):** purge the client; bot v0.7.0 goes live with it (purge `/elysium-bot.js`, `/elysium-cardfx.json` and `/elysium-cardfx.js`): an older client shows its new lines as plain log lines and does not hold a blocker to them; the automated deploy restarts the server when it is empty (until then a host's lock does not cover the three new helpers, the last one remaining gets no extra VP, and a spectator with a fresh browser sees no Stage). If v2.6.192 or an earlier client is not live yet, the one purge covers it.
 
 **Deploy v2.6.192 (THE TOUR LEARNS THE WHEEL, 27 Nov):** purge the client; the server is unchanged. If v2.6.191 (PR #117) is not live yet, the one purge covers it (and its bot purges, below).
 
@@ -48,8 +48,8 @@ head -40 docs/elysium-learnings.md
 # the bundle beside the suite (gitignored — copy, never commit):
 cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
 node check-versions.js             # must end green: code, doc headers, AND the root == client/ + bot/ gate
-node test-rules.js                 # 81/0: the rulebook as code
-node test-client-logic.js          # 485/0 (with the bundle beside)
+node test-rules.js                 # 146/0: the rulebook as code
+node test-client-logic.js          # 605/0 (with the bundle beside)
 python3 tools/public-scan.py --diff origin/main   # before a PR: no chat quotes, no names of private persons
 ```
 
@@ -92,13 +92,28 @@ The full gate list and the delivery ritual: `client/CLAUDE.md` → "Verification
    The owner merges.
 8. Update this file's version block when a release went out.
 
-## Open right now (22 Dec 2026, after v2.6.194)
+## Open right now (22 Dec 2026, after v2.6.195)
+
+- **Built in v2.6.195 (on the owner's go):** the card helper gone through against the rulebook on every card, by twelve reviewers and eight
+  packages (journal: LÄS KORTET); bot v0.7.0 consumed; Undo that tells the table; the tab with the turn's cards; "By hand".
+- **A card that becomes a minion when it is put in play** (about twenty: Third Tradition: Progeny, The Embrace, Creation Rites, Waters of Duat …) is no
+  minion for the client: no block, no action, no target. The bots show theirs as `kind: 'crypt'` with the card's own name; ours could too.
+- **The shared plan** (PR #128, `planning/PLAN-one-engine.md`; our half is section 7, the owner's decisions section 8): this release is its step 0.
+  Before the page is merged it wants a design spec (5.1), and three of its parts are ours to draft beside it: `SPEC-B-rules.md`,
+  `SPEC-C-play.md` (the structured play event: the client now knows who plays what, at which level, for how much, at whom, in which action) and
+  `SPEC-D-relay.md`, and our fields of `SPEC-A-cards.md`. Nothing of it is built before that.
+- **Bot v0.7.1 (PR #130, open):** merge it after #127, or our embed check turns red. Then consume it (`SKILLS.md`): embed the guide, three new
+  lines. And one rule that is ours, in the server and at the hotseat: when one event ousts two Methuselahs, the one ousted first is still the
+  predator of the second, so the VP is theirs and the pool nobody's (their handoff of 22 Dec, v0.7.1, section 1).
+- **The owner's to say:** should the offline dialog preselect "All helpers on"? It proposes tournament mode today, and a new player then sees no
+  Stage. And three review reports of client v2.6.192 by another tool stand as PRs #123–#125, unread by us.
+- **Not proven:** a whole match between people online, a real phone, Firefox, Safari; the 53 targets with words the engine does not know (the player
+  is asked); the window behind an action (30 s is a guess).
+
+## Before it (22 Dec 2026, after v2.6.194)
 
 - **Built in v2.6.194 (on the owner's go, after his play-test of v2.6.193):** one way out of the hand, the replacement of every card, who
   plays a card and who pays, a rush without a card, the played cards on a tab (journal: EN VÄG UT UR HANDEN).
-- **The bots' v0.7.0 (PR #126):** when it is on main, consume it (`SKILLS.md`): embed the guide, put the 13 new decks in the menu's order,
-  teach the Stage their new announce lines, answer the pile messages on the hotseat bridge. Its bundle ran beside this client: 484/1, the
-  guide's drift only.
 - **The structured play event** (their handoff of 28 Nov): the client now knows who plays what, at which level, at whom, in which action. A
   wire change, so a design first and the owner's go.
 - **Not proven:** a whole match between people online, a real phone, Firefox, Safari; the cards whose text no pattern reads.

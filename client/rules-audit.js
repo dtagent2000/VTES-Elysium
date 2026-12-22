@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   rules-audit.js v1.0.0 (client v2.6.193) -- one table, two readers of the cards
+   rules-audit.js v1.0.1 (client v2.6.195) -- one table, two readers of the cards
    ------------------------------------------------------------
    The client's rules engine reads a card's numbers from its text when the card is played (RULES.modes). The bots read theirs from
    the compiled library (elysium-cardfx.json). At one table the two must say the same thing: this tool compares them, mode by mode,
@@ -21,7 +21,9 @@ const RULES = require('./elysium-rules.js');
 
 const KEYS = { stealth:'st', intercept:'ic', bleed:'bl', reduce:'red', bounce:'bounce', votes:'votes', actStealth:'ast' };   // the library's key -> the engine's
 const KNOWN = {   // read by hand against KRCG's text: both are right, about different halves of the card
-  'The Eldest Are Kholo||votes': 'the library models the reaction (+1 vote), the engine reads the action modifier first (+2 votes)'
+  'The Eldest Are Kholo||votes': 'the library models the reaction (+1 vote), the engine reads the action modifier first (+2 votes)',
+  'Melange|AUS|bleed': 'the library notes what the card gives in a later bleed (burn it: +1), the engine only what it gives when it is played',
+  'Draught of the Soul|AUSQUI|bleed': 'the same: +1 bleed against one Methuselah for as long as the card is on the vampire, nothing in this action'
 };
 
 function main(argv){

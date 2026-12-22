@@ -2,6 +2,63 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [LÄS KORTET] (22 december 2026, klient v2.6.195, srv-2.6.56 oförändrad, regelmotor 1.2.0, bot v0.7.0)
+
+Ägaren ville att kortspelarhjälpen skulle gås igenom om och om igen tills den stämmer med reglerna i avsändare, mål och pris, och gav
+klartecken till fler granskare samtidigt. v2.6.194 gav korten en enda väg ut ur handen. Den här rundan handlar om det som den vägen läser.
+
+**Hur det gick till.** Tolv granskare fick samma frysta v2.6.194 och skrev bara vad de fann: åtta läste korten (vampyrerna, masterkorten
+och handlingarna två gånger av olika läsare, stridskorten, allierade med utrustning), en läste koden, en spelade modifierare och
+reaktioner, en läste botarnas v0.7.0 och en gick igenom gränssnittet i webbläsare. De som läste korten gav en lista på 198 punkter, de andra
+fyra egna rapporter. Sedan rättades allt i åtta paket. Varje paket ägde sina funktioner och utgick från samma bas, och de slogs ihop
+trevägs ett i taget med testerna emellan.
+
+**Läsningen sker på kortets nivå.** Det vanligaste felet var att en mening på en nivå gällde hela kortet. Second Tradition: Domain nekades
+en olåst prins, för "Only usable by a locked prince" står på kortets andra halva. Nu frågas varje minion mot varje nivå: krav, spelare, pris,
+mål, stund och plats läses ur just den nivåns meningar och dem den bygger på.
+
+**Priset är bordets.** Kort i spel som gör andra dyrare eller billigare räknas nu, på allas bräden, för den de gäller och i den ordning reglerna säger:
+först det som lägger till, sedan det som drar av. En handlings pris betalas när den lyckas. Kan det inte betalas då, betalas så långt det
+räcker och handlingen får ingen effekt. En bleed på 0 och en omröstning som faller har lyckats som handlingar och betalas. En allierad har liv, inte blod.
+
+**På vem, och när.** Ett kort som hjälper visar mina egna först, ett som skadar motståndarens. Den som inte passar står under strecket med orsaken.
+Modifierare och reaktioner frågar vem de gäller och säger det på bordet. Motorn har fått en ny del om stunden: 858 av 1 599 nivåer säger
+något om när de får spelas. Är det inte dags står orsaken där ("somebody may still block"), och kortet går ändå att spela. Ett kort
+som väntar på ett villkor ("if this vampire blocks, put this card on …") väntar på riktigt. Den som vaknar är vaken handlingen ut.
+
+**Vampyrerna och bordet.** Titlar, sekter, röster, handstorlek, upplåsning och fasernas påminnelser följer korten som ger och tar dem, också
+sammanslagna vampyrer, kontrakt och omtvistade kort. Vem en omröstning väljer frågas innan rösterna räknas.
+
+**Striden.** Kort erbjuds i det steg de är till för, på den nivå som gör något där, och det de ger händerna gäller så länge de säger. En manöver
+från ett anfallskort är också rundans anfall. Den som spelar ett kort utifrån blir inte själv den som slåss.
+
+**Vad en handling kräver av den som svarar.** v0.7.0 har 43 nya rader, och scenen kan dem: vem som inte får blockera, vad ett försök kostar, dyrare
+reaktioner. Det står på knappen, det hålls och det betalas, och en människas kort säger samma sak i samma ord. Bron vid ett delat bord
+svarar på botarnas högmeddelanden, och kort går tillbaka till sin ägare åt båda hållen. Botarnas 13 V5-lekar ligger i menyn.
+
+**Ångra** var den svagaste punkten. Ett steg tar nu tillbaka spelet med priset, siffrorna, handlingen, kortet som drogs i stället och kortet som
+lagts på någon annans bräda, och säger det till bordet i ord som alla läser, botarna också.
+
+**Gränssnittet.** Scenen syns även när kameran besöker en annan bräda, ett tryckt kort försvinner inte ur handen, och hand och menyer
+får plats på smala skärmar. Fliken visar allt som spelats den här turen, inte bara det som ligger löst. Det ett kort lämnar åt spelaren att göra står under scenen
+med kortets egna ord. Siffror utan kort bakom sig ligger under ett tyst "By hand", för knappar som "+1 stealth" såg ut som om de var gratis.
+
+**Källfrågan, med facit.** KRCG:s text räcker för det bordet måste fråga om och bokföra: vem, på vem, när, vart och för hur mycket. Botarnas bibliotek
+vet det andra, vad kortet gör och är värt för den som ska välja. I den gemensamma planen (PR 128) har ägaren sagt ja till riktningen: ett enda
+kortbibliotek där ingen sida är källan och varje uppgift har mer än ett vittne. Två läsningar av samma kort håller varandra ärliga: av 357 jämförda tal är 342 lika, 12 väljer spelaren själv (X) och tre är förklarade.
+Men talen var rätt hela tiden. Felen satt i vem, på vem och vart, och det ser ingen jämförelse av tal.
+Hela kortpoolen spelas nu av ett verktyg, varje kort en gång per nivå (3 528 nivåer på en minut), och pris och plats jämförs med kortets text.
+
+**Vad jag gjorde fel på vägen.** En radkommentar åt upp resten av en funktion för tredje gången. Ett gammalt test väntade på en fråga som ingen
+svarade på och stoppade hela sviten i tio minuter utan att säga vilket det var; varje test har nu en tidsgräns.
+
+**Osäkert eller oprovat.** Fönstret efter en handling står öppet 30 sekunder eller tills fasen byts, och det är en gissning. 53 av 642 mål har ord som motorn inte
+kan, och då får spelaren alltid frågan. Kort som blir en minion när de läggs i spel är fortfarande inga minioner för klienten (ett tjugotal, bland dem Third Tradition: Progeny och The Embrace). En bot som
+agerar känner inte de reaktioner som avslutar handlingen före striden; spelaren får veta vad hen ska trycka på. Inget parti mellan människor
+online, ingen riktig telefon, inte Firefox eller Safari.
+
+**Grindarna** på släppets byte: klientsviten 605/0 (v2.6.194 mot den nya sviten 472/133), motorn 146/0, kanarien 500/0, servern 106/0, protokollet 6/0, felsidan 40/0, den serverade sidan 7/0, blötläggningens kontroll slog till, hjälpsidorna och motorn i klienten är aktuella och rundturen är byte för byte lika. `rules-audit`: 357 tal, inget oförklarat. Hela poolen: 3 528 nivåer, 48 att titta på, alla förklarade. Den slarviga spelaren: sex körningar om 105 sekunder mot två botar, utan fel och utan stopp. I webbläsaren: zombien som rushar en bot genom hela striden, Channel 10 som ligger kvar, Villein på en vampyr.
+
 ## [EN VÄG UT UR HANDEN] (22 december 2026, klient v2.6.194, srv-2.6.56, regelmotor 1.1.0, bot v0.6.245 oförändrad)
 
 Ägaren provspelade v2.6.193 offline och kom tillbaka med sådant som inte höll. Ett masterkort som spelades på en minion ersattes inte

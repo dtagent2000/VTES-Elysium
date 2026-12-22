@@ -52,9 +52,9 @@
   PT.play = async (x, o) => { o = o || {}; const c = state.cards.get(PT.id(x, 'hand')); if (!c) return { ok: false, err: 'not in hand: ' + x };   // o.by = the vampire playing it (the anchor); o.on = play it ON that vampire (masters, equipment)
     const by = (o.by || o.on) ? state.cards.get(PT.id(o.by || o.on, 'ready')) : null; if (by) selectOnly(by); else { state.selected.clear(); state.anchor = null; updateSelVisual(); }
     if (o.on) await playOnActive(c, !!o.faceDown); else await playFromHand(c, !!o.faceDown);
-    await sleep(400); if (!o.noDraw && c.zone !== 'hand' && state.zones.hand.length < state.maxHand) { await drawCard(); await sleep(400); }
+    await sleep(400); if (!o.noDraw && c.zone !== 'hand' && state.zones.hand.length < handMax()) { await drawCard(); await sleep(400); }
     return { ok: c.zone !== 'hand', name: c.name, zone: c.zone, mode: c._modeTxt || null, host: c.host || null }; };
-  PT.discard = async x => { const c = state.cards.get(PT.id(x, 'hand')); if (!c) return { ok: false }; const r = await PT.menu(c.id, ['Discard (ash heap)']); await sleep(300); if (state.zones.hand.length < state.maxHand) await drawCard(); return r; };
+  PT.discard = async x => { const c = state.cards.get(PT.id(x, 'hand')); if (!c) return { ok: false }; const r = await PT.menu(c.id, ['Discard (ash heap)']); await sleep(300); if (state.zones.hand.length < handMax()) await drawCard(); return r; };
   PT.clearPlayed = () => {   // what a player does once an action is over: the played action / modifier / reaction / combat cards go to the ash heap (masters, equipment, allies and anything on a vampire stay)
     const gone = []; state.zones.ready.slice().forEach(id => { const c = state.cards.get(id); if (!c || c.kind === 'crypt' || c.host) return;
       const t = (cardTypes && cardTypes.get(norm(c.name))) || []; if (t.some(x => /^(action|action modifier|reaction|combat|political action)$/i.test(x)) && move(c, 'ash')) { log('<b>' + escapeHtml(c.name) + '</b> → the ash heap.'); gone.push(c.name); } });

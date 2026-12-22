@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   stage-run.js v1.1.0 (22 Dec 2026, client v2.6.194) -- three ways to find what a scripted test did not think of
+   stage-run.js v1.1.1 (22 Dec 2026, client v2.6.195) -- three ways to find what a scripted test did not think of
    ------------------------------------------------------------
    people   Three browsers and the real server, no bot. A scenario says who presses what, one named button at a time. Every
             change of a player's Stage is printed, and the scenario's `expect` is checked at the end.
@@ -207,10 +207,10 @@ async function cards(browser){
       if(did){ clicks++; if(VERBOSE) say(did); if(/^undo$|^\[Undo\]$/.test(did)) undone = true; else if(/^(play|drop|give|discard|burn)/.test(did)) undone = false; }
       const s = await page.evaluate(() => { const L = [], z = state.zones, busy = !!(_replT || _ps || document.querySelector('#overlay.show')); for(const k in z) z[k].forEach(id => { const c = state.cards.get(id); if(!c) L.push('a hole in ' + k); else if(c.zone !== k) L.push(c.name + ' is in ' + k + ' and says ' + c.zone); }); state.cards.forEach(c => { if(z[c.zone] && !c.host && z[c.zone].indexOf(c.id) < 0) L.push(c.name + ' says ' + c.zone + ' and is not there'); });
         _W.plays.forEach(e => { if(!e.once || e.told || !e.who || (e.p === 'action' && !e.my)) return; const c = state.cards.get(e.id); if(!c || c.zone !== 'ready' || c.host){ e.told = 1; return; } if(stgAct()){ e.at = Math.max(e.at, Date.now() - 3000); return; } if(Date.now() - e.at > 9000){ e.told = 1; L.push(e.card + ' was used once and lies on the table still'); } });
-        const a = stgAct(); return { L, n: z.hand.length, want: state.maxHand - replOwed(), lib: z.library.length, busy, key: [a ? a.kind + a.step + a.by : '', document.querySelector('#stage').innerText, net.turnSeat, state.phase, z.hand.length, state.pool].join('|'), left: (net.roster || []).filter(p => !p.out && !p.vacant).length }; });
+        const a = stgAct(); return { L, n: z.hand.length, want: handMax() - replOwed(), lib: z.library.length, busy, key: [a ? a.kind + a.step + a.by : '', document.querySelector('#stage').innerText, net.turnSeat, state.phase, z.hand.length, state.pool].join('|'), left: (net.roster || []).filter(p => !p.out && !p.vacant).length }; });
       s.L.slice(0, 3).forEach(x => { bad++; say('WRONG ' + x); }); if(!s.busy && !undone && s.lib > 0 && s.n < s.want){ if(++short === 6){ bad++; say('WRONG the hand has ' + s.n + ' of ' + s.want); } } else short = 0;
       for(const e of page.errs.splice(0).concat(await debugErrors(page))){ bad++; say('ERROR ' + e); }
-      if(s.key !== last){ last = s.key; since = Date.now(); } if(Date.now() - since > 25000){ stuck++; say('STANDS STILL ' + s.key.slice(0, 300)); await page.evaluate(() => { saySend(SAY.indexOf('It resolves')); if(avr.mode) avrClear(); }); since = Date.now(); } if(s.left < 2){ say('the game is over'); break; }
+      if(s.key !== last){ last = s.key; since = Date.now(); } if(Date.now() - since > 25000){ stuck++; say('STANDS STILL ' + s.key.slice(0, 300)); console.log((await logLines(page, 14)).map(x => '          ' + x).join('\n')); await page.evaluate(() => { saySend(SAY.indexOf('It resolves')); if(avr.mode) avrClear(); }); since = Date.now(); } if(s.left < 2){ say('the game is over'); break; }
     }
     const W = await page.evaluate(() => _W), no = (t, e) => { bad++; say('WRONG ' + t + ': ' + JSON.stringify(e)); };
     W.plays.forEach(e => { const k = e.cost; if(!k || e.plain) return; if(/^(master|event|conviction)$/.test(e.p) && e.who) no('played by a minion', e); if(/^(action|modifier|reaction|combat)$/.test(e.p) && !e.who && e.mine) no('played by nobody', e); if((k.pool || k.blood || k.x) && e.p !== 'action' && !e.paid) no('not paid', e); if(e.p === 'action' && !e.special && e.paid) no('paid before it succeeded', e); });

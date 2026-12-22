@@ -1,8 +1,36 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.194 / server v2.6.56 / bot v0.6.245 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.195 / server v2.6.56 / bot v0.7.0 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**22 Dec 2026, last (READ THE CARD — v2.6.195 / srv-2.6.56, engine 1.2.0):**
+- **A rule on a card belongs to a level.** The biggest class of faults: a sentence printed on one level was held against the whole card
+  (25 cards for "Only usable by …" alone, Second Tradition: Domain among them), or its number was read at another one. Every question
+  about a card takes the mode now, and the mode knows which lines it builds on (`said(text, mode)`).
+- **One question, one function.** Who may play a card was answered in four places (the sheet, the Stage's buttons, the block step, the wake), and
+  each had its own holes. `playCands` answers it once, with reasons; a button is the case with no reasons.
+- **Keep apart what is true of the minion and what is true of the table.** "There is no action" is one sentence at the top of the sheet; as a
+  reason against each of five vampires it reads as five faults of theirs (`late.all`).
+- **An id belongs to a board.** Card ids start over at every seat of a hotseat (`c1`, `c2` …). Whatever is kept across a change of chairs (a card to
+  sweep, intercept given in advance, a counter's timer) needs its seat beside the id: a delayed sweep burned the NEXT player's card.
+- **Undo is a message, not only a snapshot.** Restoring my own board leaves the table with a bleed that is 2 too high and an action nobody
+  is taking. A step notes what it has told the others (`undoNote`) and Undo tells it back, in lines every reader knows already.
+- **What the client does by itself is no change made by hand.** The outcome compares the board with how it stood when the action began. A price
+  paid on the way looked like a player's own correction, and a hunt then gave no blood. Whatever the table pays moves the yardstick along (`stgPaid`).
+- **A computed number beats a stored one.** The hand size was added to and taken from as cards came and went; a stolen card, an Undo or a
+  reload left it wrong for the rest of the game. `handMax()` reads the table each time.
+- **Play the pool.** Reading 4,000 texts in classes finds what a pattern gets wrong; playing every card at every level finds what the client then
+  does with the right reading (a cost paid twice, a card on the wrong minion). Forty seconds, and the list of differences is short enough to read.
+- **Several hands in one 2.3 MB file:** give each package its own functions, start all of them from the same base, merge three ways one at a time with
+  the tests between, and let the merge leave the embedded engine out (merge the module, then embed). Forty-odd conflicts, nearly all where two
+  packages had added something at the same spot. A package that brings a script for its own conflicts saves the lead an hour.
+- **An async test can wait for ever.** One that awaits a question nobody answers stopped the suite in silence. Every test has a time limit now, and
+  the run says which one it was.
+- **A button that needs no card says that the thing is free.** "+1 stealth" beside the cards that give stealth was pressed as if it were an answer.
+  What is done by hand stands apart, in one quiet menu.
+- **The line comment in the middle of a one-line function: a third time.** It parses, the tests nearby pass, and the level is gone from every play
+  line. After a patch by script, run the round's own tests before the next patch.
 
 **22 Dec 2026, later (ONE WAY OUT OF THE HAND — v2.6.194 / srv-2.6.56):**
 - **Keep a rule where the state changes, not in each gesture.** Five gestures played a card, each with its own idea of the level, the

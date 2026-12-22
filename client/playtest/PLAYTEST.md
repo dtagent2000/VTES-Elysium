@@ -193,3 +193,15 @@ waits for every bot's turn; it fails on a page error or a turn that never comes 
   marked in the feed. Watch the load on a small box.
 - With a client older than v2.6.158 and no internet, run `--offline`: the rig answers the card-back URLs itself,
   or the old error loop comes back.
+
+## Every card of the pool, once at each level: `play-pool.js` (v2.6.195)
+
+```bash
+node client/playtest/play-pool.js ~/data/vtes.json                                         # all of them, about a minute, no browser
+node client/playtest/play-pool.js ~/data/vtes.json --part reaction --card "^Second Trad"   # one part, one card
+```
+
+It takes each library card from the hand through the client's own `playCard`, at every level it is printed at, in the situation its part
+belongs to, and compares what was paid and where the card lies with what the card says. It prints the levels that differ; the file it names has
+a line for every level (asked, paid, logged). A difference has one of a few explanations: nobody of ours may play the card, so the other minion
+did and paid; the level says that it costs less; the card goes to the uncontrolled region, which is the player's hand's work. Anything else is a fault.
