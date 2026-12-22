@@ -105,6 +105,25 @@ discipline, clan, sect, Path, title or capacity.
 2. The 14 smokes pass every gate. *Observed:* (pending)
 3. No V5 card is unseen in the ledger's sims. *Observed:* (pending)
 
+## What the smokes, CI and the review found
+**The smokes and CI** (before the review):
+- The salubri smoke failed the `windows` gate: at the client's pace the block phrase of Eagle's Sight [AUS] waited for the table's floor
+  and came after the target's Pass. A block across the table now waits a reaction's delay, asks its questions again and is said by its
+  log line alone.
+- CI's suite ran out of a 6 GB heap: every bot parsed the card table for itself (3.9 MB each). One parse a file and process now.
+
+**The egress review, pass 1** (four readers on `d50c193`): 74 findings, 67 without the doubles, all fixed. What they changed in play:
+- *Across seats*: a card's id carries its seat (two seats dealt in the same tick shared ids); a blocked action ends its terms at every
+  seat; a burned card goes to its owner's ash heap, said on a line of its own (`V5_HOME`, the 43rd shape); a stolen vampire acts in the
+  turn it comes; a card given to another seat's minion keeps its level; capacity is the one in play.
+- *Order and duty*: a mandatory hunt comes before every other action, an ally's included (rulebook, "Who can hunt"); a vampire that must
+  bleed bleeds; an ally that pays its last life burns; no second action after one that was ended.
+- *Combat*: a strike's rider dies with a dodge or with its round; "after combat" waits for the round Hunting the Quarry adds; strength
+  gained this round adds up; a press that is barred comes before one that is owed; Bear's Skin once a combat.
+- *Politics*: who may vote is asked wherever titles are counted; a "ready" count leaves the vampires in torpor out.
+- *Card data*: Papillon's title, the Path icon on four masters (a requirement: advanced rules 5.7.6), the location mark on 62 cards.
+- *Tests*: eleven bench cases that could not fail now can; four broken bots were built to show it.
+
 ## Left, with the reason (27 cards; none is a play the text forbids)
 - **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors before an attempt
   (11.6); a second Grand Ball, the other seats' Toreadors in the Justicar's estimate (10.8); a second Absolute Tyranny in one referendum
