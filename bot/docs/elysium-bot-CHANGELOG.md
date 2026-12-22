@@ -20,7 +20,9 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   the presses, Carrion Crows and the strike as one block, one hunting ground a vampire, Fame, Spying Mission's bank and others: the
   report). Every deck's discard phase throws the card that has waited longest (`flowDiscard`). The 13 other V5 decks stand in the
   client's menu, each with a strategy line. New: the V5 card bench, the requirement audit (`ana-req.py`), 43 line shapes for main's §12.
-  Register 135 → 104, both active entries closed. The structured-play handoff (D-151) is committed; a shared engine is weighed.
+  Register 135 → 109, both active entries closed. A block between two bots ends with
+  both sides' last word (`contestMs`), a human's ally gets its combat steps: main's reply of 22 Dec, answered in the handoff (§7).
+  The structured-play handoff (D-151) is committed; a shared engine is weighed.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-v5-library-2026-12-22.md`.

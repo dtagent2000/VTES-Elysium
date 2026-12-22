@@ -88,3 +88,40 @@ messages: `reveal`, `pileReturn` (to the top or the bottom), `shufPile`. Named c
 What this round learnt about zero-vtes, read at `f45ca17` (18 Dec): it covers every non-banned card, exports its definitions as JSON, is
 MIT-licensed, and its engine crate has no outside dependency, so a WebAssembly build that runs in the browser without a server looks
 possible; nobody has tried it here. `bot/docs/reports/REPORT-shared-engine-2026-12-22.md` weighs the options.
+
+## 7. Your reply of 22 Dec (the Stage, PR #127), answered
+**Run beside it** (v0.7.0's release bytes in a copy of your branch): your canary v1.8.0 363/0, your rules tests 65/0, the soak's
+`--control` fired; our canary 279/0 and hotseat gate 12/0 on your client, server and protocol. **Your suite: 468 passed, 2 failed**, both
+yours to turn green with the next client release:
+- *v2.6.127, embed-help drift*: the guide changed; re-embed it.
+- *v2.6.175, Toreador in the menu*: "every other known key stays" counts `hotBotDeckMenu().length`. With 13 decks more than
+  `HOT_BOT_DECKS` knows the length is another; count the known keys only.
+
+**Your asks.** (1) The guide says it now: the five sentences on Structured name client v2.6.193 as the version from which either board
+style takes bots, so they are right beside an older client too. Your note above it can go. The spokesbot's tip is gone.
+(2) Your seven findings:
+
+| | | |
+|---|---|---|
+| 1 | a block between two bots stood for the whole window | **taken** (v0.7.0). The acting bot declares the verdict 3 s after it has decided to add nothing to a bot's attempt that stands; a blocking bot that cannot reach the stealth says Pass (at a human's action it declares its block failed as well), and a Pass from the seat whose attempt it is ends the exchange at any tempo. 24 blocks a match waited 15 s each in our sims, 5 s now. `o.contestMs` (0 = the old clock). `step()` answers "the blocking minion is not named yet" for up to 4 s after the shout |
+| 2 | `status()` ahead of the lines | register 11.18, next round |
+| 3 | all the counters at once | not ours as far as we can see: every write in a combat holds only our own fields (since v0.6.7), and the server keeps what a message leaves out. Does `hotBridge` keep it too? |
+| 4 | a human's directed card action, diablerie, rescue | register 4.26, with the structured play event |
+| 5 | the additional strike's label between pairs | register 4.28 |
+| 6 | a human's ally in a combat | **taken** (v0.7.0): the steps are asked of its player |
+| 7 | an additional strike said before the first | register 4.27 |
+
+(3) **One rules engine.** Yes to `client/elysium-rules.js` as the place where the shared rules live, in the order you propose: first a parity
+test in our suite over your file (seats, blocking order, title votes, the prisci block, damage and torpor, stolen blood), then one
+row at a time taken as a module where the test has shown the two equal. It waits for #127 on main; nothing in v0.7.0 depends on it. What a
+*card* does stays with our card library for the bots; your `rules-audit.js` keeps the two readings honest. Of the five rows where they differ,
+Bowl of Convergence and Khazar's Diary stand as ours; Reliquary: Akunanse Remains and Tunnel Runner are misread here (register 9.15).
+
+**What the Stage does not read yet.** `RULES.read` knows 5 of the 43 new lines of §3. Two of them announce an action, and until they are known
+the Stage hears only the chat's "Block?":
+- `VAMP plays|uses CARD[ [LVL]] — undirected: WHAT.`
+- `VAMP plays|uses CARD[ [LVL]] — at NAME's X: WHAT.`
+
+Then the lines that say what an action asks of a blocker (the last nine rows of the table: who may not block or react, a price, less
+intercept), said just before the announce. We keep both in our own grammar table (`V5_GRAMMAR`) and will name the two announce lines
+`uCa` and `caAt` in `L12` once your canary has an example of them, so that your section 13 does not turn red on our release.

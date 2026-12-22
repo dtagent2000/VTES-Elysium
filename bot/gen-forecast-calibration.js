@@ -26,8 +26,9 @@ for(const f of files){
     let cur = null;
     for(const r of rows){
       if(r.bot !== bot) continue; const x = r.data || {};
-      if(r.type === 'through' && (!x.kind || x.kind === 'bleed' || x.kind === 'plain' || x.kind === 'card')){ h.through++; h.sum += x.n | 0; }
-      if(r.type === 'blocked') h.blocked++;
+      const bleed = (!x.kind || x.kind === 'bleed' || x.kind === 'plain' || x.kind === 'card') && x.card !== 'hunt' && (x.n | 0) > 0;   // bleeds only, on both sides (v0.7.0: a blocked row says its kind)
+      if(r.type === 'through' && bleed){ h.through++; h.sum += x.n | 0; }
+      if(r.type === 'blocked' && bleed) h.blocked++;
       if(r.type === 'snapshot' && x.tag === 'unlock'){ if(cur && cur.fc != null) pairs.push({ deck: d, fc: cur.fc, dmg: cur.dmg }); cur = { fc: null, dmg: 0 }; }
       if(!cur) continue;
       if(r.type === 'block-eval' && x.role === 'target' && x.model && cur.fc == null) cur.fc = x.model.forecast;

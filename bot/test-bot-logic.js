@@ -7712,7 +7712,8 @@ async function connectWithRetry(client, tries = 30){
   seen = null; pr._decideAction(pb, gc()); ok(seen && seen.card && seen.card.name === 'Govern the Unaligned', '117g ...the puncher\'s does');
   const lg = mk117(); lg._emit('blocked', { vamp: 'X', n: 0, card: null }); ok(!lg._bleedLedger || lg._bleedLedger.n === 0, '117e a blocked HUNT (n 0) does not enter the bleed ledger');
   lg._emit('blocked', { vamp: 'X', n: 2, card: 'Govern the Unaligned' }); ok(lg._bleedLedger.n === 1 && lg._bleedLedger.blocked === 1, '117e ...a blocked bleed does');
-  { const rows = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8').match(/_emit\('blocked', \{[^}]*\}/g) || [], bare = rows.filter(r => !/\b(?:card|kind):/.test(r)); ok(rows.length >= 20 && !bare.length, '117e every blocked row names its card or its kind: without them a blocked recruit counted as a blocked bleed (v0.7.0): ' + rows.length + ' sites' + (bare.length ? ', bare ' + bare[0] : '')); }
+  { const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8'), rows = src.match(/_emit\('blocked', (?:Object\.assign\()?\{[^}]*\}/g) || [], bare = rows.filter(r => !/\bkind:/.test(r) && !/\bn: 0\b/.test(r)), bleeds = bare.filter(r => /card: act\.name \|\| null/.test(r)), late = bare.filter(r => /Object\.assign/.test(r));
+    ok(rows.length >= 25 && bleeds.length === 2 && late.length === 1 && bare.length === 3 && src.includes('k0 ? { kind: k0 } : null'), '117e a blocked action that is no bleed says its kind: without it a blocked recruit counted as a blocked bleed (v0.7.0). ' + rows.length + ' rows; without a kind: ' + bare.length + ' (the two bleeds and the late block, which adds its own)'); }
   const cv = mk117({ deckName: 'ventrue' }); const al = { id: 'v1', kind: 'crypt', name: 'Alice Chen (G6)', zone: 'ready', blood: 4, locked: false, attached: [] }; cv.board = [al]; cv.hand = ['Majesty'];
   ok(cv._combatCover(al) === true && (cv.hand = [], cv._combatCover(al)) === false, '117h combat cover: a Majesty in hand makes Alice the better chump bleeder');
     }
@@ -17280,8 +17281,8 @@ async function connectWithRetry(client, tries = 30){
         V._onSay({ who: 'Hanna', i: SI('Block!') }); V._onLog('Hanna', 'Donny Kowalczyk plays Telepathic Misdirection: +1 intercept.');
         const r = await race9(new Promise(res => { const t0 = Date.now(), poll = () => box.r ? res(box.r) : (Date.now() - t0 > 3000 ? res({ what: 'timeout' }) : setTimeout(poll, 20)); poll(); }), 3500);
         const got = { r: r.what, opp: V._lastBlockerName, refused: V.rows.filter(x => x.ty === 'second-attempt').map(x => x.d.who), chats: V.chats.filter(c => /still standing/.test(c)).length };
-        ok(got.r === 'block' && got.opp === 'Wauneka (G6)' && got.refused.includes('Hanna') && got.chats === 0,
-           '189d ...at a Standard clock the bot predator’s attempt after that Pass is not taken up: the clock declares the human’s attempt, its combat his minion’s; a bot is told nothing (got ' + JSON.stringify(got) + '; v0.6.244 took the bot’s attempt and its minion’s combat)');
+        ok(got.r === 'block' && got.opp === 'Wauneka (G6)' && !got.refused.length && got.chats === 0,
+           '189d ...at a Standard clock too (v0.7.0: the Pass declares it now, not the clock): the bot predator’s attempt after it finds the action blocked, the combat is the human’s minion’s; a bot is told nothing (got ' + JSON.stringify(got) + '; v0.6.244 took the bot’s attempt and its minion’s combat)');
         quiet9(V); }
 
       // e) the bot predator's side (Hanna at Viktor's referendum): the prey's Pass inside its attempt resolves it -- Hanna waits
@@ -17681,6 +17682,44 @@ async function connectWithRetry(client, tries = 30){
           const took = u._v5EagleLook('Anna', 'Ghoul', 3, null), at0 = u.hand.length; if(meanwhile) meanwhile(u); await sleep(160); const r = { took, at0, left: u.hand.length, block: said.includes('Block!'), line: sent.includes('Castellan attempts to block.') }; u.out = true; u.pending = null; return r; };
         const go = await eagle(), over = await eagle(u => u._atEnd(null)), held = await eagle(u => { u._standing = { who: 'Jonna', vamp: 'Wall' }; }), off = await eagle(u => { u._bleedAnn = { vamp: 'Ghoul', poolT: 'U', at: Date.now() }; });
         ok(go.took && go.at0 === 1 && go.left === 0 && go.line && !go.block && over.left === 1 && held.left === 1 && off.left === 1, '190j a block across the table: after the react delay, by its line and no phrase; not at a bleed that is over, bounced, or under another attempt (got ' + JSON.stringify([go, over.left, held.left, off.left]) + ')'); }
+    }
+
+    /* 191) v0.7.0 -- THE SETTLED CONTEST and the ally across the table (main's reply of 22 Dec 2026, §3.1 and §3.6; knob contestMs, 0 = the old clock):
+       (a) a bot's block attempt that stands on the counter, once the acting bot adds nothing, gets its verdict after contestMs, not after the
+       whole window; the knob at 0 keeps the window; (b) the word of the seat whose attempt it is ends the exchange: a bot's Pass where the
+       attempt fails, and the verdict names it so; (c) a second attempt settles nothing until its own line has named the minion -- the first
+       attempt's name is stale (the first run of the fix paired a combat with the wrong vampire); (d) the table button waits for that name too;
+       (e) the blocking bot says Pass once per counter when it cannot reach the stealth, and nothing while its block stands; (f) a human's ally
+       in a combat is the human's: the steps are asked; (g) at a human's action the blocking bot holds the verdict, and declares it with its Pass.
+       LAST LINE OF 191 is the closing brace below. */
+    {
+      console.log('\n[191] v0.7.0 -- a block between two bots is settled when both have said their last word; an ally across the table is its player’s');
+      const P1 = [{ seat: 1, name: 'Claude', online: true }, { seat: 2, name: 'Hanna', online: true, bot: true }, { seat: 3, name: 'Viktor', online: true, bot: true }];
+      const mk1 = (name, seat, extra) => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name, persona: 'expert', paceMs: 0, askSecs: 3, twdKnow: 0, contestMs: 120, log: () => {} }, extra || {}));
+        u.seat = seat; u.started = true; u.caps.tally = true; u.players = P1.map(p => Object.assign({}, p)); u.sent = []; u.says = []; u.send = m => u.sent.push(m); u.push = () => {}; u.fxClone = () => {}; u.say = p => u.says.push(p); u.chat = () => {}; u.note = () => {}; return u; };
+      const V1 = (id, name) => ({ id, name, kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 4, attached: [] });
+      const verdict = u => u.sent.filter(m => m && m.t === 'log').map(m => String(m.html || '').replace(/<[^>]*>/g, '')).filter(l => /^Block: /.test(l));
+      const tl = (u, a, b) => u._dispatch({ t: 'tally', who: 'Hanna', mode: 'block', a, b, ph: 0, rd: 1 });
+      const acts = extra => { const u = mk1('Viktor', 3, extra), v = V1('c1', 'Chelsea Blake (G6)'); u.board = [v]; u.hand = []; u._actingVamp = { v, n: 1, played: new Set(), target: 2, kind: 'bleed' }; const box = {}; u._askBlock('Chelsea Blake bleeds Hanna for 1. Block?').then(r => { box.r = r; }); return { u, box }; };
+      const end = u => { if(u._ask) u._answer('no', null); u.pending = null; u.out = true; };
+      const attempt = (u, who) => { u._onSay({ who: 'Hanna', i: SI('Block!') }); if(who) u._onLog('Hanna', who + ' attempts to block.'); };
+      { const run = async extra => { const { u, box } = acts(extra); attempt(u, 'Donny Kowalczyk'); tl(u, 0, 0); await sleep(700); const r = { v: verdict(u), r: box.r && box.r.what, by: u._lastBlockerName }; end(u); return r; };
+        const on = await run(), off = await run({ contestMs: 0 });
+        ok(on.r === 'block' && on.by === 'Donny Kowalczyk' && on.v.length === 1 && /Stealth 0 vs Intercept 0 — block succeeds/.test(on.v[0]) && !off.r && !off.v.length, '191a a bot’s attempt that stands gets its verdict once the acting bot has nothing to add, not after the window (3 s here); contestMs 0 waits (got ' + JSON.stringify([on, off]) + ')'); }
+      { const { u, box } = acts(); attempt(u, 'Donny Kowalczyk'); tl(u, 1, 0); await sleep(20); const before = verdict(u).length; u._onSay({ who: 'Hanna', i: SI('Pass') }); await sleep(20); const fails = verdict(u);
+        ok(before === 0 && fails.length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(fails[0]) && !!u._ask && !u._ask.contested && !box.r, '191b the blocker’s Pass inside its own attempt ends the exchange: the verdict now, and the action goes on (got ' + JSON.stringify([before, fails]) + ')');
+        attempt(u, null); tl(u, 0, 0); const st = u.step(); await sleep(500); const early = verdict(u).length, r0 = box.r; u._onLog('Hanna', 'Nik Sikko attempts to block.'); await sleep(500); const all = verdict(u);
+        ok(early === 1 && !r0 && all.length === 2 && box.r && box.r.what === 'block' && u._lastBlockerName === 'Nik Sikko', '191c a second attempt is settled when its own line has named the minion, not on the first one’s name (got ' + JSON.stringify([early, all, u._lastBlockerName]) + ')');
+        ok(st && st.did === null && /not named yet/.test(st.why), '191d the table button waits for that name (got ' + JSON.stringify(st) + ')'); end(u); }
+      { const blk = (a, b) => { const u = mk1('Hanna', 2), v = V1('h1', 'Donny Kowalczyk'); u.board = [v]; u.hand = []; u.pending = { who: 'Viktor', kind: 'bleed', amount: 1, contested: true, blockerVamp: v, reacted: new Set(), role: 'target' }; u.tally = { mode: 'block', a, b, ph: 0, rd: 1 }; u._interceptSecondLook(); u._interceptSecondLook(); const s = u.says.slice(); end(u); return s; };
+        ok(blk(1, 0).join() === 'Pass' && !blk(0, 0).length && !blk(1, 1).length, '191e a blocker that cannot reach the stealth says Pass, once a counter; a block that stands needs no word (got ' + JSON.stringify([blk(1, 0), blk(0, 0), blk(1, 1)]) + ')'); }
+      { const u = mk1('Hanna', 2), v = V1('h1', 'Donny Kowalczyk'); u.board = [v]; u.hand = []; u.tempo = { tempo: 'turn' }; u.table = { 1: { pub: { pool: 20, cards: [] } } };
+        const p = u.pending = { who: 'Claude', kind: 'bleed', amount: 1, contested: true, blockerVamp: v, reacted: new Set(), role: 'target' }; u.tally = { mode: 'block', a: 0, b: 0, ph: 0, rd: 1 }; u._vwArm(p, v); await sleep(20);
+        const wait0 = !!u._vWait && !verdict(u).length; u._dispatch({ t: 'tally', who: 'Claude', mode: 'block', a: 1, b: 0, ph: 0, rd: 1 }); await sleep(30); const lines = verdict(u), wait1 = !!u._vWait, said = u.says.slice(); end(u);
+        ok(wait0 && !wait1 && said[0] === 'Pass' && lines.length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(lines[0]), '191g at a human’s action the bot blocker that has nothing more says Pass and declares its block failed, at a Turn-based table too (got ' + JSON.stringify([wait0, wait1, said, lines]) + ')'); }
+      { const u = mk1('Viktor', 3), at = st => { u.table = {}; [1, 2].forEach(k => { u.table[k] = { pub: { pool: 20, cards: k === st ? [{ id: 'g1', name: 'War Ghoul', kind: 'lib', zone: 'ready', blood: 4 }] : [] } }; }); u._combatOppName = 'War Ghoul'; return [u._oppSeatNow(), u._phaseOppPlayer()]; };
+        const hum = at(1), bot = at(2), none = at(0); end(u);
+        ok(hum[0] === 1 && hum[1] === 'Claude' && bot[0] === 2 && bot[1] === null && none[0] === 0 && none[1] === null, '191f a human’s ally in a combat is the human’s, so the combat steps are asked; a bot’s asks nobody (got ' + JSON.stringify([hum, bot, none]) + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));

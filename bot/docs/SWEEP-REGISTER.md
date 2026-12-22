@@ -154,6 +154,12 @@ is a handoff first. Bot-to-bot gaps are marked.
   takes the human's hand strike for 3 as damage (torpor); "Most strikes are effective only at close range" (rulebook, resolve
   strike), and the bot's own fist at long deals 0 (`longFist`). [the C1b playtest, 27 Nov, 5717.9 → 5728.4] · human · a human's
   hand strike (and its boosts) reads as 0 when the range is long, said in the bot's damage line.
+- **4.26 A human's directed card action, a diablerie, a rescue of another Methuselah's vampire** is news to a bot, not a question: it
+  answers once somebody says "Any blocks?" (client v2.6.193's Stage says it after 1.3 s). [main, 22 Dec] · human · with the structured
+  play event (D-151).
+- **4.27 A human's additional strike said before the first pair** counts as the human's strike, and the bot goes on with a default hand
+  strike. [main, 22 Dec] · human.
+- **4.28 The label of a human's additional strike** stays on the counter from one pair to the next. [main, 22 Dec] · human.
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -275,6 +281,9 @@ A key the compiler writes and a reader reads in another shape, or a sentence sha
   the card in play with a trigger ("Your prey burns 1 pool after resolution of each action during which you have burned corruption
   counters", KRCG); Power of One carries `limited` on the entry, though its [pot] "+1 bleed ... does not count against the limit".
   [the card chain's egress review, pass 1] · latent (no deck) · the trigger a key of its own; `limited` on the modes that print it.
+- **9.15 A level the text does not ask** — Reliquary: Akunanse Remains' +1 bleed sits at [for] (one of the three Disciplines its unlock
+  phase offers), Tunnel Runner's +1 stealth for 1 life at [ani]: both are for the bearer or the ally as such. [main's `rules-audit.js`,
+  22 Dec] · latent (no deck).
 
 ## 10. Unbuilt modes, targets and riders
 A printed mode, target or rider the bots do not play on their own cards, or do not read when they meet it.
@@ -388,6 +397,9 @@ Who may answer an action or a card, and in which window; a line read after its w
   attempt anyway). [the 11.11 round's review, pass 6; the stake: the base too] · human (one human: the card, "Any blocks?", then
   the menu row) · one record per action across its card line, its row and the pool question -- the earliest announce, the row's
   direction, the answer's stake -- with 11.15's remembered action in a field of its own.
+- **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
+  answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
+  on the wire (`_wired`) is not taken.
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse

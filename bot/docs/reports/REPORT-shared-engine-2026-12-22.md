@@ -17,7 +17,7 @@ zero-vtes at run time) stands until the owner changes it.
 | **C. Our own card engine grown into a library** (cardfx + the bot's engine block) | 308 V5 cards read clause by clause and played, about 1,700 with some effect | yes | yes, it is built for it | already |
 | **D. Its exported definitions as data** (`data/defs.json`) under our own helpers | all of them, as far as our interpreter goes | yes | yes | indirectly |
 
-- **B is the one to test first.** The engine crate has no outside dependency and an optional JSON snapshot of a game, both good signs.
+- **B is the one to test first among these.** The engine crate has no outside dependency and an optional JSON snapshot of a game, both good signs.
   Unknown until someone builds it: the size of the module (the source is about 11 MB, 7 MB of it card data), its speed in a tab, and how
   a half-manual table is kept in step with a state the engine owns. It could not be tried in this session: the WebAssembly target of the
   Rust toolchain is downloaded from `static.rust-lang.org`, which the session's network does not allow.
@@ -26,11 +26,21 @@ zero-vtes at run time) stands until the owner changes it.
   engine at all. It needs D-83 changed too.
 - **A gives up** the offline table and our bots.
 
+## What the client side has built since (PR #127, 22 Dec; read after the lines above were written)
+`client/elysium-rules.js`: the rulebook as one pure file (no page, no network), 472 lines, its rules citing their rulebook sections, with
+tests of the rulebook's own examples. It reads the table's lines and says where the current action stands; it forbids nothing. The bots
+sit at the open table with it (client v2.6.193). That is a fifth option, and it changes the order:
+- **E. The client's rules file for the rules, our card library for the cards.** It covers points 2 and 3 above now, runs offline and on a free
+  table, and our bots can take it row by row under a parity test. It does not cover point 1: what each card does stays with a card
+  library, ours (the V5 cards) or zero-vtes's definitions (all of them, option D).
+- So the split is by layer: **the turn, the action, the vote, the combat** in the client's file; **the cards** in a library beside it. B is then
+  the test of whether a finished engine could replace both later, not the first step.
+
 ## What holds whatever is chosen
 - **The structured play event first** (the 28 Nov handoff): who plays what, at which level, at which target, in which action. Every option
   needs it, the bots at the open table need it, and it takes away the lines a bot has to guess from today.
-- **Do not write a third rules engine.** The two that exist are zero-vtes and the V:TES part of our bot; the choice is which one the helpers
-  stand on.
+- **No more rules engines.** There are three now: zero-vtes, the client's file and the V:TES part of our bot. The last two should become one,
+  with a parity test from the first day.
 - **Ask the maintainer early** if B or D is chosen: the licence (MIT) allows both, and their own page on Elysium
   (`docs/platforms/elysium.md`) already lists what would have to be settled.
 

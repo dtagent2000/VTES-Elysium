@@ -15,8 +15,8 @@
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-151)
 1. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
-2. **Main's structured play event** (D-151): when it is designed, one record per action (register 11.15 + 11.17) and the readers of a
-   human's cards. **Main's replies** (D-148), a round of their own: "Not yet consumed" below.
+2. **Main's replies**, a round of their own: "Not yet consumed" below. **Its structured play event** (D-151), when designed: one record
+   per action (register 11.15 + 11.17) and the readers of a human's cards.
 3. **C1c** (D-148): the cross-check compares the price and the condition beside the number; a second sample of the agreeing rows.
 4. **The 172 other cards of the V5 sets**, then C2's rest (combat) and the sweep's horizon.
 5. **A shared engine** for helpers and bots: `reports/REPORT-shared-engine-2026-12-22.md` weighs the options for the owner and main.
@@ -24,9 +24,8 @@
    Caine lacks most).
 
 ## Not yet consumed from main
-Client v2.6.187 (#102), v2.6.188 (#104), v2.6.189 (#115), v2.6.190 (#116, comments only), v2.6.191 (#117: a human's blood and pool
-moves, no wire change; its reply relays the owner's answer on O-46, no tempo wait: close it) and v2.6.192 (#118, the tutorial's
-texts). v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight handoffs (the queued bridge,
-v0.6.235, the guide for v2.6.179, the licence, v0.6.236, v0.6.237, v0.6.240, v0.6.241): its items built or declined, the handoffs
-to history, the copies refreshed to the root's release / canary v1.7.0, `bot/README.md` pointing at the root `LICENSE`. Open: the
-public repository (main's own scope, the reply's §6); the guide (455 curated) to re-embed.
+- **Client v2.6.193** (#127, open: the Stage, bots at the open table, `client/elysium-rules.js`): its reply of 22 Dec is answered (the
+  v0.7.0 handoff, §7). Ours still: register 4.26–4.28, 9.15 and 11.18, and a parity test of our rules against its file.
+- **v2.6.187–v2.6.192** (#102, #104, #115–#118): v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight
+  handoffs: its items built or declined, the handoffs to history, the copies refreshed to the root's release, `bot/README.md` pointing
+  at the root `LICENSE`. v2.6.191's relays the owner's answer on O-46 (no tempo wait): close it.

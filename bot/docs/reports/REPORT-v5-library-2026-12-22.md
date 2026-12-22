@@ -13,7 +13,7 @@ what was measured, what is left and why. The plan is `specs/spec-v5-complete-202
 | V5 vampires with a text of their own that are modelled (of 76) | 25 | 76 |
 | V5 decks with a strategy line of their own | 5 | 18 |
 | V5 decks in the registry the client's menu reads | 5 | 18 |
-| open entries in the sweep's register of problems | 135 | 104 |
+| open entries in the sweep's register of problems | 135 | 109 |
 
 ## What zero-vtes changed (read at `f45ca17`, 18 Dec; our pin was `f9f227f`)
 Every non-banned card is defined now (2,372 library cards, 2,120 at the pin, and 1,820 vampires), the definitions are exported as
@@ -27,7 +27,7 @@ before) and the rules digest as a reading list. KRCG's text and the rulings deci
   table goes out as a line of its own just before the announce, so every bot has read it before its window opens; allies are minions with
   life (they bleed, rush, block, strike and burn a card); each seat pays for what it owes itself, and a human is told in chat.
 - **115 new library entries, 27 corrected; 39 new vampires' texts, 12 completed.** The rest of the 308 were right as they stood.
-- **The bench** `test-v5-cards.js`: 407 cases for 233 cards on the abstract table (177 of the 308 library cards and 56 vampires), the
+- **The bench** `test-v5-cards.js`: 408 cases for 233 cards on the abstract table (177 of the 308 library cards and 56 vampires), the
   bot's 43 new line shapes with an example each. The other 131 library cards are named in the suite's tests or played by
   the scenario bench (`--missing` lists them, and none is without). The canary holds one example of each line against main's grammar.
 - **The strategy** of the 13 decks that had none (`DECK_STRATEGY`), read against the publisher's one-page guide where there is one
@@ -36,7 +36,7 @@ before) and the rules digest as a reading list. KRCG's text and the rulings deci
 - **The hand keeps moving** (`_v5FlowIdx`): with nothing dead in hand the discard phase throws the card that has waited longest for a
   use that did not come. Every deck does it, the finished ones too (measured below).
 - **32 register entries closed**, the two active ones (8.3, 11.1) and every one a V5 deck's own play missed among them; the egress
-  review added one (10.27).
+  review added one (10.27), the client side's findings of 22 Dec five (4.26–4.28, 9.15, 11.18).
 - **The seventh series gate**, `ana-req.py`: every card a vampire played, action cards and political cards too, is held against what it
   asks of that vampire.
 
@@ -126,12 +126,29 @@ discipline, clan, sect, Path, title or capacity.
 - *Tests*: eleven bench cases that could not fail now can; four broken bots were built to show it.
 
 **Pass 2** (two readers on `657e922`, Fable): 11 findings on the fixes, 10 fixed and one settled by the client's code (a burned vampire
-stays on its player's public board, so Sword of the Archangel's unlock sees it). Two of them were more than bookkeeping:
+stays on its player's public board, so Sword of the Archangel's unlock sees it), and two loose comments. Two of them were more than bookkeeping:
 - *A blocked action's trace row named no card and no kind* (12 places). The bot's own ledger of bleeds reads those rows, so a blocked
   recruit or equipment had counted as a blocked bleed since v0.6.143, and every plan that asks "how often do my bleeds get through"
-  read too low. Every row names its card and kind now, and a check in the suite keeps it so.
+  read too low. Every blocked action but a bleed says its kind now, a card action its card too, and a check in the suite keeps it so.
 - *A forbidden line the bot never writes cannot be missed*: one case forbade a wording that does not exist. The bench now asks of every
   forbidden line that some case hears one of its shape; two more cases got the positive twin they lacked.
+
+**Pass 3** (one reader on `8134a86`, Fable): 5 findings, none in the bot: two checks that could still pass wrongly, two figures, one tool
+that counted every blocked action as a blocked bleed. All fixed.
+
+## The client side's work of the same night (PR #127), and what it changed here
+Client v2.6.193 seats bots at the open table, shows the current action on a new panel (the Stage) and carries the rulebook as one file. It
+came with seven findings against bot v0.6.245 (`client/docs/handoffs/REPLY-to-bot-2026-12-22-the-stage.md`); the answer is §7 of the
+v0.7.0 handoff. Two are taken now, both after the review's third pass:
+- **A block between two bots stood for the whole window** though both had said their last word: 24 blocks a match, 15 s each in the sims, 20 at
+  a table. The acting bot now declares the verdict 3 s after it has decided to add nothing, a blocker that cannot reach the stealth says Pass,
+  and a Pass from the seat whose attempt it is ends the exchange, a human's too. In 15 matches with the Toreador deck the waits fell
+  from 380 to 142 s a match, with every combat round still paired (784 of 784). The first try was wrong in a way worth keeping: the verdict of
+  a second attempt named the first attempt's blocker, and the two bots fought a step apart. A name counts for its own attempt only.
+- **A human's ally in a combat was nobody to a bot**, so no step was asked and the fight stood until a fallback. It is its player's now.
+
+The guide says which client takes bots at which table, and the release was run beside the coming client: its canary 363/0, its suite 468 of 470
+(the guide to embed again; a test that counts the menu), our canary and hotseat gate green.
 
 ## Left, with the reason (27 cards; none is a play the text forbids)
 - **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors before an attempt

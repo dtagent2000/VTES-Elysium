@@ -958,6 +958,7 @@ class Bot {
     }
     if(s.step === 'resolve-ask'){
       if(!this._ask) return { did: null, why: 'the ask resolved itself first' };
+      if(this._ask.contested && this._ask.attemptBy && !this._isHumanName(this._ask.attemptBy) && !this._blockerNamed() && this._actingVamp && Date.now() - (this._actingVamp.attemptAt || 0) < 4000) return { did: null, why: 'the blocking minion is not named yet' };   // v0.7.0 (main's reply, §3.1): between a bot's "Block!" and its attempt line the verdict named nobody, and the two bots fought a step apart
       { const a0 = this._ask, by = [...((a0 && a0.passed) || [])]; this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b>: reaction window closed from the table controls (' + (a0 && a0.contested ? 'the block is resolved from the counter' : by.length ? esc(by.join(', ')) + ' passed' : 'nobody answered') + ').' }); }   // v0.6.200 (point 8): it said 'nobody answered' after both blockers had passed
       this._ask._end = 'button';   // v0.6.194: the wait row says how it ended
       this._askTimeout();   // NOT _answer('no') -- the clock's own body, so a contested window still declares its verdict from the tally exactly as it would have
@@ -1451,8 +1452,6 @@ class Bot {
           this.note('Trainbot' + (we ? ' (\u00d7' + nBots + ')' : '') + ' is seated. ' + (we ? 'We answer' : 'I answer') + ' to: "bleed N", "vote N", and "block/no" when ' + (we ? 'we ask' : 'I ask') + '. Be gentle. 🦇');
           if(we)   // v0.6.108: with several bots seated, a bare "bleed N" only reaches the sender's prey — teach the scoped form up front
             this.note('With several bots seated, a bare "bleed N" goes to your prey \u2014 say "@Name bleed N" to aim at a specific one.');
-          if(this.caps.classic)
-            this.note('Tip: ' + (we ? 'Bots play' : 'I play') + ' best on a Structured table with the resolvers on \u2014 but ' + (we ? 'we' : 'I') + ' will follow along here.');
         }
         if(this.caps.classic && this.unc.length === 0 && this.cryptN > 0){   // v0.6.98 (the project owner asked whether the bot now draws 4 in classic -- the honest answer was NO, and that was the bug): a human in classic places 4 uncontrolled FREE as setup; the bot's equivalent is 4 cost-free drawCrypt verbs -- the 4-transfers+1-pool price belongs to the influence FETCH's bookkeeping, never to the wire verb itself. Pre-existing online too (the server deals 0 in classic); this closes it everywhere.
           const n0 = Math.min(4, this.cryptN);
@@ -6927,7 +6926,10 @@ class Bot {
      Bot acting -> the bot plays or says \"I have nothing before range.\", then waits for the human's answer. The wait ends on the human's
      combat line for the step, a quick phrase (No / Pass / Nothing / Go on / Done ...), a human moving `ph` past the step, or the clock
      (restarted by the human's activity, like stealth / votes). Bot-vs-bot and combatPhases 0 skip it entirely.                    */
-  _phaseOppPlayer(){ const c = this._combatOpp(); if(!c) return null; const p = (this.players || [])[c.seat - 1]; return p && !p.bot ? p.name : null; }
+  _oppSeatNow(){                     // the seat that controls the opposing minion: a vampire's (the table model), or an ally's -- v0.7.0 (main's reply, §3.6): a human's ally in a combat was nobody, so no step was asked and the combat stood until the fallback
+    const c = this._combatOpp(); if(c) return c.seat; const n = this._combatOppName || this._duelOppName(); if(!n || !this._w5IsAlly(n)) return 0;
+    for(let st = 1; st <= (this.players || []).length; st++) if(st !== this.seat && this._seatCards(st).some(x => x && x.kind === 'lib' && x.name === n && x.zone === 'ready')) return st; return 0; }
+  _phaseOppPlayer(){ const st = this._oppSeatNow(); if(!st) return null; const p = (this.players || [])[st - 1]; return p && !p.bot ? p.name : null; }
   /* v0.6.240 (the chat round; the project owner's ruling asked, 25 Nov -- see RULINGS): a combat line to a BOT opponent goes on the log tier, as it does to a human
      under the combat phases. Without its human instruction tail (D-137) it is an event, and the tier rule's events are notes (D-64). As a chat bubble
      it held the floor ~9 s, two a round, and the opposing bot's press step (1.5 s) missed it: the 240's combat handshake fell to 95 %, 159q's watched
@@ -6936,8 +6938,8 @@ class Bot {
      a floor, and the live sections pin it (36, 38). No switch brings the bubble back under the floor: it would wait behind the other combatant's
      summary and the press step would miss it again (knob hygiene: a timing race is never behind a knob). o.chatFloor 0 = v0.6.239's timing and
      tiers (the text stays D-137's: no prefix, no tail to a bot); o.combatNotes 1 = the log line at any pace (a test). */
-  _combatNoteToBot(){ if(this.o.combatNotes !== 1 && !this._floorOn()) return false; const c = this._combatOpp(), p = c && (this.players || [])[c.seat - 1]; return !!(p && p.bot); }
-  _combatTell(tail){ const c = this._combatOpp(), p = c && (this.players || [])[c.seat - 1]; return p && p.bot ? '' : tail; }   // v0.6.240 (the chat round, D-137): a combat line's 'tell me if your side differs' is the human's instruction -- none to a bot opponent (it reads the line itself, _parseCombatNarration; the tail was never part of the shape); an unknown opponent keeps it
+  _combatNoteToBot(){ if(this.o.combatNotes !== 1 && !this._floorOn()) return false; const st = this._oppSeatNow(), p = st && (this.players || [])[st - 1]; return !!(p && p.bot); }
+  _combatTell(tail){ const st = this._oppSeatNow(), p = st && (this.players || [])[st - 1]; return p && p.bot ? '' : tail; }   // v0.6.240 (the chat round, D-137): a combat line's 'tell me if your side differs' is the human's instruction -- none to a bot opponent (it reads the line itself, _parseCombatNarration; the tail was never part of the shape); an unknown opponent keeps it
   _phasesOn(){ return this.o.combatPhases !== 0 && this._inCombat && !!this._phaseOppPlayer(); }
   _phaseAsk(step){ return this._phaseStep(step, 'ask', false); }         // before my play in the step (human acting: ask first)
   _phaseAfter(step, played){ return this._phaseStep(step, 'after', played); }   // after my play in the step (bot acting: announce / 'nothing', then wait)
@@ -11896,7 +11898,7 @@ class Bot {
     const sv = (this._lastBlockerSeat && this._lastBlockerSeat === this._seatOfName(a.attemptBy) && this._lastBlockerName) || a.attemptBy;
     if(this._isHumanName(who)) this.chat('Trainbot: ' + this._spoken(sv) + '’s block attempt is still standing — one block attempt at a time.');   // the owner's go-ahead (D-149): an instruction to a human (the tier rule)
   }
-  _attemptOver(a){ if(a){ a.attemptBy = null; a._refused = null; } }   // the standing attempt at my action is resolved (a verdict, a cancel, the counter withdrawn)
+  _attemptOver(a){ this._lastBlockerAt = 0; if(a){ a.attemptBy = null; a._refused = null; } }   // the standing attempt at my action is resolved (a verdict, a cancel, the counter withdrawn)
   _mayBlockAt(a, who){                // a seat that may block my action: the undirected window's prey and predator (and a seat Hold on promoted), a directed action's target
     if(!a || !who) return false;
     if(a.extra && a.extra.has(who)) return true;   // V5C: Eagle's Sight [AUS]
@@ -11907,8 +11909,9 @@ class Bot {
     return !!(a && a.contested && a.attemptBy && a.attemptBy !== who && this._mayBlockAt(a, a.attemptBy));
   }
   _noteBlockAttempt(vamp, own, seat){   // v0.6.202: + the attempt line's sender seat (the actor's handshake asks whether its blocker is a bot even when the name chain broke). v0.6.106 (#14): one site for both readers -- others' attempts arrive as frozen log lines, my own are noted at _commitBlock. The name is what the actor's handshake filter keys on (_expectedOppVamp); the counter is v0.6.93's table block climate (READ = BASE; consumers are documented, not built)
+    if(!own && vamp && this._actingVamp && this._actingVamp.blockDone) return;   // v0.7.0: the action is blocked -- a seat's late attempt names no blocker of it (the verdict no longer waits for the clock, so such a line can come after it)
     if(!own && vamp && seat) this._v5Tried(vamp, seat);   // V5C: Faceless Night [OBF]
-    if(!own && vamp){ this._lastBlockerName = vamp; this._lastBlockerAt = Date.now(); this._lastBlockerSeat = seat | 0; this._condStealthAdjust(); this._condStealthLook(); }   // v0.6.110 (R2, #12): the stamp is what the Who-blocks grace compares against. v0.6.228: a conditional stealth of my action follows the new blocker (_condStealthAdjust), and a card that counts only against a named blocker gets its look (_condStealthLook)
+    if(!own && vamp){ this._lastBlockerName = vamp; this._lastBlockerAt = Date.now(); this._lastBlockerSeat = seat | 0; this._condStealthAdjust(); this._condStealthLook(); if(this._ask && this._ask.settled) this._contestArm(this._ask); }   // v0.6.110 (R2, #12): the stamp is what the Who-blocks grace compares against. v0.6.228: a conditional stealth of my action follows the new blocker (_condStealthAdjust), and a card that counts only against a named blocker gets its look (_condStealthLook)
     this._tableBlockAttempts = (this._tableBlockAttempts | 0) + 1;
   }
   _holdHook(who, i, txt){
@@ -12123,6 +12126,7 @@ class Bot {
            own prey, not mine). _actingVamp.target tracks the CURRENT target (see
            _onLog's L12.bleed handler); falls back to preySeat for hunt, which has
            no target/bounce concept at all, preserving the old behaviour there. */
+        if(this._attemptPass(a, m.who)) return;   // v0.7.0: the blocker's last word, directed or not
         if(a.undirected){                                              // v0.6.107 (B1): prey AND predator may block; the ask closes when both have declined (or the timer speaks)
           if(a.contested && a.attemptBy === m.who && this._isHumanName(m.who)){   /* v0.6.245 (the sweep register 11.11, part 3; RULINGS D-149): a HUMAN blocker's Pass
                inside the human's own attempt resolves that attempt -- the verdict from the counter, as a directed target's Pass does below -- and is
@@ -12460,7 +12464,7 @@ class Bot {
   _interceptSecondLook(){            // v0.6.143d (the project owner, 20 Sep: playing ONE intercept card while holding more, when more are needed, is a clear limitation or bug): the blocker's side of the exchange. When the tally moves and my block now FAILS, I look again: can the intercept I still hold reach their stealth? Then the next card goes down; if it cannot, the cards are kept.
     const p = this.pending; if(!p || !p.contested || !p.blockerVamp || this.out || this.o.stealthStack === 0 || p._icFirst || p._cancelComing) return;   // v0.6.222: not while my first card is on its way (_commitBlock's beat). v0.6.233: nor for an attempt a declined True Love's Face is about to cancel
     const t = this.tally; if(!t || t.mode !== 'block') return; const b = t.b | 0, a = t.a | 0; if(b >= a) return;   // the block succeeds as it stands
-    if((p.icLooks | 0) >= 4) return; p.icLooks = (p.icLooks | 0) + 1;
+    if((p.icLooks | 0) >= 4) return this._contestPass(p); p.icLooks = (p.icLooks | 0) + 1;
     const blocker = p.blockerVamp, need = a - b, stack = this._interceptStack(blocker, p.reacted, p), ic = this._bestInterceptFor(blocker, p.reacted, p);
     { const pi = this._equipPaidIntercept(blocker, p);   // v0.6.174: a paid equipment intercept (Bowl [AUS], 1 blood) comes before a card -- only when needed (the b < a guard above)
       if(pi && (pi.n >= need || (ic && stack.sum + pi.n >= need))){
@@ -12477,7 +12481,7 @@ class Bot {
     else { go = true; tag = 'answer'; }
     this._emit('intercept-stack', { vamp: blocker.name, look: 1 + (p.icLooks | 0), S: stack.S, sum: stack.sum, need, answer: go, tag, amount: p.amount | 0, tally: { a, b } });
     this.o.log('blocker second look (stealth ' + a + ' vs intercept ' + b + '): ' + tag);
-    if(!go){ const nt = this._nightTerrorsFor(blocker, p, a, b); if(nt) this._playNightTerrors(nt, blocker, p); return; }   // v0.6.233 (V5 wave 6a): my intercept cannot reach -- the acting minion's stealth to 0
+    if(!go){ const nt = this._nightTerrorsFor(blocker, p, a, b); if(nt) this._playNightTerrors(nt, blocker, p); else this._contestPass(p); return; }   // v0.6.233 (V5 wave 6a): my intercept cannot reach -- the acting minion's stealth to 0
     if(p._icQ) return; p._icQ = true;
     this._afterBeat('react', () => { p._icQ = false; if(this.pending !== p || !p.contested || !p.blockerVamp || this.out) return false;   // v0.6.152: the card lands after the reaction beat, if the block still fails as the counter then stands
                                      const t2 = this.tally; return !!(t2 && t2.mode === 'block' && (t2.b | 0) < (t2.a | 0) && (ic.counter || ic.burnAlly ? this.board.some(c => c && c.id === (ic.counter || ic.burnAlly) && c.zone === 'ready') : ic.fromBoard ? !!(this.board.find(c => c.id === ic.fromBoard && !c.locked)) : this.hand[ic.idx] === ic.name)); }, () => {   /* V5C: a counter or an ally */
@@ -12544,7 +12548,7 @@ class Bot {
     const a = this._ask, av = this._actingVamp; if(!a || !a.contested || !av || this.out || this.o.stealthStack === 0 || av._payQ) return;   // v0.6.233: not inside my True Love's Face's window (_payCancelWindow)
     const t = this.tally; if(!t || t.mode !== 'block') return; const b = t.b | 0, sa = t.a | 0; if(b < sa) return;   // the block fails as it stands: nothing to answer
     { const key = sa + ':' + b; if(av._lookKey === key) return; av._lookKey = key; }   // v0.6.152: the same counter state is looked at once (the chat grammar's write and its echo both arrive here)
-    if((av.looks | 0) >= 4) return; av.looks = (av.looks | 0) + 1;
+    if((av.looks | 0) >= 4) return this._contestArm(a); av.looks = (av.looks | 0) + 1;
     const st = this._bestStealthFor(av.v, av.played, av.target); const stack = this._stealthStack(av.v, av.played); const need = b - sa + 1;
     const annN = (typeof av.n === 'number' ? av.n : 1); let pump = 0, own = 0;
     if(av.kind === 'bleed' || (av.kind == null && av.target)){ const sl = this._stealthSlot(st); own = sl.own; const bm = this._bestBleedModifierFor(av.v, av.played, av.limitedUsed || sl.takes); if(bm && typeof bm.n === 'number' && (!st || bm.name !== st.name)) pump = bm.n | 0; }
@@ -12555,6 +12559,7 @@ class Bot {
     this._emit('stealth-stack', { vamp: av.v.name, look: 1 + (av.looks | 0), S: d.stack, sum: stack.sum, need, more: d.theirs, contest: !!d.spend, tag: d.tag, stakes: annN + own + pump, tally: { a: sa, b } });
     this.o.log('second look (stealth ' + sa + ' vs intercept ' + b + '): ' + d.why + ' \u2192 ' + (d.spend ? 'another stealth card' : 'stop'));
     if(d.spend && st) this._queueStealthSpend(st, av, a);   // v0.6.152: after the beat
+    else this._contestArm(a);   // v0.7.0: my last word on this counter
   }
   /* v0.6.147 THE TALLY NET. Online the server relays every tally to every seat; the client's hotseat bridge (v2.6.121) drops the verb, so at a hotseat table
      the actor never saw the blocker's intercept, the blocker never saw the actor's stealth, the v0.6.143 first look waited for a tally that never came
@@ -13009,6 +13014,7 @@ class Bot {
        'No votes from me.' (an earlier referendum's) ended a hunt's window. */
     if(!a || this._staleAnswer(a, who, 'chat decline', 'chat')) return;
     if(a.pausedBy) a.pausedBy.delete(who);
+    if(this._attemptPass(a, who)) return;   // v0.7.0
     if(a.undirected){
       if(a.contested && a.attemptBy === who && this._isHumanName(who)){   // v0.6.245 (11.11, part 3): the say branch's rule, mirrored -- a human blocker's word inside the human's own attempt resolves it
         if(!a.pausedBy.size){ if(a.plan && a.plan.noClock){ a._end = 'answer'; this._askTimeout(); return; } if(!a.timer) this._restartAskTimer(); }
@@ -13036,6 +13042,7 @@ class Bot {
     if(this._rcT){ clearTimeout(this._rcT); this._rcT = null; }   // the answered ask stands the clock trigger down
     if(a){ if(a.timer) clearTimeout(a.timer); if(a._whoT){ clearTimeout(a._whoT); a._whoT = null; } if(a._remT){ clearTimeout(a._remT); a._remT = null; } a.done = true;
       if(a.t0){ const end = who ? 'answer' : (a._end || 'clock'); if(who && !a.contested && !a._held && a._wired && a.plan && a.plan.who && a.plan.who.includes(who)) this._rtNote(who, Date.now() - a.t0); this._waitRow(a.reactionsOnly ? 'react' : 'block', a.plan, a.t0, end, { what, contested: !!a.contested, held: a._held ? 1 : undefined }); }   // v0.6.198: no Adaptive measurement across a hold   // v0.6.194: the wait row + Adaptive's measurement (a human's own answer to an uncontested window; a contested one measures the exchange, not the human)
+      if(what === 'block' && this._actingVamp) this._actingVamp.blockDone = true;
       a.resolve({ what, who }); }   // v0.6.110 (R2, #12): a resolved ask never asks who blocked
   }
   _qFloorLeft(){                       // v0.6.240 (D-137): a window only bots are asked starts its silence clock when my question has left the screen -- the bots answer after its floor (and their ring steps)
@@ -13105,7 +13112,25 @@ class Bot {
     if(a.undirected && a.eligible) return [...a.eligible].filter(n => !(a.passed && a.passed.has(n)) && this._isHumanName(n));
     const t = a.target || this.preySeat(), n = t ? this._humanAt(t) : null; return n ? [n] : [];
   }
-  _askPlan(a){ return this._waitPlan(a && a.reactionsOnly ? 'react' : 'block', this._askWho(a)); }
+  _askPlan(a){ return this._contestPlan(a) || this._waitPlan(a && a.reactionsOnly ? 'react' : 'block', this._askWho(a)); }
+  /* v0.7.0 (main's reply of 22 Dec, §3.1): THE SETTLED CONTEST. A block attempt between two bots stood for the whole window -- 24 a match in the smokes, 15 s each
+     (20 at the client's clock) -- though both had said their last word. Two words end it now, each where the rulebook's exchange ends:
+       the actor's   the counter lets a BOT's attempt stand and my look at it adds nothing (_stealthSecondLook -> _contestArm): the verdict after contestMs;
+       the blocker's the attempt fails as the counter stands and the blocker adds nothing (_interceptSecondLook -> _contestPass): it says Pass, as a human
+                     does (at a human's action it declares the verdict too), and the seat whose attempt it is ends the exchange with it (_attemptPass), a human's too, whatever the tempo (D-149).
+     A card of mine still on its beat holds the verdict (_askTimeout, _deferredPending); a counter that moves asks both looks again. contestMs 0 = the old clock. */
+  _contestMs(){ return this.o.contestMs == null ? 3000 : this.o.contestMs | 0; }
+  _blockerNamed(){ const av = this._actingVamp; return !!(av && this._lastBlockerName && (this._lastBlockerAt || 0) >= (av.attemptAt || 0) - 50); }   // THIS attempt's minion is named (an earlier attempt's name is stale: _condBlockerKind's test)
+  _contestKey(){ const t = this.tally; return t && t.mode === 'block' ? (t.a | 0) + ':' + (t.b | 0) : ''; }
+  _contestPlan(a){ const k = a && a.contested && !a.reactionsOnly && this._contestMs() > 0 ? this._contestKey() : ''; return k && a.settled === k && a.attemptBy && !this._isHumanName(a.attemptBy) && this._blockerNamed() && (this.tally.b | 0) >= (this.tally.a | 0) ? { mode: 'bots', ms: this._contestMs(), remindMs: 0, who: [] } : null; }
+  _contestArm(a){ const k = a && a === this._ask && a.contested ? this._contestKey() : ''; if(!k) return; a.settled = k; if(this._contestPlan(a) && !(a.pausedBy && a.pausedBy.size)) this._restartAskTimer(); }
+  _contestPass(p){ const k = this._contestKey(); if(!(this._contestMs() > 0) || !p || this.pending !== p || !p.contested || !k || p._passKey === k) return; p._passKey = k; this.say('Pass'); if(this._vWait && !this._vWait.done && this._vWait.p === p) this._vwResolve('pass'); }   // at a human's action I hold the verdict (_vwArm): their stealth beats my block and I have nothing more, so it fails now
+  _attemptPass(a, who){               // a word from the seat whose attempt stands: 'no more from me' -- the verdict from the counter, now. true = read here
+    if(!a.contested || a.attemptBy !== who) return false; const human = this._isHumanName(who);
+    if(!human && !(this._contestMs() > 0 && this._blockerNamed())) return false;   // a bot's word before its line has named the minion settles nothing
+    if(!a.pausedBy.size){ if((a.plan && a.plan.noClock) || this._contestMs() > 0){ a._end = 'answer'; this._askTimeout(); return true; } if(!a.timer) this._restartAskTimer(); }
+    return true;
+  }
   _askRemindText(a){
     const who = this._askWho(a).join(', '); if(!who) return '';   // v0.6.200: nobody left to wait for -- no reminder
     if(a.contested) return 'Still waiting for ' + who + ': more intercept, or Pass to resolve the block (or press the Bot button).';
@@ -13161,7 +13186,7 @@ class Bot {
         this._ask = null;   // the L12.block echo of OUR OWN line must not re-enter this ask -- the answer comes from _answer via the local resolve below, not the handler
         this.send({ t: 'log', html: 'Block: Stealth ' + sA + ' vs Intercept ' + iB + ' \u2014 block ' + (iB >= sA ? 'succeeds' : 'fails') + '.' });   // PROTOCOL §12, frozen wording -- the defender's L12.block handler fires its combat hand-off from this exact line
         this.push();
-        if(iB >= sA) return a.resolve({ what: 'block', who: null });
+        if(iB >= sA){ if(this._actingVamp) this._actingVamp.blockDone = true; return a.resolve({ what: 'block', who: null }); }
         /* failed contest: the action continues -- same shape as an inbound 'fails' verdict */
         this._ask = a; a.contested = false; this._attemptOver(a); a.timer = null; a.t0 = Date.now(); a._end = null; a._held = false; a._wired = false; this._restartAskTimer();   // v0.6.194: the reopened window is a wait of its own (its own row)
         return;
@@ -15650,7 +15675,7 @@ const V5C = {
     return null; },
   _v5MistOn(v){ const g = this._mistGo; return !!(g && v && g.v === v.name && !g.used && (v.blood | 0) >= g.pay); },
   _askBlock(question, askOpts){      // the block question of every action (_askBlock0), and the action that goes on after it
-    const av = this._actingVamp; const first = !!av && !av.asked; if(av){ av.asked = true; this._foughtBlock = null; } const p = this._askBlock0(question, askOpts); if(first && av) av.ask0 = this._ask; if(first) this._v5WarsawAsk(this._ask ? !!this._ask.undirected : !av.target);
+    const av = this._actingVamp; const first = !!av && !av.asked; if(av){ av.asked = true; av.blockDone = false; this._foughtBlock = null; } const p = this._askBlock0(question, askOpts); if(first && av) av.ask0 = this._ask; if(first) this._v5WarsawAsk(this._ask ? !!this._ask.undirected : !av.target);
     return (av && av.v && !av.misted && this._v5MistCard(av.v)) ? this._v5MistAsk(p, av, question, askOpts) : p; },
   async _v5MistAsk(p, av, question, askOpts){
     const ans = await p, v = av.v, mc = ans && ans.what === 'block' && !this.out && this._actingVamp === av ? this._v5MistCard(v) : null; if(!mc) return ans;
