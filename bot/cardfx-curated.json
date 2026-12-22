@@ -2284,36 +2284,42 @@
      "ani",
      "pot"
     ],
-    "beforeRangeDetermined": true
+    "beforeRangeDetermined": true,
+    "path": "Caine"
    },
    "oncePerCombat": true,
+   "frenzy": "self",
    "modes": [
     {
      "at": "ani",
      "fx": {
-      "handBonusCombat": 1
+      "handBonusCombat": 1,
+      "handSizeCombat": 1
      }
     },
     {
      "at": "pot",
      "fx": {
-      "handBonusCombat": 1
+      "handBonusCombat": 1,
+      "handSizeCombat": 1
      }
     },
     {
      "at": "ANI",
      "fx": {
-      "handBonusCombat": 2
+      "handBonusCombat": 2,
+      "handSizeCombat": 1
      }
     },
     {
      "at": "POT",
      "fx": {
-      "handBonusCombat": 2
+      "handBonusCombat": 2,
+      "handSizeCombat": 1
      }
     }
    ],
-   "note": "29 Oct 2026, V5 wave 2 (RULINGS D-102): 'Frenzy. Only usable before range is determined. A vampire can play only one Rage of Apedemak each combat. [ani] or [pot] This combat, you get +1 hand size and this vampire's hand strikes inflict +1 damage. [ANI] or [POT] As above, but this vampire's hand strikes inflict +2 damage.' The auto tier wrote only handStrike, the shape of a hand-strike card, which it is not. Ruling: a multi-Discipline card counts as requiring the Discipline used [LSJ 20011204-3]. Not modelled (amber): the +1 hand size this combat; 'Frenzy.' (no deck in the repo cancels or forbids a Frenzy card); its Path of Caine icon is not read as a requirement (the pathcaine crypt all follows Caine)."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Frenzy. Only usable before range is determined. A vampire can play only one Rage of Apedemak each combat. [ani] or [pot] This combat, you get +1 hand size and this vampire's hand strikes inflict +1 damage. [ANI] or [POT] ... +2 damage.' handSizeCombat (_v5CombatHand)."
   },
   "Torn Signpost": {
    "t": [
@@ -8330,6 +8336,158 @@
     }
    ],
    "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Unique location. If this card has 3 or fewer counters during your unlock phase, you can add 1 counter to it. You can lock this card during the polling step of any referendum to give a titled Sabbat vampire +1 vote for each counter on this card. Vampires controlled by other Methuselahs can burn all the counters from this card as a (D) action.' The last sentence is another Methuselah's choice: no bot takes the action."
+  },
+  "Shroud of Decay": {
+   "t": [
+    "action"
+   ],
+   "req": {
+    "disc": [
+     "obl"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obl",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 1,
+      "ifBled": {
+       "discard": 2
+      }
+     }
+    },
+    {
+     "at": "OBL",
+     "dir": true,
+     "fx": {
+      "ca": {
+       "op": "ashPool",
+       "n": 7,
+       "pool": 3
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obl] (D) Bleed with +1 bleed. If the bleed is successful (for 1 or more), the target Methuselah discards 2 cards of their choice. [OBL] (D) Remove 7 cards in your prey's ash heap from the game to burn 3 of their pool.'"
+  },
+  "Rolling with the Punches": {
+   "t": [
+    "combat"
+   ],
+   "req": {
+    "disc": [
+     "for"
+    ]
+   },
+   "modes": [
+    {
+     "at": "for",
+     "fx": {
+      "prevent": 1
+     }
+    },
+    {
+     "at": "FOR",
+     "fx": {
+      "prevent": "all",
+      "payBlood": 1,
+      "preventRound": true
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[for] Prevent 1 damage. [FOR] Burn 1 blood to prevent all damage from the opposing minion's strikes this round.'"
+  },
+  "Shadow Sentinel": {
+   "t": [
+    "react"
+   ],
+   "req": {
+    "disc": [
+     "obl"
+    ]
+   },
+   "oncePerUnlock": true,
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "wake": true
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "wake": true
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "wakeAlly": "zombie|wraith"
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'A vampire can play only one Shadow Sentinel between their unlock phases. [obl] Only usable by a locked vampire. This vampire wakes. [OBL] Usable by a locked vampire. Choose a locked wraith or zombie ally you control. The chosen ally wakes.' wakeAlly (_v5AllyWakeCard); the basic mode stays usable at superior."
+  },
+  "Veil the Legions": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "obf"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obf",
+     "fx": {
+      "stealthOther": {
+       "n": 1,
+       "unlocked": true
+      }
+     }
+    },
+    {
+     "at": "OBF",
+     "fx": {
+      "stealthOther": {
+       "n": 1,
+       "unlocked": true,
+       "veil": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Only usable by a ready unlocked vampire other than the acting minion. Only one Veil the Legions can be played each action. [obf] The acting minion gets +1 stealth. [OBF] As above, and this vampire can burn X blood to give the next X actions minions you control perform this turn +1 stealth. Only one Veil the Legions can be played at superior each turn.' stealthOther, veil (_v5VeilSet)."
+  },
+  "The Anarch Free Press": {
+   "t": [
+    "master"
+   ],
+   "cost": {
+    "pool": 1
+   },
+   "unique": true,
+   "persistent": true,
+   "anarchReq": true,
+   "modes": [
+    {
+     "at": null,
+     "lock": true,
+     "fx": {
+      "lockIntercept": 1,
+      "lockInterceptSect": "Anarch",
+      "huntLock": {
+       "sect": "Anarch",
+       "n": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Unique. Requires a ready Anarch. Put this card in play. You can lock this card to give an Anarch you control +1 intercept. You can lock this card after an Anarch successfully hunts to add 1 blood to that Anarch.'"
   }
  },
  "crypt": {
