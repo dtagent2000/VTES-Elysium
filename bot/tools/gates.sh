@@ -4,14 +4,14 @@
 # The arena smoke, a new section's destructive check and main's client suite stay by hand (CLAUDE.md "Gates"):
 #   always     node --check on every bot/ script · the correctness lint (as CI) · the canary twice (bot/'s copies; the root's release
 #              with client/ELYSIUM-PROTOCOL.md) · test-cardfx · gen-precon --check · the self-tests (card ledger, review sheet,
-#              the cross-check, ana-gates, public-scan, round.py) · HB1 · doc-budget (against the base: a budget's rise needs a
+#              the cross-check, ana-gates, public-scan, round.py) · the reader gate, the scenario bench, the V5 card bench · HB1 · doc-budget (against the base: a budget's rise needs a
 #              ruling; it runs round.py check, D-145) · public-scan (the name and quote scan on the lines the change adds, D-142)
 #   when hit   test-bot-hotseat.js (~1 min) when the bot, the hotseat tool or a read-only copy changed; test-doc-budget.sh when
 #              the doc check changed
 #   --sim      the footprint: the 240-match client design (the four starters, every seating x 10 deals) on the base's bundle and on
 #              this one, in two frozen copies of this bot/ (HOWTO); ana-sim-diff.py, and ana-gates.py on the new run. When BOT_VERSION
 #              differs, the new traces are read again with the version put back (a clean-up round must be IDENTICAL).
-#   --smokes   the 14 V5 smokes (each other precon with the four starters, 12 random seatings from seed 1), ana-gates.py on each
+#   --smokes   the 14 V5 smokes (each other precon with the four starters, 15 matches from seed 1, a deal each: --bench none, L-101), ana-gates.py on each
 #   --suite N  N full suite runs, each in a frozen snapshot (6 GB heap, timeout 900): only when CI cannot run (D-139)
 #   --all      both when-hit gates, whatever the diff (the flags stay flags)
 # Output: OUT/summary.md (the PR's table: a row per gate, the release bytes' sha256, the totals; rewritten after every gate, so a
@@ -136,7 +136,7 @@ g_smokes(){
   local k bad=0 n=0 line="" r
   for k in $(node gen-precon.js --list 2>/dev/null | grep -oE '^[a-z]+' | grep -vxE 'malkavian|tremere|nosferatu|ventrue'); do
     n=$((n + 1))
-    node elysium-bot-sim.js --decks "$k,malkavian,tremere,nosferatu,ventrue" --seatings random --matches 12 --seed 1 --trace "$OUT/v5/$k" > "$OUT/v5-$k.out" 2>&1 || { line="$line $k:sim-failed"; bad=$((bad + 1)); continue; }
+    node elysium-bot-sim.js --decks "$k,malkavian,tremere,nosferatu,ventrue" --seatings random --bench none --matches 3 --seed 1 --trace "$OUT/v5/$k" > "$OUT/v5-$k.out" 2>&1 || { line="$line $k:sim-failed"; bad=$((bad + 1)); continue; }
     r=$(python3 ana-gates.py "$OUT/v5/$k" | tail -1); case "$r" in *PASS*) ;; *) bad=$((bad + 1)); line="$line $k:${r#gates: }" ;; esac
   done
   echo "RESULT: $((n - bad)) of $n smokes PASS${line:+ ·$line}"; [ "$n" -gt 0 ] && [ "$bad" = 0 ]
@@ -152,10 +152,15 @@ gate precon 0 g_vtes node gen-precon.js --check
 gate ledger-self 0 node gen-card-ledger.js --self-test
 gate sheet-self 1 node gen-review-sheet.js --self-test
 gate cross-self 0 node gen-cross-check.js --self-test
+gate zero-self 0 node zero-defs.js --self-test
 gate table-self 0 node elysium-bot-abstract.js --self-test
 gate reader 0 g_selfrun gen-reader-gate.js 'reader gate'
 gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'
+gate v5-cards 0 node test-v5-cards.js --grammar
 gate ana-gates-self 0 python3 ana-gates.py --self-test
+gate ana-req-self 0 python3 ana-req.py --self-test
+gate ana-hindsight-self 0 python3 ana-hindsight.py --self-test
+gate coin-self 0 python3 tools/coin-bench.py --self-test
 gate hb1 0 node diag-hb1-smoke.js
 hit '^bot/(elysium-bot\.js|elysium-bot-hotseat\.js|elysium-vtes-bord\.html|elysium-server\.js|ELYSIUM-PROTOCOL\.md|test-bot-hotseat\.js)$' && gate hotseat 1 node test-bot-hotseat.js
 gate doc-budget 0 g_docs

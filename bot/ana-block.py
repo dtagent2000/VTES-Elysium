@@ -21,8 +21,13 @@ def audit(S):   # one series directory -> its counts (C2: importable, ana-gates.
             if st and not bm: R['R1 stealth played, NO block attempt']+=1; ex['R1'].append((deck[A], [r['data'].get('card') for r in st], end['type'], kind))
             if ic and not bm: R['R2 intercept played, no block attempt']+=1
             # R6: the same vampire attempting twice in one action
-            names=[r['data'].get('vamp') for r in bm]
-            for n,k in collections.Counter(names).items():
+            # 22 Dec 2026 (bot v0.7.0): a body is its id (two copies of one ally share a name), and a bleed that was bounced away and
+            # came back may be attempted again by the vampire that failed before [ANK 20171017, Faceless Night]: each bounce of that seat starts a new count
+            seen=collections.Counter(); leg=collections.Counter()
+            for r in win:
+                if r['bot']!=A and r['type']=='play' and r['data'].get('window')=='react-bounce': leg[r['bot']]+=1
+                if r['bot']!=A and r['type']=='block-made' and r['data'].get('vamp'): seen[(r['data'].get('vamp'), r['data'].get('id'), r['bot'], leg[r['bot']])]+=1
+            for (n,_i,_b,_l),k in seen.items():
                 if n and k>1: R['R6 same vampire attempted twice in one action']+=1; ex['R6'].append((deck[A], n, k, end['type']))
             # R7: the same reaction card twice by the same minion in one action
             pairs=collections.Counter((r['bot'], r['data'].get('vamp'), r['data'].get('card')) for r in ic)

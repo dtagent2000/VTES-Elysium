@@ -1,13 +1,13 @@
-# BOARD — the open asks (27 Nov 2026, C1b). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (22 Dec 2026, v0.7.0). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
-- **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51),
-  the silent bot-vs-bot verdict wait among them (O-36); the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
-  each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-36, O-51.
+- **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
+  the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
+  each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-51.
 - **The knowledge layer's Kevlar**: the owner: armour is valuable against aggravated-damage decks, priced by what the table's decks
   deal (the TWD profile). The bots deal aggravated damage (the gangrel, tzimisce, salubri and ministry precons) and the vest
   prevents it (R-39); the starters deal none, so the bench needs those decks. *Done when* the equipment scorer reads an
@@ -18,23 +18,17 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The abstract table's later layers** (D-147; layer 1, the scenarios, is built): random games from generated states (which cards
   reach play, in which windows), then the probabilities over card classes (D-83's model), calibrated against the sim before any
   consumer. *Done when* their spec is in `specs/` and the owner has given the go-ahead. Docs: RULINGS D-83, D-147, O-32.
-- **The V5 sweep** (D-125, D-130, D-132: exactness first; `specs/spec-card-sweep-2026-11-18.md` §11): every printed effect first
-  asked who else in the library prints it; shared effects land library-wide, only the unique remainder is hand-curated. C goes
-  concentrated (§11.8): C1 and C1b are built (D-144, D-148); next C1c (the cross-check reads the price and the
-  condition), the bots' first readers of a human's play (rounds of their own, D-132), then C2 (combat), then the rest of §11.4's horizon. C's riders: the title family; the ledger's grade column (spec
-  §11.10). **D**, the starters' remainder where a
-  starter needs it, with its strategy baseline. Crypt waves (D-108): B = the rest by class, the 13 partial copies first. A deck
-  joins the menu by D-108; before the deck count doubles, decks and `DECK_STRATEGY` become a data file (`gen-precon.js --check`
-  compares them). *Done when* C's horizon is reached, the 18
-  starters' rows are playable, every hand-only key has its sharing answer and C's riders are done or ruled out. Docs: RULINGS
-  D-84, D-102, D-104, D-108, D-125 – D-127, D-130, D-132, D-134, D-135; `CARDS.md`; HOWTO.
-- **The official deck guides as each deck's strategy baseline** (the owner, 29 Oct; refined by the archetypes): D-112 checks each
-  strategy line against its guide; Toreador's is done (D-118). *Done when* each deck's proposals have the owner's go-ahead or no.
-  Docs: RULINGS D-43, O-33, D-112, D-118.
+- **The sweep after the V5 decks** (D-125, D-130, D-132, D-150; `specs/spec-card-sweep-2026-11-18.md` §11): the 18 decks are done
+  (v0.7.0). Next C1c (the cross-check reads the price and the condition beside the number), the readers of a human's play when main's
+  play event exists (D-151), then the 172 other cards of the V5 sets and the rest of §11.4's horizon. *Done when* C's horizon is
+  reached and its riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
+- **The structured play event** (D-151, `handoffs/HANDOFF-to-main-2026-11-28-v0.6.245-structured-play.md`): when main has designed it, the
+  bot's half is one record per action (register 11.15 + 11.17). *Done when* the event fills it and today's lines fill it without one.
+- **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
 - **Reads the bench round left** (D-118): my referendums' block rate at the table (proposal 2); a stealth bleeder read from
   its deck (proposal 7's loss); `keyLast`'s hold with two political cards; `engineW` only while no stock engine of mine is
   ready; the Ball's wait by expected payoff against punishment and risk (the owner, 17 Nov). *Done when* built and benched, or
-  ruled out. Docs: RULINGS D-118, O-43; `history/specs/spec-bench-round-2026-11-15.md`.
+  ruled out. Docs: RULINGS D-118, O-43.
 - **C5 — guards**: the leak test (static: the bot reads no global but its export; dynamic: after a sim match no bot state holds a
   card only another seat held, a planted leak the positive control; `_twdExpect` agrees across observers), flip counts on `decide`
   rows, the knob registry (`KNOBS`: every decision knob with a 0-path, persona thresholds as overlays), and the off-by-default knobs
@@ -43,8 +37,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   the manifest emits the registry. Docs: spec T5, T7, T9; RULINGS O-2, O-29, O-31.
 - **C6 — the faster suite**: ~87 % of the suite's time is its own sleeps (151 s of literal `sleep`s in the 400 no-server sections);
   pilot a second runner that plays those sections under the sim's virtual clock, live sections on the real clock; sharding is the
-  fallback. The suite needs a 6 GB heap since v0.6.236 (4 GB dies in section 180): each `new Bot` parses its own cardfx (~2.9 MB of heap; a likely share, not profiled); share one parse, and find what the suite keeps. *Done when* one runner gives the same
-  assertion count, green ×3, on node's default heap. Docs: spec §5.7, §7.
+  fallback. *Done when* one runner gives the same assertion count, green ×3. Docs: spec §5.7, §7.
 - **The helper lock's release** (main's answers of 3 Nov): the client locks all helpers on while a bot is seated until the bot
   proves a whole combat on lines alone. *Done when* asked, when ready. Docs: RULINGS D-62, D-94.
 - **History comments in `elysium-bot.js`**: trap comments only where a round touches (O-28 Q6); first those saying the bridge
@@ -54,17 +47,11 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   compares the card score with and without the streak.
 
 ## The sweep register (D-135): `SWEEP-REGISTER.md` by class; a round takes one; *done when* its class is empty
-- **The active entries** (8.3 Bait and Switch by a non-baron; 11.1 Revelations' predator never asked): rules broken in the 240 or
-  a smoke, each a release of its own (D-135; Claude orders them, D-137). The missed options (the register's header lists them)
-  wait in their classes until their class's round.
-- **The fidelity pass** (D-138): `cardfx-fidelity.json` and CARDS.md's `text-checked` / `exact` per deck; the five base starters
-  were read in v0.6.241, the 13 other V5 decks' flagged cards in C1b (v0.6.244; their gaps: 10.26). Next each deck's unflagged
-  cards. *Done when* every deck's text-checked is N/N and each gap it finds is in the register.
 - **1. Retainers: version and holder** (R-47): next; its design question first (where another seat's retainer's version comes from).
 - **2. `aggr` misreads.**
 - **3. Another minion's sentence read as the player's** (L-98's rest).
-- **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.6's
-  onward bounce, 4.12's ballots and 4.17–4.19 are between bots).
+- **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.12's
+  ballots, 4.17 and 4.18 are between bots).
 - **5. Maneuvers: direction and source.**
 - **6. Records by name.**
 - **7. Conditional and capped values** ("with an additional +N … if", a family for C).
@@ -128,8 +115,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   against a random draw.
 - **The cancel cards** (the owner, 18 Nov: a classic case for the meta layer; D-122): Sudden Reversal decides on simple priors
   (spec-v5-wave5 §12.2: a master's worth to me against my next master phase action); the meta layer should price a cancel from the
-  table: the owner's threat, what the cancel denies, what my next action would buy. Eagle's Sight [AUS] (a block from a seat that
-  may not block, D-123) waits for the same layer. *Done when* it does and a lasombra-pinned bench shows no loss.
+  table: the owner's threat, what the cancel denies, what my next action would buy. *Done when* it does and a lasombra-pinned
+  bench shows no loss.
 - **Meta metrics at decision level, on padded decks** (their item 4): flip rate, a fork audit (does the option list hold opposite
   choices?), the vote-direction split, wrong-target audits, did-it-run counters, on a table padded with the cards a rule needs;
   an audit needs a known case before an alarming number is believed. *Done when* the meta layer's first bench reports them.

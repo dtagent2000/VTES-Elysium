@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-review-sheet.js v1.1.0 (26 Nov 2026, C1: parseDefs also returns each mode's source text, a macro-built card's arguments and the
+/* gen-review-sheet.js v1.2.0 (22 Dec 2026: zero-vtes's definitions come from its JSON export, zero-defs.js; v1.1.0 26 Nov 2026, C1: parseDefs also returns each mode's source text, a macro-built card's arguments and the
    shared items' context, for gen-cross-check.js; v1.0.1 20 Nov 2026, cardfx compiler v1.10.0: a merged entry's origins read its layer, spec-card-sweep §4.4;
    v1.0.0 19 Nov 2026, bot v0.6.234; RULINGS D-125, D-126; docs/specs/spec-card-sweep-2026-11-18.md §3.1, §4.1, §5)
    -- THE REVIEW SHEET: one deck's library cards, each with what decides its reading and what proposes one, so a round splits every
@@ -30,7 +30,7 @@
                              node gen-review-sheet.js --self-test                             (fixed inputs: no zero-vtes, no vtes.json) */
 
 const fs = require('fs'), path = require('path'), cp = require('child_process');
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const here = f => path.join(__dirname, f);
 
 /* ---- names: KRCG's and zero-vtes's spellings meet here (NFKD, the trademark sign, an article moved to the front) ---- */
@@ -192,8 +192,8 @@ function sheet(o){
   const deck = JSON.parse(fs.readFileSync(here('deck-' + o.deck + '.json'), 'utf8'));
   const textOf = (canon, name) => { const k = byName.get(canon) || byName.get(name); return k ? (k.card_text || '') : null; };
   const { libRows } = COV.coverDeck(deck, textOf);
-  const zsrc = fs.readFileSync(path.join(o.zero, 'crates', 'engine', 'src', 'cards', 'defs.rs'), 'utf8'), zmod = path.join(o.zero, 'crates', 'engine', 'src', 'cards', 'mod.rs');
-  const { defs, effUse } = parseDefs(zsrc, fs.existsSync(zmod) ? fs.readFileSync(zmod, 'utf8') : '');
+  const ZD = require('./zero-defs.js'), zrs = f => path.join(o.zero, 'crates', 'engine', 'src', 'cards', f);   // v1.2.0: the JSON export (zero-defs.js); a checkout older than it reads the Rust source
+  const { defs, effUse } = fs.existsSync(ZD.fileOf(o.zero)) ? ZD.readDefs(o.zero) : parseDefs(fs.readFileSync(zrs('defs.rs'), 'utf8'), fs.existsSync(zrs('mod.rs')) ? fs.readFileSync(zrs('mod.rs'), 'utf8') : '');
   const wm = new Map(parseCsv(fs.readFileSync(path.join(o.zero, 'data', 'window-matrix-reviewed.csv'), 'utf8')).map(r => [String(r.id), r]));
   const rl = new Map(); for (const r of parseCsv(fs.readFileSync(path.join(o.zero, 'data', 'rulings-v5.csv'), 'utf8'))){ const k = String(r.card_id); if (!rl.has(k)) rl.set(k, []); rl.get(k).push(r); }
   let commit = '?'; try { commit = cp.execFileSync('git', ['-C', o.zero, 'log', '-1', '--format=%h %cs %s'], { encoding: 'utf8' }).trim(); } catch (e){ commit = '? (not a git checkout)'; }

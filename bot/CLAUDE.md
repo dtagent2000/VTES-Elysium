@@ -40,14 +40,14 @@ bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-twd-profile.json/.
   on pull requests: a draft PR at the first push). Locally the touched sections (`tools/run-section.sh`); a full local run (`tools/gates.sh
   --suite N`: frozen snapshots, detached, polled) only when CI cannot run, said in the PR. Section 78c (pace scaling) was a timing
   flake (F-Q2, closed): if it fails, re-run it once and say so. The suite needs every owned file beside it (a missing
-  `elysium-bot-arena.js` aborts) and a 6 GB heap: at 4 GB it dies in section 180 (C6).
+  `elysium-bot-arena.js` aborts) and the gates' 6 GB heap (2 GB is enough since v0.7.0).
 - `node test-bot-canary.js` — the §12 grammar contract against `elysium-vtes-bord.html` + `ELYSIUM-PROTOCOL.md` beside it (the
   read-only copies); without them it skips loudly, never fakes a pass. Run it a second time against main's current release
   (HOWTO: "the canary against main's release").
 - `node test-cardfx.js` when cardfx changed (needs `vtes.json` beside it: `tools/setup.sh`).
 - The card chain's (D-147; `tools/gates.sh` and CI): `node elysium-bot-abstract.js --self-test` (the table's own rules),
-  `node gen-reader-gate.js` (a corrected or played value no code reads) and `node test-card-scenarios.js` (each row its windows
-  take played on the table: level, numbers, cost); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
+  `node gen-reader-gate.js` (a corrected or played value no code reads), `node test-card-scenarios.js` (each row its windows
+  take played on the table: level, numbers, cost) and `node test-v5-cards.js --grammar` (the V5 cards' sentences and the bots' lines, D-150); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
 - `node diag-hb1-smoke.js` when the bot's browser surface changed (needs `elysium-bot-diag.html` beside it).
 - `node test-bot-hotseat.js` when anything near the hotseat bridge changed.
 - When the wire or the timing changed: main's client suite beside the release bytes (its LIVE tests drive the real bot; HOWTO
@@ -116,12 +116,10 @@ density). The measurement rules (count in the arena, determinism and footprints,
   client-spawned bots). `shark` = expert and `grinder` = experienced are aliases in old scripts and old traces. `new Bot({})` with
   no persona keeps the bare base knobs (hundreds of fixtures stand on it). Persona thresholds still live inside some tactics
   (BOARD); do not add more.
-- Decks: the four V5 starters (`deck-malkavian/tremere/nosferatu/ventrue.json`) + `hacking` (the tournament benchmark: a
-  deck-strength claim controls for prey-of-hacking) + `sewer`;
-  `wall` is an archetype fixture only. `DECK_STRATEGY` carries each manifest (the reviewer's yardstick) and `combat` posture. Eight
-  decks are also embedded in `elysium-bot.js` (duplicated; BOARD). The 13 other V5 precons are
-  `deck-<key>.json` (`gen-precon.js`): test inputs the sim plays, not in the client's menu until their rows in `docs/CARDS.md` are
-  playable (BOARD, the V5 sweep).
+- Decks: the 18 V5 precons (`deck-<key>.json`), `hacking` (the tournament benchmark: a deck-strength claim controls for
+  prey-of-hacking) and `sewer`, all embedded in `elysium-bot.js` and in the client's menu; `gen-precon.js --embed` writes the 13 newest
+  from their files, the rest are by hand (`--check` compares). `wall` is a fixture only. `DECK_STRATEGY` carries each manifest (the
+  reviewer's yardstick) and its `combat` posture. The four starters (malkavian, tremere, nosferatu, ventrue) are the 240's decks.
 - The hidden-hand design (K0 discipline priors → K1 deck templates → K2 odds; the TWD profile and archetype labels) is
   `docs/specs/spec-knowledge-layer.md`.
 

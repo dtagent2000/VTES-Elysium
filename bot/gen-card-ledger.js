@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-card-ledger.js v1.3.0 (25 Nov 2026, bot v0.6.241, RULINGS D-138: THE FIDELITY -- per deck two numbers beside the statuses: the copies
+/* gen-card-ledger.js v1.4.0 (22 Dec 2026, bot v0.7.0, RULINGS D-150: the V5 crypts’ own texts -- FX_CLASS knows the card engine’s keys, and a reader that asks
+   by the key, `_v5OwnReady('key')`, counts; v1.3.0 25 Nov 2026, bot v0.6.241, RULINGS D-138: THE FIDELITY -- per deck two numbers beside the statuses: the copies
    whose card's entry was read clause by clause against KRCG's text (cardfx-fidelity.json: checked, by date), and of those the playable
    ones with no open SWEEP-REGISTER entry that changes the card's own play (active, missed, reachable: exact); a row's fidelity column;
    a gap the register no longer lists fails the run; v1.2.2 20 Nov 2026, cardfx compiler v1.10.0: a merged entry's tier reads `curated, merged`, spec-card-sweep §4.4;
@@ -57,7 +58,8 @@
      default decks: every deck-*.json whose name starts with "V5 " (gen-precon.js writes them).                                         */
 
 const fs = require('fs'), path = require('path');
-const LEDGER_VERSION = '1.3.0';   // v1.3.0 (25 Nov 2026, bot v0.6.241, D-138): the fidelity -- checked and exact per deck, a row's fidelity (cardfx-fidelity.json x SWEEP-REGISTER.md)
+const LEDGER_VERSION = '1.4.0';   // v1.4.0 (22 Dec 2026, bot v0.7.0, D-150): the V5 crypts' keys in FX_CLASS; a reader asks by the key (_v5OwnReady('key'))
+   // before it: v1.3.0   // v1.3.0 (25 Nov 2026, bot v0.6.241, D-138): the fidelity -- checked and exact per deck, a row's fidelity (cardfx-fidelity.json x SWEEP-REGISTER.md)
 // was: const LEDGER_VERSION = '1.2.2';   // v1.2.2 (20 Nov 2026, cardfx v1.10.0): a merged entry's tier is `curated, merged` (the census counts it curated)   // v1.2.1 (19 Nov 2026): the Sim line names the client   // v1.2.0 (19 Nov 2026, bot v0.6.234, RULINGS D-125): the whole library and the vocabulary   // v1.1.3 (14 Nov 2026, bot v0.6.228, round F): the discipline-line check (COV.coverDeck's textOf: KRCG's text when vtes.json is here)   // v1.1.2 (13 Nov 2026, bot v0.6.221): a master pick counts only when played; v1.1.1 (12 Nov 2026, bot v0.6.219, crypt wave A): FX_CLASS gains strikeDodge
 
 /* ---- the crypt (v1.1.0): the ability text, its effect classes, the readers that model it ---- */
@@ -98,8 +100,13 @@ function cryptClassOf(s, name){   // one sentence -> { classes: [...], kind } (t
 const FX_CLASS = { bleedBonus: 'bleed', bleedBoostDiscard: 'bleed', interceptMod: 'intercept', stealthMod: 'stealth', noHuntStealth: 'stealth', strengthMod: 'strength',
   strengthOnDiablerie: 'strength', voteBoostDiscard: 'votes', voteTaxAgainst: 'votes', selfUnlock: 'unlock', noUnlockAfterTitledBleed: 'unlock', blockNotOlder: 'block',
   burnAtDamage: 'combat', burnOnTorpor: 'other', costPlusDisc: 'blood/pool', selfRemoveOption: 'blood/pool', fetchNamed: 'cards', enterPlay: 'cards', noReplaceActing: 'cards',
-  strikeDodge: 'combat' };   // v1.1.1 (bot v0.6.219, crypt wave A): Flávio Gonçalves's and Phaibun's once-each-combat strike: dodge
-const classesOf = k => [].concat(FX_CLASS[k] || []);
+  strikeDodge: 'combat',   // v1.1.1 (bot v0.6.219, crypt wave A): Flávio Gonçalves's and Phaibun's once-each-combat strike: dodge
+  /* v1.4.0 (bot v0.7.0, D-150: the V5 crypts' own texts, the card engine's keys) */
+  bleedIf: 'bleed', ashBleed: 'bleed', strengthIf: 'strength', politicalStrength: 'strength', votesIf: 'votes', lendStealth: 'stealth', topStealth: ['cards', 'stealth'],
+  handIf: 'hand size', bledGain: v => v && v.hand ? 'hand size' : 'blood/pool', bledPeek: 'cards', discardPhase: v => v && (v.ashBack || v.actions) ? 'cards' : 'other', acts: 'action', rushMinion: 'action', unlockAfter: 'unlock', edgeUnlock: 'unlock',
+  eachCombat: 'combat', aggrFor: 'combat', combatEndsFor: 'combat', corruptNoEnds: 'combat', guard: 'combat', endAllyCombat: 'combat', blockedCost: 'block', blockToll: 'block', blockBarCap: 'block', allyBlockMill: 'block',
+  strikeCardTax: 'blood/pool', rescueLess: 'blood/pool', masterBlood: 'blood/pool', poolAfterPreyBurn: 'blood/pool', unlockDamage: 'other', zombieLife: 'other' };
+const classesOf = (k, v) => { const c = FX_CLASS[k]; return [].concat((typeof c === 'function' ? c(v) : c) || []); };   // v1.4.0: a key whose value decides what it does (bledGain: a hand size or blood)
 /* the crypt readers: fx key -> the bot's methods that read it from a crypt entry -- every `fx.<key>` in the statement of a
    `this._cryptFxOf(` call (its line and the next three, up to the next method; the local is named `fx` by the bot's own rule) */
 function cryptReaders(src){
@@ -108,6 +115,7 @@ function cryptReaders(src){
   let method = '?';
   lines.forEach((line, i) => {
     const d = DEF.exec(line); if (d) method = d[1];
+    for (const m of line.matchAll(/this\._v5Own(?:Ready)?\('([A-Za-z]+)'/g)){ if (!out.has(m[1])) out.set(m[1], new Set()); out.get(m[1]).add(method); }   // v1.4.0: the card engine asks by the key
     if (line.indexOf('this._cryptFxOf(') < 0) return;
     for (let j = i; j < Math.min(lines.length, i + 4); j++){
       if (j > i && DEF.test(lines[j])) break;
@@ -123,15 +131,16 @@ function cryptStatusOf(x, readers){
   if (!x.kc) return { status: 'unresolved', unread: [], uncovered: [] };
   if (!x.ability) return { status: 'no ability', unread: [], uncovered: [] };
   if (!x.fxk.length) return { status: 'unmodelled', unread: [], uncovered: x.parts };
+  const val = k => x.fx && x.fx[k], left = new Map(x.fxk.map(k => [k, classesOf(k, val(k))]));   // v1.4.0: a key with two classes covers two sentences (Gathii's reveal: cards, stealth)
   const unread = x.fxk.filter(k => !readers.has(k)), free = x.fxk.filter(k => readers.has(k)), uncovered = [];
   const KIND = ['passive', 'conditional', 'activated'];
   for (const p of x.parts.slice().sort((a, b) => KIND.indexOf(a.kind) - KIND.indexOf(b.kind))){
     const need = new Set(p.classes);
     while (need.size){
-      const fit = k => { const cs = classesOf(k); return [cs.filter(c => need.has(c)).length, -cs.filter(c => !need.has(c)).length]; };
+      const fit = k => { const cs = left.get(k); return [cs.filter(c => need.has(c)).length, -cs.filter(c => !need.has(c)).length]; };
       const best = free.filter(k => fit(k)[0] > 0).sort((a, b) => fit(b)[0] - fit(a)[0] || fit(b)[1] - fit(a)[1])[0];
       if (!best) break;
-      classesOf(best).forEach(c => need.delete(c)); free.splice(free.indexOf(best), 1);
+      const rest = left.get(best).filter(c => !need.has(c)); left.get(best).forEach(c => need.delete(c)); left.set(best, rest); if (!rest.length) free.splice(free.indexOf(best), 1);
     }
     if (need.size) uncovered.push(p);
   }
@@ -244,6 +253,12 @@ function cryptSelfTest(quiet){   // returns the number of failed checks; quiet =
   const R2 = new Map([['bleedBonus', new Set(['r'])], ['bleedBoostDiscard', new Set(['r'])]]);
   eq(cryptStatusOf(row('During a bleed action, Liliana can remove seven cards in your ash heap from the game to get an additional +1 bleed. +1 bleed.', ['bleedBonus', 'bleedBoostDiscard']), R2).status, 'modelled', 'two bleed sentences, two bleed keys');
   eq(cryptStatusOf(row('+1 bleed.', []), R).status, 'unmodelled', 'no fx');
+  // v1.4.0 (D-150): the value decides the class; a key of two classes covers two sentences; the card engine asks by the key
+  eq([classesOf('bledGain', { hand: 1 }), classesOf('bledGain', { blood: 1, prey: true }), classesOf('discardPhase', { lockMe: true })], [['hand size'], ['blood/pool'], ['other']], 'the class by the value');
+  const gathii = row('During an action Gathii performs, you can reveal the top card of your library. If it is a master card, he burns 1 blood; otherwise, he gets +1 stealth.', ['topStealth']);
+  eq(cryptStatusOf(gathii, new Map([['topStealth', new Set(['r'])]])).status, 'modelled', 'one key, two classes, two sentences');
+  eq(cryptStatusOf(row('+1 bleed. +1 bleed.', ['bleedBonus']), R).status, 'partial', 'one class covers one sentence only (negative control)');
+  eq([...cryptReaders(["class X {", "  _late(v){", "    const o = this._v5OwnReady('masterBlood', c => c.zone === 'ready');", "  }", "}"].join('\n')).get('masterBlood') || []], ['_late'], 'a reader that asks by the key');
   eq(cryptStatusOf({ kc: {}, ability: '', parts: [], fxk: [] }, R).status, 'no ability', 'sect and title only');
   eq(cryptStatusOf({ kc: null, ability: null, parts: [], fxk: [] }, R).status, 'unresolved', 'no KRCG text');
   // v1.1.2: a master pick is a play only when the card left the hand (or its own row says so); Villein's decide is skipped
@@ -508,7 +523,7 @@ function main(){
           const e = isC ? h.e : null, fxk = e && e.fx ? Object.keys(e.fx) : [];
           const card = kc ? (kc.printed_name || kc._name || canon) : canon, ability = kc ? cryptAbility(kc.card_text) : null;
           const parts = ability ? cryptSentences(ability).map(s => Object.assign({ s }, cryptClassOf(s, card))) : [];
-          const x = { card, kc, fxk, ability, parts, decks: {}, copies: 0 };
+          const x = { card, kc, fxk, fx: e && e.fx, ability, parts, decks: {}, copies: 0 };
           crypt.set(key, Object.assign(x, cryptStatusOf(x, readers)));
         }
         const x = crypt.get(key); x.decks[d.key] = (x.decks[d.key] || 0) + (c.qty | 0); x.copies += (c.qty | 0);
@@ -520,10 +535,10 @@ function main(){
   const check = { agree: 0, of: 0, miss: [], noClass: [] };
   if (krcg) for (const [name, e] of Object.entries(COV.fx.crypt || {})){
     const keys = e && e.fx ? Object.keys(e.fx) : []; if (!keys.length) continue;
-    const bare = keys.filter(k => !classesOf(k).length); if (bare.length){ check.noClass.push(name + ' (' + bare.join(', ') + ')'); continue; }
+    const bare = keys.filter(k => !classesOf(k, e.fx[k]).length); if (bare.length){ check.noClass.push(name + ' (' + bare.join(', ') + ')'); continue; }
     check.of++;
     const kc = krcgOf(name, name); if (!kc){ check.miss.push(name + ': no KRCG text'); continue; }
-    const want = [...new Set(keys.flatMap(classesOf))], pn = kc.printed_name || kc._name || name;
+    const want = [...new Set(keys.flatMap(k => classesOf(k, e.fx[k])))], pn = kc.printed_name || kc._name || name;
     const got = new Set(cryptSentences(cryptAbility(kc.card_text)).flatMap(s => cryptClassOf(s, pn).classes));
     if (want.every(w => got.has(w))) check.agree++; else check.miss.push(name + ': ' + want.join('+') + ' read as ' + ([...got].join('+') || 'nothing'));
   }

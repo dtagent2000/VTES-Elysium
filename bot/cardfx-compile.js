@@ -98,7 +98,8 @@
 
 const fs = require('fs');
 
-const FXC_VERSION = '1.13.0';   // 27 Nov 2026 (C1b, SWEEP-REGISTER 10.25 and the agreeing rows' sample): `stealthOpt` -- a modifier's 'or' option, '+1 bleed (limited), or +1 stealth and +1 bleed (limited)' (and the reverse order: Virtuosa [mel]), the stealth optional on the mode (5 entries); `payBlood` on a line that sells its value ('Burn 1 blood to get +1 stealth.', 'This vampire burns 1 blood to get +1 intercept.': 9 entries); `unique` from a sentence of the header line ('+1 stealth action. Unique.': 45 entries the line-start reading missed); `notActorDisc` -- 'Not usable if the acting minion has Celerity [cel]' on the modes of its line, the token's case its level (Rooftop Shadow, The Mole [cel]). Every other entry compiles byte for byte as in v1.12.0
+const FXC_VERSION = '1.14.0';   // 22 Dec 2026 (the V5 library round, D-150): body, loc, req.path; the new keys' curated entries
+// const FXC_VERSION_1130 = '1.13.0';   // 27 Nov 2026 (C1b, SWEEP-REGISTER 10.25 and the agreeing rows' sample): `stealthOpt` -- a modifier's 'or' option, '+1 bleed (limited), or +1 stealth and +1 bleed (limited)' (and the reverse order: Virtuosa [mel]), the stealth optional on the mode (5 entries); `payBlood` on a line that sells its value ('Burn 1 blood to get +1 stealth.', 'This vampire burns 1 blood to get +1 intercept.': 9 entries); `unique` from a sentence of the header line ('+1 stealth action. Unique.': 45 entries the line-start reading missed); `notActorDisc` -- 'Not usable if the acting minion has Celerity [cel]' on the modes of its line, the token's case its level (Rooftop Shadow, The Mole [cel]). Every other entry compiles byte for byte as in v1.12.0
 // const FXC_VERSION_1120 = '1.12.0';   // 27 Nov 2026 (C1, the V5 sweep's first family: stealth, intercept, bleed against zero-vtes's definitions): a GRANTED action's stealth is not the card's own (GRANTED_STEALTH below)
 // const FXC_VERSION_1114 = '1.11.4';   // 20 Nov 2026 (the pilot's review, pass 3): 'As above, but for NR + X ranged damage' is strike N, the printed floor (Eldritch Glimmer [THA] 4R), as the compiler reads every 'N + X'
 /* v1.12.0 (C1, spec-card-sweep §11.8; the cross-check gen-cross-check.js): an action a card lets a minion take LATER is not the stealth
@@ -1208,6 +1209,23 @@ function libEntry(c, sink){
      hand ignoring requirements (its curated employAnimal); the marker says which retainers it may employ. An animal ALLY (Underbridge
      Stray) is not a retainer. No finder gates on it today. */
   if(e.t.includes('retainer') && /^\s*(?:unique )?animal with \d+ life\b/i.test(String(txt).split('\n')[0] || '')) e.animal = true;
+  /* v1.14.0 (22 Dec 2026, the V5 library round, RULINGS D-150): three facts every entry carries as printed. body -- an ally's or a retainer's
+     line ('Zombie with 2 life. 1 strength, 1 bleed.'): { life, str, bleed, kinds }, the bot's allies as minions. loc -- a location ('Unique
+     location.', 'Location.'): what Rewilding and War Ghoul burn. req.path -- the Path a card requires (KRCG's path_requirement): only a vampire
+     of that Path plays it; a master, a Methuselah who controls a ready one (R-42; the curated pathN: how many). */
+  if(e.t.includes('ally') || e.t.includes('retainer')){
+    const bm = String(txt).match(/^\s*(?:unique\s+)?([^.]*?)\s*\bwith (\d+) life\b[^.]*\.(?:\s*(\d+) strength, (\d+) bleed)?/i);
+    if(bm){ e.body = { life: parseInt(bm[2], 10) }; if(bm[3] !== undefined){ e.body.str = parseInt(bm[3], 10); e.body.bleed = parseInt(bm[4], 10); }
+      const kinds = String(bm[1] || '').toLowerCase().replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(w => w && !['retainer', 'ally', 'a', 'an', 'the', 'or', 'and'].includes(w)); if(kinds.length) e.body.kinds = kinds; } }
+  if(e.t.includes('equip') && /\bgun\b/i.test(String(txt).split('\n')[0] || '') && /\bweapon\b/i.test(String(txt).split('\n')[0] || '')) e.gun = true;   // v1.14.0: 'Weapon: gun.' (Kevlar Vest: '2 damage from gun strikes')
+  if(e.t.includes('equip') && /(?:^|\n)\s*(?:unique\s+)?vehicle\b/i.test(String(txt))) e.vehicle = true;   // v1.14.0 (register 8.7): 'A minion can have only one vehicle.'
+  if(e.t.includes('combat')){ let named = null; const any = [];   // v1.14.0 (register 12.3): a prevention that names no source ('Prevent X+1 damage.') also covers the every-round damage of its pair -- one block (advanced rules 4.4.5); one from 'the opposing minion's strike' does not
+    String(txt).split('\n').forEach(l => { const lv = (l.match(/^\s*((?:\[[^\]]+\]\s*(?:or\s*)?)+)/) || [])[1] || '', m = l.match(/\bprevents? (?:up to )?(?:all|X\+1|X|\d+) (?:non-aggravated )?damage([^.,]*)/i);
+      if(m) named = /^(?: with 1 optional press| each round| this round)?\s*$/.test(m[1]); else if(!/^\s*(?:\[[^\]]+\]\s*)+as above/i.test(l)) return; if(named) any.push(lv.replace(/\[([^\]]+)\]\s*(?:or\s*)?/g, '$1+').replace(/\+$/, '')); });
+    if(any.length) e.preventAny = any; }
+  { const l0 = String(txt).split('\n')[0] || '';   // a location: the keyword is a sentence of its own on the first line ('Unique location.', after a requirement too; the old 'Master: unique location.'), or the card 'represents a location' ('this is a unique location': Gran Madre di Dio, Italy)
+    if(l0.split(/(?<=\.)\s+/).some(s => /^(?:master\s*:\s*)?(?:unique\s+)?location\.$/i.test(s.trim())) || /\b(?:represents|this is) a (?:unique )?location\b/i.test(l0)) e.loc = true; }
+  if(typeof c.path === 'string' && c.path) e.req = Object.assign({}, e.req || {}, { path: c.path });
   e.src = 'auto';
   return e;
 }
@@ -1235,6 +1253,7 @@ function cryptEntry(c){
   }
   if(c.banned) e.banned = c.banned;
   if(/(?:^|[.:]\s*)Contracts cannot be placed on [^.]+\./.test(ct)) e.noContracts = true;   // v1.11.2 (bot v0.6.236, the pilot's review P7): 'Contracts cannot be placed on Iliana.' -- the one vampire of the crypt that prints it; the contract's host pick reads it
+  if(/(?:^|[.:]\s*)Sterile\b/m.test(ct)) e.sterile = true;   // v1.14.0: 'Sterile.' (a card that asks for a non-sterile vampire: Childe of the Revolution)
   if(/(?:^|[.:]\s*)Flight \[FLIGHT\](?:\.|$)/m.test(ct)) e.flight = true;   // v1.11.3 (the pilot's review, pass 2, F1): KRCG codes Flight on a vampire as its text ('Flight [FLIGHT].': 26 vampires, the Gargoyles), not in its disciplines; a library card's requirement is req.disc 'flight' (9 cards: Pounce, Roll, Swoop ...) -- the bot's discipline gate reads this marker
   return e;
 }
@@ -1532,14 +1551,21 @@ function compile(cards, curated){
         if(r.disc === undefined && auto.req.disc){ r.disc = auto.req.disc; got.push('disc'); }
         if(r.clan === undefined && auto.req.clan){ r.clan = auto.req.clan; got.push('clan'); }
         if(r.capMin === undefined && auto.req.capMin){ r.capMin = auto.req.capMin; got.push('capMin'); }   // v1.9.11: the capacity too   // v1.9.6 (V5 wave 3): masters inherit the clan too -- v1.9.1's 'a clan icon on a master is not a requirement' was wrong: 'only a Methuselah who controls a ready minion who meets the requirements of a master card can play it' (the rulebook, card types), and the clan icon is a requirement (RULINGS R-42)
+        if(r.path === undefined && auto.req.path){ r.path = auto.req.path; got.push('path'); }   // v1.14.0: the Path as the clan
         if(got.length){ e.req = r; reqInherited.push(name + ' ' + got.join('+')); }
       }
       if(auto && auto.oot && e.oot === undefined) e.oot = true;   // v1.9.6: a curated master keeps the data's out-of-turn keyword unless it restates it
       if(auto && auto.anarchReq && e.anarchReq === undefined) e.anarchReq = true;   // v1.9.9: the markers survive a curated entry
       if(auto && auto.zombie && e.zombie === undefined) e.zombie = true;
+      if(auto && auto.body && e.body === undefined) e.body = auto.body;   // v1.14.0: body and loc survive a curated entry
+      if(auto && auto.gun && e.gun === undefined) e.gun = true;
+      if(auto && auto.vehicle && e.vehicle === undefined) e.vehicle = true; if(auto && auto.preventAny && e.preventAny === undefined) e.preventAny = auto.preventAny;   // v1.14.0 (register 8.7, 12.3)
+      if(auto && auto.loc && e.loc === undefined) e.loc = true;
+      if(auto && auto.req && auto.req.path && !(e.req && e.req.path)) e.req = Object.assign({}, e.req || {}, { path: auto.req.path });   // the printed Path is a requirement whatever the curated entry says
       if(auto && auto.animal && e.animal === undefined) e.animal = true;   // v1.11.0: the animal marker survives a curated entry too (Murder of Crows)
       if(auto && auto.contract && e.contract === undefined) e.contract = true;   // v1.11.3 (the pilot's review, pass 2, F7): P7's markers survive a curated entry as the others do -- the contract keyword,
       if(auto && auto.noContracts && e.noContracts === undefined) e.noContracts = true;   // the crypt's 'Contracts cannot be placed on <name>.' (Iliana) -- no curated entry carries either today (Priority Contract is a merge),
+      if(auto && auto.sterile && e.sterile === undefined) e.sterile = true;
       if(auto && auto.flight && e.flight === undefined) e.flight = true;   // and the crypt's Flight [FLIGHT] (v1.11.3, F1; no curated Gargoyle today)
       if(auto && auto.onlyDirected && e.onlyDirected === undefined) e.onlyDirected = true;   // v1.9.11: the header's 'Only usable during an action directed at you' survives a curated entry (a line's own stays with the curated modes)
       if(auto && auto.frenzy && e.frenzy === undefined) e.frenzy = auto.frenzy;   // v1.9.10: the frenzy tag survives a curated entry (Rage of Apedemak's 'self')
