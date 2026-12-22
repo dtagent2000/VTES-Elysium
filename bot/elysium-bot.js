@@ -1008,7 +1008,7 @@ class Bot {
     if(this._sqT || !this._sq.length || this._draining) return;   // v0.6.227 (round E's review): not inside my own send -- a synchronous bridge runs my handlers inside ws.send, and a line one of them queues waits for the drain after this one (the gap, the order at the other seats)
     const later = ms => { this._sqT = setTimeout(() => { this._sqT = null; this._drain(); }, ms); };
     if(!this.ws) return later(100);                    // queued before connect finished
-    if(this._passStale()){ this._sq.shift(); if(!this._sq.length) return; }   // v0.7.0
+    while(this._passStale()) this._sq.shift(); if(!this._sq.length) return;   // v0.7.0
     const now = Date.now();
     /* token bucket: burst 8, refill 1 per 150 ms (≈6.7/s sustained — 74.7
        of the server's 80 msgs/10 s worst-case incl. the burst, leaving room
@@ -2585,7 +2585,7 @@ class Bot {
     if(!name) return 0; const L = [];
     for(const k of Object.keys(this.table || {})){ const t = this.table[k]; if(!t || !t.pub) continue;
       if((t.pub.cards || []).some(c => c && this._isMinion(c) && c.name === name && (c.zone === 'ready' || c.zone === 'torpor'))) L.push(k | 0); }   // V5C: + an ally; of several seats with one of that name the acting seat's, on my turn my blocker's
-    const pr = this.turnSeat === this.seat ? this._lastBlockerSeat | 0 : this.turnSeat | 0; return L.length ? (L.includes(pr) ? pr : L[0]) : 0;
+    const av = this._actingVamp, pr = this.turnSeat === this.seat ? (this._lastBlockerSeat | 0) || ((av && av.act && av.act.target && av.act.target.seat) | 0) : this.turnSeat | 0; return L.length ? (L.includes(pr) ? pr : L[0]) : 0;
   }
   _noteOppCombat(oppVampName, dmgTaken, extra){   // writer: my own combat damage lines -- the only combat source with certain numbers. v0.6.213: extra = an additional pair's damage (the same round: no new count)
     const seat = this._seatOfVamp(oppVampName); if(!seat || seat === this.seat) return;
@@ -11763,7 +11763,7 @@ class Bot {
   }
 
   /* ---------- the say channel (SAY broadcast; string-checked) ------------- */
-  say(phrase){ const i = sayIdx(phrase); if(i >= 0){ this.send({ t: 'say', i }); this._lastChatAt = Date.now(); if(i !== 0 && this._refHeard) this._refSpoke = true; } }   // v0.6.108: say creates a timing footprint — the client's say-bubble is 3 s, so _pace's chatHold must gate on it the same way it gates on chat()
+  say(phrase, tag){ const i = sayIdx(phrase); if(i >= 0){ const o = { t: 'say', i }; if(tag) (this._sayTags = this._sayTags || new WeakMap()).set(o, tag); this.send(o);   /* v0.7.0: tag = the contest this word answers (_passStale) */ this._lastChatAt = Date.now(); if(i !== 0 && this._refHeard) this._refSpoke = true; } }   // v0.6.108: say creates a timing footprint — the client's say-bubble is 3 s, so _pace's chatHold must gate on it the same way it gates on chat()
   _seatOfName(name){ const p=(this.players||[]).find(q=>q && q.name===name); return p ? (p.seat|0) : 0; }   // R3: roster lookup, 0 when unknown
   _takeEdge(){                       // v0.6.200 (play-test 14 Oct, point 20): the Edge is unique -- the server tells every other seat (edgeTake, bySeat = mine) and their clients clear their own; until now a bot only published edge:true and the human's client kept its Edge lit
     if(this.edge) return;
@@ -13124,8 +13124,8 @@ class Bot {
   _contestArm(a){ const k = a && a === this._ask && a.contested ? this._contestKey() : ''; if(!k) return; a.settled = k; if(this._contestPlan(a) && !(a.pausedBy && a.pausedBy.size)) this._restartAskTimer(); }
   _contestPass(p){ const k = this._contestKey(); if(!(this._contestMs() > 0) || !p || this.pending !== p || !p.contested || !k || p._passKey === k) return; p._passKey = k;
     if(this._vWait && !this._vWait.done && this._vWait.p === p){ this._vwResolve('pass'); return; }   // at a human's action I hold the verdict (_vwArm): their stealth beats my block and I have nothing more, so it fails now
-    this.say('Pass'); const o = this._sq && this._sq[this._sq.length - 1]; this._passTag = o && o.t === 'say' ? { o, p, k } : null; }   // still in my queue (the floor): _drain drops it once the contest it answers is over -- heard after the verdict it would read as my seat's decline of the window that opened again
-  _passStale(){ const g = this._passTag; if(!g || this._sq[0] !== g.o || (this.pending === g.p && g.p.contested && this._contestKey() === g.k)) return false; this._passTag = null; this.o.log('Pass dropped: the contest it answers is over'); return true; }
+    this.say('Pass', { p, k }); }   // tagged: while it waits in my queue (the floor) the contest may end -- heard after the verdict it would read as my seat's decline of the window that opened again, so _drain drops it
+  _passStale(){ const o = this._sq[0], g = o && this._sayTags && this._sayTags.get(o); if(!g || (this.pending === g.p && g.p.contested && this._contestKey() === g.k)) return false; this.o.log('Pass dropped: the contest it answers is over'); return true; }
   _attemptPass(a, who){               // a word from the seat whose attempt stands: 'no more from me' -- the verdict from the counter, now. true = read here
     if(!a.contested || a.attemptBy !== who) return false; const human = this._isHumanName(who);
     if(!human && !(this._contestMs() > 0 && this._blockerNamed())) return false;   // a bot's word before its line has named the minion settles nothing

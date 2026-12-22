@@ -38,7 +38,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   the manifest emits the registry. Docs: spec T5, T7, T9; RULINGS O-2, O-29, O-31.
 - **C6 — the faster suite**: ~87 % of the suite's time is its own sleeps (151 s of literal `sleep`s in the 400 no-server sections);
   pilot a second runner that plays those sections under the sim's virtual clock, live sections on the real clock; sharding is the
-  fallback. It runs in a 2 GB heap since v0.7.0 (one parse of the card table a process). *Done when* one runner gives the same
+  fallback. It runs in a 2 GB heap since v0.7.0 (one parse of the card table a process; HOWTO). *Done when* one runner gives the same
   assertion count, green ×3. Docs: spec §5.7, §7.
 - **The helper lock's release** (main's answers of 3 Nov): the client locks all helpers on while a bot is seated until the bot
   proves a whole combat on lines alone. *Done when* asked, when ready. Docs: RULINGS D-62, D-94.

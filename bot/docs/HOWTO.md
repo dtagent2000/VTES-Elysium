@@ -48,7 +48,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   against the base's bundle, both sides frozen, `--smokes` the 14 V5 smokes; run those in the background and poll).
   The suite ×3 is CI's, the release gate: `bash tools/ci-status.sh` prints each run's count and the sha256 it ran. When CI cannot
   run, `tools/gates.sh --suite N` runs it here, each run in a frozen snapshot (`bot/` copied to scratch with the root's client one
-  level up for 154f, `timeout 900`, ~300–600 s a run). The heap flag is not optional: at 4 GB the suite dies in section 180 (C6).
+  level up for 154f, `timeout 900`, ~300–600 s a run). 2 GB of heap is enough since v0.7.0 (run on 22 Dec); the gates give it 6.
 - **The round record** (D-145) — after the round's last gates (`--out DIR`) and with the round's CHANGELOG entry written
   (`*Gates:* (pending)`, `*Egress:* (pending)`), before committing: `python3 tools/round.py save DIR --egress "<line>"` (`--note
   "<why>"` for a FAIL the round explains) writes `docs/round-record.json` and renders STATUS's blocks and the entry's two lines.

@@ -40,7 +40,7 @@ bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-twd-profile.json/.
   on pull requests: a draft PR at the first push). Locally the touched sections (`tools/run-section.sh`); a full local run (`tools/gates.sh
   --suite N`: frozen snapshots, detached, polled) only when CI cannot run, said in the PR. Section 78c (pace scaling) was a timing
   flake (F-Q2, closed): if it fails, re-run it once and say so. The suite needs every owned file beside it (a missing
-  `elysium-bot-arena.js` aborts) and a 6 GB heap: at 4 GB it dies in section 180 (C6).
+  `elysium-bot-arena.js` aborts) and the gates' 6 GB heap (2 GB is enough since v0.7.0).
 - `node test-bot-canary.js` — the §12 grammar contract against `elysium-vtes-bord.html` + `ELYSIUM-PROTOCOL.md` beside it (the
   read-only copies); without them it skips loudly, never fakes a pass. Run it a second time against main's current release
   (HOWTO: "the canary against main's release").

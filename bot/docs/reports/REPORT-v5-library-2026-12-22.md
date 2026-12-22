@@ -151,7 +151,9 @@ v0.7.0 handoff. Two are closed in this release:
 
 **Pass 4** (one reader on `b226916`, Fable) read the settled contest: 4 findings, all fixed. A block answered by a typed "block" lost the name of
 its minion, which comes in the line after it; a blocker's Pass could wait for the table's floor until the contest was over and then be heard
-as its seat's decline; two players with the same ally; the rules page and two comments.
+as its seat's decline; two players with the same ally; the rules page and two comments. **Pass 5** (one reader on `bdfeadc`, Fable) read those fixes: 4 findings, all fixed. The mark that drops a
+late Pass sat on the queue's tail and not on the word itself, and two of the new checks could not fail; the third was the suite's heap (2 GB is
+enough now, and three pages still said six).
 
 The guide says which client takes bots at which table, and the release was run beside the coming client: its canary 363/0, its suite 468 of 470
 (the guide to embed again; a test that counts the menu), our canary and hotseat gate green.
