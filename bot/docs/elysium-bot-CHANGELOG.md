@@ -16,15 +16,13 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 
 - **v0.7.0, the V5 library (22 Dec 2026, bot v0.7.0; PR #126)** — D-150. Every card of the 18 V5 decks read clause by clause and played:
   308 of 308 library cards (212 before), 76 of 76 vampires' own texts, through one card engine (action cards, action terms, allies as
-  minions, politics, gear). 115 new card entries, 27 corrected; rules corrections in the finished decks ride along (Taste of Vitae after
-  the presses, Carrion Crows and the strike as one block, one hunting ground a vampire, Fame, Spying Mission's bank and others: the
-  report). Every deck's discard phase throws the card that has waited longest (`flowDiscard`). The 13 other V5 decks stand in the
-  client's menu, each with a strategy line. New: the V5 card bench, the requirement audit (`ana-req.py`), 43 line shapes for main's §12.
+  minions, politics, gear). 115 new card entries, 27 corrected; rules corrections in the finished decks ride along (the report). Every deck's discard phase throws the card that has waited longest (`flowDiscard`). The 13 other V5 decks stand in the
+  client's menu. New: the V5 card bench, `ana-req.py`, 43 line shapes for main's §12.
   Register 135 → 109, both active entries closed. A block between two bots ends with
   both sides' last word (`contestMs`), a human's ally gets its combat steps: main's reply of 22 Dec, answered in the handoff (§7).
-  The structured-play handoff (D-151) is committed; a shared engine is weighed.
-  *Gates:* (pending)
-  *Egress:* (pending)
+  A shared engine is weighed.
+  *Gates:* `tools/gates.sh --sim --smokes` on `v5-complete` `7cabaf8` (22 Dec; bytes `c1c2a07b` / `91da0a89` / cardfx `dc70f17e`): PASS 24 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes c1c2a07b 7a92d9ed dc70f17e). CI's suite ×3: not read.
+  *Egress:* 94 findings (half-done 64, stale-doc 21, test-weakened 5, unproven 4) in 4 passes (Opus 74, Fable 11, Fable 5, Fable 4), 93 fixed, 1 settled by the code
   *Report:* `reports/REPORT-v5-library-2026-12-22.md`.
 - **v0.6.245, 11.11 (27 Nov 2026, bot v0.6.245; PR #122)** — D-149. One block attempt at a time (the rulebook): no bot attempts
   while another seat's attempt stands (only a seat that may block holds one) and the acting bot takes up one (a human who tries is

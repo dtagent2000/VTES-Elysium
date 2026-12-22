@@ -1008,6 +1008,7 @@ class Bot {
     if(this._sqT || !this._sq.length || this._draining) return;   // v0.6.227 (round E's review): not inside my own send -- a synchronous bridge runs my handlers inside ws.send, and a line one of them queues waits for the drain after this one (the gap, the order at the other seats)
     const later = ms => { this._sqT = setTimeout(() => { this._sqT = null; this._drain(); }, ms); };
     if(!this.ws) return later(100);                    // queued before connect finished
+    if(this._passStale()){ this._sq.shift(); if(!this._sq.length) return; }   // v0.7.0
     const now = Date.now();
     /* token bucket: burst 8, refill 1 per 150 ms (≈6.7/s sustained — 74.7
        of the server's 80 msgs/10 s worst-case incl. the burst, leaving room
@@ -6926,10 +6927,7 @@ class Bot {
      Bot acting -> the bot plays or says \"I have nothing before range.\", then waits for the human's answer. The wait ends on the human's
      combat line for the step, a quick phrase (No / Pass / Nothing / Go on / Done ...), a human moving `ph` past the step, or the clock
      (restarted by the human's activity, like stealth / votes). Bot-vs-bot and combatPhases 0 skip it entirely.                    */
-  _oppSeatNow(){                     // the seat that controls the opposing minion: a vampire's (the table model), or an ally's -- v0.7.0 (main's reply, §3.6): a human's ally in a combat was nobody, so no step was asked and the combat stood until the fallback
-    const c = this._combatOpp(); if(c) return c.seat; const n = this._combatOppName || this._duelOppName(); if(!n || !this._w5IsAlly(n)) return 0;
-    for(let st = 1; st <= (this.players || []).length; st++) if(st !== this.seat && this._seatCards(st).some(x => x && x.kind === 'lib' && x.name === n && x.zone === 'ready')) return st; return 0; }
-  _phaseOppPlayer(){ const st = this._oppSeatNow(); if(!st) return null; const p = (this.players || [])[st - 1]; return p && !p.bot ? p.name : null; }
+  _phaseOppPlayer(){ const c = this._combatOpp(); if(!c) return null; const p = (this.players || [])[c.seat - 1]; return p && !p.bot ? p.name : null; }
   /* v0.6.240 (the chat round; the project owner's ruling asked, 25 Nov -- see RULINGS): a combat line to a BOT opponent goes on the log tier, as it does to a human
      under the combat phases. Without its human instruction tail (D-137) it is an event, and the tier rule's events are notes (D-64). As a chat bubble
      it held the floor ~9 s, two a round, and the opposing bot's press step (1.5 s) missed it: the 240's combat handshake fell to 95 %, 159q's watched
@@ -6938,8 +6936,8 @@ class Bot {
      a floor, and the live sections pin it (36, 38). No switch brings the bubble back under the floor: it would wait behind the other combatant's
      summary and the press step would miss it again (knob hygiene: a timing race is never behind a knob). o.chatFloor 0 = v0.6.239's timing and
      tiers (the text stays D-137's: no prefix, no tail to a bot); o.combatNotes 1 = the log line at any pace (a test). */
-  _combatNoteToBot(){ if(this.o.combatNotes !== 1 && !this._floorOn()) return false; const st = this._oppSeatNow(), p = st && (this.players || [])[st - 1]; return !!(p && p.bot); }
-  _combatTell(tail){ const st = this._oppSeatNow(), p = st && (this.players || [])[st - 1]; return p && p.bot ? '' : tail; }   // v0.6.240 (the chat round, D-137): a combat line's 'tell me if your side differs' is the human's instruction -- none to a bot opponent (it reads the line itself, _parseCombatNarration; the tail was never part of the shape); an unknown opponent keeps it
+  _combatNoteToBot(){ if(this.o.combatNotes !== 1 && !this._floorOn()) return false; const c = this._combatOpp(), p = c && (this.players || [])[c.seat - 1]; return !!(p && p.bot); }
+  _combatTell(tail){ const c = this._combatOpp(), p = c && (this.players || [])[c.seat - 1]; return p && p.bot ? '' : tail; }   // v0.6.240 (the chat round, D-137): a combat line's 'tell me if your side differs' is the human's instruction -- none to a bot opponent (it reads the line itself, _parseCombatNarration; the tail was never part of the shape); an unknown opponent keeps it
   _phasesOn(){ return this.o.combatPhases !== 0 && this._inCombat && !!this._phaseOppPlayer(); }
   _phaseAsk(step){ return this._phaseStep(step, 'ask', false); }         // before my play in the step (human acting: ask first)
   _phaseAfter(step, played){ return this._phaseStep(step, 'after', played); }   // after my play in the step (bot acting: announce / 'nothing', then wait)
@@ -11909,7 +11907,7 @@ class Bot {
     return !!(a && a.contested && a.attemptBy && a.attemptBy !== who && this._mayBlockAt(a, a.attemptBy));
   }
   _noteBlockAttempt(vamp, own, seat){   // v0.6.202: + the attempt line's sender seat (the actor's handshake asks whether its blocker is a bot even when the name chain broke). v0.6.106 (#14): one site for both readers -- others' attempts arrive as frozen log lines, my own are noted at _commitBlock. The name is what the actor's handshake filter keys on (_expectedOppVamp); the counter is v0.6.93's table block climate (READ = BASE; consumers are documented, not built)
-    if(!own && vamp && this._actingVamp && this._actingVamp.blockDone) return;   // v0.7.0: the action is blocked -- a seat's late attempt names no blocker of it (the verdict no longer waits for the clock, so such a line can come after it)
+    if(!own && vamp && this._actingVamp && this._actingVamp.blockDone && this._blockerNamed()) return;   // v0.7.0: the action is blocked and its blocker named -- a seat's late attempt names no other one (the verdict no longer waits for the clock, so such a line can come after it); a typed "block" is answered before the line that names the minion, which counts
     if(!own && vamp && seat) this._v5Tried(vamp, seat);   // V5C: Faceless Night [OBF]
     if(!own && vamp){ this._lastBlockerName = vamp; this._lastBlockerAt = Date.now(); this._lastBlockerSeat = seat | 0; this._condStealthAdjust(); this._condStealthLook(); if(this._ask && this._ask.settled) this._contestArm(this._ask); }   // v0.6.110 (R2, #12): the stamp is what the Who-blocks grace compares against. v0.6.228: a conditional stealth of my action follows the new blocker (_condStealthAdjust), and a card that counts only against a named blocker gets its look (_condStealthLook)
     this._tableBlockAttempts = (this._tableBlockAttempts | 0) + 1;
@@ -12143,7 +12141,7 @@ class Bot {
             }
           }
           if(!a.pausedBy.size && (!a.timer || (a.contested && a.plan && a.plan.noClock && !this._askWho(a).length))) this._restartAskTimer();   // v0.6.241 (A2, the playtests of 25 Nov: three stalls of 4 min): a contest whose last human has passed
-          return;                                                     // is a bot-only window now -- re-plan it (the bots' clock, as at a bots-only table); its bot blocker never says Pass, so 'everyone passed' never came
+          return;                                                     // is a bot-only window now -- re-plan it (the bots' clock, as at a bots-only table); since v0.7.0 its bot blocker's Pass ends it (_attemptPass)
         }
         const curTarget = this.seatName((this._actingVamp && this._actingVamp.target) || this.preySeat());
         if(m.who === curTarget && !a.pausedBy.size){
@@ -13008,7 +13006,7 @@ class Bot {
   }
 
   _chatDecline(a, who){               /* v0.6.235 (the finished decks' round, BOARD): a typed 'no' / 'pass' answers my open Block? by the quick
-       phrase's rule (_onSay's decline branch, mirrored; that branch stays byte-untouched): an answer to the line on the wire (_staleAnswer), from
+       phrase's rule (_onSay's decline branch, mirrored): an answer to the line on the wire (_staleAnswer), from
        a seat the question asks -- the current target of a directed action; prey or predator (or a promoted seat) of an undirected one, the last
        of them closing it -- and a live contest is closed by its verdict, never by a 'no'. Any seat's 'no' closed it at once: a bot's late
        'No votes from me.' (an earlier referendum's) ended a hunt's window. */
@@ -13117,14 +13115,17 @@ class Bot {
      (20 at the client's clock) -- though both had said their last word. Two words end it now, each where the rulebook's exchange ends:
        the actor's   the counter lets a BOT's attempt stand and my look at it adds nothing (_stealthSecondLook -> _contestArm): the verdict after contestMs;
        the blocker's the attempt fails as the counter stands and the blocker adds nothing (_interceptSecondLook -> _contestPass): it says Pass, as a human
-                     does (at a human's action it declares the verdict too), and the seat whose attempt it is ends the exchange with it (_attemptPass), a human's too, whatever the tempo (D-149).
+                     does (at a human's action, where it holds the verdict, it declares it), and the seat whose attempt it is ends the exchange with it (_attemptPass), a human's too, whatever the tempo (D-149).
      A card of mine still on its beat holds the verdict (_askTimeout, _deferredPending); a counter that moves asks both looks again. contestMs 0 = the old clock. */
   _contestMs(){ return this.o.contestMs == null ? 3000 : this.o.contestMs | 0; }
   _blockerNamed(){ const av = this._actingVamp; return !!(av && this._lastBlockerName && (this._lastBlockerAt || 0) >= (av.attemptAt || 0) - 50); }   // THIS attempt's minion is named (an earlier attempt's name is stale: _condBlockerKind's test)
   _contestKey(){ const t = this.tally; return t && t.mode === 'block' ? (t.a | 0) + ':' + (t.b | 0) : ''; }
   _contestPlan(a){ const k = a && a.contested && !a.reactionsOnly && this._contestMs() > 0 ? this._contestKey() : ''; return k && a.settled === k && a.attemptBy && !this._isHumanName(a.attemptBy) && this._blockerNamed() && (this.tally.b | 0) >= (this.tally.a | 0) ? { mode: 'bots', ms: this._contestMs(), remindMs: 0, who: [] } : null; }
   _contestArm(a){ const k = a && a === this._ask && a.contested ? this._contestKey() : ''; if(!k) return; a.settled = k; if(this._contestPlan(a) && !(a.pausedBy && a.pausedBy.size)) this._restartAskTimer(); }
-  _contestPass(p){ const k = this._contestKey(); if(!(this._contestMs() > 0) || !p || this.pending !== p || !p.contested || !k || p._passKey === k) return; p._passKey = k; this.say('Pass'); if(this._vWait && !this._vWait.done && this._vWait.p === p) this._vwResolve('pass'); }   // at a human's action I hold the verdict (_vwArm): their stealth beats my block and I have nothing more, so it fails now
+  _contestPass(p){ const k = this._contestKey(); if(!(this._contestMs() > 0) || !p || this.pending !== p || !p.contested || !k || p._passKey === k) return; p._passKey = k;
+    if(this._vWait && !this._vWait.done && this._vWait.p === p){ this._vwResolve('pass'); return; }   // at a human's action I hold the verdict (_vwArm): their stealth beats my block and I have nothing more, so it fails now
+    this.say('Pass'); const o = this._sq && this._sq[this._sq.length - 1]; this._passTag = o && o.t === 'say' ? { o, p, k } : null; }   // still in my queue (the floor): _drain drops it once the contest it answers is over -- heard after the verdict it would read as my seat's decline of the window that opened again
+  _passStale(){ const g = this._passTag; if(!g || this._sq[0] !== g.o || (this.pending === g.p && g.p.contested && this._contestKey() === g.k)) return false; this._passTag = null; this.o.log('Pass dropped: the contest it answers is over'); return true; }
   _attemptPass(a, who){               // a word from the seat whose attempt stands: 'no more from me' -- the verdict from the counter, now. true = read here
     if(!a.contested || a.attemptBy !== who) return false; const human = this._isHumanName(who);
     if(!human && !(this._contestMs() > 0 && this._blockerNamed())) return false;   // a bot's word before its line has named the minion settles nothing

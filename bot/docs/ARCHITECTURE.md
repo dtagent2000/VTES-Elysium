@@ -72,8 +72,7 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   returned on a block (`_park` / `_returnParked`). A curated entry keyed by a printed variant is mirrored onto the printed name;
   never rename a key a bot list uses (`fxLookup(name).name` must equal the hand's own name). A new hand fx key on a library entry,
   or a backlog key on one more card, is answered in `cardfx-sharing.json` first: who else prints it [D-125; HOWTO].
-- **`FX_NORM` is the client's `norm()`**, byte for byte (section 154f compares them over every cardfx name against the released
-  client one level up). When main changes `norm()`, copy the table.
+- **`FX_NORM` is the client's `norm()`**, byte for byte (section 154f). When main changes it, copy the table.
 - **The card engine** (v0.7.0, D-150; the block after the class, one-line hooks marked `V5C`). An action card is data (`fx.ca`: an op with its
   numbers) plus a row in `V5_CA` (find, done, comply, human): never a branch of its own. What an action asks of the table is said on
   lines of its own just before the announce, in the `V5_GRAMMAR` shapes, read by every bot before its window opens. A bot changes its own board only: the other
@@ -81,7 +80,7 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 
 ### Block
 - **The block gate (the owner on the base rules).** [R-12, R-14, R-38] Stealth and intercept are spent only when needed: the actor plays stealth only
-  after a block attempt and only while intercept ≥ stealth; the blocker plays intercept only while stealth > intercept (a card that says otherwise is its own exception: Creepshow Casino at the announce, D-104). Directed
+  after a block attempt and only while intercept ≥ stealth; the blocker plays intercept only while stealth > intercept (a card's own words are the exception: D-104). Directed
   actions carry 0 stealth; the undirected +1 applies to BASIC actions only (hunt, equip, employ, recruit, political, rescue own
   vampire, leave torpor); an action card is at 0 unless it prints stealth, and its printed "+N stealth action" is the total
   (cardfx `actStealth`). Stealth and intercept can go below 0 (R-38). `ana-block.py` 0 violations.
@@ -91,6 +90,8 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   against the counter. Intercept by chat (bare `N` = total, `+N` = added) only while my action is contested.
 - **One attempt at a time.** [D-149] While a seat that may block has an attempt standing (`_standingFor`) my window waits, the
   acting bot takes up one (`_attemptStands`), and a predator weighs after its prey's decline (`_preyDeclined`).
+- **The settled contest.** [O-36] A bot's standing attempt gets its verdict once the actor adds nothing (`_contestArm`); a blocker with
+  nothing more ends it (`_contestPass`, `_attemptPass`); a blocker's name counts for its own attempt only.
 ### Timing
 - **The window rule.** [L-25, L-26] A window opens in the SAME tick as the line it opens on — never an `await` between sending that
   line and `_askBlock`. A guard about what the table has SEEN keys on the line the answer answers (`_openLine`), not on my queue.
@@ -145,8 +146,8 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 | Pump a bleed | `bleed-modifier` | the total, the blocker's intercept history, `_pPump` | `play` window `bleed-mod`, `bleed-total` |
 | Block or not (as target) | `block-as-target` ← `_blockRisk`, `_keepBlocker`, the threat classes T1–T6 | plan.home, `oppCombatCost`, the deck axes; `_actionClass` (offensive / economy / utility; the hit rate divides blocked by offensive only) | `block-eval`, `block-made`, `defence-plan` |
 | Bounce timing | `_reactWindow`, `_bounceReserve` | the TOTAL after modifiers, the reserve | `play` window `react-bounce`; `bounce-total` / `bounce-kept` tags |
-| Stealth on a contested action | `spend-stealth`, `_stealthStack` (`_actCondOk`), `_stealthSecondLook`, the ahead rule; a rider mode wins its card's tie (`riderTie`) | the counter, my stack, `_pCat` | `stealth-stack`, `stealth-ahead`, `play` |
-| Intercept as blocker | `_commitBlock`, `_interceptSecondLook`, `_spendIntercept` (a card or a location's lock, `_lockInterceptFor`); Night Terrors (`_nightTerrorsFor`); every finder asks `_dirOk` (D-123, D-127) | the counter, my hand, my locations | `intercept-stack`, `stealth-zero`, `play` |
+| Stealth on a contested action | `spend-stealth`, `_stealthStack` (`_actCondOk`), `_stealthSecondLook`, `_contestArm`, the ahead rule | the counter, my stack, `_pCat` | `stealth-stack`, `stealth-ahead`, `play` |
+| Intercept as blocker | `_commitBlock`, `_interceptSecondLook`, `_contestPass`, `_spendIntercept` (a card or a location's lock, `_lockInterceptFor`); Night Terrors (`_nightTerrorsFor`); every finder asks `_dirOk` (D-123, D-127) | the counter, my hand, my locations | `intercept-stack`, `stealth-zero`, `play` |
 | Combat, each step | `_resolveCombat` (the seven steps), `_wantGrapple` / `_wantPress` / `_wantPressToEnd` / `_wantLong`, `combat-strike` (`_strikePick`, the dodge), `combat-end`; free first: a rush card's maneuver / press (`_rushGrantFor`), a card on the minion (`_eachManeuverFor`); the struck side's weapon nullifier (`_oppWeaponNulled`); Night Terrors' round-1 combat ends | `DECK_STRATEGY.combat`, `_expOppStrike`, the known strike (peek) | `combat-round`, `combat-phase`, `play` windows `combat-*` |
 | Rush | `_bestRushFor`: a card (`_bestCardRushFor`: `rushTo`, its cost, its printed stealth), a Haven or a contract by key (`_grantOf`, `_bestHavenRushFor`), a granted rush; `_rushExpectation`; the rushed bot reads card and level from the line (`_rushLineMode`: a `ceBan` against it); a locked target unlocked at resolution fizzles (R-46); a cloak its rusher cannot pierce is skipped (D-124) | target blood, my kit, env damage | `rush-counterfactual`, `rushed`, `rush-grant`, `contract-pool` |
 | Referendum | `_bestPoliticalFor`, `_callReferendum`, `_refDeltas`, the voter; Absolute Tyranny's cut (`_tyrannyCut`, `_tyrannyReactFor`) | `_refValue`, pass estimate, title votes | `referendum-called`, `referendum`, `ref-vote`, `vote-cut` |

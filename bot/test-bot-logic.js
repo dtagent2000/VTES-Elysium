@@ -10018,7 +10018,7 @@ async function connectWithRetry(client, tries = 30){
         { const { u, p } = mkV(); await u._commitBlock(p, { why: 'test', parts: {} });
           u._onSay({ who: 'Jonna', i: 7 });
           ok(verdicts(u).length === 1 && !!u.fought && u.rows.some(r => r.ty === 'wait' && r.d.kind === 'verdict' && r.d.end === 'pass'), '145f ...the actor’s Pass is an answer: the verdict at once (v0.6.203 did not read it)'); }
-        { const { u, p } = mkV(); await u._commitBlock(p, { why: 'test', parts: {} });
+        { const { u, p } = mkV({ contestMs: 0 }); await u._commitBlock(p, { why: 'test', parts: {} });   // contestMs 0: the clock's own way (since v0.7.0 a bot that has nothing to add declares at once: 191g)
           await sleep(600); const d1 = u._vWait ? u._vWait.deadline : 0;
           u._dispatch({ t: 'tally', who: 'Jonna', mode: 'block', a: 1, b: 0 });
           const d2 = u._vWait ? u._vWait.deadline : 0;
@@ -10041,14 +10041,14 @@ async function connectWithRetry(client, tries = 30){
           if(IF(u, '_vwEnd')) u._vwEnd(null); if(u._holdRemT){ clearTimeout(u._holdRemT); u._holdRemT = null; } }
         { const { u } = mkV(); u.players[0].bot = true; await u._commitBlock(u.pending, { why: 'test', parts: {} });
           ok(!u._vWait && !u.chats.some(m => /blocks \(stealth/.test(m)), '145f a BOT actor declares every verdict itself: no wait, no line'); }
-        { const { u, p } = mkV(); await u._commitBlock(p, { why: 'test', parts: {} });
+        { const { u, p } = mkV({ contestMs: 0 }); await u._commitBlock(p, { why: 'test', parts: {} });
           await sleep(600); const d1 = u._vWait ? u._vWait.deadline : 0;
           u._onChat('Jonna', '+1');
           const d2 = u._vWait ? u._vWait.deadline : 0;
           await sleep(1200);
           ok(d2 > d1 + 400 && verdicts(u).length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(verdicts(u)[0]) && u.notes.some(m => /Jonna has 1 stealth/.test(m)),
              '145f ...a stealth typed in chat is booked and restarts the clock as the counter does (' + (d2 && d1 ? d2 - d1 : '?') + ' ms later; ' + JSON.stringify(verdicts(u)) + ')'); }
-        { const { u, p } = mkV(); const pool0 = u.pool; await u._commitBlock(p, { why: 'test', parts: {} });
+        { const { u, p } = mkV({ contestMs: 0 }); const pool0 = u.pool; await u._commitBlock(p, { why: 'test', parts: {} });
           u._dispatch({ t: 'tally', who: 'Jonna', mode: 'block', a: 1, b: 0 });
           u._onSay({ who: 'Jonna', i: 4 });
           ok(verdicts(u).length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(verdicts(u)[0]) && !u.pending && u.reopened === 0 && !u.fought && u.pool === pool0 - 2,
@@ -17691,8 +17691,9 @@ async function connectWithRetry(client, tries = 30){
        attempt fails, and the verdict names it so; (c) a second attempt settles nothing until its own line has named the minion -- the first
        attempt's name is stale (the first run of the fix paired a combat with the wrong vampire); (d) the table button waits for that name too;
        (e) the blocking bot says Pass once per counter when it cannot reach the stealth, and nothing while its block stands; (f) a human's ally
-       in a combat is the human's: the steps are asked; (g) at a human's action the blocking bot holds the verdict, and declares it with its Pass.
-       LAST LINE OF 191 is the closing brace below. */
+       in a combat is the human's: the steps are asked; (g) at a human's action the blocking bot holds the verdict, and declares it
+       when it has nothing more; (h) a typed "block" is answered before its minion is named: that line still counts; (i) a Pass that waits for the
+       floor is dropped when its contest ends. LAST LINE OF 191 is the closing brace below. */
     {
       console.log('\n[191] v0.7.0 -- a block between two bots is settled when both have said their last word; an ally across the table is its player’s');
       const P1 = [{ seat: 1, name: 'Claude', online: true }, { seat: 2, name: 'Hanna', online: true, bot: true }, { seat: 3, name: 'Viktor', online: true, bot: true }];
@@ -17717,10 +17718,16 @@ async function connectWithRetry(client, tries = 30){
       { const u = mk1('Hanna', 2), v = V1('h1', 'Donny Kowalczyk'); u.board = [v]; u.hand = []; u.tempo = { tempo: 'turn' }; u.table = { 1: { pub: { pool: 20, cards: [] } } };
         const p = u.pending = { who: 'Claude', kind: 'bleed', amount: 1, contested: true, blockerVamp: v, reacted: new Set(), role: 'target' }; u.tally = { mode: 'block', a: 0, b: 0, ph: 0, rd: 1 }; u._vwArm(p, v); await sleep(20);
         const wait0 = !!u._vWait && !verdict(u).length; u._dispatch({ t: 'tally', who: 'Claude', mode: 'block', a: 1, b: 0, ph: 0, rd: 1 }); await sleep(30); const lines = verdict(u), wait1 = !!u._vWait, said = u.says.slice(); end(u);
-        ok(wait0 && !wait1 && said[0] === 'Pass' && lines.length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(lines[0]), '191g at a human’s action the bot blocker that has nothing more says Pass and declares its block failed, at a Turn-based table too (got ' + JSON.stringify([wait0, wait1, said, lines]) + ')'); }
-      { const u = mk1('Viktor', 3), at = st => { u.table = {}; [1, 2].forEach(k => { u.table[k] = { pub: { pool: 20, cards: k === st ? [{ id: 'g1', name: 'War Ghoul', kind: 'lib', zone: 'ready', blood: 4 }] : [] } }; }); u._combatOppName = 'War Ghoul'; return [u._oppSeatNow(), u._phaseOppPlayer()]; };
-        const hum = at(1), bot = at(2), none = at(0); end(u);
-        ok(hum[0] === 1 && hum[1] === 'Claude' && bot[0] === 2 && bot[1] === null && none[0] === 0 && none[1] === null, '191f a human’s ally in a combat is the human’s, so the combat steps are asked; a bot’s asks nobody (got ' + JSON.stringify([hum, bot, none]) + ')'); }
+        ok(wait0 && !wait1 && said[0] !== 'Pass' && lines.length === 1 && /Stealth 1 vs Intercept 0 — block fails/.test(lines[0]), '191g at a human’s action the bot blocker that has nothing more declares its block failed, at a Turn-based table too (got ' + JSON.stringify([wait0, wait1, said, lines]) + ')'); }
+      { const u = mk1('Viktor', 3), v = V1('c1', 'Chelsea Blake (G6)'); u.board = [v]; u.hand = []; u._actingVamp = { v, n: 1, played: new Set(), target: 1, kind: 'bleed' }; u._lastBlockerName = null; u._lastBlockerAt = 0; const box = {}; u._askBlock('Chelsea Blake bleeds Claude for 1. Block?').then(r => { box.r = r; });
+        u._onChat('Claude', 'block'); await sleep(10); u._onLog('Claude', 'Wauneka (G6) blocks.'); const named = u._lastBlockerName; u._onLog('Hanna', 'Donny Kowalczyk attempts to block.'); const late = u._lastBlockerName; end(u);
+        ok(box.r && box.r.what === 'block' && named === 'Wauneka (G6)' && late === 'Wauneka (G6)', '191h a typed "block" is answered before the line that names the minion: that line counts, another seat’s after it does not (got ' + JSON.stringify([box.r && box.r.what, named, late]) + ')'); }
+      { const u = mk1('Hanna', 2), p = u.pending = { who: 'Viktor', contested: true }; u.tally = { mode: 'block', a: 1, b: 0, ph: 0, rd: 1 }; const o = { t: 'say', i: SI('Pass') }; u._sq = [o]; u._passTag = { o, p, k: '1:0' };
+        const live = u._passStale(); p.contested = false; const over = u._passStale(), once = u._passStale(); u._sq = []; end(u);
+        ok(live === false && over === true && once === false, '191i a Pass still waiting for the floor when its contest ends is dropped, not heard as a decline of the window that opened again (got ' + JSON.stringify([live, over, once]) + ')'); }
+      { const u = mk1('Viktor', 3), wg = id => ({ id, name: 'War Ghoul', kind: 'lib', zone: 'ready', blood: 4 }), at = (seats, turn) => { u.table = {}; [1, 2].forEach(k => { u.table[k] = { pub: { pool: 20, cards: seats.includes(k) ? [wg('g' + k)] : [] } }; }); u.turnSeat = turn; u._combatOppName = 'War Ghoul'; return [(u._combatOpp() || {}).seat | 0, u._phaseOppPlayer()]; };
+        const got = [at([1], 1), at([2], 2), at([], 1), at([1, 2], 2), at([1, 2], 1)]; end(u);
+        ok(JSON.stringify(got) === '[[1,"Claude"],[2,null],[0,null],[2,null],[1,"Claude"]]', '191f a human’s ally in a combat is the human’s, so the combat steps are asked; a bot’s asks nobody; with one on each side it is the acting seat’s (got ' + JSON.stringify(got) + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));

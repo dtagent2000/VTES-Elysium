@@ -5,9 +5,9 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
-- **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51),
-  the silent bot-vs-bot verdict wait among them (O-36); the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
-  each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-36, O-51.
+- **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
+  the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
+  each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-51.
 - **The knowledge layer's Kevlar**: the owner: armour is valuable against aggravated-damage decks, priced by what the table's decks
   deal (the TWD profile). The bots deal aggravated damage (the gangrel, tzimisce, salubri and ministry precons) and the vest
   prevents it (R-39); the starters deal none, so the bench needs those decks. *Done when* the equipment scorer reads an
@@ -38,8 +38,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   the manifest emits the registry. Docs: spec T5, T7, T9; RULINGS O-2, O-29, O-31.
 - **C6 — the faster suite**: ~87 % of the suite's time is its own sleeps (151 s of literal `sleep`s in the 400 no-server sections);
   pilot a second runner that plays those sections under the sim's virtual clock, live sections on the real clock; sharding is the
-  fallback. The suite needs a 6 GB heap since v0.6.236 (4 GB dies in section 180): each `new Bot` parses its own cardfx (~2.9 MB of heap; a likely share, not profiled); share one parse, and find what the suite keeps. *Done when* one runner gives the same
-  assertion count, green ×3, on node's default heap. Docs: spec §5.7, §7.
+  fallback. It runs in a 2 GB heap since v0.7.0 (one parse of the card table a process). *Done when* one runner gives the same
+  assertion count, green ×3. Docs: spec §5.7, §7.
 - **The helper lock's release** (main's answers of 3 Nov): the client locks all helpers on while a bot is seated until the bot
   proves a whole combat on lines alone. *Done when* asked, when ready. Docs: RULINGS D-62, D-94.
 - **History comments in `elysium-bot.js`**: trap comments only where a round touches (O-28 Q6); first those saying the bridge

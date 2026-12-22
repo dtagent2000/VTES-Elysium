@@ -139,13 +139,19 @@ that counted every blocked action as a blocked bleed. All fixed.
 ## The client side's work of the same night (PR #127), and what it changed here
 Client v2.6.193 seats bots at the open table, shows the current action on a new panel (the Stage) and carries the rulebook as one file. It
 came with seven findings against bot v0.6.245 (`client/docs/handoffs/REPLY-to-bot-2026-12-22-the-stage.md`); the answer is §7 of the
-v0.7.0 handoff. Two are taken now, both after the review's third pass:
-- **A block between two bots stood for the whole window** though both had said their last word: 24 blocks a match, 15 s each in the sims, 20 at
-  a table. The acting bot now declares the verdict 3 s after it has decided to add nothing, a blocker that cannot reach the stealth says Pass,
-  and a Pass from the seat whose attempt it is ends the exchange, a human's too. In 15 matches with the Toreador deck the waits fell
+v0.7.0 handoff. Two are closed in this release:
+- **A block between two bots stood for the whole window** (the owner's open question O-36, built as proposed there) though both had said their last word: 24 blocks a match, 15 s each in the sims, 20 at
+  a table. Built after the review's third pass: the acting bot declares the verdict 3 s after it has decided to add nothing; a blocker that
+  cannot reach the stealth says Pass, or declares its block failed at a human's action; a Pass from the seat whose attempt it is ends the
+  exchange, a human's too. In 15 matches with the Toreador deck the waits fell
   from 380 to 142 s a match, with every combat round still paired (784 of 784). The first try was wrong in a way worth keeping: the verdict of
   a second attempt named the first attempt's blocker, and the two bots fought a step apart. A name counts for its own attempt only.
-- **A human's ally in a combat was nobody to a bot**, so no step was asked and the fight stood until a fallback. It is its player's now.
+- **A human's ally in a combat was nobody to a bot**, so no step was asked and the fight stood until a fallback. The allies of this round had
+  closed it already (an ally is a minion in the table model); a test holds it now.
+
+**Pass 4** (one reader on `b226916`, Fable) read the settled contest: 4 findings, all fixed. A block answered by a typed "block" lost the name of
+its minion, which comes in the line after it; a blocker's Pass could wait for the table's floor until the contest was over and then be heard
+as its seat's decline; two players with the same ally; the rules page and two comments.
 
 The guide says which client takes bots at which table, and the release was run beside the coming client: its canary 363/0, its suite 468 of 470
 (the guide to embed again; a test that counts the menu), our canary and hotseat gate green.

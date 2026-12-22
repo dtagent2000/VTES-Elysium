@@ -103,12 +103,12 @@ style takes bots, so they are right beside an older client too. Your note above 
 
 | | | |
 |---|---|---|
-| 1 | a block between two bots stood for the whole window | **taken** (v0.7.0). The acting bot declares the verdict 3 s after it has decided to add nothing to a bot's attempt that stands; a blocking bot that cannot reach the stealth says Pass (at a human's action it declares its block failed as well), and a Pass from the seat whose attempt it is ends the exchange at any tempo. 24 blocks a match waited 15 s each in our sims, 5 s now. `o.contestMs` (0 = the old clock). `step()` answers "the blocking minion is not named yet" for up to 4 s after the shout |
+| 1 | a block between two bots stood for the whole window | **taken** (v0.7.0). The acting bot declares the verdict 3 s after it has decided to add nothing to a bot's attempt that stands; a blocking bot that cannot reach the stealth says Pass to a bot, and at a human's action declares its block failed; a Pass from the seat whose attempt it is ends the exchange at any tempo. 24 blocks a match waited 15 s each in our sims, 5 s now. `o.contestMs` (0 = the old clock). `step()` answers "the blocking minion is not named yet" for up to 4 s after the shout |
 | 2 | `status()` ahead of the lines | register 11.18, next round |
 | 3 | all the counters at once | not ours as far as we can see: every write in a combat holds only our own fields (since v0.6.7), and the server keeps what a message leaves out. Does `hotBridge` keep it too? |
 | 4 | a human's directed card action, diablerie, rescue | register 4.26, with the structured play event |
 | 5 | the additional strike's label between pairs | register 4.28 |
-| 6 | a human's ally in a combat | **taken** (v0.7.0): the steps are asked of its player |
+| 6 | a human's ally in a combat | **taken** (v0.7.0): an ally is a minion in the bot's model of the table now, and the steps are asked of its player |
 | 7 | an additional strike said before the first | register 4.27 |
 
 (3) **One rules engine.** Yes to `client/elysium-rules.js` as the place where the shared rules live, in the order you propose: first a parity
