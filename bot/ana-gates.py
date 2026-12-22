@@ -25,12 +25,13 @@
 #                 late), so it stays information there (v1.1.2)
 #   Information lines: the ledger's leads and its explained differences, the step handshake's safety net, the post-game ousts.
 #   --self-test: a clean synthetic series PASSes every gate; each planted fault turns its own line FAIL (the game's end included).
+#   v1.1.5 (22 Dec 2026, bot v0.7.0): R6 counts a body by its id and starts anew when the bleed came back to that seat (ana-block.py).
 #   v1.1.4 (20 Nov 2026, the pilot's review, pass 2): the version bump the K4 change of bot v0.6.236 (c4e9b50) owed -- LEDGER_COUNTS took
 #   the explained count '3 combat: taken<dealt, weapon nulled' (ana-ledger's weapon-nulled rows: my nullifier's opponent dealt N by a
 #   weapon and I took 0, Blood Rage / Blood Fury / Bollix / Soul Burn) and the ledger's information line counts it, with no bump then.
 import collections, glob, importlib.util, json, os, re, shutil, sys, tempfile
 
-VERSION = '1.1.4'
+VERSION = '1.1.5'
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def _load(name):
@@ -176,6 +177,11 @@ def _match(k, plant=None, sim=True):
     if plant in ('failref', 'failref0'):   # v1.1.3 (bot v0.6.229): a FAILED referendum ends its action (ana-block) -- Y's attempt at it and Y's at the next bleed are two actions, no R6
         row(4000, 'B2', 'block-made', {'vamp': 'Y'}); row(4500, 'B1', 'referendum', {'vamp': 'X', 'passed': plant == 'failref0'})
         row(5000, 'B2', 'block-made', {'vamp': 'Y'}); row(5500, 'B1', 'blocked', {'vamp': 'X', 'n': 1, 'by': 'Y'})
+    if plant in ('bouncedback', 'twins', 'twice'):   # v1.1.5 (bot v0.7.0): Y fails, its seat bounces the bleed, it comes back and Y tries again; two copies of one ally; and the fault itself
+        ids = {'twins': ('a1', 'a2')}.get(plant, ('v1', 'v1'))
+        row(4000, 'B2', 'block-made', {'vamp': 'Y', 'id': ids[0]})
+        if plant == 'bouncedback': row(4300, 'B2', 'play', {'window': 'react-bounce', 'card': 'Deflection', 'vamp': 'W'}); row(4600, 'B3', 'play', {'window': 'react-bounce', 'card': 'Deflection', 'vamp': 'V'})
+        row(5000, 'B2', 'block-made', {'vamp': 'Y', 'id': ids[1]}); row(5500, 'B1', 'blocked', {'vamp': 'X', 'n': 1, 'by': 'Y'})
     if plant in ('flag', 'flags'): row(2600, 'B1', 'inv-flag', {'inv': 'strike-taken', 'taken': 2, 'myStrike': 1})
     if plant == 'wv': row(2600, 'B1', 'inv-flag', {'inv': 'pool-drift', 'diff': 1})   # v1.1.0: Wider View's two kinds are no known kinds now --
     if plant == 'wvp': row(2600, 'B1', 'inv-flag', {'inv': 'pool-print', 'via': 'burn-for-pool'})   # both were in v1.0.0's INV_KNOWN (it passes them)
@@ -217,6 +223,7 @@ def self_test():
              ('missing', S, {'matches'}), ('problem', S, {'matches'}), ('flag', S, set()), ('flags', S, {'invariants'}),
              ('kind', S, {'invariants'}), ('wv', S, {'invariants'}), ('wvp', S, {'invariants'}), ('window', S, set()),
              ('flag', S, set(), 12), ('flags', S, {'invariants'}, 12),   # v1.1.0: a 12-match series carries one known flag, not two
+             ('bouncedback', S, set()), ('twins', S, set()), ('twice', S, {'block'}),   # v1.1.5
              ('failref', S, set()), ('failref0', S, {'block'}),   # v1.1.3: a failed referendum's window ends at its verdict; a PASSED one writes its through row (none here), so the two attempts share a window: R6
              (None, A, set()), ('window', A, {'windows'}), ('windowp', A, {'windows'}), ('chain', A, set()), ('timeout', A, {'matches'}), ('zeroPool', A, {'zeroPool'})]
     fails = 0; tmp = tempfile.mkdtemp(prefix='ana-gates-')
