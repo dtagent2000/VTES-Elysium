@@ -174,5 +174,8 @@ A reviewer who had not seen the work ran it: 23 findings. Two were faults I had 
   another order there. The new case has a person's pace.
 - **A person's "allies get −1 intercept" would have counted twice** with the client that goes in first: it raises that person's stealth because the bots did not read the line, and now they did. Each half's test was green.
 
-The checks learnt from it too. The strike checker flagged seven rounds in those 50 matches: six were prevention it did not know (Touch of Valeren played by another vampire, Blood Rage against a weapon), and one was a fault
+A second and a third reviewer read the mends and found four more things, all small: a combat that was called off still ran its press step, its last step or an additional strike to the end, and one of the
+checks had become too kind. What is called off now gives its place back as if a later combat had taken it, so every step stops at the wait it wakes from. Nobody new has read that last change; it is tested at ten steps.
+
+The checks learnt from the first review too. The strike checker flagged seven rounds in those 50 matches: six were prevention it did not know (Touch of Valeren played by another vampire, Blood Rage against a weapon), and one was a fault
 older than this round, two bots that block one bleed when one of them plays Eagle's Sight (register 11.20).
