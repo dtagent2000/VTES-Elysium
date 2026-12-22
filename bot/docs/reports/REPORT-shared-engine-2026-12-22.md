@@ -21,10 +21,10 @@ and our card library), which is the proposal. D stays what it is today, a second
 | **C. Our own card engine grown into a library** (cardfx + the bot's engine block) | 308 V5 cards read clause by clause and played, about 1,700 with some effect | yes | yes, it is built for it | already |
 | **D. Its exported definitions as data** (`data/defs.json`) under our own helpers | all of them, as far as our interpreter goes | yes | yes | indirectly |
 
-- **B is the one to test first among these.** The engine crate has no outside dependency and an optional JSON snapshot of a game, both good signs.
-  Unknown until someone builds it: the size of the module (the source is about 11 MB, 7 MB of it card data), its speed in a tab, and how
-  a half-manual table is kept in step with a state the engine owns. It could not be tried in this session: the WebAssembly target of the
-  Rust toolchain is downloaded from `static.rust-lang.org`, which the session's network does not allow.
+- **B is no unknown**, which the first version of this page got wrong: the engine ran in the browser as WebAssembly until 14 October, when its
+  maintainer took the module out because the games moved to his server (`crates/wasm` before `6ee3e874`; the package was 1.1 MB at its first
+  build, and 24 of the recorded games with a person at the table were played on it). Offline play does not rule it out. What it costs is a
+  shell of our own to keep, and a table where every step goes through the engine.
 - **C costs the most over time**: every card outside the V5 decks is ours to model and to keep right.
 - **D is the cheap half-step**: costs, stealth, intercept, bleed, votes and damage read from their definitions with a credit line, no
   engine at all. It needs D-83 changed too.
@@ -48,6 +48,43 @@ sit at the open table with it (client v2.6.193). That is a fifth option, and it 
 - **Ask the maintainer early** if B or D is chosen: the licence (MIT) allows both, and their own page on Elysium
   (`docs/platforms/elysium.md`) already lists what would have to be settled.
 
+## A fresh assessment (the same day, at the owner's request: does our way of working hold, or should we switch?)
+Asked as if nothing were built yet. Counted on 22 December; the tournament archive is KRCG's, 997 decks since January 2024.
+
+| | ours | zero-vtes |
+|---|---|---|
+| card facts, where the two differed (C1, 263 rows read against KRCG's text) | wrong 128 times | wrong 0 times |
+| library cards played by the rules | 308 | 2,372 |
+| the same, as a share of the library copies in tournament decks | 69 % | 100 % |
+| a table where people move cards freely and talk | yes | no: every step is a choice the engine offers |
+| offline | yes | it has been, until 14 October |
+| a match in the computer | about 1.8 s (thinking bots) | 0.04 s (random players) |
+
+**Verdict: keep our own bot and rules, change where the card facts come from, and what we measure against.**
+- **Why not switch:** the bots are to sit at every table, the open one too. An engine that owns every step cannot follow a table where cards
+  are dragged freely, so our own reading bot would still be needed beside it: two systems, not one. That holds with nothing built yet.
+- **What no longer holds:** "offline" as a reason, and our own compile of card text as the source of facts.
+
+**Four adjustments, proposed:**
+1. **Card facts from zero-vtes's exported definitions** (`data/defs.json`, MIT, with its credit), written by a generator into our own format,
+   for every card we have not read ourselves. Data at build time, no engine, offline. It needs the owner's word: D-125 keeps their data out
+   of the repository.
+2. **The next cards by what people play, not by set.** The 125 most played library cards outside our decks take us from 69 to 90 % of the
+   copies in tournament decks, 259 take us to 95 %; the 172 V5 cards left give 8 % (34 of them are among the 125). Of the 125, 37 are made
+   of effects our 308 use already; the rest bring 168 new ones, where the 308 took 646. The long tail is not worth it: the other 1,900 or
+   so ask for about one new effect each. Vampires: our 186 are 41 % of the crypt copies, 58 more make 70 %.
+3. **Rules out of the bot, into the client's rules file** (option E), a row at a time. The bot is one file of 16,400 lines where rules, choices
+   and talk are woven together. Beside it the structured play event (D-151): 32 of the register's 109 open problems are about reading
+   another seat's sentences (classes 3 and 4), and the event is aimed at those, at every table.
+4. **Measure against something that is not us.** Bots that share a blind spot cannot show it to each other: the round's two largest mistakes
+   had survived every series before it, and this round's turning of weights gave nothing that held in a second sample. So: zero-vtes as the
+   answer key for rules (below), people for play, with every match against a person kept as a result. We have no such number for our bots.
+
+**What would change this verdict:** the answer-key round finds more than one in ten of the positions wrong on cards we have read clause by
+clause; or the client ends up with a table where every step is enforced anyway. Then zero-vtes underneath is the better base. Short of that
+there is a middle way, not tried at any scale: the engine as a box to ask, not as the referee — a position is built from the table as it
+stands, the question is put, the position is thrown away. The answer-key round builds the very translator that would need.
+
 ## What zero-vtes is still good for: an answer key for cards in play (tried the same day, outside the repository)
 The cross-check compares numbers; its engine can be asked about play. The engine crate builds natively in 1 min 38 s with no network,
 and its test helpers set up a position, list the legal plays and read the table afterwards.
@@ -60,4 +97,4 @@ and its test helpers set up a position, list the legal plays and read the table 
 - Its trained bot's weights are not in its repository, so how it *chooses* its plays cannot be compared from the source.
 
 **Proposal** (waits for the owner's word): a round that puts these positions to our bench. A difference is judged by KRCG's text and the
-rulings, never by who said it; what holds stays as a case of ours. The 172 V5 cards no deck holds can then be built against the same key.
+rulings, never by who said it; what holds stays as a case of ours. The next cards can then be built against the same key.
