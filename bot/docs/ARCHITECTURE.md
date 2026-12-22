@@ -74,6 +74,11 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   or a backlog key on one more card, is answered in `cardfx-sharing.json` first: who else prints it [D-125; HOWTO].
 - **`FX_NORM` is the client's `norm()`**, byte for byte (section 154f compares them over every cardfx name against the released
   client one level up). When main changes `norm()`, copy the table.
+- **The card engine** (v0.7.0, D-150; the block after the class, one-line hooks marked `V5C`). An action card is data (`fx.ca`: an op with its
+  numbers) plus a row in `V5_CA` (find, resolve, comply, human): never a branch of its own. What an action asks of the table is said on
+  its announce line in the `V5_GRAMMAR` shapes, read by every bot before its window opens. A bot changes its own board only: the other
+  seat's bot reads the line and complies, a human is told in chat. A new line shape gets a reader, a bench case and an example in the canary.
+
 ### Block
 - **The block gate (the owner on the base rules).** [R-12, R-14, R-38] Stealth and intercept are spent only when needed: the actor plays stealth only
   after a block attempt and only while intercept ≥ stealth; the blocker plays intercept only while stealth > intercept (a card that says otherwise is its own exception: Creepshow Casino at the announce, D-104). Directed

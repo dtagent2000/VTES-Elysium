@@ -1,4 +1,4 @@
-# The V5 library, complete — the plan and its state (22 Dec 2026)
+# The V5 library, complete — the plan and its state (22 Dec 2026; delivered in bot v0.7.0, `reports/REPORT-v5-library-2026-12-22.md`)
 
 **The owner's order** (21 Dec; words: the data repo's RULINGS-WORDS): look at the large changes in zero-vtes, then finish the whole
 V5 library: iterate until every card is right by the rules and the bots play it well, on the principles this project already has;
@@ -20,7 +20,8 @@ Structured), and a shared game engine that can carry the helpers is being weighe
 2. Every one of them is read clause by clause (text-checked) with no open gap that changes play (exact).
 3. The crypts' texts are modelled, or listed with the reason.
 4. Each deck has its strategy line checked against its guide, and plays it at the sim table: no illegal play, no dead card.
-5. The other cards of the V5 sets (New Blood I–III, Fall of London, Shadows of Berlin, Echoes of Gehenna: 172 more) read right.
+5. The other cards of the V5 sets (New Blood I–III, Fall of London, Shadows of Berlin, Echoes of Gehenna: 172 more) read right. *Not done:
+   their stealth, intercept and bleed are cross-checked, their play is a round of its own (BOARD).*
 
 Start (28 Nov): 212 of 308 cards playable, 17 never seen played, 14 partial, 65 inert.
 
@@ -37,11 +38,11 @@ Start (28 Nov): 212 of 308 cards playable, 17 never seen played, 14 partial, 65 
 ## 4. The groups (state)
 | group | cards | state |
 |---|---|---|
-| 1 block modifiers | Stygian Shroud, Dominant Personality, Form of the Bat, Hedonism, Unthinkable Humiliation, Seeds of Terror, Seduction, The Sleeping Mind, Consign to Oblivion, Unleashing the Bestial Soul, Visions of Gehenna, Invigorate, Monkey Wrench | |
-| 2 action cards | Thing, Heart of the City, Heroic Might, Abbot, Monstrous Form, Under Siege, Constant Revolution, Augury of Doom, Dance of the Dead, Pit of Contemplation, The Gate of Acheron, Childe of the Revolution, Mind Numb, Graverobbing, Rewilding, Entrancement, Puppet Master, Line Brawl, Abuse of Power, Pillars Fall, Break the Bonds, The Platinum Protocol, Putrescent Sustenance, Touch of Valeren | |
-| 3 allies, retainers | Gravebound Drone, Aggressive Corpse, Spectral Servitor, Freakish Conglomeration, Screamer, War Ghoul, The Vozhd of Sofia, 47th Street Royals, City Star Taxi, Double Deuce, Fiorella, Heartrender, Feral Hound, Dread Mastiff, Twisted Bloodhound, Homunculus, Gifts From Hereafter, Cursed Abattoir | |
-| 4 politics | Empires Fall, Banishment, Expulsion, War of Ages, Cardinal Benediction, Private Audience, Delaying Tactics, Amici Noctis, Magnetic Authority, Black Forest Base | |
-| 5 combat, reactions | Hunting the Quarry, Target Vitals, Weighted Walking Stick, Morbidity, Pack Alpha, Touch of Oblivion, Obedience, Eagle's Sight | |
-| 6 equipment, masters | Codex of the Edenic Groundskeepers, Heart of Nizchetus, Living Manse, Shilmulo Tarot, Treasured Samadji, Saulot's Healing Touch | |
-| 7 the register | the active, missed and reachable entries of `SWEEP-REGISTER.md` that a V5 deck meets | |
-| 8 crypts, strategy | the class map of `CARDS.md`, `DECK_STRATEGY` per deck | |
+| 1 block modifiers | Stygian Shroud, Dominant Personality, Form of the Bat, Hedonism, Unthinkable Humiliation, Seeds of Terror, Seduction, The Sleeping Mind, Consign to Oblivion, Unleashing the Bestial Soul, Visions of Gehenna, Invigorate, Monkey Wrench | built; Hedonism on another’s vampire is a help the bots do not give |
+| 2 action cards | Thing, Heart of the City, Heroic Might, Abbot, Monstrous Form, Under Siege, Constant Revolution, Augury of Doom, Dance of the Dead, Pit of Contemplation, The Gate of Acheron, Childe of the Revolution, Mind Numb, Graverobbing, Rewilding, Entrancement, Puppet Master, Line Brawl, Abuse of Power, Pillars Fall, Break the Bonds, The Platinum Protocol, Putrescent Sustenance, Touch of Valeren | built |
+| 3 allies, retainers | Gravebound Drone, Aggressive Corpse, Spectral Servitor, Freakish Conglomeration, Screamer, War Ghoul, The Vozhd of Sofia, 47th Street Royals, City Star Taxi, Double Deuce, Fiorella, Heartrender, Feral Hound, Dread Mastiff, Twisted Bloodhound, Homunculus, Gifts From Hereafter, Cursed Abattoir | built |
+| 4 politics | Empires Fall, Banishment, Expulsion, War of Ages, Cardinal Benediction, Private Audience, Delaying Tactics, Amici Noctis, Magnetic Authority, Black Forest Base | built; a second Absolute Tyranny in one referendum is not taken |
+| 5 combat, reactions | Hunting the Quarry, Target Vitals, Weighted Walking Stick, Morbidity, Pack Alpha, Touch of Oblivion, Obedience, Eagle's Sight | built |
+| 6 equipment, masters | Codex of the Edenic Groundskeepers, Heart of Nizchetus, Living Manse, Shilmulo Tarot, Treasured Samadji, Saulot's Healing Touch | built |
+| 7 the register | the active, missed and reachable entries of `SWEEP-REGISTER.md` that a V5 deck meets | closed 32 of 135 entries; what is left is latent, a human’s or a debt (`SWEEP-REGISTER.md`) |
+| 8 crypts, strategy | the class map of `CARDS.md`, `DECK_STRATEGY` per deck | 76 of 76 texts modelled; 13 strategy lines written, three re-set by measurement |

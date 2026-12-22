@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 /* zero-defs.js v1.0.0 (22 Dec 2026) -- zero-vtes's card definitions, read from the JSON it exports (`data/defs.json`, schema 1: since
-   zero-vtes 3.x every non-banned card, its shared items and macros already resolved). A development-time reader for gen-review-sheet.js,
-   gen-cross-check.js and gen-v5-witness.js: a witness outside the repository, never at run time, never copied into git (RULINGS D-125,
+   zero-vtes 3.x every non-banned card, its shared items and macros already resolved). A development-time reader for gen-review-sheet.js and
+   gen-cross-check.js: a witness outside the repository, never at run time, never copied into git (RULINGS D-125,
    D-140; spec-card-sweep §5). It replaces the parser of their Rust source (gen-review-sheet.js's parseDefs stays for its self-test and for a
    checkout older than the export).
 

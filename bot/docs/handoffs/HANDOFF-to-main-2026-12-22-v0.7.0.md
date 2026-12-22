@@ -1,0 +1,88 @@
+# Handoff to main — bot v0.7.0 (22 Dec 2026): the V5 library, 18 decks in the menu
+
+The owner's order of 21 Dec (bot RULINGS D-150): every card of the V5 preconstructed decks right by the rules and played well. No wire
+change, nothing needed from your side before it ships: the new lines are the bots' own, a human is told in chat, and an older client
+shows them as the log lines they are. The round's report: `bot/docs/reports/REPORT-v5-library-2026-12-22.md`.
+
+## 1. The bundle
+- `elysium-bot.js`: about 380 kB larger (the card engine and 13 decks). `elysium-cardfx.json/.js`: 455 curated entries (301 before).
+- `START-HERE-BOTS.html`: the version chip and footer, the deck table (20 decks), the card-database paragraph, a paragraph on what the
+  V5 cards ask of a human. Please re-embed it.
+- The TWD files are unchanged. Deploy: purge `/elysium-bot.js`, `/elysium-cardfx.json`, `/elysium-cardfx.js`.
+
+## 2. The menu
+`ElysiumBot.ARCHETYPES` has 13 new keys: `hecata lasombra banuhaqim brujah gangrel ministry ravnos salubri tzimisce pathcaine pathcathari
+pathdeath pathpower`. Your menu appends an unknown key under the deck's own name once the bot file is loaded, so nothing is needed; you may
+want to put them in `HOT_BOT_DECKS` in your own order, since before the load the list shows the known keys only.
+
+## 3. New lines for PROTOCOL §12
+All on the log tier, none asks the client to do anything. The canary (`bot/test-bot-canary.js`, section 11) holds one example of each and
+checks that no reader of the frozen grammar takes it. `Viktor's` is the owner of the minion or card named after it.
+
+| what it says | example |
+|---|---|
+| an undirected card action: the vampire (or an ally by its own text), the card and level, what it does | Aabbt Kindred (G2) plays Heart of the City [pre] — undirected: on themselves: +1 bleed. |
+| a directed one, with its target | Heartrender uses Heartrender — at Viktor's Double Deuce: removes itself from the game to burn it. |
+| takes a minion over: its owner hands it over (`give`) | Hanna burns Puppet Master: takes control of Viktor's Adelaide Davis (G3) until the end of the turn. |
+| and gets it back | Hanna returns Adelaide Davis (G3) to Viktor. |
+| a minion to its owner’s uncontrolled region | Hanna burns Pit of Contemplation — Viktor's Almodo Giovanni (G4) goes to the uncontrolled region. |
+| a card out of another’s ash heap | Hanna removes Viktor's Double Deuce from the ash heap (Putrescent Sustenance). |
+| a combat bonus, heard before range | Andreas, The Bard of Crete (G1) gets +1 strength this combat — Monstrous Form [dom+pro]. |
+| an ally spends a counter | Gravebound Drone burns a counter from Cursed Abattoir: +1 bleed. |
+| one more round | Aríete (G6) burns 1 blood (Hunting the Quarry): a new round begins against Viktor's Amenophobis (G4). |
+| the blocked action goes on | Caitlin (G2) burns 1 blood (Form of Mist): the action continues with +1 stealth, as if unblocked. |
+| an aim or grapple card cancelled | Barachiel (G7) burns 1 blood (Sword of the Archangel): Target Vitals is cancelled. |
+| the owner discards | Shroud of Decay: Viktor discards 2 cards of their choice. |
+| damage or a stun after the combat | Aisha (G2) (Catatonic Fear): Viktor's Adelaide Davis (G3) takes 1 unpreventable damage. |
+| strike cards cost more this combat | Aríete (G6) (Ensnare a Beast): strike cards cost Hanna's Addison Payne (G6) +1 blood or life this combat. |
+| the prey picks the minion | Gnaeus Aemilius Augustinus (G6) — Viktor chooses a ready minion: it takes 1 unpreventable damage. |
+| a random discard | Ilonka (G7) — Hanna discards 1 card at random. |
+| a location burned | Hanna burns War Ghoul: Viktor's Powerbase: Montreal is burned. |
+| the owner of the target makes the action fail | Viktor burns Screamer: the action at War Ghoul fails. |
+| who may vote | Cardinal Benediction — only Sabbat vampires cast votes in this referendum. |
+| the referendum cancelled | Adelaide Davis (G3) plays Delaying Tactics: the referendum is cancelled. |
+| blood held until the combat ends | Nadezhda (G6) plays Morbidity [obl]: moves 2 blood from Amenophobis (G4) to the card until combat ends. |
+| a strike that stays on the opponent | Hiromitsu Asano (G6) strikes with Touch of Oblivion [obl]: Amenophobis (G4) takes the card with 2 counters. |
+| an aim | Abraham DuSable (G6) plays Target Vitals: +2 damage if any of this strike gets through; Amenophobis (G4) cannot press this round then. |
+| an aim cancelled by a discard | Amenophobis (G4) discards Claws of the Dead and Majesty: Target Vitals is cancelled. |
+| the action ended at the block | Ardan Lane (G3) plays Obedience [dom]: the action of Agatha (G2) ends and they unlock; no combat. |
+| a card in play paid each unlock phase | The Gate of Acheron (3): removes 1 card at random in my ash heap from the game and burns 2 pool. |
+| a card leaves another’s vampire | Hanna burns Hunting the Quarry: it leaves Viktor's Amenophobis (G4). |
+| locks a minion | Break the Bonds locks Viktor's Amenophobis (G4). |
+| corruption put on | Hanna puts 1 corruption counter on Viktor's Amenophobis (G4) (The Platinum Protocol). |
+| and spent | Adana de Sforza (G4) burns 2 corruption counters from Viktor's Amenophobis (G4) (Revelation of the Serpent). |
+| a block whatever the target | Abiku (G4) plays Eagle's Sight [AUS]: attempts to block the action of Boss Callihan (G3 ADV), whatever its target. |
+| a combat outside an action | Glissando (G6) fights Viktor's Adelaide Davis (G3) (Hedonism) — combat begins. |
+| a block attempt cancelled, the blocker locked | Agnieszka, Tempter of Legions (G6) plays Hedonism: cancels the block attempt by Viktor — Adelaide Davis (G3) is locked and cannot try again. |
+| a term of the action: may not block | Dominant Personality — Viktor's Adelaide Davis (G3) cannot block this action. |
+| may not play reactions | Unleashing the Bestial Soul — Viktor's Afifa, The Herald (G4) cannot play reaction cards this action. |
+| a price to attempt | Unthinkable Humiliation — minions burn 1 blood or life to attempt to block this action. |
+| intercept off | Unthinkable Humiliation — minions get −1 intercept this action. |
+| reactions cost more, not replaced | Consign to Oblivion — reaction cards cost +1 blood or life this action and are not replaced until it ends. |
+| the next reaction costs more | Unleashing the Bestial Soul — the next reaction card this action costs +1 blood or life. |
+| a capacity that may not block | Rexton "Savage" Abernathy (G6) — vampires with capacity 3 or less cannot block this action. |
+| a library card to attempt | Parijat, the Dark Oracle (G6) — minions burn the top card of their library to attempt to block this action. |
+| nobody unlocks | The Sleeping Mind — minions cannot unlock this action. |
+
+Outside that list: `<card> (<baron>): <vampire> gets +1 intercept.` / `… unlocks.` (Organized Resistance); `<vampire> plays Shadow Sentinel:
+<ally> may block as though unlocked.`; `<vampire> puts Sculpt the Flesh on <owner>'s <minion>.`; `<seat> locks <card>: +N blood to
+<vampire>.`; `<name> reveals <card> from the top of the library …`; `<ally> enters combat with <owner>'s <minion> (<card>).`; and ABSTAIN
+lines from a seat that is not the caller.
+
+## 4. What the bots send
+`give` with `attachTo` (a card put on another seat's minion; a minion handed over and back), `recall` (that card leaves), and four pile
+messages: `reveal`, `pileReturn` (bottom), `shufPile`, `pileTake`. Named counters: `corruption (<owner>)`, `stun`.
+
+## 5. Asks, none blocking
+1. **The hotseat bridge and the pile messages.** `hotBridge` answers none of the four. The bots know it and leave the plays that need them
+   (Heart of Nizchetus, Gathii's reveal, Mora's card back, Eulogio's look, Parijat's toll). When the bridge answers them, say `piles: true`
+   in its `joined` message and the bots use them.
+2. **A human's own announce-term cards** (Seeds of Terror, Seduction, Private Audience and the like): the bots read a bot's term lines, not
+   a human's play line. The structured play event (the 28 Nov handoff beside this one) would carry it.
+3. **Yawp Court and True Love's Face against a human**: the bot says what it does; the human applies it by hand.
+4. The register's reader rows that need a human's line are in `bot/docs/SWEEP-REGISTER.md`, class 4.
+
+## 6. For the shared engine you are weighing
+What this round learnt about zero-vtes, read at `f45ca17` (18 Dec): it covers every non-banned card, exports its definitions as JSON, is
+MIT-licensed, and its engine crate has no outside dependency, so a WebAssembly build that runs in the browser without a server looks
+possible; nobody has tried it here. `bot/docs/reports/REPORT-shared-engine-2026-12-22.md` weighs the options.

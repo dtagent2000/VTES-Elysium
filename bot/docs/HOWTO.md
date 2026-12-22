@@ -9,7 +9,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
 
 ## Running
 - **The sim table** — `node elysium-bot-sim.js --decks malkavian,tremere,nosferatu,ventrue --seeds 10 --trace /tmp/sim-x`: every
-  seating (24 for four decks, 120 for five; `--seatings random --matches N` or `fixed`) × N deals of the headless hotseat table
+  seating (24 for four decks, 120 for five; `fixed`, or `--seatings random --matches N`: ONE deal unless `--bench none`, L-100) × N deals of the headless hotseat table
   under a virtual clock, one worker per core, ~1 s a match. The client is part of the table (`--client`, default `bot/`'s copy;
   the run's design.json names it): compare two runs on one client. `--profile client` (default: paceMs 3100, askSecs 20, deckName) or
   `arena` (0 / 3). `--resume`, `--summarize DIR`, `--real` (the same table on the real clock, 4–6 min a match). The same spec gives
@@ -99,22 +99,16 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   paired SE, VP and win share; about ±0.27 VP at 96, ±0.15 at ~300). Prove the knob FIRES first (a trace row, a counter, a test —
   a manifest shows only that it is set): an arm with no DIVERGED match is inert, its +0.00 no no-loss result (`--vp` says so). A
   12-match series supports mechanism counts only.
-- **The probe lab** — `node lab-probe.js N SEED ARMS > lab-SEED.jsonl` then `python3 ana-lab.py lab-*.jsonl`: N random tables, one
-  minion phase per arm, the same table in every arm (~2 s per table and arm); measures decisions, never the wire's timing.
-  Pattern for any once-a-match decision.
 - **The hotseat tool** — `node elysium-bot-hotseat.js --seed 11 --start-pool 12 --ask-secs 2 --out ev.jsonl` (the client html
   beside it; `--arm tally|full|nohold`); its `runTable` takes `personas`, `seatKnobs`, `onEvent` (the sim uses them).
   `test-bot-hotseat.js` is the gate; `BOT=./old-bot.js node test-bot-hotseat.js` is its destructive check. The sweep is the ONE part
   of the client the tool imitates instead of runs (it follows `hotBridge._out`): if main changes the sweep, the tool must follow.
-- **The tokens in a browser** — `bash bot/tools/tokens-in-browser.sh <vtes.json> <expansions.json>` from the root: main's play-test
-  rig as it is; an in-page bot's Grand Ball pair and Jack, each chip and hover text, a screenshot. A diagnostic.
 - **The hotseat in a browser** — `node tools/hotseat-in-browser.js [--bot F] [--sweeps N]`: the client's hotseat with three bots
   in Chromium (NODE_PATH: playwright); counts stale-dropped answers.
 - **The chat at the client's pace** (D-137) — `node tools/chat-record.js --out REC.jsonl [--bot F] [--seed 7]`: four bots on the
   hotseat at the client's pace, real clock, 10–15 min (detach); every bubble with its time. `python3 tools/ana-chat.py REC.jsonl
   [AFTER.jsonl] [--lines] [--gate]`: the floor, overlaps, prefixes, tails, seconds a turn, the lines before | after. The same seed
   on both bytes, and the 240 too (L-99).
-- **A human's Grand Ball** — `bot/tools/playtest-ball/scenario.json` (its `about` has the steps) and a Toreador test deck, at main's rig.
 - **A debug bot at a live table** — `node elysium-bot.js --server ws://HOST:8123 --room R --pass P --debug [--no-debug-weights]`;
   refused at a Tournament table; its hand goes to the whole table and the other bots look away.
 - **Coverage** — `node gen-deck-coverage.js deck-<clan>.json --out docs/coverage/deck-coverage-v5-starter-<clan>-black-chantry-2020.md`
@@ -148,6 +142,10 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   scratch only. The pairing (their tokens for our keys) is `cross-check-pairing.json` (D-140). The readers (`bot-card-reader`,
   HARNESS) settle each row that does not agree against KRCG's text, from a brief per card (its rows, the text and rulings, our entry,
   their definition); the lead corrects, and `cardfx-exact.json` records each row's state (D-144; test-cardfx checks it).
+- **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--missing]`: a case per
+  sentence (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards must end) on the abstract table, 20 s
+  in all. A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.
+- **The precons in the bot** — a changed or new `deck-*.json`: `node gen-precon.js --embed` (writes the V5_DECKS block), then `--check`.
 - **The card chain** (D-147) — `node gen-reader-gate.js --list` and `node test-card-scenarios.js [--card NAME] [--list] [--bot F]`
   (on `elysium-bot-abstract.js`: `runWindow(spec)` plays one turn on a built state); a new family adds its READERS and its windows
   (`windowFor` / `scenarioFor`). A readers' batch: `docs/reports/readers-<round>-<date>.json` (readers v1, test-cardfx checks it).
@@ -156,7 +154,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   byte for byte by the old script (O-37); a new share is APPENDED.
 
 ## Analysing a series (sim or arena)
-- `ana-gates.py DIR` (the gate after a series: one PASS / FAIL line per audit below, the matches and `zeroPool`; its header is the
+- `ana-gates.py DIR` (the gate after a series: one PASS / FAIL line per audit below, `ana-req.py`'s requirements, the matches and `zeroPool`; its header is the
   policy; `--self-test` plants a fault per gate) · `ana-sim-diff.py A B` (the footprint) · `ana-ledger.py` (bleed pairing both
   ways, `VANISHED` = 0; steal pairs equal, a `STOLE > VICTIM LOST` row a lead; dealt vs taken) · `ana-block.py` (0 violations) ·
   `ana-inv.py` (invariants; ~1 flag in 3 matches is the baseline, a new kind or a jump is a line the log cannot type or a real

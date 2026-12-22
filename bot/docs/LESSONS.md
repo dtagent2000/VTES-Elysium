@@ -43,6 +43,7 @@
 - L-28 **Time the whole flow, not the wait you changed** (9 Oct); a shortened wait that was somebody's only window becomes an asked step.
 - L-29 **Pace the thing the rule is about** (17 Oct, the chat beat): the beat was separating everything, not two bubbles.
 - L-99 **A bubble is the bots' transport too** (25 Nov): a rule for the humans' eyes held the bots' answers and broke the ledger and the handshake until acts, windows and clocks learned it. Run the sim's gates on a chat change, and list every clock that waits on what it holds.
+- L-100 **N matches can be one deal** (22 Dec): `--seatings random --matches N --seed s` moves the seats and keeps the cards, so four switches that did nothing stood at four standard errors. N deals: `--bench none` or `--seeds`. Measure a no-op beside every change (a coin per seat and factor in one run does both).
 - L-30 **A race at human pace is invisible at paceMs 0** (15 Oct); reproduce it on the 300 ms relay. A synchronous spin cannot be raced in-process.
 - L-31 **A wait that guards a race must wait for an EVENT, not for time** (16 Oct); two clocks with no coupling means the longer one always wins (16 Sep).
 - L-32 **Two pause mechanisms are one rule only where they agree** (12 Oct, the hold): a pause outliving the release hung the poll.

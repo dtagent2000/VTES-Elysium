@@ -1,0 +1,39 @@
+# A shared engine that can carry the helpers — what the options are (22 Dec 2026, for the owner)
+
+The question on the table: one game engine for the client's helpers and the bots. This is a reading, not a decision; D-83 (nothing of
+zero-vtes at run time) stands until the owner changes it.
+
+## What such an engine has to do here
+1. Know what each card does, exactly, for any deck a player brings — not only the 18 V5 decks.
+2. Run in the player's browser, offline too: the hotseat with bots is what Elysium has that the others have not.
+3. Serve a free table as well: say what is legal and what follows, without forbidding the gesture.
+4. Let our bots sit at it.
+
+## The options
+| | knows the cards | offline | free table | our bots |
+|---|---|---|---|---|
+| **A. zero-vtes on a server**, an "engine table" as its own page on Elysium sketches it | all of them | no | no: its table, its rules | no: they read lines; its own bots sit instead |
+| **B. zero-vtes in the browser** (its Rust engine built to WebAssembly) | all of them | yes | a helper that lists the legal options beside the free table | yes, with an adapter: the engine offers options, our strategy layer picks |
+| **C. Our own card engine grown into a library** (cardfx + the bot's engine block) | 308 V5 cards exact, about 1,700 with some effect | yes | yes, it is built for it | already |
+| **D. Its exported definitions as data** (`data/defs.json`) under our own helpers | all of them, as far as our interpreter goes | yes | yes | indirectly |
+
+- **B is the one to test first.** The engine crate has no outside dependency and an optional JSON snapshot of a game, both good signs.
+  Unknown until someone builds it: the size of the module (the source is 22 MB, most of it card definitions), its speed in a tab, and how
+  a half-manual table is kept in step with a state the engine owns. It could not be tried in this session: the WebAssembly target of the
+  Rust toolchain is downloaded from `static.rust-lang.org`, which the session's network does not allow.
+- **C costs the most over time**: every card outside the V5 decks is ours to model and to keep right.
+- **D is the cheap half-step**: costs, stealth, intercept, bleed, votes and damage read from their definitions with a credit line, no
+  engine at all. It needs D-83 changed too.
+- **A gives up** the offline table and our bots.
+
+## What holds whatever is chosen
+- **The structured play event first** (the 28 Nov handoff): who plays what, at which level, at which target, in which action. Every option
+  needs it, the bots at the open table need it, and it takes away the lines a bot has to guess from today.
+- **Do not write a third rules engine.** The two that exist are zero-vtes and the V:TES part of our bot; the choice is which one the helpers
+  stand on.
+- **Ask the maintainer early** if B or D is chosen: the licence (MIT) allows both, and their own page on Elysium
+  (`docs/platforms/elysium.md`) already lists what would have to be settled.
+
+## A next step that settles it
+One short session with `static.rust-lang.org` allowed: build the engine crate for WebAssembly, load it in a page, play one bot game to the
+end from JavaScript, and write down the module's size, its time for a turn and what the interface looks like. Then the owner chooses.

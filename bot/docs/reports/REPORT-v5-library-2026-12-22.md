@@ -1,0 +1,125 @@
+# The V5 library — every card of the 18 V5 decks, read and played (22 Dec 2026, bot v0.7.0; RULINGS D-150)
+
+The round's details (HARNESS "One place for each fact"): what zero-vtes changed, what was built, what the card-by-card reading found,
+what was measured, what is left and why. The plan is `specs/spec-v5-complete-2026-12-22.md`; the new lines a bot writes are in
+`handoffs/HANDOFF-to-main-2026-12-22-v0.7.0.md`.
+
+## In numbers
+| | 28 Nov (v0.6.245) | 22 Dec (v0.7.0) |
+|---|---:|---:|
+| V5 library cards the bots play (of 308; `CARDS.md`) | 212 | 308 |
+| read clause by clause against KRCG's text | 126 | 308 |
+| with a gap left (an option not taken, a display, a human's card: below) | — | 18 |
+| V5 vampires with a text of their own that are modelled (of 76) | 25 | 76 |
+| V5 decks with a strategy line of their own | 5 | 18 |
+| V5 decks in the registry the client's menu reads | 5 | 18 |
+| open entries in the sweep's register of problems | 135 | 103 |
+
+## What zero-vtes changed (read at `f45ca17`, 18 Dec; our pin was `f9f227f`)
+Every non-banned card is defined now (2,372 library cards, 2,120 at the pin, and 1,820 vampires), the definitions are exported as
+JSON, 6,299 rulings are tracked in one file, and the project has a table of its own on the web, a stronger bot and a page on Elysium. We took the export
+as the second reading for our numbers (`zero-defs.js` reads it; the stealth / intercept / bleed family agrees on 945 rows, 894
+before) and the rules digest as a reading list. KRCG's text and the rulings decide, and nothing of theirs is in our code or at run time (D-83, D-125, D-129).
+
+## What was built
+- **The card engine** (`elysium-bot.js`, the block after the class; ARCHITECTURE "The card engine"). Action cards share one pipeline
+  (a finder per effect, one announce line, the target's window, its comply, the effect at resolution); an action modifier says its
+  terms on the announce line and every bot reads them before its window; allies are minions with life (they bleed, rush, block, strike
+  and burn a card); each seat pays for what it owes itself, and a human is told in chat.
+- **115 new library entries, 27 corrected; 39 new vampires' texts, 12 completed.** The rest of the 308 were right as they stood.
+- **The bench** `test-v5-cards.js`: 343 cases for 218 cards on the abstract table, the bot's 42 new line shapes with an example each,
+  and a missing-card list that is empty. The canary holds one example of each line against main's grammar.
+- **The strategy** of the 13 decks that had none (`DECK_STRATEGY`), read against the publisher's one-page guide where there is one
+  (the four Paths have none: read from their cards).
+- **The 13 decks in the registry** (`gen-precon.js --embed`; D-108's three conditions hold for all 18).
+- **The hand keeps moving** (`_v5FlowIdx`): with nothing dead in hand the discard phase throws the card that has waited longest for a
+  use that did not come. Every deck does it, the finished ones too (measured below).
+- **32 register entries closed**, the two active ones (8.3, 11.1) and every one a V5 deck's own play missed among them.
+- **The seventh series gate**, `ana-req.py`: every card played is held against what it asks of the vampire.
+
+## What the reading found and corrected
+Each is built and has a case on the bench or in the suite. Cards of the finished decks are marked °.
+- **Actions**: an action through the same card in play or the minion's own text once a turn (rulebook 6.1.6); a card action's cost is
+  not paid when it is blocked; an acting minion that leaves the ready region ends the action; Obedience, action terms that hold until
+  after the combat; Rebel; Spying Mission's bank° leaves no room for a reaction [LSJ 19980105] and all copies burn at once [ANK
+  20200609]; Perfectionist° on real reactions only; Warsaw Station° at the announce; Organized Resistance by a baron for another Anarch.
+- **Blocks**: a blocker that failed may try again when the bleed comes back [ANK 20171017]; a bounce's new target may send the bleed on
+  (register 4.6); blocking by reach; allies wake and block (On the Qui Vive°, Shadow Sentinel [OBL]); Revelations [AUS] is undirected
+  and both neighbours are asked (11.1).
+- **Combat**: a combat ordered by an action begins after its resolution, at most one, none if the action ended early [LSJ 20090826];
+  Hunting the Quarry's new round after the presses [RTR 20030519]; Taste of Vitae° in the end-of-round step, after the presses, for the
+  blood lost in every pair of the round; the every-round damage and the strike's are one block (a prevention that names no source covers
+  both; Carrion Crows°); a weapon's maneuver chooses its strike°; Sculpt the Flesh; Morbidity;
+  Rage of Apedemak; Target Vitals; Rolling with the Punches; Weighted Walking Stick; Hunger of Marduk on additional strikes; Taste of
+  Vitae never from an ally; a retainer's life; Claws of the Dead beside a strike card that costs blood; allies' own strikes, maneuvers
+  and prevention.
+- **Politics**: the caller's bar on other sects' votes; Absolute Tyranny; a voter's count by its own rule when it burns a card; the pool
+  a prey burned to a referendum counts for the caller's vampire; a failed referendum is still a successful action; Delaying Tactics never
+  on an automatic pass; a cancelled referendum costs nothing; titles any number may hold; abstaining when the vote cannot matter.
+- **Cards in play**: one hunting ground a vampire a turn°; every blood gain stops at the capacity°; Fame° bills every Methuselah;
+  Information Highway° at once; a burned minion's cards go to their owners at once; cards removed from the game are not in the ash heap;
+  a stunned minion locks with a counter; one vehicle a minion°; Puppet Master, Sculpt the Flesh and Banishment on another seat's vampire;
+  Anarch Free Press; Powerbase: Montreal stolen; War Ghoul and The Vozhd of Sofia fed.
+- **Requirements**: a Path card needs a vampire of that Path; a title, a sect, a capacity asked in every finder.
+- **A master with no vampire to go on** (Blood Doll°, Vessel°) no longer ends the master phase.
+
+## Rules settled on the way
+A queued combat [LSJ 20090826]; an action's cost and a cancelled referendum; Nonu Dis once a master phase; the voter's rule kept
+as the owner ruled it (against, when my prey gains more than I do); a political card's own vote belongs to the Methuselah who
+controls the caller; damage inflicted at one moment is prevented and applied together (advanced rules 4.4.5); the end-of-round step
+follows the presses (rulebook, 7. End of Round); a weapon's maneuver is its strike (rulebook, Determine Range).
+
+## Measured
+**A trap first.** `elysium-bot-sim.js --seatings random --matches N --seed s` plays N matches on ONE deal (only the seats move). A series
+that wants N deals takes `--bench none` or `--seeds`. Every earlier reading of this round made without it was thrown away: four switches
+that did nothing had shown differences of up to four standard errors.
+
+**The method**: a coin per seat and factor inside each match (each bot has the change or not), 760–830 matches over 13 pods of four
+decks, a regression on deck, table and seat. The null control (four switches that do nothing) stayed within two standard errors.
+
+| change | VP a match | standard error | kept |
+|---|---:|---:|---|
+| the flow discard | +0.13 | 0.05 | yes |
+| the flow discard two turns earlier | 0.00 | 0.05 | no |
+| cards that waited are played for the draw | −0.03 | 0.05 | yes (0.09 a turn: cards no deck ever used are played) |
+| a rush ally priced by its fists | +0.02 | 0.05 | yes (the Tzimisce's allies come into play) |
+| a body kept home for a bounce at any bleed, not at 2+ (D-50) | 0.00 | 0.05 | no: the owner's rule stands |
+| hecata, pathpower, pathcathari without the grinding quota | +0.20 | 0.07 | yes (two samples) |
+| other axes for ten decks | −0.01 | 0.05 | no |
+
+**The decks at these tables** (759 matches, VP a match, ±0.1): ministry 2.2 · malkavian 1.6 · ravnos 1.3 · toreador 1.3 · tremere 1.2 ·
+gangrel 1.1 · tzimisce 1.1 · brujah 1.1 · ventrue 1.0 · pathcathari 0.9 · banuhaqim 0.9 · pathpower 0.9 · lasombra 0.8 · hecata 0.6 ·
+pathdeath 0.5 · nosferatu 0.5 · pathcaine 0.5 · salubri 0.4. A deck's number says what bots do to each other, not what the list is
+worth: the Path of Caine takes a vampire down in every third combat and has few cards that turn that into pool; its diablerie waits for
+the owner (O-15).
+
+**The requirement audit**: 44,988 cards played by a vampire in 832 matches, none against its discipline, clan, sect, Path, title or
+capacity.
+
+## Predictions
+1. The four starters' 240 passes every gate; their play moves (the flow discard, the corrections marked ° above) and every kind of move
+   has its reason below. *Observed:* (pending)
+2. The 14 smokes pass every gate. *Observed:* (pending)
+3. No V5 card is unseen in the ledger's sims. *Observed:* (pending)
+
+## Left, with the reason (18 cards; none is a play the text forbids)
+- **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors before an attempt
+  (11.6); a second Grand Ball, the other seats' Toreadors in the Justicar's estimate (10.8); a second Absolute Tyranny in one referendum
+  (10.10); Claws of the Dead for an additional strike alone (12.3); Quickness [CEL] stacked (12.1); Life in the City on another seat's
+  vampire (10.18); KRCG News Radio's paid half and Wall Street Night's investment action, which no V5 deck has a card for (10.7);
+  Family Gathering in a mixed crypt (10.7); Week of Nightmares' hunt at another seat's Ravnos (10.9).
+- **Rare order**: a second block of the same action (One With the Land, Night Terrors: 11.5).
+- **Display**: Haven Uncovered, Priority Contract and Pentex™ Subversion lie on the player's mat, not on the vampire (6.1, 10.14);
+  Carver's hostage counters are kept, not shown (10.9).
+- **A human's card or a hidden count**: Mirror Walk [THA] by a human (4.20); Scalpel Tongue's pick when ballots hide who voted (4.12).
+
+## Unsure, each with its verdict
+- *Checked now*: a prevention against the every-round damage is chosen when it takes 2 or would send the vampire down — a price, not a
+  rule; the test section 190 holds both sides.
+- *Carried*: Banishment of a borrowed vampire goes to its last permanent controller in the text; ours sends it to its owner (no V5 deck
+  borrows one for good). The register's open entries above. Bot diablerie (O-15). The other 172 cards of the V5 sets that no precon
+  holds: their numbers are cross-checked, their play is not built.
+- *Carried to main* (the handoff): the 42 line shapes for the protocol's §12; the hotseat bridge and four pile messages; what a human
+  sees of Yawp Court, True Love's Face, Seeds of Terror, Seduction and Private Audience.
+- *Dropped*: the other side of a bridged duel that ends late when its opponent is already down (not seen in the sims); `zero-defs.js`
+  names a witness generator that was never written (the comment is gone; the scenario bench holds the values).
