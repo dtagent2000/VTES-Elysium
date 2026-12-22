@@ -14,16 +14,14 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.1, the answer key (22 Dec 2026, bot v0.7.1; PR #130)** — D-153, R-44, R-48. zero-vtes's 362 tested positions about our cards, put
-  to the V5 bench as an outside judge: of 232 we could judge, 19 were wrong on v0.7.0 (8.2 %), seventeen faults, all mended, as rules
-  corrections with no knob. What a card gives an action lasts until it ends and comes afresh at a second block; an action whose target no
-  longer qualifies has no effect and costs nothing; a queued combat comes before the unlocks and has an acting side; a retainer keeps the
-  version it was employed at (register 1.1, 1.2); an attempt that stands pays a toll or is resigned; a dodge keeps a strike's rider off;
-  two Methuselahs ousted together pay one bounty; a card put on my own minion asks my predator for a block too; a new game keeps nothing
-  of the last one. The bench fails a wait on a safety net, plays each case twice with the same bots and once without its card; the reader
-  gate wants a reader on each level of the data. Four new lines and an ask to main: the v0.7.1 handoff.
-  *Gates:* (pending)
-  *Egress:* (pending)
+- **v0.7.1, the answer key (22 Dec 2026, bot v0.7.1; PR #130)** — D-153, R-44, R-48. Of zero-vtes's 362 tested positions about our cards
+  232 could be judged on the V5 bench; v0.7.0 had 19 wrong (8.2 %), all mended as rules corrections. What a card gives an action lasts
+  until it ends and comes afresh at a second block; a target that no longer qualifies: no effect, no cost; a queued combat comes before
+  the unlocks; a retainer keeps its version (register 1.1, 1.2); an attempt that stands pays a toll or is resigned; two ousted together
+  pay one bounty; a card put on my own minion asks my predator too; a new game keeps nothing of the last. The bench fails a wait on a
+  safety net and plays each case twice with the same bots. Four new lines, an ask to main: the v0.7.1 handoff.
+  *Gates:* `tools/gates.sh --sim --smokes` on `answer-key` `190d263` (22 Dec; bytes `66ec31b0` / `11955fb9` / cardfx `dc70f17e`): PASS 25 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 10, SAME-PLAY 230 · 0.7.0 -> 0.7.1, with the version put back: 240 matches: DIVERGED 10, SAME-PLAY 230 · ana-gates PASS (7 of 7) · bytes 66ec31b0 11955fb9 dc70f17e). CI's suite ×3: not read. doc-budget: two lines pending then
+  *Egress:* 30 findings (half-done 18, stale-doc 7, unproven 3, test-weakened 2) in 3 passes (Opus 18, Fable 8, 4), 30 fixed; the last fixes read by no new reviewer (the owner's call)
   *Report:* `reports/REPORT-answer-key-2026-12-22.md`.
 - **v0.7.0, the V5 library (22 Dec 2026, bot v0.7.0; PR #126)** — D-150, D-152. Every card of the 18 V5 decks read clause by clause and
   played: 308 of 308 library cards (212 before), 76 of 76 vampires' own texts, through one card engine; rules corrections in the finished
