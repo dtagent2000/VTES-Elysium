@@ -56,7 +56,7 @@ add('Crossbreaker', '1 blood: aggravated hands', act(V(N('Crossbreaker'), 4), {}
   add('Opikun', '1 blood prevents 2 damage to another vampire of mine', act(V(pv({ minCap: 4, without: ['for', 'cel', 'pre', 'pro', 'obf'] }), 1), { more: [V(N('Opikun'), 5, { locked: true })] }, seat('Viktor', 1, ['Undead Strength'], [V(P, 6)])), [[1, /burns 1 blood to prevent 2 damage to/]]);
   add('Huldu, The Desecrator', '1 blood prevents 1 damage to another minion of mine', act(V(ob, 1), { more: [V(N('Huldu, The Desecrator'), 5, { locked: true })] }, seat('Viktor', 1, ['Undead Strength'], [V(P, 6)])), [[1, /burns 1 blood to prevent 1 damage to/]]); }
 add('Kasim Bayar', 'discards a political card for +2 strength', act(V(N('Kasim Bayar'), 6), { hand: ['Kine Resources Contested'] }, seat('Viktor', 1, [], [V(sn, 2)]), { setup: bots => { bots[0]._bestPoliticalFor = () => null; } }), [[1, /discards Kine Resources Contested: \+2 strength this combat\.$/], [1, /strikes \(hands\) for 3|strikes with hands for 3|for 3/]]);
-add('Theo Bell', 'enters combat as a (D) action', act(V(N('Theo Bell'), 7), {}, seat('Viktor', 20, [], [V(sn, 3, { locked: true })]), { setup: keen }), [[1, re('enters combat with Viktor\'s ', sn)]]);
+add('Theo Bell', 'enters combat as a (D) action', act(V(N('Theo Bell'), 7), {}, seat('Viktor', 20, [], [V(sn, 3, { locked: true })]), { setup: keen }), [[1, re('enters combat with Viktor\'s ', sn)], [2, /defends \(rushed by Theo Bell/], [2, re("^", sn, " strikes")]]);
 
 /* ---- their actions ---- */
 add('Seraphina', 'adds 2 blood to a minion of mine', act(V(N('Seraphina'), 2), { more: [V(D, 1, { locked: true })] }, null, { setup: loves(N('Seraphina')) }), [[1, /uses .*Seraphina.* — undirected: adds 2 blood to/]]);

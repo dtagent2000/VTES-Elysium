@@ -46,22 +46,9 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   ctxC.plain` passes for either pick and reads no score, so the streak's −0.30 on the card line is untested. *Done when* 69b
   compares the card score with and without the streak.
 
-## The sweep register (D-135): `SWEEP-REGISTER.md` by class; a round takes one; *done when* its class is empty
-- **1. Retainers and equipment: version and requirement** (R-47; built in v0.7.1, the rest latent).
-- **2. `aggr` misreads.**
-- **3. Another minion's sentence read as the player's** (L-98's rest).
-- **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.12's
-  ballots, 4.17 and 4.18 are between bots).
-- **5. Maneuvers: direction and source.**
-- **6. Records by name.**
-- **7. Conditional and capped values** ("with an additional +N … if", a family for C).
-- **8. Requirements, conditions and gates.**
-- **9. Key and compiler shapes.**
-- **10. Unbuilt modes, targets and riders.**
-- **11. Windows: who is asked, and when.**
-- **12. Combat's steps** (C2's neighbours).
-- **13. Choices around a card**: Claude's priors, each a design to the owner first (D-87).
-- **14. Hand size and replacement** (14.4–14.7, all latent).
+## The sweep register (D-135): `SWEEP-REGISTER.md`, its sections 1–14; a round takes one; *done when* it is empty
+Section 4 (another seat's play the bots do not read: mostly a human's, the readers' rounds, D-132) waits for the play event but for 4.12's
+ballots, 4.17 and 4.18, which are between bots. Section 13 is Claude's priors, each a design to the owner first (D-87). 1 and 14 are latent.
 
 ## Known, not built (bot side)
 - **The TWD profile's rebuild** (D-110, O-37, O-38): the shipped profile's 14 article-last keys (`Barrens, The` …) hold only
@@ -75,9 +62,9 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   server and 154f, the arena, the sim and the hotseat gate read the root's client and server and `client/`'s protocol, the copies
   go, STATUS pins the main commit. *Done when* every gate reads the root and CI is green on it.
 - **Steal pair under a combat ends**: the stealer's side does not apply v0.6.196's rule when the victim's Majesty ends the combat.
-  *Done when* `ana-ledger.py` prints equal pairs on a smoke with that case. Docs: RULINGS O-12.
+  *Done when* `ana-ledger.py` prints equal pairs on a smoke with that case.
 - **Nosferatu's Fame chain** (Fame → rush → torpor → rescue) has never run; the rush is not priced in pool. *Done when* a sim series
-  shows famed rushes, famed torpors and rescues. Docs: RULINGS O-10.
+  shows famed rushes, famed torpors and rescues.
 - **Taste of Vitae**: the 2+ gate is built (v0.6.156); not built: play at 1 when the vampire sits at 0–1 blood or two copies clog,
   and "with a Taste in hand, prefer the damage card this round". *Done when* both are section-tested. Docs: RULINGS D-23.
 - **Intercept banking** (B-55f-b: deck-axis, measure first) and **2 of 187 blocked rows still `by: null`** (B-55e-b). *Done when*

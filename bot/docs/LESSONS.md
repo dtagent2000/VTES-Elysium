@@ -31,9 +31,10 @@
 - L-22 **A section that calls a brand-new method throws on the old bytes** — a destructive proof that the method is new, nothing more; name it as such (16 Sep).
 - L-23 **A two-sided effect needs a test from BOTH sides** (22 Sep, the steal); a unit test of each half is not a test of the wire (18 Sep, give / given).
 - L-24 **Source-shape assertions are tripwires for insertion order** (18 Sep, 80e) and the suite guards the docs too (15 Sep).
-- L-103 **A line nobody writes cannot be missed; a case that passes without its card proves nothing** (22 Dec, the answer key): 12 of 168 new cases
-  forbade a sentence in words no bot uses, 3 stayed green with their card taken away. `test-v5-cards.js --grammar` wants every forbidden
-  pattern heard somewhere, `--without` plays each case without its card.
+- L-103 **A case that cannot fail proves nothing** (22 Dec): of 179 new cases 12 forbade a line no bot writes, 3 were green without
+  their card, 9 never got to their position; each queued combat ran 11 s on the safety nets, its cases green. The card bench fails on a
+  net, `--grammar` wants a forbidden line heard, `--without` takes the card away; a negative case also wants the line that shows it arose.
+- L-104 **A class given by reading is a guess** (22 Dec): 12 of 226 ("held", "an option", "not ours") were wrong, two hid a fault. Run it.
 - L-85 **A value compared with itself passes for every value but NaN** (11 Nov): two sections had asserted `x === x` for a month until the lint's `no-self-compare` found them; an assertion that reads nothing the change decides is the same class one level up (69b, BOARD).
 - L-90 **A destructive check proves only the difference it ran against** (14 Nov, round B): 169f was red on v0.6.223 but green
   on bytes whose hard-coded gate left `burnBy` unread; run a new assertion against bytes that lack exactly the change, or a mutant.
@@ -45,9 +46,9 @@
 - L-27 **A wait's clock starts when its question reaches the wire; a send queue is not a timeline** (15–16 Oct).
 - L-28 **Time the whole flow, not the wait you changed** (9 Oct); a shortened wait that was somebody's only window becomes an asked step.
 - L-29 **Pace the thing the rule is about** (17 Oct, the chat beat): the beat was separating everything, not two bubbles.
-- L-99 **A bubble is the bots' transport too** (25 Nov): a rule for the humans' eyes held the bots' answers and broke the ledger and the handshake until acts, windows and clocks learned it. Run the sim's gates on a chat change, and list every clock that waits on what it holds.
-- L-101 **N matches can be one deal** (22 Dec): `--seatings random --matches N --seed s` moves the seats and keeps the cards, so four switches that did nothing stood at four standard errors. N deals: `--bench none` or `--seeds`. Measure a no-op beside every change (a coin per seat and factor in one run does both).
-- L-102 **Read a series backwards from its ousts** (22 Dec): a mean VP says that a deck loses, not why. Ask of every oust what was in hand and which body could have played it, and of every prey at one or two pool what the others did instead (`ana-hindsight.py`): it found the round's two largest gains.
+- L-99 **A bubble is the bots' transport too** (25 Nov): a rule for the humans' eyes held the bots' answers and broke the ledger and the handshake. Run the sim's gates on a chat change, and list every clock that waits on what it holds.
+- L-101 **N matches can be one deal** (22 Dec): `--seatings random --matches N --seed s` moves the seats and keeps the cards, so four switches that did nothing stood at four standard errors. N deals: `--bench none` or `--seeds`. Measure a no-op beside every change (a coin per seat does it in one run).
+- L-102 **Read a series backwards from its ousts** (22 Dec): a mean VP says that a deck loses, not why. Ask of every oust what was in hand and which body could have played it, and of every prey at one or two pool what the others did instead (`ana-hindsight.py`).
 - L-30 **A race at human pace is invisible at paceMs 0** (15 Oct); reproduce it on the 300 ms relay. A synchronous spin cannot be raced in-process.
 - L-31 **A wait that guards a race must wait for an EVENT, not for time** (16 Oct); two clocks with no coupling means the longer one always wins (16 Sep).
 - L-32 **Two pause mechanisms are one rule only where they agree** (12 Oct, the hold): a pause outliving the release hung the poll.

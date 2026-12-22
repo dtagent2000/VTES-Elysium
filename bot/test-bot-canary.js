@@ -584,6 +584,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['QUEUED', "Glissando (G6) — a combat with Viktor's Adelaide Davis (G3) is queued (Hedonism)."],
    ['QUEUEOVER', "Glissando (G6)'s queued combat is over (Hedonism)."],
    ['CANCEL_LOCK', "Agnieszka, Tempter of Legions (G6) plays Hedonism: cancels the block attempt by Viktor — Adelaide Davis (G3) is locked and cannot try again."],
+   ['RESIGN', "Adrianne (G1) resigns the attempt to block (Where the Veil Thins)."],
    ['TERM_noBlock', "Dominant Personality — Viktor's Adelaide Davis (G3) cannot block this action."],
    ['TERM_noReact', "Unleashing the Bestial Soul — Viktor's Afifa, The Herald (G4) cannot play reaction cards this action."],
    ['TERM_toll', "Unthinkable Humiliation — minions burn 1 blood or life to attempt to block this action."],

@@ -26,20 +26,24 @@ position with a right answer. We put the same position to our bots on our own be
 ## The count (v0.7.0's bytes, the classes in `tests/answer-key.json`)
 | class | tests | |
 |---|---|---|
-| put | 121 | a new case on our bench, right |
-| held | 88 | a sentence of ours says the same already |
-| **wrong** | **15** | thirteen faults; two of them show in two tests each |
-| option | 60 | allows something our bots did not do; five of them are built now |
+| put | 125 | a new case on our bench, right |
+| held | 89 | a sentence of ours says the same already |
+| **wrong** | **18** | sixteen faults; three of them show in two tests each, one test shows two |
+| option | 57 | allows something our bots did not do; five of them are built now |
 | gap | 4 | in the sweep register: 1.1 (closed now), 10.10, 11.6, 12.6 |
-| out | 74 | needs a card or a role that no deck of ours has |
+| out | 69 | needs a card or a role that no deck of ours has |
 
-**Judged: 224 (put, held, wrong). Wrong: 15 = 6.7 %** (95 % interval 4.1–10.8 %).
+**Judged: 232 (put, held, wrong). Wrong: 18 = 7.8 %** (95 % interval 5.0–11.9 %).
+
+My own count was 15 of 224, 6.7 %. The independent review drew 30 tests at random, read the sentence of all 362 and ran the doubtful ones: 14
+tests stood in the wrong class, three of them faults in play that I had filed as right, as an option or as not ours.
 
 ## The predictions
-1. **Missed.** 6.7 %, not at most 5 %. It is under the bar of 10 %, but the interval's upper end is not: the joint pass keeps measuring.
-2. **Holds in the main.** Eleven of the fifteen sit where two cards or two effects meet (Delaying Tactics, Hedonism, Parijat, Weighted Walking
-   Stick, The Sleeping Mind, two ousts at once), at a second block (Form of the Bat, One With the Land) or where a target changes before the
-   action resolves (Fleetness, Mind Numb, Foreshadowing Destruction). Four are a card's own sentence or ruling: Dust Up [ani], Where the
+1. **Missed.** 7.8 %, not at most 5 %. It is under the bar of 10 %, but the interval's upper end is not: the joint pass keeps measuring.
+2. **Holds in the main.** Fourteen of the eighteen sit where two cards or two effects meet (Delaying Tactics, Hedonism, Parijat, Weighted Walking
+   Stick, The Sleeping Mind, two ousts at once, a dodge against Catatonic Fear or Kiss of Cathari, Puppet Master and an oust), at a second
+   block (Form of the Bat, One With the Land) or where a target changes before the action resolves (Fleetness, Mind Numb, Foreshadowing
+   Destruction). Four are a card's own sentence or ruling: Dust Up [ani], Where the
    Veil Thins [OBL], Raven Spy's version, what Taste of Vitae counts.
 3. **Holds.** No answer of theirs contradicts a card's text. At one point (two tests) it contradicts the rulings database, whose line on a
    fizzled action says that its cost "is paid"; the directors' posts it rests on say it is not ([LSJ 20090224], [ANK 20210124]), and so does
@@ -49,7 +53,9 @@ position with a right answer. We put the same position to our bots on our own be
 | | before | now |
 |---|---|---|
 | The Sleeping Mind [DOM] | a vampire unlocked after the block's combat or by Majesty all the same | nobody unlocks before the action is over |
-| Where the Veil Thins [OBL] | a failed attempt locked the blocker | it only pays the toll |
+| Where the Veil Thins [OBL] | a failed attempt locked the blocker, and one that stood paid no toll | nobody is locked; an attempt that stands pays, or is resigned and pays nothing |
+| Catatonic Fear [PRE], Kiss of Cathari | a minion that dodged took the damage after the combat, or was stunned | neither |
+| Puppet Master [DOM] | a lent vampire stayed for good when its Methuselah was ousted | it leaves the game when it should go back |
 | Taste of Vitae | a vampire burned by aggravated damage counted as having lost nothing | the blood it had left counts |
 | Weighted Walking Stick | burned counters for damage that Blood Rage or Soul Burn kept from being inflicted | burns none for it, and burns them for an additional strike too |
 | Raven Spy, Murder of Crows | worked at the level of whoever had them | the version they were employed at, for good (R-47) |
@@ -64,7 +70,11 @@ position with a right answer. We put the same position to our bots on our own be
 
 **Found beside the key, and fixed:** Eagle's Sight [AUS] looked for its blocker without reading the action's own terms (a minion barred from
 reaction cards, a dearer card); a human's bounce left the bonus of Osvaldo Kühnemann or the Codex on the wrong target; Form of Mist kept
-a stealth that counted against the first blocker alone.
+a stealth that counted against the first blocker alone. The review added: after Form of Mist a bounced bleed went on at the seat that had bounced
+it; what a card gave an action leaked into the next action of the same vampire; a queued combat had no acting side, so each of its steps
+waited out the safety net (11 s); Theo Bell's own rush was told with his crypt group in the card's place, and the rushed bot heard no rush
+at all; a Marked Path or Shadow Cast was reckoned with on a hunt; a second game at the same table remembered the first one's Fame, Pentex
+and open hand.
 **Options built because they were cheap:** a lone locked prince is asked when Second Tradition would let it block a rush or a burn; a stealth
 card already on the vampire is reached for with none in hand; Obedience answers Deep Song; an ally blocks what only "vampires cannot
 block"; three effects that a blocker gave come again at its second block.
@@ -72,8 +82,14 @@ block"; three effects that a blocker gave come again at its second block.
 ## What the bench learnt about itself
 - **Twelve of the new cases forbade a line in words no bot writes**, and could not have failed. `--grammar` refuses that since v0.7.0; it caught them
   here. Repaired, all twelve hold on v0.7.0 too, so the count stands.
-- **Three stayed green with the card they were about taken away.** `test-v5-cards.js --without` is that check: 66 of 508 cases stay green without
-  their card, and each of them says that nothing happens.
+- **Three stayed green with the card they were about taken away.** `test-v5-cards.js --without` is that check; what stays green without its card
+  must say that nothing happens.
+- **Nine more never reached the position they judged** (the review): the vampire was locked, had no blood to spare or needed no card, so "it does
+  not happen" was true of any bot. Each now wants the line that shows the position arose. `--without` also takes a vampire's own text away: 74
+  of 599.
+- **Lines and results say nothing about time.** Every case of a queued combat was green while it ran on the safety nets. A case fails on a net now;
+  that found Theo Bell too.
+- **A class given by reading is a guess**: 12 of the 14 wrong classes were "held", "an option" or "out", none of them run.
 - **One case was wrong itself** (Eagle's Sight against Seduction: the term's line lacked its owner); it counted as our fault until then.
 - **A word that stands on two levels of the data needs a reader on each**: the reader gate asks it now (`undodge`, an ally's and a strike's).
 
@@ -81,5 +97,7 @@ block"; three effects that a blocker gave come again at its second block.
 - The way we read cards holds, with a margin that is thinner than hoped. The faults are in the *rules between cards*, which is what the
   shared rules module is to hold once for all: an action's effects and how long they last, the target asked again as it resolves, the
   order of queued combats, unlocks and ousts.
-- A card's own sentence was wrong four times in 224. Reading alone would have found those; the eleven others needed a position.
-- The cost: 362 tests sorted, 179 cases written and 13 faults mended in a day by one chat; putting their positions in our terms was the most of it.
+- A card's own sentence was wrong four times in 232. Reading alone would have found those; the fourteen others needed a position.
+- **The one who mends a card is not the one who judges it.** Both numbers above are mine and the reviewer's; the joint pass plans for that.
+- The cost: 362 tests sorted, 190 cases written and sixteen faults mended in a day by one chat and one reviewer; putting their positions in our
+  terms was the most of it.

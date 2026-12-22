@@ -50,8 +50,9 @@ level is stored at the employ and read by every reader of an attached retainer (
   them) · the equip finder asks the discipline as `_retainerReqMet` does; whether an equipment's discipline mode follows its bearer
   or a version is the round's reading (KRCG's text and the rulings).
 - **1.5 A retainer from another seat with no marker** — the table's own marker (`sup`, played at superior) says which version it is; one that
-  comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (no deck moves
-  a retainer to another seat) · no marker = basic, once the client writes the marker on a human's retainer.
+  comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (Puppet Master
+  and Graverobbing take a vampire to another seat with its retainer, but the holder is still the vampire that employed it) · no marker =
+  basic, once the client writes the marker on a human's retainer.
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
@@ -162,6 +163,8 @@ is a handoff first. Bot-to-bot gaps are marked.
   amount it says; a bot actor's own is taken off since v0.7.1. [the answer key] · human · the card and its level from the play event.
 - **4.31 Two seats ousted by one event** — a bot takes no pool for its prey's prey since v0.7.1 (R-48); the server and the client still give
   that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half.
+- **4.32 A human's toll** (Where the Veil Thins [OBL], Seeds of Terror, Unthinkable Humiliation) — a bot's is a line of its own that my blocker
+  pays or resigns on; a human's card says nothing we read. [the answer key's review] · human · with the play event (D-151).
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -419,6 +422,9 @@ Who may answer an action or a card, and in which window; a line read after its w
   a taken line after a clean dodge. [w2] · debt (no play changes; tremere's gun) · each fixed
   with a positive test and its footprint read.
 - **12.6 The weapon nullifier does not model first strike** [LSJ 20040928]. [pilot] · latent.
+- **12.8 No dodge against a combat-ends strike that was chosen first** — the answering bot sees it and strikes no more; a dodge would keep the
+  after-combat damage of Catatonic Fear [PRE] or the stun of Kiss of Cathari off [LSJ 20070124] (a dodge chosen first does, since v0.7.1). [the
+  answer key's review] · reachable · the dodge offered when such a rider would hurt.
 - **12.7 Tested or traced less** — the mirror-image race (the acting bot declares, the answering bot meets it during its press
   step's first await) is tested on the 30 ms relay only; 159p tests the human-acting question through `_xBeforeLine`, not through a
   round; the `prevent-x` row's `incoming` is the plain damage (X covers aggravated damage too); Wall of Filth is counted twice in a

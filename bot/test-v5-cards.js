@@ -8,8 +8,9 @@
    { card, what, spec, want, not, check }: `want` [[seat, /line/]] each heard at least once, in any order; `not` never heard; `check(r)`
    returns true or what is wrong. --missing lists the V5 cards with no case here: their entries stood before the round and have their tests in
    the suite, test-cardfx.js or the scenario bench; it names those that have none anywhere. --grammar: every line shape is heard, and every
-   forbidden line has the shape of one that is. --without plays each case once more with its card taken out of every hand, library and board:
-   a case that is still green proves nothing about the card, unless it says that nothing happens (a list to read, no failure). --key runs
+   forbidden line has the shape of one that is. --without plays each case once more with its card taken out of every hand, library and board, or a
+   vampire's own text taken off it: a case that is still green proves nothing about the card, unless it says that nothing happens (a list to
+   read, no failure). A case in which a bot waits out a safety net fails, whatever else it shows: two bots that do not hear each other. --key runs
    the positions of zero-vtes's tests alone (tests/answer-key.json: each test's class).
 
    Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--without] [--key] [--bot FILE]   (exit 1 on a failure)                              */
@@ -40,14 +41,14 @@ async function main(){
   const only = arg('--card'), key = argv.includes('--key'), verbose = argv.includes('--verbose'), mine = c => !(only && !c.card.startsWith(only)) && !(key && !c.key); let ok = 0, bad = 0;
   if(argv.includes('--without')){ const N = T.bot().FX_NORM, still = []; let n = 0;
     for(const c of CASES.filter(mine)){ let had = 0; const drop = L => Array.isArray(L) ? L.filter(x => { const own = N(String((x && x.name) || x || '')) === N(c.card); if(own) had++; return !own; }) : L;
-      const seats = c.spec.seats.map(s => Object.assign({}, s, { hand: drop(s.hand), board: drop(s.board), lib: drop(s.lib) })); if(!had) continue; n++;
-      try { const r = await T.runWindow(Object.assign({}, c.spec, { seats, log: () => {} })); if(c.want.every(([st, re]) => T.linesOf(r, st, re).length) && !(c.not || []).some(([st, re]) => T.linesOf(r, st, re).length) && (!c.check || c.check(r) === true)) still.push(c.card + ' \u2014 ' + c.what); } catch(e){} }
+      const seats = c.spec.seats.map(s => Object.assign({}, s, { hand: drop(s.hand), board: drop(s.board), lib: drop(s.lib) })), vamp = had ? null : FX.crypt[Object.keys(FX.crypt).find(k => FX.crypt[k].fx && (k === c.card || k.replace(/ \(G\d.*\)$/, '') === c.card))], own = vamp && vamp.fx; if(!had && !own) continue; n++; if(own) delete vamp.fx;
+      try { const r = await T.runWindow(Object.assign({}, c.spec, { seats, log: () => {} })); if(c.want.every(([st, re]) => T.linesOf(r, st, re).length) && !(c.not || []).some(([st, re]) => T.linesOf(r, st, re).length) && (!c.check || c.check(r) === true)) still.push(c.card + ' \u2014 ' + c.what); } catch(e){} if(own) vamp.fx = own; }
     still.forEach(x => console.log('  ' + x)); console.log('without their card: ' + still.length + ' of ' + n + ' cases still green, each to say that nothing happens'); process.exit(0); }
   for(const c of CASES){
     if(!mine(c)) continue;
     let r = null, why = null;
     try {
-      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m)) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m) || (/within the safety net/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
       if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
@@ -67,6 +68,7 @@ async function main(){
     const dumb = only ? [] : FORBID.filter(([, re]) => !any(re)); dumb.forEach(([c, re]) => console.log('✗ ' + c.card + ' — ' + c.what + ': no case ever hears the forbidden ' + re)); console.log('forbidden lines: ' + (FORBID.length - dumb.length) + '/' + FORBID.length + ' have the shape of a line heard'); if(dumb.length) bad++; }
   if(!only){   // the answer key (tests/answer-key.json) and the cases name each other: a test classed put or wrong has its case, a case its test
     const K = require('./tests/answer-key.json').tests, keyed = new Set(CASES.map(c => c.key).filter(Boolean)), lost = Object.keys(K).filter(k => ['put', 'wrong'].includes(K[k][0]) && !keyed.has(k)).concat([...keyed].filter(k => !K[k]));
+    lost.push(...Object.keys(K).filter(k => { const m = /^bench: (.+?)(?: — |$)/.exec(K[k][1]); return m && !CASES.some(c => c.card.startsWith(m[1])); }));
     lost.forEach(k => console.log('✗ the answer key and the cases disagree on ' + k)); if(lost.length) bad++; }
   if(argv.includes('--missing')){   // the V5 decks' library cards with no case here (their entries stood before the round), and which of them no other test names either
     const fs = require('fs'), N = T.bot().FX_NORM, have = new Set(CASES.map(c => N(c.card))), names = new Map();

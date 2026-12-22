@@ -1,11 +1,11 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.7.1** · arena v1.4.17 · sim table v1.1.0 · cardfx compiler v1.14.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.2.0 · abstract table v1.1.0 · reader gate v1.1.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.192 / srv-2.6.54 (the canary's second run).
+**Bot v0.7.1** · arena v1.4.17 · sim table v1.1.0 · cardfx compiler v1.14.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.2.0 · abstract table v1.1.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.192 / srv-2.6.54 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 22 Dec): `main` `b6d887e` carries bot v0.6.245 at the root, with client v2.6.192 / srv-2.6.54. Open pull requests: #127 `client-v2.6.193-stage`, #126 `v5-complete` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #13 `words-v5-library-2026-12-21`.
+**Deploy state** (read at the round's end, 22 Dec): `main` `6aa55d2` carries bot v0.7.0 at the root, with client v2.6.192 / srv-2.6.54. Open pull requests: #130 `answer-key` (draft), #128 `shared-plan` (draft), #127 `client-v2.6.193-stage`, #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #15 `words-answer-key-2026-12-22`.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->

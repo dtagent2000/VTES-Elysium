@@ -4907,8 +4907,11 @@ async function connectWithRetry(client, tries = 30){
       u76.hand = []; u76._bestInterceptFor = () => null;
       ok(u76._pickBlocker(new Set(), new Set(), { kind: 'bleed' }) === dying76, '73c ...and a dying SOLE candidate is still picked -- blocking beats not blocking, decide already said yes');
       /* 74a v1.2.5: the arena's VEKN winner logic (computeVp survival + deriveWinner most-VP) */
-      const { computeVp, deriveWinner } = require('./elysium-bot-arena.js');
+      const { computeVp, togetherOf, deriveWinner } = require('./elysium-bot-arena.js');
       const N5 = ['A', 'B', 'C', 'D', 'E'];
+      { const one = togetherOf(togetherOf({}, { names: ['D', 'E'] }), { names: ['E', 'D'] }), q = (L, m) => { const v = computeVp(N5, L, 'timeout', m); return N5.map(n => v[n]).join(' '); };   // v0.7.1: two seats that one event ousts: each point to the predator it had before it, whoever is told first (the bots' own word, `oust-together`)
+        const got = [q(['D', 'E']), q(['D', 'E'], one), q(['E', 'D'], one), q(['A', 'D', 'E'], one)];
+        ok(got.join(' | ') === '0.5 0.5 2.5 0 0 | 0.5 0.5 1.5 1 0 | 0.5 0.5 1.5 1 0 | 0 0.5 1.5 1 1', '74a two seats ousted together: the middle one still scores its prey (got ' + got.join(' | ') + ')'); }
       const vp74 = computeVp(N5, ['C', 'D', 'E', 'B'], 'last-standing');   // the T3-M1 shape: B collects three inherited ousts, A takes the last oust + survives
       ok(vp74.A === 2 && vp74.B === 3, '74a computeVp: the survivor now gets the FULL +1 survival VP (A: 1 oust + 1 survival = 2) and the oust-collector keeps 3');
       ok(deriveWinner(vp74, ['C', 'D', 'E', 'B'], N5) === 'B', '74a deriveWinner: MOST VP wins even though B was ousted -- the live 1-VP-beats-3 misread is dead');
@@ -17788,6 +17791,25 @@ async function connectWithRetry(client, tries = 30){
         { const pd = { kind: 'pd', name: 'Inside Dirt', n: 3 }; r.pd = ask({ prey: 1 }, pd, { pd }); }
         { const a = V2('a', none, 3), b = V2('b', none, 3, { locked: true }), u = mk2([a, b], [], { prey: 2 }); r.sum = [u._killTurn(a)]; b.locked = false; r.sum.push(u._killTurn(a)); u.board = [a]; const f = u._v5Allies, g = u._v5Body; u._v5Allies = () => [{ id: 'z' }]; u._v5Body = () => ({ bleed: 1 }); r.sum.push(u._killTurn(a)); u._v5Allies = f; u._v5Body = g; u.preySeat = () => 1; u.pool = 1; r.sum.push(u._killTurn(a)); r.sum = r.sum.join(); }
         ok(r.on === 'bleed 1 1' && r.off === 'equip Ivory Bow 0' && r.far === 'equip Ivory Bow 0' && r.pol === 'political Kine Resources Contested 0' && r.card === 'bleed Govern the Unaligned 1' && r.barred === 'equip Ivory Bow 0' && r.pd === 'pd Inside Dirt 0' && r.sum === '0,2,2,0', '192f the bleed goes before any other action when the prey can fall (got ' + JSON.stringify(r) + ')'); }
+    }
+
+    /* 193) v0.7.1 -- the answer key's round, what the card bench cannot see: (a) a second game at the same table starts with nothing of the first (L-95);
+       (b) a toll told while a human's attempt stands is said to that human; (c) a queued combat is the acting side's on the shared counter.
+       LAST LINE OF 193 is the closing brace below. */
+    {
+      console.log('\n[193] v0.7.1 -- a new game, a toll told to a human, a queued combat on the counter');
+      const mk3 = human => { const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Claude', persona: 'expert', paceMs: 0, askSecs: 1, twdKnow: 0, log: () => {} }); u.seat = 1; u.started = true; u.turnSeat = 1;
+        u.players = [{ seat: 1, name: 'Claude', bot: true, online: true }, { seat: 2, name: 'Hanna', bot: !human, online: true }]; u.table = {}; u.lines = []; u.send = m => { u.lines.push([m.t, String(m.html || m.msg || '').replace(/<[^>]+>/g, '')]); }; u.push = () => {}; u._playTurn = async () => {}; return u; };
+      { const u = mk3(), old = { _v5Fights: [{}], _simOust: {}, _v5Past: {}, _v5Carry: {}, _v5NoDodge: {}, _famedMine: new Set(['x']), _famedSeen: { x: true }, _pentexVamp: 'x', _pentexWatch: {}, _openHandActive: {}, _v5Quarry: [{}], _v5Puppets: [{}], _sawHand: [{}], _v5Age: { x: 1 } }; Object.assign(u, old);
+        u._dispatch({ t: 'started', players: u.players }); u._dispatch({ t: 'dealt', hand: ['Dodge'], unc: [], lib: 60, crypt: 12 }); const left = Object.keys(old).filter(k => u[k] !== undefined && u[k] !== null);
+        ok(!left.length, '193a a new game at the same table carries no queued combat, no Fame, no Pentex, no open hand, no card of mine on a minion of the last one (left: ' + left.join(', ') + ')'); }
+      { const say = human => { const u = mk3(human), v = { id: 'v', name: 'Aintzane Arriaga (G6)', kind: 'crypt', zone: 'ready', blood: 4, attached: [] }; u.board = [v]; u._actingVamp = { v, n: 1, target: 2, played: new Set() }; u._ask = { contested: true, attemptBy: 'Hanna', pausedBy: new Set() }; u._lastBlockerName = 'Adrianne (G1)'; u._lastBlockerSeat = 2;
+          u._v5NoteMod('Where the Veil Thins', v); return u.lines; }, h = say(true), b = say(false);
+        ok(h.some(l => l[0] === 'log' && l[1] === 'Where the Veil Thins \u2014 minions without Oblivion burn 1 blood to attempt to block this action.') && h.some(l => l[0] === 'chat' && /^Hanna: Where the Veil Thins \u2014 Adrianne burns 1 blood \(not with Oblivion\), or its attempt is over/.test(l[1])) && !b.some(l => l[0] === 'chat'),
+           '193b a human whose attempt stands is told the toll and the way out, a bot reads the line (got ' + JSON.stringify([h, b]) + ')'); }
+      { const u = mk3(), f = { id: 'f', name: 'Coco Thorn (G6)', kind: 'crypt', zone: 'ready', blood: 3, attached: [] }; u.board = [f]; u.table = { 2: { pub: { pool: 20, cards: [{ id: 'o', name: 'Adrianne (G1)', kind: 'crypt', zone: 'ready', blood: 4 }] } } }; const seen = [];
+        u._resolveCombat = async v => { seen.push(u._combatActing === v.name, u._combatIActing(v)); }; u._v5Fights = [{ mine: f, owner: 'Hanna', name: 'Adrianne (G1)', card: 'Hedonism' }]; await Promise.race([u._runQueuedFights(), sleep(3000)]);
+        ok(seen.join() === 'true,true' && u._combatActing === null, '193c my vampire in a queued combat speaks first, and only in it (got ' + JSON.stringify([seen, u._combatActing]) + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));
