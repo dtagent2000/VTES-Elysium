@@ -1758,7 +1758,7 @@ class Bot {
     return true; }
   _maybeClubIllusion(v, act, prey){    // v0.6.215 (V5 wave 3): Club Illusion -- 'An Anarch can burn 1 blood once as they announce a bleed action to get +1 bleed during that action.' A location of mine in play (no lock: once per bleed action); the vampire keeps 2 blood after paying (a strike's or a card's price, the blood a block's combat eats), or the extra point ousts the prey. Not '(limited)': it does not use the action's one bleed-increase limit [ANK 20220317 only rules on 'requiring an Anarch'].
     if(!v) return false;
-    const c = (this.board || []).find(x => x && x.kind === 'lib' && !x.host && !this._outOfPlay(x) && (() => { const h = this.fxLookup(x.name); return !!(h && h.kind === 'lib' && (h.e.modes || []).some(mo => mo.fx && (mo.fx.bleedAtAnnounce | 0) > 0)); })());   // fx.bleedAtAnnounce -- literal read
+    const c = (this.board || []).find(x => x && x.kind === 'lib' && !x.host && !this._outOfPlay(x) && (() => { const h = this.fxLookup(x.name); return !!(h && h.kind === 'lib' && (h.e.modes || []).some(mo => mo.fx && (mo.fx.bleedAtAnnounce | 0) > 0)); })()) || (this._w5InPlay(e => (e.modes || []).some(m => m.fx && (m.fx.bleedAtAnnounce | 0) > 0)).find(x => x.seat !== this.seat && !x.card.host) || {}).card;   // fx.bleedAtAnnounce -- literal read; V5C: another Methuselah's too ('An Anarch can burn 1 blood ...')
     if(!c) return false;
     const h = this.fxLookup(c.name), mo = (h.e.modes || []).find(m => m.fx && (m.fx.bleedAtAnnounce | 0) > 0), price = (mo.fx.bleedAtAnnounceBlood | 0) || 1, n = mo.fx.bleedAtAnnounce | 0;
     if(mo.fx.bleedAtAnnounceSect && this._vampSect(v) !== mo.fx.bleedAtAnnounceSect) return false;   // 'An Anarch' (the printed sect; unknown = fail closed)
@@ -14783,6 +14783,7 @@ const V5C = {
     const P = this.persona, offW = this._planOffW(), n = this._v5Bleed(c), out = [];
     if(n > 0 && !(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has('bleed'))) out.push({ s: n * P.aggression * offW, pick: { n }, why: c.name + ' (ally) bleeds for ' + n });
     const r = this._v5AllyRushFor(c); if(r && !(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has(this._actSameKey(r, c)))) out.push({ s: r.s, pick: r, why: r.why });
+    this._w5AttackCands(c).filter(x => !x.target.steal && !(x.cost && x.cost.pool)).forEach(x => out.push({ s: x.val, pick: x, why: c.name + ' (ally) burns ' + x.target.owner + '\u2019s ' + x.target.card }));   // 'Minions can burn this card as a (D) action'
     this._v5AllyGrants(c).forEach(g => { if(!(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has(this._actSameKey(g, c)))) out.push({ s: g.s, pick: g, why: g.why }); });   // Frontal Assault, a Haven Uncovered
     this._caBoardActs(c).forEach(a => out.push({ s: this._caScore(a), pick: a, why: a.why }));
     if(!out.length) return { pick: null, why: c.name + ': no action of its own' };
@@ -14983,6 +14984,7 @@ const V5C = {
     if(this._isHumanName(t.owner)) this.chat(t.owner + ': move ' + t.name + ' to your uncontrolled region (' + p.name + ').');
     this._emit('v5-uncontrol', { card: p.name, target: t.name, owner: t.owner, X }); return true; },
   _v5Bills(){                        // the cards of other seats that make me pay in my unlock phase: each seat bills itself (D-120)
+    if(!this._openHandActive && this.predSeat() && this.predSeat() !== this.seat){ const rv = this._w5InPlay(e => (e.modes || []).some(m => m.fx && m.fx.openHandPrey)).find(x => x.seat === this.predSeat()); if(rv){ this._openHandActive = { seat: rv.seat, seen: true }; this._syncOpenHand(true); this.note('Trainbot plays with an open hand (' + rv.card.name + ').'); this._emit('open-hand', { to: 'all', new: true }); } }   // Revelations [AUS]: 'Your prey plays with an open hand' -- the new prey too, after an oust
     const pred = this.predSeat(); this._w5InPlay(e => this._v5Is(e, 'revolution') || this._v5Is(e, 'augury') || this._v5Is(e, 'gate') || this._v5Is(e, 'war')).forEach(x => { if(x.seat === this.seat || this.out) return; const n = this._v5CntN(x.card);
       if(this._v5Is(x.e, 'revolution')){ let k = 0, p = 0; for(let i = 0; i < n; i++){ if(this.hand.length && ((this.libN | 0) > 2 || this.hand.length > 2 || this.pool <= 6)){ const j = Math.min(this.hand.length - 1, Math.floor(this._rand() * this.hand.length)), c = this.hand.splice(j, 1)[0]; this._toAsh(c); k++; } else p++; }   // the hand is drawn back to its size: a card at random is the cheaper half
         this._drawOwed = (this._drawOwed || 0) + k; if(p) this._v5Pay(p, x.card.name); this.note('Trainbot: ' + x.card.name + ' (' + n + '): burns ' + k + ' card' + (k === 1 ? '' : 's') + ' at random' + (p ? ' and ' + p + ' pool' : '') + '.'); this._emit('v5-bill', { card: x.card.name, n, cards: k, pool: p }); this._flushDraws(); return; }
@@ -15062,7 +15064,7 @@ const V5C = {
     if(!ch.pick){ this._emit('stays-home', { vamp: c.name, why: ch.why }); return false; }
     if(!ch.pick.kind) return true;
     const act = ch.pick; this._noteTurnAct(c, act); c.locked = true; this._lastCombat = null; this._actingVamp = { v: c, n: act.n | 0, played: new Set(), target: prey, edgeLocked: false, limitedUsed: false, act };
-    if(act.kind === 'ca'){ await this._doCa(c, act); return false; }
+    if(act.kind === 'ca'){ await this._doCa(c, act); return false; } if(act.kind === 'burnCard'){ await this._v5AllyBurn(c, act); return false; }
     await this._v5AllyRush(c, act); return false; },
   async _v5AllyRush(v, act){         // the granted rush's line and window (L12.havenRush): nobody locks, the ally is the acting minion
     const av = this._actingVamp; av.kind = 'rush'; av.target = act.target.seat; this.push();
@@ -15853,6 +15855,13 @@ const V5C = {
     const fld = dir === 'against' ? 'a' : 'b', nb = Math.max(0, (this._voteCounter(m)[fld] | 0) - tgt.n), msg = { t: 'tally', mode: 'vote' }; msg[fld] = nb; this.send(msg); this._voteMirror(fld, nb); (dir === 'against' ? R.forBy : R.agBy)[tgt.owner] -= tgt.n; return true; },
   _v5RushFailed(v, act){             // my fight was made to fail as it was announced (Screamer): the card is spent, no combat
     const av = this._actingVamp; if(!av || !av.failed) return false; this._combatArmed = false; if(act.idx != null && act.name && !act.via) this._toAsh(act.name); else if(act.via === 'card') this._toAsh(act.name); this.note('Trainbot: the action fails (' + av.failed + ').'); this._emit('failed', { vamp: v.name, card: act.name || null, by: av.failed }); return true; },
+  async _v5AllyBurn(v, act){         // an ally's action that burns another Methuselah's card ('Minions can burn this card as a (D) action'): the frozen line of the vampires' one (L12.burnAct)
+    const av = this._actingVamp, t = act.target; av.kind = 'burnCard'; av.target = t.seat; this.push(); this._actClone(v, 'burns ' + t.owner + '\u2019s ' + t.card);
+    this._announceTallyA((act.st | 0) + this._v5ActStealth(v)); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> takes an action to burn <b>' + esc(t.owner) + "</b>'s <b>" + esc(t.card) + '</b>.' });
+    const ans = await this._askBlock('Trainbot: ' + v.name + ' takes an action to burn ' + t.owner + '\u2019s ' + t.card + ' (' + (act.st | 0) + ' stealth). Block?'); await sleep(150);
+    if(ans.what === 'block'){ this.note('Blocked' + (ans.who ? ' by ' + ans.who : '') + '. Combat begins.'); this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: 0, kind: 'burnCard', card: t.card, by: this._lastBlockerName || null }); await this._resolveCombat(v); }
+    else if(!this._fizzleIfOusted(v, t.seat, 0, 'card burn')){ this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: 0, kind: 'burnCard', card: t.card, owner: t.owner }); this.say('It resolves'); if(this._isHumanName(t.owner)) this.chat(t.owner + ': your ' + t.card + ' is burned.'); }
+    this._actingVamp = null; this._flushDraws(); },
 };
 for(const k of Object.keys(V5C)){ const d = Object.getOwnPropertyDescriptor(V5C, k); Object.defineProperty(Bot.prototype, k, d.get ? { get: d.get, configurable: true, enumerable: false } : { value: d.value, writable: true, configurable: true, enumerable: false }); }
 
