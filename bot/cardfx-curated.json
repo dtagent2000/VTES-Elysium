@@ -7585,6 +7585,751 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). '[obf] or [pre] (D) Bleed with +1 bleed. [OBF] or [PRE] As above, and if the bleed is successful (for 1 or more), this vampire can burn 1 blood to draw 1 card from your crypt.' ifBled.crypt: drawn when at most one uncontrolled vampire is left."
+  },
+  "Redirection": {
+   "t": [
+    "react"
+   ],
+   "req": {
+    "disc": [
+     "dom"
+    ]
+   },
+   "modes": [
+    {
+     "at": "dom",
+     "lock": true,
+     "fx": {
+      "bounce": true,
+      "bounceVs": "younger"
+     }
+    },
+    {
+     "at": "DOM",
+     "lock": true,
+     "fx": {
+      "bounce": true,
+      "bounceVs": "vampire"
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[dom] Only usable if a younger vampire is bleeding you, after blocks are declined. Lock this reacting vampire. Change the target of the bleed ... [DOM] As above, but the acting vampire can be the same age or older.' bounceVs."
+  },
+  "My Enemy's Enemy": {
+   "t": [
+    "react"
+   ],
+   "req": {
+    "disc": [
+     "aus"
+    ]
+   },
+   "modes": [
+    {
+     "at": "aus",
+     "fx": {
+      "intercept": 1
+     }
+    },
+    {
+     "at": "AUS",
+     "lock": true,
+     "fx": {
+      "bounce": true,
+      "bounceFrom": "predator",
+      "bounceTo": "predpred"
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[AUS] Only usable if a minion controlled by your predator is bleeding you, after blocks are declined. Not usable if there are only two Methuselahs left. Lock this reacting vampire. Change the target of the bleed to your predator's predator (that Methuselah can attempt to block).'"
+  },
+  "Soulgrinder": {
+   "t": [
+    "combat"
+   ],
+   "req": {
+    "disc": [
+     "pot",
+     "tha"
+    ],
+    "path": "Caine"
+   },
+   "modes": [
+    {
+     "at": "POT",
+     "fx": {
+      "handBonus": 2,
+      "handStrike": true,
+      "noPreventDisc": "for"
+     }
+    },
+    {
+     "at": "THA",
+     "fx": {
+      "handBonus": 2,
+      "handStrike": true,
+      "noPreventDisc": "for"
+     }
+    },
+    {
+     "at": "pot",
+     "fx": {
+      "handBonus": 2,
+      "handStrike": true
+     }
+    },
+    {
+     "at": "tha",
+     "fx": {
+      "handBonus": 2,
+      "handStrike": true
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[pot] or [tha] Strike: hand strike at +2 damage. [POT] or [THA] As above, and damage from this strike cannot be prevented by cards requiring Fortitude [for].' The superior modes first: they win the tie."
+  },
+  "Rego Motum": {
+   "merge": true,
+   "oncePerRound": true,
+   "modes": [
+    {
+     "at": "tha",
+     "fx": {
+      "prevent": 2
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'A vampire can play only one Rego Motum each round.'"
+  },
+  "Show of Force": {
+   "t": [
+    "action"
+   ],
+   "req": {
+    "disc": [
+     "pot",
+     "pre"
+    ]
+   },
+   "modes": [
+    {
+     "at": "pot+pre",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 1,
+      "ifBlockedGrant": {
+       "str": 1
+      }
+     }
+    },
+    {
+     "at": "POT+PRE",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 2,
+      "ifBlockedGrant": {
+       "str": 2
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[pot][pre] (D) Bleed with +1 bleed. If this action is blocked, before range is determined during the first round of the resulting combat, this vampire can gain +1 strength that combat. [POT][PRE] As above, but at +2 bleed and this vampire can gain +2 strength.' ifBlockedGrant.str."
+  },
+  "Obedient Flesh": {
+   "t": [
+    "mod",
+    "combat"
+   ],
+   "cost": {
+    "blood": 1
+   },
+   "req": {
+    "disc": [
+     "dom",
+     "pro"
+    ]
+   },
+   "modes": [
+    {
+     "at": "dom+pro",
+     "use": "mod",
+     "fx": {
+      "stealth": 1,
+      "icpVs": {
+       "n": -1,
+       "who": [
+        "ally"
+       ]
+      }
+     }
+    },
+    {
+     "at": "DOM+PRO",
+     "use": "combat",
+     "fx": {
+      "before": {
+       "op": "skin",
+       "str": 1,
+       "mv": 1,
+       "pv": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[dom][pro] [ACTION MODIFIER] +1 stealth. Allies get -1 intercept. [DOM][PRO] [COMBAT] Only usable before range is determined. This round, this vampire gets +1 strength and 1 optional maneuver, and can prevent 1 damage. A vampire can play only one Obedient Flesh each round.' before.skin (_v5BeforeRange)."
+  },
+  "Bear's Skin": {
+   "t": [
+    "combat"
+   ],
+   "req": {
+    "disc": [
+     "ani",
+     "pro"
+    ]
+   },
+   "modes": [
+    {
+     "at": "ani+pro",
+     "fx": {
+      "before": {
+       "op": "skin",
+       "str": 1,
+       "pv": 1
+      }
+     }
+    },
+    {
+     "at": "ANI+PRO",
+     "fx": {
+      "before": {
+       "op": "skin",
+       "str": 1,
+       "pv": 1,
+       "combat": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Only usable before range is determined. A vampire can play only one Bear's Skin each combat. [ani][pro] This round, this vampire gets +1 strength and can prevent 1 damage. [ANI][PRO] This combat, this vampire gets +1 strength and can prevent 1 damage each round.'"
+  },
+  "Dust Up": {
+   "t": [
+    "combat"
+   ],
+   "req": {
+    "disc": [
+     "ani",
+     "cel",
+     "pot"
+    ]
+   },
+   "anarchReq": true,
+   "modes": [
+    {
+     "at": "pot",
+     "fx": {
+      "handBonus": 2,
+      "handStrike": true
+     }
+    },
+    {
+     "at": "ani",
+     "fx": {
+      "handBonus": 1,
+      "handStrike": true,
+      "undodge": true
+     }
+    },
+    {
+     "at": "cel",
+     "fx": {
+      "dodge": true,
+      "addStrike": 1,
+      "addStrikeLimited": true
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Requires an Anarch. [ani] Strike: hand strike at +1 damage. This strike cannot be dodged. [cel] Strike: dodge, with 1 additional strike (limited). [pot] Strike: hand strike at +2 damage.' The (limited) is the additional strike's, not a bleed's."
+  },
+  "Form of the Cobra": {
+   "t": [
+    "mod",
+    "combat"
+   ],
+   "req": {
+    "disc": [
+     "pro"
+    ]
+   },
+   "modes": [
+    {
+     "at": "pro",
+     "use": "combat",
+     "fx": {
+      "stealBlood": 1
+     }
+    },
+    {
+     "at": "PRO",
+     "use": "mod",
+     "fx": {
+      "annTerms": [
+       {
+        "k": "stealth",
+        "n": 1
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[pro] [COMBAT] Strike: steal 1 blood or life (becoming blood). [PRO] [ACTION MODIFIER] Only usable as the action is announced. +1 stealth, even if stealth is not yet needed.' annTerms stealth: never an answer to a block."
+  },
+  "Kevlar Vest": {
+   "t": [
+    "equip"
+   ],
+   "cost": {
+    "pool": 1
+   },
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "prevent": 1,
+      "preventGun": 2
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Once each combat, the bearer can prevent 2 damage from gun strikes or 1 damage from any other source. A minion can have only one Kevlar Vest.'"
+  },
+  "Where the Veil Thins": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "obl"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "stealth": 1
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "stealth": 1,
+      "modTerms": [
+       {
+        "k": "toll",
+        "n": 1,
+        "no": "Oblivion"
+       }
+      ]
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obl] +1 stealth. [OBL] As above, and minions without Oblivion [obl] must burn 1 blood to attempt to block (allies cannot burn blood).' modTerms: the toll's term line when it is played."
+  },
+  "Catatonic Fear": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "PRE",
+     "fx": {
+      "afterEnds": {
+       "dmg": 1,
+       "close": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[pre] Strike: combat ends. [PRE] As above, and after combat ends, if the range is close, this vampire inflicts 1 unpreventable damage on the opposing minion.' afterEnds (_v5EndsRider)."
+  },
+  "Kiss of Cathari": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "OBF",
+     "fx": {
+      "afterEnds": {
+       "stun": 1,
+       "close": true
+      }
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "afterEnds": {
+       "stun": 1,
+       "close": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obf] or [pre] Strike: combat ends. [OBF] or [PRE] As above, and after combat ends, if the range is close, stun the opposing minion.'"
+  },
+  "Pass Through Shadow": {
+   "t": [
+    "combat"
+   ],
+   "cost": {
+    "blood": 1
+   },
+   "req": {
+    "disc": [
+     "obl"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obl",
+     "fx": {
+      "combatEnds": true,
+      "strikeCE": true
+     }
+    },
+    {
+     "at": "OBL",
+     "fx": {
+      "combatEnds": true,
+      "strikeCE": true,
+      "afterEnds": {
+       "keep": true,
+       "stealth": 1,
+       "at": "OBL"
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obl] Strike: combat ends. [OBL] Strike: combat ends. After combat ends, put this card on this vampire. This vampire can burn this card to get +1 stealth.' afterEnds.keep, _v5KeptStealth."
+  },
+  "Dance with the Devil": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "OBF",
+     "fx": {
+      "maneuverAgain": {
+       "pay": 1,
+       "to": "close"
+      }
+     }
+    },
+    {
+     "at": "THA",
+     "fx": {
+      "maneuverAgain": {
+       "pay": 1,
+       "to": "close"
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obf] or [tha] Maneuver, only usable to get to close range. [OBF] or [THA] As above, and once this round, this vampire can burn 1 blood to get 1 additional maneuver, only usable to get to close range.'"
+  },
+  "Cloak the Gathering": {
+   "t": [
+    "mod"
+   ],
+   "req": {
+    "disc": [
+     "obf"
+    ]
+   },
+   "modes": [
+    {
+     "at": "obf",
+     "fx": {
+      "stealth": 1
+     }
+    },
+    {
+     "at": "OBF",
+     "fx": {
+      "stealthOther": {
+       "n": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obf] +1 stealth. [OBF] Only usable by a ready vampire other than the acting minion. The acting minion gets +1 stealth.' stealthOther (_v5OtherStealth)."
+  },
+  "Fiendish Tongue": {
+   "t": [
+    "action"
+   ],
+   "req": {
+    "sect": "Sabbat"
+   },
+   "modes": [
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 1,
+      "actTerms": [
+       {
+        "k": "malus",
+        "n": 1,
+        "sect": "Anarch"
+       }
+      ],
+      "ifBled": {
+       "unlockDiscard": {
+        "clan": "Tzimisce",
+        "pay": 1
+       }
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Requires a Sabbat vampire. (D) Bleed with +1 bleed. Anarchs get -1 intercept during this action. If this vampire is Tzimisce and the bleed is successful, this Tzimisce can burn 1 blood during your next discard phase to unlock.'"
+  },
+  "Feast of the Soul's Secrets": {
+   "t": [
+    "action"
+   ],
+   "cost": {
+    "blood": 1
+   },
+   "req": {
+    "disc": [
+     "dom"
+    ],
+    "clan": [
+     "Salubri"
+    ]
+   },
+   "modes": [
+    {
+     "at": "dom",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 2
+     }
+    },
+    {
+     "at": "DOM",
+     "dir": true,
+     "fx": {
+      "bleedAct": true,
+      "bleed": 2,
+      "ifBled": {
+       "bloodYounger": 2
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[dom] (D) Bleed with +2 bleed. [DOM] As above, and if the bleed is successful (for 1 or more), add 2 blood to a younger vampire you control or in your uncontrolled region.'"
+  },
+  "Ensnare a Beast": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "ANI",
+     "fx": {
+      "blockGrant": {
+       "tax": 1
+      }
+     }
+    },
+    {
+     "at": "CEL",
+     "fx": {
+      "blockGrant": {
+       "tax": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[ani] or [cel] +1 intercept. [ANI] or [CEL] As above, and strike cards cost the acting minion +1 blood or life during the resulting combat if this vampire blocks.' blockGrant.tax (_v5BlockTax)."
+  },
+  "Fever Pitch": {
+   "t": [
+    "mod"
+   ],
+   "cost": {
+    "blood": 1
+   },
+   "req": {
+    "disc": [
+     "for",
+     "pre"
+    ],
+    "path": "Cathari"
+   },
+   "limited": true,
+   "modes": [
+    {
+     "at": "for",
+     "fx": {
+      "bleed": 1
+     }
+    },
+    {
+     "at": "pre",
+     "fx": {
+      "bleed": 1
+     }
+    },
+    {
+     "at": "FOR",
+     "fx": {
+      "bleed": 1,
+      "ifBled": {
+       "keepCancel": true
+      }
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "bleed": 1,
+      "ifBled": {
+       "keepCancel": true
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[for] or [pre] +1 bleed (limited). [FOR] or [PRE] As above, and if the bleed is successful (for 1 or more), you can put this card on this vampire after action resolution. This vampire can burn this card during a bleed action they perform to have a block attempt fail ... A vampire can have only one Fever Pitch.' ifBled.keepCancel (_v5AfterBleed, _v5KeptCancel)."
+  },
+  "Instinctive Reaction": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "ANI",
+     "fx": {
+      "maneuver": null,
+      "blockGrant": {
+       "mv": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Only usable if a minion controlled by your predator is acting. [ani] +1 intercept. [ANI] As above, with 1 optional maneuver during the resulting combat if this vampire blocks.'"
+  },
+  "Indomitability": {
+   "t": [
+    "combat"
+   ],
+   "req": {
+    "disc": [
+     "for"
+    ]
+   },
+   "modes": [
+    {
+     "at": "for",
+     "fx": {
+      "prevent": 1
+     }
+    },
+    {
+     "at": "FOR",
+     "fx": {
+      "prevent": 1,
+      "press": true
+     }
+    },
+    {
+     "at": "FOR",
+     "fx": {
+      "press": true
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[for] Prevent 1 damage. [FOR] Press, or prevent 1 damage with 1 optional press.' Two superior modes."
+  },
+  "Truth in Darkness": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "OBL",
+     "fx": {
+      "blockGrant": {
+       "unlockPay": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obl] +1 intercept. [OBL] As above, and if this vampire blocks, they can burn 1 blood to unlock after block resolution.' blockGrant.unlockPay (_v5UnlockAfterBlock)."
+  },
+  "Voracious Vermin": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "ANI",
+     "fx": {
+      "strikeBurnWeapon": true
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[ani] Strike: dodge. [ANI] As above, with 1 additional ranged strike: burn weapon.' strikeBurnWeapon: the opposing minion's weapon burns after the dodge (_v5DodgeBurn)."
+  },
+  "Power Structure": {
+   "t": [
+    "master"
+   ],
+   "req": {
+    "clan": [
+     "Lasombra"
+    ]
+   },
+   "unique": true,
+   "persistent": true,
+   "modes": [
+    {
+     "at": null,
+     "lock": true,
+     "fx": {
+      "votes": 1,
+      "votesEach": {
+       "clan": "Lasombra"
+      }
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Unique. Put this card in play. During the polling step of a political action, you can lock this card to give each Lasombra you control +1 vote.' votesEach."
+  },
+  "Powerbase: Madrid": {
+   "t": [
+    "master"
+   ],
+   "cost": {
+    "pool": 1
+   },
+   "unique": true,
+   "persistent": true,
+   "loc": true,
+   "modes": [
+    {
+     "at": null,
+     "fx": {
+      "unlockCounter": {
+       "max": 3
+      }
+     }
+    },
+    {
+     "at": null,
+     "lock": true,
+     "fx": {
+      "votesPerCounter": "Sabbat"
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Unique location. If this card has 3 or fewer counters during your unlock phase, you can add 1 counter to it. You can lock this card during the polling step of any referendum to give a titled Sabbat vampire +1 vote for each counter on this card. Vampires controlled by other Methuselahs can burn all the counters from this card as a (D) action.' The last sentence is another Methuselah's choice: no bot takes the action."
   }
  },
  "crypt": {

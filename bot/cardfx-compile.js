@@ -1217,6 +1217,7 @@ function libEntry(c, sink){
     const bm = String(txt).match(/^\s*(?:unique\s+)?([^.]*?)\s*\bwith (\d+) life\b[^.]*\.(?:\s*(\d+) strength, (\d+) bleed)?/i);
     if(bm){ e.body = { life: parseInt(bm[2], 10) }; if(bm[3] !== undefined){ e.body.str = parseInt(bm[3], 10); e.body.bleed = parseInt(bm[4], 10); }
       const kinds = String(bm[1] || '').toLowerCase().replace(/[^a-z' ]+/g, ' ').split(/\s+/).filter(w => w && !['retainer', 'ally', 'a', 'an', 'the', 'or', 'and'].includes(w)); if(kinds.length) e.body.kinds = kinds; } }
+  if(e.t.includes('equip') && /\bgun\b/i.test(String(txt).split('\n')[0] || '') && /\bweapon\b/i.test(String(txt).split('\n')[0] || '')) e.gun = true;   // v1.14.0: 'Weapon: gun.' (Kevlar Vest: '2 damage from gun strikes')
   if((e.t.includes('master') || e.persistent) && /^\s*(?:master[^.]*\.\s*)?(?:unique\s+)?(?:[a-z' -]+\s)?location\b/i.test(String(txt).split('\n')[0] || '')) e.loc = true;
   if(typeof c.path === 'string' && c.path && !e.t.includes('master')) e.req = Object.assign({}, e.req || {}, { path: c.path });
   e.src = 'auto';
@@ -1551,6 +1552,7 @@ function compile(cards, curated){
       if(auto && auto.anarchReq && e.anarchReq === undefined) e.anarchReq = true;   // v1.9.9: the markers survive a curated entry
       if(auto && auto.zombie && e.zombie === undefined) e.zombie = true;
       if(auto && auto.body && e.body === undefined) e.body = auto.body;   // v1.14.0: body and loc survive a curated entry
+      if(auto && auto.gun && e.gun === undefined) e.gun = true;
       if(auto && auto.loc && e.loc === undefined) e.loc = true;
       if(auto && auto.animal && e.animal === undefined) e.animal = true;   // v1.11.0: the animal marker survives a curated entry too (Murder of Crows)
       if(auto && auto.contract && e.contract === undefined) e.contract = true;   // v1.11.3 (the pilot's review, pass 2, F7): P7's markers survive a curated entry as the others do -- the contract keyword,
