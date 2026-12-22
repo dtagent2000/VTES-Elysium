@@ -187,7 +187,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           D="$RUNNER_TEMP/canary-root"; mkdir -p "$D"
-          cp test-bot-canary.js elysium-bot.js elysium-cardfx.json "$D/"; cp ../elysium-vtes-bord.html ../client/ELYSIUM-PROTOCOL.md "$D/"   # the cardfx: main's canary's live-bot checks of sections 8 and 9 read it (v1.5.0: five FAIL without it)
+          cp elysium-bot.js elysium-cardfx.json "$D/"; cp ../elysium-vtes-bord.html ../client/ELYSIUM-PROTOCOL.md ../client/test-bot-canary.js "$D/"   # the canary that belongs to that client: ours reads the source of bot/'s own copies (the step above). The cardfx: its live-bot checks
           (cd "$D" && node test-bot-canary.js) | tee "$RUNNER_TEMP/canary2.txt"
           if grep -q 'SKIPPED' "$RUNNER_TEMP/canary2.txt"; then echo "::error::the canary skipped against the root's release"; exit 1; fi
       - name: HB1 smoke (the browser surface)
