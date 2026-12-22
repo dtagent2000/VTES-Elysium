@@ -436,11 +436,17 @@ const CARD_HANDLERS = {
    losses, hunts and passed referendums observed, blended with a prior worth three rounds); a handler never reads a hidden card. Instruction,
    not vocabulary: a cardfx entry names its handler (`worth`). Jack's handler is D-114 / D-115's flows over the engine's horizon (O-41). */
 const W5_GAME_ROUNDS = 12;   // the game's end at most this many rounds from the start, the rounds played off (D-119): the sim tables' median game (11 rounds at four seats, 12 at five, v0.6.230's 240 and V5 smoke) -- a runway read from a forecast near 0 is no end (pool / 0.25 = 120 rounds)
+const W5_ATTACK = new Set(['pentex', 'creeping', 'haven', 'bank', 'openhand']);   // V5C (the sweep register 10.2): cards any (or another, or the host) minion may burn as a (D) action -- the attack and the defence read their worth, their play keeps its older rules
 const W5_KNOBBED = new Set(['jack']);   // priced before the engine (D-114 / D-115): its defence and its burns read the engine only with `cardWorth` (0 = v0.6.229); its play and discard never (D-121)
 const CARD_WORTH = {
   war: (bot, card, owner) => { const pr = bot.nextLive(owner); return { flows: (pr && pr !== owner) ? { [pr]: { d: -1 } } : {}, now: owner === bot.seat ? 1 : 0 }; },   // V5C: War of Ages -- 1 pool a round from the owner's prey, 3 to the owner at its oust
   /* V5C (the V5 library round, D-150): what a counter card in play is worth to its owner's table. */
   revolution: (bot, card, owner) => { const f = {}; bot._w5Live().forEach(st => { if(st !== owner) f[st] = { d: -0.35 * Math.max(1, bot._v5CntN(card)), g: -0.35 }; }); return { flows: f }; },   // a card at random or a pool from each other seat, one more every turn of the owner's
+  pentex: (bot, card, owner) => ({ flows: owner === bot.seat ? { [bot.preySeat() || 0]: { d: -0.35 } } : (bot._pentexVamp && bot._pentexWatch && bot._pentexWatch.seat === owner) ? { [bot.seat]: { d: -0.4 } } : {} }),   // a minion that cannot block
+  creeping: (bot, card, owner) => { const pr = bot.nextLive(owner); return { flows: (pr && pr !== owner) ? { [pr]: { d: -1 } } : {} }; },   // 1 pool a round from the owner's prey, for each copy
+  haven: (bot, card, owner) => ({ flows: bot._v5HavenHosts(owner).length ? { [bot.seat]: { d: -0.3 } } : {} }),   // my vampire may be rushed by anyone
+  bank: (bot, card, owner) => ({ flows: { [owner]: { d: 0.4 } }, now: 0 }),   // a blood a round from a Tremere to the next one
+  openhand: (bot, card, owner) => { const pr = bot.nextLive(owner); return { flows: (pr && pr !== owner) ? { [pr]: { d: -0.2 } } : {} }; },   // the prey's hand lies open
   gate: (bot, card, owner) => { const pr = bot.nextLive(owner), ash = pr ? bot._seatCards(pr).filter(c => c && c.kind === 'lib' && c.zone === 'ash').length : 0, n = Math.max(1, bot._v5CntN(card)); return { flows: (pr && pr !== owner) ? { [pr]: { d: ash > 2 * n ? -0.15 * n : -0.8 * n, g: -0.4 } } : {} }; },   // the owner's prey: its ash heap first, then its pool
   pit: (bot, card, owner) => ({ flows: { [owner]: { d: 0.2 * Math.max(1, bot._v5CntN(card)) } } }),   // a threat that grows by a Hecata's action
   jack: (bot, card, owner) => { const j = { seat: owner, card, n: Array.isArray(card.counters) ? card.counters.length : (card.counters | 0) }, f = {};
@@ -497,7 +503,7 @@ function nameRe0(bot){ return new RegExp('^\\s*@?' + bot.o.name.replace(/[.*+?^$
 function namedMe0(bot, txt){ return nameRe0(bot).test(txt); }
 const BEAT_VERBS = new Set(['say', 'log', 'chat', 'tally', 'fx']);   // v0.6.152: the wire verbs that count as a visible table event for the beat (boards excluded: a human dragging cards must not hold the bot indefinitely)
 const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves', 'Yes', 'No', 'Pass', 'Any blocks?', 'Any reaction?'];   // v0.6.110 (R2, #11): 8/9 APPENDED to mirror client v2.6.106 -- the ASKING side of two phrases that existed only as answers, so a human can prompt the bot the way the bot prompts a human. `say{i}` is an index on the wire: append, never reorder.
-const UND_KINDS = new Set(['caU', 'stock', 'recruit', 'strength', 'creep', 'equip', 'fetch', 'political', 'rutor', 'ownRescue', 'leaveTorpor']);   // v0.6.235 (the finished decks' round, BOARD): rescuing my own vampire and leaving torpor are BASIC undirected actions (the block gate's list, CLAUDE.md) -- my predator may block them too; they opened a directed window (the 240: 313 own rescues, never blocked). v0.6.122: a political action is undirected (+1 stealth) -- prey and predator answer its Block? v0.6.213: Rutor's Hand (the egress review: it asked the prey only)
+const UND_KINDS = new Set(['caU', 'peekS', 'stock', 'recruit', 'strength', 'creep', 'equip', 'fetch', 'political', 'rutor', 'ownRescue', 'leaveTorpor']);   // v0.6.235 (the finished decks' round, BOARD): rescuing my own vampire and leaving torpor are BASIC undirected actions (the block gate's list, CLAUDE.md) -- my predator may block them too; they opened a directed window (the 240: 313 own rescues, never blocked). v0.6.122: a political action is undirected (+1 stealth) -- prey and predator answer its Block? v0.6.213: Rutor's Hand (the egress review: it asked the prey only)
 const NOT_FROM_HAND = new Set(['vote-discard', 'bleed-discard', 'larissa-boost', 'inplay-votes', 'stealth-lock', 'intercept-lock']);   // v0.6.235 (the finished decks' round): _emitPlay windows that are no play from my hand -- a discard for a boost, a lock of a card in play (_notePlayRules)
 const sayIdx = phrase => SAY.indexOf(phrase);
 /* v0.6.240 (the chat round, RULINGS D-137: "one speaker at a time"): the floor. A seat's bubble waits until another seat's bubble has
@@ -945,7 +951,7 @@ class Bot {
      RATE_N (80 msgs / 10 s) — and a disconnected bot is a dead seat. send()
      therefore drains through a rolling-window queue that stays safely under
      the limit at any paceMs (burst turns at paceMs 0 hit ~20 msg/s raw).   */
-  send(obj){ if(obj && this.started && (obj.t === 'log' || obj.t === 'chat')) this._evRecord(this.o.name, obj.t === 'log' ? stripTags(obj.html || '') : String(obj.msg || ''), obj.t, true); if(obj && obj.t === 'log' && !this._noting) this._openLine = obj; this._sq.push(obj); this._drain(); }   // v0.6.206: _openLine = my last action line (a note is an explanation, never what a window opens on) -- _askSeen anchors on it   // v0.6.176: my own lines enter the event log too -- both sides of every exchange in one place
+  send(obj){ if(obj && this.started && (obj.t === 'log' || obj.t === 'chat')) this._evRecord(this.o.name, obj.t === 'log' ? stripTags(obj.html || '') : String(obj.msg || ''), obj.t, true); if(obj && obj.t === 'log' && !this._noting){ this._openLine = obj; const av5 = this._actingVamp; if(av5 && !av5.asked) (av5.ann = av5.ann || []).push(obj.html); } this._sq.push(obj); this._drain(); }   // v0.6.206: _openLine = my last action line (a note is an explanation, never what a window opens on) -- _askSeen anchors on it   // v0.6.176: my own lines enter the event log too -- both sides of every exchange in one place
   _drain(){
     if(this._sqT || !this._sq.length || this._draining) return;   // v0.6.227 (round E's review): not inside my own send -- a synchronous bridge runs my handlers inside ws.send, and a line one of them queues waits for the drain after this one (the gap, the order at the other seats)
     const later = ms => { this._sqT = setTimeout(() => { this._sqT = null; this._drain(); }, ms); };
@@ -1106,6 +1112,7 @@ class Bot {
      chat() writes the bare name since v0.6.240 (D-137). Named
      note() because status() is the widget seam (v0.6.109). */
   note(msg){
+    if(this._foughtBlock && /^Blocked\b/.test(String(msg))) return;   // V5C: this block was fought inside its question (_v5MistAsk)
     const S = '\u0001';
     let out = String(msg).replace(/^Trainbot:\s*/, '');
     out = out.replace(/Trainbot combat/g, S).replace(/Trainbot/g, this.o.name + ' (bot)').replace(new RegExp(S, 'g'), this.o.name + ' combat');
@@ -2023,7 +2030,7 @@ class Bot {
         const ms = this._modeStealth(mo, vamp), st = ms ? ms.s : null;   // v0.6.228 (round F): + a stealth that counts only against this blocker (Perfect Paragon [PRE], fx.icpVs)
         const hasCombat = (h.e.t || []).includes('combat');   // v0.6.156 (the project owner): Swallowed by the Night is stealth AND the deck's only defensive maneuver -- at equal stealth spend the pure stealth card first and keep the dual card for combat
         const keepLast = (h.e.modes || []).some(m2 => m2.fx && m2.fx.bleedNullify);   // v0.6.211 (the project owner, 19 Oct: it is usually the last stealth card played of those already in hand): Spying Mission's superior cancels a bounced bleed -- at equal stealth the other card goes first
-        const ble = !!(mo.fx && mo.fx.blockedLockEnd);   // v0.6.241 (the exactness round): Mirror Walk [THA] -- 'if this action is blocked, lock the blocking minion and end the action before block resolution'; on the stealth tie the card's own rider mode wins (its [tha] came first and kept it)
+        const fl5 = !!(mo.fx && mo.fx.failLock), ble = fl5 || !!(mo.fx && mo.fx.blockedLockEnd);   /* V5C: Faceless Night [OBF] */   // v0.6.241 (the exactness round): Mirror Walk [THA] -- 'if this action is blocked, lock the blocking minion and end the action before block resolution'; on the stealth tie the card's own rider mode wins (its [tha] came first and kept it)
         /* v0.6.244 (C1b, D-148): at the same stealth the mode that adds its bleed wins ('+1 stealth and +1 bleed (limited)': Bonding [DOM], Subversion
            [CEL], Fata Morgana [CHI], Virtuosa [mel]), within a card or across cards, unless a limited modifier in hand would use the action's slot for
            more (Conditioning after the blocks): then that mode loses to a card that leaves the slot free. val: the bleed added, -1 for a slot that
@@ -2034,10 +2041,10 @@ class Bot {
         const kept = (kl, cb) => !!kl || !!cb;
         const eqS = !!best && typeof st === 'number' && st === best.s && best.idx != null && !kept(keepLast, hasCombat) && !kept(best.keepLast, best.combat), bval = eqS ? (best.val | 0) : 0;
         const moreBleed = eqS && val > bval, lessBleed = eqS && val < bval;
-        if(typeof st === 'number' && this._modeUsableBy(mo, vamp) && this._actCondOk(h.e, mo, bl) && !lessBleed && (!best || st > best.s || moreBleed || (st === best.s && ble && this.o.riderTie !== 0 && best.idx === idx && !best.blockedLockEnd) || (st === best.s && this._combatMind() && best.combat && !hasCombat) || (st === best.s && best.keepLast && !keepLast && !(this._combatMind() && hasCombat && !best.combat)))){
+        if(typeof st === 'number' && this._modeUsableBy(mo, vamp) && this._actCondOk(h.e, mo, bl) && !lessBleed && (!best || st > best.s || moreBleed || (st === best.s && ble && this.o.riderTie !== 0 && best.idx === idx && !best.blockedLockEnd && !best.failLock) || (st === best.s && this._combatMind() && best.combat && !hasCombat) || (st === best.s && best.keepLast && !keepLast && !(this._combatMind() && hasCombat && !best.combat)))){
           best = { idx, name: h.name, s: st, cost: pB ? { blood: pB } : null, combat: hasCombat, keepLast, val };
           if(mb) Object.assign(best, { bleed: mb, limited: !!h.e.limited, at: mo.at || null });   // v0.6.244 (10.17)
-          if(ble) Object.assign(best, { blockedLockEnd: true, at: mo.at || null });
+          if(ble) Object.assign(best, { [fl5 ? 'failLock' : 'blockedLockEnd']: true, at: mo.at || null });
           if(ms.cond) Object.assign(best, { cond: ms.cond, condWho: ms.who, condTo: ms.to, condAt: ms.at || null }); }
       });
     });
@@ -3035,7 +3042,7 @@ class Bot {
     if(key === 'maneuver' && this._equipManeuverUsed) return null;
     let best = null;
     this._attachedEquips(vamp).forEach(c => { const h = this.fxLookup(c.name);
-      (h.e.modes || []).forEach(mo => { const v = key === 'strike' ? this._modeStrikeDmg(mo, vamp) : (mo.fx && mo.fx[key]);   // v0.6.213 (V5 wave 1): a weapon's strike through the strike-damage rule -- strength+N (Sword of the Archangel) as well as an absolute N
+      (h.e.modes || []).forEach(mo => { const v = key === 'strike' ? this._modeStrikeDmg(mo, vamp) : (mo.fx && mo.fx[key] === true ? 1 : mo.fx && mo.fx[key]);   // v0.6.213 (V5 wave 1): a weapon's strike through the strike-damage rule -- strength+N (Sword of the Archangel) as well as an absolute N
         if(typeof v === 'number' && this._modeUsableBy(mo, vamp) && !(key === 'strike' && this._range === 'long' && !mo.fx.ranged) && (!best || v > best.n)) best = { name: c.name, n: v, fromEquip: true, aggr: key === 'strike' && !!mo.fx.aggr }; }); });   // v0.6.175: a melee weapon's strike is not usable at long range. v0.6.213: aggr = its damage is aggravated (Ivory Bow, Sword of the Archangel)
     return best;
   }
@@ -3263,6 +3270,7 @@ class Bot {
       if((v && (v.blood | 0) <= 0) || famed) return { T: 'T5', note: famed ? 'the famed vampire feeds' : 'a forced hunt at 0 blood' };
       return { T: 'T6', note: 'an ordinary hunt' };
     }
+    if(info.openHand) return role === 'prey' ? { T: 'T4', note: 'my hand would lie open to the table' } : { T: 'T6', note: 'an open hand for my prey\u2019s prey' };   // V5C (11.1)
     if(sub === 'tabling'){
       const e = fxOf(info.card);
       if(hasKey(e, ['lockToUnlock'])) return { T: 'T4b', note: info.card + ': an extra action every turn, as a minion more' };   // v0.6.213 (V5 wave 1): Rutor's Hand
@@ -3276,7 +3284,8 @@ class Bot {
   _parseUndirected(who, t){          // v0.6.107 (B1): the L12.undirected family -> a reaction window for the actor's prey (first) and predator (second)
     if(!this.started || this.out) return false;
     let m, sub, info;
-    if((m = t.match(V5_UACT))){ sub = 'ca'; info = { vamp: m[1], card: m[2], lvl: m[3] || null }; }   // V5C: an undirected card action
+    if((m = t.match(L12.peekS)) || (m = t.match(/^(.+?) plays (?:Revelations) \[AUS\]\.$/))){ sub = 'tabling'; info = { vamp: m[1], card: 'Revelations', openHand: true }; }   // V5C (11.1): undirected
+    else if((m = t.match(V5_UACT))){ sub = 'ca'; info = { vamp: m[1], card: m[2], lvl: m[3] || null }; }   // V5C: an undirected card action
     else if((m = t.match(L12.uHunt))){ sub = 'hunt'; info = { vamp: m[1] }; }
     else if((m = t.match(L12.uEmployVia))){ sub = 'equip'; info = { vamp: m[1], card: m[4], verb: 'employs', via: m[2] }; }   // v0.6.236: the retainer is what the window weighs
     else if((m = t.match(L12.uEquip))){ sub = 'equip'; info = { vamp: m[1], card: m[3], verb: m[2] }; }
@@ -3296,6 +3305,7 @@ class Bot {
       if(apl && apl.bot && apub && Array.isArray(apub.cards) && apub.cards.length && info.vamp && !apub.cards.some(c => c && c.name === info.vamp)){ this.o.log('not an action: ' + who + "'s line names no minion of theirs (" + info.vamp + ') -- no window'); return true; } }
     const role = (this.nextLive(actorSeat) === this.seat) ? 'prey' : (this.prevLive(actorSeat) === this.seat) ? 'predator' : null;
     if(!role) return true;                                             // neither prey nor predator of the actor: no block rights
+    const keepOpen = sub === 'card' && !!(this.pending && this.pending.openHand && this.pending.who === who && this.pending.actingVampName === info.vamp);   // V5C (11.1): a human's play line, then its action row -- one action, the open hand still owed when it resolves
     if(this.pending) this._clearPending('superseded by ' + sub);
     const cls = this._threatClassOf(sub, info, actorSeat, role);
     const tpub = this.table[actorSeat] && this.table[actorSeat].pub;
@@ -3303,6 +3313,7 @@ class Bot {
     const preySeat = this.nextLive(actorSeat);
     const waitingFor = (role === 'predator' && preySeat !== this.seat && this.live(preySeat)) ? this.seatName(preySeat) : null;   // the prey answers first; a 2-live-player table collapses prey and predator onto me
     this.pending = { who, amount: cls.amount | 0, kind: 'undirected', sub, T: cls.T, role, actorSeat, actorUnlocked, actingVampName: info.vamp, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), waitingFor, note: cls.note, card: info.card || null, annAt: Date.now() };   // v0.6.245: annAt -- the action's announce (_standingFor, _commitBlock's fresh stealth)
+    if((info.openHand || keepOpen) && role === 'prey') this.pending.openHand = this.pending.peekSup = true;   // 'Your prey plays with an open hand': the prey complies as it resolves (_applyPending)
     this.o.log('undirected window: ' + sub + ' by ' + who + ' (' + cls.T + ', I am ' + role + (waitingFor ? ', waiting for ' + waitingFor : '') + ')');
     if(sub === 'leave') this.pending.declined = true;   // v0.6.128: a block here is no combat -- it is an offer to diablerise, which the bot never takes (debt 25c); Pass at once so the actor does not wait out the clock
     if(!waitingFor) this._reactWindow();
@@ -3716,16 +3727,17 @@ class Bot {
     const mineReady = (this.board || []).filter(x => x.kind === 'crypt' && x.zone === 'ready').length;
     const cap = x => { const k = this.fxCryptCap(x.name); return typeof k === 'number' ? k : (x.cap | 0); };
     const open = this._seatCards(prey).filter(x => x && x.kind === 'crypt' && x.zone === 'ready' && !x.locked && x.name && !x.faceDown).sort((a, b) => cap(b) - cap(a));
-    const d = this.decide('give-lock', { card: c.name, n, open: open.length, mineReady });
+    const eb5 = this._v5GiveBurn(c.name, prey), d = this.decide('give-lock', { card: c.name, n, open: open.length, mineReady, ...(eb5 ? { equip: eb5 } : {}) });   // V5C: '... or burn an equipment on one of their minions'
     this.o.log('give-lock: ' + d.why);
     if(!d.play) return false;
-    const targets = open.slice(0, n), preyN = this.seatName(prey);
+    const targets = d.equip ? [] : open.slice(0, n), preyN = this.seatName(prey);
     const i = this.board.indexOf(c); if(i >= 0) this.board.splice(i, 1);
     if(!/^bot/.test(String(c.id))) c.id = this.gid();                                  // v0.6.130: never give away a seat-local id -- a table-unique gid travels with the card
     this.send({ t: 'give', seat: prey, gid: c.id, rx: 0.5, ry: 0.5, card: { name: c.name, kind: 'lib', faceDown: false, locked: false, owner: c.owner || this.o.name } });
     this.push();
-    this.fxClone({ name: c.name, kind: 'lib' }, 'to ' + preyN + ' \u2014 locks ' + targets.length);
+    this.fxClone({ name: c.name, kind: 'lib' }, 'to ' + preyN + (d.equip ? ' \u2014 burns ' + d.equip.name : ' \u2014 locks ' + targets.length));
     targets.forEach(x => this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> plays <b>' + esc(c.name) + '</b> \u2014 locks ' + esc(preyN) + "'s <b>" + esc(x.name) + '</b>.' }));   // the L12.lockM family: the named owner complies
+    if(d.equip) this._v5UseBurn(c.name, prey, d.equip.name); else
     this.chat(preyN + ': ' + c.name + ' is yours now \u2014 lock ' + targets.map(x => x.name).join(' and ') + '.');
     this._emit('give-lock', { card: c.name, to: preyN, locked: targets.map(x => x.name) });
     return true;
@@ -4607,6 +4619,7 @@ class Bot {
         for(const k of (act.inPlayBurn ? [] : Object.keys(act.deltas))){ const st = k | 0; if(st !== this.seat && act.deltas[st] < 0) await this._settleOust(st, -act.deltas[st]); }
       } else {
         this._unblockedStreak = 0;
+        { const av0 = this._actingVamp; this._lastAct = { vamp: v.name, outcome: 'through', kind: 'political', refFailed: true, played: (av0 && av0.played && av0.v === v) ? new Set(av0.played) : null }; }
         this.say('It resolves');                                                   // the ACTION is over either way -- clears every seat's short-term memory (decision A)
       }
     } finally { this._callingReferendum = false; this._refCall = null; this._v5Ban = null; if(rc.timer) clearTimeout(rc.timer); }
@@ -4898,7 +4911,7 @@ class Bot {
       return true;
     }
     const su = this._cryptSelfUnlockFx(v);                                           // v0.6.127: Sybren-class -- his own text unlocks him after HIS referendum passed: no card, no cost, before any Freak Drive is looked at
-    if(su && su.when === 'refPassed' && la.kind === 'political' && la.outcome === 'through' && !(this._actAgainUsed && this._actAgainUsed.has('self|' + v.id))){
+    if(su && su.when === 'refPassed' && la.kind === 'political' && la.outcome === 'through' && !la.refFailed && !(this._actAgainUsed && this._actAgainUsed.has('self|' + v.id))){
       (this._actAgainUsed = this._actAgainUsed || new Set()).add('self|' + v.id);   // v0.6.129: one political action per vampire per turn, so the text fires once   // every passed referendum is a new trigger by the text; the two-extra-actions cap above is the only stop
       v.locked = false; this.push();
       this._actAgainN[v.id] = (this._actAgainN[v.id] | 0) + 1;
@@ -4969,8 +4982,8 @@ class Bot {
       if(h.e.req && h.e.req.notFirstRound && !this._pastFirstRound()) return;   // v0.6.214: Riposte's 'not usable on the first round of combat' (wave 1's re-review: the finder read no requirement). Not the entry-level 'before range' flag: on Alpha Glint the auto tier lifted a superior-only sentence to the card -- its [ani][for] is a plain Strike: combat ends
       const cost = (h.e.cost && h.e.cost.blood) | 0; if(cost > (vamp.blood | 0)) return;
       (h.e.modes || []).forEach(mo => { if(!mo.fx || !mo.fx.strikeCE || !this._modeUsableBy(mo, vamp)) return;
-        const cand = { idx, name: h.name, cost, unlock: !!mo.fx.unlock };
-        if(!best || (cand.unlock && !best.unlock)) best = cand; });
+        const cand = { idx, name: h.name, cost, unlock: !!mo.fx.unlock }; if(mo.fx.continueBlocked && this._v5MistOn(vamp)) cand.mist = true;   // V5C: Form of Mist [PRO] -- the blocked action goes on
+        if(!best || (cand.mist && !best.mist) || (cand.unlock && !best.unlock && !best.mist)) best = cand; });
     });
     if(this._ntgCombat && !this._pastFirstRound() && this._inCombat && vamp && this._combatMyVamp && this._combatMyVamp.name === vamp.name) best = { idx: -1, name: this._ntgCombat, cost: 0, unlock: false, free: true };   // v0.6.236 (the Banu Haqim pilot, §3.2 item 7): Night Terrors [OBF][PRE]'s strike: combat ends, in the first round of the combat my block began -- no card from the hand, before one
     return best;
@@ -5579,7 +5592,7 @@ class Bot {
     const fw = this._flowWorth(r.flows || {}, owner, r.life); fw.now = r.now || 0; fw.situational = !!r.situational; return fw;
   }
   _w5UseWorth(e){ return !!(e && e.worth && CARD_WORTH[e.worth] && (this.o.cardWorth || !W5_KNOBBED.has(e.worth))); }   // the defence and the attack: Jack through the engine only with cardWorth (D-119's knob); every other handler always
-  _w5PlayWorth(e){ return !!(e && e.worth && CARD_WORTH[e.worth] && !W5_KNOBBED.has(e.worth)); }   // v0.6.231 (D-121, O-44): the play and discard reads -- a knobbed card (Jack) never: at cardWorth 1 the Nosferatu-pinned bench played Jack in 25 of 288 matches against 89 at 0, a play change O-41 never asked for
+  _w5PlayWorth(e){ return !!(e && e.worth && CARD_WORTH[e.worth] && !W5_KNOBBED.has(e.worth) && !W5_ATTACK.has(e.worth)); }   // v0.6.231 (D-121, O-44): the play and discard reads -- a knobbed card (Jack) never: at cardWorth 1 the Nosferatu-pinned bench played Jack in 25 of 288 matches against 89 at 0, a play change O-41 never asked for
   _w5Once(name){                     // 'Only one X can be played in a game' -- a copy in play or in an ash heap at any seat (public)
     const n = FX_NORM(name), hit = cs => (cs || []).some(c => c && c.kind === 'lib' && !c.faceDown && FX_NORM(c.name || '') === n && (c.zone === 'ready' || c.zone === 'ash' || c.zone === 'burned'));
     if(hit(this.board)) return true; for(const k in (this.table || {})) if(+k !== this.seat && hit(((this.table[k] || {}).pub || {}).cards)) return true; return false;
@@ -6024,12 +6037,13 @@ class Bot {
       if(x.seat === this.seat || this._isJackName(x.card.name)) continue;
       const mo = (x.e.modes || []).find(m => m.fx && (m.fx.burnCardAction || m.fx.stealCardAction)), steal = !!mo.fx.stealCardAction, by = steal ? mo.fx.stealBy : mo.fx.burnBy;   // fx.stealBy
       if(by === 'vampire' && vamp.kind !== 'crypt') continue; if(by === 'Anarch' && this._vampSect(vamp) !== 'Anarch') continue;
+      if(by === 'other' && this._pentexVamp && vamp.name === this._pentexVamp) continue; if(by === 'host' && !this._v5HavenHosts(x.seat).includes(vamp.name)) continue;   // V5C: 'Other minions can burn this card'; 'This vampire can burn this card'
       const w0 = this._cardWorth(x.card, x.seat); if(!w0) continue;
       const w1 = steal ? this._cardWorth(x.card, this.seat) : null, gain = -w0.worth + (w1 ? Math.max(0, w1.worth) : 0); if(!(gain > 0)) continue;
       const ocs = this._seatCards(x.seat).filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked);
       const pSucc = ocs.length ? 1 - Math.max(0.05, Math.min(0.9, 0.5 + 0.35 * (this.oppIntercept(x.seat) || 0))) : 1;
       const cP5 = (mo.fx.burnPool | 0); if(cP5 && this.pool < cP5 + 2) continue;   // V5C: 'as a (D) action that costs 1 pool' (Constant Revolution)
-      out.push(Object.assign({ idx: null, name: x.card.name, kind: 'burnCard', target: { seat: x.seat, owner: this.seatName(x.seat), cardId: x.card.id, card: x.card.name, w: 0, steal }, st: 0, n: 0, val: +(pSucc * gain * ((this.persona && this.persona.aggression) || 1) - 0.9 * cP5).toFixed(2) }, cP5 ? { cost: { pool: cP5 } } : null));
+      out.push(Object.assign({ idx: null, name: x.card.name, kind: 'burnCard', target: { seat: x.seat, owner: this.seatName(x.seat), cardId: x.card.id, card: x.card.name, w: 0, steal }, st: (mo.fx.burnStealth | 0) + ((mo.fx.burnStealthClan || {})[this._vampClan(vamp)] | 0), n: 0, val: +(pSucc * gain * ((this.persona && this.persona.aggression) || 1) - 0.9 * cP5).toFixed(2) }, cP5 ? { cost: { pool: cP5 } } : null));
     }
     return out;
   }
@@ -6298,7 +6312,7 @@ class Bot {
       if(played && played.has(FX_NORM(h.name))) return;
       (h.e.modes || []).forEach(mo => {
         if(best || !(mo.fx && mo.fx.bounce)) return;
-        const usable = vv => this._modeUsableBy(mo, vv) && (vv.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0);
+        const usable = vv => this._modeUsableBy(mo, vv) && this._entryReqOk(h.e, vv) && this._titleOk(h, vv) && (vv.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0);
         const vUn = vamps.find(vv => this._awake(vv, p) && usable(vv));   // v0.6.241: unlocked, or woken this action
         const v = vUn || vamps.find(vv => !this._awake(vv, p) && usable(vv) && !!this._wakeCardFor(vv));   // v0.6.235 (the finished decks' round): the wake THIS reactor can play (_wakeCardFor: its discipline, its blood, once between its unlock phases) -- _commitBounce spends that one; the blind _wakeCard() picked a body it then could not wake, and re-asked the window for the same pick
         if(v) best = { idx, name: h.name, cost: h.e.cost || null, vamp: v, lock: mo.lock, needsWake: !vUn };   // v1.4.3: mo.lock carried through (true = lock, undefined/absent = don't lock; mirrors cardfx's own three-state)
@@ -7033,7 +7047,8 @@ class Bot {
       if(r && this.o.twdKnow && this._combatOpp()){ const tw = this._twdExpect(this._combatOpp().seat); if(tw && tw.n >= 2 && tw.combatDanger < 0.2 && this._bestPressFor(vamp)) return { long: false, why: 'snipe: a pacifist seat (TWDA combat ' + tw.combat.toFixed(2) + ' over ' + tw.n + ') -- stay close, Theft + press + Theft' }; }   // v0.6.187 (the project owner's deferred question, the Tremere guide): press a pacifist, maneuver a fighter
       return r ? { long: true, why: 'snipe: ' + r.name + ' reaches, their fists do not' } : { long: false, why: 'snipe: no ranged card in hand' }; }
     const saveR = this._range; this._range = 'close'; const close = this._bestStrikeFor(vamp) || this._bestStealStrikeFor(vamp); this._range = saveR;
-    if(close) return { long: false, why: 'wave: ' + close.name + ' wants close' };
+    if(close){ const rg = this._rangedOptionFor(vamp); if(rg && (rg.n | 0) >= (close.n | 0)) return { long: true, why: 'wave: ' + rg.name + ' reaches at long range, their fists do not' };   // V5C (the sweep register 5.2): a ranged strike (a gun, Ivory Bow) loses nothing at long
+      return { long: false, why: 'wave: ' + close.name + ' wants close' }; }
     const co = this._combatOpp(), danger = co ? this.oppCombat(co.seat) : 0.3;
     const wd = this.decide('wave', { vamp: vamp.name, blood: vamp.blood | 0, danger, base: danger >= 0.2 || this._oppShown('strike') > 0, narrow: !!this.o.waveNarrow,
       exp: +this._expStrikeDmg(co ? co.seat : 0).toFixed(2), pPress: this._oppPressP(co ? co.seat : 0), ranged: this._oppHasRanged() });   // v0.6.197: one decide row per wave look, both arms (tags old-long / old-close vs torpor / no-press / kept / ranged / harmless)
@@ -7999,6 +8014,8 @@ class Bot {
           }
           return { block: score >= 1, bounce: false, score, parts, why: uWhy };
         }
+        if(this.o.lateBounce !== 0 && ctx.hasBounce && ctx.bouncedIn && ctx.blockAllowed !== false && ((ctx.amount | 0) >= 2 || ctx.edge || ((ctx.amount | 0) >= 1 && (ctx.bounceN | 0) >= 2)))   // V5C (4.6): the bleed was bounced to me -- the modifiers are over and no window on the total follows
+          return { block: false, bounce: true, tag: 'bounce-onward', why: 'a bleed of ' + ctx.amount + ' was bounced to me: no window on the total follows \u2014 I send it on now' };
         if(this.o.lateBounce !== 0 && ctx.hasBounce){   // v0.6.144 THE LATE BOUNCE (the project owner: bouncing at once, and above all bouncing a bleed of 1, is a beginner's mistake -- the bounce is played on the TOTAL, after the +bleed modifiers). serie-bal5: the first response with a bounce in hand was BOUNCE 11 of 11 times, 6 of them on an announced bleed of 1; no bounce ever caught a pumped bleed.
           if(ctx.blockAllowed === false){                 // the blocks are over: this is the total
             if((ctx.amount | 0) >= 2 || ctx.edge) return { block: false, bounce: true, tag: 'bounce-total', why: 'the bleed stands at ' + ctx.amount + ' after the modifiers' + (ctx.edge ? ' and my pool is at the edge' : '') + ' \u2014 NOW the bounce (wake included: only on a total of 2+, the project owner)' };
@@ -8238,6 +8255,7 @@ class Bot {
       }
       case 'combat-end': {          // v0.6.123: Strike: combat ends. v0: always -- this deck has nothing to win in a fight; the [PRE] unlock makes it better than free
         if(!ctx.ce) return { end: false, why: 'no combat-ends strike' };
+        if(ctx.ce.mist) return { end: true, tag: 'mist', why: ctx.ce.name + ': combat ends, and ' + ctx.vamp.name + '\u2019s blocked action goes on for 1 blood' };
         const ul = ctx.ce.unlock ? ' and ' + ctx.vamp.name + ' unlocks' : '';
         if(!ctx.stats) return { end: true, why: ctx.ce.name + ': combat ends' + ul };   // combatEndStats 0
         /* v0.6.196 (the project owner, 10 Oct): the card is worth what the opposing strike would do -- KNOWN when they declared first, else EXPECTED.
@@ -8259,6 +8277,7 @@ class Bot {
         return { end: false, tag: 'held', parts, why: nm + ' held: ' + txt };
       }
       case 'give-lock': {           // v0.6.128: Anarch Troublemaker-class. The card leaves me for good (it travels on to my prey's prey), so it must take the prey's WHOLE unlocked defence or its full n
+        if(ctx.equip && ctx.equip.w >= 2 + (ctx.mineReady > 0 ? 0.6 * Math.min(ctx.open, ctx.n) : 0)) return { play: true, equip: ctx.equip, why: ctx.card + ': burns ' + ctx.equip.name + ' (worth ' + ctx.equip.w.toFixed(1) + ')' };   // V5C
         if(!(ctx.mineReady > 0)) return { play: false, why: ctx.card + ' held: I have no vampire to act behind it' };
         if(!(ctx.open > 0)) return { play: false, why: ctx.card + ' held: my prey has no unlocked vampire' };
         return { play: true, why: ctx.card + ': my prey kept ' + ctx.open + ' unlocked \u2014 ' + Math.min(ctx.open, ctx.n) + ' lock' + (Math.min(ctx.open, ctx.n) === 1 ? 's' : '') + (ctx.open <= ctx.n ? ', its whole defence' : '') };
@@ -8704,7 +8723,7 @@ class Bot {
   _srGain(seat, card, e, tgt){       // what the master would be worth to me if it resolved, sign turned, with the cost its owner keeps (a cancelled master is not paid for)
     const saved = this._seatW(seat) * ((e.cost && e.cost.pool) || 0);
     const mo = (e.modes || []).map(x => x.fx || {}), has = k => mo.some(f => f[k]);
-    if(this._w5UseWorth(e)){ const cw = this._cardWorth({ id: null, name: card, counters: [] }, seat); if(cw) return { gain: -cw.worth + saved, why: 'its worth (' + cw.worth.toFixed(2) + ' to me)' }; }
+    if(this._w5UseWorth(e) && !W5_ATTACK.has(e.worth)){ const cw = this._cardWorth({ id: null, name: card, counters: [] }, seat); if(cw) return { gain: -cw.worth + saved, why: 'its worth (' + cw.worth.toFixed(2) + ' to me)' }; }
     if(tgt && tgt.owner === this.o.name && this.board.some(c => c && c.kind === 'crypt' && c.name === tgt.name)){   // aimed at a minion of mine
       const v = has('fameOnTarget') ? 2.5 : (has('noBlockMinion') || has('rushGrant')) ? 2.0 : 1.0;   // fx.fameOnTarget / fx.noBlockMinion / fx.rushGrant -- literal reads (Claude's priors)
       return { gain: v + saved, why: 'aimed at my ' + tgt.name };
@@ -8957,7 +8976,7 @@ class Bot {
        actor (a 2-live-player table, where predator and prey collapse onto
        the same single other seat), there is no legal destination and bounce
        must not even be offered as an option.                               */
-    const bounceLegal = !!actorSeat && this.preySeat() !== actorSeat && p.kind !== 'pool' && p.kind !== 'undirected' && p.kind !== 'rush' && p.kind !== 'asked';   // v0.6.110 (R2): an action I only know as "costs me N pool" is not a bleed -- Deflection has nothing to redirect   // v0.6.107 (B1): only a BLEED can be redirected   // fas B: pool damage is NOT a bleed -- Deflection & co are, per their own text, "only usable by the Methuselah being bled"; no bounce window exists against Inside Dirt
+    const bounceLegal = !!actorSeat && !!this._bounceSeat(actorSeat) && p.kind !== 'pool' && p.kind !== 'undirected' && p.kind !== 'rush' && p.kind !== 'asked';   // v0.6.110 (R2): an action I only know as "costs me N pool" is not a bleed -- Deflection has nothing to redirect   // v0.6.107 (B1): only a BLEED can be redirected   // fas B: pool damage is NOT a bleed -- Deflection & co are, per their own text, "only usable by the Methuselah being bled"; no bounce window exists against Inside Dirt
     let bounce = bounceLegal ? this._bestBounceFor(vamps, p.reacted, p) : null;
     if(bounce){                        // v0.6.79 (match improvement 1): save the LAST bounce for lethal hits -- amount/pool danger gate
       const bounceN = this.hand.filter(n2 => { const h2 = this.fxLookup(n2); return h2 && h2.kind === 'lib' && this._cats(h2.e).includes('bounce'); }).length;
@@ -8991,7 +9010,7 @@ class Bot {
     const pumpSeen = actorSeat ? Math.max(0, ...Object.values((this._opp(actorSeat).minions) || {}).map(mm => mm.hitMax | 0)) : 0;
     const bounceCards = this.hand.filter(n2 => { const h2 = this.fxLookup(n2); return h2 && h2.kind === 'lib' && this._cats(h2.e).includes('bounce'); }).length;
     const d = this.decide('block-as-target', { reserve: bounce && p.declined ? this._bounceReserve() : null, bounceN: bounceCards, isBleed: p.kind === 'bleed', edge: (this.pool | 0) <= cpD.crit || (p.amount | 0) >= (this.pool | 0), stealthBleeder: sbRead && (this.pool | 0) > cpD.crit + pumpSeen, pumpSeen, actorBot: !!actorP.bot,
-      icp: this.interceptPotential(p.reacted, p), amount: p.amount, stealthA, hasBounce: !!bounce, blockAllowed: !p.declined,
+      icp: this.interceptPotential(p.reacted, p), amount: p.amount, stealthA, hasBounce: !!bounce, blockAllowed: !p.declined, ...(p.bouncedIn ? { bouncedIn: true } : {}),
       T: p.T || 'T1', role: p.role || 'target', sub: p.sub || p.kind, actorSeat: actorSeat || null, actorUnlocked: p.actorUnlocked | 0, famedTarget: !!p.famedTarget, ...(typeof p.cardWorth === 'number' ? { cardWorth: p.cardWorth } : {}) });   // v0.6.224: cardWorth only on a burn at my Jack with the knob on   // v0.6.107 (B1): the threat class + role ride into the scorer
     { const vis = this._visageOn(actorSeat || this._seatOfName(p.who), p.actingVampName || (this._obs && this._obs.vamp && Date.now() - this._obs.at < 60000 ? this._obs.vamp : null));   /* the egress review: a nameless pending reads the announce, as the combat opponent does */   // v0.6.217 (V5 wave 4): Terrifying Visage on the actor -- a successful block costs me that pool before combat
       if(vis > 0 && d.block){ const noB = (this.pool | 0) <= vis ? 'the Visage pool would oust me' : (p.kind === 'bleed' && (p.amount | 0) <= vis) ? 'the block costs what the bleed would (Terrifying Visage)' : null;
@@ -9182,6 +9201,9 @@ class Bot {
     }
     return ans;
   }
+  _bounceSeat(actorSeat){            // V5C (4.6): where my bounce sends the bleed -- 'another Methuselah other than the controller of the acting minion': my prey, and when my prey IS the actor (a bleed bounced round the table), my predator, then any other live seat; 0 = nobody
+    const ok = st => !!st && st !== this.seat && st !== actorSeat && this.live(st);
+    return [this.preySeat(), this.predSeat()].find(ok) || ((this.players || []).map(q => q && q.seat).find(ok)) || 0; }
   async _commitBounce(p, bounce){          // Deflection & co (rulebook, source-verified): redirects to ANY Methuselah other than the acting minion's controller -- v1 defaults to MY OWN prey, the conventional choice (pass the bleed downstream, same as a real player usually does). v1.4.3 (14 July): the log line is now a SPEC-CORRECT L12.bleed re-announce with a Target: suffix, not a freeform prose line -- fixed because (a) the diagnostic run proved the old freeform line didn't match any L12 pattern at all, so the NEW target's pending never armed, and (b) the real human client uses exactly this mechanism (pool-targeting + targetSuffix() on the next log line) for the same operation, confirmed from the client's code. The project owner, 14 July: a player sets the target on the one to bounce to and plays the card, and its clone animation and the log show who the target is. steg 6 (16 July): now async -- a LOCKED reactor spends a wake FIRST (rulebook glossary: a woken vampire "can ... play reaction cards as though unlocked for the duration of the action"; it STAYS locked -- wake ≠ unlock), mirroring _commitBlock's own wake path, with a pace beat between the two plays.
     const cost = (bounce.cost && bounce.cost.blood) || 0;
     const needsWake = !this._awake(bounce.vamp, p);      // v0.6.241: woken this action already = no second wake (_awake). Re-derived from CURRENT state, not the scored-time flag -- the vampire may have (un)locked under the think delay
@@ -9213,7 +9235,7 @@ class Bot {
     this._emitPlay(bounce.name, 'react-bounce', (bounce.vamp && bounce.vamp.name) || null);   // A2b (9th review): the OBJECT is the parameter -- bounce.vamp is the reactor
     if(cost) bounce.vamp.blood = Math.max(0, (bounce.vamp.blood | 0) - cost);
     if(bounce.lock !== false) bounce.vamp.locked = true;   // v1.4.3: Deflection [dom] locks the reacting vampire; [DOM] ("do not lock") doesn't; steg 6: a WOKEN reactor is already locked (wake never unlocks -- rulebook glossary), so this is idempotent for that path -- the lock tag from cardfx already distinguishes these (mode.lock:true vs absent), but _bestBounceFor returns the mode's own lock field; `false` is the explicit "do not lock" (same three-state as the compiler's own negation handling)
-    const newPreyName = this.seatName(this.preySeat());
+    const newPreyName = this.seatName(this._bounceSeat(((this.players || []).find(q => q.name === p.who) || {}).seat) || this.preySeat());
     this.fxClone({ name: bounce.name, kind: 'lib' }, 'bounces the bleed', { actor: bounce.vamp });
     /* the CARD-PLAY line (what the bounce card itself does -- purely informational, not L12-parsed) */
     this.send({ t: 'log', html: '<b>' + esc(bounce.vamp.name) + '</b> plays <b>' + esc(bounce.name) + '</b>: the bleed is redirected to ' + esc(newPreyName) + '.' });
@@ -9823,6 +9845,7 @@ class Bot {
   _takePre(myVamp, taken, aggr){     // equipment, Guardian Angel, Wall of Filth -- before a card in hand
     if(taken + aggr > 0){ const _ep = this._equipPrevent(myVamp); if(_ep > 0){ const g = Math.min(aggr, _ep); aggr -= g; taken = Math.max(0, taken - (_ep - g)); this.note('Trainbot: equipment prevents ' + _ep + ' (once this combat).'); } }
     if(taken + aggr > 0){ const _gp = this._hostedPrevent(myVamp); if(_gp > 0){ const g = Math.min(aggr, _gp); aggr -= g; taken = Math.max(0, taken - (_gp - g)); this.note('Trainbot: ' + myVamp.name + ' prevents ' + _gp + ' damage (Guardian Angel, once this combat).'); } }   // v0.6.205 (R4, F23): 'This vampire can prevent 1 damage each combat' -- after the equipment, before a hand card   // E1: Kevlar-class fires BEFORE spending a hand card
+    if(taken + aggr > 0){ const n = this._v5GrantPrevent(myVamp, taken + aggr); if(n > 0){ const g = Math.min(aggr, n); aggr -= g; taken = Math.max(0, taken - (n - g)); } }   // V5C: Precognition [AUS]
     if(taken + aggr > 0 && myVamp.kind !== 'crypt'){ const n = this._v5AllyPrevent(myVamp, taken + aggr); if(n > 0){ const g = Math.min(aggr, n); aggr -= g; taken = Math.max(0, taken - (n - g)); } }   // V5C
     if(taken + aggr > 0){ const w = this._wallBurn(myVamp, taken, aggr); if(w){ taken = w.taken; aggr = w.aggr; } }   // v0.6.213: Wall of Filth
     return { taken, aggr };
@@ -10191,6 +10214,7 @@ class Bot {
     return null;
   }
   async _resolveCombat(myVamp, oppName){      // v0.6.22 (the project owner's combat GO, the multi-round loop): the OUTER wrapper _resolveCombatRound was always meant to grow into (§7.5-C's original design: "plays at most the rounds a press grants"). Deliberately a THIN wrapper, not an internal rewrite -- _resolveCombatRound stays exactly as tested (every existing 37a-37g test calls it directly and is untouched), this just repeats it while there's an uncancelled press. v1 scope (source-verified vekn.net 19 July, combat plan §5.5): "if there is an UNCANCELLED press to continue, a new round begins" -- only ONE side needs to press. My bot NEVER attempts to cancel an incoming press (that decision -- "is it worth spending my own press just to deny theirs" -- is a future addition, not built); it presses when IT wants to (a simple, deliberately-dumb v1 threshold, matching grinderReadyTarget's own precedent: not fragile), and separately just detects whether the opponent pressed at all, treating any detected opponent press as uncancelled. Silent opponent (timeout, human table) is NOT treated as "they definitely didn't press" vs "they definitely did" -- it's simply absent evidence, so it doesn't extend combat on its own; only a DETECTED press (mine or theirs) does.
+    if(this._foughtBlock && this._foughtBlock === myVamp && !oppName){ this._foughtBlock = null; return; }   // V5C (_v5MistAsk)
     if(!oppName && this._actingVamp && this._actingVamp.v === myVamp && this.turnSeat === this.seat && !this._actingVamp.ifBlocked){ this._actingVamp.ifBlocked = true; if(this._ifBlockedStep(myVamp)) return; }   /* synchronous: no extra tick when nothing applies (the starters' traces stay byte for byte) */   // v0.6.217 (V5 wave 4): my action was BLOCKED -- the 'if blocked' effects first (Terrifying Visage, Change of Target); Change of Target means no combat
     this._carrionCrows = null; this._equipPreventUsed = false; this._equipManeuverUsed = false; this._hostPreventUsed = null; this._cryptDodgeUsed = null;   /* v0.6.205: Guardian Angel's once each combat; v0.6.219: the crypt's own strike: dodge (Flávio, Phaibun) */   // v0.6.103 (#1): the OPPONENT's crows are no longer reset here (an early crows announce was wiped by the late-entering attacker) -- they live in the stash set cleared at announce/commit   // E1: per-combat equipment options
     this._borneEnvDmg = this._borneEnvFor(myVamp); this._borneAnnounced = false;
@@ -10562,7 +10586,7 @@ class Bot {
       this.hand.splice(ce.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(ce.name);
       if(ce.cost) myVamp.blood = Math.max(0, (myVamp.blood | 0) - ce.cost);
       this.fxClone({ name: ce.name, kind: 'lib' }, 'combat ends', { actor: myVamp });
-      this._emitPlay(ce.name, 'combat-end', myVamp.name);
+      this._emitPlay(ce.name, 'combat-end', myVamp.name); if(ce.mist && this._mistGo) this._mistGo.used = true;
       }
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes: combat ends.' });   // v0.6.202 (found by R2's arena smoke): the protocol's ONE-line combat-ends strike (client v2.6.134; every bot parses it since v0.6.167, L12.strikeEnds). The dodge-shaped line ('strikes: Majesty -- no damage either way') was read as a DODGE: the opposing bot's strike resolution ran before the 'Combat ends' line below arrived, and it went on to a press step nobody answered
       this.send({ t: 'log', html: 'Combat ends \u2014 <b>' + esc(ce.name) + '</b>.' });   // the card's name for the table
@@ -10827,6 +10851,7 @@ class Bot {
     if(this.out) return;
     if(p.kind === 'rush' && p.sub === 'burnCard') this._complyBurnCard(p);   // v0.6.217 (the egress review): the action at my card went through on the actor's word (It resolves, a failed block) -- the card burns, as on my own Pass
     if(p.kind === 'rush' && p.sub === 'rush' && p.rushTarget) this._complyRush(p);   /* v0.6.222 (v0.6.221's 600, matches 197 and 542: the rusher fought alone): a rush at MY vampire resolved on the actor's word -- my block was never taken up (my reaction delay outlasted the window) or it failed on the counter -- so the rush succeeded and my vampire fights, as on my own Pass */
+    if(p.openHand){ const aSeat = this._seatOfName(p.who) || this.predSeat(); this._openHandActive = { seat: aSeat, seen: false }; this._syncOpenHand(true); this.note('Trainbot plays with an open hand (Revelations).'); this._emit('open-hand', { to: 'all', actorSeat: aSeat }); }   // V5C (11.1)
     if(p.kind === 'undirected' || p.kind === 'rush'){ this._emit('let-through', { sub: p.sub || p.kind, role: p.role || null, T: p.T || null }); return; }   // v0.6.107 (B1): no pool lands on me -- the window closes (a rush at my vampire has just begun its combat, above)
     /* v0.6.111 (R3 self-review): kind 'asked' (the R2 pool question and R3 politics) falls through to
        the generic pool -= p.amount below, exactly like kind 'bleed' -- which is the DESIGN, not an
@@ -11244,6 +11269,7 @@ class Bot {
     if((m = t.match(L12.bleed))){
       const vampName = m[1], amount = parseInt(m[2], 10), target = m[3] || null;
       const poolT = target && poolTargetName(target);
+      const bAnn = this._bleedAnn, bIn = !!(bAnn && poolT && bAnn.vamp === vampName && bAnn.poolT !== poolT && Date.now() - bAnn.at < 180000); this._bleedAnn = { vamp: vampName, poolT, at: Date.now() };   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn)
       /* steg 2 (15 July): if THIS is MY OWN acting vampire being re-announced with
          a Target: suffix, my own action was just bounced -- update the tracked
          target so the eventual "It resolves"/late-block bookkeeping (and the
@@ -11287,7 +11313,7 @@ class Bot {
             }
           }
         }
-        this._armPending(who, amount, vampName, owner);
+        this._armPending(who, amount, vampName, owner, undefined, poolT && (bIn || owner !== who) ? { bouncedIn: true } : undefined);   // V5C (4.6): no window on the total follows a bounce -- the new target answers now
       } else if(this.pending && poolT){
         /* v1.4.3: was `pending.who === who` — but after the owner-vs-sender fix,
            pending.who is the REAL owner (e.g. 'Hanna'), while `who` at this point
@@ -11374,7 +11400,8 @@ class Bot {
       }
       return;
     }
-    if((m = t.match(L12.peekI)) || (m = t.match(L12.peekS))){
+    if(t.match(L12.peekS)){ this._parseUndirected(who, t); return; }   // V5C (11.1)
+    if((m = t.match(L12.peekI))){
       /* R3: Revelations announced (bot grammar). m[2] names the prey -- arm only when
          that is ME. kind:'peek': NOT a bleed (no bounce window, no Edge, amount 0);
          the shared block machinery handles Block!/verdict/combat as usual. */
@@ -11391,7 +11418,7 @@ class Bot {
          v0.6.205 (R4, the play-test's F21): only an aim at MY POOL armed the [aus] mode -- a vampire aim or no aim never did.
          Revelations is prey-locked by its text ("your prey"), so both modes arm when the actor's prey is ME, whatever the
          client's Target suffix says, and a bare play line (no mode chooser: "plays Revelations.") is the [aus] mode. */
-      const supH = m[2] === 'AUS';
+      const supH = m[2] === 'AUS'; if(supH){ this._parseUndirected(who, t); return; }   // V5C (11.1): undirected -- my window as its prey or its predator, the open hand as it resolves
       const mine = this._seatOfName(who) === this.predSeat();
       if(mine && !this.out){
         this._armPending(who, 0, m[1], null, 'peek', { peekSup: supH, actorName: who });   // v0.6.220: the form before the window's decision
@@ -11709,7 +11736,7 @@ class Bot {
     if(o.targetSeat) return o.targetSeat;
     return /^(bleeds for|takes a card action|plays )/.test(o.verb || '') ? this.nextLive(o.seat) : 0;
   }
-  _emit(type, data){ if(type === 'through' && this.tally && this.tally.mode === 'block' && this.started){ try { this._writeTally({ mode: null }); } catch(e){} }   // v0.6.172 (main v2.6.137: the ACTOR closes its block counter when its action resolves) -- every one of my 'through' sites is followed by 'It resolves'
+  _emit(type, data){ if(type === 'blocked' && this._foughtBlock) return; if(type === 'through' && this._actingVamp) this._v5FailLock(this._actingVamp); if(type === 'through' && this.tally && this.tally.mode === 'block' && this.started){ try { this._writeTally({ mode: null }); } catch(e){} }   // v0.6.172 (main v2.6.137: the ACTOR closes its block counter when its action resolves) -- every one of my 'through' sites is followed by 'It resolves'
   if((type === 'through' || type === 'blocked') && data && data.card !== 'hunt' && (data.kind == null || data.kind === 'bleed') && (data.n | 0) > 0) this._noteMyBleed(type === 'blocked');   // v0.6.143b: my bleed-through ledger against this prey
     if(type === 'blocked') this._returnParked(); else if(type === 'through' && this._actingVamp) this._actingVamp.parked = null;   // v0.6.130 (rulebook + the project owner, debt 26c): an action's cost is paid only if it SUCCEEDS
     if(type === 'through' || type === 'blocked'){ const av0 = this._actingVamp; this._lastAct = { vamp: data && data.vamp, outcome: type, kind: (data && data.kind) || null, played: (av0 && av0.played && av0.v && data && av0.v.name === data.vamp) ? new Set(av0.played) : null }; try{ this._offNote(type, data); }catch(e){} }   // v0.6.234: + the action's played modifiers (Shadow Cloak's [OBL] is a second copy of a modifier already played)
@@ -11826,6 +11853,7 @@ class Bot {
     return !!(a && a.contested && a.attemptBy && a.attemptBy !== who && this._mayBlockAt(a, a.attemptBy));
   }
   _noteBlockAttempt(vamp, own, seat){   // v0.6.202: + the attempt line's sender seat (the actor's handshake asks whether its blocker is a bot even when the name chain broke). v0.6.106 (#14): one site for both readers -- others' attempts arrive as frozen log lines, my own are noted at _commitBlock. The name is what the actor's handshake filter keys on (_expectedOppVamp); the counter is v0.6.93's table block climate (READ = BASE; consumers are documented, not built)
+    if(!own && vamp && seat) this._v5Tried(vamp, seat);   // V5C: Faceless Night [OBF]
     if(!own && vamp){ this._lastBlockerName = vamp; this._lastBlockerAt = Date.now(); this._lastBlockerSeat = seat | 0; this._condStealthAdjust(); this._condStealthLook(); }   // v0.6.110 (R2, #12): the stamp is what the Who-blocks grace compares against. v0.6.228: a conditional stealth of my action follows the new blocker (_condStealthAdjust), and a card that counts only against a named blocker gets its look (_condStealthLook)
     this._tableBlockAttempts = (this._tableBlockAttempts | 0) + 1;
   }
@@ -12355,6 +12383,7 @@ class Bot {
       why = st.condAt ? ' (the blocking minion gets −' + st.cond + ' intercept)' : ' (' + st.condWho.map(k => KW[k] || k).join(' and ') + ' get −' + st.cond + ' intercept)';   // v0.6.233: Forced Confessional's own words
       this._emit('stealth-vs', { vamp: av.v.name, card: st.name, blocker: this._lastBlockerName || null, kind: st.condTo || null, s: st.cond });
     }
+    if(st.failLock && av) av.failLock = st.name;   // V5C
     if(st.blockedLockEnd && av) av.blockedLock = { card: st.name, at: st.at || null };   // v0.6.241: Mirror Walk [THA]'s rider, applied if the action is blocked (_ifBlockedStep)
     this.send({ t: 'log', html: '<b>' + esc(av.v.name) + '</b> ' + (st.fromBoard ? (st.lock ? 'locks' : 'burns') : 'plays') + ' ' + esc(st.name) + (st.blockedLockEnd && st.at ? ' [' + esc(st.at) + ']' : '') + why + ': +' + st.s + ' stealth.' });   // v0.6.241: a rider mode names its level, so the table knows what a block brings   // v0.6.205: 'locks' for The Labyrinth (NET_STEALTH reads all three verbs)
 
@@ -13084,7 +13113,7 @@ class Bot {
      ('Block!' answers; 'Hold on…' pauses the clock until that thinker passes)
      and a live §12 Block-resolve line ALL answer the same question — the bot
      accepts whichever channel the table speaks.                             */
-  _askBlock(question, askOpts){
+  _askBlock0(question, askOpts){     // V5C: _askBlock (Form of Mist's continued action) asks through it
     askOpts = askOpts || {};
     question = this._spoken(question) + (askOpts.reactionsOnly ? '' : this._annTail());   // V5C: + what the action's terms say   // v0.6.237: the question is a bubble for the table, never parsed (the bots answer the announce line; _evClassify reads its tail) -- names as spoken
     const reactionsOnly = !!askOpts.reactionsOnly;   // v0.6.114: after blocks were declined, only reactions remain (rulebook "Detailed course of an action": a modifier never reopens blocks)
@@ -13314,7 +13343,7 @@ class Bot {
           const _hostInc = d.pick.known && !d.pick.lockIncome;   // v0.6.238 (the sweep register 8.11): a known income asset goes on a vampire when its income is a host's (Blood Doll, Vessel); Dreams of the Sphinx ('Put this card in play') goes on my board, with or without a vampire
           const host = _w4 ? _w4.host : _vlP ? _vlP.host : d.pick.host === 'ready' ? this._hostReadyFor(d.pick.name) : (_hostInc || d.pick.archetype) ? this._hostVampFor(d.pick.archetype, d.pick.archetype ? (this.fxLookup(d.pick.name) || {}).e : null, _hostInc && !d.pick.archetype ? d.pick.name : null) : null;   // fas C: archetype masters (Perfectionist) attach too -- and the archetype-aware picker enforces one-per-vampire. v0.6.205 (R4, F23): Guardian Angel goes on a READY vampire of mine
           if(d.pick.host === 'ready' && !host){ played.add(FX_NORM(d.pick.name)); continue; }   // v0.6.205: no ready vampire to put it on -- held, the next candidate is tried (pre-splice: nothing paid)
-          if((_hostInc || d.pick.archetype) && !host) break;     // a host's income (Blood Doll, Vessel; v0.6.238) or an archetype with no eligible vampire needs a host — hold the card rather than misplay it (the phase ends here: the register's 13.10)
+          if((_hostInc || d.pick.archetype) && !host){ played.add(FX_NORM(d.pick.name)); continue; }     // a host's income (Blood Doll, Vessel; v0.6.238) or an archetype with no eligible vampire needs a host — hold the card rather than misplay it (the phase ends here: the register's 13.10)
           this.o.log('master-play: ' + d.why);
           if(this.hand.indexOf(d.pick.name) < 0 || (d.pick.cost && d.pick.cost >= (this.pool | 0))){ played.add(FX_NORM(d.pick.name)); continue; }   // v0.6.210: the finder's own rule (leave >= 1 pool). v0.6.232 (D-122): the beat moved into the 'as played' window below -- a master's target is chosen as it is played, before the window
           const _lk = this.fxLookup(d.pick.name);
@@ -13484,7 +13513,7 @@ class Bot {
           } else {
             this._toAsh(d.pick.name);          // v1.4.0: resolves immediately, never sat on the board to begin with (Effective Management's motivating case)
           }
-          this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> plays <b>' + esc(d.pick.name) + '</b>' + (host ? ' on <b>' + esc(host.name) + '</b>' : '') + '.' });
+          this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> plays <b>' + esc(d.pick.name) + '</b>' + (host ? ' on <b>' + esc(host.name) + '</b>' : '') + '.' }); this._v5VesselBurn(d.pick.name);
           if(!d.pick.curated) this.note('Trainbot: ' + d.pick.name + (host ? ' on ' + host.name : '') + ' (uncurated \u2014 adjust if needed).');   // v0.6.117 (the project owner's noise round): the play line + fx clone (+ the ledger online) already say the card was played -- the note survives ONLY as the uncurated warning
           this.push();
           if(_vlP) this._villeinResolve(d.pick.name, _vlP);   // v0.6.213: the blood moves to my pool (the +1 pool per earlier Villein on the host paid with it)
@@ -14102,7 +14131,7 @@ class Bot {
              freestanding burnable persistent, and the prey's open-hand grants feed
              handIntel (R2) automatically. Human prey compliance = courtesy chat +
              the existing client UI (the human-backup constant). */
-          this._actingVamp.kind = 'peek';
+          this._actingVamp.kind = act.supMode ? 'peekS' : 'peek';   // V5C (the sweep register 11.1): [AUS] carries no (D) -- prey and predator are both asked
           if(act.cost && act.cost.blood) { v.blood = Math.max(0, (v.blood | 0) - act.cost.blood); this._park(act.cost.blood, 0); }   // v0.6.117: Revelations' 1 blood, paid at announce
           this.push();
           this.fxClone({ name: act.name, kind: 'lib' }, act.supMode ? '[AUS]' : '[aus]', { actor: v });
@@ -15165,7 +15194,7 @@ const V5C = {
      in it still owes at its end. The rest hangs on the older steps: before range, the strike's choice, the damage, the press, the end. */
   _cbOpen(v, opp, tok){              // the combat begins (tok its token)
     this._cb = { tok, vamp: v ? v.name : null, id: v ? v.id : null, opp: opp || null, g: [], str: 0, strRound: 0, morb: null, once: new Set() }; this._v5EnvOn = false; this._v5AimOn = null; this._v5AimHit = 0; this._v5Str = null; this._v5NoCancel = 0; if(!this._v5Chain) this._combatSerial5 = (this._combatSerial5 | 0) + 1; this._v5Chain = false;
-    const N = this._cbNext || []; this._cbNext = N.filter(x => !(v && x.vamp === v.name)); N.filter(x => v && x.vamp === v.name && Date.now() - x.at < 60000).forEach(x => { if(x.mv) this._cb.g.push({ card: x.card, mv: x.mv, pr: 0 }); if(x.noEquip) this._cb.noEquip = true; });
+    const N = this._cbNext || []; this._cbNext = N.filter(x => !(v && x.vamp === v.name)); N.filter(x => v && x.vamp === v.name && Date.now() - x.at < 60000).forEach(x => { if(x.mv) this._cb.g.push({ card: x.card, mv: x.mv, pr: 0 }); if(x.noEquip) this._cb.noEquip = true; if(x.pv) this._cb.pv = { card: x.card, n: x.pv }; });
     if(!v) return; { const h = this._v5Ret(v, 'press'); if(h) this._cb.g.push({ card: h.card.name, mv: 0, pr: h.ret.press | 0 }); }   // Dread Mastiff [ANI]
     this._v5On(v).forEach(c => { const m = this._v5Mode(c, 'bearer'); if(m && m.fx.bearer.lock) this._cb.g.push({ card: c.name, id: c.id, either: true, left: () => !c.locked && this.board.includes(c) ? 1 : 0, spend: () => { c.locked = true; this.push(); } }); });   // Monstrous Form: 'you can lock this card to give this vampire +1 strength this round, or 1 maneuver or press'
     if(v.kind !== 'crypt' && this._v5KindOk(v, 'zombie|wraith')){ const c = this._w5Mine(e => this._v5Is(e, 'dance'))[0]; if(c && this._v5CntN(c) > 0){ let used = false; this._cb.g.push({ card: c.name, either: true, left: () => used ? 0 : 1, spend: () => { used = true; if(this._v5AddCnt(c, -1) <= 0) this._v5Burn(c, 'no counters left'); else this.push(); } }); } }   // Dance of the Dead: 'Once each combat'
@@ -15177,9 +15206,9 @@ const V5C = {
   _cbArm(v, o){ (this._cbNext = this._cbNext || []).push(Object.assign({ vamp: v.name, at: Date.now() }, o)); },   // for the next combat of this minion (Form of the Bat)
   _v5NotePlay(h, vampName){          // a card played from my hand in an action (_notePlayRules)
     const av = this._actingVamp; if((h.e.t || []).includes('mod') && av && av.v && av.v.name === vampName) this._v5NoteMod(h.name, av.v);
-    if(this.pending && (h.e.t || []).includes('react')){ const v = this.board.find(c => c && c.kind === 'crypt' && c.name === vampName), m = v && (h.e.modes || []).find(x => x.fx && x.fx.blockGrant && this._modeUsableBy(x, v)); if(m) this.pending.blockGrant = Object.assign({ card: h.name, by: vampName }, m.fx.blockGrant); } },
-  _v5BlockArm(v){                    // my block succeeded: the maneuver Form of the Bat gave my blocker goes into this combat
-    const g = v && this.pending && this.pending.blockGrant; if(g && g.by === v.name) this._cbArm(v, { card: g.card, mv: g.mv | 0, noEquip: !!g.noEquip }); },
+    if(this.pending && (h.e.t || []).includes('react')){ const v = this.board.find(c => c && c.kind === 'crypt' && c.name === vampName), m = v && (h.e.modes || []).find(x => x.fx && x.fx.blockGrant && this._modeUsableBy(x, v)); if(m) (this.pending.blockGrants = this.pending.blockGrants || []).push(Object.assign({ card: h.name, by: vampName }, m.fx.blockGrant)); } },
+  _v5BlockArm(v){                    // my block succeeded: what the reaction cards gave my blocker goes into this combat (Form of the Bat, Spirit's Touch, Precognition)
+    ((v && this.pending && this.pending.blockGrants) || []).filter(g => g.by === v.name).forEach(g => this._cbArm(v, { card: g.card, mv: g.mv | 0, noEquip: !!g.noEquip, pv: g.pv | 0 })); },
   _v5IfBlocked(v){                   // my acting minion is blocked: what its modifiers left for the combat
     const av = this._actingVamp; if(av && av.v === v && av.ifBlockedGrant){ this._cbNext = null; this._cbArm(v, av.ifBlockedGrant); av.ifBlockedGrant = null; } },
 
@@ -15300,6 +15329,7 @@ const V5C = {
     const av = this._actingVamp; if(!av || !((av.n | 0) >= 1) || av.nullified || this.out) return; const st = av.target; if(act && act.name) this._v5BleedModes(v, act.name).forEach(m => { const f = m.fx.ifBled;
       if(f.lock){ const t = this._potBlockers(st).filter(x => x.unlocked).sort((a, b) => (b.icp - a.icp) || (b.cap - a.cap))[0]; if(t){ this.send({ t: 'log', html: '<b>' + esc(act.name) + '</b> locks <b>' + esc(t.owner) + "</b>'s <b>" + esc(t.name) + '</b>.' }); if(this._isHumanName(t.owner)) this.chat(t.owner + ': ' + act.name + ' \u2014 lock ' + t.name + '.'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, lock: t.name }); } }   // V5_LOCK
       if(f.unc){ const u = (this.unc || []).filter(x => (x.blood | 0) < (x.cap | 0)).sort((a, b) => ((a.cap | 0) - (a.blood | 0)) - ((b.cap | 0) - (b.blood | 0)))[0]; if(u){ u.blood = (u.blood | 0) + f.unc; this.note('Trainbot: ' + act.name + ' \u2014 ' + f.unc + ' blood to an uncontrolled vampire.'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, unc: f.unc }); } }
+      if(f.crypt && !av.cryptDrawn && (v.blood | 0) - (f.pay | 0) >= 2 && this.pool >= 8 && (this.unc || []).length <= 1 && (this.cryptN | 0) > 0){ av.cryptDrawn = true; v.blood -= f.pay | 0; this.send({ t: 'drawCrypt' }); this.note('Trainbot: ' + v.name + ' burns ' + (f.pay | 0) + ' blood \u2014 draws a crypt card (' + act.name + ').'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, crypt: 1 }); }
       if(f.corrupt) this._v5Corrupt(st, act.name, f.corrupt); });
     if(av.serpent) this._v5SerpentUnlock(v, st, av.serpent); this.push(); },
   _v5CorrName(){ return 'corruption (' + this.o.name + ')'; },
@@ -15390,6 +15420,63 @@ const V5C = {
     if(this._isHumanName(who)) this.chat(who + ': ' + v.name + ' attempts to block ' + vampName + ' (' + h.name + ' lets them, whatever the target).'); this._emit('v5-eagle', { vamp: v.name, actor: vampName, seat: st, target: ts, n: amount }); this.push();
     this._commitBlock(p, { why: h.name + ': ' + vampName + ' would oust ' + this.seatName(ts), parts: { body: v.name } }).catch(e => this.o.log('react error: ' + e.message)); return true; },
   _v5Extra(who){ const a = this._ask; if(a){ (a.extra = a.extra || new Set()).add(who); } },   // the acting side: a seat whose card lets it block this action
+  /* ==================== WHAT A CARD LEAVES BEHIND ====================
+     Riders of cards the bot played before this round as their first half only (the sweep register, 9.8, 10.1, 10.16, 12.2). */
+  _v5Tried(vamp, seat){              // a minion attempted to block my action (its attempt line): who and whose
+    const av = this._actingVamp; if(av && vamp) (av.tried = av.tried || new Map()).set(vamp, seat | 0); },
+  _v5FailLock(av){                   // Faceless Night [OBF]: 'minions who attempt to block this action and fail become locked before action resolution' -- each of them, also across a bounce [ANK 20171017]
+    if(!av || !av.failLock || av.failLocked) return; av.failLocked = true;
+    for(const [n, st] of (av.tried || [])){ const c = st && st !== this.seat && this._seatCards(st).find(x => x && x.name === n && x.zone === 'ready'); if(!c || c.locked) continue;
+      this.send({ t: 'log', html: '<b>' + esc(av.failLock) + '</b> locks <b>' + esc(this.seatName(st)) + "</b>'s <b>" + esc(n) + '</b>.' });   // V5_LOCK
+      if(this._isHumanName(this.seatName(st))) this.chat(this.seatName(st) + ': ' + av.failLock + ' \u2014 ' + n + ' tried to block and failed: lock ' + n + '.');
+      this._emit('v5-fail-lock', { vamp: av.v && av.v.name, card: av.failLock, locks: n }); } },
+  _v5GrantPrevent(v, n){             // Precognition [AUS]: 'this vampire can prevent 1 damage during the first round of the resulting combat if they block'
+    const c = this._cbNow(v); if(!c || !c.pv || this._curRound !== 1) return 0; const k = Math.min(n, c.pv.n | 0); if(!(k > 0)) return 0;
+    const card = c.pv.card; c.pv = null; this.note('Trainbot: ' + v.name + ' prevents ' + k + ' damage (' + card + ').'); this._emit('v5-grant-prevent', { vamp: v.name, card, n: k }); return k; },
+
+  /* ---- Form of Mist [PRO]: the blocked action goes on ----
+     'Strike: combat ends. After combat ends, if this vampire was blocked, they can burn 1 blood to continue the action with +1 stealth as if
+     unblocked, even if stealth is not yet needed. A vampire can play only one Form of Mist at superior each action.' Every action asks its
+     block question through _askBlock; an answer 'block' with the card in hand is fought HERE, and the question asked again when the action
+     goes on -- the caller never learns of the block. When it does not go on, the caller's own three steps (its Blocked line, its row, its
+     combat) are already done (_foughtBlock). */
+  _v5MistCard(v){                    // the card in hand my acting vampire could play so
+    if(!v || v.kind !== 'crypt' || v.zone !== 'ready') return null;
+    for(const n of (this.hand || [])){ const h = this.fxLookup(n); if(!h || h.kind !== 'lib') continue; const m = (h.e.modes || []).find(x => x.fx && x.fx.continueBlocked && this._modeUsableBy(x, v)); if(m) return { name: h.name, f: m.fx.continueBlocked }; }
+    return null; },
+  _v5MistOn(v){ const g = this._mistGo; return !!(g && v && g.v === v.name && !g.used && (v.blood | 0) >= g.pay); },
+  _askBlock(question, askOpts){      // the block question of every action (_askBlock0), and the action that goes on after it
+    const av = this._actingVamp; if(av){ av.asked = true; this._foughtBlock = null; } const p = this._askBlock0(question, askOpts);
+    return (av && av.v && !av.misted && this._v5MistCard(av.v)) ? this._v5MistAsk(p, av, question, askOpts) : p; },
+  async _v5MistAsk(p, av, question, askOpts){
+    const ans = await p, v = av.v, mc = ans && ans.what === 'block' && !this.out && this._actingVamp === av ? this._v5MistCard(v) : null; if(!mc) return ans;
+    const pk = av.parked || { blood: 0, pool: 0 }, a0 = this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : 0, by = this._lastBlockerName || ans.who || null;
+    await sleep(150); if(this.out || this._actingVamp !== av) return ans; av.resolving = 'blocked';
+    this.note('Blocked' + (ans.who ? ' by ' + ans.who : '') + '. Combat begins.'); this._unblockedStreak = 0; this._emit('blocked', Object.assign({ vamp: v.name, n: av.n, by }, av.kind ? { kind: av.kind } : null));
+    const g = this._mistGo = { v: v.name, card: mc.name, pay: mc.f.pay | 0, used: false }; await this._resolveCombat(v); this._mistGo = null;
+    const left = (v.blood | 0) - (mc.f.pay | 0) - (pk.blood | 0), go = g.used && !this.out && !this._gameOver() && this._actingVamp === av && v.zone === 'ready' && left >= 0 && this.pool > (pk.pool | 0) && (left >= 1 || (av.n | 0) >= 2);
+    if(!go){ this._foughtBlock = v; return ans; }
+    av.misted = true; av.resolving = null; av.ifBlocked = false; v.blood = left; if(pk.pool) this.pool -= pk.pool; av.parked = (pk.blood || pk.pool) ? pk : null; this.push();
+    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> burns ' + (mc.f.pay | 0) + ' blood (<b>' + esc(mc.name) + '</b>): the action continues with +' + (mc.f.stealth | 0) + ' stealth, as if unblocked.' }); this._emit('v5-mist', { vamp: v.name, card: mc.name, by });
+    await sleep(400); await this._floorClear(); if(this.out || this._actingVamp !== av) return { what: 'no', who: null };
+    this._announceTallyA(a0 + (mc.f.stealth | 0)); (av.ann || []).forEach(h => this.send({ t: 'log', html: h }));   // the announce again: every window arms anew
+    return this._askBlock(question, askOpts); },
+
+  /* ---- a card another Methuselah controls goes with my own play ---- */
+  _v5VesselBurn(card){               // Vessel: 'Put this card on a vampire and you can burn a card named <Blood Doll> (if any)' -- any Methuselah's: my prey's, then my predator's
+    const h = this.fxLookup(card), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => x.fx && x.fx.burnNamed); if(!m) return; const nm = FX_NORM(m.fx.burnNamed);
+    for(const st of [this.preySeat(), this.predSeat()]){ if(!st || st === this.seat || !this.live(st)) continue;
+      const L = this._seatCards(st), c = L.filter(x => x && x.kind === 'lib' && x.zone === 'ready' && !x.faceDown && FX_NORM(x.name || '') === nm).sort((a, b) => { const bl = x => { const on = L.find(y => y && y.kind === 'crypt' && ((y.attached || []).includes(x.id) || y.id === x.host)); return on ? on.blood | 0 : 0; }; return bl(b) - bl(a); })[0];
+      if(c){ this._v5UseBurn(card, st, c.name); return; } } },
+  _v5UseBurn(card, st, name){        // the line the owner's bot reads (V5_LOCBURN); a human is asked
+    this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> uses <b>' + esc(card) + '</b>: <b>' + esc(this.seatName(st)) + "</b>'s <b>" + esc(name) + '</b> is burned.' }); this._emit('v5-use-burn', { card, burns: name, owner: this.seatName(st) });
+    if(this._isHumanName(this.seatName(st))) this.chat(this.seatName(st) + ': ' + card + ' burns your ' + name + '.'); },
+  _v5HavenHosts(owner){              // my ready vampires that carry another seat's Haven Uncovered (every observer notes the line)
+    const S = this._havenSeen || {}; return this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && S[c.name] && S[c.name].bySeat === owner && FX_NORM(S[c.name].card || 'Haven Uncovered') === FX_NORM('Haven Uncovered')).map(c => c.name); },
+  _v5GiveBurn(card, prey){           // Anarch Troublemaker: '... either lock up to two vampires they control or burn an equipment on one of their minions' -- a weapon, armour or intercept worth more than the locks
+    const h = this.fxLookup(card), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => x.fx && x.fx.preyBurnEquip); if(!m) return null; const L = this._seatCards(prey);
+    return L.filter(x => x && x.kind === 'lib' && x.zone === 'ready' && !x.faceDown && ((this._w5E(x.name) || {}).t || []).includes('equip') && L.some(y => y && y.zone === 'ready' && this._isMinion(y) && ((y.attached || []).includes(x.id) || y.id === x.host)))
+      .map(x => { const e = this._w5E(x.name), t = this._equipLadderTier(x.name, null, null, true); return { name: x.name, w: (e.cost ? (e.cost.pool | 0) + 0.7 * (e.cost.blood | 0) : 0) + (t === 1 ? 1.2 : t === 2 ? 1 : t === 3 ? 0.6 : 0.2) }; }).sort((a, b) => b.w - a.w)[0] || null; },
 };
 for(const k of Object.keys(V5C)){ const d = Object.getOwnPropertyDescriptor(V5C, k); Object.defineProperty(Bot.prototype, k, d.get ? { get: d.get, configurable: true, enumerable: false } : { value: d.value, writable: true, configurable: true, enumerable: false }); }
 
@@ -15402,7 +15489,7 @@ const V5_CONTROL = /^(.+?) burns (.+?): takes control of (.+?)'s (.+) until the 
 const V5_RETURN = /^(.+?) returns (.+?) to (.+?)(?: \((torpor)\))?\.$/;
 const V5_UNCONTROL = /^(.+?) (?:burns|passes|plays) (.+?) \u2014 (.+?)'s (.+) goes to the uncontrolled region\.$/;
 const V5_ASHOUT = /^(.+?) removes (.+?)'s (.+) from the ash heap \((.+)\)\.$/;
-const V5_LOCBURN = /^(.+?) burns (.+?): (.+?)'s (.+) is burned\.$/;
+const V5_LOCBURN = /^(.+?) (?:burns|uses) (.+?): (.+?)'s (.+) is burned\.$/;
 const V5_FAIL = /^(.+?) burns (.+?): the action at (.+) fails\.$/;
 /* The polling step (bot grammar): only one sect votes; the referendum is cancelled. */
 const V5_BAN = /^(.+?) \u2014 only (.+?) vampires cast votes in this referendum\.$/;

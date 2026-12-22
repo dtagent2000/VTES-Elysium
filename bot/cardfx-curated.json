@@ -59,20 +59,21 @@
    "modes": [
     {
      "at": null,
+     "phase": "unlock",
      "fx": {
-      "bloodToPool": 1
-     },
-     "phase": "unlock"
+      "bloodToPool": 1,
+      "burnNamed": "Blood Doll"
+     }
     },
     {
      "at": null,
+     "phase": "unlock",
      "fx": {
       "poolToBlood": 1
-     },
-     "phase": "unlock"
+     }
     }
    ],
-   "note": "Trifle. Put on a vampire (and you may burn a Blood Doll — unmodelled); during their UNLOCK phase move 1 blood vampire→pool OR pool→vampire (printed, verified in vtes.json 11 Sep 2026). Two modes since track C, same split as Blood Doll; `phase`:'unlock' is a full phase later than Blood Doll's 'master' — the whole reason phase is per-mode data. `persistent` added 14 July (v1.4.0 follow-up)."
+   "note": "V5 library (22 Dec 2026, D-150). 'Trifle. Put this card on a vampire and you can burn a card named <Blood Doll> (if any). During their unlock phase, this vampire's controller can move 1 blood from this vampire to their pool or from their pool to this vampire.' burnNamed: my prey's Blood Doll, else my predator's, as the Vessel enters play (_v5VesselBurn). -- Before: Trifle. Put on a vampire (and you may burn a Blood Doll — unmodelled); during their UNLOCK phase move 1 blood vampire→pool OR pool→vampire (printed, verified in vtes.json 11 Sep 2026). Two modes since track C, same split as Blood Doll; `phase`:'unlock' is a full phase later than Blood Doll's 'master' — the whole reason phase is per-mode data. `persistent` added 14 July (v1.4.0 follow-up)."
   },
   "Dreams of the Sphinx": {
    "t": [
@@ -1204,11 +1205,13 @@
      "fx": {
       "openHandPrey": true,
       "persistent": true,
-      "dir": "prey"
+      "burnCardAction": true,
+      "burnBy": "any"
      }
     }
    ],
-   "note": "R3 (24 July, elysium-bot-revelations-plan.md section 5). Header: +1 stealth action (actStealth, hybrid rule). [aus] (D): look at your prey's hand, discard one of your choice -- PRIVATE to the actor (revealHand to actor's seat), prey-locked, the ACTOR picks (bot: _pickForcedDiscard, the project owner's ladder v2); ruling LSJ 20100119: the actor does NOT see the replacement draw (handIntel models it as +1 unknown slot). [AUS]: put this card in play, prey plays with an OPEN hand (openHand grant to all, granter re-sends on change), burnable by any minion as a (D) action; NO (D) on this mode -- undirected, the open Block? model (the stock-branch shape). dir:'prey' is rules-locked targeting for both modes."
+   "worth": "openhand",
+   "note": "R3 (24 July), and V5 library (22 Dec 2026, D-150). '+1 stealth action. [aus] (D) Look at your prey's hand and discard one card of your choice from it. [AUS] Put this card in play. Your prey plays with an open hand. Any minion can burn this card as a (D) action.' [AUS] carries no (D): prey and predator are both asked (the sweep register, 11.1). -- Before: R3 (24 July, elysium-bot-revelations-plan.md section 5). Header: +1 stealth action (actStealth, hybrid rule). [aus] (D): look at your prey's hand, discard one of your choice -- PRIVATE to the actor (revealHand to actor's seat), prey-locked, the ACTOR picks (bot: _pickForcedDiscard, the project owner's ladder v2); ruling LSJ 20100119: the actor does NOT see the replacement draw (handIntel models it as +1 unknown slot). [AUS]: put this card in play, prey plays with an OPEN hand (openHand grant to all, granter re-sends on change), burnable by any minion as a (D) action; NO (D) on this mode -- undirected, the open Block? model (the stock-branch shape). dir:'prey' is rules-locked targeting for both modes."
   },
   "Misdirection": {
    "t": [
@@ -1240,11 +1243,14 @@
     {
      "at": null,
      "fx": {
-      "noBlockMinion": true
+      "noBlockMinion": true,
+      "burnCardAction": true,
+      "burnBy": "other"
      }
     }
    ],
-   "note": "M2 (25 July, elysium-bot-tremere-plan.md). 5th-ed text: 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' Block-denial ONLY (the minion still acts). Consumer: the master loop's noBlockMinion branch -- target via _bestNeutralizeTarget WITHOUT needUnlocked (persistent effect: capacity+dom/aus rule, unlocked is just the 0.5 tiebreak). Unique guard (_uniqueInPlay) HOLDs when a copy is visible anywhere. Target-side: standing cannot-block compliance (the blocker picker skips the named vampire) + a leave-play watcher; the burn action is table-handled (bot-initiated burn = a v1.5 candidate). The noBlockMinion key serves the whole 14-card put-on cannot-block family."
+   "worth": "pentex",
+   "note": "M2 (25 July), and V5 library (22 Dec 2026, D-150). 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' burnBy other: another minion of mine frees the one it is on. -- Before: M2 (25 July, elysium-bot-tremere-plan.md). 5th-ed text: 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' Block-denial ONLY (the minion still acts). Consumer: the master loop's noBlockMinion branch -- target via _bestNeutralizeTarget WITHOUT needUnlocked (persistent effect: capacity+dom/aus rule, unlocked is just the 0.5 tiebreak). Unique guard (_uniqueInPlay) HOLDs when a copy is visible anywhere. Target-side: standing cannot-block compliance (the blocker picker skips the named vampire) + a leave-play watcher; the burn action is table-handled (bot-initiated burn = a v1.5 candidate). The noBlockMinion key serves the whole 14-card put-on cannot-block family."
   },
   "Magic of the Smith": {
    "t": [
@@ -1387,11 +1393,14 @@
      "at": null,
      "fx": {
       "actStealth": 1,
-      "preyBurnPerCopy": 1
+      "preyBurnPerCopy": 1,
+      "burnCardAction": true,
+      "burnBy": "any"
      }
     }
    ],
-   "note": "N3 (25 July). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' The STOCK/undirected template tables it persistent; at MY unlock the engine counts my ready copies and sends the frozen L12.creep line -- the NAMED prey complies (pool -= X). Burn-as-(D) = table-handled (the Pentex precedent)."
+   "worth": "creeping",
+   "note": "N3 (25 July), and V5 library (22 Dec 2026, D-150). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' burnCardAction, worth: what a round of it takes from the owner's prey. -- Before: N3 (25 July). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' The STOCK/undirected template tables it persistent; at MY unlock the engine counts my ready copies and sends the frozen L12.creep line -- the NAMED prey complies (pool -= X). Burn-as-(D) = table-handled (the Pentex precedent)."
   },
   "Smiling Jack, The Anarch": {
    "t": [
@@ -1638,14 +1647,16 @@
    "persistent": true,
    "modes": [
     {
+     "at": null,
      "phase": "unlock",
      "fx": {
       "giveToPrey": true,
-      "preyLock": 2
+      "preyLock": 2,
+      "preyBurnEquip": true
      }
     }
    ],
-   "note": "'Put this card in play. During your unlock phase, you can give your prey control of the Anarch Troublemaker and either lock up to two vampires they control or burn an equipment on one of their minions.' -- fx.giveToPrey + fx.preyLock (bot v0.6.128, _maybeGiveLock at unlock): wire verb `give`, the L12.lockM family line per locked vampire, the receiving bot recreates it via `given` and uses it on ITS prey. The equipment-burn alternative is not built."
+   "note": "v0.6.128, and V5 library (22 Dec 2026, D-150). 'Unique. Put this card in play. During your unlock phase, you can give your prey control of the Anarch Troublemaker and either lock up to two vampires they control or burn an equipment on one of their minions.' preyBurnEquip: the prey's best equipment instead of the locks when it is worth more (_v5GiveBurn). -- Before: 'Put this card in play. During your unlock phase, you can give your prey control of the Anarch Troublemaker and either lock up to two vampires they control or burn an equipment on one of their minions.' -- fx.giveToPrey + fx.preyLock (bot v0.6.128, _maybeGiveLock at unlock): wire verb `give`, the L12.lockM family line per locked vampire, the receiving bot recreates it via `given` and uses it on ITS prey. The equipment-burn alternative is not built."
   },
   "Second Tradition: Domain": {
    "t": [
@@ -1844,7 +1855,12 @@
      "phase": "master",
      "fx": {
       "bankIn": 1,
-      "bankClan": "Tremere"
+      "bankClan": "Tremere",
+      "burnCardAction": true,
+      "burnBy": "any",
+      "burnStealthClan": {
+       "Malkavian": 1
+      }
      }
     },
     {
@@ -1857,7 +1873,8 @@
      }
     }
    ],
-   "note": "R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' The auto tier wrote a (D) stealth mode -- tabled for nothing. Now the bank: bankIn -- in my master phase one ready Tremere that can spare it (the Blood Doll rule, decide('income-drain'): its last blood, its reserve for the cards in hand, its hunt bar) moves 1 blood onto the card, only while a Tremere waits in my uncontrolled region; bankOut -- in my influence phase the card locks and every counter moves to the uncontrolled Tremere nearest to rising (_considerLockIncome('influence')). Not built: the burn action (any minion; nobody burns an opponent's location today)."
+   "worth": "bank",
+   "note": "R4 (16 Oct 2026), and V5 library (22 Dec 2026, D-150). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' -- Before: R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' The auto tier wrote a (D) stealth mode -- tabled for nothing. Now the bank: bankIn -- in my master phase one ready Tremere that can spare it (the Blood Doll rule, decide('income-drain'): its last blood, its reserve for the cards in hand, its hunt bar) moves 1 blood onto the card, only while a Tremere waits in my uncontrolled region; bankOut -- in my influence phase the card locks and every counter moves to the uncontrolled Tremere nearest to rising (_considerLockIncome('influence')). Not built: the burn action (any minion; nobody burns an opponent's location today)."
   },
   "Haven Uncovered": {
    "t": [
@@ -1868,11 +1885,15 @@
     {
      "at": null,
      "fx": {
-      "rushGrant": 1
+      "rushGrant": 1,
+      "burnCardAction": true,
+      "burnBy": "host",
+      "burnStealth": 1
      }
     }
    ],
-   "note": "R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' The auto tier wrote fx.stealth and the bot tabled it on its OWN board (the play-test's F23). The project owner, 16 Oct (decision 5): held until the bot can rush through it, then put on an opponent's vampire. rushGrant = the +1 stealth of the granted rush: the master loop plays it only on the vampire my rush chooser would rush this turn (tabled on my board, the frozen line names owner and host -- Fame's placement), every observer records it, and _bestRushFor offers 'enter combat with the host' for each Haven on the table (no card from hand, the Haven stays, the host is not locked, the rusher is the acting minion). Not built: the host burning it as its own action."
+   "worth": "haven",
+   "note": "R4 (16 Oct 2026; the owner's decision 5: only on a vampire a rusher of mine would rush this turn), and V5 library (22 Dec 2026, D-150). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' burnBy host, burnStealth 1. -- Before: R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' The auto tier wrote fx.stealth and the bot tabled it on its OWN board (the play-test's F23). The project owner, 16 Oct (decision 5): held until the bot can rush through it, then put on an opponent's vampire. rushGrant = the +1 stealth of the granted rush: the master loop plays it only on the vampire my rush chooser would rush this turn (tabled on my board, the frozen line names owner and host -- Fame's placement), every observer records it, and _bestRushFor offers 'enter combat with the host' for each Haven on the table (no card from hand, the Haven stays, the host is not locked, the rusher is the acting minion). Not built: the host burning it as its own action."
   },
   "Villein": {
    "t": [
@@ -3920,18 +3941,14 @@
      "at": "PRO",
      "fx": {
       "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "after combat, the blocked action continues as if unblocked by burning 1 blood"
-       }
+      "continueBlocked": {
+       "pay": 1,
+       "stealth": 1
       }
      }
     }
    ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [PRO]: the +1 stealth belongs to the continued action after combat, not to this play."
+   "note": "V5 library (22 Dec 2026, D-150). '[pro] Strike: dodge. [PRO] Strike: combat ends. After combat ends, if this vampire was blocked, they can burn 1 blood to continue the action with +1 stealth as if unblocked, even if stealth is not yet needed. A vampire can play only one Form of Mist at superior each action.' continueBlocked: the block is fought inside the action's question (_v5MistAsk) and the question asked again when the action goes on. The auto tier's stealth on the strike mode is dropped."
   },
   "Gravebound Drone": {
    "t": [
@@ -7502,6 +7519,72 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). '[aus] +1 intercept. [AUS] This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions for blocking actions.' blockAny: the bot plays it at its prey's bleed that would oust another seat (_v5EagleLook)."
+  },
+  "Faceless Night": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "OBF",
+     "fx": {
+      "failLock": true
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[obf] +1 stealth. [OBF] As above, and minions who attempt to block this action and fail become locked before action resolution.' failLock: the superior mode wins the tie, each minion whose attempt failed locks as the action goes through (_v5FailLock; also after a bounce, ANK 20171017)."
+  },
+  "Precognition": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "AUS",
+     "fx": {
+      "prevent": null,
+      "blockGrant": {
+       "pv": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[aus] +1 intercept. [AUS] As above, and this vampire can prevent 1 damage during the first round of the resulting combat if they block.' blockGrant.pv: into the combat its block begins (_v5BlockArm, _v5GrantPrevent)."
+  },
+  "Spirit's Touch": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "AUS",
+     "fx": {
+      "maneuver": null,
+      "blockGrant": {
+       "mv": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[aus] +1 intercept. [AUS] As above, with 1 optional maneuver during the resulting combat if this vampire blocks.' blockGrant.mv, as Form of the Bat [PRO]."
+  },
+  "Enthrall": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "OBF",
+     "fx": {
+      "ifBled": {
+       "crypt": 1,
+       "pay": 1
+      }
+     }
+    },
+    {
+     "at": "PRE",
+     "fx": {
+      "ifBled": {
+       "crypt": 1,
+       "pay": 1
+      }
+     }
+    }
+   ],
+   "note": "V5 library (22 Dec 2026, D-150). '[obf] or [pre] (D) Bleed with +1 bleed. [OBF] or [PRE] As above, and if the bleed is successful (for 1 or more), this vampire can burn 1 blood to draw 1 card from your crypt.' ifBled.crypt: drawn when at most one uncontrolled vampire is left."
   }
  },
  "crypt": {
