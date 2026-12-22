@@ -101,9 +101,10 @@ discipline, clan, sect, Path, title or capacity.
 
 ## Predictions
 1. The four starters' 240 passes every gate; their play moves (the flow discard, the corrections marked ° above) and every kind of move
-   has its reason below. *Observed:* seven gates of seven, 9,044 of 9,044 combat rounds paired, all 240 matches played differently (the
-   discard alone moves every hand). VP a match before and after, paired: malkavian 1.61 → 1.59, nosferatu 0.60 → 0.47, tremere 0.55 →
-   0.70, ventrue 1.24 → 1.24, each within two standard errors (0.08–0.11). A match takes 34 minutes at the client's pace, 39 before.
+   has its reason below. *Observed:* seven gates of seven, 8,956 of 8,956 combat rounds paired, all 240 matches played differently (the
+   discard alone moves every hand). VP a match before and after, paired: malkavian 1.61 → 1.60, nosferatu 0.60 → 0.53, tremere 0.55 →
+   0.70, ventrue 1.24 → 1.18, each within two standard errors (0.09–0.12; all four seats play the new rules, so they gain nothing on each
+   other). A match is a round shorter and takes 32 minutes at the client's pace, 39 before.
 2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (@@WIDE@@).
 3. No V5 card is unseen in the ledger's sims. *Observed:* @@LEDGER@@
 
@@ -160,7 +161,7 @@ choice (the formula of July: at a fifth of its capacity or less, 10.8 hunts a ma
 (standard error 0.025; predicted +0.03 to +0.12). The expert plays so now (`choiceHunt` 0); the novice and the experienced keep the formula.
 
 **The weights stand.** The same coins moved the action choice's weights and the bot's other numbers. What stood about one standard error or more
-above zero got a second sample of 2,688 matches, and the bar was set before it: two standard errors over both samples (+0.035).
+above zero (the influence floor's +0.024 the lowest) got a second sample of 2,688 matches, and the bar was set before it: two standard errors over both samples (+0.035).
 
 | changed, by coin (standard error 0.025, 0.026 in the second) | first sample | second |
 |---|---:|---:|

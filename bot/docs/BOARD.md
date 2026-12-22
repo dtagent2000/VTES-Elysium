@@ -24,7 +24,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   reached and its riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
 - **The structured play event** (D-151, `handoffs/HANDOFF-to-main-2026-11-28-v0.6.245-structured-play.md`): when main has designed it, the
   bot's half is one record per action (register 11.15 + 11.17). *Done when* the event fills it and today's lines fill it without one.
-- **The weak V5 decks' games** (REPORT-v5-library's table: salubri, pathcaine, pathdeath, hecata): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
+- **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
 - **Reads the bench round left** (D-118): my referendums' block rate at the table (proposal 2); a stealth bleeder read from
   its deck (proposal 7's loss); `keyLast`'s hold with two political cards; `engineW` only while no stock engine of mine is
   ready; the Ball's wait by expected payoff against punishment and risk (the owner, 17 Nov). *Done when* built and benched, or

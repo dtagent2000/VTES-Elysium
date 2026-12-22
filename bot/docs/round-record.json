@@ -3,8 +3,8 @@
  "tool": "tools/gates.sh",
  "date": "2026-12-22",
  "branch": "v5-complete",
- "head": "7cabaf8",
- "dirty": false,
+ "head": "92dea8a",
+ "dirty": true,
  "base": "origin/main",
  "merge_base": "b6d887e",
  "flags": [
@@ -12,12 +12,12 @@
   "smokes"
  ],
  "changed": {
-  "all": 80,
-  "bot": 75
+  "all": 83,
+  "bot": 78
  },
  "bytes": {
-  "elysium-bot.js": "c1c2a07b",
-  "test-bot-logic.js": "91da0a89",
+  "elysium-bot.js": "c4662945",
+  "test-bot-logic.js": "e8475cd0",
   "elysium-cardfx.json": "dc70f17e"
  },
  "gates": [
@@ -31,19 +31,19 @@
    "gate": "lint",
    "result": "PASS",
    "count": "lint: clean",
-   "seconds": 6
+   "seconds": 7
   },
   {
    "gate": "canary",
    "result": "PASS",
    "count": "279/0",
-   "seconds": 1
+   "seconds": 0
   },
   {
    "gate": "canary-root",
    "result": "PASS",
    "count": "279/0",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "cardfx",
@@ -61,7 +61,7 @@
    "gate": "ledger-self",
    "result": "PASS",
    "count": "85/0",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "sheet-self",
@@ -84,14 +84,14 @@
   {
    "gate": "table-self",
    "result": "PASS",
-   "count": "abstract table 1.1.0: 6/0 (258 ms)",
+   "count": "abstract table 1.1.0: 6/0 (261 ms)",
    "seconds": 0
   },
   {
    "gate": "reader",
    "result": "PASS",
    "count": "871 rows, 359 gated, 282 read, 60 unread (60 listed, 0 new), 0 stale, 17 no value · self-test 8/0",
-   "seconds": 1
+   "seconds": 0
   },
   {
    "gate": "bench",
@@ -102,19 +102,25 @@
   {
    "gate": "v5-cards",
    "result": "PASS",
-   "count": "V5 card bench: 408/408 (233 cards)",
-   "seconds": 7
+   "count": "V5 card bench: 411/411 (235 cards)",
+   "seconds": 5
   },
   {
    "gate": "ana-gates-self",
    "result": "PASS",
    "count": "40/0",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "ana-req-self",
    "result": "PASS",
    "count": "23/0",
+   "seconds": 0
+  },
+  {
+   "gate": "ana-hindsight-self",
+   "result": "PASS",
+   "count": "ana-hindsight self-test: ok",
    "seconds": 0
   },
   {
@@ -127,18 +133,18 @@
    "gate": "hb1",
    "result": "PASS",
    "count": "11/0 (0 skip)",
-   "seconds": 1
+   "seconds": 2
   },
   {
    "gate": "hotseat",
    "result": "PASS",
    "count": "12/0",
-   "seconds": 120
+   "seconds": 133
   },
   {
    "gate": "doc-budget",
-   "result": "FAIL",
-   "count": "doc-budget: FAIL",
+   "result": "PASS",
+   "count": "bootstrap 37729 / 50000 · standing pages 186961 / 187000",
    "seconds": 0
   },
   {
@@ -162,22 +168,22 @@
   {
    "gate": "sim-240",
    "result": "PASS",
-   "count": "240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes c1c2a07b 7a92d9ed dc70f17e",
-   "seconds": 408
+   "count": "240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes c4662945 91722345 dc70f17e",
+   "seconds": 373
   },
   {
    "gate": "v5-smokes",
    "result": "PASS",
    "count": "14 of 14 smokes PASS",
-   "seconds": 271
+   "seconds": 264
   }
  ],
  "totals": {
-  "PASS": 24,
-  "FAIL": 1,
+  "PASS": 26,
+  "FAIL": 0,
   "SKIPPED": 0,
   "NOT RUN": 0
  },
- "seconds": 830,
- "egress": "94 findings (half-done 64, stale-doc 21, test-weakened 5, unproven 4) in 4 passes (Opus 74, Fable 11, Fable 5, Fable 4), 93 fixed, 1 settled by the code"
+ "seconds": 799,
+ "egress": "117 findings (half-done 71, stale-doc 28, unproven 9, test-weakened 8, rule-missed 1) in 9 passes (Opus 74, Fable 11, 5, 4, 4, 3, 9, 5, 2), 115 fixed, 2 settled (the client's code; ruled deliberate)"
 }
