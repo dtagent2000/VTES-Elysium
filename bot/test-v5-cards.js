@@ -32,12 +32,12 @@ const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t ==
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key']) require(path.join(__dirname, 'tests', f + '.js'));
 
 async function main(){
-  const only = arg('--card'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
+  const only = arg('--card'), key = argv.includes('--key'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
   for(const c of CASES){
-    if(only && !c.card.startsWith(only)) continue;
+    if((only && !c.card.startsWith(only)) || (key && !c.key)) continue;
     let r = null, why = null;
     try {
       const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m)) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
