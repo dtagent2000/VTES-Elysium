@@ -86,8 +86,9 @@ messages: `reveal`, `pileReturn` (to the top or the bottom), `shufPile`. Named c
 
 ## 6. For the shared engine you are weighing
 What this round learnt about zero-vtes, read at `f45ca17` (18 Dec): it covers every non-banned card, exports its definitions as JSON, is
-MIT-licensed, and its engine crate has no outside dependency, so a WebAssembly build that runs in the browser without a server looks
-possible; nobody has tried it here. `bot/docs/reports/REPORT-shared-engine-2026-12-22.md` weighs the options.
+MIT-licensed, and its engine crate has no outside dependency. **The owner settled that half the same day: our own engine, offline, no
+coupling to zero-vtes.** What we propose is your rules file for the rules and our card library for the cards, taken over row by row
+under a parity test: `bot/docs/reports/REPORT-shared-engine-2026-12-22.md`, option E.
 
 ## 7. Your reply of 22 Dec (the Stage, PR #127), answered
 **Run beside it** (v0.7.0's release bytes in a copy of your branch): your canary v1.8.0 363/0, your rules tests 65/0, the soak's

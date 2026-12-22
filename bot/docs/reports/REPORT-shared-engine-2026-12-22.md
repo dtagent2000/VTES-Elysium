@@ -3,6 +3,10 @@
 The question on the table: one game engine for the client's helpers and the bots. This is a reading, not a decision; D-83 (nothing of
 zero-vtes at run time) stands until the owner changes it.
 
+**The owner's answer, the same day:** the bots stay playable offline on an engine of our own, with no coupling to zero-vtes; D-83 and D-129
+stand. That closes A and B below, and the WebAssembly test with them. What is left is ours either way: C, or **E** (the client's rules file
+and our card library), which is the proposal. D stays what it is today, a second reading at development time (D-125).
+
 ## What such an engine has to do here
 1. Know what each card does, exactly, for any deck a player brings — not only the 18 V5 decks.
 2. Run in the player's browser, offline too: the hotseat with bots is what Elysium has that the others have not.
@@ -44,6 +48,16 @@ sit at the open table with it (client v2.6.193). That is a fifth option, and it 
 - **Ask the maintainer early** if B or D is chosen: the licence (MIT) allows both, and their own page on Elysium
   (`docs/platforms/elysium.md`) already lists what would have to be settled.
 
-## A next step that settles it
-One short session with `static.rust-lang.org` allowed: build the engine crate for WebAssembly, load it in a page, play one bot game to the
-end from JavaScript, and write down the module's size, its time for a turn and what the interface looks like. Then the owner chooses.
+## What zero-vtes is still good for: an answer key for cards in play (tried the same day, outside the repository)
+The cross-check compares numbers; its engine can be asked about play. The engine crate builds natively in 1 min 38 s with no network,
+and its test helpers set up a position, list the legal plays and read the table afterwards.
+- **One position, both sides**: a bleed, Conditioning, Deflection to the third seat. The same table on both: pools 30, 30, 26, and both
+  vampires one blood down.
+- **Positions that stand ready**: its ledger of rulings names 336 tests about our library cards alone (207 of the 308) and 29 about our
+  vampires (24 of them).
+- **Twelve of its tests that touch our cards, drawn at random** (seed 20261222) and read against our code, not run: four are about cards
+  no V5 deck holds, seven are handled here already, one is a gap the register holds (Night Terrors by a vampire that does not block, 11.6).
+- Its trained bot's weights are not in its repository, so how it *chooses* its plays cannot be compared from the source.
+
+**Proposal** (waits for the owner's word): a round that puts these positions to our bench. A difference is judged by KRCG's text and the
+rulings, never by who said it; what holds stays as a case of ours. The 172 V5 cards no deck holds can then be built against the same key.
