@@ -7712,6 +7712,7 @@ async function connectWithRetry(client, tries = 30){
   seen = null; pr._decideAction(pb, gc()); ok(seen && seen.card && seen.card.name === 'Govern the Unaligned', '117g ...the puncher\'s does');
   const lg = mk117(); lg._emit('blocked', { vamp: 'X', n: 0, card: null }); ok(!lg._bleedLedger || lg._bleedLedger.n === 0, '117e a blocked HUNT (n 0) does not enter the bleed ledger');
   lg._emit('blocked', { vamp: 'X', n: 2, card: 'Govern the Unaligned' }); ok(lg._bleedLedger.n === 1 && lg._bleedLedger.blocked === 1, '117e ...a blocked bleed does');
+  { const rows = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8').match(/_emit\('blocked', \{[^}]*\}/g) || [], bare = rows.filter(r => !/\b(?:card|kind):/.test(r)); ok(rows.length >= 20 && !bare.length, '117e every blocked row names its card or its kind: without them a blocked recruit counted as a blocked bleed (v0.7.0): ' + rows.length + ' sites' + (bare.length ? ', bare ' + bare[0] : '')); }
   const cv = mk117({ deckName: 'ventrue' }); const al = { id: 'v1', kind: 'crypt', name: 'Alice Chen (G6)', zone: 'ready', blood: 4, locked: false, attached: [] }; cv.board = [al]; cv.hand = ['Majesty'];
   ok(cv._combatCover(al) === true && (cv.hand = [], cv._combatCover(al)) === false, '117h combat cover: a Majesty in hand makes Alice the better chump bleeder');
     }

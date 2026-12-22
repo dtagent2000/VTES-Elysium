@@ -77,7 +77,7 @@ function entropy32(){   // v0.6.220: a 32-bit seed from the platform -- Node's c
 }
 const fs     = IS_NODE ? require('fs')     : null;
 
-const BOT_VERSION = '0.6.245';   // the version only; the release note is in docs/elysium-bot-CHANGELOG.md
+const BOT_VERSION = '0.7.0';   // the version only; the release note is in docs/elysium-bot-CHANGELOG.md
 // (v0.6.152 note moved to elysium-bot-CHANGELOG.md)
 // (v0.6.151 note moved to elysium-bot-CHANGELOG.md)
 // v0.6.119c (18 Sep 2026, THE STRATEGY LAYER -- B2 step 3, elysium-bot-strategy-layer-spec.md): layer 3 of the project owner's four-layer model as ONE plan per turn -- this.plan = { phase build/mid/end, posture lunge/hold/build/race, target, home, floor, reads } built by _strategize() at unlock and at the minion head from the table model + my own offensive ledger (_myForecast: best bleed per body, hand cards counted once, x my measured hit rate; preyTto = prey pool / forecast). Consumers, the ONLY places tactics read it: _keepBlocker (plan.home: inside the horizon H = 3, the SMALLEST number of bodies whose expected blocks buy one whole predator turn -- 119's first cut, EV per body, held racing decks home and was replaced after serie-b2s3 -- the grinding quota as floor while the predator reaches me inside 2H, lunge = 0), the influence loop + planner (_poolFloorEff: one expected predator turn of pool, x1.25 -- computed and emitted, consumed only with o.planFloor after the two series showed no gain), the action scorer (offW on bleed/pd/card/creep, econW on equip/fetch/recruit/strength/peek, the structural stock pick yields at preyTto <= 1.5), the rush scorer (target.dir x1.25 for a disabling deck whose predator reaches it inside H). NO persona term inside (debt 2): three personas read the same plan. One emit: `plan`. Section 93 (diag-93.js). Null point: serie-b2null-all.
@@ -10713,7 +10713,7 @@ class Bot {
         if(this._xBeforeNeed(myVamp)) await this._xBeforeLine(myVamp);   // v0.6.213: the acting bot's additional strike goes before its round line
         if(stale()) return gone();
         if(this._phasesOn() || this._combatNoteToBot()) this.note('Trainbot combat \u2014 ' + line2); else this.chat('Trainbot combat \u2014 ' + line2 + this._combatTell(' Tell me if your side differs.'));   // v0.6.204 (lever c)
-        this.push();
+        this.push(); this._v5DodgeBurn(myVamp, dodge.name);   // V5C: Voracious Vermin [ANI], as below
         if(this._xAfterNeed(myVamp)) await this._xAfterLine(myVamp);   // v0.6.213: the additional strikes
         return;
       }
@@ -13707,7 +13707,7 @@ class Bot {
           if(ansS.what === 'block'){
             this.note('Blocked' + (ansS.who ? ' by ' + ansS.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || ansS.who || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'stock', card: act.name, by: this._lastBlockerName || ansS.who || null });
             await this._resolveCombat(v);   // v0.6.22: multi-round wrapper (was the single-round primitive directly)
           } else {
             this._toAsh(act.name);
@@ -13803,7 +13803,7 @@ class Bot {
           if(ansRc.what === 'block'){
             this.note('Blocked' + (ansRc.who ? ' by ' + ansRc.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'recruit', card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: 'recruit' });
@@ -13834,7 +13834,7 @@ class Bot {
           if(ansS.what === 'block'){
             this.note('Blocked' + (ansS.who ? ' by ' + ansS.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'strength', card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: 'strength' });
@@ -13873,7 +13873,7 @@ class Bot {
           if(ansT.what === 'block'){
             this.note('Blocked' + (ansT.who ? ' by ' + ansT.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: act.kind, card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: act.kind, host: att ? act.host.name : v.name, retainer: att ? undefined : act.retainer });
@@ -13938,7 +13938,7 @@ class Bot {
           if(ansT.what === 'block'){
             this.note('Blocked' + (ansT.who ? ' by ' + ansT.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'rutor', card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: 'rutor' });
@@ -13971,7 +13971,7 @@ class Bot {
           if(ansC.what === 'block'){
             this.note('Blocked' + (ansC.who ? ' by ' + ansC.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'creep', card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: 'creep' });
@@ -14103,7 +14103,7 @@ class Bot {
           if(ansR.what === 'block'){
             this.note('Blocked' + (ansR.who ? ' by ' + ansR.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'rush', dir: act.target.dir, by: this._lastBlockerName || null });   // v0.6.54 (A1)
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'rush', card: act.name, dir: act.target.dir, by: this._lastBlockerName || null });   // v0.6.54 (A1)
             await this._resolveCombat(v);
           } else if(this._fizzleIfOusted(v, act.target.seat, act.n, 'rush')){
             this._toAsh(act.name); this._combatArmed = false;   // v0.6.223: the target left the game with its Methuselah -- the card to the ash heap, its parked blood back (_fizzleIfOusted), no combat
@@ -14138,7 +14138,7 @@ class Bot {
           if(ansE.what === 'block'){
             this.note('Blocked' + (ansE.who ? ' by ' + ansE.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'equip', card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: 'equip' });
@@ -14170,7 +14170,7 @@ class Bot {
           if(ansF.what === 'block'){
             this.note('Blocked' + (ansF.who ? ' by ' + ansF.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'fetch', card: act.name, by: this._lastBlockerName || null });
             await this._resolveCombat(v);
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: act.n, card: act.name, kind: 'fetch', target: act.target.name });
@@ -14213,7 +14213,7 @@ class Bot {
           if(ansK.what === 'block'){
             this.note('Blocked' + (ansK.who ? ' by ' + ansK.who : '') + '. Combat begins.');
             this._toAsh(act.name);
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || ansK.who || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'peek', card: act.name, by: this._lastBlockerName || ansK.who || null });
             await this._resolveCombat(v);
           } else if(!act.supMode && this._fizzleIfOusted(v, prey, act.n, 'hand look')){
             this._toAsh(act.name);   // v0.6.223: [aus] is directed at the prey announced -- ousted, there is no hand to look at ([AUS] is undirected: the card goes into play for my prey)
@@ -14280,7 +14280,7 @@ class Bot {
           if(ansP.what === 'block'){
             this.note('Blocked' + (ansP.who ? ' by ' + ansP.who : '') + '. Combat begins.');
             this._toAsh(act.name);                      // a blocked action card still resolves to the ash heap
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || ansP.who || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, kind: 'pool', card: act.name, by: this._lastBlockerName || ansP.who || null });
             await this._resolveCombat(v);   // v0.6.22: multi-round wrapper (was the single-round primitive directly)
           } else if(this._fizzleIfOusted(v, prey, act.n, 'pool damage')){
             this._toAsh(act.name);   // v0.6.222: the target was ousted in the window -- the card resolves to the ash heap, nothing lands
@@ -14315,7 +14315,7 @@ class Bot {
           this._actingVamp.resolving = 'blocked';      // v0.6.237 (the egress review): a human's bounce from here is answered, not applied (_humanBounce)
           this.note('Blocked' + (ans.who ? ' by ' + ans.who : '') + '. Combat begins.');
           if(act.name && !act.inPlay) this._toAsh(act.name);          // a blocked action card still resolves to the ash heap
-          this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, by: this._lastBlockerName || ans.who || null });
+          this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: act.n, card: act.name || null, by: this._lastBlockerName || ans.who || null });
           await this._resolveCombat(v);   // v0.6.22: multi-round wrapper (was the single-round primitive directly)            // M2: data-driven (strike/prevent), the acting vampire's own side (_resolveCombatRound places its own torpor slot); v0.4.5: now async (paces strike->prevent), already inside _playTurn so a direct await
         } else {
           if(act.name && !act.inPlay) this._toAsh(act.name);          // a resolved action card goes to the ash heap (public)
@@ -14403,7 +14403,7 @@ class Bot {
             this._archonBurned(v);   // v0.6.215 (V5 wave 3): the target's Archon Investigation -- the minion is burned, the bleed is not successful (no pool, no Edge)
           } else if(curAns.what === 'block'){
             this.note('Blocked' + (curAns.who ? ' by ' + curAns.who : '') + '. Combat begins.');
-            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: this._actingVamp.n, by: this._lastBlockerName || curAns.who || null });
+            this._unblockedStreak = 0; this._emit('blocked', { vamp: v.name, n: this._actingVamp.n, card: act.name || null, by: this._lastBlockerName || curAns.who || null });
             await this._resolveCombat(v);   // v0.6.22: multi-round wrapper (was the single-round primitive directly)
           } else if(this._fizzleIfOusted(v, this._actingVamp.target, this._actingVamp.n, 'bleed')){
             /* v0.6.222: the target was ousted in the window -- nothing lands (above) */
@@ -14846,7 +14846,7 @@ const V5C = {
     if(was === 'ready' && ally) this._w5MinionLost(c, 'burned'); else if(c.kind === 'lib') this._w5ZombieBurned(c);
     this._emit('v5-burn', { card: c.name, why: why || null }); this._v5Sweep(); this.push(); return true; },
   _v5Sweep(){                        // a library card with zone 'burned' is a card in its owner's ash heap (outside a combat it is still in)
-    (this.board || []).filter(c => c && c.kind === 'lib' && c.zone === 'ready' && !(c.blood | 0) && this._v5AllyE(c) && !(this._inCombat && this._combatMyVamp === c)).forEach(c => { if(c.zone !== 'ready') return; this.note(   /* an ally that paid its last life is burned, once the effect it paid for is over [ANK 20180928-1] */'Trainbot: ' + c.name + ' is burned (no life left).'); this._v5Burn(c, 'no life left'); });
+    (this.board || []).filter(c => c && c.kind === 'lib' && c.zone === 'ready' && !(c.blood | 0) && this._v5AllyE(c) && !(this._inCombat && this._combatMyVamp === c)).forEach(c => { if(c.zone !== 'ready') return; this.note(   /* an ally without life is burned; the action it paid its last life for fails, or its combat ends before the strikes [ANK 20180928-1] */'Trainbot: ' + c.name + ' is burned (no life left).'); this._v5Burn(c, 'no life left'); });
     (this.board || []).filter(c => c && c.kind === 'lib' && c.zone === 'burned' && !c.gone && !this._mineCard(c) && !(this._inCombat && this._combatMyVamp === c)).forEach(c => { this.board = this.board.filter(x => x !== c); this._ashHome(c); });
     (this.board || []).filter(c => c && c.kind === 'crypt' && c.zone === 'torpor' && c.attached && c.attached.length).forEach(v => this._v5On(v).forEach(c => { const m = this._v5Mode(c, 'bearer'); if(m && m.fx.bearer.torporBurn){ this.note('Trainbot: ' + c.name + ' is burned (' + v.name + ' is in torpor).'); this._v5Burn(c, 'its bearer is in torpor'); } }));   // Heroic Might
     (this.board || []).forEach(c => { if(c && c.kind === 'lib' && c.zone === 'burned' && !c.gone && !(this._inCombat && this._combatMyVamp === c)){ c.zone = 'ash'; c.locked = false; c.blood = 0; c.x = 40; c.y = 40; c.host = null; c.sup = undefined; } });
@@ -15656,7 +15656,7 @@ const V5C = {
     const ans = await p, v = av.v, mc = ans && ans.what === 'block' && !this.out && this._actingVamp === av ? this._v5MistCard(v) : null; if(!mc) return ans;
     const pk = av.parked || { blood: 0, pool: 0 }, a0 = this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : 0, by = this._lastBlockerName || ans.who || null;
     await sleep(150); if(this.out || this._actingVamp !== av) return ans; av.resolving = 'blocked';
-    this.note('Blocked' + (ans.who ? ' by ' + ans.who : '') + '. Combat begins.'); this._unblockedStreak = 0; this._emit('blocked', Object.assign({ vamp: v.name, n: av.n, by }, av.kind ? { kind: av.kind } : null));
+    this.note('Blocked' + (ans.who ? ' by ' + ans.who : '') + '. Combat begins.'); this._unblockedStreak = 0; const k0 = av.kind || (av.act && av.act.kind !== 'bleed' && av.act.kind) || null; this._emit('blocked', Object.assign({ vamp: v.name, n: av.n, card: (av.act && av.act.name) || null, by }, k0 ? { kind: k0 } : null));
     const g = this._mistGo = { v: v.name, card: mc.name, pay: mc.f.pay | 0, used: false }; await this._resolveCombat(v); this._mistGo = null;
     const left = (v.blood | 0) - (mc.f.pay | 0) - (pk.blood | 0), go = g.used && !this.out && !this._gameOver() && this._actingVamp === av && v.zone === 'ready' && left >= 0 && this.pool > (pk.pool | 0) && (left >= 1 || (av.n | 0) >= 2);
     if(!go){ this._foughtBlock = v; return ans; }
@@ -15807,7 +15807,7 @@ const V5C = {
       if(x.moveAnimal){ const A = this.board.filter(c => c && c.kind === 'lib' && c.host && (this._w5E(c.name) || {}).animal && ((this._w5E(c.name) || {}).t || []).includes('retainer') && !this._outOfPlay(c)), need = w => this.board.filter(y => y && y.host === w.id).length; for(const c of A){ const h = this.board.find(y => y && y.id === c.host); if(!h || h.zone === 'ready') continue; const to = this.board.filter(w => w && w.kind === 'crypt' && w.zone === 'ready' && w !== h).sort((a, b) => need(a) - need(b))[0]; if(!to) break; h.attached = (h.attached || []).filter(i => i !== c.id); (to.attached = to.attached || []).push(c.id); c.host = to.id; c.x = to.x; c.y = to.y; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> moves <b>' + esc(c.name) + '</b> from <b>' + esc(h.name) + '</b> to <b>' + esc(to.name) + '</b>.' }); this._emit('v5-own', { vamp: v.name, moves: c.name, to: to.name }); this.push(); break; } } }); },
 
   /* ---- the actions of their text, and the library ---- */
-  _v5Piles(){ return !this._noServer || !!(this.caps && this.caps.piles); },   // does this table answer the pile messages (reveal, pileReturn, shufPile, pileTake)? The server does; the client's own bot bridge says so in `joined` (piles: true) once it does
+  _v5Piles(){ return !this._noServer || !!(this.caps && this.caps.piles); },   // does this table answer the pile messages (reveal, pileReturn, shufPile)? The server does; the client's own bot bridge says so in `joined` (piles: true) once it does
   _v5Reveal(n){                      // the top n cards of my library, taken off it: the caller puts each somewhere. [] when the table does not answer
     if(!this._v5Piles()) return Promise.resolve([]); return new Promise(res => { let t = null; const done = L => { if(t) clearTimeout(t); this._revTop = null; res(L); }; this._revTop = m => done(Array.isArray(m && m.names) ? m.names.slice() : []); t = setTimeout(() => done([]), 3000); if(t.unref) t.unref(); this.send({ t: 'reveal', kind: 'lib', n }); }); },
   async _v5Mill(n, why){             // the top n cards of my library to my ash heap

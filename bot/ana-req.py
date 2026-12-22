@@ -92,7 +92,7 @@ def self_test():
          (run(P('Cloak', 'Ann')), 0, 'a helper: another ready vampire has it'), (run(P('Clan', 'Bo')), 0, 'clan and capacity'), (run(P('Clan', 'Ann')), 1, 'planted: clan and capacity'), (run(P('Faith', 'Ann')), 1, 'planted: no Path'), (run(P('Slam', 'A Zombie')), 0, 'an ally is not judged'),
          (run(A('Rally', 'Ann')), 0, 'an action by an Anarch'), (run(A('Rally', 'Bo')), 1, 'planted: an action that asks an Anarch'), (run(A('Rally', 'Bo', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Rally', 'Bo', 'burnCard')), 0, 'an action to burn it is no play of it'),
          (run(A('Edict', 'Bo', 'political')), 0, 'called by a titled vampire of the sect'), (run(A('Edict', 'Ann', 'political')), 1, 'planted: called by another'), (run(A('Raid', 'Ann')), 1, 'planted: an action card without the discipline'),
-         (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action')]
+         (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action')]
     bad = [m for g, w, m in T if g != w]
     print('ana-req --self-test: %d of %d checks passed%s' % (len(T) - len(bad), len(T), ''.join('\n  FAIL ' + m for m in bad))); return 1 if bad else 0
 

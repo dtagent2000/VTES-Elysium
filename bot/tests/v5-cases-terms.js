@@ -32,6 +32,7 @@ const two = (hand, V, blood, prey, o) => ({ acting: 1, seats: [seat('Hanna', 30,
   add('Seduction', '[dom] an older vampire is out of its reach', two(['Seduction', 'Conditioning'], V, 5, seat('Viktor', 2, [], [{ name: old, blood: 6 }])), [], { not: [[1, /^Seduction —/]] });
   add('Seduction', '[DOM] any vampire', two(['Seduction', 'Conditioning'], W, 5, seat('Viktor', 2, [], [{ name: old, blood: 6 }])), [[1, /^Seduction — Viktor's .+ cannot block this action\.$/]], { not: [[2, /attempts to block/]] }); }
 { const V = pv({ disc: 'DOM' }), G = pv({ disc: 'ani', without: ['dom'] });
+  add('Guard Dogs', '[ani] a locked vampire unlocks to block a bleed at its player', two(['Conditioning'], V, 5, seat('Viktor', 2, ['Guard Dogs'], [{ name: G, blood: 4, locked: true }])), [[2, /Guard Dogs/]]);
   add('The Sleeping Mind', '[DOM] minions cannot unlock: Guard Dogs stays in hand', two(['The Sleeping Mind', 'Conditioning'], V, 5, seat('Viktor', 2, ['Guard Dogs'], [{ name: G, blood: 4, locked: true }])), [[1, /^The Sleeping Mind — minions cannot unlock this action\.$/]], { not: [[2, /Guard Dogs/]] }); }
 { const V = pv({ disc: 'OBL+dom' });   // superior Oblivion
   add('Consign to Oblivion', '[OBL] reaction cards cost +1 and are not replaced', Object.assign(two(['Consign to Oblivion', 'Conditioning'], V, 5, seat('Viktor', 6, ['Deflection'], [{ name: pv({ disc: 'dom', exact: true }), blood: 4 }])), { setup: bots => { bots[0]._annStakes = () => 9; } }),

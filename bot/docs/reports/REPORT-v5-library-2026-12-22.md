@@ -24,12 +24,12 @@ before) and the rules digest as a reading list. KRCG's text and the rulings deci
 ## What was built
 - **The card engine** (`elysium-bot.js`, the block after the class; ARCHITECTURE "The card engine"). Action cards share one pipeline
   (a finder per effect, one announce line, the target's window, its comply, the effect at resolution); what a modifier asks of the
-  table goes out as a line of its own just before the announce, so every bot has read it before its window opens; allies are minions with life (they bleed, rush, block, strike
-  and burn a card); each seat pays for what it owes itself, and a human is told in chat.
+  table goes out as a line of its own just before the announce, so every bot has read it before its window opens; allies are minions with
+  life (they bleed, rush, block, strike and burn a card); each seat pays for what it owes itself, and a human is told in chat.
 - **115 new library entries, 27 corrected; 39 new vampires' texts, 12 completed.** The rest of the 308 were right as they stood.
-- **The bench** `test-v5-cards.js`: 401 cases for 230 cards on the abstract table (174 of the 308 library cards and 56 vampires), the
-  bot's 43 new line shapes with an example each. The other 134 library cards have their tests in the suite or the scenario bench
-  (`--missing` lists them, and none is without). The canary holds one example of each line against main's grammar.
+- **The bench** `test-v5-cards.js`: 407 cases for 233 cards on the abstract table (177 of the 308 library cards and 56 vampires), the
+  bot's 43 new line shapes with an example each. The other 131 library cards are named in the suite's tests or played by
+  the scenario bench (`--missing` lists them, and none is without). The canary holds one example of each line against main's grammar.
 - **The strategy** of the 13 decks that had none (`DECK_STRATEGY`), read against the publisher's one-page guide where there is one
   (the four Paths have none: read from their cards).
 - **The 13 decks in the registry** (`gen-precon.js --embed`; D-108's three conditions hold for all 18).
@@ -121,8 +121,17 @@ discipline, clan, sect, Path, title or capacity.
 - *Combat*: a strike's rider dies with a dodge or with its round; "after combat" waits for the round Hunting the Quarry adds; strength
   gained this round adds up; a press that is barred comes before one that is owed; Bear's Skin once a combat.
 - *Politics*: who may vote is asked wherever titles are counted; a "ready" count leaves the vampires in torpor out.
-- *Card data*: Papillon's title, the Path icon on four masters (a requirement: advanced rules 5.7.6), the location mark on 62 cards.
+- *Card data*: Papillon's title, the Path icon on four masters (a requirement: advanced rules 5.7.6), the location mark on 67
+  more cards and off two that only choose one.
 - *Tests*: eleven bench cases that could not fail now can; four broken bots were built to show it.
+
+**Pass 2** (two readers on `657e922`, Fable): 11 findings on the fixes, 10 fixed and one settled by the client's code (a burned vampire
+stays on its player's public board, so Sword of the Archangel's unlock sees it). Two of them were more than bookkeeping:
+- *A blocked action's trace row named no card and no kind* (12 places). The bot's own ledger of bleeds reads those rows, so a blocked
+  recruit or equipment had counted as a blocked bleed since v0.6.143, and every plan that asks "how often do my bleeds get through"
+  read too low. Every row names its card and kind now, and a check in the suite keeps it so.
+- *A forbidden line the bot never writes cannot be missed*: one case forbade a wording that does not exist. The bench now asks of every
+  forbidden line that some case hears one of its shape; two more cases got the positive twin they lacked.
 
 ## Left, with the reason (27 cards; none is a play the text forbids)
 - **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors before an attempt
@@ -130,6 +139,10 @@ discipline, clan, sect, Path, title or capacity.
   (10.10); Claws of the Dead for an additional strike alone (12.3); Quickness [CEL] stacked (12.1); Life in the City on another seat's
   vampire (10.18); KRCG News Radio's paid half and Wall Street Night's investment action, which no V5 deck has a card for (10.7);
   Family Gathering in a mixed crypt (10.7); Week of Nightmares' hunt at another seat's Ravnos (10.9).
+- **Another player's use**: Anarch Railroad and Fortune Teller Shop for another Methuselah's vampire (10.7); Powerbase: Madrid's counters
+  burned by another's vampire and Black Forest Base burned by a Changeling (10.27).
+- **Waits for bot diablerie** (O-15): Depravity's stealth in it, Regent moving to the diablerist (10.13).
+- **Not modelled**: a weapon that strikes first against Soul Burn or Blood Rage (12.6; no V5 deck has one).
 - **Rare order**: a second block of the same action (One With the Land, Night Terrors: 11.5).
 - **Display**: Haven Uncovered, Priority Contract and Pentex™ Subversion lie on the player's mat, not on the vampire (6.1, 10.14);
   Carver's hostage counters are kept, not shown (10.9).

@@ -1,6 +1,6 @@
 globalThis.ELYSIUM_CARDFX = {
  "fxv": 1,
- "generated": "2026-12-22T05:04:49.667Z",
+ "generated": "2026-12-22T05:33:28.374Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1673,"libPersistent":1237,"libLock":163,"curated":455,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -2710,7 +2710,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Goth Band": {"t":["ally"],"cost":{"pool":2},"req":{"clan":["Toreador antitribu"]},"unique":true,"persistent":true,"modes":[{"at":null,"dir":true,"fx":{}}],"body":{"life":2,"str":1,"bleed":0,"kinds":["mortal"]},"src":"auto"},
   "Govern the Unaligned": {"t":["action"],"cost":{"blood":1},"req":{"disc":["dom"]},"modes":[{"at":"dom","dir":true,"fx":{"bleedAct":true,"bleed":2}},{"at":"DOM","fx":{"bloodAdd":3,"bloodAddTo":"unc","bloodAddYounger":true,"actStealth":1}}],"src":"auto"},
   "Gramle": {"t":["action"],"cost":{"pool":1},"modes":[{"at":null,"fx":{"actStealth":1}}],"noReplace":"action","src":"auto"},
-  "Gran Madre di Dio, Italy": {"t":["equip"],"persistent":true,"src":"auto"},
+  "Gran Madre di Dio, Italy": {"t":["equip"],"persistent":true,"loc":true,"src":"auto"},
   "Grand Temple of Set": {"t":["master"],"cost":{"pool":2},"req":{"clan":["Ministry"]},"unique":true,"persistent":true,"modes":[{"at":null,"dir":true,"fx":{}}],"loc":true,"src":"auto"},
   "Grasp of the Python": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["ser"],"rangeClose":true},"modes":[{"at":"ser","fx":{"press":true,"handStrike":true},"pressDir":"continue"},{"at":"SER","fx":{"press":true,"handStrike":true},"pressDir":"continue"}],"src":"auto"},
   "Grasp the Ghostly": {"t":["action"],"req":{"disc":["nec"]},"modes":[{"at":null,"fx":{"actStealth":1}}],"src":"auto"},

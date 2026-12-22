@@ -1223,8 +1223,8 @@ function libEntry(c, sink){
     String(txt).split('\n').forEach(l => { const lv = (l.match(/^\s*((?:\[[^\]]+\]\s*(?:or\s*)?)+)/) || [])[1] || '', m = l.match(/\bprevents? (?:up to )?(?:all|X\+1|X|\d+) (?:non-aggravated )?damage([^.,]*)/i);
       if(m) named = /^(?: with 1 optional press| each round| this round)?\s*$/.test(m[1]); else if(!/^\s*(?:\[[^\]]+\]\s*)+as above/i.test(l)) return; if(named) any.push(lv.replace(/\[([^\]]+)\]\s*(?:or\s*)?/g, '$1+').replace(/\+$/, '')); });
     if(any.length) e.preventAny = any; }
-  { const l0 = String(txt).split('\n')[0] || '';   // a location: the keyword is a sentence of its own on the first line ('Unique location.', after a requirement too; the old 'Master: unique location.'), or the card 'represents a location'
-    if(l0.split(/(?<=\.)\s+/).some(s => /^(?:master\s*:\s*)?(?:unique\s+)?location\.$/i.test(s.trim())) || /\brepresents a (?:unique )?location\b/i.test(l0)) e.loc = true; }
+  { const l0 = String(txt).split('\n')[0] || '';   // a location: the keyword is a sentence of its own on the first line ('Unique location.', after a requirement too; the old 'Master: unique location.'), or the card 'represents a location' ('this is a unique location': Gran Madre di Dio, Italy)
+    if(l0.split(/(?<=\.)\s+/).some(s => /^(?:master\s*:\s*)?(?:unique\s+)?location\.$/i.test(s.trim())) || /\b(?:represents|this is) a (?:unique )?location\b/i.test(l0)) e.loc = true; }
   if(typeof c.path === 'string' && c.path) e.req = Object.assign({}, e.req || {}, { path: c.path });
   e.src = 'auto';
   return e;
