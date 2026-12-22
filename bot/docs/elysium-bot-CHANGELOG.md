@@ -14,15 +14,14 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.2, who heard it (22 Dec 2026, bot v0.7.2; PR #130)** — D-153, R-49, main's ten points. Rules: a recruit that needs no Discipline was
-  heard by nobody and could not be blocked (nine V5 allies); a contested title counts for nobody and is paid for or yielded, a gained one
-  takes the old for good; the rescue of another's vampire may be blocked by its Methuselah, and it rises as it resolves; a term for
-  allies, vampires or a capacity binds those; a block of an action from torpor begins no combat; an action called off lands nothing, and
-  its combat ends. Hearing: a third seat's late line calls no attempt off, no counter outlives its action, a Pass behind the table's chat is waited for, the predator gets a clock of its own
-  and is asked after a block with a card in play. `ana-gates.py` 1.3.0: `heard`, 0 unanswered questions and open counters; the bench
-  fails on them. cardfx-compile 1.15.0: a title's city. `tools/canary-root.sh`: a handed-over line stands until main has read it.
-  *Gates:* (pending)
-  *Egress:* (pending)
+- **v0.7.2, who heard it (22 Dec 2026, bot v0.7.2; PR #130)** — D-153, R-49, main's ten points, seven mended. Rules: nobody could block a
+  recruit that needs no Discipline (nine V5 allies); a contested title counts for nobody and is paid for or yielded, a gained one takes
+  the old for good; its Methuselah may block the rescue of a vampire; a term binds the kind of minion it names; an action called off
+  lands nothing and its combat ends. Hearing: no late line touches another seat's counter, a Pass behind the chat is waited for, the
+  predator gets a clock of its own. `ana-gates.py` 1.3.0: `heard`, the bar 0; the bench fails on it too. cardfx-compile 1.15.0: a
+  title's city. `tools/canary-root.sh`: a handed-over line stands until main has read it.
+  *Gates:* `tools/gates.sh --sim --smokes` on `answer-key` `00066d2` (22 Dec; bytes `3c43f277` / `57f45198` / cardfx `c86b6fa8`): PASS 25 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 10, SAME-PLAY 230 · 0.7.0 -> 0.7.2, with the version put back: 240 matches: DIVERGED 10, SAME-PLAY 230 · ana-gates PASS (8 of 8) · bytes 3c43f277 57f45198 c86b6fa8). CI's suite ×3: not read. doc-budget: two lines pending then
+  *Egress:* 28 findings (half-done 17, stale-doc 5, rule-missed 2, unproven 2, test-weakened 2) in 3 passes (Opus 23, Fable 2, 3), 28 fixed; the last fixes read by no new reviewer (the owner's call)
   *Report:* `reports/REPORT-answer-key-2026-12-22.md`, its second part.
 - **v0.7.1, the answer key (22 Dec 2026, bot v0.7.1; PR #130)** — D-153, R-44, R-48. Of zero-vtes's 362 tested positions about our cards
   232 could be judged on the V5 bench; v0.7.0 had 19 wrong (8.2 %), all mended as rules corrections. What a card gives an action lasts

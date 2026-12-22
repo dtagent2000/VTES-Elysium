@@ -161,7 +161,7 @@ In 36 games at five seats 48 questions of an acting bot had been answered by nob
 whether the bot across the table takes it in. The gate `heard` asks it of every series now. In the pair of 240 the questions about a recruit went from 466 to 1,115.
 
 ## What it changes in play
-143 of the 240 five-seat matches part from v0.7.1. In at least 128 the first difference is a recruit somebody is asked about; two are a rescue, the others a contested title or a counter's last line. Two
+143 of the 240 five-seat matches part from v0.7.1. In at least 121 the first difference is a recruit somebody is asked about; two are a rescue, the others a contested title or a counter's last line. Two
 barons of Pittsburgh met in seven of the matches.
 
 **And it showed something about judgement:** asked or not, no bot ever blocks a recruit. 0 of the 376 its intercept reached, against 137 of 327 equips. The weight of that class can hardly reach
