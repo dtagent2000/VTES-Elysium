@@ -48,6 +48,9 @@
   three bots found a nameless combat, a wiped press and a deadlock on an additional strike that every scripted scenario had passed.
 - **A test that measures with its own numbers proves its own numbers.** The camp test first used a card of 100 × 140; the client's is
   84 × 118, and the "overlap" was the test's.
+- **A live test that fails now and then has a cause; find it before pressing re-run.** The v2.6.189 test of the late wait was red on this
+  round's first CI run. It failed on the previous client as well, one run in ten: it looked a vampire's Disciplines up one level too
+  high, never found Dominate, and took the first card dealt. With Brock Sterling that bot can only pass. Ninety runs since, none red.
 - **An old test that fails is a question.** "My +1 stealth is still on my screen" caught a default stealth given to an action nobody
   had announced.
 

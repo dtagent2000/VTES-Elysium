@@ -7958,7 +7958,7 @@ testB('v2.6.189 LIVE: a REAL bot (v0.6.237+) bled by a human with a bounce card 
   try {
     await b.connect(); await until(() => HB.seats[2] && HB.seats[2].deck, 6000);
     assert(HB.startFor(2), 'dealt'); await sleep(300);
-    const dom = b.unc.find(u => { const h = b.fxLookup(u.name); return !!(h && h.disc && (h.disc.all || []).includes('dom')); }) || b.unc[0];   // Deflection wants Dominate (every Ventrue starter vampire but Brock Sterling)
+    const dom = b.unc.find(u => { const h = b.fxLookup(u.name), e = h && (h.e || h); return !!(e && e.disc && (e.disc.all || []).includes('dom')); }) || b.unc[0];   // Deflection wants Dominate (every Ventrue starter vampire but Brock Sterling). v2.6.193: the entry is under .e, so this never matched, and one run in ten took Brock Sterling, whose bot can only pass
     b.unc = b.unc.filter(u => u !== dom);
     b.board.push({ id: dom.id, name: dom.name, kind: 'crypt', zone: 'ready', x: 0, y: 0, locked: false, faceDown: false, blood: dom.cap || 5, cap: dom.cap || 5 });
     b.hand.length = 0; b.hand.push('Deflection'); b.push();   // a bounce card and no reduction: no block, no bounce at once -- the bot asks for the total
