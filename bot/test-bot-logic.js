@@ -17795,7 +17795,8 @@ async function connectWithRetry(client, tries = 30){
 
     /* 193) v0.7.1 -- the answer key's round, what the card bench cannot see: (a) a second game at the same table starts with nothing of the first (L-95; every
        field is held against a fresh bot's by test-v5-cards.js --newgame); (b) a toll told while a human's attempt stands is said to that human; (c) a queued combat
-       is the acting side's on the shared counter; (d) a bleed is a bounced one only while it lives.
+       is the acting side's on the shared counter; (d) the same vampire's bleed at another Methuselah was bounced, in that turn only; (e) every kind of action is directed
+       or undirected.
        LAST LINE OF 193 is the closing brace below. */
     {
       console.log('\n[193] v0.7.1 -- a new game, a toll told to a human, a queued combat on the counter');
@@ -17807,6 +17808,9 @@ async function connectWithRetry(client, tries = 30){
         ok(!left.length, '193a a new game at the same table carries no queued combat, no Fame, no Pentex, no open hand, no card of mine on a minion of the last one, no pool already collected (left: ' + left.join(', ') + ')');
         u._dispatch({ t: 'drew', zone: 'hand', name: 'Dodge', lib: 59, crypt: 12 });
         ok(saw.join() === 'true,true' && !u._handIntel(2) && !u.ev.cardsShown(2).Deflection && u.hand.join() === 'Dodge,Dodge', '193a ...nothing of the hand and the cards I saw there, and a card fetched from the last library is no debt in this one (got ' + JSON.stringify([saw, u._handIntel(2), u.ev.cardsShown(2), u.hand]) + ')'); }
+      { const u = mk3(true); u.board = [{ id: 'w', name: 'War of Ages', kind: 'lib', zone: 'ready', blood: 0, counters: [] }]; u._drawOwed = 1; u.turnSeat = 2; u._rebelUsedThisTurn = true; u.tally = { mode: 'block', a: 2, b: 0 };
+        u._dispatch({ t: 'started', players: u.players }); u._dispatch({ t: 'turn', seat: 2 }); const early = u.lines.splice(0), clean = [!!u._rebelUsedThisTurn, u.tally, u.turnSeat]; u._dispatch({ t: 'dealt', hand: ['Dodge'], unc: [], lib: 60, crypt: 12 });
+        ok(!early.length && clean.join() === 'false,,2' && !u.board.length && u.hand.join() === 'Dodge' && u.turnSeat === 2, '193a ...and the first turn, which the server tells before it deals, asks nobody for what the last game owed, and is a new turn on a clear counter (got ' + JSON.stringify([early, clean, u.board.length, u.hand]) + ')'); }
       { const say = human => { const u = mk3(human), v = { id: 'v', name: 'Aintzane Arriaga (G6)', kind: 'crypt', zone: 'ready', blood: 4, attached: [] }; u.board = [v]; u._actingVamp = { v, n: 1, target: 2, played: new Set() }; u._ask = { contested: true, attemptBy: 'Hanna', pausedBy: new Set() }; u._lastBlockerName = 'Adrianne (G1)'; u._lastBlockerSeat = 2;
           u._v5NoteMod('Where the Veil Thins', v); return u.lines; }, h = say(true), b = say(false);
         ok(h.some(l => l[0] === 'log' && l[1] === 'Where the Veil Thins \u2014 minions without Oblivion burn 1 blood to attempt to block this action.') && h.some(l => l[0] === 'chat' && /^Hanna: Where the Veil Thins \u2014 Adrianne burns 1 blood \(not with Oblivion\), or its attempt is over/.test(l[1])) && !b.some(l => l[0] === 'chat'),
@@ -17816,8 +17820,11 @@ async function connectWithRetry(client, tries = 30){
         ok(seen.join() === 'true,true' && u._combatActing === null, '193c my vampire in a queued combat speaks first, and only in it (got ' + JSON.stringify([seen, u._combatActing]) + ')'); }
       { const u = mk3(), arms = []; u.seat = 3; u.players.unshift({ seat: 1, name: 'Hanna', bot: false, online: true }, { seat: 2, name: 'Viktor', bot: true, online: true }); u.players = [u.players[0], u.players[1], { seat: 3, name: 'Claude', bot: true, online: true }]; u.table = { 1: { pub: { pool: 20, cards: [{ id: 'x', name: 'Anson (G1)', kind: 'crypt', zone: 'ready', blood: 4 }] } }, 2: { pub: { pool: 20, cards: [] } } };
         u._armPending = (who, n, v, owner, kind, x) => { arms.push(!!(x && x.bouncedIn)); }; const bleed = seat => u._dispatch({ t: 'log', who: 'Hanna', html: 'Anson (G1) bleeds for 2. Target: ' + seat + "'s pool." });
-        bleed('Viktor'); bleed('Claude'); u._atEnd('Hanna'); bleed('Claude'); u._atEnd('Hanna'); bleed('Viktor'); u._atEnd('Hanna'); bleed('Claude');
-        ok(arms.join() === 'true,false,false', '193d the same bleed at another Methuselah was bounced; the next one of that vampire is a bleed of its own, at me or after one at another (got ' + arms.join() + ')'); }
+        const next = () => { u._atEnd('Hanna'); u._turnSerial = (u._turnSerial | 0) + 3; }; bleed('Viktor'); bleed('Claude'); next(); bleed('Claude'); next(); bleed('Viktor'); next(); bleed('Claude'); next(); bleed('Viktor'); u._atEnd('Hanna'); bleed('Claude');
+        ok(arms.join() === 'true,false,false,true', '193d the same bleed at another Methuselah was bounced, though somebody said it resolves; in a later turn it is a bleed of its own, at me or after one at another (got ' + arms.join() + ')'); }
+      { const src = fs.readFileSync(path.join(__dirname, 'elysium-bot.js'), 'utf8'), set = n => new Set((src.match(new RegExp('const ' + n + ' = new Set\\(\\[([^\\]]*)')) || ['', ''])[1].match(/\w+/g) || []), und = set('UND_KINDS'), dir = set('DIR_KINDS'), kinds = new Set(['attach', 'employAnimal']);   // the branch that takes act.kind as it is
+        [...src.matchAll(/(?:_actingVamp|\bav)\.kind = ([^;]+);/g)].forEach(m => (m[1].match(/'(\w+)'/g) || []).forEach(k => kinds.add(k.slice(1, -1)))); const odd = [...kinds].filter(k => und.has(k) === dir.has(k));
+        ok(kinds.size >= 18 && !odd.length, '193e every kind of action my vampire takes is directed or undirected, and only one of the two (' + kinds.size + ' kinds; neither or both: ' + odd.join(', ') + ')'); }
     }
 
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));

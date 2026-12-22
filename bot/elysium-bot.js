@@ -556,8 +556,10 @@ const GAME_MARKS = ['handIntel', 'plan', '_famedMine', '_famedSeen', '_pentexVam
   '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt',
   '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
   '_actAgainN', '_polHold', '_probe', '_probeFired', '_lastThreat', '_standing', '_declAt', '_lastDecline', '_lastBlockerAt', '_lastBlockerName', '_lastBlockerSeat', '_infPickTurn',
-  '_lastAim', '_blockBar', '_votedThisRef', '_castThisRef', '_didCastRef', '_abstainSaid', '_refT', '_v5UnlockAfter', '_v5UnlockDiscard', '_v5Exp', '_fetchNoteDone'];
-const UND_KINDS = new Set(['caU', 'peekS', 'stock', 'recruit', 'strength', 'creep', 'equip', 'fetch', 'political', 'rutor', 'ownRescue', 'leaveTorpor']);   // v0.6.235 (the finished decks' round, BOARD): rescuing my own vampire and leaving torpor are BASIC undirected actions (the block gate's list, CLAUDE.md) -- my predator may block them too; they opened a directed window (the 240: 313 own rescues, never blocked). v0.6.122: a political action is undirected (+1 stealth) -- prey and predator answer its Block? v0.6.213: Rutor's Hand (the egress review: it asked the prey only)
+  '_lastAim', '_blockBar', '_votedThisRef', '_castThisRef', '_didCastRef', '_abstainSaid', '_refT', '_v5UnlockAfter', '_v5UnlockDiscard', '_v5Exp', '_fetchNoteDone',
+  '_actorQueue', '_actForm', '_v5Idx', '_trifleBonusUsed', '_rebelUsedThisTurn', '_invPool', '_invTurnPool', '_invTurnSeq', '_invInfBooked', '_invPrev', '_invFlags'];
+const UND_KINDS = new Set(['caU', 'peekS', 'stock', 'recruit', 'strength', 'creep', 'equip', 'fetch', 'political', 'rutor', 'ownRescue', 'leaveTorpor', 'attach', 'employAnimal']);   // v0.6.235 (the finished decks' round, BOARD): rescuing my own vampire and leaving torpor are BASIC undirected actions (the block gate's list, CLAUDE.md) -- my predator may block them too; they opened a directed window (the 240: 313 own rescues, never blocked). v0.6.122: a political action is undirected (+1 stealth) -- prey and predator answer its Block? v0.6.213: Rutor's Hand (the egress review: it asked the prey only)   v0.7.1: a card put on a minion of mine, an animal employed through a card (Biothaumaturgic Experiment: the third pass of the egress review; my predator was not asked)
+const DIR_KINDS = new Set(['bleed', 'pool', 'peek', 'enemyRescue', 'rush', 'burnCard', 'caD']);   // the kinds directed at the Methuselah in `target`; a kind in neither set turns the suite red (193e)
 const NOT_FROM_HAND = new Set(['vote-discard', 'bleed-discard', 'larissa-boost', 'inplay-votes', 'stealth-lock', 'intercept-lock']);   // v0.6.235 (the finished decks' round): _emitPlay windows that are no play from my hand -- a discard for a boost, a lock of a card in play (_notePlayRules)
 const sayIdx = phrase => SAY.indexOf(phrase);
 /* v0.6.240 (the chat round, RULINGS D-137: "one speaker at a time"): the floor. A seat's bubble waits until another seat's bubble has
@@ -1294,6 +1296,17 @@ class Bot {
   seatName(s){ const p = this.players[s - 1]; return p ? p.name : ('seat ' + s); }
 
   /* ---------- inbound dispatch ---------- */
+  _newGame(){                        // what the last game leaves goes as the next one starts, and once more as it deals: the server tells the first turn between the two (a War of Ages of the last game asked the first Methuselah for a pool, an owed replacement drew an 8th card)
+    this._heldTurn = null; this._gameOverPassed = false;   // v0.6.222: a new deal holds no turn
+    this.hand = [];
+    this._drawOwed = 0; this._replaceExempt = 0; this._replHold = [];   // v0.6.235 (the egress review, finding 2): a fresh hand owes no draw -- a replacement held at the last game's end (Mirror Walk, a Wake) drew an 8th card at the new game's first flush, as did any deferred draw before
+    this._fgOwed = 0;   // v0.6.215: the opening deal's vampires are no Family Gathering draw
+    this.pool = this.o.startPool; this.edge = false; this.board = []; this.unc = []; this._handSizeBonus = 0; this._revPick = null; this._havenSeen = null; this._contractSeen = null; this._attachAt = null; /* v0.6.236 (L-95): Priority Contract's records; the levels the attach finder's cards were played at */ this._hostPreventUsed = null;   /* v0.6.205 (R4, F21 / F23) */ this._handSizePermanentPrev = 0;
+    this.phaseActs = { master: 1, influence: 4, discard: 1 };
+    this.phaseBonus = { master: 0, influence: 0, discard: 0 };
+    this.phaseUsed = { master: 0, influence: 0, discard: 0 };
+    this.table = {}; this.reads = {}; this.opp = {}; this._clearPending('fresh deal'); this._clearCombatStashes(); GAME_MARKS.forEach(k => { delete this[k]; }); if(this.ev) this.ev.newGame();   // last: a window closed by the deal leaves a mark of its own
+  }
   _dispatch(m){
     if(this.onEvent) try{ this.onEvent(m.t, m); }catch(e){}
     /* synthetic 'bot:' events (decide/through/blocked/…) are emitted via _emit —
@@ -1368,7 +1381,7 @@ class Bot {
       started: m => {
         this.started = true; this.players = m.players || this.players;
         this.seat = (this.players.find(p => p.name === this.o.name) || { seat: this.seat }).seat;
-        this.out = false; this.ownTurns = 0; this.inf = 0; this._tableBlockAttempts = 0;
+        this.out = false; this.ownTurns = 0; this.inf = 0; this._tableBlockAttempts = 0; this.turnSeat = 0; this.tally = null; this._newGame();   // no turn yet (the first one is a change of turn, whoever had the last), and a counter the server cleared without a word
         this._ootDebt = 0; this._fgOwed = 0; this._turnActN = 0; this._bleedOpen = null; this._lastBleed = null;   // v0.6.215 (egress review): a new game owes no out-of-turn master action and no Family Gathering blood; v0.6.237: no open bleed, no bleed of mine to call too late
         this._jackDefer = null;   // v0.6.224 (the egress review): a new game waits for no Jack
         this._w5Loss = null; this._w5Hostages = null; this._w5Dia = null; this._w5Hunts = 0; this._w5RefPass = 0; this._w5Held = null; this._w5PbAnarch = false; this._w5BleedOk = null;   // v0.6.230 (the egress review): the wave's counts start again
@@ -1383,16 +1396,9 @@ class Bot {
         this.o.log('game started — I am seat ' + this.seat + ', my prey is ' + this.seatName(this.preySeat()));
       },
       dealt: m => {
-        this._heldTurn = null; this._gameOverPassed = false;   // v0.6.222: a new deal holds no turn
+        this._newGame();
         this.hand = [...(m.hand || [])];
-        this._drawOwed = 0; this._replaceExempt = 0; this._replHold = [];   // v0.6.235 (the egress review, finding 2): a fresh hand owes no draw -- a replacement held at the last game's end (Mirror Walk, a Wake) drew an 8th card at the new game's first flush, as did any deferred draw before
         this.libN = m.lib || 0; this.cryptN = m.crypt || 0;
-        this._fgOwed = 0;   // v0.6.215: the opening deal's vampires are no Family Gathering draw
-        this.pool = this.o.startPool; this.edge = false; this.board = []; this.unc = []; this._handSizeBonus = 0; this._revPick = null; this._havenSeen = null; this._contractSeen = null; this._attachAt = null; /* v0.6.236 (L-95): Priority Contract's records; the levels the attach finder's cards were played at */ this._hostPreventUsed = null;   /* v0.6.205 (R4, F21 / F23) */ this._handSizePermanentPrev = 0;
-        this.phaseActs = { master: 1, influence: 4, discard: 1 };
-        this.phaseBonus = { master: 0, influence: 0, discard: 0 };
-        this.phaseUsed = { master: 0, influence: 0, discard: 0 };
-        this.table = {}; this.reads = {}; this.opp = {}; this._clearPending('fresh deal'); this._clearCombatStashes(); GAME_MARKS.forEach(k => { delete this[k]; }); if(this.ev) this.ev.newGame();   // last: a window closed by the deal leaves a mark of its own
         /* v0.6.112 (R4, #3b): debug arms on the deal, not at construction -- openHand
            is started-gated by the server, so a grant sent before the match exists is
            silently dropped. Announced in chat because a table that can see my hand
@@ -2035,7 +2041,7 @@ class Bot {
     this._lockStealthFor(vamp, played, true).forEach(lb => { S++; sum += lb.s; });   // v0.6.205 (R4): The Labyrinth's lock counts like a card; v0.6.215: EVERY location that locks for this vampire (Backways and Anarch Railroad for a Gangrel Anarch: two sources)
     return { S, sum };
   }
-  _actDirSeat(av){ return av && !av.hunt && !UND_KINDS.has(av.kind) ? av.target | 0 : 0; }   // v0.7.1 (the egress review): the Methuselah my action is directed at, 0 when it is undirected -- `target` starts as the prey for every action, and an equip or a recruit keeps it
+  _actDirSeat(av){ return av && !av.hunt && (av.kind == null || DIR_KINDS.has(av.kind)) ? av.target | 0 : 0; }   // v0.7.1 (the egress review): the Methuselah my action is directed at, 0 when it is undirected -- `target` starts as the prey for every action, and an equip or a recruit keeps it
   _myActIsBleed(vamp){               // v0.6.235 (the finished decks' round): is my acting vampire's action a bleed -- a bleed carries a target and no kind (the bleed modifiers' own test); a hunt has neither. A plan for a vampire with no action in flight reads a bleed: the stealth doctrine's action
     const av = this._actingVamp; if(!av || (vamp && av.v !== vamp)) return true;
     return av.kind === 'bleed' || (av.kind == null && !!av.target);
@@ -11404,7 +11410,7 @@ class Bot {
     if((m = t.match(L12.bleed))){
       const vampName = m[1], amount = parseInt(m[2], 10), target = m[3] || null;
       const poolT = target && poolTargetName(target);
-      const bAnn = this._bleedAnn, bIn = !!(bAnn && !bAnn.over && poolT && bAnn.vamp === vampName && (bAnn.poolT !== poolT || bAnn.bIn) && Date.now() - bAnn.at < 180000); this._bleedAnn = { vamp: vampName, poolT, at: Date.now(), bIn };   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn)
+      const bAnn = this._bleedAnn, bIn = !!(bAnn && poolT && bAnn.vamp === vampName && bAnn.turn === (this._turnSerial | 0) && (bAnn.poolT !== poolT || bAnn.bIn)); this._bleedAnn = { vamp: vampName, poolT, at: Date.now(), bIn, turn: this._turnSerial | 0 };   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn, so whatever is said between the two lines)
       /* steg 2 (15 July): if THIS is MY OWN acting vampire being re-announced with
          a Target: suffix, my own action was just bounced -- update the tracked
          target so the eventual "It resolves"/late-block bookkeeping (and the

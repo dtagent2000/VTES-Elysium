@@ -146,7 +146,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:
   a case for each sentence no other test holds (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards must
   end) on the abstract table, 10 s in all; `--missing` names the V5 cards with no case, `--without` the cases still green when their card is
-  taken away (each must say that nothing happens), `--key` runs zero-vtes's positions alone (`tests/answer-key.json`), `--newgame` deals again after each case: a field no fresh bot has goes into `GAME_MARKS` or the bench's `SESSION`. A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.
+  taken away (each must say that nothing happens), `--key` runs zero-vtes's positions alone (`tests/answer-key.json`), `--newgame` has the same bots play each case twice (the same lines) and holds their fields against a fresh bot's (`GAME_MARKS`, or the bench's `SESSION`). A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.
 - **The precons in the bot** — a changed or new `deck-*.json`: `node gen-precon.js --embed` (writes the V5_DECKS block), then `--check`.
 - **The card chain** (D-147) — `node gen-reader-gate.js --list` and `node test-card-scenarios.js [--card NAME] [--list] [--bot F]`
   (on `elysium-bot-abstract.js`: `runWindow(spec)` plays one turn on a built state); a new family adds its READERS and its windows

@@ -31,7 +31,7 @@
 - L-22 **A section that calls a brand-new method throws on the old bytes** — a destructive proof that the method is new, nothing more; name it as such (16 Sep).
 - L-23 **A two-sided effect needs a test from BOTH sides** (22 Sep, the steal); a unit test of each half is not a test of the wire (18 Sep, give / given).
 - L-24 **Source-shape assertions are tripwires for insertion order** (18 Sep, 80e) and the suite guards the docs too (15 Sep).
-- L-103 **A case that cannot fail proves nothing** (22 Dec): of 199 new cases 12 forbade a line no bot writes, 3 were green without
+- L-103 **A case that cannot fail proves nothing** (22 Dec): of some 200 new cases 12 forbade a line no bot writes, 3 were green without
   their card, 9 never got to their position; each queued combat ran 11 s on the safety nets, its cases green. The card bench fails on a
   net, `--grammar` wants a forbidden line heard, `--without` takes the card away; a negative case also wants the line that shows it arose.
 - L-104 **A class given by reading is a guess** (22 Dec): 12 of 226 ("held", "an option", "not ours") were wrong, three hid a fault. Run it.
@@ -101,7 +101,7 @@
 - L-68 **A trailing `//` comment is a statement killer** (26 Sep); never tail-append to a line ending in a comment.
 - L-88 **What one mechanism keeps about a card belongs in the bot's own map, keyed by the card's id, not on the card** (13 Nov): a field stored on the vampire rode into every decide row and the pub and changed the footprint; a Map by id gave IDENTICAL. Tokens likewise derive from the fields the rules read (`_memoMap`).
 - L-89 **A flow that can be superseded stops at every await, not at one step** (13 Nov): read the token at entry and check it after EVERY await; end the old flow's pending waits when the new one starts; prove it by superseding the real flow at each wait it passes (166e, 166i).
-- L-95 **New per-game state goes into `GAME_MARKS`, which the deal drops, in the same commit** (18 Nov, 22 Dec; an egress class six rounds running): a second game began with a hand seen and pool taken in the first. `test-v5-cards.js --newgame` finds it.
+- L-95 **New per-game state goes into `GAME_MARKS`, which a new game drops, in the same commit** (18 Nov, 22 Dec; an egress class six rounds running): a second game began with a hand seen and pool taken in the first. `test-v5-cards.js --newgame` finds it.
 
 ## Tools and ways of working
 - L-69 **The smoke of the release is part of the release** (16 Oct): every R2–R4 release's own smoke found a bug its suite did not.

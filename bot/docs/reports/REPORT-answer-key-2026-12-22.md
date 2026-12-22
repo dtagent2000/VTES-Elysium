@@ -71,14 +71,16 @@ ones: 14 tests stood in the wrong class, four of them faults in play that I had 
 | Two seats ousted by one referendum | 12 pool for the Methuselah whose prey and grand-prey fell together | 6, for its own prey alone |
 
 **Found beside the key, and fixed:** Eagle's Sight [AUS] looked for its blocker without reading the action's own terms (a minion barred from
-reaction cards, a dearer card); a human's bounce left the bonus of Osvaldo Kühnemann or the Codex on the wrong target; Form of Mist kept
-a stealth that counted against the first blocker alone. The review added: after Form of Mist a bounced bleed went on at the seat that had bounced
-it; what a card gave an action leaked into the next action of the same vampire; a queued combat had no acting side, so each of its steps
-waited out the safety net (11 s); Theo Bell's own rush was told with his crypt group in the card's place, and the rushed bot heard no rush
-at all; a Marked Path or Shadow Cast was reckoned with on a hunt and burned for an equip, though both are directed at nobody; the bleed after a
-bounced one was taken for a bounce as well. **A second game at the same table** began with what the first one left: Fame, Pentex, the hand it had seen, a debt for a card
-fetched from the last library (the first copy drawn went back), the 6 pool already taken from a prey of that name. The deal drops 69 such marks now, and
-`test-v5-cards.js --newgame` deals again after every case and holds every field of each bot against a fresh bot's.
+reaction cards, a dearer card); a human's bounce left the bonus of Osvaldo Kühnemann or the Codex on the wrong target; Form of Mist kept a stealth
+that counted against the first blocker alone. The review added: after Form of Mist a bounced bleed went on at the seat that had bounced it; what a
+card gave an action leaked into the next action of the same vampire; a queued combat had no acting side, so each of its steps waited out the
+safety net (11 s); Theo Bell's own rush was told with his crypt group in the card's place, and the rushed bot heard no rush at all; a Marked Path
+or Shadow Cast was reckoned with on a hunt and burned for an equip, though both are directed at nobody; the bleed after a bounced one was taken
+for a bounce as well. An action that puts a card on a minion of mine or employs an animal through a card (Biothaumaturgic Experiment) asked my
+prey alone for a block, not my predator as well.
+**A second game at an online table** began with what the first one left: Fame, Pentex, the hand it had seen, a debt for a card fetched from the
+last library (the first copy drawn went back), the last counter's stealth. The server tells the first turn before it deals, and in between a
+War of Ages of the last game asked for a pool and an owed replacement drew an eighth card. A new game drops all of it now, as it starts and as it deals.
 **Options built because they were cheap:** a lone locked prince is asked when Second Tradition would let it block a rush or a burn; a stealth
 card already on the vampire is reached for with none in hand; Obedience answers Deep Song; an ally blocks what only "vampires cannot
 block"; three effects that a blocker gave come again at its second block.
@@ -97,12 +99,13 @@ point goes to the seat whose prey fell with it.
   must say that nothing happens.
 - **Nine more never reached the position they judged** (the review): the vampire was locked, had no blood to spare or needed no card, so "it does
   not happen" was true of any bot. Each now wants the line that shows the position arose. `--without` also takes a vampire's own text away: 73
-  of 603 stay green, each to say that nothing happens.
+  of 605 stay green, each to say that nothing happens.
 - **Lines and results say nothing about time.** Every case of a queued combat was green while it ran on the safety nets. A case fails on a net now;
   that found Theo Bell too.
 - **A class given by reading is a guess**: 12 of the 14 wrong classes were "held", "an option" or "out", none of them run.
-- **Nobody had tested a second game.** Each round had added a field or two to the deal's reset by hand (L-95). `--newgame` compares them all; the forty
-  marks of a combat or a turn that it lets live were carried into the same 610 positions and changed no line there.
+- **Nobody had tested a second game.** Each round had added a field or two to the deal's reset by hand (L-95). `--newgame` lets the same bots play
+  every position twice and wants the same lines, then holds every field against a fresh bot's. On v0.7.0 they played 16 of the 612 positions
+  differently the second time; now none.
 - **One case was wrong itself** (Eagle's Sight against Seduction: the term's line lacked its owner); it counted as our fault until then.
 - **A word that stands on two levels of the data needs a reader on each**: the reader gate asks it now (`undodge`, an ally's and a strike's).
 
@@ -112,5 +115,5 @@ point goes to the seat whose prey fell with it.
   order of queued combats, unlocks and ousts.
 - A card's own sentence was wrong five times in 232. Reading alone would have found those; the fourteen others needed a position.
 - **The one who mends a card is not the one who judges it.** Both numbers above are mine and the reviewers'; the joint pass plans for that.
-- The cost: 362 tests sorted, 199 cases written and seventeen faults mended in a day by one chat and its reviewers; putting their positions in our
+- The cost: 362 tests sorted, 201 cases written and seventeen faults mended in a day by one chat and its reviewers; putting their positions in our
   terms was the most of it.

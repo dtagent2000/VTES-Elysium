@@ -62,7 +62,7 @@
           node elysium-bot-sim.js --summarize DIR
 */
 const path = require('path'), fs = require('fs');
-const SIM_VERSION = '1.1.0';
+const SIM_VERSION = '1.1.1';
 const EPOCH = Date.UTC(2026, 0, 1, 12, 0, 0);   // the virtual clock's start: fixed, so generated ids and every timestamp repeat
 
 /* ---------------- the virtual clock (child process only; installed BEFORE the bot is required) ---------------- */

@@ -33,22 +33,31 @@ const on = (r, st, name) => r.seats[st - 1].board.filter(c => c.name === name);
 const card1 = (r, st, name) => on(r, st, name)[0] || null;
 const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t === 'board' && x.m.pub && (x.m.pub.cards || []).some(c => c && c.name === name && pred(c)));   // did that seat's board ever show the card so
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
-/* --newgame: after its window the same table deals again, and a field in which a bot then differs from a fresh one is a mark of the last game (L-95: GAME_MARKS in
-   elysium-bot.js drops those), unless it is the session's: the connection and the clock, ids and counters that run on, the table's own, and what the next combat or
-   my next turn writes before anything reads it. A case's own mark on a bot is named t_... */
-const SESSION = new Set(`o deck fx twd ark persona ws ev token tally caps players turnSeat _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastTableAt _lastChatAt _lastChatObj
-  _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _invPool _invTurnPool _invTurnSeq _invFlags _hsLastSeq _turnSerial _mSeq _ashSeq _combatTok _combatSerial5
-  _fitCache _engCache _cfCross _actorQueue _actForm _v5Idx _trifleBonusUsed _rebelUsedThisTurn _rcT _inCombat _curRound _combatAt _combatMyVamp _combatOppOf _combatDmgTaken _cb _cep _cBase
-  _cBaseRound _cSide _rnd _rndAt _xr _oppStrikeCard _rushScoreExp _stealGain _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed
-  _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5PairEnds _v5PreEnd _v5WantAll`.split(/\s+/));
+/* --newgame: the same bots sit down to the same position once more and must say the same lines; then the table deals again, in the server's order (the start, the
+   first turn, the deal), and a field in which a bot differs from a fresh one is a mark of the last game (L-95: GAME_MARKS in elysium-bot.js drops those), unless it is
+   the session's: the connection and the clock, ids and counters that run on, and what a combat writes before it reads. A case's own mark on a bot is named t_... */
+const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastTableAt _lastChatAt _lastChatObj
+  _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _hsLastSeq _turnSerial _mSeq _ashSeq _combatTok _combatSerial5 _fitCache _engCache _cfCross _rcT
+  _inCombat _curRound _combatAt _combatMyVamp _combatOppOf _combatDmgTaken _cb _cep _cBase _cBaseRound _cSide _rnd _rndAt _xr _oppStrikeCard _rushScoreExp _stealGain
+  _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5PairEnds
+  _v5PreEnd _v5WantAll`.split(/\s+/));
 const flat = x => { if(x == null || x === false || x === 0 || x === '' || typeof x === 'function') return ''; try { const s = JSON.stringify(x, (k, v) => v instanceof Set || v instanceof Map ? [...v] : v); return s === '{}' || s === '[]' ? '' : s; } catch(e){ return 'a ' + typeof x; } };
 const FRESH = {};
 function carried(bots){
   const L = [], ps = JSON.stringify(bots[0].players.map(p => ({ seat: p.seat, name: p.name, bot: p.bot, online: true })));
-  const deal = b => { b.o.rig = null; b.send = b.push = () => {}; b._playTurn = async () => {}; b._dispatch({ t: 'started', players: JSON.parse(ps) }); b._dispatch({ t: 'dealt', hand: ['Dodge'], unc: [], lib: 60, crypt: 12 }); return b; };
+  const deal = b => { b.o.rig = null; b.t_said = []; b.send = m => { b.t_said.push(m.t + ' ' + String(m.html || m.msg || '').slice(0, 90)); }; b.push = () => {}; b._playTurn = async () => {};
+    b._dispatch({ t: 'started', players: JSON.parse(ps) }); b._dispatch({ t: 'turn', seat: 1 }); b.t_early = b.t_said.splice(0); b._dispatch({ t: 'dealt', hand: ['Dodge'], unc: [], lib: 60, crypt: 12 }); return b; };
   bots.forEach(b => { const id = b.seat + ps + b.o.persona, f = FRESH[id] || (FRESH[id] = deal(Object.assign(new (T.bot().Bot)(Object.assign({}, b.o, { rig: null, onEvent: () => {}, log: () => {} })), { seat: b.seat }))); deal(b); b.out = true;
-    new Set(Object.keys(b).concat(Object.keys(f))).forEach(k => { if(!SESSION.has(k) && k !== 'out' && !/^t_/.test(k) && flat(b[k]) !== flat(f[k])) L.push(k + ' ' + flat(b[k]).slice(0, 80)); }); if(b.ev && flat([b.ev.shown, b.ev.discards]) !== flat([f.ev.shown, f.ev.discards])) L.push('ev.shown ' + flat(b.ev.shown).slice(0, 80)); });
+    new Set(Object.keys(b).concat(Object.keys(f))).forEach(k => { if(!SESSION.has(k) && k !== 'out' && !/^t_/.test(k) && flat(b[k]) !== flat(f[k])) L.push(k + ' ' + flat(b[k]).slice(0, 80)); });
+    if(b.ev && flat([b.ev.shown, b.ev.discards]) !== flat([f.ev.shown, f.ev.discards])) L.push('ev.shown ' + flat(b.ev.shown).slice(0, 80)); if(b.t_early.length) L.push('it said before the deal: ' + b.t_early[0]); });
   return [...new Set(L)];
+}
+const heard = r => r.lines.filter(l => !/^\u2699/.test(l.txt)).map(l => l.seat + ' ' + l.tier + ' ' + l.txt);   // not the counters' own rows
+async function secondGame(c, bots, r){
+  bots.forEach(b => { Object.keys(b).forEach(k => { if(/^t_/.test(k) || (typeof b[k] === 'function' && k in Object.getPrototypeOf(b))) delete b[k]; }); b.deck = b.o.deck; });   // what the case hung on them
+  const a = heard(r), z = heard(await T.runWindow(Object.assign({}, c.spec, { bots, tailMs: 3000, log: () => {} }))), i = a.findIndex((x, k) => x !== z[k]);
+  if(a.join('\n') !== z.join('\n')) return 'the same bots play it differently in a second game: ' + (z[i < 0 ? a.length : i] || '(silence)') + ' -- first: ' + (a[i < 0 ? a.length : i] || '(silence)');
+  const L = carried(bots); return L.length ? 'a second game still carries: ' + L.join('; ') : null;
 }
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
@@ -65,7 +74,7 @@ async function main(){
     if(!mine(c)) continue;
     let r = null, why = null, bots = null;
     try {
-      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { if(/\berror:/.test(m) || (/within the safety net/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { if(/\berror:/.test(m) || (/within the safety net/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
       if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
@@ -73,7 +82,7 @@ async function main(){
       for(const [st, re] of c.want) if(!why && !T.linesOf(r, st, re).length) why = 'not heard: ' + re;
       for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
       if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }
-      if(!why && again){ const x = carried(bots); if(x.length) why = 'a second game still carries: ' + x.join('; '); }
+      if(!why && again) why = await secondGame(c, bots, r);
     } catch(e){ why = 'threw: ' + (e && e.stack || e); }
     if(why) bad++; else ok++;
     if(why || verbose) console.log((why ? '✗ ' : '✓ ') + c.card + ' — ' + c.what + (why ? '\n    ' + why : ''));
