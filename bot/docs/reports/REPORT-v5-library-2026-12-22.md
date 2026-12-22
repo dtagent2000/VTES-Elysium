@@ -107,12 +107,52 @@ discipline, clan, sect, Path, title or capacity.
 2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (@@WIDE@@).
 3. No V5 card is unseen in the ledger's sims. *Observed:* @@LEDGER@@
 
-**A card that was held and never played.** Over 180 matches the Path of Power's Día de los Muertos ("the first referendum a Sabbat vampire you
+**A card that was held and never played.** Over 120 matches the Path of Power's Día de los Muertos ("the first referendum a Sabbat vampire you
 control calls on this turn passes automatically") waited in hand 186 times and was played 0. Its plan asked what the vampire would call
 anyway, at the table's odds; the card is for the referendum the table would vote down. It asks twice now, with the card and without, and a
-referendum's chance is 1 while the card is in play. In the same 120 matches it is played 3 times, each for a referendum that passes by
-itself, and waits when no political card is in hand or the votes are there without it. The other masters that wait (Piper, Frontal Assault,
+referendum's chance is 1 while the card is in play. On the same 120 deals it is now played 3 times, each for a referendum that passes by
+itself, and waits when no political card is in hand or the votes are there without it (what the referendum gains is set against the
+action it replaces: a bleed at its amount and my hit rate, anything else at 1 pool). The first Sabbat vampire that calls takes the
+certainty; the key order (`keyLast`) gives the political cards to the best caller. The other masters that wait (Piper, Frontal Assault,
 Week of Nightmares) wait for a reason their text gives.
+
+## Read backwards from the ousts (D-152)
+A mean VP says that a deck loses, not why. `ana-hindsight.py` asks two questions of the 840 matches of the wide smokes (bytes before this
+change): what was in hand when a bot went out, and what did the others do while their prey stood within reach?
+
+| my predator needs | own turns | end in my oust | with a bounce or a reducer in hand |
+|---|---:|---:|---:|
+| half a turn or less | 3,092 | 48 % | 47 % |
+| up to 1 turn | 2,836 | 18 % | 18 % |
+| up to 1.5 turns | 2,478 | 10 % | 9 % |
+| up to 2 turns | 2,127 | 8 % | 7 % |
+
+The answers in hand saved nobody: in 1,060 ousts (1.26 a match) one was in hand with three or more alive, and every body that could play it
+was locked -- it had acted, had blocked another Methuselah's hunt, or had blocked the first of two bleeds. On the other side a prey at 1 pool
+fell in 62 % of the turns with three ready vampires, 46 % at 2 pool: vampires at one or two blood hunted by choice 980 times while it stood
+there, and 209 bleeds that would have taken it out were blocked with stealth in hand that beat the counter, because it might be outbid.
+
+**The last stand** (`lastStand`): with the predator within a turn and a half of taking me out, the last body that can play the answer stays up
+(not with a wake in hand, not when the prey can fall this turn), is not spent on blocking an action that is no bleed, sends a bleed on
+rather than block it when that leaves it unlocked and another can follow, and keeps the last bounce through a bleed of 1.
+**The kill turn** (`killTurn`): when what my unlocked bodies can still land reaches the prey's pool, nobody hunts by choice, a bleed goes before
+any other action but a referendum or a pool action, and stealth that beats the counter is spent on the bleed that takes the prey out.
+
+Predicted first, then measured by coin over 2,688 matches (14 tables of four, eight coins a bot, standard error 0.025 VP a match):
+
+| rule | predicted | VP a match |
+|---|---|---:|
+| no hunt of choice on a kill turn | +0.03 to +0.10 | +0.10 |
+| the only answer is not spent on another action's block | 0.00 to +0.04 | +0.05 |
+| the last bounce waits out a bleed of 1 | 0.00 ± 0.04 | +0.05 |
+| a bounce that does not lock before a block | 0.00 to +0.05 | +0.03 |
+| stealth on the bleed that takes the prey out | +0.02 to +0.06 | +0.02 |
+| a bleed before any other action | 0.00 to +0.04 | +0.02 |
+| the last body with an answer stays up | +0.03 to +0.10 | +0.02 |
+| *not built:* a master that costs pool waits near the end (O-52) | 0.00 to +0.05 | −0.02 |
+
+The body kept up lowers the share of the first row from 48 to 44 % (predicted 42): the predator often has more hits than one body has answers.
+O-52's floor for masters gains nothing.
 
 ## What the smokes, CI and the review found
 **The smokes and CI** (before the review):
@@ -168,8 +208,8 @@ The guide says which client takes bots at which table, and the release was run b
 (the guide to embed again; a test that counts the menu), our canary and hotseat gate green.
 
 ## Left, with the reason (27 cards; none is a play the text forbids)
-- **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors before an attempt
-  (11.6); a second Grand Ball, the other seats' Toreadors in the Justicar's estimate (10.8); a second Absolute Tyranny in one referendum
+- **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors by a
+  vampire that does not block itself (11.6); a second Grand Ball, the other seats' Toreadors in the Justicar's estimate (10.8); a second Absolute Tyranny in one referendum
   (10.10); Claws of the Dead for an additional strike alone (12.3); Quickness [CEL] stacked (12.1); Life in the City on another seat's
   vampire (10.18); KRCG News Radio's paid half and Wall Street Night's investment action, which no V5 deck has a card for (10.7);
   Family Gathering in a mixed crypt (10.7); Week of Nightmares' hunt at another seat's Ravnos (10.9).

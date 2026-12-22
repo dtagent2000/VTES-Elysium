@@ -11,7 +11,7 @@
 #   --sim      the footprint: the 240-match client design (the four starters, every seating x 10 deals) on the base's bundle and on
 #              this one, in two frozen copies of this bot/ (HOWTO); ana-sim-diff.py, and ana-gates.py on the new run. When BOT_VERSION
 #              differs, the new traces are read again with the version put back (a clean-up round must be IDENTICAL).
-#   --smokes   the 14 V5 smokes (each other precon with the four starters, 15 matches from seed 1, a deal each: --bench none, L-100), ana-gates.py on each
+#   --smokes   the 14 V5 smokes (each other precon with the four starters, 15 matches from seed 1, a deal each: --bench none, L-101), ana-gates.py on each
 #   --suite N  N full suite runs, each in a frozen snapshot (6 GB heap, timeout 900): only when CI cannot run (D-139)
 #   --all      both when-hit gates, whatever the diff (the flags stay flags)
 # Output: OUT/summary.md (the PR's table: a row per gate, the release bytes' sha256, the totals; rewritten after every gate, so a

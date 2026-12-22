@@ -364,7 +364,8 @@ Who may answer an action or a card, and in which window; a line read after its w
   reachable (lasombra holds Sudden Reversal ×2, ravnos Archon Investigation ×1) / human (the two Reversals at a human's master).
 - **11.5 A second block of the same action** [LSJ 20010814-2] — One With the Land's restriction again; Night Terrors' strike again.
   [w6 §8; pilot] · reachable (tzimisce, ravnos).
-- **11.6 Night Terrors before an attempt** [LSJ 20020612], or by another of my vampires. [w6 §8] · reachable (ravnos ×4).
+- **11.6 Night Terrors by another of my vampires** than the one that blocks [LSJ 20020612]. (The attempt itself reckons with the card since
+  v0.7.0.) [w6 §8] · reachable (ravnos ×4).
 - **11.8 Real-clock races** — a counter read after its window closed (the pool is spent, a `pay-cancel-late` row); a Yawp answer
   read after the caller's window closed (the owner has locked and fights alone); a human's aggravated card logged before my round
   starts reads as the weapon's (the nullifier's `_rndAt`). [w6 §8; w5 §12.10; pilot] · human / latent (the sim has no real clock).

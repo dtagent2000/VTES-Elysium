@@ -562,9 +562,10 @@ const VERDICT_PULSE = /^(?:Block: Stealth -?\d+ vs Intercept -?\d+ — block (?:
 /* Named personality presets — knobs for the decide() seam (bot-spec §7).
    A persona is HOW the bot weighs the same facts; cardfx stays shared truth. */
 const PERSONAS = {
+  /* choiceHunt (v0.7.0, D-152): 0 = a vampire with blood never hunts by choice (+0.07 VP a match over the formula below, 2,688 matches by coin, SE 0.025); without it hunt-or-bleed's formula decides */
   novice:  { aggression: 0.8, blockShy: 1.3, insight: 0.1, bareBlock: 'off' },      // v0.6.118 (B2 step 1, doctrine 3.3): the BARE block (no intercept card, actor at stealth 0) -- off / chump / any; desperation overrides all three
   experienced: { aggression: 1.0, blockShy: 1.0, insight: 0.5, bareBlock: 'chump' },   // was 'grinder' until v0.6.148
-  expert:      { aggression: 1.2, blockShy: 0.8, insight: 0.9, bareBlock: 'any' }        // was 'shark' -- the reference every series has run on, and the DEFAULT for a string the bot does not know
+  expert:      { aggression: 1.2, blockShy: 0.8, insight: 0.9, bareBlock: 'any', choiceHunt: 0 }        // was 'shark' -- the reference every series has run on, and the DEFAULT for a string the bot does not know
 };
 /* v0.6.149 (the project owner, 21 Sep): the toggle is SIMULATED EXPERIENCE, so the levels are named for it -- Novice / Experienced / Expert. The old names stay accepted as
    aliases (run scripts, old traces' readers, the suite's 135 option strings prove the alias path); the manifest and every emit carry the CANONICAL name. */
@@ -3249,9 +3250,13 @@ class Bot {
     /* v0.6.228 (round F): decision == pick for the LOCKED routes -- with no unlocked body to pick, _commitBlock raises a locked one through an
        unlock reaction before any wake (Guard Dogs-class on a bleed, Second Tradition- and Eyes of the Wild-class on any action); a locked
        Toreador prince's Second Tradition counted nothing here, so the route it opens was taken only behind a wake the deck does not carry */
+    vamps.forEach(v => { const a = this._zeroReach(v, p); if(a > best) best = a; });   // v0.7.0 (register 11.6)
     if(!vamps.some(c => !c.locked)) this._lockedRouteBodies(p, reacted).forEach(r => { const s2 = r.s + this._equipIntercept(r.v, p) + this._hostedIntercept(r.v, p) + this._cryptIntercept(r.v, p); if(s2 > best) best = s2; });
     return (best === -Infinity) ? 0 : best;
   }
+  _zeroReach(v, p){                  // v0.7.0 (register 11.6): the stealth standing now, when v, unlocked, holds the card that takes it to 0 and would play it (Night Terrors: _nightTerrorsFor) -- else 0. The decision and the pick both ask it: until then the card was played only by a vampire some other intercept had brought into the attempt
+    const a = p && this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : 0; if(!(a > 0) || !v || v.locked || v.kind !== 'crypt') return 0;
+    return this._nightTerrorsFor(v, p, a, this._equipIntercept(v, p) + this._hostedIntercept(v, p) + this._cryptIntercept(v, p)) ? a : 0; }
   _strayBurnFor(p){ if(this._v5NoUnlockNow()) return null;   // V5C: The Sleeping Mind [DOM]                 // v0.6.233 (V5 wave 6a): the ready ally I may burn to unlock a minion of mine for this action -- fx.allyBurnUnlock; 'directed' (Underbridge Stray: 'During an action directed at you (or a card you control), you can burn this ally ...') only when the action is directed (_pendDirected true; unknown fails closed). v0.6.232 burned it at any action
     return this.board.find(c => { if(!c || c.zone !== 'ready' || this._outOfPlay(c)) return false;
       const h = this.fxLookup(c.name); return !!(h && h.kind === 'lib' && ((h.e.t) || []).includes('ally') && (h.e.modes || []).some(mo => mo.fx && mo.fx.allyBurnUnlock && (mo.fx.allyBurnUnlock !== 'directed' || this._pendDirected(p) === true))); }) || null;
@@ -8229,7 +8234,7 @@ class Bot {
         const huntScore = x => (Math.max(0, cap - x) / Math.max(1, cap)) * 1.5 / P.aggression;   // hunt-or-bleed's own formula -- the two rules must agree or they chase each other
         if(ctx.danger) return { drain: true, tag: 'survival', why: 'pool ' + ctx.pool + (ctx.crit != null ? ' at or under the critical level ' + ctx.crit : '') + (ctx.myTto != null ? ', ' + ctx.myTto + ' turns from falling' : '') + ': every pool counts, the blood goes' };
         if(after <= 0) return { drain: false, tag: 'last-blood', why: ctx.host.name + ' keeps its last blood (a 0-blood minion pays for nothing and must hunt)' };
-        if(huntScore(b) >= 1) return { drain: true, tag: 'hunting-anyway', why: ctx.host.name + ' (' + b + '/' + cap + ') hunts this turn with or without it: the pool is free' };
+        if(huntScore(b) >= 1) return { drain: true, tag: 'hunting-anyway', why: ctx.host.name + ' (' + b + '/' + cap + (P.choiceHunt === 0 ? ') is as good as empty' : ') hunts this turn') + ' with or without it: the pool is free' };
         if(huntScore(after) >= 1){     // the drain would push the host over the hunt bar: it costs the vampire's ACTION
           if(!ctx.hasAction) return { drain: true, tag: 'nothing-better', why: ctx.host.name + ' has no card action worth a turn: 1 pool now and a hunt is the better use' };
           return { drain: false, tag: 'keeps-action', why: ctx.host.name + ' (' + b + '/' + cap + ') would drop under its hunt bar and lose ' + ctx.hasAction + ' for 1 pool' };
@@ -8598,6 +8603,7 @@ class Bot {
         const need = Math.max(0, cap - (ctx.vamp.blood | 0));
         const urgency = need / Math.max(1, cap);
         const score = (urgency * 1.5) / P.aggression;
+        if(score >= 1 && P.choiceHunt === 0 && (ctx.vamp.blood | 0) > 0) return { hunt: false, tag: 'acts-on', why: 'blood ' + (ctx.vamp.blood | 0) + '/' + cap + ': a vampire with blood acts, it does not hunt by choice' };   // v0.7.0 (D-152)
         if(score >= 1 && this._killTurn(ctx.vamp)) return { hunt: false, tag: 'kill-turn', why: 'blood ' + (ctx.vamp.blood | 0) + '/' + cap + ', but my prey can fall this turn: every body that can bleed bleeds' };   // v0.7.0 (D-152)
         return { hunt: score >= 1, why: 'blood ' + (ctx.vamp.blood | 0) + '/' + cap + ', urgency ' + urgency.toFixed(2) +
                                         ' \u00d7 1.5 \u00f7 aggr ' + P.aggression + ' = ' + score.toFixed(2) };
@@ -9363,7 +9369,7 @@ class Bot {
       if(attempted && attempted.has(c.id)) return;   // fas A+: a failed attempter never retries the same action
       const ic = this._bestInterceptFor(c, reacted || null, p);   // v0.6.215: the action's conditions (Wall Street Night, Channel 10)
       const frail = ((c.blood | 0) <= 1) ? -0.4 : 0;   // B-55f BASE (4 Aug, M4's four-straight-Zöe trace): a 1-blood blocker eats the default incoming strike into TORPOR -- at equal intercept, prefer a body that survives the trade (3-blood Casey stood idle while Zöe blocked herself to torpor). The -0.4 is tie-breaker-scale: intercept CAPABILITY still dominates (a dying vampire WITH the card beats a healthy bare one), and a dying SOLE candidate is still picked (blocking beats not blocking -- decide already said yes). GENERAL base behavior per the project owner's doctrine: every blocking bot weighs survivability; archetype-level intercept BANKING is the deck-axis sibling (B-55f-b).
-      const sc = (ic ? ic.s : 0) + this._equipIntercept(c, p) + this._hostedIntercept(c, p) + this._cryptIntercept(c, p) + frail;   // E1: borne equipment counts   // VA: + crypt intercept
+      const sc = Math.max((ic ? ic.s : 0) + this._equipIntercept(c, p) + this._hostedIntercept(c, p) + this._cryptIntercept(c, p), this._zeroReach(c, p)) + frail;   // E1: borne equipment counts   // VA: + crypt intercept
       if(sc > bestS){ best = c; bestS = sc; }
     });
     return best;
@@ -12533,7 +12539,7 @@ class Bot {
      fx.ceGrant 'r1' -- the superior mode when it is usable, the free strike in the first round of that block's combat (_ntg, _bestCombatEndFor). */
   _nightTerrorsFor(blocker, p, a, b){
     if(!blocker || !p || this.out || !(a > 0) || b < 0 || (p.who && this._isHumanName(p.who)) || !p.actingVampName) return null;   // v0.6.233 (the egress review, finding 3): no name, no line the actor can match -- the counters would differ
-    const worth = p.kind === 'bleed' ? (p.amount | 0) >= 2 : p.kind === 'undirected' ? p.sub !== 'hunt' : false;
+    const worth = p.kind === 'bleed' ? (p.amount | 0) >= 2 || (p.amount | 0) >= (this.pool | 0) : p.kind === 'undirected' ? p.sub !== 'hunt' : false;
     if(!worth) return null;
     for(let idx = 0; idx < this.hand.length; idx++){
       const h = this.fxLookup(this.hand[idx]); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('react')) continue;

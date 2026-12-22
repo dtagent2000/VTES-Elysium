@@ -9,7 +9,7 @@ change or not by a coin of its own seed, all changes in one run, and a regressio
 VARIANTS: 'OLD\\n===>\\nNEW' pairs separated by '\\n#####\\n'; OLD stands once in elysium-bot.js, NEW asks `XP(this, 0)` where the first
 factor's coin decides, `XP(this, 1)` for the second ... up to eight. DIR gets a patched copy of the bot (never the repository's own files) and
 one sim directory per pod. PODS: a line per table of four deck keys; without it, 13 tables over the 18 V5 decks. Each match has its own deal
-(`--bench none`: L-100). Put a factor that does nothing beside the real ones: it must stay within two standard errors. About a match a second;
+(`--bench none`: L-101). Put a factor that does nothing beside the real ones: it must stay within two standard errors. About a match a second;
 800 matches give a standard error of 0.05 VP a factor over all decks, 0.2 for one deck. DIR lies outside the repository."""
 import argparse, collections, glob, json, math, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); BOT = os.path.dirname(HERE)

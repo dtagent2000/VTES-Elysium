@@ -9,7 +9,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
 
 ## Running
 - **The sim table** — `node elysium-bot-sim.js --decks malkavian,tremere,nosferatu,ventrue --seeds 10 --trace /tmp/sim-x`: every
-  seating (24 for four decks, 120 for five; `fixed`, or `--seatings random --matches N`: ONE deal unless `--bench none`, L-100) × N deals of the headless hotseat table
+  seating (24 for four decks, 120 for five; `fixed`, or `--seatings random --matches N`: ONE deal unless `--bench none`, L-101) × N deals of the headless hotseat table
   under a virtual clock, one worker per core, ~1 s a match. The client is part of the table (`--client`, default `bot/`'s copy;
   the run's design.json names it): compare two runs on one client. `--profile client` (default: paceMs 3100, askSecs 20, deckName) or
   `arena` (0 / 3). `--resume`, `--summarize DIR`, `--real` (the same table on the real clock, 4–6 min a match). The same spec gives

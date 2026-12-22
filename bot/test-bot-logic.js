@@ -14504,6 +14504,11 @@ async function connectWithRetry(client, tries = 30){
            && [hum, one, hunt, zero, roy, marcel].every(x => x.line === null && x.hand === 1),
            '178f Night Terrors in the blocker’s second look: played when the intercept cannot reach; not at a human actor, a bleed of 1, a hunt, zero stealth, nor by a non-Ravnos or a vampire without Presence (got ' + JSON.stringify({ go, hum, one, hunt, zero, roy, marcel }) + ')'); }
 
+      { const run = (o) => { const u = mk178(2, 'ravnos'), v = V8('j1', 'Jean-François (G7)', { blood: 2 }), w = V8('m1', 'Marcel (G6)', { blood: 5 }); u.board = [w, v]; u.hand = o.hand || ['Night Terrors'];
+          const p = u.pending = P8(Object.assign({}, o.p || {})); u.tally = { mode: 'block', a: o.a == null ? 2 : o.a, b: 0 }; const b = u._pickBlocker(p.reacted, p.attempted, p); return [u.interceptPotential(p.reacted, p), b && b.name].join(' '); };
+        const r = { go: run({}), none: run({ hand: [] }), one: run({ p: { amount: 1 } }), zero: run({ a: 0 }) };
+        ok(r.go === '2 Jean-François (G7)' && r.none === '0 Marcel (G6)' && r.one === '0 Marcel (G6)' && r.zero === '0 Marcel (G6)', '178f the decision and the pick know that Night Terrors takes the stealth to 0 (got ' + JSON.stringify(r) + ')'); }
+
       // f2) the acting side reads it (L12.stealthZero): its stealth off the counter ('a -X stealth modifier'), a raise allowed again; zero or
       //     negative stealth unchanged; another vampire's action untouched
       { const run = (raw, actor) => { const a = mk178(1, 'malkavian'); const adisa = V8('a1', 'Adisa'); a.board = [adisa]; a._actingVamp = { v: adisa, n: 2, target: 2, played: new Set() }; a._ask = { contested: true, target: 2, pausedBy: new Set() };
@@ -15802,7 +15807,7 @@ async function connectWithRetry(client, tries = 30){
         const free = v._havenHostPick(v.fxLookup(PC));
         v.plan = Object.assign({}, v.plan || {}, { posture: 'hold', home: 1, reads: Object.assign({ preyTto: 9 }, (v.plan && v.plan.reads) || {}) });
         const home = v._havenHostPick(v.fxLookup(PC)), havenHome = v._havenHostPick();
-        const w = mk182('banuhaqim'); const kw = V2('k1', KB, { blood: 1, cap: 9 }); w.board = [kw]; w.table[2].pub.cards = [P2('x1', AX, 1)];
+        const w = mk182('banuhaqim'); const kw = V2('k1', KB, { blood: 1, cap: 9 }); w.board = [kw]; w.persona.choiceHunt = 1; w.table[2].pub.cards = [P2('x1', AX, 1)];
         const hunt = w._havenHostPick(w.fxLookup(PC)), why = IF2(w, '_aheadNoAct') ? w._aheadNoAct(kw) : null;
         ok(!!free && free.chosen === KB && home === null && !!havenHome && havenHome.name === AX && hunt === null && /hunt/.test(String(why)),
            '182i the contract is held when the minion loop would not send its chosen (P1): kept home by the plan’s quota, or hunting at 1 blood (a quiet hunt-or-bleed); a Haven in the same spot is still played (got ' + JSON.stringify({ free: free && free.chosen, home, haven: havenHome && havenHome.name, hunt, why }) + ')'); }
@@ -17737,7 +17742,7 @@ async function connectWithRetry(client, tries = 30){
        and a half of taking me out the last body that can play the bounce in hand stays up -- not with a wake in hand, not when another body can play
        it, not at two turns, not with the prey in reach, not without a third Methuselah; (b) it is not spent on blocking an action that is no bleed;
        (c) nor on blocking a bleed its bounce sends on without a lock, when the actor has another unlocked minion; (g) the last bounce waits out a bleed of 1; (d) no hunt of choice on a turn the
-       prey can fall; (e) stealth is spent on the bleed that takes the prey out when it beats the counter; (f) the bleed goes before any
+       prey can fall, and an expert (persona choiceHunt 0) never hunts by choice; (e) stealth is spent on the bleed that takes the prey out when it beats the counter; (f) the bleed goes before any
        other action. LAST LINE OF 192 is the closing brace below. */
     {
       console.log('\n[192] v0.7.0 -- the last stand keeps the body that can answer; on the kill turn everybody bleeds');
@@ -17762,9 +17767,9 @@ async function connectWithRetry(client, tries = 30){
           return u._decide('block-as-target', { T: 'T1', role: 'target', isBleed: true, hasBounce: true, bounceN: 1, amount: n, edge: true, icp: 0, stealthA: 0, actorSeat: 3, blockAllowed: false, reserve: { R: 1, why: 'x' } }).tag; };
         const r = { one: ask(1), two: ask(2), off: ask(1, { knobs: { lastStand: 0 } }), lone: ask(1, { lone: true }), last: ask(1, { pool: 1 }) };
         ok(r.one === 'bounce-kept' && r.two === 'bounce-total' && r.off === 'bounce-total' && r.lone === 'bounce-total' && r.last === 'bounce-total', '192g near the end my last bounce waits out a bleed of 1 when another can follow (got ' + JSON.stringify(r) + ')'); }
-      { const ask = (o, done) => { const v = V2('a', none, 1), u = mk2([v], [], o); if(done) u._turnActs[v.id] = new Set(['bleed']); const d = u._decide('hunt-or-bleed', { vamp: v }); return (d.hunt ? 'hunt' : 'no') + (d.tag ? ' ' + d.tag : ''); };
-        const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), bled: ask({ prey: 1 }, true) };
-        ok(r.on === 'no kill-turn' && r.off === 'hunt' && r.far === 'hunt' && r.bled === 'hunt', '192d no hunt of choice when the prey can fall this turn (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (o, done, by) => { const v = V2('a', none, 1), u = mk2([v], [], o); u.persona.choiceHunt = by == null ? 1 : by; if(done) u._turnActs[v.id] = new Set(['bleed']); const d = u._decide('hunt-or-bleed', { vamp: v }); return (d.hunt ? 'hunt' : 'no') + (d.tag ? ' ' + d.tag : ''); };
+        const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), bled: ask({ prey: 1 }, true), expert: ask({ prey: 9 }, false, 0), wired: new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', log: () => {}, persona: 'expert' }).persona.choiceHunt };
+        ok(r.on === 'no kill-turn' && r.off === 'hunt' && r.far === 'hunt' && r.bled === 'hunt' && r.expert === 'no acts-on' && r.wired === 0, '192d no hunt of choice when the prey can fall this turn, and none at all by an expert (got ' + JSON.stringify(r) + ')'); }
       { const ask = (o, ctx) => { const v = V2('a', obfv, 3), u = mk2([v], ['Lost in Crowds'], o); u._actingVamp = { v, n: 1, played: new Set(), target: 2 }; const d = u._decide('spend-stealth', Object.assign({ pInt: 0.9, pIntEff: 0.9, need: 1, stakes: 1, announced: 1, stack: { S: 1, sum: 1 }, pDraw: 0 }, ctx || {})); return (d.spend ? 'spend ' : 'no ') + d.tag; };
         const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), short: ask({ prey: 1 }, { need: 2 }), draw: ask({ prey: 1 }, { need: 2, pDraw: 0.3 }) };
         ok(r.on === 'spend lethal' && r.off === 'no outstacked' && r.far === 'no outstacked' && r.short === 'no cannot-reach' && r.draw === 'spend lethal', '192e stealth that beats the counter is spent on the bleed that takes the prey out (got ' + JSON.stringify(r) + ')'); }
