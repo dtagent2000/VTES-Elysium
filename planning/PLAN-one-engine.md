@@ -49,7 +49,7 @@ instead. It was asked as if nothing were built yet. The figures and how they wer
 ## 4. The proposal
 ### 4.1 Our own engine, in shared parts
 We keep our own and do not build on zero-vtes at run time. Two things would change that, and we should look for them honestly: more than one
-in ten of its tested positions coming out wrong on cards we have read (step 2b below: 6.7 % on 22 December), or the client growing a table where every step is
+in ten of its tested positions coming out wrong on cards we have read (step 2b below: 8.2 % on 22 December), or the client growing a table where every step is
 enforced anyway.
 
 ### 4.2 One card library, and no side is the source
@@ -95,7 +95,7 @@ match against a person is the figure neither half has.
 | 1a | The event's spec: 7.2 (1) with 4.3 | both | — | it stands in `ELYSIUM-PROTOCOL.md`; nothing is built before that |
 | 1b | The relay as the core's first piece, with the event on it | client | 1a | the server and the bridge call one table of messages, and the line has its event at every table |
 | 2a | The readings side by side: the text, our library, the definitions | both | — | every difference has a verdict in one list; what it finds in the library is corrected |
-| 2b | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings. **Done 22 December** (bot v0.7.1, #130): 224 judged, 15 wrong, 6.7 % (4.1 to 10.8), all mended; eleven of them were rules between cards. What it means for the spec: `SPEC-B-rules.md` and `SPEC-E-joint-pass.md`, section 1 |
+| 2b | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings. **Done 22 December** (bot v0.7.1, #130): 232 judged, 19 wrong, 8.2 % (5.3 to 12.4), all mended; fourteen of them were rules between cards. What it means for the spec: `SPEC-B-rules.md` and `SPEC-E-joint-pass.md`, section 1 |
 | 3 | The library's format, then its generator | both, then bot | 2a | both halves read one file and one audit covers both readers |
 | 4 | The bots read and write the event | bot | 1b | register 11.15 and 11.17 are closed |
 | 5 | The rulebook, a row at a time | bot | #127 | the bots carry no copy of a row that was taken |
@@ -146,6 +146,13 @@ ready when the other half has said that it could build from it without asking.
 7. **Matches against people:** could the client keep the result (decks, victory points, versions), with no names and only when the player says
    yes?
 8. **The order:** what would you move?
+
+**A second round, with the drafts of 5.1 (22 December).** For when your release is out:
+1. *The entry.* Can the helpers live with an entry of the shape in `SPEC-A-cards.md`, section 1? What would you change first? Section 3 there is yours,
+   section 10 lists what is open between us.
+2. *The rows.* May they move in the order of `SPEC-B-rules.md`, section 4? `oust` first: your 1.1.0 has two Methuselahs who fall together right, and we had
+   it wrong until this week. Section 6 is yours: how a row is shaped, versioned and moved. Every name and signature is open.
+3. *The wire.* Would you like a list from us of what the bots need in parts C and D, as we made one for part B?
 
 ## 7. The client half's view
 *Written by the client half on 22 December: client v2.6.194 (#127) beside bot v0.7.0. The figures come from a review of v2.6.194 the same

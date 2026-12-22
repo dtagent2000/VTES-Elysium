@@ -8,14 +8,15 @@ work on a bench, and what it can do is offered at the table. After each wave som
 them, the tested positions are put again, and a person plays. The bars that say *go on*, *read more* or *stop* are set now, not then.
 
 ## 1. What the first answer key teaches this pass
-The bots' readings of the 308 V5 cards, read clause by clause, were put to 362 tested positions of zero-vtes. 224 could be judged; **15 were
-wrong, 6.7 %** (4.1 to 10.8 %). That lies in the band where the plan says *read more before deciding*, so we read what the fifteen were:
-- **Eleven were rules between cards**: how long an effect lasts, a second block, a target that changed, the order of two combats. Reading a card
+The bots' readings of the 308 V5 cards, read clause by clause, were put to 362 tested positions of zero-vtes. 232 could be judged; **19 were
+wrong, 8.2 %** (5.3 to 12.4 %). That lies in the band where the plan says *read more before deciding*, so we read what the nineteen were:
+- **Fourteen were rules between cards**: how long an effect lasts, a second block, a target that changed, the order of two combats. Reading a card
   alone cannot find those. They call for positions, and for writing the rule once (part B).
-- **Four were a card's own sentence or ruling**, 1.8 % of what was judged. Clause-by-clause reading holds.
+- **Five were a card's own sentence or ruling**, 2.2 % of what was judged. Clause-by-clause reading holds.
 
-So the pass keeps the way we read and changes two things: **the rule rows a wave leans on are in the shared file before the wave begins**, and **every
-wave is put to tested positions, not only read**.
+So the pass keeps the way we read and changes three things: **the rule rows a wave leans on are in the shared file before the wave begins**, **every
+wave is put to tested positions, not only read**, and **whoever mends a card is not the one who judges it**: the first count was 15 of 224, and two
+independent reviewers who ran what had only been read found four faults more. Twelve of 226 tests sorted by reading stood in the wrong class.
 
 ## 2. Before it starts
 | | what | whose |
@@ -57,7 +58,7 @@ Three looks, by somebody who did none of the work and is given none of our repor
    rulings. That is where a mistake we share hides: in November 6 of 60 such rows were wrong on our side. Why 120: if one line in fifty is wrong we
    go on 99 times in 100, and if one in seven is wrong we stop 93 times in 100.
 2. **The answer key, drawn anew.** All tested positions about the wave's cards, sorted and judged as the first time, on the bytes *before* anything was mended for them.
-   New positions come with zero-vtes's next version, so its pin moves between waves and never inside one.
+   Each is run: a class given by reading does not count. New positions come with zero-vtes's next version, so its pin moves between waves and never inside one.
 3. **A reader of the seams.** One fresh reviewer for both halves' code of the wave, looking only at where they meet: the entry and its two readers, the event and
    its two writers, the line a person reads and what the bot took it for.
 
@@ -103,5 +104,5 @@ A question of rules that KRCG's sources do not settle goes to the owner with the
 that a source of others is wrong, he gets the text to pass on.
 
 ## 9. What it takes
-The first answer key gives a measure: 362 positions sorted, 179 cases and 13 faults were one long day for one chat. Wave 1 is mostly side-by-side
+The first answer key gives a measure: 362 positions sorted, 201 cases and seventeen faults were one long day for one chat and its reviewers. Wave 1 is mostly side-by-side
 reading, two to four rounds a half. Wave 2 is new effects as well, and more like the V5 round in size. We will know better after the first lot, and say so then.
