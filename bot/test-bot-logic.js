@@ -344,8 +344,9 @@ async function connectWithRetry(client, tries = 30){
       const tok3 = (b3.pub.tokens || []).find(t => t.type === 'pool');
       ok(!!tok3 && Number.isFinite(tok3.x) && Number.isFinite(tok3.y),
          'classic pub exports the pool-globe token at the camp anchor (' + (tok3 ? tok3.x + ',' + tok3.y : '—') + ')');
-      await h3.waitFor(m => m.t === 'log' && m.who === 'Trainbot' && /Structured table/.test(m.html), 'classic tip line');
-      ok(true, 'the bot recommends its supported config ONCE, politely, and plays along');
+      if(!h3.inbox.some(m => m.t === 'log' && m.who === 'Trainbot' && /is seated/.test(m.html))) await h3.waitFor(m => m.t === 'log' && m.who === 'Trainbot' && /is seated/.test(m.html), 'the greeting');
+      await sleep(400);
+      ok(!h3.inbox.some(m => (m.t === 'log' || m.t === 'chat') && m.who === 'Trainbot' && /Structured/.test(m.html || m.text || '')), 'at a Classic table the bot greets and says nothing of a Structured one: it plays at both (v0.7.0; client v2.6.193 seats bots at either)');
       bot3.close(); h3.ws.close();
     }
 
