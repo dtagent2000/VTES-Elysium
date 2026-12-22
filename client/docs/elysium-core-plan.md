@@ -9,6 +9,14 @@ every implementation, and this file when the plan itself changes.
 State at writing: client **v2.6.71** · server **srv-2.6.31** · bot **v0.6.101** ·
 digest **v1.4** — the merge of the hotseat-bot and telemetry lineages, ONE line.*
 
+> **22 Dec 2026 (client v2.6.193): the other half of one brain is built.** This plan is about the TABLE's mechanics (the deal, the piles,
+> the turn, the tally). `client/elysium-rules.js` is the RULEBOOK's: who may block and in what order, stealth against intercept, votes,
+> damage, steals, ousting, what a card's text gives, and the state of the current action read from the table's public words. It follows
+> section 1's pattern (one pure file, no `require` inside, a Node export, embedded in the client by a tool, `--check` in CI). The client
+> uses it today. The bots still carry their own copy of the same rules inside `elysium-bot.js`; `client/rules-audit.js` shows that the
+> two read the cards' numbers alike, and `docs/handoffs/REPLY-to-bot-2026-12-22-the-stage.md` proposes, function by function, what the
+> bots could take from the shared file. Whether they do is the bot project's decision. The table's core (section 1) is not started.
+
 ## 0. The diagnosis this plan answers
 
 Johan's felt problem (9 Sep): the bot handling is hard to hold in the head. The

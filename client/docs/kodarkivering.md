@@ -461,3 +461,295 @@ in mpLiteDefaults(). Suggested label if it returns: "Keep my name out of the pub
 ```html
 <label class="mpcheck mpFull"><input type="checkbox" id="mpAnon"> Don't list my name in the server's room list</label>
 ```
+
+
+---
+
+## The resolver rail, the duel view and the auto-pinned tray (parked v2.6.193, 22 Dec 2026)
+
+**What it did.** From v2.6.17 to v2.6.192 a Block, a Vote or a Combat ran inside the Played tray: a strip with two counters
+(`#avResolver`), for a combat a rail of seven steps with the round and the range (`#avrLive`), and below it the two combatants side
+by side with a card picture, counters, attached cards and the buttons of the current step (`#avrDuel`). A resolver opened and pinned
+the tray (`pinPlayedAuto`) and let go of it at the end (`playedAutoClose`).
+
+**Why it was parked.** It showed everything the rules allow at once, in a tray at the far end of the board from the question, and it
+left the reader to work out whose word it was. The Stage (v2.6.193) replaces it: one ribbon under the menu bar with the action in a
+sentence, the numbers, whose word it is, and the answers that are valid now. The shared counters themselves (`avr`, `tally`, the
+`cmb*` functions, the frozen lines) did not change; only this view of them did. The strip in the tray is now the bare counter
+(`avr.mode==='free'`) alone.
+
+**If restoring:** the DOM was `#avrLive`'s rail and `#avrDuel` inside `#avResolver`; `avrRender()` called `avrDuelRender()` and
+`cmbRail()` at its end, every opener called `pinPlayedAuto()`, and a 1 s refresh kept the duel view's blood current. Hide the Stage
+(`#stage`, `stgRender`) first: the two answer the same questions.
+
+```css
+/* v2.6.17: combat phase stepper + per-mode accent colours (vote gold, combat red; block keeps brass) */
+#avrLive .avrph{font:600 10px "Cinzel",serif; letter-spacing:.14em; text-transform:uppercase; color:var(--brass2); min-width:118px; text-align:center}
+#avResolver[data-mode="vote"] .avrn{border-color:#8a5a1e; color:#e8a94f}
+#avResolver[data-mode="vote"] .avrlbl{color:#c08a3e}
+#avResolver[data-mode="combat"] .avrn{border-color:#6e2418; color:#e06248}
+#avResolver[data-mode="combat"] .avrlbl, #avResolver[data-mode="combat"] .avrph{color:#c0563c}
+/* v2.6.19 duel view: both combatants side by side while combat is open */
+#avrDuel{display:flex; gap:10px; padding:6px 10px; border-bottom:1px solid #241c10; align-items:stretch; justify-content:space-between}
+#avrDuel[hidden]{display:none}
+#avrDuel .avdp{flex:1 1 0; min-width:0; display:flex; gap:12px; padding:6px 8px; background:#14100a; border:1px solid #2a2216; border-radius:6px; align-items:flex-start}
+#avrDuel .avdp.own{border-color:#3a2f1d}
+#avrDuel .avc{position:relative}   /* v2.6.40: avRenderCard's absolutely-positioned .card needs a positioned ancestor here too, or it escapes to #playedOverlay (position:fixed) and pins at the tab-peek's top-left corner -- same footgun #playedRow .avc already guards against */
+#avrDuel .avc, #avrDuel .avc .card{cursor:pointer}   /* v2.6.40: the mini-image is now click-to-enlarge (see avrDuelPanel) -- .card's own base cursor:grab implies a drag that doesn't happen here */
+#avrDuel .avdrole{font:600 9px "Cinzel",serif; letter-spacing:.18em; text-transform:uppercase; color:#c0563c; display:block; margin-bottom:3px}
+#avrDuel .avdwho{font:600 11px "Spectral",Georgia,serif; color:var(--bone); display:block; margin-bottom:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+#avrDuel .avdinfo{flex:1 1 auto; min-width:0; font-size:11px; color:var(--bone2); line-height:1.5}
+#avrDuel .avdct{cursor:pointer; border-bottom:1px dotted #5a5040}
+#avrDuel .avdct:hover{color:var(--brass)}
+#avrDuel .avdatt span[data-card-name]{border-bottom:1px dotted #5a5040}
+#avrDuel .avdatt span[data-card-name]:hover{color:var(--brass)}
+#avrDuel .avdatt span.own{cursor:pointer}
+/* v2.6.129 step-driven combat: the rail in #avrLive, the stage between the combatants, per-side controls */
+#avrLive .avrph.rail{display:inline-flex; align-items:center; gap:3px; min-width:0; flex-wrap:wrap; text-transform:none; letter-spacing:0}
+#avrLive .avrph .crd{font:700 12px "Spectral",Georgia,serif; color:#e06248; margin-right:4px}
+#avrLive .avrph .cph{font:600 9px "Cinzel",serif; letter-spacing:.1em; text-transform:uppercase; color:#6a5d44; padding:2px 6px; border:1px solid #2a2216; border-radius:4px; cursor:pointer; white-space:nowrap}
+#avrLive .avrph .cph:hover{color:var(--brass2); border-color:#3a2f1d}
+#avrLive .avrph .cph.done{color:#8f6a52}
+#avrLive .avrph .cph.skip{opacity:.4; text-decoration:line-through}
+#avrLive .avrph .cph.on{color:#f3dcc4; background:#5a1d14; border-color:#8a2d20}
+#avrLive .avrph .cpill{margin-left:6px; font:600 10.5px "Spectral",Georgia,serif; color:var(--bone2); border:1px solid #2a2216; border-radius:10px; padding:0 8px; white-space:nowrap}
+#avrLive .avrph .cpill.long{color:#e0a24a; border-color:#5a4020}
+#avrLive .avradj.cwide{width:auto; padding:0 9px; font:600 9.5px "Cinzel",serif; letter-spacing:.1em; text-transform:uppercase; color:#f3dcc4; background:#5a1d14; border-color:#8a2d20}
+#avrLive .avradj:disabled{opacity:.35; cursor:default}
+#avrCnt{display:contents}
+#avrDuel .avdstage{flex:0 0 190px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:4px 2px; text-align:center}
+#avrDuel .cst{font:600 10px "Cinzel",serif; letter-spacing:.16em; text-transform:uppercase; color:#c0563c}
+#avrDuel .chint{font:italic 11px/1.35 "Spectral",Georgia,serif; color:#7a7058}
+#avrDuel .crow{display:flex; align-items:center; gap:4px; flex-wrap:wrap; justify-content:center}
+#avrDuel .cnote{font:11px "Spectral",Georgia,serif; color:#8a7d62}
+#avrDuel .cres{font:600 11.5px "Spectral",Georgia,serif; color:var(--bone)}
+#avrDuel .cres.bad{color:#e06248}
+#avrDuel .cseg{display:inline-flex; border:1px solid #3a2f1d; border-radius:5px; overflow:hidden}
+#avrDuel .cseg span{font:600 10px "Cinzel",serif; letter-spacing:.12em; text-transform:uppercase; color:#7a7058; background:#140f09; padding:4px 12px; cursor:pointer}
+#avrDuel .cseg span+span{border-left:1px solid #3a2f1d}
+#avrDuel .cseg span:hover{color:var(--brass2)}
+#avrDuel .cseg span.on{color:#f3dcc4; background:#5a1d14; cursor:default}
+#avrDuel .cseg.lock span{cursor:default}
+#avrDuel .cseg.lock span:not(.on){opacity:.35}
+#avrDuel .cdmg{display:flex; align-items:center; gap:4px}
+#avrDuel .cvs{font:600 9px "Cinzel",serif; letter-spacing:.2em; text-transform:uppercase; color:#5a5040; margin:0 4px}
+#avrDuel .cn{min-width:26px; text-align:center; font:700 15px "Spectral",Georgia,serif; color:#e06248; background:#120d07; border:1px solid #6e2418; border-radius:4px; padding:1px 6px}
+#avrDuel .cn.sm{min-width:18px; font-size:12px; padding:0 4px}
+#avrDuel .cctl{display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:6px}
+#avrDuel .cline{display:flex; align-items:center; gap:3px; flex-wrap:wrap; width:100%}
+#avrDuel .cbtn{font:600 9.5px "Cinzel",serif; letter-spacing:.1em; text-transform:uppercase; color:var(--brass2); background:#1a1309; border:1px solid #3a2f1d; border-radius:4px; padding:3px 8px; cursor:pointer; white-space:nowrap}
+#avrDuel .cbtn:hover:not(:disabled){color:var(--brass); border-color:var(--brass2)}
+#avrDuel .cbtn:disabled{opacity:.38; cursor:not-allowed}
+#avrDuel .cchip{font:600 11px "Spectral",Georgia,serif; color:#e06248; background:#1a0d09; border:1px solid #5a2418; border-radius:4px; padding:1px 7px; white-space:nowrap}
+#avrDuel .chist{font:11px "Spectral",Georgia,serif; color:#8a7d62; border-top:1px solid #2a2216; padding-top:4px; margin-top:2px; line-height:1.4}
+#avrDuel .cagg{color:#e06248}
+#avrDuel .cchip.dim{color:#7a7058; background:transparent; border-color:#2a2216}
+#avrDuel .avdghost{flex:1 1 0; display:flex; align-items:center; justify-content:center; border:1px dashed #2a2216; border-radius:6px; min-height:70px}
+#avrDuel .avdjoin{font:600 10px "Cinzel",serif; letter-spacing:.12em; text-transform:uppercase; color:var(--brass2); background:#1a1309; border:1px solid #3a2f1d; border-radius:4px; padding:4px 10px; cursor:pointer}
+#avrDuel .avdjoin:hover:not(:disabled){color:var(--brass); border-color:var(--brass2)}
+#avrDuel .avdjoin:disabled{opacity:.38; cursor:not-allowed}
+#avrDuel .avdx{margin-left:6px; font-size:11px; color:#7a7058; cursor:pointer}
+#avrDuel .avdx:hover{color:#c99}
+
+/* v2.6.150: a resolver no longer opens the tray on other players' screens -- the tab says what is running and pulses; each player hovers or pins by themselves */
+#playedTab .avrOn{padding:0 6px; border-radius:9px; background:#6b1a20; color:#f3dcc0; font:700 9px/16px "Cinzel",serif; letter-spacing:.12em}
+#playedTab.live{opacity:1; color:var(--brass); animation:playedLive 1.4s ease-in-out infinite}
+@keyframes playedLive{0%,100%{box-shadow:0 4px 12px rgba(0,0,0,.5)} 50%{box-shadow:0 4px 12px rgba(0,0,0,.5), 0 0 14px rgba(196,59,59,.65)}}
+@media (prefers-reduced-motion:reduce){ #playedTab.live{animation:none; box-shadow:0 4px 12px rgba(0,0,0,.5), 0 0 10px rgba(196,59,59,.6)} }
+
+```
+
+```js
+function pinPlayedAuto(){ if(playedIsOpen()) return; pinPlayed(); playedAutoPin=true; }   // v2.6.149 (K5): a resolver shows its panel -- and takes it away again when it closes (playedAutoClose)
+function playedAutoClose(){ if(!playedAutoPin) return; playedAutoPin=false; closePlayed(); }   // the player's own pin (the tab, the pin) is never closed by a resolver
+
+/* ---- */
+  if(!avr.mode){ playedAutoClose();                                // v2.6.149 (K5): every way a resolver ends (Resolve, x, a remote clear, the turn, a new match) renders it closed -- a tray IT opened goes with it
+    if(!playedPinned && playedIsOpen()){ const _ov=e=>!!(e && typeof e.matches==='function' && e.matches(':hover'));   // a hover peek the live resolver held open (hidePlayedSoon refuses while one runs) closes too -- unless the pointer is on it, then its own mouseleave does
+      if(!_ov($('#playedOverlay')) && !_ov($('#playedTab'))) hidePlayedSoon(); } }
+  { const _tab=$('#playedTab'), _lab=$('#playedTabAvr'), _named=avr.mode && avr.mode!=='free' && hx(AVR_HKEYS[avr.mode]);   // v2.6.150: the tab says which resolver runs and pulses while it does -- for players who have that helper on
+    if(_tab) _tab.classList.toggle('live', !!_named);
+    if(_lab){ _lab.hidden=!_named; _lab.textContent=_named ? avr.mode.toUpperCase() : ''; } }
+
+/* ---- */
+  const host=$('#avResolver'); if(host) host.dataset.mode=avr.mode||'';   // v2.6.17: per-mode accent colours (vote gold, combat red) ride a data attribute
+  const isC=avr.mode==='combat';
+  ['avrPhPrev','avrPh','avrPhNext'].forEach(id=>{ const el=$('#'+id); if(el) el.style.display = isC ? '' : 'none'; });   // the phase stepper is combat-only
+  const cnt=$('#avrCnt'); if(cnt) cnt.style.display = isC ? 'none' : '';   // v2.6.129: combat's damage counters live in the duel stage now (per step); Block / Vote / Free keep the row
+  if(isC) cmbRail();   // v2.6.129: the seven steps as a rail (was 'R1 · Strike' text)
+
+/* ---- */
+function cmbNextLabel(){ return (avr.ph|0)<6 ? '\u25b8' : (cmbGoesOn() ? 'Round '+Math.min(99,(avr.rd|0)+1)+' \u25b8' : 'End combat'); }
+function cmbRail(){   // the #avrLive row in combat: round, the seven steps, the range; Next knows whether the combat goes on
+  const pel=$('#avrPh'); if(!pel) return;
+  const ph=avr.ph|0; pel.classList.add('rail');
+  let h='<span class="crd">R'+(avr.rd|0)+'</span>';
+  const _wd=cmbWounded(avr).length>0;
+  CMB_STEP_SHORT.forEach((nm,i)=>{ const skip=(i===1 && avr.rl) || (i===5 && (avr.ce || _wd)); h+='<span class="cph'+(i===ph?' on':'')+(i<ph?' done':'')+(skip?' skip':'')+'" data-ph="'+i+'" title="'+AVR_PHASES[i]+'">'+nm+(i===3 && (avr.sp|0)>1 ? ' \u00b7'+(avr.sp|0) : '')+'</span>'; });
+  h+='<span class="cpill'+(avr.rng==='long'?' long':'')+'" title="'+(avr.rl?'Range set for this round':'Range this round')+'">'+(avr.rng==='long'?'Long':'Close')+(avr.rl?' \ud83d\udd12':'')+'</span>';
+  pel.innerHTML=h;
+  const pn=$('#avrPhNext'); if(pn){ pn.textContent=cmbNextLabel(); pn.classList.toggle('cwide', ph===6); pn.title = ph<6 ? 'Next combat step' : (cmbGoesOn() ? 'Start the next round' : 'End the combat and log the result'); }
+  const pp=$('#avrPhPrev'); if(pp) pp.disabled = ph===0;
+}
+function cmbEl(tag, cls, txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+function cmbBtn(host, txt, fn, dis, title){ const b=cmbEl('button','cbtn',txt); if(title) b.title=title; if(dis) b.disabled=true; else b.addEventListener('click', e=>{ e.stopPropagation(); fn(e); }); host.appendChild(b); return b; }
+function cmbSeg(host, opts, onIdx, fn, locked){   // a two-way switch: click flips (Close/Long, Ends/Continues)
+  const w=cmbEl('div','cseg'+(locked?' lock':'')); host.appendChild(w);
+  opts.forEach((t,i)=>{ const sp=cmbEl('span', i===onIdx ? 'on' : '', t); if(!locked && !net.spect) sp.addEventListener('click', e=>{ e.stopPropagation(); if(i!==onIdx) fn(i); }); w.appendChild(sp); });
+  return w;
+}
+function cmbStage(host){
+  const st=cmbEl('div','avdstage'); host.appendChild(st);
+  const ph=avr.ph|0, spect=!!net.spect, me=cmbMyCard();
+  st.appendChild(cmbEl('div','cst', AVR_PHASES[ph]+(ph===3 && (avr.sp|0)>1 ? ' \u00b7 pair '+(avr.sp|0) : '')));
+  st.appendChild(cmbEl('div','chint', CMB_STEP_HINT[ph]));
+  const row=cmbEl('div','crow');
+  if(ph===0 || ph===2){
+    const next=ph===2;
+    if(next && avr.nx) st.appendChild(cmbEl('div','cnote','Next round: '+avr.nx+' \ud83d\udd12'));
+    if(!next && avr.rl) st.appendChild(cmbEl('div','cnote','Range set: '+avr.rng+' \ud83d\udd12'));
+    row.appendChild(cmbEl('span','cnote', next ? 'Set next round:' : 'Set range:'));
+    ['close','long'].forEach(r=>cmbBtn(row, r, ()=>cmbSetRange(r, next), spect || !me, me ? '' : 'Announce your combatant first'));
+    st.appendChild(row);
+  } else if(ph===1){
+    cmbSeg(st, ['Close','Long'], avr.rng==='long'?1:0, i=>cmbSet({ rng: i ? 'long' : 'close' }), !!avr.rl);
+    st.appendChild(cmbEl('div','cnote', avr.rl ? 'Range set for this round \ud83d\udd12' : 'Maneuvers flip it, or click to correct'));
+  } else if(ph===3){
+    const d=cmbEl('div','cdmg');
+    ['a','b'].forEach((sd,i)=>{
+      if(i) d.appendChild(cmbEl('span','cvs','vs'));
+      cmbBtn(d, '\u2212', ()=>avrAdjust(sd,-1), spect);
+      d.appendChild(cmbEl('span','cn', String(avr[sd]|0)));
+      cmbBtn(d, '+', ()=>avrAdjust(sd,1), spect);
+    });
+    st.appendChild(d); st.appendChild(cmbEl('div','cnote','damage dealt \u00b7 '+(avr.rng==='long'?'long':'close')+' range'));
+    if((avr.ga|0) || (avr.gb|0)) st.appendChild(cmbEl('div','cnote cagg','+ '+(avr.ga|0)+' agg \u00b7 + '+(avr.gb|0)+' agg'));   // v2.6.135
+    if(!spect){ const mc=(avr.duel && avr.duel[cmbMe()]) ? state.cards.get(avr.duel[cmbMe()].cid) : null; if(mc) cmbBtn(st, 'Strike \u25be', e=>showMenu(cmbStrikeItems(mc), e.clientX, e.clientY), false, 'Your strike for '+mc.name); else cmbBtn(st, 'Choose your vampire \u25be', e=>cmbPick(e)); }   // v2.6.134: the strike menu in the Strike step itself
+    if(cmbPairsLeft()) cmbBtn(st, 'Next strike pair', ()=>cmbNextPair(), spect, 'Additional strikes are resolved after the first pair');
+  } else if(ph===4){
+    st.appendChild(cmbEl('div','cnote','Next logs what each side takes.'));
+  } else if(ph===5){
+    const wd=cmbWounded(avr);
+    if(avr.ce) st.appendChild(cmbEl('div','cnote','Skipped \u2014 the combat ended.'));
+    else if(wd.length) st.appendChild(cmbEl('div','cnote','Skipped \u2014 a combatant is wounded, the combat ends.'));
+    else { cmbSeg(st, ['Ends','Continues'], avr.pr==='continue'?1:0, i=>cmbSet({ pr: i ? 'continue' : null })); st.appendChild(cmbEl('div','cnote','Presses flip it, or click to correct')); }
+  } else if(ph===6){
+    st.appendChild(cmbEl('div','cres', cmbGoesOn() ? 'Round '+Math.min(99,(avr.rd|0)+1)+' follows.' : 'The combat ends.'));
+  }
+  if(ph>=3 && ((avr.ea|0) || (avr.eb|0))){ const S=cmbSidesIn(avr), nm=x=>{ const e=x && avr.duel[x]; return (e && e.name) || '?'; }; st.appendChild(cmbEl('div','cnote','Each round: '+nm(S.act)+' '+(avr.ea|0)+' \u00b7 '+nm(S.blk)+' '+(avr.eb|0)+((avr.ce && (avr.sp|0)<=1) ? ' (not this round: combat ended first)' : ''))); }   // v2.6.136: names, not arrows   // v2.6.135: environmental damage (Carrion Crows) stays visible
+  if(_cmbHist.length){ const h=cmbEl('div','chist'); _cmbHist.slice(-4).forEach(x=>h.appendChild(cmbEl('div','', 'R'+x.rd+' \u00b7 '+x.rng+' \u00b7 '+(x.sa||'\u2014')+' / '+(x.sb||'\u2014')+' \u00b7 took '+x.ta+' / '+x.tb))); st.appendChild(h); }   // v2.6.135: the finished rounds
+}
+function cmbPanelCtl(info, seat, side, r){   // what the current step asks of THIS combatant: own side gets buttons, the other side a read-out
+  if(avr.mode!=='combat') return;
+  const own=!!r.own && !net.spect, ph=avr.ph|0, o=side==='a'?'b':'a', box=cmbEl('div','cctl');
+  const lab=avr['s'+side]||'', x=avr['x'+side]|0;
+  if(ph===1 && own) cmbBtn(box, '\u21c4 Maneuver to '+(avr.rng==='long'?'close':'long'), ()=>cmbManeuver(r.c), !!avr.rl, avr.rl ? 'The range is set for this round' : 'Play your maneuver, then click');
+  if(ph===3){
+    const can=(avr.sp|0)<=1 || x>=(avr.sp|0)-1;
+    if(lab) box.appendChild(cmbEl('span','cchip', lab)); else if(!can) box.appendChild(cmbEl('span','cchip dim','No strike this pair'));
+    if(own && can) cmbBtn(box, 'Strike \u25be', e=>showMenu(cmbStrikeItems(r.c), e.clientX, e.clientY));
+    if(own) cmbBtn(box, '+ Additional', ()=>cmbExtra(r.c), false, 'Gain additional strikes (resolved after the first pair)');
+    if(x) box.appendChild(cmbEl('span','cchip dim', '+'+x+' strike'+(x>1?'s':'')));
+  }
+  if(ph>=3){ const sv=cmbStolen(avr, side); if(sv) box.appendChild(cmbEl('div','cres bad', 'Stolen: '+sv.n+' blood \u2014 move it')); }   // v2.6.140: through cmbStolen -- a first-pair combat ends stops the steal too (it used to show here regardless). v2.6.137: a steal is not damage -- the victim sees what to move (a bot writes the same 'Steal N' label); the helper never moves blood
+  if(ph>=4){   // v2.6.135: aggravated + every-round damage in the read-out; from Damage on, a wounded vampire of yours gets its torpor button
+    const pv=avr['p'+side]|0, v=cmbSideDamage(avr, side), inc=v.inc+v.agg;
+    if(ph===4){
+      const l1=cmbEl('div','cline'); l1.appendChild(cmbEl('span','', 'Incoming '+v.inc+(v.agg ? ' + '+v.agg+' agg' : '')+(v.env ? ' (incl. '+v.env+' each round)' : '')));
+      if(own){ l1.appendChild(cmbEl('span','cnote',' \u00b7 prevent ')); const f={}; cmbBtn(l1,'\u2212',()=>{ f['p'+side]=Math.max(0,pv-1); cmbSet(f); }, !pv); l1.appendChild(cmbEl('span','cn sm', String(pv))); cmbBtn(l1,'+',()=>{ f['p'+side]=Math.min(99,pv+1); cmbSet(f); }); }
+      else if(pv) l1.appendChild(cmbEl('span','cnote',' \u00b7 prevents '+pv));
+      box.appendChild(l1);
+    }
+    if(ph===4 || v.wounded){
+      const txt=!inc ? 'No damage' : (!v.net ? 'All prevented' : (v.burn ? 'Loses '+v.burn+' blood \u2192 '+v.left+' left' : 'No blood lost')+(v.burned ? ' \u00b7 BURNED' : (v.wounded ? ' \u00b7 wounded \u2192 torpor' : '')));
+      box.appendChild(cmbEl('div','cres'+((v.wounded||v.burned)?' bad':''), txt));
+      if(own && r.c && v.wounded && !v.burned && r.c.zone==='ready') cmbBtn(box, '\u2192 Torpor', ()=>{ pushUndo(); move(r.c,'torpor'); log(cardRefCap(r.c)+' \u2192 torpor.'); }, false, 'Send '+r.c.name+' to torpor (you decide -- the helper never moves cards)');
+    }
+  }
+  if(ph===5 && own && !avr.ce) cmbBtn(box, avr.pr==='continue' ? 'Press to end' : 'Press to continue', ()=>cmbPress(r.c));
+  if(box.childNodes.length) info.appendChild(box);
+}
+
+/* ---- */
+let _duelStepT=null;   // cli-2.6.165 (C-16): the duel panel's live refresh while the counter stepper is open
+
+/* ---- */
+function avrDuelChip(txt, cls){ const sp=document.createElement('span'); sp.textContent=txt; if(cls) sp.className=cls; return sp; }
+function avrDuelPanel(host, seat, entry, role, side){
+  const r=avrDuelResolve(entry, seat);
+  const byId = r.own ? null : new Map(((r.pub&&r.pub.cards)||[]).map(k=>[k.id,k]));   // v2.6.40: same {who,byId} shape previewRemote already expects elsewhere -- lets the click-to-enlarge and attached-list hover resolve 'host'/'attached' names instead of falling back to "?"
+  const p=document.createElement('div'); p.className='avdp'+(r.own?' own':''); host.appendChild(p);
+  const cardHost=document.createElement('div'); p.appendChild(cardHost);
+  if(r.c){
+    const cw=avRenderCard(cardHost, r.c, 0.5, undefined, null, entry.who||'');
+    cw.addEventListener('click', e=>{ e.stopPropagation();   // v2.6.40: click -> the same pinned tokens+attached-cards view a log card-name click already gives, built straight from avrDuelResolve's seat-correct r (never findInspect's cid lookup, which is seat-BLIND and would collide with the opponent's own per-client-sequential ids -- see v2.6.20)
+      pinLogInspect({ c:r.c, get:r.own?(id=>state.cards.get(id)):(id=>byId.get(id)), mine:r.own, who:entry.who||'' }, e); });
+  }
+  const info=document.createElement('div'); info.className='avdinfo'; p.appendChild(info);
+  const roleEl=avrDuelChip(role, 'avdrole'); info.appendChild(roleEl);
+  const whoEl=avrDuelChip((entry.name||'?')+' \u2014 '+(entry.who||'?')+(r.own?' (you)':''), 'avdwho'); info.appendChild(whoEl);
+  if(!r.c){ info.appendChild(avrDuelChip('waiting for board sync\u2026')); return; }
+  const line1=document.createElement('div');
+  const ct=avrDuelChip('\ud83e\ude78 '+(r.c.blood|0)+((r.c.blue|0)?' \u00b7 \ud83d\udd35 '+(r.c.blue|0):'')+((r.c.green|0)?' \u00b7 \ud83d\udfe2 '+(r.c.green|0):''), r.own?'avdct':'');
+  if(r.own){ ct.title='Open the counter stepper (blood / counters)'; ct.addEventListener('click', e=>{ openCtStepper(r.c, e.clientX, e.clientY);
+      clearInterval(_duelStepT); _duelStepT=setInterval(()=>{ const st=$('#ctStepper'); if(!st || st.style.display!=='block'){ clearInterval(_duelStepT); _duelStepT=null; } avrDuelRender(); }, 300); });   // live-refresh the panel while the stepper is open; self-terminating. cli-2.6.165 (C-16): ONE timer -- each click started another, and each re-render made a new chip to click
+  }
+  line1.appendChild(ct);
+  line1.appendChild(avrDuelChip('  '+(r.c.locked?'\ud83d\udd12 locked':'\ud83d\udd13 ready')));
+  info.appendChild(line1);
+  if(Array.isArray(r.c.counters) && r.c.counters.length) info.appendChild(avrDuelChip('tokens: '+r.c.counters.join(', ')));
+  const attIds=Array.isArray(r.c.attached)?r.c.attached:[];
+  if(attIds.length){
+    const att=document.createElement('div'); att.className='avdatt'; att.appendChild(avrDuelChip('attached: '));
+    attIds.forEach((aid,i)=>{
+      const ac=r.own ? state.cards.get(aid) : (r.pub ? (r.pub.cards||[]).find(k=>k.id===aid) : null);
+      const sp=avrDuelChip((ac && ac.name) ? ac.name : '(hidden)', r.own&&ac?'own':'');
+      if(ac){
+        sp.dataset.cardName=ac.name||'';   // v2.6.40: hover/Ctrl-hover preview for every resolved attached card, own or opponent's -- previewRemote's own faceDown branch keeps a hidden one from leaking a name
+        sp.addEventListener('pointerenter', ()=>{ r.own ? preview(ac) : previewRemote(ac, {who:entry.who||'', byId}); });
+      }
+      if(r.own && ac) sp.addEventListener('click', e=>cardMenu(ac, e.clientX, e.clientY));   // the normal card menu -- unattach/flip/preview come free
+      att.appendChild(sp); if(i<attIds.length-1) att.appendChild(avrDuelChip(', '));
+    });
+    info.appendChild(att);
+  }
+  if(r.own){
+    const row=document.createElement('div');
+    const an=activeAnchor();
+    { const sw=document.createElement('button'); sw.className='avdjoin'; sw.textContent='\u21c4 Change \u25be'; sw.title='Choose another of your ready minions'; sw.addEventListener('click', e=>{ e.stopPropagation(); cmbPick(e); }); row.appendChild(sw); }   // v2.6.134: a list of your ready minions (was: swap to the selected card)
+    const lv=document.createElement('span'); lv.className='avdx'; lv.textContent='\u2715 leave'; lv.title='Withdraw your combatant'; lv.addEventListener('click',()=>avrDuelAnnounce(null,''));
+    row.appendChild(lv); info.appendChild(row);
+  }
+  if(side) cmbPanelCtl(info, seat, side, r);   // v2.6.129: what THIS step asks of this combatant
+}
+function avrDuelGhost(host, label){   // v2.6.134: click to pick one of your ready minions -- no more select-then-join
+  const g=document.createElement('div'); g.className='avdghost'; host.appendChild(g);
+  const btn=document.createElement('button'); btn.className='avdjoin';
+  const pick=!net.spect && /^Join/.test(label);
+  btn.textContent='\u2694 '+label+(pick?' \u25be':''); btn.disabled=!pick;
+  btn.title=pick ? 'Choose one of your ready minions' : '';
+  if(pick) btn.addEventListener('click', e=>{ e.stopPropagation(); cmbPick(e); });
+  g.appendChild(btn);
+}
+function avrDuelRender(){
+  const host=$('#avrDuel'); if(!host) return;
+  const on=avr.mode==='combat' && hx('resCombat');   // v2.6.24: the duel view is part of the combat helper
+  host.hidden=!on; if(!on){ host.innerHTML=''; return; }
+  host.innerHTML='';   // own strip, rebuilt per render with fresh listeners -- never holds bound-once children
+  const seats=Object.keys(avr.duel||{}).map(Number).filter(n=>n>0);
+  const S=cmbSidesIn(avr), leftSeat=S.act, rightSeat=S.blk;   // v2.6.129: a lone combatant who is NOT the turn seat waits on the right (the blocker announced first)
+  const mine=mySeat();
+  if(leftSeat) avrDuelPanel(host, leftSeat, avr.duel[leftSeat], 'ACTING', 'a'); else avrDuelGhost(host, (mine && !seats.includes(mine)) ? 'Join as acting' : 'Awaiting acting combatant');
+  cmbStage(host);   // v2.6.129: the step's shared state between the two combatants
+  if(rightSeat) avrDuelPanel(host, rightSeat, avr.duel[rightSeat], 'BLOCKING', 'b'); else avrDuelGhost(host, (mine && !seats.includes(mine)) ? 'Join as blocking' : 'Awaiting blocking combatant');
+}
+
+/* ---- */
+  const pp=$('#avrPhPrev'); if(pp) pp.addEventListener('click', ()=>avrPhase(-1));
+  const pr=$('#avrPh'); if(pr) pr.addEventListener('click', e=>{ const t=e.target && e.target.closest ? e.target.closest('[data-ph]') : null; if(t) avrPhaseTo(+t.dataset.ph); });   // v2.6.129: the rail -- any step, any seat (the table referees)
+  const pn=$('#avrPhNext'); if(pn) pn.addEventListener('click', ()=>avrPhase(1));
+
+/* ---- */
+const CMB_STEP_SHORT=['Before range','Range','Before strikes','Strike','Damage','Press','End'];
+const CMB_STEP_HINT=['Cards and effects played before range is determined.','Maneuvers change the range. Close is the default.','Cards and effects played before strikes are chosen.','Choose strikes, acting minion first. They resolve together.','Prevent damage, then mend it with blood.','An uncancelled press to continue starts a new round.','End-of-round effects. This step happens even if the combat ended early.'];
+```

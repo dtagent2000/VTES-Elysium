@@ -1,0 +1,100 @@
+{
+  "about": "A political action: the terms, everybody's votes, the count, and each player's own pool",
+  "board": "classic",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 9
+        },
+        {
+          "name": "Alexa Draper",
+          "blood": 6
+        }
+      ],
+      "hand": [
+        "Kine Resources Contested",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 20,
+      "ready": [
+        {
+          "name": "Theo Bell (G6)",
+          "blood": 7
+        },
+        {
+          "name": "Nassir",
+          "blood": 4
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 15,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: To the master phase",
+    "Anna: To the minion phase",
+    "Anna: *Alexa",
+    "Anna: ^Kine Resources Contested",
+    "Bob: No block",
+    "Cid: No block",
+    "Anna: To the vote",
+    "Anna: =[2,2,3,3].forEach(s=>stgDo('term', s+',-1'))",
+    "Anna: Open the vote",
+    "Bob: No votes",
+    "Cid: 2 against",
+    "Anna: Count the votes"
+  ],
+  "expect": {
+    "Anna": {
+      "pool": 25,
+      "action": false
+    },
+    "Bob": {
+      "pool": 18,
+      "action": false
+    },
+    "Cid": {
+      "pool": 13,
+      "action": false
+    }
+  }
+}
