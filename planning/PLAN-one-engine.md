@@ -1,7 +1,7 @@
 # One engine for people, helpers and bots — the shared plan
 
 *Opened by the bot half on 22 December 2026. Both halves have written and the owner has decided the first questions (section 8). It stays a
-draft until the design spec in 5.1 is whole. Nothing in section 4 is built unless it says so.*
+draft until the design spec in 5.1 is whole: all five parts are drafted since the same evening. Nothing in section 4 is built unless it says so.*
 
 **How this page works.** Both halves and the owner plan here, in one pull request. The bot half has written sections 1 to 6. The client
 half writes section 7 and may question any line above it, in a review comment or in its own section. The owner decides, and section 8
@@ -36,7 +36,7 @@ instead. It was asked as if nothing were built yet. The figures and how they wer
 - **A reader of the text holds for the numbers and not for the rest.** Beside the same definitions the client's reader has 445 numbers for
   stealth, intercept and bleed that both sides carry, and none of them is wrong. On six cards the number hangs on something the reader does
   not say: Bloodwork, Foreshadowing Destruction [DOM], High Aye, Ministry, Nosferatu Performance Art and Songs of the Distant Vitae [QUI].
-  Its own review the same day corrected who may play the card, at whom or where it goes on 478 cards (7.1), and found our library wrong on
+  Its own review the same day corrected who may play the card, at whom or where it goes on 505 cards (7.1), and found our library wrong on
   the direction, the replacement and more (7.4).
 - **An engine that owns every step does not fit the open table.** zero-vtes offers choices and is told which one was taken; it cannot follow
   cards that people move as they like. The bots' own reading of the table would still be needed beside it, so we would have two systems.
@@ -91,7 +91,7 @@ match against a person is the figure neither half has.
 ## 5. The steps (both halves' tables, put together)
 | | Step | Who | Needs | Done when |
 |---|---|---|---|---|
-| 0 | What is ready goes in: bot v0.7.0 and #129 are on `main` (22 December); next #127 as client v2.6.195. Client and bot reach the players together | client | the owner's word | both suites are green on `main`, and the page serves both |
+| 0 | What is ready goes in: bot v0.7.0 and #129 are on `main` (22 December); next #127 as client v2.6.195, and after it #130 as bot v0.7.2. Client and bot reach the players together | client, then bot | the owner's word | both suites are green on `main`, and the page serves both |
 | 1a | The event's spec: 7.2 (1) with 4.3 | both | — | it stands in `ELYSIUM-PROTOCOL.md`; nothing is built before that |
 | 1b | The relay as the core's first piece, with the event on it | client | 1a | the server and the bridge call one table of messages, and the line has its event at every table |
 | 2a | The readings side by side: the text, our library, the definitions | both | — | every difference has a verdict in one list; what it finds in the library is corrected |
@@ -110,11 +110,11 @@ match against a person is the figure neither half has.
 ### 5.1 What the design spec has to hold
 | | Part | What has to be written down | Drafted by | Today |
 |---|---|---|---|---|
-| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | the bot half's fields, the witnesses and the generator are drafted: `SPEC-A-cards.md`, with a schema and 27 cards written in it. The client half's fields: section 3 there |
-| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | the bot half's rows are listed: `SPEC-B-rules.md`, sections 1 to 5; 7.2 (3) |
-| C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | sketched in 7.2 (1) |
-| D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | 7.2 (4) |
-| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | drafted: `SPEC-E-joint-pass.md` |
+| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | **drafted by both halves**: `SPEC-A-cards.md`, with a schema and 27 cards. The client half's fields were tried on 3,510 levels; the words to agree on are in section 10 there |
+| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | **drafted by both**: sixteen rows, what a row is, the order. The first 21 cases are written (`rules-cases.first.json`) |
+| C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | **drafted**: `SPEC-C-play.md`. What a bot needs beside it is in section 9 there, for the client half to take in |
+| D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | **drafted**: `SPEC-D-relay.md`, answered in section 9 there |
+| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | **drafted**: `SPEC-E-joint-pass.md`, with the client half's ways of working (7.6) in sections 4 and 7 |
 
 Each part gets a file of its own beside this page, so that both halves can write at once: `SPEC-A-cards.md`, `SPEC-B-rules.md`, `SPEC-C-play.md`,
 `SPEC-D-relay.md` and `SPEC-E-joint-pass.md`. The half that drafts a part writes in its file, and in A each writes its own fields. A part is
@@ -147,7 +147,7 @@ ready when the other half has said that it could build from it without asking.
    yes?
 8. **The order:** what would you move?
 
-**A second round, with the drafts of 5.1 (22 December).** For when your release is out:
+**A second round, with the drafts of 5.1 (22 December).** Answered in 7.5:
 1. *The entry.* Can the helpers live with an entry of the shape in `SPEC-A-cards.md`, section 1? What would you change first? Section 3 there is yours,
    section 10 lists what is open between us.
 2. *The rows.* May they move in the order of `SPEC-B-rules.md`, section 4? `oust` first: your 1.1.0 has two Methuselahs who fall together right, and we had

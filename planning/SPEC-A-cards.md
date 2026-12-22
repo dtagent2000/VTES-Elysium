@@ -1,7 +1,7 @@
 # SPEC A — the card library
 
-*Draft of 22 December 2026 by the bot half: sections 1, 2 and 4 to 9. Section 3 is the client half's to write, and it may question any line
-here. The format also stands as a schema (`spec-a.schema.json`), and 27 cards are written in it (`spec-a.examples.json`). Nothing here is built.*
+*Draft of 22 December 2026: section 3 by the client half, the rest by the bot half, and each may question any line of the other's. The format also stands as a
+schema (`spec-a.schema.json`), and 27 cards are written in it (`spec-a.examples.json`). Nothing here is built.*
 
 **In short.** One file, one entry per printed line. A line says who may do what, when, at what price and to whom, and then what comes of it. What
 comes of it is said in **forty words**, where our library has 264 keys today. A sentence that no word fits stands in the entry as it is
@@ -77,9 +77,10 @@ of a name per minion and action, one bleed a turn) are not written.
 ### 2.5 What comes of it: `fx`
 A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, opt }`, and a few words have a key more (the schema has them all).
 - `n`: a number, negative too; `'X'` (the price's X); `'all'`; `{ per: 'counter', n: 1, max: 3 }`; `{ lost: 'foe' }`. `set: 0` instead of `n` puts it at that value.
-- `to`: whom or what it reaches. `self` (the minion that plays or uses it, and the one meant when nothing is said), `bearer`, `card` (this card), `actor`, `blocker`,
+- `to`: whom or what it reaches. `self` (the minion that plays or uses it), `bearer`, `card` (this card), `actor`, `blocker`,
   `foe` (the opposing minion), `aim` (what the line's `aim` named), `target` (the Methuselah the action is directed at), `me`, `prey`, `predator`,
-  `owner`, `each`, or filters.
+  `owner`, `each`, or filters. When nothing is said it is `self`, **but not on a modifier or a reaction whose text names somebody**: there `to` has to be written, and the
+  build stops without it. That is where a table books a card on the wrong minion most easily (the client half's 7.5).
 - `for`: how long. `strike`, `round`, `combat`, `action`, `turn`, `unlock` (until its controller's next unlock phase), `play` (as long as the card is in play), `game`. When
   nothing is said, stealth, intercept and bleed last the action, strength the combat, votes the referendum, and everything else happens once.
 - `when`: only where it differs from the line's own moment.
@@ -258,8 +259,9 @@ that becomes a weapon.
 - **The second witness found a fault of ours.** The moments were compared with zero-vtes's windows, and one line of the 27 cards differed in substance
   (Break the Bonds differs only in how it is written down). It was Daring the Dawn: we had written `announce`, because that is when our *bots* play it.
   The card prints no moment, so it is `action`. That is how a habit becomes a wrong fact, and why no side should be the source.
-- **The reader's known fault showed too**: v2.6.194 gives `who` per card, so Cloak the Gathering [obf], Cats' Guidance [ANI] and Second Tradition's
-  first line came out restricted to the minion that the *other* line names. v2.6.195 corrects it.
+- **The reader's known fault showed too**: v2.6.194 gave `who` per card, so Cloak the Gathering [obf], Cats' Guidance [ANI] and Second Tradition's
+  first line came out restricted to the minion that the *other* line names. Rules 1.2.0 has all three right. The examples are filled from it now, and it found
+  one more fault of ours: whoever plays Hedonism has to be unlocked.
 
 ## 6. The witnesses, and what stops a build
 | witness | what it can say | where it comes from |
@@ -307,7 +309,7 @@ The client starts at the other end: a helper that lacks something reads it from 
 
 ## 9. Licence, size, version, loading
 - **Licence:** the file's head and `README.md` carry zero-vtes's copyright line and the MIT text, with a link. KRCG is credited as today.
-- **Size:** an example takes 446 bytes, 96 packed, and the examples are harder than most. Today's file is 1.09 MB, 227 kB packed, 18 % of it notes. The new
+- **Size:** an example takes 452 bytes, 98 packed, and the examples are harder than most. Today's file is 1.09 MB, 227 kB packed, 18 % of it notes. The new
   one has no notes. The bar: not larger than today's, packed.
 - **Version:** `{ v: 1, made: { on, krcg, defs, reader } }` in the head. A new optional key does not raise `v`; a changed meaning does. Both halves say
   the version they were built for, and read a file with a higher `v` as if it were not there.
@@ -315,7 +317,27 @@ The client starts at the other end: a helper that lacks something reads it from 
   the client's reader. A bot without the file plays the rulebook's actions and says so, as today.
 
 ## 10. Open between the halves
-1. Section 3.
+1. **Section 3: yes, we can build from it.** The schema has it now: `there`, `goes.if`, `later`, `who` with `only` and `too`, `aim.may`, `aim.for`, and your filters. To see whether the words are
+   enough we asked your functions about every level of the library that rules 1.2.0 reads, 3,510 of them, and held the answers against the schema. On 356 levels they gave a key or
+   a value that section 3 does not name. With the words below every level fits but four ("a location that requires a Toreador" and its like, and one `free`), and those go into `left`.
+   Please say if one of them should have another name; the generator does the translating.
+
+| your functions say | the file says | times |
+|---|---|---|
+| `what` (a weapon, a haven, a gun), `words` and `notwords` (Black Hand, infernal, Seraph, slave, Red List) | `words` and `notwords`, always lists. They take the place of our `word` and `not`. What is a kind of card goes into `kind` | 156 |
+| `nots: [filters]` | `none: [filters]`, the twin of `any` | 21 |
+| `kind: 'mixed'` · `kind: 'off'` | no `kind` beside `any` · `where: 'uncontrolled'` | 21 · 4 |
+| `zone: 'torpor'` | `torpor: true` | 20 |
+| `side: 'all'` · `side: 'beside'` | `n: 'all'` · `side: 'beside'`: the prey or the predator | 12 · 8 |
+| `onlyOne().on`: a vampire, a Gargoyle, an equipment, a location, an Anarch | `one` takes `'seat'` or filters | 101 |
+| `players().hunt` · `players().out: true` | `if: [{ act: 'hunt' }]` on the line · `out: 'too'` | 11 · 5 |
+| `imbued: true` · `nottitles: true` | `kind: 'imbued'` · `titled: false` | 4 · 4 |
+| `fight: true` · `wears` ("with at least three Aye") | `fight: true` · `has: [{ named, n }]` | 3 · 3 |
+| `puts().to: 'actorSeat'` | the same: on the side of whoever controls the acting minion | 3 |
+| `musters().gehenna: 'all'`, `'others'` | `{ gehenna: n }`, with `of: 'others'` where the card says so | 15 |
+
+   On about twenty levels the text names a vampire in an uncontrolled region and `aim` says nothing (Govern the Unaligned [DOM], Enchant Kindred [PRE], Fourth Tradition). You do not ask for that slot
+   yet (7.1 of the plan). In the file it should stand from the start, for a bot aims there every game.
 2. The names. `do: 'cannot', of: 'block'` is easy to read and a little long. Better names are welcome before anything is built, not after.
 3. Is `when: 'action'` enough for a helper, or does it want to know that a card is *best* kept until later? (We say no: that is judgement.)
 4. Referendums: `terms` holds points to share out and a choice of minions or Methuselahs. That is 77 of the 88 terms a caller sets over the library's

@@ -4,7 +4,7 @@
 `elysium-rules.js` 1.1.0 on #127). The client half writes from section 6 on how a row is shaped, versioned and moved, and may change every signature
 here.*
 
-**In short.** Four rows are in the file and agree with the bots' copies on every random table we tried. Fourteen rows the bots need are not there
+**In short.** Four rows are in the file and agree with the bots' copies on every random table we tried. Sixteen rows the bots need are not there
 yet. **Of the nineteen tested positions our bots had wrong this week, sixteen fall under a row of this list**: the rules between cards are where we
 go wrong, not the sentences on them. That is the best reason there is to write them once.
 
@@ -17,7 +17,8 @@ go wrong, not the sentences on them. That is the best reason there is to write t
 - **A source at every rule**, as today, with the id of the ruling where the rulebook alone does not settle it.
 
 ## 2. In the file already, and checked against the bots' copies
-Random tables, the same for both, on bot v0.7.1 and rules 1.1.0. A scratch run, to be a test in the suite when #127 is on `main`.
+Random tables, the same for both, on bot v0.7.1 and rules 1.1.0, and again on v0.7.2 and 1.2.0 with the same result. A scratch run, to be a test in the
+suite when #127 is on `main`.
 
 | row | the file | the bots' copy | tried | different |
 |---|---|---|---|---|
@@ -52,8 +53,10 @@ positions that v0.7.0 had wrong under the row.
 | 12 | **The count of a referendum** | `tally(ballots, cuts)` → `{ for, against }` | Who may vote (ready, titled, not barred), the prisci's block, votes added and cut; a vampire may stand below nothing and counts as nothing [ANK 20251125] | `_refCount`, `_tyrannyCut` | |
 | 13 | **The unlock phase** | `unlockPhase(T, seat)` → `{ first, then, stay }` | Who unlocks and who does not (`staysLocked` is there), then what may and what must be done, in the order its Methuselah chooses | the unlock loop, `_w5Unlock` | |
 | 14 | **Who holds a minion?** | `holder(m, T)` → `{ now, back, gone }` | One taken for a time goes back as it is, in torpor too [LSJ 20010119]. It leaves the game when the one it should go back to is out, or when the one who holds it goes out [ANK 20181110] [LSJ 20081105]; what is on it burns, each card to its owner | `_v5ReturnPuppets` | 1 |
+| 15 | **Who has a contested title?** | `contest(T)` → `[{ id, has, unlock }]` | The prince, the baron and the archbishop of one city claim one title, and so do two justicars of one clan. While two in play claim it nobody has it. In its unlock phase each pays 1 blood or yields; one in torpor or without blood must yield; the last one has the title again in its next unlock phase, not before [rulebook:advanced-rules-contested-titles]. A title gained takes the one before it for good, a printed one too [advanced:5.8.1] | `_titleRivals`, `_titleUnlock` (v0.7.2) | |
+| 16 | **Who has a contested card?** | `contested(T, card)` → `[{ seat, faceDown, unlock }]` | Every copy of a unique card lies face down, out of play with what is on it. 1 pool in each unlock phase, or it is burned; the last one is turned up in its Methuselah's next unlock phase [rulebook:advanced-rules-contested-cards]. Your page reminds a person of it, the bots do nothing yet (register 4.34) | none | |
 
-The other two positions under a row belong to rows that are there: `oust` (one), and `damage`, whose `burn` already says what Taste of Vitae asks for (one). The last
+Row 15 came on the evening of the 22nd: both halves wrote the same rule on the same day, in two places. Row 16 is what neither has whole. The other two positions under a row belong to rows that are there: `oust` (one), and `damage`, whose `burn` already says what Taste of Vitae asks for (one). The last
 three of the nineteen are no rules of the table: the level a retainer came in at and the bearer whose Shilmulo Tarot it is (part A), and what a bot says when a
 referendum is cancelled.
 
@@ -69,7 +72,7 @@ referendum is cancelled.
 - The row then replaces our copy in one request, and the copy is deleted in the same request. The random tables stay as a test of the file with the last
   answers our copy gave.
 - The answer key's positions run on the bench after every row (188 today). They cost ten seconds.
-- `client/test-rules.js` is welcome to the same positions as plain data: we can write them out as `{ table, action, minion, answer }` for rows 1 to 7.
+- `client/test-rules.js` is welcome to the same positions as plain data. The first 21 stand beside this page (`rules-cases.first.json`; section 7).
 - The bundle carries the file through the client half's own `embed-rules.js`, with `--check` in our CI, and says `RULES.VERSION` when it joins.
 
 ## 6. The client half's part
@@ -111,3 +114,14 @@ referendum is cancelled.
 | 14 `holder` | not at all | your rule and your cases |
 
 **The order: yes**, as in section 4. `oust` first: the file is right, our server and our hotseat pay one seat at a time, and they take the row in the next release. Then 4 and 5, then 1 to 3 with the event.
+
+## 7. The bot half on section 6 (22 December)
+1. **What a row is, the versions, who changes what: yes, as written.** `RULES.ROWS` and a `code` beside every reason are what we would have asked for.
+2. **The first cases are here**: `rules-cases.first.json`, 21 of them, for the rows that go first: `oust` (5), `stands` (5), `outcome` (6) and `contest` (5). Those of `oust` and `stands` that rules 1.2.0 can
+   answer today were run against it, and nothing differs. Take them into `client/rules-cases.json` as they are. The next ones come with each row, written out before we take it.
+3. **One wish for the shape.** Your `{ row, table, action, minion, answer, src }` fits rows 1 to 3; `oust` and `contest` have neither an action nor a minion. We wrote
+   `{ row, what, args, answer, src }`, with `args` by the names of the row's signature. Then one loop runs every row, and `what` is the sentence a person reads when it fails.
+4. **Row 5, one word more:** `performed`. An action whose card is cancelled as it is played was never performed, its minion does not lock, and it may try again [advanced:3.5.1]. That is a third
+   answer beside successful and blocked.
+5. **Row 15 is yours to write** from your `stgClaim` and `stgRivals`, which have it for people; ours stands in seven cases on our bench (`bot/tests/v5-cases-table.js`). Until then the state both halves read is the word on the card:
+   `Title contested`, `Title yielded`.

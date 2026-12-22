@@ -108,11 +108,67 @@ Every card but an action card is paid for as it is played, and its `cost` stands
 Each step ships with the client's suite holding one play of each kind against its line, and with the canary's examples doubled: the line, and the field beside it. The
 bots read a step when it is on `main`; until then nothing changes for them.
 
-## 9. Open between the halves
-1. Does a bot want `act` again when only the stealth changes, or is the modifier's `st` enough?
-2. `term`: the names above are ours, taken from what your lines ask. Yours may be better.
-3. Votes: a cast is a line today (`NAME casts N votes for.`) and a counter. Is an event needed, or does the counter do?
-4. What else a bot needs of the wire (your offer in section 6 of the plan). Please write it here.
+## 9. What a bot needs of the wire
+*Written by the bot half on 22 December, beside client v2.6.195 and bot v0.7.2. Sections 1 to 8 are right for us, and we can build from them. What follows
+are answers and additions; take into the sections above what you agree with. The numbers are entries of `bot/docs/SWEEP-REGISTER.md`.*
+
+### 9.1 The three questions
+1. **`act` again when only the stealth changes: no.** The number is on the counter and the reason is the modifier's `st`. What we do need is the `st` of the `act`
+   itself: a blocker sets an untouched counter from it, and guesses today (11.13).
+2. **The names of `term` are good.** Two things are missing. *For whom, when it names nobody:* `of`, filters in part A's words (`{ kind: 'vampire', max: 3 }`,
+   `{ kind: 'ally' }`, `{ noDisc: 'dom' }`, `{ sects: ['Anarch'] }`), and `tg` when it names a minion. *One more name:* `nextCost`, for what only the next reaction card costs
+   more. `noBlock` with `of` also says "vampires cannot block this action" (Daring the Dawn). *And one rule beside the names: the blocker's side counts what a term takes from the blocker.* Your client adds a person's
+   "allies get −1 intercept" to that person's stealth today, because the bots did not read the line. When v0.7.2 learnt to read it, both took the point, and each half's own test was green. We leave it to you until step 2.
+3. **Votes: the counter does for the sum, and not for who has spoken.** A poll is over when everybody has, so a bot waits for each of them. `p: 'vote'` with `kind: 'for'`,
+   `'against'` or `'none'` ("no more from me"), `n`, and `by` when the votes are one minion's. A bot reads the vampire out of the number today and can name the wrong one (4.12).
+
+### 9.2 One event that ends an action: `over`
+Our bot closes its record of an action on one of five sentences: *It resolves*, *Blocked. Combat begins.*, *… the action of VAMP ends …*, *VAMP's action ends
+unsuccessfully.* and *… has no effect …*. We would rather have one event, written by the acting side, whatever became of the action:
+`{ p: 'over', on, how, cost }`, with `how` in the words of `outcome` (part B, row 5): `resolved` `blocked` `ended` `never` `fizzled` `short`. It takes the place of `paid`, whose
+`cost` and `short` it carries. `end` keeps what it is for: which card ended it.
+
+### 9.3 A No for every question, with the question it answers
+- `{ p: 'no', on, re, kind }`, where `kind` is `block` `react` `maneuver` `strike` `press` `vote` or `cancel`. A *Pass* answers whatever was asked last, and a bot has to
+  guess what that was: a Pass at the strike step counts as no strike today, though a hand strike is what a minion makes when nothing is chosen (4.23).
+- **Every answer names what it answers.** A No pressed before the bot's question is on the screen counts for that question today (11.18).
+
+### 9.4 A combat has an id
+`{ p: 'fight', id, on, by, tg, queued }` as it begins: by a block, by a card, or queued by one. Its `on` is the action, and the `on` of a combat card is the *fight*. One
+action may have two (Hedonism; a second block after Form of Mist), and the cards count by combat and by round. When strikes come (step 6) they need `rd`, the round, and
+`pair`: 0 for the first, then the additional ones. An additional strike said early is taken for the first one today (4.27).
+
+### 9.5 What lies on the table remembers how it was played
+`board` and `give` should carry one more key on a card: `as: { at, m, o, tg, x }`, as the play had it. Today `sup` says half of the level and `give` drops even that. A retainer works at
+the level it was employed at, for good (part A, section 1), and a card that was put at somebody (Priority Contract, 4.3) has to say at whom to one who joins late or
+loads the page again. A *contested* card lies face down, and then the wire takes its name away: nobody can see that the contest goes on, or with whom (part B, row 16).
+
+### 9.6 A refusal
+`{ p: 'refuse', on, re, why }`, with a code of the rules file as `why`. When a bot cannot take what somebody played ("one block attempt at a time") it says so in the
+chat. As an event the Stage can show it at the button that was pressed. Nothing is forbidden by it: the table goes on as it likes.
+
+### 9.7 What each of them closes for us
+| what goes wrong today at a table with people | entries | closed by |
+|---|---|---|
+| An action card is news and not a question; its direction and its stealth are guessed; one action is two or three records | 4.15 4.26 11.2 11.13 11.14 11.15 11.17 | `action`, `act` with `st`, one id |
+| A modifier or a reaction is a name without its effect: a toll, a block that is cancelled, stealth set to 0, a bounce, a bonus lost on the way | 4.6 4.7 4.10 4.20 4.30 4.32 | `modifier`, `reaction`, `term`, `re` |
+| An action that goes on after its block | 4.29 | the old `id` |
+| A card in play, and at whom it was put | 1.5 4.2 4.3 4.9 4.13 4.14 | `use`, `master` with `tg`, `as` |
+| A bot's master that was cancelled | 4.8 | `re` |
+| Votes | 4.12 11.9 | `vote` |
+| A block that a term forbids is taken up | 4.11 4.16 | `block`, `refuse` |
+| In a combat: Pass, early additional strikes, damage to everybody each round | 4.21 4.23 4.27 4.28 | `fight`, `no`, step 6 |
+| An answer to a question nobody has seen yet | 11.8 11.18 | `on`, `re` |
+
+That is 31 of our open entries.
+
+### 9.8 What we write, and the order
+- **From step 2 on every line of ours has its event**, in the release that reads them. Our bench will hold an example of each line with its event beside it.
+- **`play-mismatch` is 0 in every series of ours**, and one more thing is counted: **an event a reader does not know is logged, never dropped in silence** (`play-unknown`). In v0.7.1
+  nobody could block `VAMP recruits War Ghoul [].`, because one pattern wanted a Discipline in the brackets. No bot said that it had not understood, and no test asked.
+- **Step 2 and the No first.** They are what a bot waits for. The rest can come in your order.
+- **The sentences may thaw when both sides read the event at every table.** From then on they are written for people alone. Until then a change in one of them is a change of
+  the protocol, as today.
 
 ## 10. Examples
 *A person bleeds with a card, somebody blocks, a modifier answers, and it is taken back. Seat 1 is Viktor, seat 2 a bot.*
@@ -135,4 +191,10 @@ bots read a step when it is on `main`; until then nothing changes for them.
 {t:'log', html:'<Aabbt Kindred> plays <Seduction> [dom]: ...', play:{ id:'2-10-1', on:'2-10-3', p:'modifier', by:{...}, card:{name:'Seduction'}, at:['dom'], tg:[{k:'minion',seat:1,cid:'c12',name:'Theo Bell'}] }}
 {t:'log', html:'<Seduction> — Viktor\'s <Theo Bell> cannot block this action.', play:{ id:'2-10-2', on:'2-10-3', re:'2-10-1', p:'term', kind:'noBlock', tg:[{k:'minion',seat:1,cid:'c12',name:'Theo Bell'}] }}
 {t:'log', html:'<Aabbt Kindred> bleeds for 1. Target: Viktor\'s pool.', play:{ id:'2-10-3', p:'act', kind:'bleed', by:{...}, tg:[{k:'seat',seat:1}], n:1, st:0 }}
+```
+*How it ends, with the additions of section 9: the block holds, the action is over, and a combat begins in it.*
+```
+{t:'log', html:'Blocked. Combat begins.', play:{ id:'1-9-5', on:'1-9-2', p:'over', how:'blocked' }}
+{t:'log', html:'<Theo Bell> enters combat with Trainbot\'s <Lisa Noble>.', play:{ id:'1-9-6', on:'1-9-2', p:'fight', by:{cid:'c12',name:'Theo Bell'}, tg:[{k:'minion',seat:2,cid:'b4',name:'Lisa Noble'}] }}
+{t:'log', html:'<Theo Bell> plays <Torn Signpost> [pot].', play:{ id:'1-9-7', on:'1-9-6', p:'combat', by:{cid:'c12',name:'Theo Bell'}, card:{name:'Torn Signpost'}, at:['pot'], cost:{b:0} }}
 ```

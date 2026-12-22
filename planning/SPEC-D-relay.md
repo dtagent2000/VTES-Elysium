@@ -82,3 +82,11 @@ Whoever deploys restarts the server for a change of the core, and purges the cli
 ## 8. Open
 1. Should `core-fixtures.json` hold the messages a bot really sends (your bench has 22,307 of them)? We think yes: a few hundred, one of each shape.
 2. `err` texts are read by people today. If a bot reads any of them, we would give them a code (`err`, `code: 'empty'`).
+
+## 9. The bot half's answers (22 December)
+1. **Yes: what a bot really sends belongs in the fixtures.** Our bench can write it: one message of each shape (verb, keys, the pattern of the line) from its 626 cases and a
+   series at five seats. We hand the file over as step 1 begins, with the script that makes it, so that it can be made again when a line of ours changes.
+2. **No bot reads an `err` text**; it goes into the log and the trace. There is one it should read. When a bot gives a card to somebody who is away, the server answers that
+   *the card stays with you*, and our bot has let go of it already. With `code: 'away'` and the `gid` it can take the card back. So: codes, please, and the id of what was refused.
+3. **One key to let through while the cleaning is rewritten:** `as` on a card, in `board` and in `give` (part C, 9.5).
+4. **Section 7: yes.** Our gate takes `client/elysium-core.js` from the release that has it.

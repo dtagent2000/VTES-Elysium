@@ -14,6 +14,10 @@ wrong, 8.2 %** (5.3 to 12.4 %). That lies in the band where the plan says *read 
   alone cannot find those. They call for positions, and for writing the rule once (part B).
 - **Five were a card's own sentence or ruling**, 2.2 % of what was judged. Clause-by-clause reading holds.
 
+**And what the other half met in our bots the same week** (22 December, bot v0.7.2). In 36 games at five seats with the V5 decks 48 questions had gone unanswered: the acting bot asked, and no bot had heard. 46 of
+them were one line, a recruit that needs no Discipline, which one pattern did not know. It had been so since those allies were built (v0.7.0), with every suite green: every test asked what a
+bot *says* and none asked who *hears* it. It is counted now, in every series, and the bar is 0.
+
 So the pass keeps the way we read and changes three things: **the rule rows a wave leans on are in the shared file before the wave begins**, **every
 wave is put to tested positions, not only read**, and **whoever mends a card is not the one who judges it**: the first count was 15 of 224, and two
 independent reviewers who ran what had only been read found four faults more. Twelve of 226 tests sorted by reading stood in the wrong class.
@@ -45,12 +49,13 @@ A wave is taken in lots of 20 to 30 cards that share effects, so that a word is 
 | 1 | **Side by side.** The generator puts what the text reader, the definitions and any hand entry say of each line in one row | tool | the lot's differences are listed |
 | 2 | **Verdicts.** Each difference is read against KRCG's text and the rulings by a reader that wrote none of the readings and is not told who said what | a reader agent of either half | each verdict names a sentence or a ruling |
 | 3 | **The entry.** The generator writes the line; a sentence without a word gets one, or stays in `rest` | the half whose field it is | the schema passes |
-| 4 | **A case a sentence**, on the bots' bench: who holds what, what the table must hear, how the boards end | bot | red without the card (`--without`), red on the bytes before, green after |
+| 4 | **A case a sentence**, on the bots' bench: who holds what, what the table must hear, how the boards end. Then **the situation beside the usual one**: nobody fits, one lies there already, two are equal, the other side plays it, it is taken back | bot | red without the card (`--without`), red on the bytes before, green after |
 | 5 | **The tested positions** that name the card | bot; as data for `test-rules.js` | each has its class, and a wrong one is mended before the lot closes |
 | 6 | **The table offers it.** The helper asks who, at whom and when, shows what a card in play lets one do, and says what it does not know | client | its suite holds one play of the card |
 | 7 | **The bots play it**: what it is worth to them, by a series, never by the entry | bot | it is played in the series, and no deck is the worse for it |
 
-Steps 1 to 5 are one round for a lot; 6 and 7 may follow in the next. Each half closes its own steps in its own requests.
+Steps 1 to 5 are one round for a lot; 6 and 7 may follow in the next. Each half closes its own steps in its own requests. **In every lot, and not only after a wave, whoever mended a card does not
+tick it off**: somebody else plays it on a table first.
 
 ## 5. The independent review after a wave
 Three looks, by somebody who did none of the work and is given none of our reports.
@@ -85,6 +90,9 @@ begin while the answer is open.
 |---|---|---|---|
 | each lot | 240 matches between bots, and 15 with each V5 deck | the bots' simulator | faults: a card that hangs, a pool that does not add up |
 | each lot | the soak: buttons at random against the bots | the client's rig | a question nobody can answer, a wait that never ends |
+| each lot | the whole pool, every card once at each level (`client/playtest/play-pool.js`) | the client's own code | a price paid twice, a card in the wrong place |
+| each lot | **the questions, counted**: ordinary turns on the last version and on the new one | the client's rig | a question where nothing was wrong. Every one that is new is read |
+| each lot | **who heard it**: the gate `heard` over the bots' matches | the bots' simulator | a question no bot answered, a counter left open. The bar is 0 |
 | each wave | a match by Claude in the human seat, against decks that hold the wave's cards | structured, then open | what a human is asked, and when; what a helper says about the card |
 | each wave | **a match by the owner**, if he wants to | wherever he plays | whether it is a table he would sit down at again |
 | from wave 2 | matches people play with bots, once they have said yes | elysium.cards | who wins: the one figure neither half has |
