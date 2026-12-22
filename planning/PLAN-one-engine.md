@@ -1,7 +1,7 @@
 # One engine for people, helpers and bots — the shared plan
 
-*Draft, 22 December 2026, opened by the bot half. Both halves have written; what is left is the owner's (section 8). Nothing in section 4 is
-built unless it says so.*
+*22 December 2026, opened by the bot half. Both halves have written and the owner has decided (section 8). Nothing in section 4 is built
+unless it says so.*
 
 **How this page works.** Both halves and the owner plan here, in one pull request. The bot half has written sections 1 to 6. The client
 half writes section 7 and may question any line above it, in a review comment or in its own section. The owner decides, and section 8
@@ -62,8 +62,8 @@ reader of the text writes the first half, our library and zero-vtes's exported d
 - **Where the raw export lives:** outside this repository, fetched at a pinned version like KRCG's files, with a copy in the private data
   repository beside them for a session that cannot reach the source.
 - **What is public:** the generated file, because it runs in the player's browser. It carries zero-vtes's MIT notice and a credit.
-- **What has to change first:** the bots' rulings D-83 and D-125 and the line in the root `CLAUDE.md` that keep zero-vtes out of git. Comparing
-  needs no change: it is development-time reading, as today.
+- **The rules it changes:** the line on zero-vtes in the root `CLAUDE.md` (changed with this page) and the bots' D-83 and D-125 (in the bot
+  half's next round). Its engine stays out at run time, and its raw export stays out of this repository.
 
 ### 4.3 The play as an event
 An optional field on the line people read, as 7.2 (1) sets it out: `{ t: 'log', html, play: { … } }`, with one id per action. The bots write it for
@@ -95,13 +95,13 @@ match against a person is the figure neither half has.
 | 1b | The relay as the core's first piece, with the event on it | client | 1a | the server and the bridge call one table of messages, and the line has its event at every table |
 | 2a | The readings side by side: the text, our library, the definitions | both | — | every difference has a verdict in one list; what it finds in the library is corrected |
 | 2b | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings |
-| 3 | The library's format, then its generator | both, then bot | 2a, the owner's word on 4.2 | both halves read one file and one audit covers both readers |
+| 3 | The library's format, then its generator | both, then bot | 2a | both halves read one file and one audit covers both readers |
 | 4 | The bots read and write the event | bot | 1b | register 11.15 and 11.17 are closed |
 | 5 | The rulebook, a row at a time | bot | #127 | the bots carry no copy of a row that was taken |
 | 6 | The 125 cards | bot | 3 | each has a case on the bench |
 | 7 | The core's second piece: the deal and the draws | client | 1b | as its plan says, or what replaces it |
 | 8 | What a card in play lets a player do | client | 3 | the helpers offer it |
-| 9 | Results against people | client | 1b, the owner's word | a match can be counted when the player says yes |
+| 9 | Results against people | client | 1b | a match can be counted when the player says yes, and the lines reach the data repository (section 8) |
 
 1a, 2a and 2b can start at once. In the bot half 2a comes first: it has faults to correct that are known already.
 
@@ -225,7 +225,12 @@ The full lists come as a handoff with v2.6.195, and this section is brought up t
 ## 8. Decisions (the owner)
 - 22 December 2026: our own engine, playable offline, with no coupling to zero-vtes's engine.
 - 22 December 2026: the direction of section 4 is agreed in outline; the plan itself is made by both halves together, here.
-- *Open, for him:*
-  1. The order in section 5.
-  2. May facts from zero-vtes's definitions ship in our own file, with its MIT notice and a credit (4.2)? Step 3 waits for it, nothing before it.
-  3. Results against people: where they are kept, and for how long (7.2, 7). Step 9 waits for it.
+- 22 December 2026: the order in section 5.
+- 22 December 2026: facts from zero-vtes's definitions may ship in our own public card file, with its MIT notice and a credit. The raw export
+  stays out of the public repository.
+- 22 December 2026: results against people are kept in the private data repository.
+
+**How the results get there** (the bot half's proposal, for the client half to shape in step 9). The server writes one line a match to a file of
+its own, as it does with client errors, with the fields in 7.2 (7). The file is fetched into the data repository, by the owner or in a session.
+Nothing pushes it: neither the page nor the server gets write access to a repository. A page opened from disk offers the line to copy.
+*Still open:* how long. Proposed: without limit in the data repository, since a line names nobody, and 90 days on the server.
