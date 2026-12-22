@@ -78,9 +78,10 @@ safety net (11 s); Theo Bell's own rush was told with his crypt group in the car
 or Shadow Cast was reckoned with on a hunt and burned for an equip, though both are directed at nobody; the bleed after a bounced one was taken
 for a bounce as well. An action that puts a card on a minion of mine or employs an animal through a card (Biothaumaturgic Experiment) asked my
 prey alone for a block, not my predator as well.
-**A second game at an online table** began with what the first one left: Fame, Pentex, the hand it had seen, a debt for a card fetched from the
-last library (the first copy drawn went back), the last counter's stealth. The server tells the first turn before it deals, and in between a
-War of Ages of the last game asked for a pool and an owed replacement drew an eighth card. A new game drops all of it now, as it starts and as it deals.
+**A second game at one table** would have begun with what the first one left, though our own rule (L-95) has long said that it does not: Fame, Pentex,
+the hand a bot had seen, a debt for a card fetched from the last library, the last counter's stealth. The server tells the first turn before it deals,
+and in between a War of Ages of the last game asked for a pool. A new game drops all of it now, as it starts and as it deals. Nobody has met this: today
+a room plays one game, and on one screen the client seats new bots each time. It is ready for the day a room plays two.
 **Options built because they were cheap:** a lone locked prince is asked when Second Tradition would let it block a rush or a burn; a stealth
 card already on the vampire is reached for with none in hand; Obedience answers Deep Song; an ally blocks what only "vampires cannot
 block"; three effects that a blocker gave come again at its second block.

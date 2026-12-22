@@ -101,7 +101,7 @@
 - L-68 **A trailing `//` comment is a statement killer** (26 Sep); never tail-append to a line ending in a comment.
 - L-88 **What one mechanism keeps about a card belongs in the bot's own map, keyed by the card's id, not on the card** (13 Nov): a field stored on the vampire rode into every decide row and the pub and changed the footprint; a Map by id gave IDENTICAL. Tokens likewise derive from the fields the rules read (`_memoMap`).
 - L-89 **A flow that can be superseded stops at every await, not at one step** (13 Nov): read the token at entry and check it after EVERY await; end the old flow's pending waits when the new one starts; prove it by superseding the real flow at each wait it passes (166e, 166i).
-- L-95 **New per-game state goes into `GAME_MARKS`, which a new game drops, in the same commit** (18 Nov, 22 Dec; an egress class six rounds running): a second game began with a hand seen and pool taken in the first. `test-v5-cards.js --newgame` finds it.
+- L-95 **New per-game state goes into `GAME_MARKS`, which a new game drops, in the same commit** (18 Nov, 22 Dec; an egress class six rounds running): a second game would begin with a hand seen in the first. `test-v5-cards.js --newgame` finds it.
 
 ## Tools and ways of working
 - L-69 **The smoke of the release is part of the release** (16 Oct): every R2–R4 release's own smoke found a bug its suite did not.
