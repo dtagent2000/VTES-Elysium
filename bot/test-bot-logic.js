@@ -439,7 +439,7 @@ async function connectWithRetry(client, tries = 30){
       const { runArena } = require('./elysium-bot-arena.js');
       const traceDir = path.join(tmp, 'arena');
       const res = await runArena({ matches: 1, bots: 2, personas: ['shark', 'novice'],
-                                   startPool: 8, turnCap: 80, matchTimeoutMs: 60000, askSecs: 1,   // v0.5: Hunt now asks Block? too (same as Bleed) -- with this deck's cap-1/cap-2 crypt hunting fires often, so more asks happen per turn; askSecs:1 (was the arena's own default of 3) keeps total wall time well inside matchTimeoutMs without changing what's being tested
+                                   startPool: 8, turnCap: 80, matchTimeoutMs: 150000, askSecs: 1,   // 22 Dec 2026: 150 s, the match took 15 to 61 s on a loaded machine, old bytes and new (one CI run of three hit the old 60 s); v0.5: Hunt now asks Block? too (same as Bleed) -- with this deck's cap-1/cap-2 crypt hunting fires often, so more asks happen per turn; askSecs:1 (was the arena's own default of 3) keeps total wall time well inside matchTimeoutMs without changing what's being tested
                                    trace: traceDir, log: () => {} });
       const r = res.matches[0];
       ok(!!r.winner && r.reason === 'last-standing' && r.oustOrder.length === 1,
