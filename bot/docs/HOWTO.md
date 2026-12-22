@@ -67,7 +67,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   doc-budget version line on a PR -- main released, re-render STATUS (`tools/round.py status`). The correctness lint by hand, from
   `bot/`: `npx --yes eslint@10.13.0 -c tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json .` -- every
   finding fails; the suppressions only shrink (CI fails a PR that adds one).
-- **The canary against main's release** (`tools/gates.sh`'s canary-root): a scratch dir with `bot/test-bot-canary.js`,
+- **The canary against main's release** (`tools/gates.sh`'s canary-root): a scratch dir with `client/test-bot-canary.js`,
   `bot/elysium-bot.js`, `bot/elysium-cardfx.json`, the root's `elysium-vtes-bord.html` and `client/ELYSIUM-PROTOCOL.md`; run it there.
 - **Main's client suite beside the release bytes** (when the wire or the timing changed): a scratch copy of `client/` (never the
   real one — THE RULE), the bot bundle from `bot/` copied into it (`elysium-bot.js`, `elysium-cardfx.json/.js`,
