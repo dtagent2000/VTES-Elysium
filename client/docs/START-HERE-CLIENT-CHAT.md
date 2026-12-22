@@ -17,11 +17,14 @@ origin/main` before a PR; CI runs it on the PR's added lines.
 
 | What | Version | Where |
 | --- | --- | --- |
-| client | **v2.6.192** (THE TOUR LEARNS THE WHEEL, pure client: the tutorial teaches v2.6.191's controls -- the middle button's double-click in Classic's zoom step and the Overview note, the move key + scroll in Crypt and influence's pool step. Before: v2.6.191, BLOOD ON THE WHEEL, PR #117. Every release since v1.4: `docs/elysium-CHANGELOG.md`) | `client/elysium-vtes-bord.html`, copied to `/` |
-| server | **srv-2.6.54**, unchanged at v2.6.191 and v2.6.192 (THE PUBLIC REPOSITORY, comments only; every token is srv-2.6.53's but the VERSION line. Before: srv-2.6.53, THE SEARCH IS TOLD) | `client/elysium-server.js`, copied to `/` |
-| bot (consumed) | **v0.6.242** beside the suite (the bundle's cleanup release, consumed at v2.6.191: `docs/handoffs/REPLY-to-bot-2026-11-27-v0.6.242.md`, which also carries the owner's answer to O-46. Before: v0.6.241, consumed at v2.6.189) | the 8-file bundle at `/` and in `bot/` -- never edited here |
-| protocol | `ELYSIUM-PROTOCOL.md` header v2.6.192 / srv-2.6.54 (the header only: no verb, field or line) | `client/ELYSIUM-PROTOCOL.md` |
-| last gates | client **440/0** (bot v0.6.242 beside, no skips; v2.6.191 against the new suite 439/1: the tutorial test) · four mutations of the texts, each caught · dispatch 103/0 · protocol 6/0 · canary 283/0 · endpoint 40/0 · soak `--control` fired · both embed checks · B1 byte-identical · check-versions green incl. the root and `SHA256SUMS` · public-scan `--diff` clean · headless Chrome, the three steps and their gestures 12/12; v2.6.191: the wheel's gestures 17/17 | run from `client/` |
+| client | **v2.6.193** (THE STAGE: the resolution panel is new, the rules behind the helpers live in one engine, a seat's bookkeeping is done for it, bots play on the free board. Before: v2.6.192, THE TOUR LEARNS THE WHEEL, PR #118. Every release since v1.4: `docs/elysium-CHANGELOG.md`) | `client/elysium-vtes-bord.html`, copied to `/` |
+| server | **srv-2.6.55** (two helper keys more in the policy, `guide` and `auto`; one more VP for the last one remaining, no 6 pool for a predator who falls at the same moment; a spectator hears the helper policy and the live tally. Before: srv-2.6.54, comments only) | `client/elysium-server.js`, copied to `/` |
+| rules engine | **v1.0.0** (`elysium-rules.js`; the client carries it) | `client/elysium-rules.js` |
+| bot (consumed) | **v0.6.245** beside the suite (consumed at v2.6.193 with v0.6.243 and v0.6.244: `docs/handoffs/REPLY-to-bot-2026-12-22-the-stage.md`. Before: v0.6.242, consumed at v2.6.191) | the 8-file bundle at `/` and in `bot/` -- never edited here |
+| protocol | `ELYSIUM-PROTOCOL.md` header v2.6.193 / srv-2.6.55 (no verb or field; §12's client-emitted lines of the Stage) | `client/ELYSIUM-PROTOCOL.md` |
+| last gates | client 470/0 (bot v0.6.245 beside, no skips); v2.6.192 against the new suite 420/50; the rules engine's own tests 65/0; dispatch 106/0, protocol 6/0, canary 363/0, endpoint 40/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical; the bot project's canary 235/0 and hotseat gate 12/0 in a scratch copy; `rules-audit` 363 numbers, 0 unexplained; twenty-four mutations of the new code caught (one only after a test was added; two more hit guards that were redundant and went out). In headless Chrome: careless games on both boards (the last three, 31 turns, without a stop or an error), six people-against-people scenarios, the tutorial's new chapter with real gestures (22 Dec) | |
+
+**Deploy v2.6.193 + srv-2.6.55 (THE STAGE, 22 Dec):** purge the client; the automated deploy restarts the server when it is empty (until then a host's lock does not cover the two new helpers, the last one remaining gets no extra VP, and a spectator with a fresh browser sees no Stage). Purge `/elysium-bot.js` and `/elysium-cardfx.json` if bot v0.6.243–245 are not live yet. If v2.6.192 or an earlier client is not live yet, the one purge covers it.
 
 **Deploy v2.6.192 (THE TOUR LEARNS THE WHEEL, 27 Nov):** purge the client; the server is unchanged. If v2.6.191 (PR #117) is not live yet, the one purge covers it (and its bot purges, below).
 
@@ -45,7 +48,8 @@ head -40 docs/elysium-learnings.md
 # the bundle beside the suite (gitignored — copy, never commit):
 cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
 node check-versions.js             # must end green: code, doc headers, AND the root == client/ + bot/ gate
-node test-client-logic.js          # 440 passed, 0 failed (with the bundle beside)
+node test-rules.js                 # 65/0: the rulebook as code
+node test-client-logic.js          # 470/0 (with the bundle beside)
 python3 tools/public-scan.py --diff origin/main   # before a PR: no chat quotes, no names of private persons
 ```
 
@@ -88,7 +92,19 @@ The full gate list and the delivery ritual: `client/CLAUDE.md` → "Verification
    The owner merges.
 8. Update this file's version block when a release went out.
 
-## Open right now (27 Nov 2026, after v2.6.192)
+## Open right now (22 Dec 2026, after v2.6.193)
+
+- **Built in v2.6.193 (on the owner's go):** the Stage, the rules engine, the bookkeeping, bots on the free board (journal: SCENEN).
+  It answers O-53's proposals A (the action in one line), B (the answers that are valid now as buttons), C (a trail of the action's
+  steps) and E (safe counts made automatic). D, a bot referee that owns RESOLVE and ×, is not built: the side whose word it is says it.
+- **Not proven yet:** a whole match between people online (three scripted browsers played single situations: a block and two rounds of
+  combat, a referendum, a bounce, a diablerie with its blood hunt, a rush, two ousted at once), a real phone or touch screen (sizes
+  checked in Chrome only), Firefox and Safari, and the cards that bend the rules (a card's own exceptions are the players' to follow;
+  the Stage never refuses anything).
+- **With the bot project** (`REPLY-to-bot-2026-12-22-the-stage.md`): their guide's Structured-only sentences, a block between two bots
+  that stands for the full 20 s clock, and which rules they could take from `elysium-rules.js`.
+
+## Open before it (27 Nov 2026, after v2.6.192)
 
 - **Built in v2.6.192 (on the owner's go):** the tutorial teaches the wheel (journal: TUTORIALEN LÄR SIG HJULET). The three steps
   were checked one by one in a browser; the chapters were not run end to end.
@@ -97,7 +113,7 @@ The full gate list and the delivery ritual: `client/CLAUDE.md` → "Verification
   the public repository (the data repo's pull request with `client-history/` and the words file goes first).
 - **O-46 answered by the owner (27 Nov):** no tempo wait for a bot's master. The beat stays as it is, a silent window: a player who
   holds Sudden Reversal says Hold on. Nothing to build on either side; told to the bot project in the v0.6.242 reply.
-- **Waiting on the owner:** O-53 -- the playtest's three table questions and the resolution panel's proposals A–E (the action in
+- **Waiting on the owner (the panel's part is answered by v2.6.193, above):** O-53 -- the playtest's three table questions and the resolution panel's proposals A–E (the action in
   one line, the answers that are valid now as buttons, an action timeline, a bot referee owns RESOLVE and ×, safe counts made
   automatic), main's to build after the go-ahead.
 - **On the bot side:** their Help ▸ Bots text for the hub, the ring and the hold; consuming our licence reply (`bot/README.md` →

@@ -98,6 +98,9 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   // exposes are appended IN the script's scope, so they close over the live module state
   const expose = `
 ;return {
+  RULES: (typeof RULES!=='undefined'?RULES:undefined),   // v2.6.193: the rules engine the client carries
+  STG: (typeof stgFeed!=='undefined'?{ act:stgAct, get st(){ return stgS(); }, get stg(){ return stg; }, feed:stgFeed, line:stgLine, say:stgSay, chat:stgChatIn, model:stgModel, render:stgRender, reset:stgReset, guide:stgGuide, 'do':stgDo, T:stgT, auto:stgAuto, disc:stgDisc, cap:stgCap, perm:stgPerm, votes:stgVotes, title:stgTitle, played:stgPlayed, unlock:stgUnlock, reminders:stgReminders, meets:stgMeets, hand:stgHandFor, asks:stgAsksIt, leaveOK:stgLeaveOK, wound:stgWound, side:stgFightSide, spent:stgSpent, ended:stgEnded, conj:stgConj, under:stgUnder, hushed:stgHushed }:undefined),   // v2.6.193: the Stage
+  vpBackHot: (typeof vpBackHot!=='undefined'?vpBackHot:undefined), keyChipLabel: (typeof keyChipLabel!=='undefined'?keyChipLabel:undefined), l4Camp: (typeof l4Camp!=='undefined'?l4Camp:undefined), l4XY: (typeof l4XY!=='undefined'?l4XY:undefined),   // v2.6.193
   serializeGame, restoreGame, buildPub, baseView, makeCard, move, place, attach, clearTable, pubXform, pubInv,
   dbg: (typeof dbg!=='undefined'?dbg:undefined), elysiumDbg: (typeof elysiumDbg!=='undefined'?elysiumDbg:undefined),
   mpOnMsg: (typeof mpOnMsg!=='undefined'?mpOnMsg:undefined), MP_HANDLERS: (typeof MP_HANDLERS!=='undefined'?MP_HANDLERS:undefined),
@@ -439,9 +442,9 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   readyToCanon: (typeof readyToCanon!=='undefined'?readyToCanon:undefined),
   advanceTurnCounter: (typeof advanceTurnCounter!=='undefined'?advanceTurnCounter:undefined), turnLabel: (typeof turnLabel!=='undefined'?turnLabel:undefined),   // v2.6.149: the Round/Turn count
   tnAdopt: (typeof tnAdopt!=='undefined'?tnAdopt:undefined), openingXfMalus: (typeof openingXfMalus!=='undefined'?openingXfMalus:undefined),
-  pinPlayed: (typeof pinPlayed!=='undefined'?pinPlayed:undefined), pinPlayedAuto: (typeof pinPlayedAuto!=='undefined'?pinPlayedAuto:undefined),   // v2.6.149 (K5): a tray a resolver opened
+  pinPlayed: (typeof pinPlayed!=='undefined'?pinPlayed:undefined),   // v2.6.193: pinPlayedAuto went with the old panel
   closePlayed: (typeof closePlayed!=='undefined'?closePlayed:undefined), togglePlayed: (typeof togglePlayed!=='undefined'?togglePlayed:undefined),
-  avrRender: (typeof avrRender!=='undefined'?avrRender:undefined), get playedAutoPin(){ return (typeof playedAutoPin!=='undefined')?playedAutoPin:undefined; },
+  avrRender: (typeof avrRender!=='undefined'?avrRender:undefined),
   pubRiders: (typeof pubRiders!=='undefined'?pubRiders:undefined), updateL4Opponents: (typeof updateL4Opponents!=='undefined'?updateL4Opponents:undefined),   // v2.6.149: riders drawn on their host
   l4GlobeEdges: (typeof l4GlobeEdges!=='undefined'?l4GlobeEdges:undefined),   // v2.6.151: the Edge on the globe
   cardFx: (typeof cardFx!=='undefined'?cardFx:undefined), imgFallbackOnce: (typeof imgFallbackOnce!=='undefined'?imgFallbackOnce:undefined),   // v2.6.158: the image fallback loop

@@ -1,0 +1,106 @@
+{
+  "about": "A rush card aimed at another player's vampire, fought out without a block",
+  "board": "structured",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 9
+        },
+        {
+          "name": "Alexa Draper",
+          "blood": 6
+        }
+      ],
+      "hand": [
+        "Bum's Rush",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 20,
+      "ready": [
+        {
+          "name": "Theo Bell (G6)",
+          "blood": 7
+        },
+        {
+          "name": "Nassir",
+          "blood": 4
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 15,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: Master",
+    "Anna: Minion",
+    "Anna: *Lutz",
+    "Anna: ^Bum's Rush",
+    "Anna: Theo Bell",
+    "Bob: No block",
+    "Anna: Fight",
+    "Anna: To the strikes",
+    "Bob: To the strikes",
+    "Anna: Hand strike",
+    "Bob: Hand strike",
+    "Anna: Take it",
+    "Bob: Take it",
+    "Anna: No press",
+    "Bob: No press",
+    "Bob: End the combat"
+  ],
+  "expect": {
+    "Anna": {
+      "ready": [
+        "Lutz von Hohenzollern 7 L",
+        "Alexa Draper 6"
+      ],
+      "action": false
+    },
+    "Bob": {
+      "ready": [
+        "Theo Bell (G6) 6",
+        "Nassir 4"
+      ],
+      "action": false
+    }
+  }
+}

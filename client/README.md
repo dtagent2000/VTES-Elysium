@@ -14,6 +14,8 @@ what is open) → `CLAUDE.md` → `docs/elysium-session-journal.md` (newest firs
 | --- | --- |
 | `elysium-vtes-bord.html` | the client — ONE file; the `<script>` body also splits into twelve fragments (`split_client.py` → `elysium-build.js`, byte-identical round trip = the B1 gate) |
 | `elysium-server.js` | the reference server (rooms, deals, relays, HTTP intake, the bot statics route) |
+| `elysium-rules.js`, `embed-rules.js`, `test-rules.js` | the rulebook as one pure module (v2.6.193): the turn, blocks, votes, damage, what a card's text gives, the state of the current action. The client carries it as a block of its script; edit the file, run `node embed-rules.js`. Runs in Node too, so a bot or a server can load the same rules |
+| `rules-audit.js` | dev tool (v2.6.193): compares what the engine reads from a card's text with the bots' compiled library, number by number; needs KRCG's card file outside the repository |
 | `ELYSIUM-PROTOCOL.md` | the client↔server contract; `test-protocol-doc.js` lints it against the live handler tables |
 | `elysium-test-harness.js`, `test-*.js`, `elysium-soak-hotseat.js` | the suites and the soak; `test-bot-canary.js` is the bot project's file, identical in both halves |
 | `check-versions.js` | version lockstep across code + doc headers; in the monorepo it also asserts that every root file is a byte copy of `client/<name>` or (the eight bundle files) `bot/<name>` |
@@ -21,7 +23,7 @@ what is open) → `CLAUDE.md` → `docs/elysium-session-journal.md` (newest firs
 | `embed-help.js`, `help-local-server.html` | the Help-page embed tool and our Local-server authoring source (the bot project's `START-HERE-BOTS.html` is embedded verbatim) |
 | `start-elysium*`, `start-cloudflare-tunnel*`, `START-HERE.html`, `Elysium_-_Host_Guide.docx`, `build-host-guide.js` | the download's launchers and guides |
 | `elysium-error-digest.js`, `elysium-digest.service`, `elysium-digest.timer` | the ops digest (Discord) and its systemd units |
-| `playtest/` | the play-test rig (v2.6.158): a real game against the bots in headless Chromium, recorded and measured -- `PLAYTEST.md` is the process; Playwright, a dev tool, never shipped; `playtest/runs/` is gitignored |
+| `playtest/` | the play-test rig (v2.6.158): a real game against the bots in headless Chromium, recorded and measured -- `PLAYTEST.md` is the process; `stage-run.js` (v2.6.193) plays people against people and a careless player; Playwright, a dev tool, never shipped; `playtest/runs/` is gitignored |
 | `docs/` | the living docs (journal, context, learnings, CHANGELOG, PROJECT-MANIFEST), ops (runbook, hosting plan, security manifest), the plans, `kodarkivering.md`, and `handoffs/` — our replies to the bot project |
 
 ## The bot bundle beside the suite

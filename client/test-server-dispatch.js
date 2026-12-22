@@ -325,7 +325,7 @@ test('tournLock blocks mid-match deck swaps and vp self-adjust, but not the boun
   eq(bob.vp || 0, 0, 'vp must be unchanged');
   // the legitimate scoring path (bounty) still works: Bob ousts, Alice (predator) gets +1 VP
   S.handle(cB, JSON.stringify({ t:'bounty' }));
-  eq(room.players[0].vp, 1, 'bounty must still award the predator +1 VP under the lock');
+  eq(room.players[0].vp, 2, 'bounty must still award the predator +1 VP under the lock, and the last one remaining 1 more (srv-2.6.55)');
   assert(bob.out === true, 'bounty must still mark the seat out');
   // self-unoust -> err under the lock; the seat stays out
   cB.sock.msgs.length = 0;
@@ -1006,7 +1006,7 @@ test('srv-2.6.38 hostOust: same rule; a VACANT predecessor is still in the game 
   const { room, cs } = oustTable(3);
   room.players[1].out = true;
   S.handle(cs[0], JSON.stringify({ t:'hostOust', seat: 3 }));
-  eq(room.players[0].vp, 1, 'P3\'s live predator is P1 (P2 is out)'); eq(room.players[1].vp || 0, 0);
+  eq(room.players[0].vp, 2, 'P3\'s live predator is P1 (P2 is out), and P1 is the last one remaining (srv-2.6.55: one more VP)'); eq(room.players[1].vp || 0, 0);
   const t2 = oustTable(3); t2.room.players[1].vacant = true;
   S.handle(t2.cs[2], JSON.stringify({ t:'bounty' })); eq(t2.room.players[1].vp, 1, 'vacant is not out -- unchanged behaviour');
   const t3 = oustTable(2); t3.room.players[0].out = true;
@@ -1970,6 +1970,31 @@ test('srv-2.6.53 a park from the top is told by the server (the owner sees those
   S.pileAnnounce(lob.room, { name:'L1' }, 'x'); lob.cs.forEach(c => msgs.push(...c.sock.msgs));
   eq(msgs.filter(m => m.t === 'sys').length, 0, 'not at a table that has not started');
   S.rooms.clear();
+});
+test('srv-2.6.55 the last Methuselah remaining gets one more VP (rulebook, Ending the Game): paid by the oust that leaves one seat in the game, told to the table, taken back by an un-oust, kept over a restart; never while two are left or a seat is vacant, and never when the table settles by hand', () => {
+  let { room, cs } = seatTable(['P1', 'P2', 'P3']); const vp = () => room.players.map(p => p.vp || 0).join(), says = re => cs[0].sock.msgs.filter(x => x.t === 'sys' && re.test(x.msg)).length;
+  S.handle(cs[1], JSON.stringify({ t:'bounty' })); eq(vp(), '1,0,0', 'two are left'); eq(says(/last Methuselah/), 0);
+  S.handle(cs[2], JSON.stringify({ t:'bounty' })); eq(vp(), '3,0,0', 'the second prey, and the last one remaining'); assert(cs[0].sock.msgs.some(x => x.t === 'sys' && x.msg === 'P1 is the last Methuselah remaining: 1 more VP.')); eq(cs[0].sock.msgs.filter(x => x.t === 'roster').pop().players[0].vp, 3, 'in the roster everybody gets');
+  eq(S.roomUnsnap(JSON.parse(JSON.stringify(S.roomSnap(room)))).players[2].vpLast, 1, 'a restart remembers it');
+  S.handle(cs[2], JSON.stringify({ t:'unoust' })); eq(vp(), '1,0,0', 'both go back'); assert(says(/P3 returns to the game\. The 1 VP goes back from P1\. P1 is no longer the last one remaining: 1 VP less\./)); S.handle(cs[2], JSON.stringify({ t:'unoust' })); eq(vp(), '1,0,0', 'once');
+  S.handle(cs[0], JSON.stringify({ t:'bounty' })); eq(vp(), '1,0,2', 'the last one need not be a predator before: P3 takes P1\'s VP and the last one'); 
+  ({ room, cs } = seatTable(['P1', 'P2', 'P3'])); room.players[2].vacant = true; S.handle(cs[1], JSON.stringify({ t:'bounty' })); eq(vp(), '1,0,0', 'a vacant seat waits for somebody: the game goes on');
+  ({ room, cs } = seatTable(['P1', 'P2'])); S.handle(cs[1], JSON.stringify({ t:'bounty', award:false })); eq(vp(), '0,0', 'a table that settles by hand settles this too'); ({ room, cs } = seatTable(['P1', 'P2'])); room.tournLock = true; S.handle(cs[1], JSON.stringify({ t:'bounty', award:false })); eq(vp(), '2,0', 'under the tournament lock VP comes only from here');
+  ({ room, cs } = seatTable(['P1', 'P2'])); S.handle(cs[0], JSON.stringify({ t:'hostOust', seat: 2 })); eq(vp(), '2,0', 'the host\'s oust is the same'); S.handle(cs[0], JSON.stringify({ t:'hostUnoust', seat: 2 })); eq(vp(), '0,0');
+  S.rooms.clear();
+});
+test('srv-2.6.55 ousted at the same moment as their prey, a Methuselah gets the VP but no 6 pool (rulebook, Ending the Game, the exception): no bounty message to a predator whose own pool is 0, and the table is told why', () => {
+  const { room, cs } = seatTable(['P1', 'P2', 'P3']), got = i => cs[i].sock.msgs.filter(x => x.t === 'bounty').length, last = () => cs[0].sock.msgs.filter(x => x.t === 'sys' && /was ousted/.test(x.msg)).pop().msg; room.players.forEach((p, i) => { p.pub = Object.assign(p.pub || {}, { pool: [20, 0, 0][i] }); });
+  S.handle(cs[2], JSON.stringify({ t:'bounty' })); eq(room.players[1].vp, 1, 'P2 has the VP for P3'); eq(got(1), 0, 'and no pool'); assert(/P3 was ousted — 1 VP goes to P2, who is out of pool at the same moment: no 6 pool\./.test(last()), last());
+  S.handle(cs[1], JSON.stringify({ t:'bounty' })); eq(room.players[0].vp, 2, 'P1: the VP for P2, and the last one remaining'); eq(got(0), 1, 'and the 6 pool'); assert(/the 6 pool bounty and 1 VP go to P1/.test(last()), last()); S.rooms.clear();
+});
+
+test('srv-2.6.55 a spectator hears the table\'s helper policy and the counts of what is going on, as a seated player does: before this their client fell back on its own Tournament mode setting and showed no action, block, vote or combat', () => {
+  const { room, cs } = seatTable(['P1', 'P2']); S.handle(cs[0], JSON.stringify({ t:'setHelperPolicy', policy:{ settings:{ on:true, resCombat:true }, allowLocal:false, tournament:false } })); S.handle(cs[0], JSON.stringify({ t:'tally', mode:'vote', a:3, b:1 }));
+  const w = { ip:'10.4.0.19', sock: recSock() }; S.handle(w, JSON.stringify({ t:'join', room: room.name, pass:'', name:'Wanda', spect:true })); const j = w.sock.msgs.find(m => m.t === 'joined'), t = w.sock.msgs.filter(m => m.t === 'tally');
+  eq(j.spect, true); eq(j.helperPolicy.settings.resCombat, true, 'the host\'s settings'); eq(j.helperPolicy.allowLocal, false); eq(t.length, 1, 'the live counts, once'); eq([t[0].mode, t[0].a, t[0].b].join(), 'vote,3,1');
+  assert(w.sock.msgs.findIndex(m => m.t === 'tally') > w.sock.msgs.findIndex(m => m.t === 'joined'), 'after the welcome'); S.rooms.clear();
+  const n = seatTable(['P1', 'P2']), v = { ip:'10.4.0.20', sock: recSock() }; S.handle(v, JSON.stringify({ t:'join', room: n.room.name, pass:'', name:'Wanda', spect:true })); eq(v.sock.msgs.find(m => m.t === 'joined').helperPolicy.allowLocal, true, 'no policy set: everyone\'s own settings'); eq(v.sock.msgs.filter(m => m.t === 'tally').length, 0, 'nothing is going on'); S.rooms.clear();
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed' + (fail ? '  - ' + failed.join(', ') : ''));

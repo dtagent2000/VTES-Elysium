@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.54';   // srv-2.6.54 (27 Nov 2026, THE PUBLIC REPOSITORY, comments only -- the automated deploy restarts it when the server is empty; ships with client v2.6.190; no wire change): two comments named a player whose questions reached us through the owner and quoted their words, and this line quoted the owner; they now say it in our own words. Every token is srv-2.6.53's but this line's.
+const VERSION = '2.6.55';   // srv-2.6.55 (22 Dec 2026, THE STAGE; ships with client v2.6.193 -- the automated deploy restarts it when the server is empty): the helper policy knows two more keys, 'guide' and 'auto' (HELPER_KEYS), so a host can lock the Stage's turn guide and the seat's own bookkeeping like any other helper. A table on srv-2.6.54 or older leaves both to each player's own Settings. The oust that leaves one seat in the game now pays that seat one more VP, as the rulebook has it, and an un-oust takes it back (payLast, vpLast); a predator with no pool of their own at that moment gets the VP but not the 6 pool, as the rulebook's exception says. A spectator's `joined` carries the helper policy, and the live tally follows the boards, as for a player: no new verb, field or message.
                                // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
                                // on the logTo relay -- the first server logic change since 2.5.30.
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
@@ -433,7 +433,7 @@ function scheduleRoomList(){
     });
   }, 300);
 }
-const HELPER_KEYS = ['on','unlockPrompt','counts','passConfirm','warn','edge','hand','handReminder','pathBlood','resBlock','resVote','resCombat','modeChoice','chatFx'];   // srv-2.6.37: +chatFx, the calmer chat-text animation tier (v2.6.107). THIS LIST AND THE CLIENT'S HELPER_DEFS ARE ONE CONTRACT: cleanHelperPolicy builds settings ONLY from here, so a key the client knows and this list does not is silently dropped from every host-locked policy.   // srv-2.6.24 (R1 port): +modeChoice, the pre-commit Inferior/Superior chooser   // host-lockable helpers — mirror the client's HELPER_DEFS (v2.6.15: +the three Played-tab resolvers)
+const HELPER_KEYS = ['on','unlockPrompt','counts','passConfirm','warn','edge','hand','handReminder','pathBlood','resBlock','resVote','resCombat','modeChoice','guide','auto','chatFx'];   // srv-2.6.55: +guide, +auto (client v2.6.193, the Stage's turn guide and the seat's own bookkeeping).   // srv-2.6.37: +chatFx, the calmer chat-text animation tier (v2.6.107). THIS LIST AND THE CLIENT'S HELPER_DEFS ARE ONE CONTRACT: cleanHelperPolicy builds settings ONLY from here, so a key the client knows and this list does not is silently dropped from every host-locked policy.   // srv-2.6.24 (R1 port): +modeChoice, the pre-commit Inferior/Superior chooser   // host-lockable helpers — mirror the client's HELPER_DEFS (v2.6.15: +the three Played-tab resolvers)
 function cleanHelperPolicy(raw){
   const s  = (raw && typeof raw === 'object') ? raw : {};
   const ss = (s.settings && typeof s.settings === 'object') ? s.settings : {};
@@ -525,21 +525,32 @@ function prevLiveSeat(room, fromIdx){
    VP is paid, the 6 pool stays manual. The predator's client adds the pool when it hears `bounty`. */
 function ousterPays(room, i, q, award, how){
   const pi = prevLiveSeat(room, i), pred = pi > -1 ? room.players[pi] : null;   // srv-2.6.38: the LIVE predator (q.out is already set, so q is never its own)
+  q.vpLast = 0;                                                     // srv-2.6.55
   if(!pred){ q.vpSeat = 0; sys(room, q.name + ' was ousted' + how + '.'); return; }
   const payVp = award || !!room.tournLock;
   q.vpSeat = payVp ? pi + 1 : 0;                                    // what THIS oust paid (the review: a stale seat from an earlier oust was taken back after one that paid nothing)
   if(payVp) pred.vp = Math.min(10, (pred.vp || 0) + 1);             // rulebook: 1 VP + 6 pool to the predator
-  if(award && pred.sock) wsSend(pred.sock, { t:'bounty', from: q.name });
-  sys(room, q.name + ' was ousted' + how + (award ? ' — the 6 pool bounty and 1 VP go to ' + pred.name + '.'
+  const broke = award && !!pred.pub && pred.pub.pool != null && (pred.pub.pool | 0) <= 0;   // srv-2.6.55 (the rulebook, 'Ending the Game', the exception): ousted at the same moment as their prey, a Methuselah gets the VP but not the 6 pool
+  if(award && !broke && pred.sock) wsSend(pred.sock, { t:'bounty', from: q.name });
+  sys(room, q.name + ' was ousted' + how + (broke ? ' — 1 VP goes to ' + pred.name + ', who is out of pool at the same moment: no 6 pool.' : award ? ' — the 6 pool bounty and 1 VP go to ' + pred.name + '.'
     : payVp ? ' — 1 VP goes to ' + pred.name + ' (tournament lock); the 6 pool is settled by hand.'
     : ' — the bounty is settled by hand.'));
+  if(payVp) payLast(room, q);
+}
+/* srv-2.6.55: the last Methuselah remaining receives one more victory point (the rulebook, 'Ending the Game'); until now a
+   table had to add it by hand. Paid by the oust that leaves one seat in the game, and remembered on it (`vpLast`), so an
+   un-oust takes it back with the predator's. A vacant seat is still in the game: its deck and board wait for somebody. */
+function payLast(room, q){
+  const live = room.players.filter(x => x && !x.out); if(live.length !== 1 || room.players.length < 2) return;
+  live[0].vp = Math.min(10, (live[0].vp || 0) + 1); q.vpLast = room.players.indexOf(live[0]) + 1;
+  sys(room, live[0].name + ' is the last Methuselah remaining: 1 more VP.');
 }
 function vpBack(room, q){                     // srv-2.6.48 (B-9): an unoust returns the VP its oust paid (once); the pool, client-authored, is settled by hand
-  const s = q.vpSeat | 0; q.vpSeat = 0;
-  const pr = s ? room.players[s - 1] : null;
-  if(!pr || !(pr.vp > 0)) return '';
-  pr.vp = Math.max(0, pr.vp - 1);
-  return ' The 1 VP goes back from ' + pr.name + '.';
+  const s = q.vpSeat | 0, l = q.vpLast | 0; q.vpSeat = 0; q.vpLast = 0;
+  const pr = s ? room.players[s - 1] : null, la = l ? room.players[l - 1] : null; let back = '';
+  if(pr && pr.vp > 0){ pr.vp = Math.max(0, pr.vp - 1); back = ' The 1 VP goes back from ' + pr.name + '.'; }
+  if(la && la.vp > 0){ la.vp = Math.max(0, la.vp - 1); back += ' ' + la.name + ' is no longer the last one remaining: 1 VP less.'; }   // srv-2.6.55
+  return back;
 }
 function turnOnFromOusted(room, idx){
   if(!room.started || room.turnSeat !== idx + 1) return;
@@ -852,7 +863,7 @@ const GAME_HANDLERS = {
     p.game = { deckName: cleanCard(m.name), deckLib: lib, deckCrypt: crypt, lib: [], crypt: [] };
     if(room.started) dealNow(p, room);
     else { wsSend(conn.sock, { t:'deckok', deckName: p.game.deckName }); bcastLobby(room); }
-    if(p.out){ p.out = false; p.vpSeat = 0; rosterUpd(room); }   // a fresh deal puts you back in the game (srv-2.6.48: the predator keeps the VP; nothing is left to take back)
+    if(p.out){ p.out = false; p.vpSeat = 0; p.vpLast = 0; rosterUpd(room); }   // a fresh deal puts you back in the game (srv-2.6.48: the predator keeps the VP; nothing is left to take back)
     console.log('[game] ' + p.name + ' loaded a deck (' + crypt.length + ' crypt / ' + lib.length + ' library) in "' + room.name + '"' + (room.started ? '' : ' (lobby)'));
   },
   redeal(conn, room, p, m){
@@ -980,7 +991,7 @@ const GAME_HANDLERS = {
     if(!(picks.every(s => s >= 1 && s <= N) && new Set(picks).size === N))
       return wsSend(conn.sock, { t:'err', msg:'Everyone must pick a seat first.' });
     room.players.sort((a, b) => a.seatPick - b.seatPick);     // claimed seats become the turn order
-    room.players.forEach(q => { q.seatPick = null; q.out = false; q.vp = 0; q.vpSeat = 0; });
+    room.players.forEach(q => { q.seatPick = null; q.out = false; q.vp = 0; q.vpSeat = 0; q.vpLast = 0; });
     room.started = true;
     room.turnSeat = 1;
     room.tally = null;                                                         // v2.6.11: a resolver never rides into a fresh match
@@ -1449,7 +1460,7 @@ const GAME_HANDLERS = {
     } else if(m.kind === 'seating'){
       if(room.started) return wsSend(conn.sock, { t:'err', msg:'Seating is drawn in the lobby \u2014 the game has already started.' });   // v2.5.64: unconditional gate; mid-match this zeroed EVERYONE's vp/out and reshuffled the seats
       shuffle(room.players);
-      room.players.forEach(q => { q.out = false; q.vp = 0; q.vpSeat = 0; });   // new seating = new game
+      room.players.forEach(q => { q.out = false; q.vp = 0; q.vpSeat = 0; q.vpLast = 0; });   // new seating = new game
       room.turnSeat = 1;
       bcast(room, { t:'tool', kind:'seating', who: p.name, order: room.players.map(q => q.name) });
       turnTallyClear(room); bcast(room, { t:'turn', seat: 1, who: room.players[0].name });
@@ -1512,7 +1523,7 @@ const GAME_HANDLERS = {
     room.players = (sv.players || []).map(sp => {
       const isMe = !sp.vacant && sp.name.toLowerCase() === myName;
       return {
-        name: sp.name, seatPick: sp.seatPick || null, vp: sp.vp || 0, out: !!sp.out, muted: !!sp.muted, vacant: !!sp.vacant, vpSeat: (sp.vpSeat | 0) || undefined,   // srv-2.6.48: an open seat stays open (its deck and board wait for the host's takeover)
+        name: sp.name, seatPick: sp.seatPick || null, vp: sp.vp || 0, out: !!sp.out, muted: !!sp.muted, vacant: !!sp.vacant, vpSeat: (sp.vpSeat | 0) || undefined, vpLast: (sp.vpLast | 0) || undefined,   // srv-2.6.48: an open seat stays open (its deck and board wait for the host's takeover)
         game: sp.game || null, pub: sp.pub || null, pubOwn: sp.pubOwn || sp.pub || null,
         handBlob: sp.handBlob || undefined,
         token: isMe ? hostTok : token(),
@@ -1721,16 +1732,20 @@ function handle(conn, raw){
       const msg = { t:'joined', room: room.name, spect: true, ref: refJoin || undefined, you: pname,
                     players: roster(room), watchers: room.watchers.length,
                     chat: room.chat !== false, specChat: room.specChat !== false, tournLock: room.tournLock || undefined,
-                    srv: VERSION, reactSecs: room.reactSecs || 5, tableView: room.tableView || undefined, l3shape: room.l3shape || undefined, boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined, lobby: !room.started };
+                    srv: VERSION, reactSecs: room.reactSecs || 5, tableView: room.tableView || undefined, l3shape: room.l3shape || undefined, boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined, lobby: !room.started,
+                    helperPolicy: room.helperPolicy || cleanHelperPolicy(null) };   // srv-2.6.55: a spectator hears the table's helper policy like a seated player -- without it their client fell back on its own Tournament mode setting (on in a fresh browser) and showed no action, block, vote or combat at all
       if(room.escrowSalt) msg.escrowSalt = room.escrowSalt;
       if(room.turnSeat) msg.turn = room.turnSeat;
       if(room.matchEnd) msg.matchEnd = room.matchEnd;
       wsSend(conn.sock, msg);
       if(maintActive()) wsSend(conn.sock, { t:'sys', msg: maintNotice() });   // v2.6.26: late joiners hear about the drain too
       if(!room.started) wsSend(conn.sock, lobbyState(room));
-      else room.players.forEach(q => {
-        if(q.pub) wsSend(conn.sock, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub });
-      });
+      else {
+        room.players.forEach(q => {
+          if(q.pub) wsSend(conn.sock, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub });
+        });
+        if(room.tally) wsSend(conn.sock, Object.assign({ t:'tally', who: '' }, room.tally));   // srv-2.6.55: and the counts of what is going on, as a rejoining player gets them (v2.6.11)
+      }
       vWarn(conn, m);
       sys(room, pname + ' is watching. 👁');
       rosterUpd(room);
@@ -2279,7 +2294,7 @@ function roomSnap(r){
     botcfg: r.botcfg || null,
     players: r.players.map(p => ({ name: p.name, token: p.token, seatPick: p.seatPick || null, muted: !!p.muted, vacant: !!p.vacant, anon: !!p.anon || undefined,
       bot: p.bot ? true : undefined,
-      vp: p.vp || 0, out: !!p.out, vpSeat: p.vpSeat || undefined, game: p.game || null, handBlob: p.handBlob || null,   // srv-2.6.48: + vpSeat
+      vp: p.vp || 0, out: !!p.out, vpSeat: p.vpSeat || undefined, vpLast: p.vpLast || undefined, game: p.game || null, handBlob: p.handBlob || null,   // srv-2.6.48: + vpSeat
       pubOwn: p.pubOwn || null }))   // srv-2.6.52: the seat's own board (hidden names kept, like a named save's pubOwn) -- a restart kept the decks and lost the boards, so a player back on another device, or after clearing the browser, had nothing to restore
   };
 }
@@ -2290,7 +2305,7 @@ function seatBoards(own){                                  // srv-2.6.52: a stor
 function roomUnsnap(r){
   const players = (r.players || []).map(p => ({ name: cleanName(p.name), token: p.token, seatPick: p.seatPick || null, muted: !!p.muted, vacant: !!p.vacant, anon: !!p.anon,   // srv-2.6.47: cleanName -- a name stored by srv-2.6.46 may carry a quote, and every lookup now cleans what it is given. srv-2.6.48: that comment had been put IN FRONT of seatPick / muted / vacant / anon, so srv-2.6.47 restored none of them (an open seat came back as an offline seat its old name could reclaim; a muted player came back unmuted)
     sock: null, last: Date.now(), off: Date.now(), bot: p.bot === true ? true : undefined,
-    vp: p.vp || 0, out: !!p.out, vpSeat: (p.vpSeat | 0) || undefined, game: p.game || null, handBlob: p.handBlob || null,   // srv-2.6.48: + vpSeat
+    vp: p.vp || 0, out: !!p.out, vpSeat: (p.vpSeat | 0) || undefined, vpLast: (p.vpLast | 0) || undefined, game: p.game || null, handBlob: p.handBlob || null,   // srv-2.6.48: + vpSeat
     ...seatBoards(p.pubOwn) }));   // srv-2.6.52: the own board back, and the public one others are sent (joinReply) made from it
   const bc = (r.botcfg && typeof r.botcfg === 'object') ? botcfgMerge(r.botcfg.tempo, r.botcfg.waitSecs, null) : null;
   const mm = r.matchMins | 0;
@@ -2429,7 +2444,7 @@ function buildSave(room, name){
     boardMode: room.boardMode === 'classic' ? 'classic' : 'structured', tableSetup: !!room.tableSetup || undefined, tableLayout: room.tableLayout || undefined,   // srv-2.6.48: the board style the boards were laid out in (a Classic save loaded into a Structured lobby drew on the wrong board)
     players: room.players.map(q => ({   // srv-2.6.48: vacant seats kept (marked) -- dropping them renumbered the seats and the saved turnSeat could point past the table
       name: q.name, seatPick: q.seatPick || null, vp: q.vp || 0, out: !!q.out, muted: !!q.muted,
-      vacant: !!q.vacant || undefined, vpSeat: q.vpSeat || undefined,   // srv-2.6.48
+      vacant: !!q.vacant || undefined, vpSeat: q.vpSeat || undefined, vpLast: q.vpLast || undefined,   // srv-2.6.48
       game: q.game || null, pub: q.pub || null, pubOwn: q.pubOwn || q.pub || null,
       handBlob: q.handBlob || null
     }))

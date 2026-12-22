@@ -2,6 +2,69 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [SCENEN] (22 december 2026, klient v2.6.193, srv-2.6.55, bot v0.6.245 konsumerad)
+
+Ägaren ville tre saker på en gång: att klientens hjälpfunktioner gås igenom så att de gör det reglerna säger, att bottarna går att
+spela mot på det öppna bordet och inte bara på Structured, och att panelen där en handling avgörs görs om från grunden, eftersom den
+kändes stökig. Formen var fri. Han undrade också om reglerna borde samlas i en motor, som bottarna redan har, och pekade på zero-vtes
+och de andra öppna projekten. Uppdraget var att bygga och att fortsätta tills både reglerna och formen höll.
+
+**Vad jag lärde av de andra.** zero-vtes är en regelmotor som räknar upp alla lagliga val och bara visar dem, och som passar själv när
+inget annat finns att göra. Elysium kan inte tvinga någon till något och ska inte göra det. Men frågan den motorn svarar på är den
+rätta: vems ord är det, och vilka svar gäller nu? Skillnaden är att vår motor läser svaret ur det som redan sägs vid bordet.
+
+**Motorn.** Regelboken gick jag igenom avsnitt för avsnitt genom KRCG och skrev som ren kod i en egen fil, `elysium-rules.js`: turen,
+vem som får blockera och i vilken ordning, stealth mot intercept, röster, skada, stulet blod, utslagning, och vad ett kort ger enligt sin
+text. Reglerna pekar på sina avsnitt, och testen kör regelbokens egna exempel. Motorn förbjuder ingenting. Den läser de frysta
+raderna, snabbfraserna och de delade räknarna och vet därför var en handling står. Inget nytt går över tråden, så bottar, äldre
+klienter och åskådare behöver inte veta att den finns. Klienten bär den som ett block i sitt skript.
+
+**Scenen.** Railen, duellvyn och brickan som fällde ut sig själv är borta. I stället hänger ett band under menyraden: handlingen i en
+mening, siffrorna som avgör, vems ord det är och bara de svar som gäller nu, det troliga i rött. Mellanslag trycker på det röda. Kort på
+handen som hjälper just nu ligger som gröna knappar. Tillhör ordet någon annan står det vem man väntar på. På den egna turen, när inget
+pågår, är bandet en rad: fasen, vad den ännu kräver och en knapp vidare.
+
+**Hjälpfunktionerna.** Två är nya: en som guidar genom turen och en som för bok åt den egna platsen (lås upp, Edge, pool, blod, lås,
+kostnader, nytt kort, torpor). Varje steg syns i loggen och går att ångra, och det spelaren redan gjort för hand rörs inte. De gamla
+frågorna finns kvar för den som stänger av dem. Tabellen över alla hjälpfunktioner, före och efter, står i projektkontexten.
+
+**Bottarna på det öppna bordet.** En bot skickar egna kortpositioner i en ellips runt mitten. Klienten ritar dem inte längre där: varje
+skärm lägger botens kort vid dess plats, och den som spelar ensam mot bottar sitter vid sin egen kant med bytet till vänster. Klassiska
+rum tar emot bottar, även online.
+
+**Vad som gick sönder på vägen.** Tre saker hittades först när en slumpmässig spelare fick trycka på knappar i tio minuter mot tre
+bottar: en strid utan namn, en press som botens nästa skrivning suddade, och ett stopp vid ett extra slag. Två till kom ur att en bot
+tänker före sina ord: dess status frågar redan om nästa handling medan raderna om den förra är på väg. Min knapp svarade då på fel
+fråga, och min egen dom över ett block hann före botens stealthkort. Nu väntar Scenen på att frågan ligger på bordet och säger Pass i
+stället för att döma. Och en vampyr som skulle brännas blev kvar på bordet, för klienten släpper aldrig en vampyr till ash heap; testet
+som läste zonen hittade det, inte det som läste meningen.
+
+**Människor mot varandra.** Till sist körde jag tre webbläsare mot den riktiga servern utan en enda bot, på båda borden: ett block med
+två ronder strid, en omröstning, en studs, en diablerie med blodsjakt och en rush. Det visade fyra fel som inget parti mot bottar kunde
+visa. Efter en manöver eller en press är det motståndarens tur, och ingen får spela två i rad; Scenen lät den som nyss hade pressat svara
+på sin egen press. En studs gick inte att göra efter motståndarens ord, för den gamla spårningen av en bleed räknade ordet som slut; nu
+läser ringen och menyerna motorn. Knappen för studsen sa inte till vem. Och en åskådare såg ingenting av handlingarna, för servern hade
+aldrig berättat för åskådare vilka hjälpfunktioner bordet har. Det felet är äldre än Scenen.
+
+**Slutet på ett parti.** Regelboken ger den som sitter kvar sist en segerpoäng till. Varken servern eller hotseat betalade den. Nu gör
+båda det, och bandet säger vem som vann, även om vinnaren själv är utslagen. Faller två på en gång går bytet först: dess predator får
+segerpoängen men ingen pool. Det säger regelbokens undantag, och Scenen ber om rätt ordning.
+
+**Körningar.** Klient 470/0 med bot v0.6.245 bredvid; den förra klienten mot den nya sviten ger 420/50. Regelmotorns egna test 65/0,
+servern 106/0, protokollet 6/0, canary 363/0, endpoint 40/0. Soakens kontroll slog till, båda hjälpsidorna och den inbäddade motorn är i
+fas, och B1 är byte för byte lika. Bottprojektets egna grindar i en kopia: canary 235/0 och hotseat 12/0. Motorns läsning av korten
+stämmer med botens bibliotek på 363 tal, och de som skiljer är förklarade. Tjugofyra mutationer av den nya koden fångades, en av dem
+först när jag hade skrivit ett test till. Två andra träffade spärrar som visade sig vara överflödiga, och dem tog jag bort. I webbläsaren:
+partier med en slumpmässig spelare på båda borden (de tre sista, 31 turer, utan stopp eller fel), sex situationer mellan människor, och
+tutorialens nya kapitel med riktiga gester. Verktyget för de två första följer med i repot (`playtest/stage-run.js`).
+
+**Osäkert eller inte kört.** Inget riktigt parti mellan människor online, bara tre webbläsare som jag styrde själv, en situation i taget.
+Inte Firefox eller Safari. Telefonstorlek har jag bara sett i Chrome, inte på en riktig telefon. Kort som böjer reglerna följer bandet
+bara så långt deras text går att läsa; resten är spelarnas sak, och ⋯ rättar det som blev fel. Ett block mellan två bottar står kvar i
+tjugo sekunder innan de själva avgör det; det är deras klocka, och frågan är ställd till botprojektet. När båda har varit tysta i fyra
+sekunder erbjuder Scenen Go on. Guiden till bottarna säger fortfarande att de behöver Structured. Vår klient visar en egen rad ovanför
+tills guiden är ändrad.
+
 ## [TUTORIALEN LÄR SIG HJULET] (27 november 2026, klient v2.6.192, srv-2.6.54 oförändrad)
 
 Ägaren mergade v2.6.191 och ville att tutorialen lär ut de nya kontrollerna. Jag föreslog att göra det i samma chatt med

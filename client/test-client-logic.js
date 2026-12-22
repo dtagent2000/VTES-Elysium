@@ -1403,7 +1403,7 @@ test('v2.6.88: Target, Lock/unlock selected and Discard hovered card are basic s
   const A = API.ACTIONS; assert(Array.isArray(A) && A.length > 20, 'ACTIONS exposed');
   const by = {}; for (const a of A) by[a.id] = a;
   for (const [id, key] of [['target', 'T'], ['lockSel', 'L'], ['ashHover', 'X']]) { eq(by[id].grp, 'basic', id + ' is basic'); eq(by[id].def, key, id + ' keeps its default key'); }
-  eq(A.filter(a => a.grp === 'basic').length, 8, 'eight basic rows (5 + the 3 promoted)');
+  eq(A.filter(a => a.grp === 'basic').length, 9, 'nine basic rows (5 + the 3 promoted + v2.6.193: the Stage\'s red button)'); eq(A.find(a => a.id === 'stageMain').grp, 'basic');
   eq(A.filter(a => a.id === 'target').length, 1, 'no duplicate rows after the move');
   const html = require('fs').readFileSync(CLIENT, 'utf8');
   assert(html.indexOf('online play on a Classic open table with imported decks') > 0 && html.indexOf('engage with the more unique aspects of the client') > 0, 'the ? explainer wording');
@@ -1526,17 +1526,18 @@ test('v2.6.92: hotTournSession snapshots the player\'s own conv.tournament, the 
   eq(bare, 5, 'the only bare writes left: the loader, the import, the Settings checkbox, and the two inside hotTournSession/hotTournRestore');
 });
 
-/* === v2.6.93: the bot lock — bots force Structured + All helpers on, greyed out === */
-test('v2.6.93 (Johan): syncOffBotLock code wiring -- renderOfflineSeats AND openOffline call it; the function forces Structured + All helpers on + disables both; the unlock path restores the pre-bot values + re-enables; the _preBotVal snapshot is idempotent', () => {
+/* === v2.6.93: the bot lock — bots switch All helpers on, greyed out (v2.6.193: the board style stays the player's choice; the free board seats bots too) === */
+test('v2.6.93: syncOffBotLock code wiring -- renderOfflineSeats AND openOffline call it; it forces All helpers on + disables the select; the unlock path restores the pre-bot value + re-enables; the _preBotVal snapshot is idempotent; v2.6.193: the board style is never touched (it forced Structured until the free board could seat a bot)', () => {
   const html = require('fs').readFileSync(CLIENT, 'utf8');
   assert(html.indexOf('syncOffBotLock();                                              // v2.6.93: every re-render checks the bot lock') > 0, 'called in renderOfflineSeats');
   assert(html.indexOf('syncOffBotLock();                                              // v2.6.93: if bots survived from last modal open, lock immediately') > 0, 'called in openOffline');
-  assert(html.indexOf("board.value='structured'; helpers.value='all'; board.disabled=true; helpers.disabled=true;") > 0, 'the lock: force values + disable');
-  assert(html.indexOf("board.disabled=false; helpers.disabled=false;") > 0, 'the unlock: re-enable');
-  assert(/if\(!board\._preBotVal\) board\._preBotVal=board\.value;/.test(html), 'snapshot only ONCE (idempotent -- a second bot does not overwrite the pre-bot choice with the forced value)');
-  assert(/if\(board\._preBotVal\)\{ board\.value=board\._preBotVal; board\._preBotVal=null; \}/.test(html), 'restore + clear on unlock');
-  assert(/if\(helpers\._preBotVal\)\{ helpers\.value=helpers\._preBotVal; helpers\._preBotVal=null; \}/.test(html), 'helpers too');
-  assert(/const anyBot=offlineCfg\.some\(q=>q&&q\.botP\);/.test(html), 'the guard reads the live offlineCfg');
+  const f = html.slice(html.indexOf('function syncOffBotLock(){'), html.indexOf('\n}\n', html.indexOf('function syncOffBotLock(){')));
+  assert(f.indexOf("helpers.value='all'; helpers.disabled=true;") > 0, 'the lock: force the value + disable');
+  assert(f.indexOf("helpers.disabled=false;") > 0, 'the unlock: re-enable');
+  assert(/if\(!helpers\._preBotVal\) helpers\._preBotVal=helpers\.value;/.test(f), 'snapshot only ONCE (idempotent -- a second bot does not overwrite the pre-bot choice with the forced value)');
+  assert(/if\(helpers\._preBotVal\)\{ helpers\.value=helpers\._preBotVal; helpers\._preBotVal=null; \}/.test(f), 'restore + clear on unlock');
+  assert(/const anyBot=offlineCfg\.some\(q=>q&&q\.botP\);/.test(f), 'the guard reads the live offlineCfg');
+  eq(/offBoard|structured/.test(f.replace(/\/\/[^\n]*/g, '')), false, 'the board select is left alone');
   const A = loadClient(CLIENT);
   A.offlineCfg = [{ name: 'A', deckIdx: -1 }]; A.syncOffBotLock();  // call-safety under the stub (no bots)
   A.offlineCfg = [{ name: 'A', deckIdx: -1, botP: 'novice' }]; A.syncOffBotLock();  // call-safety with a bot
@@ -1823,7 +1824,7 @@ test('v2.6.98: the push paths route offline, on the same debounce as online, and
 });
 
 /* === v2.6.99: online bots, added from the lobby === */
-test('v2.6.99: netBotWhy gates on host + lobby + Full + Structured + a free seat, in that order', () => {
+test('v2.6.99: netBotWhy gates on host + lobby + Full + a free seat, in that order (v2.6.193: either board style)', () => {
   const A = loadClient(CLIENT);
   A.net.lobby = false; A.net.isHost = false;
   assert(/Only the host/.test(A.netBotWhy()), 'not in a lobby');
@@ -1834,7 +1835,7 @@ test('v2.6.99: netBotWhy gates on host + lobby + Full + Structured + a free seat
   assert(/Full mode/.test(A.netBotWhy()), 'Lite has no bots');
   A.conv.uiMode = 'full';
   A.net.lobbyData = { boardMode: 'classic', players: [], seats: 5 };
-  assert(/Structured/.test(A.netBotWhy()), 'a Classic room can never host bots -- boardMode is fixed at creation and no verb changes it');
+  eq(A.netBotWhy(), '', 'v2.6.193: a Classic room takes bots too -- the server never minded, the client did');
   /* v2.6.102 (Johan's browser pass): the cap is the SERVER's MAX_PLAYERS, not the lobby
      snapshot's `seats` -- srv 318 sets that to room.players.length (the seat-picker's
      range), so comparing against it made a host sitting alone read "the table is full". */
@@ -2101,7 +2102,7 @@ test('v2.6.103: BOTH board handlers read the one constant, and every wheel consu
   const bodies = [];
   for (let i = html.indexOf("addEventListener('wheel'"); i > -1; i = html.indexOf("addEventListener('wheel'", i + 1))
     bodies.push({ at: i, src: html.slice(i, html.indexOf('passive:false', i)) });
-  eq(bodies.length, 11, 'found every wheel listener -- a new one must declare which side of the rule it is on');   // v2.6.166: +#ohStrip, a consumer (it scrolls its own cards)
+  eq(bodies.length, 12, 'found every wheel listener -- a new one must declare which side of the rule it is on');   // v2.6.166: +#ohStrip, a consumer (it scrolls its own cards); v2.6.193: +#stage, a consumer (a number under the pointer changes, the board behind it never zooms)
   const bare = bodies.filter(b => !/stopPropagation\(\)/.test(b.src));
   eq(bare.length, 1, 'exactly one listener forwards the wheel: the board zoom itself (was 3 -- #pool and #dockPool leaked into it)');
   assert(html.slice(Math.max(0, bare[0].at - 6), bare[0].at).indexOf('board.') > -1, 'and that one is #board, not a consumer');
@@ -2770,7 +2771,7 @@ test('v2.6.122 tally: the combat duel map is merged PER SEAT and dropped when th
   const html = require('fs').readFileSync(CLIENT, 'utf8');
   assert(/function avrCanPush\(\)\{ return !\(net\.spect \|\| \(!inRoom\(\) && !hotBotsSeated\(\)\)\); \}/.test(html) && /function avrPush\(\)\{ if\(!avrCanPush\(\)\) return;/.test(html), 'avrPush no longer returns just because there is no room');   // v2.6.164: the guard lives in avrCanPush (the unsent-click memory reads it too)
   eq((html.match(/else if\(!inRoom\(\)\) hotTallySend\(\{ t:'tally', mode:null/g) || []).length, 2, 'both the Block clear and the Vote/Combat resolve have the hotseat twin');
-  assert(/avrDuelRender\(\); hotTallySend\(\{ t:'tally', mode:avr\.mode/.test(html), 'and so does the duel announcement');
+  assert(/stgKick\(\); hotTallySend\(\{ t:'tally', mode:avr\.mode/.test(html), 'and so does the duel announcement');   // v2.6.193: the Stage repaints, the duel panel is gone
   A.localTable = false; T.HB.reset([]);
   const B = loadClient(CLIENT); B.hotBridge.reset([{ name: 'A' }, { name: 'B' }]); B.localTable = true; B.net.you = 'A';
   B.hotTallySend({ t: 'tally', mode: 'block', a: 1 }); eq(B.hotBridge.tally, null, 'a human-only hotseat is untouched: no bot seats, no table tally');
@@ -2789,7 +2790,7 @@ test('v2.6.122 bounty: a bot\'s oust marks it out, pays the LIVE predator (skipp
   T.clear(); T.from(4, { t: 'bounty' });
   eq(T.got[2].filter(m => m.t === 'bounty').length, 1, 'seat 4\'s ring predecessor (3) is OUT -- the bounty goes to the live one, seat 2');
   T.clear(); T.from(2, { t: 'bounty' });
-  eq(A.state.pool, 36, 'the active HUMAN predator is the live state: +6 there, not in a stale blob'); eq(A.net.roster[0].vp, 1);
+  eq(A.state.pool, 36, 'the active HUMAN predator is the live state: +6 there, not in a stale blob'); eq(A.net.roster[0].vp, 2, 'one for the prey, and one more for the last Methuselah remaining (v2.6.193, the rulebook\'s Ending the Game)');
   assert(T.got[3].some(m => m.t === 'roster' && m.players[1].out), 'an ousted bot still hears the roster');
   A.localTable = false; T.HB.reset([]);
 });
@@ -3203,7 +3204,7 @@ testA('v2.6.134 resolve straight out of Strike logs my taken line first; a remot
   ({ A, T, v, lines, bot } = cmbTable(1));
   A.cmbStrike('steal', v, 2); eq(lines().filter(l => /^Lisa strikes/.test(l)).length, 1, 'steal = one line'); assert(lines().includes('Lisa strikes: steals 2 blood.')); eq(A.avr.a, 0, 'a steal is not damage');
   bot({ duelCid: 'b9', duelName: 'Bot Vamp', b: 4 }); A.avrPhaseTo(4); bot({ ph: 5 });
-  eq(lines().filter(l => / takes /.test(l))[0], 'Lisa takes 4 (loses 3 blood, now 0) and goes to torpor.');
+  eq(lines().filter(l => / takes /.test(l))[0], 'Lisa takes 4 (loses 4 blood, now 1).', 'v2.6.193: [rulebook:steal-blood] the 2 stolen blood have moved before damage is mended -- 3 + 2 - 4 (it read torpor)');
   A.cmbStrike('dodge', v); assert(lines().includes('Lisa strikes: dodge \u2014 no damage either way this round.'));   // (v2.6.136: after the taken check -- a dodge BEFORE the bot's 4 would, correctly, make it miss)
   ({ A, T, v, lines, bot } = cmbTable(1));
   A.cmbStrike('hand', v, 1); bot({ duelCid: 'b9', duelName: 'Bot Vamp', b: 1 }); A.avrClear();
@@ -3232,11 +3233,11 @@ testA('v2.6.131/134 Classic without helpers: the Combat menu works as log lines 
   const tk = () => lines().filter(l => / takes /.test(l)).length; const n0 = tk(); answer(null); await r[4].fn(); eq(tk(), n0, 'Cancel writes nothing');
   A.localTable = false; T.HB.reset([]);
 });
-testA('v2.6.132 pre-test fixes: a combat started from the right-click menu pins the Played window; the tutorial describes the step rail', async () => {
+testA('v2.6.132 / v2.6.193: a combat started from the right-click menu opens the counters and stands on the Stage; the Played tray stays as the player left it', async () => {
   const { A, T, v } = cmbTable(2);
-  eq(A.playedPinned, false); A.cmbManeuver(v); eq(A.avr.mode, 'combat'); eq(A.playedPinned, true, 'the menu-started combat shows its panel');
+  eq(A.playedPinned, false); A.cmbManeuver(v); eq(A.avr.mode, 'combat'); eq(A.playedPinned, false, 'the tray is the player\'s own: v2.6.193 shows the combat on the Stage'); eq(A.STG.act().step, 'fight', 'a combat nobody announced is a combat all the same');
   const html = require('fs').readFileSync(CLIENT, 'utf8');
-  assert(!/Damage numbers reset <b>manually<\/b>/.test(html)); assert(/The row becomes the <b>step rail<\/b>/.test(html));
+  assert(!/Damage numbers reset <b>manually<\/b>/.test(html));
   A.localTable = false; T.HB.reset([]);
 });
 test('v2.6.133 twin (whole tally): the server\'s GAME_HANDLERS.tally and the hotseat bridge\'s tallyIn store the same combat tally over 400 random partial writes -- a/b/ph/rd, the duel map and the twelve fields, incl. srv-2.6.40\'s new-round zeroing of an absent a/b', () => {
@@ -3331,8 +3332,8 @@ testA('v2.6.136 Carrion Crows needs a strike resolution: a combat-ends strike in
   A.localTable = false; T.HB.reset([]);
   ({ A, T, v, lines, bot } = cmbTable(1));
   A.cmbStrike('hand', v, 1); bot({ duelCid: 'b9', duelName: 'Bot Vamp', eb: 1, xb: 1 }); A.cmbExtra(v); A.cmbNextPair(); eq(A.avr.sp, 2);
-  A.cmbStrike('ends', v); eq(A.cmbSideDamage(A.avr, 'a').inc, 1, 'pair 2 combat ends: the crows landed with pair 1');
-  eq(lines().filter(l => / takes /.test(l))[0], 'Lisa takes 1 (loses 1 blood, now 2).');
+  eq(lines().filter(l => / takes /.test(l))[0], 'Lisa takes 1 (loses 1 blood, now 2).', 'the crows landed with pair 1, and v2.6.193 settles a pair when it is done');
+  A.cmbStrike('ends', v); eq(A.cmbSideDamage(A.avr, 'a').inc, 0, 'pair 2 combat ends: nothing more comes in'); eq(lines().filter(l => / takes /.test(l)).length, 1, 'and the crows are not paid for twice');
   A.localTable = false; T.HB.reset([]);
   ({ A, T, v, lines, bot } = cmbTable(1));
   A.cmbStrike('dodge', v); bot({ duelCid: 'b9', duelName: 'Bot Vamp', b: 2, eb: 1 }); eq(A.cmbSideDamage(A.avr, 'a').inc, 1, 'a dodge stops the strike, not the crows');
@@ -3387,7 +3388,7 @@ test('v2.6.134 combat menu layout (Johan): Combat > Range (Maneuver / Set range 
   const flat = []; const walk = a => a.forEach(x => { if (x === '-') return; if (x.sub) walk(x.sub); else flat.push(x); }); walk(m);
   assert(flat.every(x => x.noUndo || x.disabled), 'no combat row pushes an undo'); assert(m.every(x => x === '-' || !x.sub || x.sub.every(y => y === '-' || !y.sub)), 'never deeper than three levels (Combat > row > number)');
   assert(/const AVR_PHASES=\['Before range','Determine range','Before strikes','Strike','Damage resolution','Press','End of round'\]/.test(html));
-  assert(/<span id="avrCnt">/.test(html) && /cnt\.style\.display = isC \? 'none' : ''/.test(html));
+  assert(/<span id="avrCnt">/.test(html));   // v2.6.193: the strip belongs to the bare counter alone, so nothing hides its numbers in a combat any more
 });
 
 /* ======================= v2.6.139: THE BOT TEMPO + THE KNOWLEDGE LAYER ======================= */
@@ -3539,7 +3540,7 @@ test('v2.6.140 the Stolen read-out follows bot v0.6.196\'s steal rule: a dodge O
   eq(A.cmbStolen(st({ sa: 'Hand 1' }), 'b'), null, 'no steal, no read-out');
   eq(A.cmbStolen({}, 'b'), null); eq(A.cmbStolen(null, 'b'), null, 'no tally reads as nothing, never a throw in the render');
   const html = require('fs').readFileSync(CLIENT, 'utf8');
-  assert(/const sv=cmbStolen\(avr, side\); if\(sv\)/.test(html) && !/const sm=\/\^Steal/.test(html), 'the panel\'s read-out goes through the one rule');
+  assert(/const ls=cmbStolen\(st, side\), ts=cmbStolen\(st, o\)/.test(html) && !/const sm=\/\^Steal/.test(html), 'v2.6.193: the damage of a side reads the steal through the one rule (the panel told the player to move the blood)');
   assert(/standard:'Every wait on a human lasts the wait time \(a question in combat: twice that\)/.test(html), 'Standard: the silent damage step is 1 x since bot v0.6.196 -- only a combat question is twice');
   assert(/adaptive:'[^']*never past the wait time \(a question in combat: twice that\)/.test(html), 'Adaptive\'s ceiling likewise');
 });
@@ -3952,14 +3953,14 @@ test('v2.6.153: Play offline hands the Table layout to the table before the deal
   C.startHotseat([{ name: 'You', deckText: DECK146 }, { name: 'Erik', deckText: DECK146 }], 'structured', { tableSetup: true, tableLayout: 'large' });
   eq(C.net.tableLayout, '', 'a Structured table ignores it'); eq(C.L4_CARD_S, 0.5);
 });
-test('v2.6.146: tableSetupOn -- a Classic table with the option; never a Structured one; never a table with a seated bot (bots camp by their own pattern); a vacant bot seat does not count', () => {
+test('v2.6.146: tableSetupOn -- a Classic table with the option; never a Structured one; v2.6.193: a seated bot is no obstacle (the client lays a bot at its own seat, l4Camp)', () => {
   const A = loadClient(CLIENT);
   if (!A.tableSetupOn) throw new Error('tableSetupOn not exposed (harness needs updating)');
   A.net.roster = ROSTER146(3);
   A.net.boardMode = 'classic'; A.net.tableSetup = false; eq(A.tableSetupOn(), false, 'the option is off');
   A.net.tableSetup = true; eq(A.tableSetupOn(), true, 'Classic + option');
   A.net.boardMode = 'structured'; eq(A.tableSetupOn(), false, 'a Structured table has its own zones');
-  A.net.boardMode = 'classic'; A.net.roster[1].bot = true; eq(A.tableSetupOn(), false, 'a bot is seated');
+  A.net.boardMode = 'classic'; A.net.roster[1].bot = true; eq(A.tableSetupOn(), true, 'a bot is seated: the humans still get their setup');
   A.net.roster[1].vacant = true; eq(A.tableSetupOn(), true, 'the bot left');
 });
 test('v2.6.146: online, the deal on a Classic table with the option asks for the first four crypt cards with the ORDINARY verb and lays the answers face down beside the globe; the deal line says so once, and a card drawn later is an ordinary draw', () => {
@@ -3984,7 +3985,7 @@ test('v2.6.146: online, the deal on a Classic table with the option asks for the
   eq(sent.filter(m => m.t === 'log' && /Drew <b>1 crypt card<\/b>/.test(m.html)).length, 1, 'and it logs like any draw');
   eq(sent.filter(m => m.t === 'drawCrypt').length, 4, 'the client asked exactly four times');
 });
-test('v2.6.146: no setup draws without the option, on a Structured table, or beside a bot; a short crypt gives what it has; a fetched card is never mistaken for a setup card', () => {
+test('v2.6.146: no setup draws without the option or on a Structured table; v2.6.193: beside a bot they are drawn as at any table; a short crypt gives what it has; a fetched card is never mistaken for a setup card', () => {
   const run = (cfg, crypt) => { const A = loadClient(CLIENT), sent = [];
     A.net.ws = { readyState: 1, send: j => sent.push(JSON.parse(j)) }; A.net.status = 'in'; A.net.you = 'Anna';
     A.net.roster = ROSTER146(4); Object.assign(A.net, cfg.net); if (cfg.bot) A.net.roster[2].bot = true;
@@ -3997,7 +3998,7 @@ test('v2.6.146: no setup draws without the option, on a Structured table, or bes
   r = run({ net: { boardMode: 'structured', tableSetup: true }, unc: ['V1', 'V2', 'V3', 'V4'] }, 8);
   eq(r.draws, 0, 'Structured: the server dealt the four'); assert(/and 4 uncontrolled crypt cards/.test(r.line)); eq(r.A.state.zones.uncontrolled.length, 4);
   r = run({ net: { boardMode: 'classic', tableSetup: true }, bot: true }, 12);
-  eq(r.draws, 0, 'a bot at the table: the hand-made setup');
+  eq(r.draws, 4, 'a bot at the table changes nothing for the human beside it');
   r = run({ net: { boardMode: 'classic', tableSetup: true } }, 2);
   eq(r.draws, 2, 'a crypt of two gives two'); assert(/2 crypt cards were placed/.test(r.line)); assert(/crypt: 0 remain/.test(r.line));
   r = run({ net: { boardMode: 'classic', tableSetup: true } }, 12);
@@ -4074,7 +4075,7 @@ test('v2.6.146: the option on the wire -- joined and started set it, took keeps 
   const C = loadClient(CLIENT), ringC = () => { const r = (typeof C.errRing === 'function') ? C.errRing() : C.errRing; return (r || []).map(e => e.m).join('\n'); };
   C.net.ws = { readyState: 1, send(){} }; C.net.status = 'in'; C.net.you = 'Anna'; C.net.roster = ROSTER146(3); C.net.roster[2].bot = true; C.net.boardMode = 'classic'; C.net.tableSetup = true;
   C.MP_HANDLERS.dealt({ deckName: 'D', hand: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], unc: [], lib: 53, crypt: 12 });
-  assert(/skipped at a table with bots/.test(ringC()), 'a table with a bot says why there is no setup, after the deal line');
+  eq(/skipped at a table with bots/.test(ringC()), false, 'v2.6.193: a table with a bot has its setup, so there is nothing to excuse');
   assert(!/does not know the suggested table setup/.test(ring()), 'a server that took it says nothing');
   const html = require('fs').readFileSync(CLIENT, 'utf8');
   assert(html.indexOf("net._createSetup = ($('#mpBoard').value==='classic') && !!($('#mpSetup') && $('#mpSetup').checked);") > 0, 'create reads the box, for a Classic room only');
@@ -4084,7 +4085,7 @@ test('v2.6.146: the option on the wire -- joined and started set it, took keeps 
   assert(html.indexOf("startHotseat(players, boardMode, { tableSetup: !!($('#offSetup') && $('#offSetup').checked), tableLayout:") > 0, 'which hands it to the table (v2.6.153: beside the Table layout)');
   assert(html.indexOf("tableSetup: B._tableSetup || undefined,") > 0, 'the hotseat bridge tells its bots what the server would');
   assert(html.indexOf("#mpSetupRow{grid-column:auto}") > 0, 'the row takes ONE cell of the dialog\'s two-column grid, its description the other (a bare .mpcheck spans both, and the description then pushed every later row out of step)');
-  assert(/board\.disabled=false; helpers\.disabled=false;\n  \}\n  tableSetupSync\(\);/.test(html), 'a bot seat forces Structured in code (no change event) -- the box is greyed with it');
+  assert(/    helpers\.disabled=false;\n  \}\n  tableSetupSync\(\);/.test(html), 'the bot lock ends by asking what the box should look like (v2.6.193: a bot seat no longer greys it, the board style alone does)');
   assert(html.indexOf("['mpBoard','offBoard'].forEach(id=>{ const e=$('#'+id); if(e) e.addEventListener('change', tableSetupSync); });") > 0, 'both board-style selects grey their box');
 });
 test('v2.6.146: the pin button is the panel\'s own corner and the pinned edge is calm', () => {
@@ -4165,17 +4166,17 @@ test('v2.6.148: a reload keeps the own pool globe -- joined reads its place from
   A.net._myGlobeAt = { x: 1, y: 1 }; A.MP_HANDLERS.started({ players: ROSTER146(5), turn: 1, boardMode: 'classic', tableSetup: true });
   eq(A.net._myGlobeAt, null, 'a new match starts from the seats');
 });
-test('v2.6.148: the lobby offers Add bot in a Structured room only -- the rule reads the ROOM\'s board style, because the lobby message never carried one', () => {
+test('v2.6.148: the lobby message never carried the board style, so a rule about it had to read the ROOM\'s; v2.6.193: there is no such rule left -- Add bot is offered in a Classic room as in a Structured one', () => {
   const A = loadClient(CLIENT);
   A.net.lobby = true; A.net.isHost = true; A.conv.uiMode = 'full';
   A.net.lobbyData = { players: [{ name: 'a' }], seats: 1 };         // exactly what the server sends: seats, players, watchers
   A.net.boardMode = 'classic';
-  assert(/Structured/.test(A.netBotWhy()), 'a Classic room refuses');
+  eq(A.netBotWhy(), '', 'a Classic room offers the button');
   A.net.boardMode = 'structured';
   eq(A.netBotWhy(), '', 'a Structured room offers the button');
   const srv = require('fs').readFileSync(require('path').join(__dirname, 'elysium-server.js'), 'utf8');
   const ls = srv.slice(srv.indexOf('function lobbyState(room){'), srv.indexOf('function bcastLobby'));
-  eq(/boardMode/.test(ls), false, 'the server\'s lobby message has no boardMode -- which is why the old check never fired');
+  eq(/boardMode/.test(ls), false, 'the server\'s lobby message has no boardMode');
 });
 test('v2.6.147: the pin is the needle alone -- it lies while the panel is loose and stands when the panel is pinned, the tooltip says which, and the setter never rewrites the button', () => {
   const html = require('fs').readFileSync(CLIENT, 'utf8');
@@ -4316,36 +4317,22 @@ test('v2.6.149 (K4 + found on the way): the felt\'s Round/Turn label follows the
   assert(html.indexOf("if(late && !warned){ warned=true; toast('⏳ Five minutes left on the match clock'); }\n    updateL3Timer();") > 0, 'and the felt\'s centre clock ticks with the match clock');
   assert(html.indexOf("clearInterval(net.clockT); net.clockT=null;\n      updateL3Timer();") > 0 && html.indexOf("if(!net.matchEnd){ el.hidden=true; updateL3Timer(); return; }") > 0, '...to the end, and clears with it');
 });
-test('v2.6.149 (K5) / v2.6.150: another seat\'s resolver never opens the Played tray on my screen -- the tab lights up and names it; a combat I start from the card menu shows the tray and takes it away again; my own pin stays', () => {
+test('v2.6.149 (K5) / v2.6.193: no counter opens, holds or closes the Played tray -- a block, a vote and a combat stand on the Stage, and the tray is the player\'s own', () => {
   const A = loadClient(CLIENT);
-  if (!A.pinPlayed || !A.closePlayed || !A.togglePlayed || A.playedAutoPin === undefined) throw new Error('pinPlayed / closePlayed / togglePlayed / playedAutoPin not exposed (harness needs updating)');
+  if (!A.pinPlayed || !A.closePlayed || !A.togglePlayed) throw new Error('pinPlayed / closePlayed / togglePlayed not exposed (harness needs updating)');
   const cls = new Set(); A.__doc._ids.playedOverlay = { classList: { add(c){ cls.add(c); }, remove(c){ cls.delete(c); }, contains(c){ return cls.has(c); }, toggle(c, on){ if (on) cls.add(c); else cls.delete(c); return !!on; } } };
   try {
     A.net.helperPolicy = { allowLocal: false, settings: { resBlock: true, resVote: true, resCombat: true } };   // the table's helpers on, as the host set them
-    const tabCls = new Set(); let lab = { hidden: true, textContent: '' };
-    A.__doc._ids.playedTab = { classList: { add(c){ tabCls.add(c); }, remove(c){ tabCls.delete(c); }, contains(c){ return tabCls.has(c); }, toggle(c, on){ if (on) tabCls.add(c); else tabCls.delete(c); return !!on; } } };
-    A.__doc._ids.playedTabAvr = lab;
-    A.MP_HANDLERS.tally({ mode: 'vote', a: 1, b: 0 });
-    eq(A.playedPinned, false, 'someone opens a Vote: NOTHING opens on my screen (v2.6.149 pinned the tray; Johan: each player opens or pins by themselves)'); eq(cls.has('show'), false);
-    eq(tabCls.has('live'), true, 'the tab pulses'); eq(lab.hidden, false); eq(lab.textContent, 'VOTE', 'and names the resolver');
+    A.MP_HANDLERS.tally({ mode: 'vote', a: 1, b: 0 }); eq(A.playedPinned, false, 'someone opens a Vote: nothing opens on my screen'); eq(cls.has('show'), false);
     A.MP_HANDLERS.tally({ mode: null, a: 0, b: 0, res: 1 });
-    eq(tabCls.has('live'), false, 'the Vote resolves: the tab goes quiet'); eq(lab.hidden, true);
-    A.pinPlayed(); eq(A.playedAutoPin, false, 'a pin of my own');
-    A.MP_HANDLERS.tally({ mode: 'vote', a: 0, b: 0 }); A.MP_HANDLERS.tally({ mode: null, a: 0, b: 0 });
-    eq(A.playedPinned, true, 'a tray I pinned myself stays'); A.closePlayed();
-    A.pinPlayedAuto(); eq(A.playedAutoPin, true, 'a combat I start from the card menu shows the tray (cmbEnsure)');
-    A.avr.mode = 'combat'; A.avrRender(); A.avr.mode = null; A.avrRender();
-    eq(A.playedPinned, false, '...and the tray goes with the combat');
-    A.pinPlayedAuto(); A.togglePlayed(); A.togglePlayed(); eq(A.playedPinned, true); eq(A.playedAutoPin, false, 'two clicks on the tab: mine from then on');
-    A.avr.mode = null; A.avrRender(); eq(A.playedPinned, true, 'and it stays');
-  } finally { delete A.__doc._ids.playedOverlay; delete A.__doc._ids.playedTab; delete A.__doc._ids.playedTabAvr; A.net.helperPolicy = null; }
+    A.pinPlayed(); A.MP_HANDLERS.tally({ mode: 'vote', a: 0, b: 0 }); A.MP_HANDLERS.tally({ mode: null, a: 0, b: 0 }); eq(A.playedPinned, true, 'a tray I pinned stays');
+    A.closePlayed(); A.avr.mode = 'combat'; A.avrRender(); eq(A.playedPinned, false, 'a combat opens no tray either'); A.avr.mode = null; A.avrRender();
+  } finally { delete A.__doc._ids.playedOverlay; A.net.helperPolicy = null; }
   const html = require('fs').readFileSync(CLIENT, 'utf8');
-  assert(html.indexOf("if(avr.mode!=='combat'){ avrOpen('combat'); if(avr.mode==='combat' && !playedIsOpen()) pinPlayedAuto(); }") > 0, 'a combat started from the card menu shows its panel the same way');
-  assert(/let playedPinned=false, playedShowT=null, playedHideT=null, playedAutoPin=false;[^\n]*\nlet avr=avrFresh\(null\)/.test(html), 'the tray\'s state is declared beside avr: avrRender runs during start-up and reads it (declared where playedPinned was, the page died in the TDZ -- twice)');
-  assert(html.indexOf("if(!_ov($('#playedOverlay')) && !_ov($('#playedTab'))) hidePlayedSoon(); } }") > 0, 'a hover peek the live resolver held open closes with it too (the review found it: hidePlayedSoon refuses while a resolver runs, and nothing hid it afterwards)');
+  assert(/let playedPinned=false, playedShowT=null, playedHideT=null;[^\n]*\nlet avr=avrFresh\(null\)/.test(html), 'the tray\'s state is declared beside avr: avrRender runs during start-up (declared where playedPinned was, the page died in the TDZ -- twice)');
+  assert(!/playedAutoPin|pinPlayedAuto|id="avrDuel"|avrDuelRender/.test(html), 'the old panel is gone, not hidden: the duel view, its rail and the tray that opened by itself');
   eq(API.L4_SEAT.topY, undefined, 'v2.6.150: the top row is back at the top edge');
   assert(html.indexOf("const gy=top ? T.y+L4_SEAT.m+(tableLarge()?L4_SEAT.largeTop:0) : (tableLarge()?L4_SEAT.largeBottom:L4_SEAT.lowBottom)-G.ch-G.dy;") > 0, "the seat formula (v2.6.153: the room's Table layout moves both rows)");
-  eq(html.indexOf("hx(AVR_HKEYS[avr.mode]) && !playedIsOpen()) pinPlayedAuto(); avrRender();"), -1, 'the tally handler pins nothing');
 });
 test('v2.6.149 (K6): a roster change no longer empties the felt of the other seats\' cards, and a seat that dropped off says so on its globe', () => {
   const A = loadClient(CLIENT);
@@ -5591,11 +5578,234 @@ testA('v2.6.165 (review) a busy table cannot postpone our push forever: re-armed
   assert(tSent && tSent <= 1900, 'the board went out within the max wait although the debounce was re-armed every 100 ms: ' + (tSent || 'never in 3 s'));
   A.net.ws = null; A.net.status = 'off'; A.net.roster = [];
 });
-test('v2.6.165 (C-16) the duel panel keeps ONE live-refresh timer while the counter stepper is open (each click on the chip started another)', () => {
-  const html = require('fs').readFileSync(CLIENT, 'utf8');
-  assert(/let _duelStepT=null;/.test(html), 'a single module-level handle');
-  assert(/clearInterval\(_duelStepT\); _duelStepT=setInterval\(/.test(html), 'cleared before it is set again');
-  assert(!/const iv=setInterval\(\(\)=>\{ const st=\$\('#ctStepper'\)/.test(html), 'the per-click timer is gone');
+/* v2.6.193: v2.6.165's test of the duel panel's refresh timer went with the panel; the Stage has no timer of its own (the test below pins that) */
+
+/* ---------- v2.6.193: the rules engine and the Stage ----------
+   The engine's own tests are test-rules.js; these prove the client on top of it: the state follows the table's words, this seat's
+   bookkeeping happens once and only on this seat's board, the questions go to the right player, and nothing is painted unescaped.
+   The cards are invented; their texts are written the way the card file writes them. */
+const STAGE_CARDS = (() => {
+  let id = 990000; const nv = n => [{ type: 'Lexicographical', name: n }];
+  const vamp = (name, cap, disciplines, text, title) => ({ id: ++id, printed_name: name, suffix: '', kind: 'Crypt', name_variants: nv(name), prints: [], types: ['Vampire'], text: text || 'Camarilla.', clan: 'Ventrue', path: '', capacity: cap, disciplines, title: title || '' });
+  const lib = (name, types, text, o) => ({ id: ++id, printed_name: name, suffix: '', kind: 'Library', name_variants: nv(name), prints: [], types: types.split('/'), text, cost: (o && o.cost) || null, clan_requirement: [], path_requirement: [], discipline_requirement: o && o.disc ? { type: 'Mono', disciplines: [o.disc] } : null });
+  return [
+    vamp('Nana Stage', 5, ['aus', 'OBF', 'DOM', 'pot']), vamp('Nora Stage', 3, ['obf']), vamp('Prince Stage', 7, ['DOM', 'PRE'], 'Camarilla prince of Testville.', 'Prince'), vamp('Watcher Stage', 4, ['aus'], 'Camarilla: Watcher Stage gets +1 intercept.'), vamp('Stuck Stage', 4, ['pot'], 'Camarilla: Stuck Stage does not unlock as normal.'),
+    lib('Stage Veil', 'Action Modifier', '[obf] +1 stealth.\n[OBF] +2 stealth.', { disc: 'obf' }), lib('Stage Ear', 'Reaction', '[aus] +1 intercept.', { disc: 'aus' }), lib('Stage Push', 'Action Modifier', 'Only usable during a bleed action.\n[dom] +1 bleed (limited).\n[DOM] +2 bleed (limited).', { disc: 'dom' }),
+    lib('Stage Blade', 'Equipment', 'Weapon, melee.\nStrike: strength +1 damage.', { cost: { type: 'Pool', value: 1 } }), lib('Stage Ghoul', 'Retainer', 'Ghoul with 2 life.\nThe employer gets +1 bleed.', { cost: { type: 'Blood', value: 1 } }), lib('Stage Golem', 'Ally', 'Golem with 3 life. 2 strength, 0 bleed.', { cost: { type: 'Pool', value: 2 } }),
+    lib('Stage Flash', 'Combat', '[aus] Maneuver or press.', { disc: 'aus' }), lib('Stage Grip', 'Combat', 'Only usable at close range before strikes are chosen.\n[aus] Grapple, with 1 optional press.', { disc: 'aus' }),
+    lib('Stage Rush', 'Action', 'Do not replace until after this action.\n[pot] \u24b9 Enter combat with a minion.', { disc: 'pot' }), lib('Deep Song', 'Action', '[ani] \u24b9 Bleed with +1 bleed.\n[ANI] Frenzy. \u24b9 Enter combat with and lock a vampire. The target vampire is considered the acting minion during that combat.', { disc: 'ani' }),
+    lib('Stage Motion', 'Political Action', 'Choose two or more Methuselahs. If this referendum passes, each chosen Methuselah burns 2 pool.'), lib('Stage Decree', 'Political Action', 'Choose two or more Methuselahs. If this referendum passes, each chosen Methuselah burns 2 pool.', { cost: { type: 'Blood', value: 1 } }), lib('Stage Work', 'Master', 'Gain 1 pool.', { cost: { type: 'Pool', value: 1 } }), lib('Stage Haste', 'Combat', '[pot] 1 additional strike (limited).', { disc: 'pot' }), lib('Stage Slow', 'Action Modifier', 'Do not replace until the end of the current turn.\n[obf] +1 stealth.', { disc: 'obf' })
+  ];
+})();
+function stageTable(o){                                             // a local table: me (seat 1) and fake bot seats that record what they are sent -- or other humans at the same screen
+  o = o || {}; const A = loadClient(CLIENT), T = parityTable(A, o.seats || [['You'], ['B2', true], ['B3', true]]);
+  A.processCardData(STAGE_CARDS, 'stage'); A.conv.tournament = false; A.net.helperPolicy = null; A.net.turnSeat = o.turn || 1; A.net.turnNo = 5; A.clearTable({}); A.state.pool = 20; A.state.phase = 2; A.STG.reset(); A.toast = () => {}; A.uiDialog = () => Promise.resolve(true);
+  const put = (name, kind, zone, blood) => { const c = A.makeCard(name, kind || 'crypt'); A.move(c, zone || 'ready', { x: 100, y: 60, faceDown: false }); if (blood != null) c.blood = blood; return c; };
+  const lines = () => A.errRing.map(e => e.m), since = f => { const n = lines().length; f(); return lines().slice(n); };
+  const bot = (seat, html) => T.from(seat, { t: 'log', html }), says = (seat, p) => T.from(seat, { t: 'say', i: A.SAY.indexOf(p) }), tick = ms => new Promise(r => setTimeout(r, ms || 5));
+  const ask = () => { const m = A.STG.model(); return m ? m.html : ''; }, btns = () => [...ask().matchAll(/<button type="button" class="stgB([^"]*)" data-do="([^"]+)"(?: data-arg="([^"]*)")?[^>]*>([^<]*)/g)].map(m => ({ pri: / pri/.test(m[1]), do: m[2], arg: m[3], label: m[4] }));
+  const end = () => { A.localTable = false; T.HB.reset([]); };
+  return { A, T, S: A.STG, put, lines, since, bot, says, tick, ask, btns, end, press: l => { const b = btns().find(x => x.label.indexOf(l) === 0); if (!b) throw new Error('no button "' + l + '" in: ' + btns().map(x => x.label).join(' | ') + ' -- ' + ask().replace(/<[^>]+>/g, ' ').slice(0, 200)); return A.STG.do(b.do, b.arg, { clientX: 0, clientY: 0 }); } };
+}
+test('v2.6.193 the client carries the engine it was tested with: the RULES block is elysium-rules.js, byte for byte (re-embed: node embed-rules.js)', () => {
+  const fs = require('fs'), p = require('path'); if (!API.RULES) throw new Error('RULES not exposed (harness needs updating)');
+  const r = require('child_process').spawnSync(process.execPath, [p.join(__dirname, 'embed-rules.js'), '--check', CLIENT], { encoding: 'utf8' }); eq(r.status, 0, (r.stdout || '') + (r.stderr || ''));
+  eq(API.RULES.VERSION, require('./elysium-rules.js').VERSION); assert(fs.existsSync(p.join(__dirname, 'test-rules.js')), 'the engine\'s own tests ship beside it');
+});
+testA('v2.6.193 a bleed against you: the state follows the bot\'s own lines, the question is yours, and the pool is taken once -- on your board, by your client, undoable; the outcome says so', async () => {
+  const t = stageTable({ turn: 2 }), { A, S } = t; t.put('Nana Stage', 'crypt', 'ready', 4);
+  t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 2.'); let a = S.act(); eq(a.kind, 'bleed'); eq(a.by, 2); eq(a.tg[0], 3, 'nobody named: its prey');
+  t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 2. Target: <b>You</b>\'s pool.'); a = S.act(); eq(a.tg[0], 1, 'aimed at me'); eq(a.step, 'block');
+  assert(/Do you block\?/.test(t.ask()), t.ask()); eq(t.btns().map(b => b.label).join('|'), 'Block with Nana Stage|No block|Let it through'); eq(t.btns().find(b => b.pri).label, 'No block', 'one likely answer, and it is the red one');
+  const got = t.T.got[2].length; await t.press('No block'); assert(t.T.got[2].slice(got).some(m => m.t === 'say' && A.SAY[m.i] === 'No block'), 'the button says the table\'s own phrase'); eq(S.act().step, 'open'); assert(/resolves the action/.test(t.ask()), 'now the bot\'s word');
+  eq(A.state.pool, 20); t.says(2, 'It resolves'); eq(A.state.pool, 18, 'two pool'); eq(S.act(), null); assert(/You lose <b>2<\/b> pool/.test(t.ask()) && /data-do="undo"/.test(t.ask()), t.ask());
+  t.bot(2, 'The bleed goes through: <b>You</b>, \u22122 pool (adjust yours).'); t.says(2, 'It resolves'); eq(A.state.pool, 18, 'and only once'); A.undo(); eq(A.state.pool, 20, 'Undo puts it back'); t.end();
+});
+testA('v2.6.193 nothing is taken twice, and nothing at all where the player does it: a pool moved by hand stands, tournament mode and the helper switched off leave the board alone while the Stage\'s questions follow their own switch', async () => {
+  const run = async f => { const t = stageTable({ turn: 2 }); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 3. Target: <b>You</b>\'s pool.'); if (f) f(t.A, t); t.A.saySend(t.A.SAY.indexOf('No block')); t.says(2, 'It resolves'); const p = t.A.state.pool; t.end(); return p; };
+  eq(await run(), 17); eq(await run(A => { A.state.pool = 17; }), 17, 'taken by hand first'); eq(await run(A => { A.conv.tournament = true; }), 20, 'tournament mode'); eq(await run(A => { A.net.helperPolicy = { allowLocal: false, settings: { on: true, guide: true, auto: false, resBlock: true, resVote: true, resCombat: true } }; }), 20, 'the bookkeeping helper off');
+  const t = stageTable({ turn: 2 }); t.A.net.helperPolicy = { allowLocal: false, settings: { on: true, guide: true, auto: false, resBlock: true, resVote: true, resCombat: true } }; t.bot(2, '<b>Bot Vamp</b> bleeds for 3. Target: <b>You</b>\'s pool.'); assert(/Do you react|Do you block|Nobody of yours can block/.test(t.ask()), 'the guide still asks'); t.A.net.helperPolicy = null; t.A.conv.tournament = true; eq(t.S.model(), null, 'and a clean table shows nothing'); t.end();
+});
+testA('v2.6.193 my own turn: the hunt fills up to the capacity, a bleed that lands takes the Edge, and a minion that has bled is offered no second bleed as its first choice', async () => {
+  const t = stageTable({ seats: [['You'], ['B2', true]] }), { A, S } = t, n = t.put('Nana Stage', 'crypt', 'ready', 4), m = t.put('Nora Stage', 'crypt', 'ready', 3);
+  A.selectOnly(n); eq(t.btns().map(b => b.label).join('|'), 'Bleed B2 for 1|Hunt|Other|Influence \u25b8'); await t.press('Hunt'); eq(S.act().kind, 'hunt'); eq(n.locked, true); t.says(2, 'No block'); eq(S.act().step, 'open'); await t.press('Gain 1 blood'); eq(n.blood, 5, 'one blood'); eq(S.act(), null);
+  A.selectOnly(m); await t.press('Hunt'); t.says(2, 'No block'); await t.press('Gain 1 blood'); eq(m.blood, 3, 'a full vampire drains off what is over its capacity'); assert(/No room for more blood/.test(t.ask()), t.ask());
+  m.locked = false; A.selectOnly(m); await t.press('Bleed B2 for 1'); t.says(2, 'No block'); await t.press('Bleed for 1'); eq(A.state.edge, false, 'the bled Methuselah still has a word'); t.says(2, 'Pass'); eq(A.state.edge, true, 'the Edge'); eq(A.state.pool, 20);
+  m.locked = false; A.selectOnly(m); const b = t.btns().find(x => /^Bleed/.test(x.label)); eq(b.label, 'Bleed again'); eq(b.pri, false, '[rulebook:who-can-bleed] said, not refused'); t.end();
+});
+testA('v2.6.193 a block: the blocker stays unlocked through the attempt and locks when the block succeeds; stealth and intercept start from what the minions always have, and the verdict is the frozen line the bots read', async () => {
+  const t = stageTable({ turn: 2 }), { A, S } = t, w = t.put('Watcher Stage', 'crypt', 'ready', 3); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> hunts. Target: <b>You</b>\'s pool.'); if (S.act().order[S.act().at] !== 1) { t.says(3, 'No block'); }
+  await t.press('Block with Watcher Stage'); eq(S.act().step, 'attempt'); eq(w.locked, false, '[rulebook:who-may-attempt-to-block] an attempt locks nobody'); await t.tick(80); eq(A.avr.mode, 'block'); eq(A.avr.b, 1, 'its own +1 intercept');
+  t.T.from(2, { t: 'tally', mode: 'block', a: 3 }); await t.tick(5); assert(/needs <b>2<\/b> more intercept/.test(t.ask()), t.ask()); let L = t.since(() => { t.press('The block fails'); }); assert(L.some(x => x === 'Block: Stealth 3 vs Intercept 1 \u2014 block fails.'), L.join(' / ')); eq(w.locked, false); eq(S.act().step, 'block', 'the same Methuselah may try with another minion');
+  assert(!/Block with Watcher/.test(t.ask()), 'but not with the same one: ' + t.ask().slice(-300)); t.end();
+  const u = stageTable({ turn: 2 }), v = u.put('Watcher Stage', 'crypt', 'ready', 3); u.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await u.press('Block with Watcher Stage'); await u.tick(80); u.bot(2, 'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.'); eq(v.locked, true, '[rulebook:3-minion-phase] now it locks'); eq(u.S.act().step, 'fight'); u.end();
+});
+testA('v2.6.193 a card from the hand is played by its rules: it adds its stealth to the counter, it is replaced at once -- unless it says when -- and a second copy is not offered to the same minion in the same action', async () => {
+  const t = stageTable({ seats: [['You'], ['B2', true]] }), { A, S } = t, n = t.put('Nana Stage', 'crypt', 'ready', 4); ['Stage Veil', 'Stage Veil', 'Stage Slow'].forEach(x => A.move(A.makeCard(x, 'lib'), 'hand', {})); for (let i = 0; i < 6; i++) A.move(A.makeCard('Stage Work', 'lib'), 'library', {}); A.state.maxHand = 3;
+  A.selectOnly(n); await t.press('Bleed B2 for 1'); t.bot(2, '<b class="clog" data-cid="b7">Bot Two</b> attempts to block.'); t.T.from(2, { t: 'tally', mode: 'block', b: 1 }); await t.tick(80); assert(/blocks you unless you add <b>2<\/b> stealth/.test(t.ask()) || /blocks you unless you add <b>1<\/b> stealth/.test(t.ask()), t.ask());
+  const hb = t.btns().filter(b => b.do === 'play').map(b => b.label); assert(hb.indexOf('Stage Veil +2') === 0 && hb.length === 2, 'the best level of each card, once: ' + hb.join('|')); await t.press('Stage Veil +2'); eq(A.avr.a, 2, 'the superior level: +2'); await t.tick(320); eq(A.state.zones.hand.length, 3, '[rulebook:drawing-cards] replaced at once');
+  t.T.from(2, { t: 'tally', mode: 'block', b: 4 }); await t.tick(5); assert(!t.btns().some(b => /^Stage Veil/.test(b.label)), '[rulebook:reaction-cards] one copy an action for the same minion: ' + t.btns().map(b => b.label).join('|')); await t.press('Stage Slow +1'); await t.tick(320); eq(A.state.zones.hand.length, 2, 'this one waits for the end of the turn'); t.end();
+});
+testA('v2.6.193 costs and cards in play: equipment is paid for and attached when the action succeeds, burned without a cost when it is blocked; a retainer comes with its life; an ally stands on its own and cannot act yet', async () => {
+  const go = async (card, ok) => { const t = stageTable({ seats: [['You'], ['B2', true]] }), n = t.put('Nana Stage', 'crypt', 'ready', 4), k = t.A.makeCard(card, 'lib'); t.A.move(k, 'hand', {}); t.A.selectOnly(n); await t.A.playFromHand(k, false); await t.tick(5); eq(t.S.act().card, card, card + ' announced an action'); if (ok) { t.says(2, 'No block'); await t.press(t.btns().find(b => b.pri).label); } else { t.bot(2, '<b class="clog" data-cid="b7">Bot Two</b> attempts to block.'); await t.tick(80); t.bot(2, 'Block: Stealth 1 vs Intercept 2 \u2014 block succeeds.'); t.A.avrClear(); t.bot(2, 'Combat: 0 vs 0 damage dealt.'); await t.tick(1000); } return { t, n, k, A: t.A }; };
+  let r = await go('Stage Blade', true); eq(r.A.state.pool, 19); eq(r.k.host, r.n.id, 'on the acting minion'); r.t.end(); r = await go('Stage Blade', false); eq(r.A.state.pool, 20, '[rulebook:3-resolve-the-action] a blocked action costs nothing'); r.t.end();
+  r = await go('Stage Ghoul', true); eq(r.n.blood, 3, 'one blood'); eq(r.k.host, r.n.id); eq(r.k.blood, 2, 'two life'); eq(r.S || r.t.S.perm(r.n, 1).bleed, 1, 'and its +1 bleed counts'); r.t.end();
+  r = await go('Stage Golem', true); eq(r.A.state.pool, 18); eq(r.k.host || null, null); eq(r.k.blood, 3); eq(r.A.RULES.mayAct({ zone: 'ready', locked: false, fresh: true }), false, '[rulebook:effect-in-recruit-ally]'); r.A.selectOnly(r.k); assert(!r.t.btns().some(b => /^Bleed|^Hunt/.test(b.label)), 'not offered an action this turn'); r.t.end();
+});
+testA('v2.6.193 my referendum: the terms are set on the Stage, go out in the line the bots read, my votes and the card\'s own are counted, a tie fails, and a passed one changes my pool too', async () => {
+  const run = async (against, card) => { card = card || 'Stage Motion'; const t = stageTable(), { A, S } = t, p = t.put('Prince Stage', 'crypt', 'ready', 6), k = A.makeCard(card, 'lib'); A.move(k, 'hand', {}); A.selectOnly(p); await A.playFromHand(k, false); await t.tick(5); eq(S.act().kind, 'political'); t.says(2, 'No block'); t.says(3, 'No block'); await t.press('To the vote'); assert(/Set the terms/.test(t.ask()), t.ask());
+    ['1,-2', '2,-2'].forEach(x => S.do('term', x)); const L = t.since(() => { t.press('Open the vote'); }); assert(L.indexOf('Referendum terms \u2014 ' + card + ': You \u22122, B2 \u22122.') >= 0, L.join(' / ')); eq(A.avr.mode, 'vote'); eq(A.avr.a, 3, 'a prince is 2 votes, the card 1');
+    t.bot(2, 'B2 casts ' + against + ' votes against.'); t.T.from(2, { t: 'tally', mode: 'vote', b: against }); t.T.from(3, { t: 'chat', msg: 'No votes from me.' }); await t.tick(5); await t.press('Count the votes'); await t.tick(5); const pool = A.state.pool, txt = t.ask().replace(/<[^>]+>/g, ''), out = t.lines().slice(-6), blood = p.blood; t.end(); return { pool, txt, out, blood }; };
+  let r = await run(2); eq(r.pool, 18, 'the terms on my own board'); assert(/passes, 3 to 2/.test(r.txt), r.txt); assert(r.out.some(x => x === 'Referendum passes \u2014 Stage Motion: You \u22122, B2 \u22122.'), r.out.join(' / '));
+  r = await run(3); eq(r.pool, 20, '[rulebook:3-resolve-the-referendum] a tie fails'); assert(/fails, 3 to 3/.test(r.txt), r.txt); eq(r.blood, 6);
+  r = await run(2, 'Stage Decree'); eq(r.blood, 5, '[rulebook:3-resolve-the-action] the action succeeded, so its cost is paid -- once, not again with the result'); eq(r.pool, 18); r = await run(3, 'Stage Decree'); eq(r.blood, 5, 'and it is paid although the referendum fails'); eq(r.pool, 20);
+});
+testA('v2.6.193 a combat pays its wounds: blood for damage when the step is left, torpor when it runs out, burned by aggravated damage beyond that -- off the table with every card on it, never into the ash heap (this client keeps burned vampires apart) -- and an ally loses life', async () => {
+  const fight = async (o) => { const t = stageTable({ turn: 2 }), { A } = t, v = t.put(o.ally ? 'Stage Golem' : 'Nana Stage', o.ally ? 'lib' : 'crypt', 'ready', o.blood); if (o.gear) { const g = t.put('Stage Blade', 'lib', 'ready'); A.attach(g, v); }
+    t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await t.press('Block with'); await t.tick(80); t.bot(2, 'Block: Stealth 0 vs Intercept 0 \u2014 block succeeds.'); t.T.from(2, Object.assign({ t: 'tally', mode: 'combat', duelCid: 'b9', duelName: 'Bot Vamp', ph: 3 }, o.in)); await t.tick(5); t.T.from(2, { t: 'tally', mode: 'combat', ph: 4 }); await t.tick(5); t.T.from(2, { t: 'tally', mode: 'combat', ph: 5 }); await t.tick(20); return { t, A, v }; };
+  let r = await fight({ blood: 4, in: { a: 2 } }); eq(r.v.blood, 2, 'mended with blood'); eq(r.v.zone, 'ready'); r.t.end(); r = await fight({ blood: 1, in: { a: 2 } }); eq(r.v.blood, 0); eq(r.v.zone, 'torpor', '[rulebook:torpor]'); r.t.end();
+  r = await fight({ blood: 1, gear: true, in: { a: 2, ga: 1 } }); eq(r.v.zone, 'burned', 'wounded, and then aggravated damage nothing is left to prevent with'); eq(r.A.state.zones.ash.map(i => r.A.state.cards.get(i).name).join(), 'Stage Blade', '[rulebook:burn] what is on it is burned too'); r.A.undo(); eq([...r.A.state.cards.values()].find(c => c.name === 'Nana Stage').zone, 'ready', 'one Undo'); r.t.end();
+  r = await fight({ ally: true, blood: 3, in: { a: 2 } }); eq(r.v.blood, 1, 'life'); eq(r.v.zone, 'ready'); r.t.end(); r = await fight({ ally: true, blood: 2, in: { a: 2 } }); eq(r.v.zone, 'ash', 'an ally with no life left is burned'); r.t.end();
+});
+testA('v2.6.193 additional strikes: each pair is paid for when it is done, only a side with a strike left is asked for one, a card that gives them is offered after the first pair, and the bot\'s question for one is mine to answer -- whatever label the counters still carry', async () => {
+  const t = stageTable({ turn: 2 }), { A, S } = t, v = t.put('Nana Stage', 'crypt', 'ready', 5); A.move(A.makeCard('Stage Haste', 'lib'), 'hand', {}); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await t.press('Block with'); await t.tick(80); t.bot(2, 'Block: Stealth 0 vs Intercept 0 \u2014 block succeeds.');
+  const W = m => t.T.from(2, Object.assign({ t: 'tally', mode: 'combat', rd: 1, rng: 'close', pr: null, duelCid: 'b9', duelName: 'Bot Vamp' }, m)); W({ ph: 3, sp: 1 }); await t.tick(5); t.bot(2, 'Bot Vamp strikes with hands for 2.'); W({ ph: 3, sp: 1, a: 2, sa: 'Hand' }); await t.press('Hand strike 1'); W({ ph: 4, sp: 1, a: 2, sa: 'Hand' }); await t.tick(5);
+  assert(t.btns().some(b => /^Stage Haste \+1 strike/.test(b.label)), 'after the first pair: ' + t.btns().map(b => b.label).join('|')); await t.press('Stage Haste +1 strike'); eq(A.avr.xb, 1); await t.press('Take it'); eq(v.blood, 3, 'the first pair is paid'); W({ ph: 3, sp: 2, a: 2, b: 1, sa: 'Hand', sb: 'Hand 1', xb: 1 }); await t.tick(5);
+  assert(/Additional strike\./.test(t.ask()), 'the bot left my old label on the counters, and still it is my strike: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(0, 260)); await t.press('Hand strike 1'); eq(A.avr.b, 2, 'the counters hold the round'); W({ ph: 4, sp: 2, a: 3, b: 2, sa: 'Hand', sb: 'Hand 1', xb: 1 }); await t.tick(5); assert(/takes <b>1<\/b>: \u22121 blood/.test(t.ask()), 'only what this pair did: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(0, 260)); await t.press('Take it'); eq(v.blood, 2);
+  eq(t.lines().filter(l => / takes /.test(l)).join(' | '), 'Nana Stage takes 2 (loses 2 blood, now 3). | Nana Stage takes 1 (loses 1 blood, now 2).'); t.end();
+});
+testA('v2.6.193 a press stands: a bot that writes all of its counters over it (its write was on its way) does not end the combat for me alone; and a combat one side closed too early is the same combat when the other fights on', async () => {
+  const t = stageTable({ turn: 2 }), { A, S } = t, v = t.put('Nana Stage', 'crypt', 'ready', 5); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await t.press('Block with'); await t.tick(80); t.bot(2, 'Block: Stealth 0 vs Intercept 0 \u2014 block succeeds.');
+  const W = m => t.T.from(2, Object.assign({ t: 'tally', mode: 'combat', rd: 1, rng: 'close', pr: null, sp: 1, duelCid: 'b9', duelName: 'Bot Vamp' }, m)); W({ ph: 5 }); await t.tick(5); await t.press('Press to continue'); eq(A.avr.pr, 'continue'); W({ ph: 5 }); eq(A.avr.pr, null, 'wiped'); S.render(); eq(A.avr.pr, 'continue', 'and put back: the table heard the press'); const n = S.act().n;
+  A.avr = A.avrFresh(null); A.STG.feed(2, { k: 'tally', mode: null, from: 'combat', res: true }); A.STG.feed(2, { k: 'tally', mode: 'combat', from: null }); eq(S.act().n, n); eq(S.act().step, 'fight'); eq(S.act().fight.b.name, 'Nana Stage'); t.end();
+});
+testA('v2.6.193 a bot thinks ahead of its words: its next question is never answered with this action\'s button, its counter opened before its line starts nothing, and an attempt that holds is ended with my Pass -- the bot weighs its own stealth first -- not with a verdict of mine', async () => {
+  const t = stageTable({ turn: 2 }), { A, S, T } = t, v = t.put('Nana Stage', 'crypt', 'ready', 4); let ask = 'block? (You)', step = 'resolve-ask'; A.hotBots[2] = { o: {}, status: () => ({ name: 'B2', state: step ? 'asking' : 'thinking', step, waitingFor: step ? ask : 'thinking' }) };
+  T.from(2, { t: 'tally', mode: 'block', a: 1 }); eq(S.act(), null, 'the counter ran ahead of the line'); T.from(2, { t: 'tally', mode: null }); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); assert(/Do you block\?/.test(t.ask()));
+  A.saySend(A.SAY.indexOf('No block')); step = null; await t.tick(60); step = 'resolve-ask'; assert(/resolves the action/.test(t.ask()) && !/Take/.test(t.ask()), 'the window closed with my answer; what the bot asks now is not on the table yet: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(-120));
+  t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> adds +1 bleed (= 2).'); T.from(2, { t: 'chat', msg: 'Bot Vamp adds +1 bleed \u2014 now 2 on You. Any reaction? \u2014 reduce, bounce or say "no reaction"' }); assert(/Do you react\?/.test(t.ask()) && /Take 2/.test(t.ask()), 'now it is'); await t.press('Take 2'); step = null; t.says(2, 'It resolves'); eq(A.state.pool, 18);
+  t.bot(2, '<b class="clog" data-cid="b8">Bot Two</b> bleeds for 1. Target: <b>You</b>\'s pool.'); step = 'resolve-ask'; ask = 'block verdict (You)'; await t.press('Block with'); await t.tick(80); S.render(); const n = t.lines().length; T.clear(); await t.tick(760); S.render(); assert(T.got[2].some(m => m.t === 'say' && A.SAY[m.i] === 'Pass'), 'Pass'); assert(!t.lines().slice(n).some(l => /^Block:/.test(l)), 'and no verdict of mine'); T.from(2, { t: 'tally', mode: 'block', a: 2, b: 0 }); assert(/needs <b>2<\/b> more intercept/.test(t.ask()), 'its stealth came after all'); delete A.hotBots[2]; t.end();
+});
+testA('v2.6.193 torpor and diablerie: leaving costs 2 blood; the diablerist drinks up to its capacity, the victim is burned, the blood hunt is put to the table, and a passed one burns the diablerist', async () => {
+  let t = stageTable({ seats: [['You'], ['B2', true]] }), { A, S } = t, z = t.put('Nana Stage', 'crypt', 'torpor', 3); eq(t.btns()[0].label, 'Nana Stage leaves torpor'); await t.press('Nana Stage leaves torpor'); eq(S.act().kind, 'leave'); t.says(2, 'No block'); await t.press('Leave torpor'); eq(z.zone, 'ready'); eq(z.blood, 1); eq(z.locked, true, 'the action locked it'); t.end();
+  t = stageTable({ seats: [['You'], ['B2', true]] }); ({ A, S } = t); const n = t.put('Nana Stage', 'crypt', 'ready', 4), v = t.put('Prince Stage', 'crypt', 'torpor', 3); A.selectOnly(n); A.setTarget(v.id, true); A.minionAct(n, 'commits diablerie!', 'commits diablerie', true, true); eq(S.act().kind, 'diab', 'my own vampire: undirected'); t.says(2, 'No block'); await t.press('Diablerise');
+  eq(n.blood, 5, 'capacity 5: the rest drains off'); eq(v.zone, 'burned'); assert(/Vote on the blood hunt/.test(t.ask()) && /older vampire/.test(t.ask()), t.ask()); await t.press('Vote on the blood hunt'); eq(S.act().loose, true); eq(A.avr.mode, 'vote'); A.avrAdjust('a', 2); t.T.from(2, { t: 'chat', msg: 'No votes from me.' }); A.saySend(A.SAY.indexOf('Pass')); await t.tick(5); await t.press('Count the votes'); await t.tick(5); eq(n.zone, 'burned', '[rulebook:the-blood-hunt]'); t.end();
+});
+testA('v2.6.193 the turn: the unlock phase leaves locked what a card keeps locked, once a turn; a vampire with no blood hunts first and leaving the minion phase without it is a question; the Stage counts what is left', async () => {
+  const t = stageTable({ seats: [['You'], ['B2', true]] }), { A, S } = t, a = t.put('Nana Stage', 'crypt', 'ready', 0), b = t.put('Stuck Stage', 'crypt', 'ready', 2), c = t.put('Nora Stage', 'crypt', 'ready', 2); [a, b, c].forEach(x => { x.locked = true; });
+  eq(S.unlock(), 2); eq([a, b, c].map(x => !!x.locked).join(), 'false,true,false'); A.state.phase = 0; assert(/Stuck Stage<\/b> stays locked/.test(t.ask()), t.ask()); a.locked = true; eq(S.unlock(), 0, 'once a turn'); a.locked = false;
+  A.state.phase = 2; assert(/must hunt first/.test(t.ask()), t.ask()); eq(t.btns()[0].label, 'Hunt with Nana Stage'); A.selectOnly(c); eq(t.btns().map(x => x.label).join('|'), 'Hunt with Nana Stage', '[rulebook:who-can-hunt] nobody else acts first');
+  const asked = []; A.uiDialog = o => { asked.push(o.message); return Promise.resolve(false); }; eq(await S.leaveOK(2, 3), false); eq(asked.length, 1); assert(/Nana Stage has no blood and must hunt/.test(asked[0]), asked[0]); a.blood = 1; eq(await S.leaveOK(2, 3), true); eq(asked.length, 1, 'nothing to ask when nobody must'); t.end();
+});
+testA('v2.6.193 a hotseat has one screen and several boards: what an action did to the other player waits, and is done when they sit down -- once', async () => {
+  const t = stageTable({ seats: [['You'], ['Bea']], turn: 1 }), { A, S } = t, n = t.put('Nana Stage', 'crypt', 'ready', 4); A.net.hot.boards = A.net.hot.boards || {}; A.selectOnly(n); await t.press('Bleed Bea for 1'); assert(/Answer as Bea/.test(t.ask()), t.ask());
+  A.STG.feed(2, { k: 'say', p: 'No block' }); A.STG.feed(1, { k: 'say', p: 'It resolves' }); A.STG.feed(2, { k: 'say', p: 'No reaction' }); eq(A.state.edge, true, 'mine at once'); eq(A.state.pool, 20, 'and none of hers on my board'); eq((A.STG.stg.later[2] || []).length > 0, true, 'hers is waiting'); t.end();
+});
+test('v2.6.193 a name is a name: every string the Stage paints is escaped -- the seats, the minions, the cards, the terms and the notes', () => {
+  const X = '<img src=x onerror=1>', bad = [], look = (t, w) => { const h = t.ask(); if (h.indexOf('<img src=x') >= 0) bad.push(w + ': ' + h.slice(Math.max(0, h.indexOf('<img src=x') - 80), h.indexOf('<img src=x') + 60)); return h; }, E = s => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const t = stageTable({ seats: [['You'], [X, true], ['B3', true]], turn: 2 }), { A } = t, v = t.put('Nana Stage', 'crypt', 'ready', 4); v.name = 'Mine ' + X; assert(look(t, 'idle') !== undefined);
+  A.STG.feed(2, { k: 'act', kind: 'bleed', name: 'Vamp ' + X, n: 2, to: 'You' }); assert(look(t, 'block').length > 0); A.STG.feed(1, { k: 'attempt', name: v.name, cid: v.id }); look(t, 'attempt'); A.STG.feed(2, { k: 'verdict', ok: true, s: 0, i: 0 }); look(t, 'fight'); A.STG.feed(2, { k: 'play', name: 'Vamp ' + X, card: 'Card ' + X }); look(t, 'cards'); A.STG.feed(2, { k: 'fightOver' }); look(t, 'over');
+  A.STG.feed(2, { k: 'terms', card: 'Law ' + X, txt: 'burn ' + X }); A.STG.feed(2, { k: 'act', kind: 'political', name: 'Vamp ' + X }); look(t, 'political'); A.STG.feed(2, { k: 'tally', mode: 'vote' }); look(t, 'vote'); A.STG.feed(2, { k: 'vote', name: X, n: 2, side: 'for' }); look(t, 'votes'); A.STG.feed(2, { k: 'result', card: 'Law ' + X, ok: true, txt: 'burn ' + X }); look(t, 'result');
+  eq(bad.length, 0, bad.join('\n')); eq(E('<') , '&lt;'); t.end();
+});
+test('v2.6.193 the free board seats a bot at its own place: the cards of every camp lie inside the felt, in three rows beside its globe, no two camps on each other, for two to six seats with a full table; the published board is laid once, and a seat visit keeps its own mat', () => {
+  const box = (p, c, s) => ({ x: p.x, y: p.y, w: s * (c.locked ? API.CH : API.CW), h: s * (c.locked ? API.CW : API.CH) });
+  for (let n = 2; n <= 6; n++) for (const large of [false, true]) {
+    const A = loadClient(CLIENT); if (!A.l4Camp) throw new Error('l4Camp not exposed (harness needs updating)'); A.net.boardMode = 'classic'; A.net.tableSetup = true; A.net.tableLayout = large ? 'large' : ''; if (A.tableLayoutSync) A.tableLayoutSync(); A.net.you = 'You'; A.localTable = true;
+    A.net.roster = Array.from({ length: n }, (_, i) => ({ seat: i + 1, name: i ? 'B' + (i + 1) : 'You', bot: !!i, vp: 0 })); A.net.boards = {};
+    for (let s = 2; s <= n; s++) { const mk = (zone, k, q) => Array.from({ length: q }, (_, i) => ({ id: s + zone + k + i, name: 'C' + i, kind: k, zone, blood: 1, locked: i % 2 === 1, x: 0, y: 0, attached: [] })); A.net.boards[s] = { pub: { pool: 20, cards: [].concat(mk('uncontrolled', 'crypt', 4), mk('ready', 'crypt', 4), mk('ready', 'lib', 3), mk('torpor', 'crypt', 1)) } }; }
+    A.l4Camp(); const S = A.L4_CARD_S, camps = [];
+    for (let s = 2; s <= n; s++) { const C = A.net.boards[s].pub.cards, B = C.map(c => box(A.l4XY(c), c, S)); const x0 = Math.min(...B.map(b => b.x)), y0 = Math.min(...B.map(b => b.y)), x1 = Math.max(...B.map(b => b.x + b.w)), y1 = Math.max(...B.map(b => b.y + b.h)); assert(x0 >= -1 && y0 >= -1 && x1 <= 1005 && y1 <= 617, n + ' seats, seat ' + s + (large ? ' large' : '') + ': inside the felt ' + [x0, y0, x1, y1].map(Math.round)); camps.push([x0, y0, x1, y1, s]); }
+    for (let i = 0; i < camps.length; i++) for (let j = i + 1; j < camps.length; j++) { const a = camps[i], b = camps[j]; assert(!(a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1), n + ' seats' + (large ? ' large' : '') + ': camps ' + a[4] + ' and ' + b[4] + ' apart ' + a.map(Math.round) + ' / ' + b.map(Math.round)); }
+    const c0 = A.net.boards[2].pub.cards[0], p0 = JSON.stringify(A.l4XY(c0)); A.l4Camp(); eq(JSON.stringify(A.l4XY(c0)), p0, 'laid once'); assert(c0.x >= 0 && c0.y >= 0 && JSON.stringify({ x: c0.x, y: c0.y }) !== p0, 'its own mat has its own places');
+  }
+});
+testA('v2.6.193 a rush of mine goes out in the line the bots read -- the card, its level, whom it is at; the Stage asks whom, or takes the aim; the combat is with that minion, and its own card says when the target acts first', async () => {
+  const t = stageTable({ seats: [['You'], ['B2', true], ['B3', true]] }), { A, S } = t, n = t.put('Nana Stage', 'crypt', 'ready', 4); const Z = { hand: 0, library: 0, crypt: 0, ash: 0, burned: 0 }; A.net.boards = { 2: { pub: { counts: Z, cards: [{ id: 'x1', name: 'Bot Vamp', kind: 'crypt', zone: 'ready', blood: 3 }, { id: 'x2', name: 'Bot Down', kind: 'crypt', zone: 'torpor', blood: 1 }] } }, 3: { pub: { counts: Z, cards: [{ id: 'y1', name: 'Bot Two', kind: 'crypt', zone: 'ready', blood: 3 }] } } };
+  let k = A.makeCard('Stage Rush', 'lib'); A.move(k, 'hand', {}); A.selectOnly(n); const L = t.since(() => { S.do('play', k.id + ',' + n.id); }); k = A.state.cards.get(k.id); if (!S.stg.need) { A.move(k, 'hand', {}); S.stg.hand = { [k.id]: A.RULES.modes(A.cardInfo.get('stage rush').text)[0] }; S.do('play', k.id + ',' + n.id); }
+  assert(/Whom does <b>Nana Stage<\/b> attack\?/.test(t.ask()), t.ask().slice(0, 300)); eq(t.btns().map(b => b.label).join('|'), 'Bot Vamp|Bot Two|Nobody', 'ready minions only, the prey\'s first'); const M = t.since(() => { t.press('Bot Vamp'); });
+  const line = M.find(x => /enters combat/.test(x)); eq(line, "Nana Stage enters combat with B2's Bot Vamp (Stage Rush [pot])."); eq(S.act().kind, 'rush'); eq(S.act().tg.join(), '2'); eq(n.locked, true); t.says(2, 'Pass'); await t.press('Fight'); await t.tick(200); eq(S.act().step, 'fight'); eq(A.avr.mode, 'combat'); eq(S.side(S.act(), 1).b.name, 'Bot Vamp'); eq(S.side(S.act(), 1).lead, 'a'); t.end();
+  const u = stageTable({ turn: 2 }), a = u.put('Watcher Stage', 'crypt', 'ready', 3), b = u.put('Nora Stage', 'crypt', 'ready', 3); u.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> plays <b>Deep Song</b> [ANI] \u2014 rushes <b>You</b>\'s <b>Nora Stage</b>.'); u.A.selectOnly(a); await u.press('Block with Watcher'); await u.tick(60); eq(u.S.act().step, 'attempt'); u.bot(2, 'Block: Stealth 2 vs Intercept 1 \u2014 block fails.'); await u.press('No'); u.says(2, 'It resolves'); u.T.from(2, { t: 'tally', mode: 'combat', duelCid: 'b9', duelName: 'Bot Vamp', duel: { 2: { cid: 'b9', name: 'Bot Vamp', who: 'B2' } } }); await u.tick(20);
+  const X = u.S.side(u.S.act(), 1); eq(X.b.name, 'Nora Stage', 'the rush was at her -- not at the one who failed to block it'); eq(X.lead, 'b', 'and she is the acting minion of this combat'); eq(b.locked, true, 'enter combat with AND lock'); eq(a.locked, false); assert(!/strikes first|maneuvers first/.test(u.ask()), 'so nobody goes before her: ' + u.ask().replace(/<[^>]+>/g, ' ').slice(-160)); u.end();
+});
+testA('v2.6.193 a combat card is offered at its own step and does there what it says: the same card maneuvers before the strikes and presses after them, one that is only usable at close range is gone at long range, and an optional press is no press card', async () => {
+  const t = stageTable({ seats: [['You'], ['Bea']], turn: 2 }), { A, S } = t, w = t.put('Watcher Stage', 'crypt', 'ready', 4), hand = () => t.btns().filter(b => b.do === 'play').map(b => b.label).join('|'); A.state.maxHand = 0; ['Stage Flash', 'Stage Grip', 'Stage Flash'].forEach(x => A.move(A.makeCard(x, 'lib'), 'hand', {}));
+  S.feed(2, { k: 'act', kind: 'bleed', name: 'Bea Vamp', n: 1, to: 'You' }); A.selectOnly(w); await t.press('Block with'); await t.tick(60); S.feed(2, { k: 'verdict', ok: true, s: 0, i: 1 }); await t.tick(400); if (A.avr.mode !== 'combat') { await t.press('Begin the combat'); await t.tick(20); } S.feed(2, { k: 'say', p: 'Pass' }); eq(A.avr.rng, 'close');
+  eq(hand(), 'Stage Flash|Stage Grip', 'before the strikes: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(-200)); await t.press('Stage Flash'); eq(A.avr.rng, 'long', 'it maneuvers'); assert(/Bea<\/b> may maneuver/.test(t.ask()), 'and Bea has the word: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(-160)); eq(hand(), '');
+  S.feed(2, { k: 'say', p: 'Pass' }); eq(hand(), '', '[rulebook:2-determine-range-in-combat] not two maneuvers in a row, and the other one is only usable at close range'); assert(/data-do="fMan"[^>]* disabled/.test(t.ask()) && /Not two maneuvers in a row/.test(t.ask()), t.ask().slice(-700));
+  S.feed(2, { k: 'cmb', what: 'maneuver', name: 'Bea Vamp', r: 'close' }); A.avr.rng = 'close'; eq(hand(), 'Stage Flash|Stage Grip', 'hers takes mine back, and I may answer again'); A.avrPhaseTo(5); S.stg.fmax = null; S.feed(2, { k: 'say', p: 'Pass' }); eq(hand(), 'Stage Flash', 'in the press step'); await t.press('Stage Flash'); eq(A.avr.pr, 'continue', 'and there it presses'); t.end();
+});
+testA('v2.6.193 a number of mine is not lost to a bot\'s write that was on its way: stealth, intercept and votes are written again when the old one comes back, once or twice, and a real change by the other side stands', async () => {
+  const t = stageTable({ turn: 2 }), { A, S, T } = t, w = t.put('Watcher Stage', 'crypt', 'ready', 3); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await t.press('Block with'); await t.tick(80); eq(A.avr.b, 1); T.from(2, { t: 'tally', mode: 'block', a: 3, b: 1 }); S.do('adj', 'b,1'); S.do('adj', 'b,1'); eq(A.avr.b, 3);
+  await t.tick(150); T.clear(); T.from(2, { t: 'tally', mode: 'block', a: 4, b: 2 }); S.render(); eq([A.avr.a, A.avr.b].join(), '4,3', 'its stealth, my intercept'); await t.tick(150); assert(T.got[2].some(m => m.t === 'tally' && m.b === 3), 'and the table has it'); T.from(2, { t: 'tally', mode: 'block', a: 4, b: 1 }); S.render(); eq(A.avr.b, 1, 'a different number is somebody\'s own change'); t.end();
+  const u = stageTable({ turn: 2 }); u.put('Prince Stage', 'crypt', 'ready', 5); u.bot(2, 'Referendum terms \u2014 A Vote: B3 \u22121.'); u.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> calls a political action.'); u.S.do('noBlock'); u.says(3, 'No block'); u.says(2, 'It resolves'); u.T.from(2, { t: 'tally', mode: 'vote', a: 1, b: 0 }); await u.tick(5); await u.press('2 for'); eq(u.A.avr.a, 3); await u.tick(150);
+  u.bot(3, 'B3 casts 1 vote for.'); u.T.from(3, { t: 'tally', mode: 'vote', a: 2, b: 0 }); u.S.render(); eq(u.A.avr.a, 4, 'one from the caller, two of mine, one from B3'); u.end();
+});
+testA('v2.6.193 my answer is about the step the bot asks for: Take it closes the damage step even while its counters still say strike, and two bots with nothing more to say can be told to go on', async () => {
+  const t = stageTable({ turn: 2 }), { A, S, T } = t; t.put('Watcher Stage', 'crypt', 'ready', 3); let st = { name: 'B2', state: 'asking', step: 'resolve-phase', waitingFor: 'combat step damage (You)', canStep: true }; A.hotBots[2] = { o: {}, status: () => st, step: () => { st = Object.assign({}, st, { step: null, waitingFor: 'thinking' }); t.stepped = (t.stepped || 0) + 1; return { did: 'x' }; } };
+  t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> hunts.'); if (S.act().order[S.act().at] !== 1) t.says(3, 'No block'); await t.press('Block with'); await t.tick(60); t.bot(2, 'Block: Stealth 1 vs Intercept 1 \u2014 block succeeds.'); T.from(2, { t: 'tally', mode: 'combat', ph: 3, duel: { 1: { cid: S.act().blocker.cid, name: 'Watcher Stage', who: 'You' }, 2: { cid: 'b9', name: 'Bot Vamp', who: 'B2' } } }); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> strikes (hands) for 1.'); T.from(2, { t: 'tally', mode: 'combat', ph: 3, a: 1, sa: 'Hand' }); await t.tick(5);
+  await t.press('Take it'); eq(A.avr.ph, 5, 'past the damage, not into it'); delete A.hotBots[2]; t.end();
+  const u = stageTable({ turn: 2 }); let q = { name: 'B2', state: 'asking', step: 'resolve-ask', waitingFor: 'block verdict (B3)', canStep: true }, n = 0; u.A.hotBots[2] = { o: {}, status: () => q, step: () => { n++; return { did: 'resolve-ask' }; } }; u.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1.'); u.says(3, 'Block!'); u.T.from(3, { t: 'tally', mode: 'block', a: 0, b: 0 }); u.S.render(); assert(/B3 names the blocker/.test(u.ask().replace(/<[^>]+>/g, '')), 'a shout first: ' + u.ask().replace(/<[^>]+>/g, ' ').slice(-120)); assert(!u.S.stg.ib, 'no moment runs yet: a block settled before its blocker is named leaves the two bots out of step');
+  u.bot(3, '<b class="clog" data-cid="c9">Bot Two</b> attempts to block.'); u.S.render(); assert(!/Go on/.test(u.ask()), 'they get a moment first'); assert(u.S.stg.ib, 'the moment is counted'); u.S.stg.ib.at -= 4100; assert(/Go on/.test(u.ask()), u.ask()); u.bot(3, 'B3 combs the library.'); assert(!/Go on/.test(u.ask()), 'any word of theirs starts it again'); u.S.stg.ib.at -= 4100; await u.press('Go on'); eq(n, 1, 'the bot panel\'s own step'); u.T.from(2, { t: 'tally', mode: 'block', a: 1, b: 0 }); assert(!/Go on/.test(u.ask()), 'something was said: a new moment'); delete u.A.hotBots[2]; u.end();
+});
+testA('v2.6.193 an additional strike comes after the first pair, whenever it is asked for; and a bot that does not know my combatant and asks nothing step by step does not leave me waiting', async () => {
+  const go = async first => { const t = stageTable({ turn: 2 }), { A, S, T } = t, w = t.put('Watcher Stage', 'crypt', 'ready', 4); A.hotBots[2] = { o: {}, status: () => ({ name: 'B2', state: 'idle', waitingFor: 'nothing pending', step: null }) }; t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await t.press('Block with'); await t.tick(60); t.bot(2, 'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.');
+    T.from(2, { t: 'tally', mode: 'combat', ph: 0, duel: { 1: { cid: w.id, name: w.name, who: 'You' }, 2: { cid: 'b9', name: 'Bot Vamp', who: 'B2' } } }); await t.tick(5); assert(/is thinking/.test(t.ask()), 'nothing said yet: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(-120)); if (first) first(t, w); return { t, w }; };
+  const { t, w } = await go(); const { A, S, T } = t; t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> strikes (hands) for 1.'); T.from(2, { t: 'tally', mode: 'combat', ph: 0, a: 1, sa: 'Hand' }); await t.tick(5); assert(/Choose your strike/.test(t.ask()), 'its strike is on the table, so mine is due');
+  let L = t.since(() => S.do('fExtra')); eq(L.length, 0, '[rulebook:advanced-rules-additional-strikes] not announced before the first strike: ' + L.join('/')); eq(A.avr.xb | 0, 0); await t.press('Hand strike 1'); await t.tick(200); eq(A.avr.xb, 1, 'and now it is'); assert(t.lines().some(x => /gets an additional strike/.test(x)));
+  A.avr.xb = 0; S.stg.struck[2].at -= 2000; assert(/takes <b>1<\/b>/.test(t.ask()), 'both strikes are known: ' + t.ask().replace(/<[^>]+>/g, ' ').slice(-160)); await t.press('Take it'); eq(A.avr.ph, 5, 'one press'); eq(w.blood, 3); await t.press('No press'); await t.press('End the combat'); eq(A.avr.mode, null); eq(S.act(), null); delete A.hotBots[2]; t.end();
+});
+testA('v2.6.193 a spectator sees the whole scene of everybody\'s action and combat, with nothing to press, and not the bubbles of a bot\'s step questions; the table under it is read by a tutorial bubble too', async () => {
+  const t = stageTable({ turn: 2 }), { A, S, T } = t; A.net.status = 'in'; A.net.spect = true; A.net.helperPolicy = { settings: {}, allowLocal: true, tournament: false }; A.net.you = 'Wanda';
+  t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 2. Target: <b>B3</b>\'s pool.'); await t.tick(5); let h = t.ask(); assert(/stgScene/.test(h) && /bleeds/.test(h) && /B3/.test(h), 'the action, as the two at the table see it: ' + h.replace(/<[^>]+>/g, ' ').slice(0, 200)); assert(!/<button/.test(h), 'nothing to press: ' + h.slice(0, 300)); assert(/B3 decides whether to block/.test(h.replace(/<[^>]+>/g, '')), 'whose word it is');
+  t.bot(3, '<b class="clog" data-cid="c4">Other Vamp</b> blocks.'); if(process.env.DBGT) console.log(JSON.stringify([S.act(), t.lines().slice(-2)])); T.from(2, { t: 'tally', mode: 'combat', ph: 0, duel: { 2: { cid: 'b9', name: 'Bot Vamp', who: 'B2' }, 3: { cid: 'c4', name: 'Other Vamp', who: 'B3' } } }); t.bot(2, 'Block: Stealth 0 vs Intercept 0 \u2014 block succeeds.'); await t.tick(5); h = t.ask();
+  if(process.env.DBGT) console.log(JSON.stringify([S.act().fight, A.avr.mode, A.avr.duel, A.avr.a, A.avr.b, S.act().att, S.T().live])); eq(S.act().step, 'fight'); assert(/Round 1/.test(h) && /Bot Vamp/.test(h) && /Other Vamp/.test(h), h.replace(/<[^>]+>/g, ' ').slice(0, 200)); assert([...h.matchAll(/<button[^>]*>/g)].every(b => / disabled/.test(b[0])), 'the range is shown, and is not theirs to change'); eq(t.since(() => { S.do('fRange', 'long'); S.do('take'); }).length, 0, 'and a press that got through does nothing');
+  eq(S.hushed('What is your strike? (I wait for you)'), true, 'the Stage shows the step; the log keeps the line'); eq(S.hushed('Well played!'), false); A.net.helperPolicy = { settings: {}, allowLocal: false, tournament: true }; eq(S.hushed('What is your strike? (I wait for you)'), false, 'a tournament table shows no Stage, so the bubble stays'); eq(t.ask(), '');
+  A.net.status = 'off'; A.net.spect = false; A.net.helperPolicy = null; A.net.you = null; t.end();
+});
+testA('v2.6.193 presses between two people: the acting minion first, then always the one the last press was played against; nobody presses twice in a row, and the combat goes on when the answer is no', async () => {
+  const t = stageTable({ seats: [['You'], ['Bea']], turn: 2 }), { A, S } = t, w = t.put('Watcher Stage', 'crypt', 'ready', 4); A.state.maxHand = 0; S.feed(2, { k: 'act', kind: 'bleed', name: 'Bea Vamp', n: 1, to: 'You' }); A.selectOnly(w); await t.press('Block with'); await t.tick(60); S.feed(2, { k: 'verdict', ok: true, s: 0, i: 1 }); await t.tick(400); if (A.avr.mode !== 'combat') { await t.press('Begin the combat'); await t.tick(20); } A.avrPhaseTo(5);
+  const says = () => t.ask().replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert(/Bea presses first/.test(says()), 'she is the acting minion: ' + says().slice(-120)); S.feed(2, { k: 'say', p: 'Pass' }); assert(/The combat ends here/.test(says())); await t.press('Press to continue'); eq(A.avr.pr, 'continue'); assert(/Bea may press/.test(says()), 'mine is on the table, so she answers: ' + says().slice(-120)); assert(!t.btns().some(b => b.do === 'fPress'), 'not a second one of mine');
+  S.feed(2, { k: 'cmb', what: 'press', name: 'Bea Vamp', d: 'end' }); A.avr.pr = 'end'; assert(/The combat ends here/.test(says()), 'she cancelled it: ' + says().slice(-120)); await t.press('Press to continue'); eq(A.avr.pr, 'continue'); eq(A.avr.ph, 5); S.feed(2, { k: 'say', p: 'Pass' }); await t.tick(320); eq(A.avr.ph, 6, 'she lets it stand: on, with nothing more to press for me'); assert(t.btns().some(b => /^Round 2/.test(b.label)), says().slice(-120)); t.end();
+});
+testA('v2.6.193 between people the actor\'s word is not the end: the bled Methuselah may still reduce or bounce, the only one it can go to is named on the button, and a bounce card on the table is aimed with one press', async () => {
+  const t = stageTable({ seats: [['You'], ['Bea'], ['Cid']], turn: 2 }), { A, S } = t, w = t.put('Watcher Stage', 'crypt', 'ready', 4); const bea = (A, html) => A.MP_HANDLERS.log({ t: 'log', who: 'Bea', seat: 2, html }), word = (A, p) => A.MP_HANDLERS.say({ t: 'say', who: 'Bea', seat: 2, i: A.SAY.indexOf(p) }), B = '<b class="clog" data-cid="b9">Bea Vamp</b> bleeds for 2. Target: <b>You</b>\'s pool.', bleeds = () => bea(A, B);
+  bleeds(); await t.press('No block'); word(A, 'It resolves'); eq(S.act().step, 'react'); eq(t.btns().map(b => b.label).join('|'), 'Bounce to Cid|Reduce|Take 2', t.ask().replace(/<[^>]+>/g, ' ').slice(-200)); eq(A.bleedOnLocal() && A.bleedOnLocal().n, 2, 'the ring and the menus know it as the engine does'); eq(A.state.pool, 20);
+  let L = t.since(() => t.press('Bounce to Cid')); assert(L.some(x => /bounces the bleed to Cid\./.test(x)) && L.some(x => /Bea Vamp bleeds for 2\. Target: Cid's pool\./.test(x)), L.join(' / ')); eq(S.act().tg[0], 3); eq(S.act().step, 'block', 'and Cid may block it'); eq(A.state.pool, 20); eq(A.bleedOnLocal().target, 'Cid', 'a hotseat: his to answer now, at this same screen');
+  S.reset(); bleeds(); await t.press('No block'); word(A, 'It resolves'); S.stg.bounce = { n: S.act().n, card: 'A Bounce' }; assert(/Bounce it to whom\?/.test(t.ask())); eq(t.btns().map(b => b.label).join('|'), 'Cid|Nobody'); await t.press('Nobody'); assert(/Do you react\?/.test(t.ask()), 'the card was cancelled'); await t.press('Take 2'); eq(A.state.pool, 18); eq(S.act(), null); t.end();
+  const u = stageTable({ seats: [['You'], ['Bea'], ['Cid'], ['Dan']], turn: 2 }); bea(u.A, B); await u.press('No block'); word(u.A, 'It resolves'); eq(u.btns().map(b => b.label).join('|'), 'Bounce|Reduce|Take 2', 'two to choose from: a menu'); u.S.stg.bounce = { n: u.S.act().n, card: 'A Bounce' }; eq(u.btns().map(b => b.label).join('|'), 'Cid|Dan|Nobody'); u.end();
+});
+testA('v2.6.193 a voter with nothing left to add is not asked again: one Pass goes out after the votes, and only one', async () => {
+  const t = stageTable({ turn: 2 }), { A, S, T } = t; t.put('Prince Stage', 'crypt', 'ready', 5); t.bot(2, 'Referendum terms \u2014 A Vote: You \u22121.'); t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> calls a political action.'); if (S.act().order[S.act().at] === 1 || t.btns().some(b => b.do === 'noBlock')) await t.press('No block'); t.says(3, 'No block'); t.says(2, 'It resolves'); T.from(2, { t: 'tally', mode: 'vote', a: 1, b: 0 }); await t.tick(5);
+  const passes = () => T.got[2].filter(m => m.t === 'say' && A.SAY[m.i] === 'Pass').length, n = passes(); await t.press('2 against'); eq(A.avr.b, 2); assert(!/Anything more/.test(t.ask()) && !t.btns().some(b => b.do === 'abstain'), t.ask().replace(/<[^>]+>/g, ' ').slice(-160)); await t.tick(500); eq(passes() - n, 1); eq(S.act().ref.heard[1], true); t.end();
+  const u = stageTable({ turn: 2 }); u.A.state.edge = true; u.put('Prince Stage', 'crypt', 'ready', 5); u.bot(2, 'Referendum terms \u2014 A Vote: You \u22121.'); u.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> calls a political action.'); if (u.btns().some(b => b.do === 'noBlock')) await u.press('No block'); u.says(3, 'No block'); u.says(2, 'It resolves'); u.T.from(2, { t: 'tally', mode: 'vote', a: 1, b: 0 }); await u.tick(5); await u.press('2 against'); assert(/Anything more\?/.test(u.ask()), 'the Edge is worth a vote: asked'); u.T.clear(); await u.press('Done'); await u.tick(500); eq(u.T.got[2].filter(m => m.t === 'say').length, 1); u.end();
+});
+testA('v2.6.193 the end of a game: whoever an action leaves without pool is told at once and asked to sit down, leaving pays the predator, the last one remaining gets one victory point more and the winner is named -- even if ousted; an un-oust takes both back', async () => {
+  const t = stageTable({ seats: [['Ann'], ['Bob'], ['Cid']] }), { A, S } = t; A.net.hot = { boards: {} }; const R = A.net.roster, out = () => S.model() ? S.model().html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : ''; const Z = { hand: 0, library: 0, crypt: 0, ash: 0, burned: 0 }; A.net.boards = { 2: { pub: { counts: Z, cards: [], pool: 2 } }, 3: { pub: { counts: Z, cards: [], pool: 9 } } };
+  t.put('Nana Stage', 'crypt', 'ready', 4); eq(S.spent(2), false); S.stg.later = { 2: [{ was: null, a: { n: 1, kind: 'bleed', step: 'over', out: 'success', amt: 1, tg: [2] }, f: {} }] }; eq(S.spent(2), false, 'one left'); S.stg.later[2][0].a.amt = 2; eq(S.spent(2), true); assert(/Ousted Bob has no pool left\. Answer as Bob/.test(out()), out());
+  S.stg.later = {}; A.state.pool = 0; assert(/Ousted You have no pool left\. Leave the game/.test(out()), out()); A.state.pool = 20; R[1].out = true; A.awardBountyHot(2, {}); eq(R.map(p => p.vp || 0).join(), '1,0,0', 'two are left'); R[2].out = true; const L = t.since(() => A.awardBountyHot(3, {})); eq(R.map(p => p.vp || 0).join(), '3,0,0', '[rulebook:5-ending-the-game]'); assert(L.some(x => /^Ann is the last Methuselah remaining: 1 more VP/.test(x)), L.join(' / '));
+  assert(/Game over You win with 3 victory points\./.test(out()), out()); R[1].vp = 4; assert(/You are the last one remaining\. Bob wins with 4 victory points\./.test(out()), out()); R[1].vp = 3; assert(/no winner/.test(out()), 'a tie: ' + out()); R[1].vp = 0;
+  R[2].out = false; eq(A.vpBackHot(R[2]).replace(/<[^>]+>/g, ''), ' The 1 VP goes back from Ann. Ann is no longer the last one remaining: 1 VP less.'); eq(R[0].vp, 1); eq(A.vpBackHot(R[2]), '', 'once'); eq(A.hotNextHuman(2), 3, 'Bob is out: after him comes Cid'); eq(A.hotNextHuman(3), 1); t.end();
+  eq(A.STG.conj('resolves the action'), 'resolve the action'); eq(A.STG.conj('presses first'), 'press first'); eq(A.STG.conj('has the word'), 'have the word'); eq(A.STG.conj('may still vote'), 'may still vote');
+});
+test('v2.6.193 \'you\' is the player in the chair: a seat that is called You (a filled hotseat) goes by its number while somebody else sits there, on the Stage only -- the lines keep the name', () => {
+  const t = stageTable({ seats: [['Bea'], ['You'], ['Cid']] }), { A, S } = t; t.put('Nana Stage', 'crypt', 'ready', 4); const L = t.since(() => { A.minionBleed ? A.minionBleed([...A.state.cards.values()].find(c => c.name === 'Nana Stage'), 1) : A.log('<b>Nana Stage</b> bleeds for 1.'); }); assert(L.length > 0); const h = t.ask().replace(/<[^>]+>/g, '');
+  assert(/bleeds Seat 2 \(You\) for 1/.test(h) && /Seat 2 \(You\) decides whether to block/.test(h), h); assert(t.btns().some(b => b.label === 'Answer as Seat 2 (You)'), t.btns().map(b => b.label).join('|')); assert(!L.some(x => /Seat 2 \(You\)/.test(x)), L.join(' / ')); t.end();
+});
+testA('v2.6.193 the action that takes your last pool says both what happened and that you are out, with the way back beside it', async () => {
+  const t = stageTable({ turn: 2 }), { A } = t; t.put('Nana Stage', 'crypt', 'ready', 4); A.state.pool = 2; t.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 2. Target: <b>You</b>\'s pool.'); await t.press('No block'); t.says(2, 'It resolves'); eq(A.state.pool, 0); const h = t.ask(); assert(/You lose <b>2<\/b> pool/.test(h) && /You have no pool left/.test(h), h.replace(/<[^>]+>/g, ' ')); eq(t.btns().map(b => b.label).join('|'), 'Undo|Leave the game'); A.undo(); eq(A.state.pool, 2); assert(!/no pool left/.test(t.ask()), 'taken back'); t.end();
+});
+test('v2.6.193 [rulebook:exception-in-ending-the-game] two Methuselahs fall at the same moment: the prey leaves first, its predator gets the victory point but no pool, and nobody waits when everybody is out of pool', () => {
+  const Z = { hand: 0, library: 0, crypt: 0, ash: 0, burned: 0 }, pub = p => ({ pub: { counts: Z, cards: [], pool: p } }), go = (bob, pools) => { const t = stageTable({ seats: [['Ann'], ['Bob', bob], ['Cid']] }), A = t.A; A.net.hot = { boards: {} }; A.net.boards = { 2: pub(pools[1]), 3: pub(pools[2]) }; t.put('Nana Stage', 'crypt', 'ready', 4); A.state.pool = pools[0]; t.out = () => t.S.model() ? t.S.model().html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : ''; return t; };
+  let t = go(true, [0, 0, 9]); assert(/You have no pool left\. Bob , your prey, leaves first\. Leave now/.test(t.out()), t.out()); eq(t.btns().some(b => b.pri), false, 'nothing red: one key too many would throw the point away'); let L = t.since(() => t.A.awardBountyHot(2, {})); eq(t.A.net.roster[0].vp, 1, 'the point for Bob'); eq(t.A.state.pool, 0, 'and no pool'); assert(L.some(x => /Ann \(predator\) claims \+1 VP, and no pool: out at the same moment/.test(x)), L.join(' / '));
+  t.A.net.roster[1].out = true; assert(/You have no pool left\. Leave the game/.test(t.out()), 'and now Ann: ' + t.out()); t.end();
+  t = go(true, [0, 4, 9]); t.A.MP_HANDLERS.board({ t: 'board', seat: 2, who: 'Bob', pub: pub(0).pub }); assert(/Bob , your prey, leaves first/.test(t.out()), t.out()); t.end();
+  t = go(false, [0, 0, 9]); assert(/Bob has no pool left\. Answer as Bob/.test(t.out()), 'at one screen Bob sits down first: ' + t.out()); t.end(); t = go(false, [0, 9, 0]); assert(/You have no pool left\. Leave the game/.test(t.out()), 'Cid is her predator: she goes before him: ' + t.out()); t.end(); t = go(true, [0, 0, 0]); assert(/Leave the game/.test(t.out()), 'all of them: ' + t.out()); t.end();
+  t = go(true, [5, 0, 9]); t.A.awardBountyHot(2, {}); eq(t.A.state.pool, 11, 'a predator with pool left gets the 6'); t.A.state.pool = 0; L = t.since(() => t.A.MP_HANDLERS.bounty({ t: 'bounty', from: 'Bob' })); eq(t.A.state.pool, 0, 'online too, from a server that sends it all the same'); assert(L.some(x => /at the same moment as you: no pool/.test(x)), L.join(' / ')); t.A.state.pool = 3; t.A.MP_HANDLERS.bounty({ t: 'bounty', from: 'Bob' }); eq(t.A.state.pool, 9); t.end();
+});
+test('v2.6.193 the Stage has no timer of its own, is painted by its own kick, and one key presses its red button -- never a question that has just come up, never twice for a held key', () => {
+  const html = require('fs').readFileSync(CLIENT, 'utf8'), i = html.indexOf('/* ===== THE STAGE (v2.6.193): one place'), j = html.indexOf('/* ===== /THE STAGE ===== */'); assert(i > 0 && j > i); const src = html.slice(i, j); eq(/setInterval\(/.test(src), false, 'a poll would keep every table awake'); assert(/Promise\.resolve\(\)\.then\(\(\)=>\{ stg\.q=false;/.test(src));
+  const A = loadClient(CLIENT), k = A.ACTIONS.find(x => x.id === 'stageMain'); assert(k, 'in the list, so it can be rebound'); eq(k.def, ' '); eq(k.nav, true, 'the button does its own undo point'); eq(k.when({ repeat: true }), false, 'a held key'); eq(A.keyChipLabel(' '), 'Space'); A.STG.stg.htmlAt = Date.now(); eq(k.when({}), false, 'a question that has just come up');
 });
 
 /* ---------- v2.6.166: the hand you watch ---------- */
@@ -7166,7 +7376,7 @@ test('v2.6.186: no tutorial step says what the client stopped doing -- the ankh 
   eq(rows.filter(x => /TEXT-ERROR|HINT-ERROR/.test(x.t + x.h)).map(x => x.id).join(','), '', 'every text and hint renders');
   const S = (k, id) => A.TUT_SECTIONS[k].steps.find(s => s.id === id);
   assert(/Open the dock/.test(S('classic-play', 'cp-edge').text) && /pool zone/.test(S('classic-play', 'cp-edge').text), 'the Edge step sends the player to the dock, where the button is');
-  assert(/ACTING/.test(S('structured-helpers', 'sh-duel').text) && /&#8644; Change/.test(S('structured-helpers', 'sh-duel').text), 'the duel text matches the panel');
+  eq(S('structured-helpers', 'sh-duel'), undefined, 'v2.6.193: the duel view is gone, and its step with it'); assert(/Answer as/.test(S('structured-helpers', 'sh-blocks').text) && /Gain 1 blood/.test(S('structured-helpers', 'sh-resolve').text), 'the chapter follows one action on the Stage, by the words on its buttons');
   assert(/&#8982; Target their pool/.test(S('structured-helpers', 'sh-pooltarget').text), 'the menu\'s glyph');
   assert(/Set as target/.test(S('classic-interact', 'cx-target').text), 'a rival card\'s menu says Set as target');
 });
@@ -7866,7 +8076,7 @@ test('v2.6.191 two shortcuts move blood too, unbound (+ and - can go there inste
   if (!by.xferIn || !by.xferOut) throw new Error('xferIn / xferOut missing (before v2.6.191)');
   for (const id of ['xferIn', 'xferOut']) { eq(by[id].grp, 'adv', id + ' sits in Shortcuts, advanced'); eq(by[id].def, '', id + ' starts unbound'); eq(A.keyBinds[id], '', id + ' unbound on a fresh install'); }
   assert(/^Move 1 pool → blood/.test(by.xferIn.label) && /^Move 1 blood → pool/.test(by.xferOut.label), 'the labels say the direction');
-  eq(A.ACTIONS.filter(a => a.grp === 'basic').length, 8, 'the eight basic rows stay eight (v2.6.88)');
+  eq(A.ACTIONS.filter(a => a.grp === 'basic').length, 9, 'the basic rows stay as they are (v2.6.88: eight; v2.6.193: nine with the Stage\'s red button)');
   eq(A.keyBindsReconcile({ poolPlus: '+', poolMinus: '-' }).length, 0, 'a stored set of keys keeps every binding: the newcomers have no default to clash');
   const chip = { classList: { add(){}, remove(){} }, textContent: '' }, ke = k => ({ key: k, preventDefault(){}, stopImmediatePropagation(){} });
   A.startListen(chip, by.xferIn); A.captureKey(ke('+'));

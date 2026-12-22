@@ -1,0 +1,105 @@
+{
+  "about": "The bled player reacts after the actor's word: a bounce card, aimed with one press; the new target may block, react, and pays",
+  "board": "classic",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 9
+        },
+        {
+          "name": "Alexa Draper",
+          "blood": 6
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 20,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        },
+        {
+          "name": "Nassir",
+          "blood": 4
+        }
+      ],
+      "hand": [
+        "Deflection",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 15,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: Master",
+    "Anna: Minion",
+    "Anna: *Alexa",
+    "Anna: Bleed Bob",
+    "Bob: No block",
+    "Anna: Bleed for",
+    "Bob: Deflection",
+    "Bob: Cid",
+    "Cid: No block",
+    "Anna: Bleed for",
+    "Cid: Take 1"
+  ],
+  "expect": {
+    "Anna": {
+      "pool": 25,
+      "edge": true,
+      "action": false
+    },
+    "Bob": {
+      "pool": 20,
+      "ready": [
+        "Alexa Draper 6",
+        "Nassir 4"
+      ],
+      "action": false
+    },
+    "Cid": {
+      "pool": 14,
+      "edge": false,
+      "action": false
+    }
+  }
+}

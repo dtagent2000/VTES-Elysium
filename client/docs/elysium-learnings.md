@@ -1,8 +1,55 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.192 / server v2.6.54 / bot v0.6.242 tested beside the suite, last updated 27 November 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.193 / server v2.6.55 / bot v0.6.245 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**22 Dec 2026 (THE STAGE — v2.6.193 / srv-2.6.55):**
+- **Read the table's words; do not add a message.** Every screen reads the same frozen lines, phrases and counters and arrives at the
+  same state, so a bot, an older client and a spectator needed no change. The price is a grammar that must know every shape: a new §12
+  line that starts, answers or ends an action also goes into `elysium-rules.js` (`G`) with a test.
+- **A bot's words, its `status()` and its counters arrive in three orders.** It asks before its own strike is on the counters, writes
+  all of its counters at once (a write on its way wipes your press), and never wipes the last pair's strike label. So: never walk a
+  step back for a bot, wait for the number that belongs to a named strike, key a strike by round and pair, and put a wiped press back.
+- **A bot's own state runs ahead of its words.** `status()` can already wait on its NEXT question while the line that asks it is still
+  paced. A button that answered "the bot's open question" answered an action nobody had seen, and the block was lost. Answer the
+  question whose words are on the table; note right after your own word whether the window stayed open.
+- **Say Pass, not the verdict.** The verdict line ends the attempt for a bot at once. A Pass lets it play the stealth it was about to
+  play, and it declares the verdict itself.
+- **The combatant is the one the action names.** The client's default (whoever blocked last) put a failed blocker into the combat
+  instead of the rush's target. The state of the action knows; ask it first.
+- **`forced:true` is somebody else's oust.** The Stage's "Leave the game" called `ousted({ forced:true })`, the path for a server that has
+  already paid, and the predator got nothing. A flag's name says what it does, not who may use it: read the callers.
+- **A turn that comes back must ask whether its owner is still there.** The next human was chosen before the bots played, and one of
+  them ousted that human. The turn went to an empty seat.
+- **"It resolves" means "it is over" to a bot.** Said by a human when a political action succeeds, it makes the bots forget the
+  referendum. The Stage moves to the terms in silence and says the phrase after the count.
+- **Between people the same phrase is only the actor's word.** The other side may still react. The old tracker of a bleed forgot the
+  bleed at the phrase, so a bounce after it was refused, and no game against bots could show it. Test people against people too: three
+  browsers and the real server (a script presses one named button at a time) found that, a press that answered itself, and the next one.
+- **A spectator's welcome is built in another place than a player's.** `joinReply` carried the helper policy and the live tally, the
+  spectator's `joined` did not, so a spectator's client used its own Tournament mode setting (on in a fresh browser) and showed no action
+  at all, for as long as the policy has existed. A field added to one welcome belongs in the other.
+- **A shout is not yet a blocker.** A bot says "Block!" first and names its minion a moment later, or takes the shout back with a Pass.
+  The Stage offered "Go on" between the two, and the bots fought the whole combat a step apart, 20 s a step. Wait for the name, and
+  count a quiet moment from the last word of either side, not from the first.
+- **The counters can be ahead of the line that explains them.** A combat that opened before "block succeeds" was read had its second
+  combatant wiped by the line. A step that arrives late may add what is missing; it never empties what is known.
+- **A bot reads some announcements as news.** A card action, a diablerie, another's rescue: it answers none of them. "Any blocks?" does it.
+- **The one place a helper may write is its own seat's board.** Everything else is a request (`ctrl` to a bot) or a line. At a hotseat
+  the other human's board is not on the screen: queue the job and do it when they sit down.
+- **Bookkeeping needs a "before".** Note the board when the action begins and compare: a pool the player already lowered must not be
+  lowered again, and a second "It resolves" must do nothing.
+- **`move(c,'ash')` refuses a vampire and says so in the log.** Burn a crypt card to `burned`. Two rules of the Stage (a vampire
+  destroyed in combat, a diablerie) failed quietly on it until a test looked at the zone instead of the sentence.
+- **`move()` takes display coordinates for the ready region and canonical ones elsewhere.** On the free board use `pubXform` first, or
+  the vampire lands a third of the table away.
+- **A random player finds what a script does not.** `auto.js`-style play (press a likely button, now and then an unlikely one) against
+  three bots found a nameless combat, a wiped press and a deadlock on an additional strike that every scripted scenario had passed.
+- **A test that measures with its own numbers proves its own numbers.** The camp test first used a card of 100 × 140; the client's is
+  84 × 118, and the "overlap" was the test's.
+- **An old test that fails is a question.** "My +1 stealth is still on my screen" caught a default stealth given to an action nobody
+  had announced.
 
 **27 Nov 2026, later still (THE TOUR LEARNS THE WHEEL — v2.6.192):**
 - **A tutorial text that names a setting reads the setting.** The move's key is a choice, so the pool step names it through

@@ -1,0 +1,109 @@
+{
+  "about": "A referendum takes the last pool of two neighbours at once: the prey leaves first, its predator gets the victory point and no pool, and the caller is the last one remaining",
+  "board": "classic",
+  "players": {
+    "Anna": {
+      "deck": "ventrue",
+      "pool": 25,
+      "ready": [
+        {
+          "name": "Lutz von Hohenzollern",
+          "blood": 9
+        },
+        {
+          "name": "Alexa Draper",
+          "blood": 6
+        }
+      ],
+      "hand": [
+        "Kine Resources Contested",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Bob": {
+      "deck": "brujah",
+      "pool": 2,
+      "ready": [
+        {
+          "name": "Theo Bell (G6)",
+          "blood": 7
+        },
+        {
+          "name": "Nassir",
+          "blood": 4
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    },
+    "Cid": {
+      "deck": "toreador",
+      "pool": 2,
+      "ready": [
+        {
+          "name": "Alexa Draper",
+          "blood": 7
+        }
+      ],
+      "hand": [
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll",
+        "Blood Doll"
+      ]
+    }
+  },
+  "steps": [
+    "Anna: Begin the turn",
+    "Anna: Master",
+    "Anna: Minion",
+    "Anna: *Alexa",
+    "Anna: ^Kine Resources Contested",
+    "Bob: No block",
+    "Cid: No block",
+    "Anna: To the vote",
+    "Anna: =[2,2,3,3].forEach(s=>stgDo('term', s+',-1'))",
+    "Anna: Open the vote",
+    "Bob: No votes",
+    "Cid: 2 against",
+    "Anna: Count the votes",
+    "1200",
+    "Cid: Leave the game",
+    "700",
+    "Bob: Leave the game"
+  ],
+  "expect": {
+    "Anna": {
+      "pool": 31,
+      "vp": 2,
+      "action": false
+    },
+    "Bob": {
+      "pool": 0,
+      "vp": 1,
+      "ready": [],
+      "action": false
+    },
+    "Cid": {
+      "pool": 0,
+      "vp": 0,
+      "ready": [],
+      "action": false
+    }
+  }
+}

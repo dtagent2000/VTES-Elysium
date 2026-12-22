@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================================
-   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.7.0
+   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.8.0
    ----------------------------------------------------------------------------
    PROTOCOL.md §12 is the authoritative, "frozen" bot contract. Three things
    must agree at all times: (1) what §12 DOCUMENTS, (2) what the CLIENT
@@ -47,6 +47,10 @@
    Experiment's employ, the 'if blocked' line that locks the blocker, and a rider mode's level on the stealth line. And the
    loud skip the bot project asked for on 19 Nov: without elysium-cardfx.json beside the canary, a check that needs the bots'
    card library prints a line with SKIPPED instead of failing (their CI fails on that word, so a missing file stays red there).
+   v1.8.0 (22 Dec 2026, client v2.6.193): section 13 -- the client READS the bots' lines too since the Stage: its rules engine
+   (the RULES block of the client, taken from the client source and executed) must know every line with which a bot announces
+   an action. An action line it does not know leaves the Stage silent while the bot waits for an answer. Every `u...` key of L12
+   needs an example here, so a new one turns this red until the engine reads it.
    ========================================================================== */
 
 const fs = require('fs');
@@ -687,6 +691,24 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   u._onLog('Ann', B('Rosalina Cortez') + ' plays ' + B('Mirror Walk') + ' [THA]: +1 stealth.');
   okFx(!!(u.pending && u.pending.riderLock && u.pending.riderLock.vamp === 'Rosalina Cortez' && u.pending.riderLock.card === 'Mirror Walk' && u.pending.riderLock.at === 'THA'), 'a live bot that may block hears the rider on the stealth line and books it on the action (RIDER_STEALTH: ' + JSON.stringify(u.pending && u.pending.riderLock) + ')');
   done(u);
+}
+
+/* ---- section 13 (v1.8.0, client v2.6.193): the client's rules engine reads the bots' own lines ---- */
+{
+  const m = /\/\*@@RULES-BEGIN@@[^\n]*\n([\s\S]*?)\/\*@@RULES-END@@\*\//.exec(CLIENT); ok(!!m, 'the client carries the rules engine (the @@RULES block)');
+  const RULES = m ? new Function(m[1] + '\nreturn RULES;')() : null, read = l => (RULES && RULES.read(l)) || {};
+  const ACTION = { bleed: 'Vamp bleeds for 2.', political: 'Vamp calls a political action.', uHunt: 'Vamp hunts.', uRescue: 'Vamp attempts to rescue their own vampire from torpor.', uRescueOld: 'Vamp attempts to rescue a vampire from torpor.', uLeave: 'Vamp attempts to leave torpor.',
+    uCardAct: 'Vamp takes an undirected action.', uEquip: 'Vamp equips Some Gun.', uRecruit: 'Vamp recruits Some Ally [aus].', uStock: 'Vamp plays Some Card \u2014 3 blood onto an uncontrolled vampire.', uTabling: 'Vamp plays Some Card \u2014 puts it in play.', uFetch: 'Vamp plays Some Card [tha] \u2014 fetches Some Gun.',
+    uStrength: 'Vamp plays Some Card [pot] \u2014 on themselves (+1 strength).', uAttach: 'Vamp plays Some Card [cel][tha] \u2014 on Other Vamp.', uEmployVia: 'Vamp plays Some Card [ani] \u2014 employs Some Retainer.', poolDmg: 'Vamp plays Some Card: burns the Edge \u2014 2 pool damage to Ann.', rush: 'Vamp plays Deep Song [ANI] \u2014 rushes Ann\'s Nana.',
+    havenRush: 'Vamp enters combat with Ann\'s Nana (Some Rush [cel][for]).', burnAct: 'Vamp takes an action to burn Ann\'s Some Card, The Longer.', stealAct: 'Vamp takes an action to steal Ann\'s Some Card.', rescueE: 'Vamp rescues Ann\u2019s Nana from torpor (Nana pays 1, Vamp pays 1).' };
+  Object.keys(L12).filter(k => /^u[A-Z]/.test(k)).forEach(k => ok(!!ACTION[k], 'bot L12.' + k + ' announces an action and has no example here: add one, and teach elysium-rules.js the line'));
+  Object.keys(ACTION).forEach(k => { if(!L12[k]) return; ok(L12[k].test(ACTION[k]), 'the example of L12.' + k + ' is a line the bots write: "' + ACTION[k] + '"'); const f = read(ACTION[k]); ok(f.k === 'act' && f.name === 'Vamp', 'the client\'s engine reads L12.' + k + ' as an action of Vamp\'s (' + JSON.stringify(f) + ')'); });
+  [['reduce', 'Vamp plays Some Card \u2014 reduces the bleed by 2 (now 1).', 'reduce'], ['reduceBy', 'Vamp reduces the bleed by 2 (Some Card).', 'reduce'], ['attempt', 'Vamp attempts to block.', 'attempt'], ['attemptIcp', 'Vamp attempts to block with +1 intercept (Some Card).', 'attempt'], ['cancel', 'Vamp plays Some Card: cancels the block attempt by Nana \u2014 that minion cannot try again.', 'cancelBlock'],
+   ['blockBar', 'Some Card \u2014 vampires cannot block this action.', 'bar'], ['refTerms', 'Referendum terms \u2014 Some Card: Ann \u22123.', 'terms'], ['refResult', 'Referendum passes \u2014 Some Card: Ann \u22123.', 'result'], ['autoPass', 'Referendum passes automatically \u2014 Some Card (D\u00eda de los Muertos).', 'refAuto'], ['votes', 'Vamp casts 2 votes for.', 'vote'],
+   ['polSuccess', 'Vamp\'s political action succeeds \u2014 the referendum follows.', 'succeeds'], ['yawp', 'Bot locks Yawp Court \u2014 Vamp enters combat with Ann\'s Nana.', 'inner'], ['groveCancel', 'Bot locks Meditative Grove \u2014 Deep Song is cancelled (its cost is still paid).', 'cancelCard'], ['spyNull', 'Vamp plays Spying Mission [OBF] \u2014 the bleed is unsuccessful and burns no pool.', 'fizzle'],
+   ['combat', 'Combat: 1 vs 2 damage dealt.', 'fightOver'], ['combatEnds', 'Combat ends \u2014 Some Card.', 'cmb'], ['strikeH', 'Vamp strikes (hands) for 1.', 'cmb'], ['strikeC', 'Vamp strikes with Some Gun for 2.', 'cmb'], ['strikeN', 'Vamp strikes for 2.', 'cmb'], ['strikeAgg', 'Vamp strikes for 2 aggravated damage.', 'cmb'], ['strikeSteal', 'Vamp strikes: steals 2 blood.', 'cmb'], ['strikeEnds', 'Vamp strikes: combat ends.', 'cmb'], ['strikeD', 'Vamp strikes: dodge \u2014 no damage either way this round.', 'cmb']
+  ].forEach(([k, line, want]) => { if(!L12[k]) return; ok(L12[k].test(line) && read(line).k === want, 'the client\'s engine reads L12.' + k + ' as "' + want + '": "' + line + '" (' + JSON.stringify(read(line)) + ')'); });
+  ok(RULES && RULES.hear('Trainbot: Vamp takes some new action (+1 stealth). Block? \u2014 say "block" or "no"').k === 'asks', 'and a bot\'s "Block?" about an action no line described is heard as one');
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green') + (skipN ? ' (' + skipN + ' SKIPPED: ' + FX_FILE + ' is not beside the canary)' : ''));
