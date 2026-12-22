@@ -4452,7 +4452,7 @@ class Bot {
     const mine = this._myTitleVotes().n + 1 + this._refReadyVotes(e, this.seat) + this._voteBoosts(vamp).reduce((a, b) => a + b.n, 0);
     let agst = 0; (this.players || []).forEach(pl => { if(!pl || pl.seat === this.seat || !this.live(pl.seat) || pl.bot) return; agst += this._seatTitleVotes(pl.seat) + this._refReadyVotes(e, pl.seat); });   // a human may vote against my title; a bot has no pool at stake and holds its votes
     const pass = mine > agst ? 0.85 : (mine === agst ? 0.2 : 0.08);
-    return { name: h.name, kind: 'political', n: 0, st: 1, cost: e.cost || null, deltas: {}, note: 'title', value: gain(term), pass, mine, agst, forO: 0, titleTerm: term.id, titleTermName: term.name, title: e.title, votes: e.votes | 0 };
+    return { name: h.name, kind: 'political', n: 0, st: 1, cost: e.cost || null, deltas: {}, note: 'title', value: gain(term) + this._v5Flow(h.name), pass,   /* V5C: + the wait in hand */ mine, agst, forO: 0, titleTerm: term.id, titleTermName: term.name, title: e.title, votes: e.votes | 0 };
   }
   _takeTitle(act){                   // v0.6.217 (V5 wave 4): a passed title referendum -- the card goes ON the chosen vampire (it replaces its printed title, _titleOf) and stays in play; false = the vampire is no longer there to take it (the card goes to the ash heap as before)
     const tv = this.board.find(c => c && c.id === act.titleTerm && c.kind === 'crypt' && c.zone === 'ready'); if(!tv) return false;
@@ -14796,7 +14796,7 @@ const V5C = {
   _v5AllyVal(e, mo){                 // an ally's worth on my board, in bleed points, before its price: its bleed over the turns it is likely to live, its fists when it can start a fight, its body as a blocker
     const b = e.body || {}, ab = mo.fx.ab || {}, life = ab.life || (b.life | 0), str = ab.str != null ? ab.str : (b.str | 0);
     const rounds = Math.min(4, Math.max(1, (this.plan && this.plan.reads && this.plan.reads.preyTto) || 4)) * (ab.unlockBurn ? 0.75 : 1);
-    let v = 0.35 + 0.1 * life + 0.32 * (b.bleed | 0) * rounds + (ab.rush ? 0.17 * Math.min(5, str) * rounds + 0.1 * life : 0.04 * str) + (ab.worth || 0);
+    let v = 0.35 + 0.1 * life + 0.32 * (b.bleed | 0) * rounds + (ab.rush ? 0.17 * Math.min(5, str) * rounds + 0.1 * life : 0.04 * str) + (ab.worth === 'stealth' ? this._v5StealthWorth(rounds) : ab.worth || 0);
     if(ab.haste) v += 0.5 * (b.bleed | 0); if(ab.unlockRecruiter && !(this._v5Recruited && this._v5Recruited.turn === this.ownTurns)) v += 0.8;
     if(ab.dieAtUnlock === true) v -= 0.32 * (b.bleed | 0) * (rounds - 1); else if(ab.dieAtUnlock === 'pool') v -= 0.3;
     return v; },
@@ -15992,6 +15992,7 @@ const gone = this.board.filter(x => x && x !== v && (x.host === v.id || (v.attac
     this.fxClone({ name: d.name, kind: 'lib' }, 'gains ' + d.n + ' blood', { actor: v }); this.note('Trainbot combat \u2014 ' + v.name + ' plays ' + d.name + ': gains ' + d.n + ' blood lost by ' + d.from + ' (blood now ' + v.blood + ').'); this.push(); },
   _v5PressEye(v, f){                 // my press is weighed with the blood the end of this round will give me
     const d = this._v5Due; if(!d || d.v !== v || !this.hand.includes(d.name)) return f(); const b = v.blood | 0; v.blood = Math.min(this._v5Cap(v), Math.max(0, b - d.cost) + d.n); try { return f(); } finally { v.blood = b; } },
+  _v5StealthWorth(rounds){ return +(1.6 * (1 - this._myHitRate()) * rounds).toFixed(2); },   // +1 stealth a turn on a body of mine (City Star Taxi): what it saves of a bleed and the fight behind the block, by the share of my bleeds this table blocks
 };
 for(const k of Object.keys(V5C)){ const d = Object.getOwnPropertyDescriptor(V5C, k); Object.defineProperty(Bot.prototype, k, d.get ? { get: d.get, configurable: true, enumerable: false } : { value: d.value, writable: true, configurable: true, enumerable: false }); }
 

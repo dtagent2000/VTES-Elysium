@@ -6121,7 +6121,7 @@
         "r": true
        },
        "mv": 1,
-       "worth": 0.75
+       "worth": "stealth"
       }
      }
     },
@@ -6134,7 +6134,7 @@
      }
     }
    ],
-   "note": "V5 library (22 Dec 2026, D-150). 'Mortal with 2 life. 0 strength, 0 bleed. This ally can strike: 1R damage. This ally gets 1 optional maneuver each combat. This ally can lock to give a Ravnos you control +1 stealth.' The lock is the location's machinery (_lockStealthFor)."
+   "note": "V5 library (22 Dec 2026, D-150). 'Mortal with 2 life. 0 strength, 0 bleed. This ally can strike: 1R damage. This ally gets 1 optional maneuver each combat. This ally can lock to give a Ravnos you control +1 stealth.' The lock is the location's machinery (_lockStealthFor); worth 'stealth' = the +1 a turn, priced by how often this table blocks my bleeds (_v5StealthWorth)."
   },
   "Double Deuce": {
    "t": [

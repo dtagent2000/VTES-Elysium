@@ -1,6 +1,6 @@
 {
  "fxv": 1,
- "generated": "2026-12-22T03:05:17.736Z",
+ "generated": "2026-12-22T03:19:16.259Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1673,"libPersistent":1237,"libLock":163,"curated":455,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -2189,7 +2189,7 @@
   "Circulatory System Outlet": {"t":["master"],"unique":true,"persistent":true,"modes":[{"at":null,"dir":true,"fx":{}}],"loc":true,"src":"auto"},
   "Circumspect Revelation": {"t":["mod"],"src":"auto"},
   "City Gangrel Connections": {"t":["master"],"req":{"clan":["Gangrel antitribu"]},"persistent":true,"src":"auto"},
-  "City Star Taxi": {"t":["ally"],"persistent":true,"modes":[{"at":null,"fx":{"ab":{"strike":{"n":1,"r":true},"mv":1,"worth":0.75}}},{"at":null,"lock":true,"fx":{"lockStealth":1,"lockStealthClan":"Ravnos"}}],"note":"V5 library (22 Dec 2026, D-150). 'Mortal with 2 life. 0 strength, 0 bleed. This ally can strike: 1R damage. This ally gets 1 optional maneuver each combat. This ally can lock to give a Ravnos you control +1 stealth.' The lock is the location's machinery (_lockStealthFor).","src":"hand","cost":{"pool":3},"req":{"clan":["Ravnos"]},"body":{"life":2,"str":0,"bleed":0,"kinds":["mortal"]}},
+  "City Star Taxi": {"t":["ally"],"persistent":true,"modes":[{"at":null,"fx":{"ab":{"strike":{"n":1,"r":true},"mv":1,"worth":"stealth"}}},{"at":null,"lock":true,"fx":{"lockStealth":1,"lockStealthClan":"Ravnos"}}],"note":"V5 library (22 Dec 2026, D-150). 'Mortal with 2 life. 0 strength, 0 bleed. This ally can strike: 1R damage. This ally gets 1 optional maneuver each combat. This ally can lock to give a Ravnos you control +1 stealth.' The lock is the location's machinery (_lockStealthFor); worth 'stealth' = the +1 a turn, priced by how often this table blocks my bleeds (_v5StealthWorth).","src":"hand","cost":{"pool":3},"req":{"clan":["Ravnos"]},"body":{"life":2,"str":0,"bleed":0,"kinds":["mortal"]}},
   "Claiming the Body": {"t":["mod"],"cost":{"blood":1},"req":{"disc":["san"]},"src":"auto"},
   "Clan Impersonation": {"t":["action"],"cost":{"blood":2},"persistent":true,"modes":[{"at":null,"fx":{"actStealth":1}}],"src":"auto"},
   "Clan Loyalty": {"t":["mod"],"cost":{"blood":1},"src":"auto"},
