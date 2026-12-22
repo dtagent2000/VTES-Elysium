@@ -21,19 +21,20 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   an ally has, two bots' blocks at one bleed, a stealth below 0 that the target reads as 0.
 - **Hand names out of the console outside debug** (main's security plan, item 6, and its W13): an online host can read a bot's console, which
   names hand cards. *Done when* only debug names them, section-tested.
+- **An equipment that gives its bearer nothing** (1.6), and the needs audit that calls it a broken requirement.
 - **The guide**: 📌 Pin their hand (client v2.6.166).
 
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
 - **W19**, our four lines read: `tests/lines-ahead.json` emptied, `uCa` and `caAt` named in `L12` once its canary has their examples, the handoffs
   of v0.7.0–v0.7.2 to history.
-- **W28**, the rulebook's rows (`{rule n}`): the parity test first (part B §5: the seats, the titles' votes and `damage` can go today), then a
-  row a request, our copy deleted with it.
+- **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
+  equal), then a row a request, our copy deleted with it.
 - **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A
   person's intercept term moves to our side of the counter in the same release as on theirs.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
 - **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that
-  gets through, one block in fifteen is made by another body than the one that was weighed, and no bot blocks a recruit. *Done when* each has its prediction and a paired measure.
+  gets through, one block in thirteen is made by another body than the one that was weighed, and no bot blocks a recruit. *Done when* each has its prediction and a paired measure.
 - **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
   the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
   each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-51.
@@ -103,8 +104,9 @@ In braces, last in each entry, what closes it: `{bot}` is ours and waits for nob
 
 ## From the 11 Oct review of VTES-Player (ideas only, no code: D-56)
 - **The meta layer** (O-31; their items 3 and 4): its terms enter only where the options name different seats (the bounce and the rush target, the
-  voter and the terms, block or pass), from ONE valuation of a seat (`_tableThreat()` is only traced today). It is measured by its decisions, on decks
-  padded with the cards a rule needs: flips, a fork audit, wrong targets, did it run. Its card cases: register 13.12, 13.13. *Done when* its first
+  voter and the terms, block or pass, keep a blocker), from ONE valuation of a seat (`_tableThreat()` is only traced today). It is measured by its decisions,
+  on decks padded with the cards a rule needs: flips, a fork audit, how votes split, wrong targets, did it run; an audit needs a known case before an
+  alarming number is believed. Its card cases: register 13.12, 13.13. *Done when* its first
   consumer reads it there and its bench reports them.
 - **Blood-hunt voting** (their item 8): `_refVoteDir` reads only pool terms, so a blood hunt reads "nothing in it for me" and the
   bot abstains; our bots never diablerise, so the hunt is always on someone else's diablerist — vote for it, harder when that is my

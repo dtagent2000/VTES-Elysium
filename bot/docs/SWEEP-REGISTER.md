@@ -28,16 +28,18 @@ until then.
 
 | in braces | it closes with | 23 Dec |
 |---|---|---|
-| `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 48 |
+| `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47 |
 | `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 38 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 17 |
-| `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 17 |
+| `{bot}` | our own code: waits for nobody | 18 |
+| `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 18 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
 
-**Most of the card entries are about cards nobody plays.** 43 of the 48 are latent. They name 176 library cards outside our 18 decks: 13 of those are in the
+The word names what closes an entry for good. Where the sketch needs only our own code (4.12 between bots, 11.18), it may be built sooner.
+
+**Most of the card entries are about cards nobody plays.** 43 of the 47 are latent. They name 176 library cards outside our 18 decks: 13 of those are in the
 pass's second wave (Call of the Hungry Dead, Carlton Van Wyk, Chiropteran Marauder, Enkil Cog, Hag's Wrinkles, Illegalism, Monastery of Shadows, Outside
 the Hourglass, Power of One, Secure Haven, Sense the Sin, Soak, The Unmasking) and 8 in its third (Asanbonsam Ghoul, Baltimore Purge, Dog Pack, Khabar:
 Glory, Mind of the Wilds, Night Moves, Sanguine Entrapment, Spirit Marionette). 67 more are played now and then, and 88 have been in no tournament deck
@@ -50,7 +52,7 @@ queue included, and §9.1–§9.5); the V5 sweep line's problem riders (wave 2's
 and the cards found on the way of `specs/spec-card-sweep-2026-11-18.md` §4.3: *sweep §4.3*; its row C's misreads and known misses,
 §4: *sweep §4*); RULINGS' card gaps O-3, O-4, O-21, O-23 and O-24 (stubs stay there). The criterion: a line about how a card is
 read or played (its data, a finder's gate on it, a reader of its play, its record) moved; decision, ledger and estimate lines
-stayed (O-12's steal pair, BOARD's locked routes but their Eyes of the Wild rider, 10.12). The specs keep their text as history.
+stayed (O-12's steal pair, now 12.11; BOARD's locked routes but their Eyes of the Wild rider, 10.12). The specs keep their text as history.
 What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
@@ -76,7 +78,7 @@ level is stored at the employ and read by every reader of an attached retainer (
 - **1.6 An equipment that gives its bearer nothing** — Bowl of Convergence ("The bearer with Auspex [aus] gets +1 intercept") was equipped by
   Rosalina Cortez, who has no Auspex, and fetched for her by Magic of the Smith: once each in 288 fresh deals of the starters. Legal, and
   worth nothing. The needs audit (`ana-req.py`) calls it a card played without its requirement, which it is not. [the board gone through, 23 Dec] ·
-  reachable (tremere ×1) · the equip price asks the bearer for the line's discipline; the audit reads "the bearer with" as no requirement. {card}
+  reachable (tremere ×1) · the equip price asks the bearer for the line's discipline; the audit reads "the bearer with" as no requirement. {bot}
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
@@ -467,7 +469,8 @@ Who may answer an action or a card, and in which window; a line read after its w
   with a second Childe of the Revolution in torpor, the block of the ready one ended without a combat on my side, while the acting bot
   waited 80 seconds for an opponent and fought alone. Once in 240 matches at five seats; it is the only time that rule fired at all, and
   7 of the 240 had two of the name in play. [the series of v0.7.2 read again, 23 Dec] · active (tzimisce) · no combat only when none of that name is
-  ready; the event's `by` carries the card's id (part C). {bot}
+  ready. Some thirty places look another seat's minion up by its name (`_seatCards(…).find`): read them with two of a name in mind; the event's
+  `by` carries the card's id (part C). {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -536,10 +539,12 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   counts what got through, after my own blocks and bounces, so a part of it is the defence at work. The forecast decides who stays home and
   how many turns I have left; v0.7.0 found that three decks do better with nobody kept home (+0.20 VP a match). [measured 23 Dec] ·
   reachable (every deck) · first the bleeds *announced* at me beside the forecast, then a paired measure with it scaled. {choice}
-- **13.15 Another body blocks than the one that was weighed** — in 719 of 11,017 blocks whose judgement named a body (6.5 %, 528 matches), and in 656 of
-  them because the card that wakes or unlocks (Guard Dogs, On the Qui Vive, Eyes of Argus) brought another vampire: the combat was priced for Underbridge Stray and
-  The Dowager stood in it. [BOARD's chump gate, counted 23 Dec] · reachable (nosferatu first) · the judgement weighs the body the route
-  brings (`_pickBlocker`, both paths). {choice}
+- **13.15 Another body blocks than the one that was weighed** — in 1,047 of 13,373 blocks whose judgement named a body (7.8 %, 528 matches), and in 986 of them a card was
+  played in between: what wakes or unlocks (Guard Dogs, Eyes of the Wild, On the Qui Vive, Second Tradition: Domain) brought another minion. The combat was priced for Underbridge
+  Stray and The Dowager stood in it. [BOARD's chump gate, counted 23 Dec] · reachable (nosferatu first) · the two made one: the judgement weighs the body the route
+  brings, or the commit takes the body that was judged (`_pickBlocker`, both paths). {choice}
+- **13.16 A rush at a vampire with Fame on it** has a flat bonus among the targets, not a price in the pool it takes from the vampire's owner. [O-10, BOARD's Fame chain; the chain itself
+  runs] · reachable (nosferatu, brujah). {choice}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless
