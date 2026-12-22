@@ -6,6 +6,7 @@ Two sister projects, one repository. Conversation in Swedish; code and docs in E
 /                 THE DOWNLOAD — exactly what a player gets (client, server, start scripts, the bot bundle, guides)
 /client/          the client/server project ("Elysium", main): sources, suites, harness, protocol, ops, its docs/
 /bot/             the bot project ("Elysium Bots"): the bot, arena, cardfx pipeline, suites, decks, tools, its docs/
+/planning/        pages both halves write together: each half edits its own sections (the only shared folder)
 ```
 
 ## The one rule
