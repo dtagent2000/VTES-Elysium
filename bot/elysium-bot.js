@@ -9067,7 +9067,7 @@ class Bot {
     { const sa = this._standingFor(p); if(sa){ p._held = sa.who; this.o.log('react window: ' + sa.who + '’s block attempt (' + (sa.vamp || 'a minion') + ') stands -- nothing of mine until its verdict'); return; } p._held = null; }   // v0.6.245 (11.11, part 1): one attempt at a time -- its verdict line reopens this window (_verdictAsTarget), its success ends my record, an end with no verdict reopens it too (_standingEnded)
     if(p.lateWait) this._lateWordEnd(p, 'answer');   // v0.6.237: the human actor's modifier ended the wait for their word -- here, before the early returns (the egress review, pass 2: a Pass below left the wait live, and it swallowed the actor's It resolves)
     p._lateGen = (p._lateGen | 0) + 1;              // and a late bounce already on its beat (_lateWordGo) is void: this evaluation decides
-    if(this._blockBar && this._blockBar.who === p.who && this._blockBar.bar !== 'allies' && !p.declined){ p.declined = true; p.barred = this._blockBar.card; this.o.log('react window: ' + this._blockBar.card + ' \u2014 my vampires cannot block this action (reactions only)'); this._emit('block-barred', { by: p.who, card: this._blockBar.card }); }   // v0.6.127 (L12.blockBar): every blocker I have is a vampire -- the block is off the table, a bounce or a reducer is not
+    if(this._blockBar && this._blockBar.who === p.who && !p.declined && !this.board.some(c => c && c.zone === 'ready' && this._isMinion(c) && !this._blockBarred(c, p))){ p.declined = true; p.barred = this._blockBar.card; this.o.log('react window: ' + this._blockBar.card + ' \u2014 no minion of mine may block this action (reactions only)'); this._emit('block-barred', { by: p.who, card: this._blockBar.card }); }   // v0.6.127 (L12.blockBar): the block is off the table, a bounce or a reducer is not; an ally may still block what 'vampires cannot' (_atBars)
     if(!p.declined && this._humanBallFree(p)){ p.declined = true; p.barred = 'Toreador Grand Ball'; this.o.log('react window: a human\u2019s Toreador Grand Ball -- a non-bleed action of a Toreador of theirs is not blocked'); this._emit('block-barred', { by: p.who, card: 'Toreador Grand Ball', human: true }); }   // v0.6.217 (the graded readings)
     const vamps = this.board.filter(c => c.zone === 'ready' && c.kind === 'crypt');
     const actorSeat = ((this.players || []).find(q => q.name === p.who) || {}).seat;
@@ -14682,6 +14682,7 @@ const V5C = {
     else if(a.vamp && p.actingVampName && a.vamp !== p.actingVampName){ this._atrm = null; return V5_NONE; }   // another action of that seat's: no line ended the last one
     return a.list;
   },
+  _blockBarred(c, q){ const bb = this._blockBar; return !!(c && bb && q && bb.who === q.who) && (bb.bar === 'minions' || (bb.bar === 'allies') === (c.kind !== 'crypt')); },   // the action's bar: 'allies cannot block' (Invigorate [dom], Rexton), 'vampires cannot block' (Daring the Dawn)
   _atMine(t, c){ return t.owner === this.seatName(this.seat) && !!c && t.vamp === c.name; },
   _atToll(p, ally, c){ return this._atLive(p).reduce((n, t) => n + (t.k === 'toll' && !(t.no && c && this._v5HasDisc(c, t.no)) ? (ally && !t.life ? 99 : t.n | 0) : 0), 0); },
   _v5HasDisc(c, name){ const k = { Oblivion: 'obl', Auspex: 'aus' }[name] || String(name || '').slice(0, 3).toLowerCase(), d = c && c.kind === 'crypt' && this._discOf(c); return !!(d && (d.all || []).includes(k)); },   // an ally has no blood to burn (Seeds of Terror: 'burn 1 blood'; Unthinkable Humiliation: '1 blood or life')
@@ -14689,7 +14690,7 @@ const V5C = {
   _atBars(c, p){                     // may this minion of mine not attempt to block: named by a term, or it cannot pay the toll
     if(this._v5MistNoFor(p || this.pending)) return true;   // Form of Mist: I declined to block this action before
     if(c && c.expel && c.expel === (this._turnSerial | 0)) return true;   // Expulsion: 'cannot play reaction cards, block or cast votes this turn'
-    { const q = p || this.pending, bb = this._blockBar; if(c && c.kind !== 'crypt' && bb && q && bb.who === q.who && bb.bar === 'allies') return true; }   // Invigorate [dom], Rexton: 'allies cannot block this action'
+    if(this._blockBarred(c, p || this.pending)) return true;
     const L = this._atLive(p || this.pending); if(!L.length || !c) return false;
     if(L.some(t => t.k === 'noBlock' && this._atMine(t, c))) return true;
     if(c.kind === 'crypt' && L.some(t => t.k === 'capMax' && (this._capOf(c) || this.fxCryptCap(c.name) || 99) <= t.n)) return true;   // Rexton

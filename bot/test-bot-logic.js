@@ -15372,14 +15372,15 @@ async function connectWithRetry(client, tries = 30){
            '181g a rush card’s grant is ITS combat’s (K5, L-89): the first combat offers it; a second combat of the same vampire that supersedes it offers the card in hand instead; the grant is gone when both are over (got ' + JSON.stringify({ seen, g: u._actingVamp.rushGrant }) + ')'); }
 
       //    K5: the locked-target fizzle [ANK 20210124] -- Fleetness [CEL] at Lauren, locked when announced, unlocked when it resolves: the action
-      //    is successful with no effect (the card spent, its blood paid, no combat, no grant); the rushed bot reads its own vampire at its comply
+      //    is successful with no effect (the card spent, no combat, no grant, its cost not paid: both posts say so [LSJ 20090224] [ANK 20210124]; the
+      //    rulings database's own line says 'cost, if any, is paid', and this pin did until v0.7.1); the rushed bot reads its own vampire at its comply
       { const u = mk181('banuhaqim'); const me = V1('k1', KB, { blood: 5 }); u.board = [me]; u.hand = ['Fleetness']; const lt = V1('t2', 'Lauren (G6)', { blood: 2, locked: true }); u.table[2].pub.cards = [lt];
         let first = true, combats = 0; u._decideAction = (v, ctx) => { if(first && v === me){ first = false; return { pick: ctx.rush, why: 'test' }; } return { pick: null, why: 'test' }; };
         u._askBlock = async () => { lt.locked = false; return { what: 'pass' }; }; u._resolveCombat = async () => { combats++; };
         await Promise.race([u._playTurn().catch(() => {}), sleep(8000)]);
         const ash = u.board.filter(c => c && c.zone === 'ash').map(c => c.name), fz = ev1(u, 'fizzled');
-        ok(combats === 0 && me.blood === 4 && ash.filter(n => n === 'Fleetness').length === 1 && fz.length === 1 && fz[0].why === 'unlocked' && u.notes.some(n => /Fleetness has no effect: Lauren \(G6\) is not locked as it resolves/.test(n)),
-           '181g a locked-target rush whose target is unlocked as it resolves fizzles (K5, [ANK 20210124]): no combat, the card in the ash heap once, its blood paid (4), a fizzled row (got ' + JSON.stringify({ combats, blood: me.blood, ash, fz }) + ')');
+        ok(combats === 0 && me.blood === 5 && ash.filter(n => n === 'Fleetness').length === 1 && fz.length === 1 && fz[0].why === 'unlocked' && u.notes.some(n => /Fleetness has no effect: Lauren \(G6\) is not locked as it resolves/.test(n)),
+           '181g a locked-target rush whose target is unlocked as it resolves fizzles (K5, [ANK 20210124]): no combat, the card in the ash heap once, its cost not paid (5 blood), a fizzled row (got ' + JSON.stringify({ combats, blood: me.blood, ash, fz }) + ')');
         const mkT = () => { const t = mk181('ventrue', { name: 'Viktor', seat: 2 }); t._reactWindow = () => {}; t.turnSeat = 1; return t; };
         const t1 = mkT(); const l1 = V1('l1', 'Lauren (G6)', { blood: 5, locked: true }); t1.board = [l1, V1('m2', 'Alice Chen (G6)')]; t1._onLog('Hanna', "<b>Kasim Bayar (G6)</b> enters combat with <b>Viktor</b>'s <b>Lauren (G6)</b> (Fleetness [CEL]).");
         const pr = t1.pending; let cmb1 = 0; t1._resolveCombat = () => { cmb1++; return Promise.resolve(); }; l1.locked = false; if(pr) t1._complyRush(pr);
