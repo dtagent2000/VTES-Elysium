@@ -167,9 +167,9 @@ jobs:
       - name: The series gates' self-test (ana-gates.py --self-test; a planted fault per gate)
         if: ${{ !cancelled() }}
         run: python3 ana-gates.py --self-test
-      - name: "The requirement audit's and the coin bench's self-tests (ana-req.py, tools/coin-bench.py; D-150)"
+      - name: "The requirement audit's, the hindsight reader's and the coin bench's self-tests (D-150, D-152)"
         if: ${{ !cancelled() }}
-        run: python3 ana-req.py --self-test && python3 tools/coin-bench.py --self-test
+        run: python3 ana-req.py --self-test && python3 ana-hindsight.py --self-test && python3 tools/coin-bench.py --self-test
       - name: The round record's self-test (tools/round.py --self-test; its check runs in doc-budget below)
         if: ${{ !cancelled() }}
         run: python3 tools/round.py --self-test

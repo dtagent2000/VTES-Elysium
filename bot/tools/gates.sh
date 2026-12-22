@@ -159,6 +159,7 @@ gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'
 gate v5-cards 0 node test-v5-cards.js --grammar
 gate ana-gates-self 0 python3 ana-gates.py --self-test
 gate ana-req-self 0 python3 ana-req.py --self-test
+gate ana-hindsight-self 0 python3 ana-hindsight.py --self-test
 gate coin-self 0 python3 tools/coin-bench.py --self-test
 gate hb1 0 node diag-hb1-smoke.js
 hit '^bot/(elysium-bot\.js|elysium-bot-hotseat\.js|elysium-vtes-bord\.html|elysium-server\.js|ELYSIUM-PROTOCOL\.md|test-bot-hotseat\.js)$' && gate hotseat 1 node test-bot-hotseat.js

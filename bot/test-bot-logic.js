@@ -17736,7 +17736,7 @@ async function connectWithRetry(client, tries = 30){
     /* 192) v0.7.0 -- THE LAST STAND and THE KILL TURN (RULINGS D-152; knobs lastStand and killTurn, 0 = v0.6.245): (a) with the predator within a turn
        and a half of taking me out the last body that can play the bounce in hand stays up -- not with a wake in hand, not when another body can play
        it, not at two turns, not with the prey in reach, not without a third Methuselah; (b) it is not spent on blocking an action that is no bleed;
-       (c) nor on blocking a bleed its bounce sends on without a lock, when the actor has another unlocked minion; (d) no hunt of choice on a turn the
+       (c) nor on blocking a bleed its bounce sends on without a lock, when the actor has another unlocked minion; (g) the last bounce waits out a bleed of 1; (d) no hunt of choice on a turn the
        prey can fall; (e) stealth is spent on the bleed that takes the prey out when it beats the counter; (f) the bleed goes before any
        other action. LAST LINE OF 192 is the closing brace below. */
     {
@@ -17758,6 +17758,10 @@ async function connectWithRetry(client, tries = 30){
           const d = u._decide('block-as-target', { T: 'T1', role: 'target', isBleed: true, hasBounce: true, bounceN: 1, amount: 2, icp: 0, stealthA: 0, actorSeat: 3, blockAllowed: true }); return (d.block ? 'block' : 'no') + ' ' + d.tag; };
         const r = { on: ask(DOMs), off: ask(DOMs, { knobs: { lastStand: 0 } }), locks: ask(domb), lone: ask(DOMs, { lone: true }) };
         ok(r.on === 'no bounce-first' && r.off === 'block draw-stealth' && r.locks === 'block draw-stealth' && r.lone === 'block draw-stealth', '192c a bounce that does not lock comes before a block that does, when another bleed can follow (got ' + JSON.stringify(r) + ')'); }
+      { const ask = (n, o) => { const u = mk2([V2('a', domb, 3)], ['Deflection'], o); if(o && o.pool) u.pool = o.pool; u.pending = { who: 'Viktor', kind: 'bleed', amount: n, actorSeat: 3, actingVampName: 'Aabbt Kindred (G2)', reacted: new Set(), attempted: new Set(), declined: true };
+          return u._decide('block-as-target', { T: 'T1', role: 'target', isBleed: true, hasBounce: true, bounceN: 1, amount: n, edge: true, icp: 0, stealthA: 0, actorSeat: 3, blockAllowed: false, reserve: { R: 1, why: 'x' } }).tag; };
+        const r = { one: ask(1), two: ask(2), off: ask(1, { knobs: { lastStand: 0 } }), lone: ask(1, { lone: true }), last: ask(1, { pool: 1 }) };
+        ok(r.one === 'bounce-kept' && r.two === 'bounce-total' && r.off === 'bounce-total' && r.lone === 'bounce-total' && r.last === 'bounce-total', '192g near the end my last bounce waits out a bleed of 1 when another can follow (got ' + JSON.stringify(r) + ')'); }
       { const ask = (o, done) => { const v = V2('a', none, 1), u = mk2([v], [], o); if(done) u._turnActs[v.id] = new Set(['bleed']); const d = u._decide('hunt-or-bleed', { vamp: v }); return (d.hunt ? 'hunt' : 'no') + (d.tag ? ' ' + d.tag : ''); };
         const r = { on: ask({ prey: 1 }), off: ask({ prey: 1, knobs: { killTurn: 0 } }), far: ask({ prey: 2 }), bled: ask({ prey: 1 }, true) };
         ok(r.on === 'no kill-turn' && r.off === 'hunt' && r.far === 'hunt' && r.bled === 'hunt', '192d no hunt of choice when the prey can fall this turn (got ' + JSON.stringify(r) + ')'); }
