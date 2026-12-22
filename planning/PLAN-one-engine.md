@@ -26,7 +26,7 @@ keeps what he has decided. When all three have had their say the page is merged,
 ## 3. What we know (counted by the bot half, 22 December)
 The question was whether our way of working holds, or whether both halves should stand on zero-vtes (Lionel Panhaleux's rules engine, MIT)
 instead. It was asked as if nothing were built yet. The figures and how they were taken are in
-`bot/docs/reports/REPORT-shared-engine-2026-12-22.md` (it comes with #126).
+`bot/docs/reports/REPORT-shared-engine-2026-12-22.md`.
 
 - **zero-vtes knows more cards than we do, and knows them better.** Every card is defined (2,372 in the library) and its rulings are tested.
   In November 263 rows where our library and its definitions might differ were read against KRCG's text: ours was wrong in 128, theirs in
@@ -60,7 +60,7 @@ text reader also remains as the way to play a card that is newer than the file.
 
 ### 4.3 The play as an event
 The client's card path writes one structured event beside the line people read; the bots write the same event for their own plays. The
-fields the bots need are in the 28 November handoff (`bot/docs/handoffs/`, with #126). One id per action, from its announcement to its end,
+fields the bots need are in the 28 November handoff (`bot/docs/handoffs/`). One id per action, from its announcement to its end,
 does more than any other field: the bots keep up to three records of one action today. 32 of their 109 open problems are about reading
 another seat's sentences.
 
@@ -79,7 +79,7 @@ match against a person is the figure neither half has.
 ## 5. The steps, as the bot half sees them
 | | Step | Who | Needs | Done when |
 |---|---|---|---|---|
-| 0 | What is ready goes in: #126, then #127; then the two canary checks and the guide | both | the owner's word | both suites are green on `main` |
+| 0 | What is ready goes in: bot v0.7.0 is on `main` (22 December); next #129, then #127 with the bots' new guide | both | the owner's word | both suites are green on `main` |
 | 1 | The play event, action cards first | client | 0 | its spec is agreed and the line has its event at every table |
 | 2 | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings |
 | 3 | The library's format, then its generator | both, then bot | 2 | both halves read one file and one audit covers both readers |
