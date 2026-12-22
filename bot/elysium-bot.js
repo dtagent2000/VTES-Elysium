@@ -2752,8 +2752,8 @@ class Bot {
     const A = this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked).map(c => ({ c, a: this._upAnswer(c) })).filter(x => x.a); if(A.length !== 1) return null;
     const b = p ? this._pickBlocker(p.reacted, p.attempted, p) : null; return b && b === A[0].c ? A[0] : null; }
   _moreBleeders(p){                  // the actor's other unlocked minions; an actor nobody has named (a human's bleed) is taken for one of them
-    const seat = p && (p.actorSeat || this._seatOfName(p.who)), who = p && (p.actingVampName || (this._obs && this._obs.vamp && Date.now() - this._obs.at < 60000 ? this._obs.vamp : null));
-    const n = seat ? this._seatCards(seat).filter(c => c && c.zone === 'ready' && !c.locked && c.name !== who && (c.kind === 'crypt' || this._w5IsAlly(c.name))).length : 0; return who ? n : Math.max(0, n - 1); }
+    const seat = p && (p.actorSeat || this._seatOfName(p.who)), up = seat ? this._seatCards(seat).filter(c => c && c.zone === 'ready' && !c.locked && (c.kind === 'crypt' || this._w5IsAlly(c.name))) : [];
+    return p && p.actingVampName ? up.filter(c => c.name !== p.actingVampName).length : Math.max(0, up.length - 1); }
   _killTurn(v){                      // my prey's pool when what my unlocked bodies that have not bled (v among them) can still land this turn reaches it, else 0
     const s = this.preySeat(), pp = s && s !== this.seat && this.o.killTurn !== 0 ? this._seatPool(s) : 0; if(!(pp > 0)) return 0;
     const bled = c => !!(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has('bleed')); if(v && bled(v)) return 0;
@@ -2765,8 +2765,8 @@ class Bot {
     this._emit('kill-turn', { vamp: v.name, was: pk.kind, card: pk.name || null, n: C[0].n | 0, prey: pp }); choice.why = 'my prey can fall this turn: a bleed for ' + (C[0].n | 0) + ' before ' + (pk.name || pk.kind); choice.pick = C[0]; }
   _keepBlocker(v, actors, ai, opt){    // v0.6.229: opt.unlockedN -- the unlocked count as it will be (_ballGuard asks before the Ball's lock). B2 posture: bodies stay home -- the grinding deck's quota by design, or the LAST body when the predator is a bleeder and my pool is within reach
     if((v.blood | 0) === 0) return null;                                           // the mandatory hunt wins
-    if(this._lastStand() && !this._wakeCardFor(v) && !this._killTurn(v)){ const a = this._upAnswer(v);   // v0.7.0: the last body that can play the answer in hand (a look ahead that asks for the last body, opt.unlockedN 1, counts the others as gone)
-      if(a && ((opt && opt.unlockedN === 1) || !this.board.some(c => c && c !== v && (c.blood | 0) > 0 && this._upAnswer(c)))) return { tto: this.turnsToOust(), quota: 1, answer: a.name, why: 'keeps ' + v.name + ' unlocked for ' + a.name + ': my predator is ' + this.turnsToOust() + ' turn(s) from taking me out' }; }
+    if(this._lastStand() && !this._wakeCardFor(v) && !this._killTurn(v)){ const a = this._upAnswer(v);   // v0.7.0: the last body that can play the answer in hand (a look ahead, opt.unlockedN, asks those after v in its order: the ones before will have acted)
+      if(a && !(opt && opt.unlockedN != null ? actors.slice(ai + 1) : this.board).some(c => c && c !== v && (c.blood | 0) > 0 && this._upAnswer(c))) return { tto: this.turnsToOust(), quota: 1, answer: a.name, why: 'keeps ' + v.name + ' unlocked for ' + a.name + ': my predator is ' + this.turnsToOust() + ' turn(s) from taking me out' }; }
     const others = actors.slice(ai + 1).filter(c => c.zone === 'ready' && !c.locked);
     const preyT = this.table[this.preySeat()]; const preyPool = (preyT && preyT.pub && typeof preyT.pub.pool === 'number') ? preyT.pub.pool : 30;
     if(preyPool <= 4) return null;                                                 // The project owner: a body stays home unless an oust looks within reach -- a lunge beats a wall

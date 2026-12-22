@@ -27,8 +27,8 @@ before) and the rules digest as a reading list. KRCG's text and the rulings deci
   table goes out as a line of its own just before the announce, so every bot has read it before its window opens; allies are minions with
   life (they bleed, rush, block, strike and burn a card); each seat pays for what it owes itself, and a human is told in chat.
 - **115 new library entries, 27 corrected; 39 new vampires' texts, 12 completed.** The rest of the 308 were right as they stood.
-- **The bench** `test-v5-cards.js`: 410 cases for 234 cards on the abstract table (178 of the 308 library cards and 56 vampires), the
-  bot's 43 new line shapes with an example each. The other 130 library cards are named in the suite's tests or played by
+- **The bench** `test-v5-cards.js`: 411 cases for 235 cards on the abstract table (179 of the 308 library cards and 56 vampires), the
+  bot's 43 new line shapes with an example each. The other 129 library cards are named in the suite's tests or played by
   the scenario bench (`--missing` lists them, and none is without). The canary holds one example of each line against main's grammar.
 - **The strategy** of the 13 decks that had none (`DECK_STRATEGY`), read against the publisher's one-page guide where there is one
   (the four Paths have none: read from their cards).
@@ -159,10 +159,10 @@ O-52's floor for masters gains nothing.
 choice (the formula of July: at a fifth of its capacity or less, 10.8 hunts a match over five seats). It should not: +0.07 VP a match
 (standard error 0.025; predicted +0.03 to +0.12). The expert plays so now (`choiceHunt` 0); the novice and the experienced keep the formula.
 
-**The weights stand.** The same coins moved the action choice's weights and the bot's other numbers. What stood more than one standard error
+**The weights stand.** The same coins moved the action choice's weights and the bot's other numbers. What stood about one standard error or more
 above zero got a second sample of 2,688 matches, and the bar was set before it: two standard errors over both samples (+0.035).
 
-| changed, by coin (standard error 0.025) | first sample | second |
+| changed, by coin (standard error 0.025, 0.026 in the second) | first sample | second |
 |---|---:|---:|
 | the last stand from 0.75 turns, not 1.5 | +0.03 | −0.03 |
 | burning a card in play × 0.6 | +0.04 | −0.03 |
