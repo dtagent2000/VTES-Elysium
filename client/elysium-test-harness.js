@@ -86,13 +86,41 @@ function makeEnv() {
   return { documentStub, windowStub, localStorageStub };
 }
 
+/* ---------- a clock of its own (v2.6.196) ----------
+   makeClock() -> { now, setTimeout, clearTimeout, setInterval, clearInterval, Date, run(ms) }. Given to loadClient and loadServer as opts.clock it stands in
+   for the real timers and the time of day there, so a test can let 30 seconds pass at once and gets the same order every time. run(ms) lets each due
+   timer go off in turn, and everything it promised (microtasks, setImmediate) before the next one. Timers wait for nobody: without run() nothing happens. */
+function makeClock(start) {
+  let seq = 0; const T = new Map(), C = { now: start || Date.UTC(2026, 11, 23, 12, 0, 0) };
+  const add = (f, ms, every, a) => { const id = ++seq; T.set(id, { f, a, at: C.now + Math.max(0, +ms || 0), every, id }); const h = { id, ref() { return h; }, unref() { return h; }, hasRef() { return true; }, [Symbol.toPrimitive]: () => id }; return h; };
+  C.setTimeout = (f, ms, ...a) => add(f, ms, 0, a); C.setInterval = (f, ms, ...a) => add(f, ms, Math.max(1, +ms || 1), a);
+  C.clearTimeout = C.clearInterval = h => { if (h != null) T.delete(typeof h === 'object' ? h.id : +h); };
+  C.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(C.now); } static now() { return C.now; } };
+  C.settle = () => new Promise(r => setImmediate(() => setImmediate(r)));
+  C.run = async ms => {
+    const end = C.now + (ms || 0); await C.settle();
+    for (;;) {
+      let n = null; T.forEach(t => { if (t.at <= end && (!n || t.at < n.at || (t.at === n.at && t.id < n.id))) n = t; });
+      if (!n) break;
+      C.now = Math.max(C.now, n.at); if (n.every) n.at = C.now + n.every; else T.delete(n.id);
+      if (typeof n.f === 'function') n.f(...n.a);
+      await C.settle();
+    }
+    C.now = end;
+  };
+  return C;
+}
+const clockGlobals = c => ({ setTimeout: c.setTimeout, clearTimeout: c.clearTimeout, setInterval: c.setInterval, clearInterval: c.clearInterval, Date: c.Date });
+function makeStorage() { return makeEnv().localStorageStub; }   // v2.6.196: a storage of its own, to hand from one page to the next (a reload) as opts.local / opts.session
+
 /* ---------- load a client HTML, return the functions under test ---------- */
 function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} seeds localStorage BEFORE the client boots (a stored pre-flag install, a 'not fresh' visit); opts.location overrides the location stub (the first-run rule reads protocol + host)
   const html = fs.readFileSync(htmlPath, 'utf8');
   const m = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/) || html.match(/<script>([\s\S]*)<\/script>/);
   if (!m) throw new Error('Could not find a <script> block in ' + htmlPath);
   const src = m[1];
-  const env = makeEnv();
+  const env = makeEnv(), clock = (opts && opts.clock) || null;
+  if (opts && opts.local) { env.localStorageStub = opts.local; env.windowStub.localStorage = opts.local; }   // v2.6.196: the browser's own storage, kept over a reload
   if (opts && opts.storage) for (const k of Object.keys(opts.storage)) env.localStorageStub.setItem(k, opts.storage[k]);
   if (opts && opts.location) env.windowStub.location = Object.assign({}, env.windowStub.location, opts.location);
   // exposes are appended IN the script's scope, so they close over the live module state
@@ -104,6 +132,9 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   TURN: (typeof phaseCount!=='undefined'?{ count:phaseCount, setPhase, tracking:resetTurnTracking, enter:(typeof stgPhase!=='undefined'?stgPhase:undefined), debt:(typeof masterDebt!=='undefined'?masterDebt:undefined), rise:(typeof stgRise!=='undefined'?stgRise:undefined) }:undefined),   // v2.6.195: the phase actions, and the price of leaving torpor (guarded, so that an older client fails on what it does, not on a missing name)
   WHEN: (typeof stgCan!=='undefined'?{ why:playWhen, now:playNow, awake:stgAwake, can:stgCan, late:stgLate, more:stgMore, before:stgBefore, behind:stgBehind, blockers:stgBlockers, wakers:stgWakers, stealth0:stgStealth0 }:undefined),   // v2.6.195: when a card may be played; guarded, so that an older client still loads for the destructive run
   serializeGame, restoreGame, buildPub, baseView, makeCard, move, place, attach, clearTable, pubXform, pubInv,
+  serializeHand: (typeof serializeHand!=='undefined'?serializeHand:undefined), get lastHandSig(){ return (typeof lastHandSig!=='undefined')?lastHandSig:undefined; }, get pubLeftOutN(){ return (typeof _pubLeftOut!=='undefined')?_pubLeftOut:undefined; }, set pubLeftOutN(v){ if(typeof _pubLeftOut!=='undefined') _pubLeftOut=v; }, cardIdNo: (typeof cardIdNo!=='undefined'?cardIdNo:undefined),   // v2.6.196: an id belongs to one card, and the board's second lock
+  get dbgBuf(){ return (typeof _dbgBuf!=='undefined')?_dbgBuf:undefined; },
+  mpCreate: (typeof mpCreate!=='undefined'?mpCreate:undefined), mpJoin: (typeof mpJoin!=='undefined'?mpJoin:undefined), giveCard: (typeof giveCard!=='undefined'?giveCard:undefined),
   pushUndo: (typeof pushUndo!=='undefined'?pushUndo:undefined),   // v2.6.194
   dbg: (typeof dbg!=='undefined'?dbg:undefined), elysiumDbg: (typeof elysiumDbg!=='undefined'?elysiumDbg:undefined),
   mpOnMsg: (typeof mpOnMsg!=='undefined'?mpOnMsg:undefined), MP_HANDLERS: (typeof MP_HANDLERS!=='undefined'?MP_HANDLERS:undefined),
@@ -515,16 +546,19 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   tutSeatName: (typeof tutSeatName!=='undefined'?tutSeatName:undefined), tutSeatLabel: (typeof tutSeatLabel!=='undefined'?tutSeatLabel:undefined), tutActorSeat: (typeof tutActorSeat!=='undefined'?tutActorSeat:undefined), tutReactorSeat: (typeof tutReactorSeat!=='undefined'?tutReactorSeat:undefined),
   tutStackRect: (typeof tutStackRect!=='undefined'?tutStackRect:undefined), tutDockAside: (typeof tutDockAside!=='undefined'?tutDockAside:undefined), buildDeck: (typeof buildDeck!=='undefined'?buildDeck:undefined)
 };`;
+  const held = Object.assign({}, opts && opts.session ? { sessionStorage: opts.session } : null, opts && opts.WebSocket ? { WebSocket: opts.WebSocket } : null, clock ? clockGlobals(clock) : null);   // v2.6.196: a tab's storage, a socket and a clock a test holds in its hand (test-loopback.js). Only what is given stands in front of the real one, so a test that swaps a global still reaches the client
   const factory = new Function(
     'document','window','localStorage','navigator','requestAnimationFrame','cancelAnimationFrame',
     'AudioContext','webkitAudioContext','getComputedStyle','matchMedia','location','fetch','indexedDB',
+    ...Object.keys(held),
     src + expose);   // v2.6.74: `fetch` is SHADOWED with a rejecting stub -- the card database is on by default now, so every boot would otherwise reach for static.krcg.org (a real 3 MB download mid-suite on a networked machine; a hang or a live-data race)
   const api = factory(
     env.documentStub, env.windowStub, env.localStorageStub, env.windowStub.navigator,
     () => 0, () => {}, env.windowStub.AudioContext, env.windowStub.webkitAudioContext,
     () => makeStub(), env.windowStub.matchMedia, env.windowStub.location,
     (opts && typeof opts.fetch === 'function') ? opts.fetch : (() => Promise.reject(new Error('harness: network disabled'))),   // v2.6.54: the address logic reads `location.protocol`; v2.6.74: the fetch stub; v2.6.139: opts.fetch serves chosen files (the bot loader's three JSONs)
-    (opts && opts.indexedDB) || undefined);   // v2.6.169: opts.indexedDB -- a fake IndexedDB, shared between two boots to test the cached copy; without it openImgDB rejects, as it always did here (no cache)
+    (opts && opts.indexedDB) || undefined,
+    ...Object.values(held));   // v2.6.169: opts.indexedDB -- a fake IndexedDB, shared between two boots to test the cached copy; without it openImgDB rejects, as it always did here (no cache)
   // v2.6.51: the SHARED element stub every $() lookup resolves to — including #board. Tests seed
   // api.__stubEl.classList._t to turn a view mode on (e.g. 'l4mode' for the Classic free board).
   try { Object.defineProperty(api, '__stubEl', { value: env.documentStub.getElementById(), enumerable:false }); } catch (e) {}
@@ -536,7 +570,8 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
 }
 
 /* ---------- load the SERVER (no port bind), return handle + room state ---------- */
-function loadServer(serverPath) {
+function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadClient; opts.files = { 'elysium-saves.json': text } is what lies in its data folder, and what it writes there comes back in the same object
+  const clock = (opts && opts.clock) || null, files = (opts && opts.files) || null, base = p => String(p).split('/').pop();
   let src = fs.readFileSync(serverPath, 'utf8').replace(/^#![^\n]*\n/, '');   // strip hashbang (illegal inside new Function)
   const httpStub = { createServer: () => ({ listen(){}, on(){}, close(){} }) };
   const fsStub = {
@@ -547,6 +582,12 @@ function loadServer(serverPath) {
     rename(a, b, cb){ if (typeof cb === 'function') cb(null); }, renameSync(){},
     statSync: () => ({ isFile: () => false, isDirectory: () => false, size: 0, mtimeMs: 0 })
   };
+  if (files) Object.assign(fsStub, {
+    readFileSync: p => { if (base(p) in files) return files[base(p)]; throw Object.assign(new Error('ENOENT ' + p), { code: 'ENOENT' }); }, existsSync: p => base(p) in files,
+    writeFileSync: (p, d) => { files[base(p)] = String(d); }, writeFile(p, d, cb) { files[base(p)] = String(d); if (typeof cb === 'function') cb(null); },
+    rename(a, b, cb) { files[base(b)] = files[base(a)]; delete files[base(a)]; if (typeof cb === 'function') cb(null); }, renameSync(a, b) { files[base(b)] = files[base(a)]; delete files[base(a)]; },
+    unlinkSync: p => { delete files[base(p)]; }, statSync: p => ({ isFile: () => base(p) in files, isDirectory: () => false, size: (files[base(p)] || '').length, mtimeMs: clock ? clock.now : Date.now() })
+  });
   const realReq = require;
   const req = (name) => name === 'http' ? httpStub : (name === 'fs' ? fsStub : realReq(name));
   const expose = `
@@ -581,6 +622,7 @@ function loadServer(serverPath) {
   hostOrRef: (typeof hostOrRef!=='undefined'?hostOrRef:undefined),                            // srv-2.6.35
   humansLeft: (typeof humansLeft!=='undefined'?humansLeft:undefined),                         // srv-2.6.36: CLOSE TABLE -- the bot/human census and the teardown
   closeRoomNow: (typeof closeRoomNow!=='undefined'?closeRoomNow:undefined),
+  conns: (typeof conns!=='undefined'?conns:undefined), LOBBY_CONNS: (typeof LOBBY_CONNS!=='undefined'?LOBBY_CONNS:undefined),   // v2.6.196: the loopback table's sockets are connections of the server's own list, or a takeover finds nobody
   drop: (typeof dropPlayer!=='undefined'?(c)=>dropPlayer(c, false):undefined),                // a DISCONNECT (forGood=false), as the socket-close path calls it
   BOT_ROOM_GRACE_MS: (typeof BOT_ROOM_GRACE_MS!=='undefined'?BOT_ROOM_GRACE_MS:undefined),
   strikes: (typeof strikes!=='undefined'?strikes:undefined),
@@ -618,9 +660,9 @@ function loadServer(serverPath) {
   get _snapAt(){ return (typeof snapAt!=='undefined')?snapAt:undefined; }, get _snapN(){ return (typeof snapN!=='undefined')?snapN:undefined; }, get _snapPending(){ return (typeof snapT!=='undefined')?!!snapT:undefined; },
   _snapCancel: (typeof snapT!=='undefined') ? function(){ if(snapT){ clearTimeout(snapT); snapT=null; snapAt=0; } } : undefined   // test-only: a clean start for the scheduler's next check (defined in the server's scope; the server has no such door)
 };`;
-  const factory = new Function('require', 'module', 'exports', '__dirname', '__filename', src + expose);
+  const held = clock ? clockGlobals(clock) : {}, factory = new Function('require', 'module', 'exports', '__dirname', '__filename', ...Object.keys(held), src + expose);
   const mod = { exports: {} };
-  return factory(req, mod, mod.exports, '/tmp', '/tmp/elysium-server.js');
+  return factory(req, mod, mod.exports, '/tmp', '/tmp/elysium-server.js', ...Object.values(held));
 }
 
-module.exports = { loadClient, loadServer, makeStub, makeEnv };
+module.exports = { loadClient, loadServer, makeStub, makeEnv, makeClock, makeStorage };

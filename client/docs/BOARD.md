@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -60,12 +60,11 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 - *Q4* A save taken while a seat is in the middle of a move is saved, and the host is told which seat.
 - *Q5* A hotseat table is not saved over a reload for now, and the page says so.
 
-All nine findings are confirmed, 01 to 03 also in a browser. The comments of #123 hold the evidence of two cross-checks, seven rules for the mending, each kept in one place,
-and the tests. 01, 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195. Two more findings in the same code are with the owner and are not written here.
+W1, the hand shown to everybody (01), went out alone in client v2.6.196. All nine findings are confirmed, 01 to 03 also in a browser. The comments of #123 hold the evidence of two cross-checks, seven rules for the mending, each kept in one place,
+and the tests. 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195. Two more findings in the same code are with the owner and are not written here.
 
 | | | |
 |---|---|---|
-| W1 | **Hand cards are shown to everybody** (01) after a loaded match, a rejoin or a seat takeover; on the open table too, with the suggested setup | Critical. First, and in a release of its own |
 | W2 | **The server's copy of a table is wiped** while the question about it stands open (02), and four more faults on the same path. Q1 takes the question away | Critical |
 | W3 | **A named save loses cards** for as long as its room plays on (03) | High; small, server only |
 | W4 | **A save gets an old hand**: the hand is sent only when the table is quiet (04) | High |
@@ -73,6 +72,7 @@ and the tests. 01, 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195.
 | W6 | Pool and the Edge are lost for a table with no cards (05) | Medium |
 | W7 | A hotseat or a lobby deletes or overwrites the saved solo game (06) | Medium |
 | W8 | Undo inside a burst of the wheel (07); a phase set to 0 and a converted card at a hand-off (08, 09) | Low |
+| W36 | **Older faults that the two reviews of v2.6.196 met**, all in v2.6.195 too. The ready cards of a Structured board move right and down at every restore, in a large window off the screen. *Discard this card* on another player's card in the Played tab discards one's own card of the same number, and a card name in the log can lead to one's own card. A dropped line, or a restart of the server, throws the spectators out of a room with a password. Classic: the pool globe jumps to its default place after a loaded match or a takeover, and a torpored vampire with a card on it jumps when the card is pointed at. *Burn to my ash* loses one's own vampire on another board; a card given twice before the answer lies there twice; "Your turn" is missing after a rejoin | High to low |
 
 `uiDialog` has no queue: a second question while the first is open is answered by the same press. It is one of the four in W2, and the only cause that was found for a double
 click on the library that drew nothing and then two.
@@ -97,11 +97,11 @@ click on the library that drew nothing and then two.
 | W17 | How files reach the box is written in one place: the runbook copies by hand, our deploy notes speak of an automated deploy |
 | W18 | *The owner, at the accounts and the box:* T2 to T5 and section 8 of the runbook, in one sitting. The answers stay with the owner; what the documents say wrongly is corrected afterwards |
 
-### 3.4 Bot v0.7.1 (#130)
+### 3.4 Bot v0.7.1 and v0.7.2 (#130)
 
 | | |
 |---|---|
-| W19 | Consume it (`SKILLS.md`): embed the guide and drop our own note above it; an example of each of its four new lines in the canary; the Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up |
+| W19 | What is left of consuming them (the guide and the canary's examples went with client v2.6.196). *v0.7.1:* the Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up. *v0.7.2:* a contested title counts for a bot as for a person (the exceptions in `stgRivals` and in the reminder go); the detour for an action that is called off can go (`No`, `+0 bleed` with `It resolves`, `combat ends`); a rescue from another Methuselah's torpor is ready when it resolves, not when it is announced; a retainer brought into play may be written as `employs CARD (WHY …)`; an exception for a bot where a person is asked 1 pool for a contested card |
 | W20 | **Two Methuselahs ousted by one event**: the one ousted first is still the predator of the second, so the victory point is theirs and the pool nobody's. `RULES.oust` has it right; the server and the hotseat pay one seat at a time. In the same server release as W3 and W15 |
 
 ### 3.5 Cards and the Stage

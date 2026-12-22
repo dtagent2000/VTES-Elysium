@@ -17,12 +17,14 @@ origin/main` before a PR; CI runs it on the PR's added lines.
 
 | What | Version | Where |
 | --- | --- | --- |
-| client | **v2.6.195** (READ THE CARD: who, at which level, for how much, on whom, when and where to, read per level and tried on every card; bot v0.7.0's lines on the Stage; Undo that tells the table. Before: v2.6.194, ONE WAY OUT OF THE HAND, and v2.6.193, THE STAGE, in the same PR #127. Every release since v1.4: `docs/elysium-CHANGELOG.md`) | `client/elysium-vtes-bord.html`, copied to `/` |
+| client | **v2.6.196** (THE HAND STAYS HIDDEN: a card keeps its id when a table comes back from the server, so no card of the hand goes out with the board; #123, finding 01. Before: v2.6.195, READ THE CARD, v2.6.194, ONE WAY OUT OF THE HAND, and v2.6.193, THE STAGE, in PR #127. Every release since v1.4: `docs/elysium-CHANGELOG.md`) | `client/elysium-vtes-bord.html`, copied to `/` |
 | server | **srv-2.6.56** (one helper key more in the policy, `replace`. Before: srv-2.6.55, the keys `guide` and `auto`, one more VP for the last one remaining, a spectator hears the helper policy and the live tally) | `client/elysium-server.js`, copied to `/` |
 | rules engine | **v1.2.0** (`elysium-rules.js`; the client carries it) | `client/elysium-rules.js` |
-| bot (consumed) | **v0.7.0** beside the suite (consumed at v2.6.195: `docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`. Before: v0.6.245, consumed at v2.6.193) | the 8-file bundle at `/` and in `bot/` -- never edited here |
-| protocol | `ELYSIUM-PROTOCOL.md` header v2.6.195 / srv-2.6.56 (no verb or field; §12: bot v0.7.0's lines, the term lines for a person's card, what Undo tells the table; §12.2: the piles and `recall` on the hotseat bridge) | `client/ELYSIUM-PROTOCOL.md` |
-| last gates | client **696/0** (bot v0.7.0 beside; v2.6.194 against the new suite 474/222), rules 181/0, dispatch 106/0, protocol 6/0, canary 500/0, endpoint 40/0, served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical; `play-pool.js` 3,528 levels, 59 to look at, all explained (22 Dec) | |
+| bot (consumed) | **v0.7.2** beside the suite (its guide and its four new lines, at v2.6.196: `docs/handoffs/REPLY-to-bot-2026-12-23-v0.7.2.md`; what the Stage should make of them is W19 on the BOARD. Before: v0.7.0, consumed at v2.6.195) | the 8-file bundle at `/` and in `bot/` -- never edited here |
+| protocol | `ELYSIUM-PROTOCOL.md` header v2.6.196 / srv-2.6.56 (no verb or field; §8: the ids of a `pub` and a `handBlob`; §12: bot v0.7.1's four lines. At v2.6.195, §12: bot v0.7.0's lines, the term lines for a person's card, what Undo tells the table; §12.2: the piles and `recall` on the hotseat bridge) | `client/ELYSIUM-PROTOCOL.md` |
+| last gates | client **704/0** (bot v0.7.2 beside; v2.6.195 against the new suite 695/9), `test-loopback.js` 9/0 (v2.6.195: 0/9), rules 181/0, dispatch 106/0, protocol 6/0, canary 510/0, endpoint 40/0, served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical (23 Dec); `play-pool.js` 3,528 levels, 59 to look at, all explained (22 Dec) | |
+
+**Deploy v2.6.196 (THE HAND STAYS HIDDEN, 23 Dec): soon, and before the next evening of saved matches.** Purge the client; the server is unchanged. Bot v0.7.2 is on `main` since #130: purge `/elysium-bot.js`, `/elysium-cardfx.json`, `/elysium-cardfx.js` (and the guide's page) if that has not been done. A page that was opened before the purge goes on as it was until it is loaded again, and shows its own hand after a restore: ask the table to reload. A match that was loaded or rejoined on v2.6.193–195 and then saved again has hand cards on its board, and the table cards that lay there are gone from the save: each player is told which cards are there twice, and the copy on the table lies face down until they have burned the wrong one. If v2.6.193–195 are not live yet, the one purge covers them (their server restart as below).
 
 **Deploy v2.6.193–195 + srv-2.6.56 (THE STAGE, ONE WAY OUT OF THE HAND and READ THE CARD, 22 Dec, one PR):** purge the client; bot v0.7.0 goes live with it (purge `/elysium-bot.js`, `/elysium-cardfx.json` and `/elysium-cardfx.js`): an older client shows its new lines as plain log lines and does not hold a blocker to them; the automated deploy restarts the server when it is empty (until then a host's lock does not cover the three new helpers, the last one remaining gets no extra VP, and a spectator with a fresh browser sees no Stage). If v2.6.192 or an earlier client is not live yet, the one purge covers it.
 
@@ -51,7 +53,8 @@ head -40 docs/elysium-learnings.md
 cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
 node check-versions.js             # must end green: code, doc headers, AND the root == client/ + bot/ gate
 node test-rules.js                 # 181/0: the rulebook as code
-node test-client-logic.js          # 696/0 (with the bundle beside)
+node test-client-logic.js          # 704/0 (with the bundle beside)
+node test-loopback.js              # 9/0: real pages on the real server, one process
 python3 tools/public-scan.py --diff origin/main   # before a PR: no chat quotes, no names of private persons
 ```
 

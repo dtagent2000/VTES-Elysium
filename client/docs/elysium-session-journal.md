@@ -2,6 +2,41 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [HANDEN STANNAR DOLD] (23 december 2026, klient v2.6.196, srv-2.6.56 oförändrad, bot v0.7.2)
+
+Första fyndet i #123 (W1), i ett eget släpp som planerat. När ett bord kom tillbaka från servern gick en del av handen ut med brädet till alla: vid en laddad
+match, en återanslutning och en övertagen plats, på båda sorternas bräde. Fyra av sju kort i en nygiven hand, alla med åskådare som mottagare.
+
+**Varför.** Brädet numrerades om från c1 när det kom tillbaka, medan handen behöll sina egna nummer, som också börjar på c1. `makeCard` lät det andra kortet ta det förstas
+plats i registret medan zonerna fortfarande listade numret, så där en vampyr hade legat i det okontrollerade området låg nu ett handkort, och `buildPub` publicerade det med namn.
+
+**Rättningen har ett lås per ställe.** Ett id hör till ett kort: `makeCard` tar ett begärt id bara om det är ledigt. Brädet kommer tillbaka under de id det publicerades med, och räknaren
+ställs förbi alla id som finns i kopian innan det första kortet skapas. `buildPub` publicerar bara det som zonen både listar och har. Det sista är ett lås till, som ingen körning har behövt.
+
+**Ett kort som finns dubbelt.** En kopia kan hålla samma kort på bordet och i handen, för handen skickas senare än brädet. Som ägaren beslutat (Q3) behålls båda, och en rad som bara
+spelaren själv ser namnger dem. Kortet på bordet ligger med baksidan upp tills spelaren har bestämt sig, för namnet kan vara ett handkorts.
+
+**Varför ingen såg det.** 695 gröna tester matar var sin sida med meddelanden skrivna för hand, och där möttes numren aldrig. `test-loopback.js` kör därför riktiga sidor mot den riktiga
+servern i en och samma process, med en egen klocka så att en halvminut går på ett ögonblick. Domaren är testets egen lista över vilka namn som har lagts upp öppet. Alla andra
+namn som når någon annans sida är en läcka, i vilket meddelande de än står. Ett test som i stället hade läst det publicerade brädet hade gått igenom, för den felande sidan
+hade själv lagt dit handen.
+
+**Botguiden** (W19) är inbäddad, så kontrollen är grön igen, och de fyra nya botraderna har varsitt exempel i kanariefågeln. Vår egen not ovanför guiden är nere på det guiden saknar:
+scenen, andra frågan efter No block, och att bokföringshjälpen faktiskt ändrar pool, blod och Edge. Resten av W19 står kvar på listan.
+
+**Grindar:** klientsviten 704/0 (v2.6.195 mot den nya sviten 695/9), `test-loopback.js` 9/0 (v2.6.195: 0/9), servern 106/0, protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporten 40/0,
+served-check 7/0, soak `--control` slog larm, inbäddningskontrollerna aktuella, B1 byte för byte. I Chrome med värd, gäst och åskådare visar v2.6.195 fyra av sju handkort för de andra två, v2.6.196 inget.
+
+**Två oberoende granskare tog det första utkastet.** Den ena läste koden, lät 380 slumpade nätpartier och 90 vid en skärm söka efter ett dolt namn hos fel spelare utan att hitta något, och gjorde 50 ändringar i koden,
+varav testerna missade 19. Den hittade sex fel i själva släppet, alla rättade här. Det värsta: en sparad match som v2.6.195 redan hade hämtat tillbaka en gång bär handkort på sitt bräde, och de låg kvar med namnet
+upp. Det näst värsta: raden om dubbla kort kom igen vid varje omladdning, även när spelaren redan hade bränt det felaktiga, så den som lydde två gånger brände ett riktigt kort. Resten var ett kort som låg dubbelt på bordet utan att
+nämnas, en gammal lokal sparning där ett handkort ritades på en vampyr, en notis som ingen hann se och en trasig fil som kunde låsa sidan. Den andra spelade i tre riktiga webbläsare på tre sorters bord. Löftet höll i varje körning, och den
+fann fjorton äldre fel som också finns i v2.6.195. De som inte redan stod på listan är W36. Efter rättningarna: 60 ändringar, 58 fångade, två utan verkan.
+
+**Osäkert.** En sida som öppnades före släppet fortsätter som förut tills den laddas om, så ett blandat bord kan fortfarande visa den sidans hand. En match som v2.6.195 redan har skadat går inte att laga helt: servern visar det sparade
+brädet för alla tills spelarens egen sida är tillbaka, och bordskorten vars platser handkorten tog är borta ur kopian. Firefox, Safari, en telefon och en hel match
+mellan människor är inte provade.
+
 ## [EN LISTA] (22 december 2026, bara dokument; klient v2.6.195, srv-2.6.56)
 
 Ägaren vill ta de tre granskningarna (#123 till #125) först och sedan svepa igenom allt som ligger öppet. Det låg på fem ställen i START-HERE, i säkerhetsplanen, i

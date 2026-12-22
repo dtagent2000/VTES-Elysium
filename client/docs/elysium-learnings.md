@@ -1,8 +1,25 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.195 / server v2.6.56 / bot v0.7.0 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.196 / server v2.6.56 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026 (THE HAND STAYS HIDDEN — v2.6.196 / srv-2.6.56):**
+- **An id that two lists count up from one is two ids.** The board was numbered anew when it came back, the hand kept its numbers, and both began at c1. Whoever recreates things from a copy
+  uses the copy's ids, and moves the counter past all of them before the first one is made.
+- **A Map that is written with a taken key loses a card without a word.** `makeCard` overwrote; the zones still listed the id, so everything looked whole and named the wrong card. The place where
+  a thing gets its id is the place to refuse a taken one.
+- **Publishing asks two things: is it listed here, and does it say that it lies here.** One of them alone published the hand. The second question costs nothing and stops the next fault of this kind, too.
+- **695 green tests and a hand in the open.** Each side was tested with messages written by hand for it, and in those the ids never met. A sequence between client and server is tested with both of them running
+  (`test-loopback.js`); a virtual clock makes thirty seconds of it cost nothing.
+- **The judge must not get its facts from the accused.** A check that no hand card is on the published board passes when the faulty page has already put it there. The loopback table keeps its own list of
+  the names it has laid face up, and every other name that reaches another page is a leak.
+- **What the faulty version wrote is still there after the mending.** The new page read its own copies right and a copy that v2.6.195 had made after the fault wrong: the hand's names were on that board already. A fix
+  of what is written needs a test that reads what the old version wrote (deal, restore and save on the old client; load on the new one).
+- **A question that a player answers by acting must see that they acted.** "Burn the one that is wrong" came back at every reload, because the server never got the hand's new id. Follow a message to the state it asks for.
+- **A toast that another toast follows in the same step is never read.** The test collected all of them and passed; in the browser only the last one stood. Assert on the one that stays.
+- **A stub that stands in front of a global hides it from the tests that swap it.** The harness first passed the clock and the socket to every client, and a test that replaces `global.WebSocket` no longer
+  reached it. Shadow only what the test hands over.
 
 **22 Dec 2026, night (ONE LIST — documents only):**
 - **A pull request's answer may stand in its comments.** Three reviews were read as files, and START-HERE said that three of their findings and two of the reports were not tried. Both
