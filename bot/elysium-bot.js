@@ -11069,6 +11069,7 @@ class Bot {
     if((m = t.match(L12.envOn))) return { kind: 'env', vamp: S(m[1]), n: +m[2] };
     if((m = t.match(L12.envOff))) return { kind: 'env', vamp: S(m[1]), n: 0 };
     if((m = t.match(/(?:^|dealt; )([^;]+?) takes (\d+) \(loses (\d+) blood, now (\d+)\)\.?(.*)$/))) return { kind: 'taken', vamp: S(m[1]), n: +m[2], lost: +m[3], now: +m[4], down: /torpor|burned/i.test(m[5] || '') };
+    if((m = t.match(/^(.+?) burns (\d+) blood to prevent (\d+) damage to (.+)\.$/))) return { kind: 'prevent', vamp: S(m[4]), by: S(m[1]), n: +m[3] };   // V5C: another minion's prevention (Opikun, Huldu) -- before the generic shape below
     if((m = t.match(/^(.+?) plays (.+?): prevents (\d+|all) damage/))) return { kind: 'prevent', vamp: S(m[1]), card: S(m[2]), n: m[3] === 'all' ? 99 : +m[3] };   // v0.6.203 (the R2 smokes' 'strike-taken' flags, all on a Hidden Strength): the bot's own prevent line FIRST -- the generic shape below matched it too and read 'X plays CARD:' as the vampire, so the invariant never subtracted an opponent's prevention (moved up from below, where v0.6.180 put it)
     if((m = t.match(/^(.+?) puts (.+?) \[[A-Za-z]+\] in play \(on itself\)/))){ const c = S(m[2]); return { kind: 'card-played', vamp: S(m[1]), card: this.fxLookup(c) ? this.fxLookup(c).name : c }; }   // v0.6.213 (the egress review): the Wall of Filth line ('... to prevent 2 damage in combat.') before the generic prevent shape
     if((m = t.match(/^(.+?) burns (.+?): prevents (\d+) damage/))) return { kind: 'prevent', vamp: S(m[1]), card: S(m[2]), n: +m[3] };   // v0.6.213: Wall of Filth burned
@@ -15623,7 +15624,7 @@ const V5C = {
   /* ---- in combat ---- */
   _v5OwnCombat(v){                   // the combat begins: the maneuvers and presses of their text (Abaddon, Adrino, Serhat)
     const fx = v && v.kind === 'crypt' && this._cryptFxOf(v.name), e = fx && fx.eachCombat; if(!e) return; if(e.mv) this._cb.g.push({ card: v.name, mv: e.mv, pr: 0 }); if(e.pr) this._cb.g.push(Object.assign({ card: v.name, mv: 0, pr: e.pr }, e.dir ? { dir: e.dir } : null, e.must ? { must: true } : null)); },
-  _v5MustPress(v){ const c = this._cbNow(v), g = c && c.g.find(x => x.must && x.pr > 0); return g ? { press: true, tag: 'mandatory', why: 'press: ' + g.card + '\u2019s own text makes it mandatory' } : null; },   // Adrino: '1 press (mandatory) each combat, only usable to continue combat'
+  _v5MustPress(v){ const lt = this._oppLastTaken; if(lt && lt.down && lt.at >= (this._rndAt || 0) && (!this._combatOppName || lt.vamp === this._combatOppName)) return null;   /* nobody left to press against */ const c = this._cbNow(v), g = c && c.g.find(x => x.must && x.pr > 0); return g ? { press: true, tag: 'mandatory', why: 'press: ' + g.card + '\u2019s own text makes it mandatory' } : null; },   // Adrino: '1 press (mandatory) each combat, only usable to continue combat'
   _v5OwnEnds(v){                     // Agnieszka: 'can burn 1 blood to strike: combat ends'
     const fx = v && v.kind === 'crypt' && this._cryptFxOf(v.name); return fx && fx.combatEndsFor && (v.blood | 0) >= (fx.combatEndsFor | 0) ? { idx: -1, name: v.name, cost: fx.combatEndsFor | 0, unlock: false, free: true, own: true } : null; },
   _v5NoEnds(v){                      // Faruq: 'Minions with any of your corruption counters in combat with Faruq cannot strike: combat ends'
@@ -15884,7 +15885,6 @@ const V5C = {
     return this._lockedRouteBodies(p, p.reacted).some(r => !(at && at.has(r.v.id)) && (r.s | 0) >= need) || this.board.some(c => c && c.zone === 'ready' && c.locked && this._isMinion(c) && !(at && at.has(c.id)) && !(this._pentexVamp && c.name === this._pentexVamp) && !this._cryptCannotBlock(c, p.actingVampName, p) && (() => { const w = this._wakeCardFor(c); return !!w && this._v5Reach(c, p, this._withPlayed(p.reacted || null, w.name)) >= need; })()); },
   _v5Classify(t){                    // the card engine's lines in the event log (bot grammar): the few the ledger reads, and a name for the rest
     const S = x => (x || '').trim(); let m;
-    if((m = t.match(/^(.+?) burns (\d+) blood to prevent (\d+) damage to (.+)\.$/))) return { kind: 'prevent', vamp: S(m[4]), by: S(m[1]), n: +m[3] };   // Opikun, Huldu
     if((m = t.match(V5_FIGHT))) return { kind: 'combat-start', vamp: S(m[1]), role: 'actor', opp: S(m[3]), card: S(m[4]) };
     if((m = t.match(V5_UACT)) || (m = t.match(V5_DACT))) return { kind: 'announce', vamp: S(m[1]), action: 'card', directed: V5_DACT.test(t), card: S(m[2]) };
     if((m = t.match(/^(.+?) (?:burns \d+ blood to unlock|unlocks) \((.+)\)\.$/)) || (m = t.match(/^.+? \(.+?\): (.+?) unlocks\.$/))) return { kind: 'unlock', vamp: S(m[1]), card: S(m[2]) || undefined };
