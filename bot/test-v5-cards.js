@@ -37,7 +37,7 @@ const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.b
 /* --newgame: the same bots sit down to the same position once more and must say the same lines; then the table deals again, in the server's order (the start, the
    first turn, the deal), and a field in which a bot differs from a fresh one is a mark of the last game (L-95: GAME_MARKS in elysium-bot.js drops those), unless it is
    the session's: the connection and the clock, ids and counters that run on, and what a combat writes before it reads. A case's own mark on a bot is named t_... */
-const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastTableAt _lastChatAt _lastChatObj
+const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastActAt _beatUntil _lastTableAt _lastChatAt _lastChatObj
   _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _hsLastSeq _turnSerial _mSeq _ashSeq _combatTok _combatSerial5 _fitCache _engCache _cfCross _rcT
   _inCombat _curRound _combatAt _combatMyVamp _combatOppOf _combatDmgTaken _cb _cep _cBase _cBaseRound _cSide _rnd _rndAt _xr _oppStrikeCard _rushScoreExp _stealGain
   _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5PairEnds

@@ -24,7 +24,14 @@ const BL = pv({ disc: 'for', minCap: 5, without: ['ani', 'pro', 'obf', 'cel', 'd
   add('Fame', 'a famed vampire that is rescued rises as the action resolves', spec(famed), [[1, /rescues Viktor.s .+ from torpor/], [2, /is rescued \(pays 2\)/]],
     { check: r => (at(r, 1, /^It resolves/) < at(r, 2, /is rescued/) && (card1(r, 2, V) || {}).zone === 'ready') || 'it rose before the action resolved, or not at all' });
   add('Fame', 'its owner may block the rescue', spec(both(famed, blocks(2))), [[1, /rescues Viktor.s .+ from torpor/], [2, /attempts to block/], [1, /block succeeds\.$/]],
-    { not: [[2, /is rescued/]], check: r => (card1(r, 2, V) || {}).zone === 'torpor' || 'it left torpor' }); }
+    { not: [[2, /is rescued/]], check: r => (card1(r, 2, V) || {}).zone === 'torpor' || 'it left torpor' });
+  const person = bots => { bots.forEach(b => b.players.forEach(p => { if(p.name === 'Viktor') p.bot = false; })); bots[1]._caResolve = () => {}; };
+  add('Fame', 'a person whose vampire is rescued is told to move it', spec(both(famed, person)), [[1, /rescues Viktor.s .+ from torpor/], [1, /^It resolves/], [1, /^Viktor: .+ is rescued \u2014 move it to your ready region and burn 2 blood from it\.$/]]); }
+
+/* a rush nobody blocks, at a person's pace: the counter carries what both sides do, though the acting side closes the block's after the other began to fight */
+{ const R = pv({ disc: 'pot', minCap: 6, without: ['ani'] }), rushes = bots => { bots.forEach(x => { x.o.paceMs = 900; }); const b = bots[0], f = b._rushScore.bind(b); b._rushScore = (a, c) => f(a, c) + 200; const w = bots[1], d = w._decide.bind(w); w._decide = (q, c) => q === 'block-as-target' ? { block: false, bounce: false, why: 'the case' } : d(q, c); };
+  add('Frontal Assault', 'the rushed vampire\u2019s strike is on the counter too', { acting: 1, seats: [seat('Hanna', 30, [], [{ name: R, blood: 6 }], { board: [{ name: 'Frontal Assault' }] }), seat('Viktor', 30, [], [{ name: BL, blood: 6 }]), IDLE], setup: rushes }, [[1, /enters combat with Viktor's /], [2, /strikes \(hands\) for \d\.$/]],
+    { check: r => { const hit = st => r.tallies.some(t => t.seat === st && t.mode === 'combat' && ((t.a | 0) + (t.b | 0)) > 0); return (hit(1) && hit(2)) || 'on the counter: ' + JSON.stringify(r.tallies.filter(t => t.mode === 'combat').map(t => [t.seat, t.a, t.b])); } }); }
 
 /* contested titles [rulebook:advanced-rules-contested-titles]: Donny Kowalczyk is prince, Elisha Tucker baron and Damian archbishop of Pittsburgh */
 { const D = 'Donny Kowalczyk (G6)', E = 'Elisha Tucker (G6)', A = 'Damian (G6)', told = (r, st, n) => ((card1(r, st, n) || {}).counters || []).join();

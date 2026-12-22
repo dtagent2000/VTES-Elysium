@@ -28,7 +28,7 @@
 #                 or a turn passed with the shared counter open (`counter-open`): both 0 (v1.3.0)
 #   Information lines: the ledger's leads and its explained differences, the step handshake's safety net, the post-game ousts.
 #   --self-test: a clean synthetic series PASSes every gate; each planted fault turns its own line FAIL (the game's end included).
-#   v1.3.0 (22 Dec 2026, bot v0.7.2): the eighth gate, `heard`. In 36 games of the V5 decks v0.7.1 left 47 questions unanswered, 46 of them
+#   v1.3.0 (22 Dec 2026, bot v0.7.2): the eighth gate, `heard`. In 36 games of the V5 decks v0.7.1 left 48 questions unanswered, 46 of them
 #   the recruit of an ally that needs no Discipline: no bot could block it, and no other gate said a word.
 #   v1.2.0 (22 Dec 2026, bot v0.7.0, RULINGS D-150): the seventh gate, `needs`.
 #   v1.1.5 (22 Dec 2026, bot v0.7.0): R6 counts a body by its id and starts anew when the bleed came back to that seat (ana-block.py).

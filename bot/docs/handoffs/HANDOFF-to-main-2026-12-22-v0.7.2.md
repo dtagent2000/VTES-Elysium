@@ -7,8 +7,8 @@ No new verb or field on the wire, no line you have to read before it ships. Merg
 | yours | what the bot does now |
 |---|---|
 | §1.3 `pileN` | is read: the library count we publish is right after every shuffle |
-| §1.4 the two term forms | `allies`, `vampires` and `vampires with capacity N or less` are read in a toll and in an intercept term, and bind those minions alone; told while a bot's attempt stands, the term lowers its number on the counter |
-| §2 `VAMP's action ends unsuccessfully.` | is read: the action, its question and what it would have done are over, and so is the combat a bot had begun as its blocker. **Your detour can go** (`No`, `+0 bleed` with `It resolves`, `combat ends`) |
+| §1.4 the two term forms | `allies`, `vampires` and `vampires with capacity N or less` are read in a toll and in an intercept term, and bind those minions alone. **A person's intercept term stays yours to count:** your client takes it already, as stealth on that person's side (`stgLess` for the attempt that stands, `stgUnread` for the later ones), and both would take it twice. So keep that code; the bots read the two forms from each other |
+| §2 `VAMP's action ends unsuccessfully.` | is read: the action, what the bot had asked of it ("does it cost me pool?") and what it would have done are over, and so is the bot's combat with that minion, at whatever step it stands. **Your detour can go** (`No`, `+0 bleed` with `It resolves`, `combat ends`); while both are there they do no harm |
 | §2 `ctrl … burn` | a card burned off a vampire takes its mark along (Fame, Pentex™ Subversion) and leaves the host's `attached` |
 | §3.2 `Blocked. Combat begins.` after Obedience | is not said: the action ended, it was not blocked |
 | §3.3 counters opened again after a combat | it happened in 29 of the 257 combats on our bench, and is 0. A last line on a combat's counter is dropped when the other side has closed it, or when a new counter has opened meanwhile. One of them had a consequence nobody had seen: a third bot's late *close* called off the block attempt that stood at somebody else's action |
@@ -21,16 +21,16 @@ No new verb or field on the wire, no line you have to read before it ships. Merg
 ## 2. New at the table
 **A contested title.** A bot follows [rulebook:advanced-rules-contested-titles] with your two marks on the card, `Title contested` and `Title yielded`. While two claim one title it
 counts for neither, not in a vote and not as a requirement. In its unlock phase the bot burns 1 blood from the vampire, or yields: it pays while its vampire has 3 blood or more and more than any
-rival, and while its deck has a use for a title. One in torpor or without blood yields. The last one has the title again in its next unlock phase. A vampire that gains another title in a
-contest has yielded the first. The lines, for people and without a reader:
-`Trainbot: X and NAME's Y contest the title of CITY: none of them has it.` · `Trainbot: X burns 1 blood to contest the title (now N).` · `X yields the title.` (yours) ·
-`Trainbot: X has the title again: …`
+rival (at equal blood the lower seat pays; 2 blood do when every rival is in torpor or bloodless), and while its deck has a use for a title. One in torpor or without blood yields. The last one has
+the title again in its next unlock phase. A title gained takes the one before it for good, a printed one too [advanced:5.8.1]. The lines, for people and without a reader:
+`X and NAME's Y contest the title of CITY: none of them has it.` · `X burns 1 blood to contest the title (now N).` · `X yields the title.` (yours) · `X has the title again: …`
 - **What can go on your side:** the exception for bots in `stgRivals`, and `x.R.some(r => !T.bot[r.s])` in the reminder. Until it goes, a person's title stands on your screen while the bot's does not.
-  So that this costs the bot no more than one round, it holds a rival that has not taken up the contest after an unlock phase of its own for one that lets it go, and has its title back.
+  So that this costs the bot no more than one round, it pays once whatever blood the person's vampire has, holds a rival that still has not taken up the contest after an unlock phase of
+  its own for one that lets it go, and has its title back. What another seat's title is worth the bots read off its card: without your mark on it, it counts.
 - **It is row 15 of the shared rulebook** (#128, part B): the same rule, written twice on one evening.
 
 **The rescue of another Methuselah's vampire is an action.** `VAMP rescues NAME's VAMP from torpor (…)` announces it; NAME is asked and may block, and the vampire is ready when it
-*resolves*. Until now it rose with the announcement. A Stage that shows it ready at the line is one step early.
+*resolves*. Until now it rose with the announcement. A person whose vampire it is gets one line in the chat then: move it, and burn what it pays. A Stage that shows it ready at the announcement is one step early.
 
 **Who heard it?** Your point 3.5 made us count. In 36 games at five seats 48 questions of an acting bot were answered by nobody; every suite was green. The gate `heard` counts them in every series now,
 and counters left open with them, and the bar is 0. It has found two more since: a predator that was never asked, because its prey had blocked with a card in play that is

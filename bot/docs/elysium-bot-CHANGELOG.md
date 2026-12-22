@@ -15,10 +15,10 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
 - **v0.7.2, who heard it (22 Dec 2026, bot v0.7.2; PR #130)** — D-153, R-49, main's ten points. Rules: a recruit that needs no Discipline was
-  heard by nobody and could not be blocked (nine V5 allies); a contested title counts for nobody and is paid for or yielded; the rescue
-  of another's vampire may be blocked by its Methuselah, and it rises as it resolves; a term for allies, vampires or a capacity binds those;
-  a block of an action from torpor begins no combat; an action called off lands nothing. Hearing: a third seat's late line calls no
-  attempt off, no counter outlives its action, a Pass behind the table's chat is waited for, the predator gets a clock of its own
+  heard by nobody and could not be blocked (nine V5 allies); a contested title counts for nobody and is paid for or yielded, a gained one
+  takes the old for good; the rescue of another's vampire may be blocked by its Methuselah, and it rises as it resolves; a term for
+  allies, vampires or a capacity binds those; a block of an action from torpor begins no combat; an action called off lands nothing, and
+  its combat ends. Hearing: a third seat's late line calls no attempt off, no counter outlives its action, a Pass behind the table's chat is waited for, the predator gets a clock of its own
   and is asked after a block with a card in play. `ana-gates.py` 1.3.0: `heard`, 0 unanswered questions and open counters; the bench
   fails on them. cardfx-compile 1.15.0: a title's city. `tools/canary-root.sh`: a handed-over line stands until main has read it.
   *Gates:* (pending)

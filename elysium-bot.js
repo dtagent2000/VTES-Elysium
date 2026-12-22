@@ -551,7 +551,7 @@ const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves'
 /* The marks of one game (L-95): a fresh bot has none of these fields, so a new deal at the same table drops them all. Without it a second game began with what
    I had seen of a hand, a debt for a card fetched from the last library, 6 pool already collected from a prey of that name, Fame, Pentex Subversion. A new
    per-game field goes in here, or into the session's list in test-v5-cards.js (--newgame: what a second game still carries). */
-const GAME_MARKS = ['handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
+const GAME_MARKS = ['handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
   '_ashurSeenBurned', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast', '_v5Quarry', '_v5QuarryUsed', '_v5Puppets', '_v5Age',
   '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt',
   '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
@@ -1023,7 +1023,7 @@ class Bot {
     if(this._sqT || !this._sq.length || this._draining) return;   // v0.6.227 (round E's review): not inside my own send -- a synchronous bridge runs my handlers inside ws.send, and a line one of them queues waits for the drain after this one (the gap, the order at the other seats)
     const later = ms => { this._sqT = setTimeout(() => { this._sqT = null; this._drain(); }, ms); };
     if(!this.ws) return later(100);                    // queued before connect finished
-    while(this._passStale() || this._tallyStale()) this._sq.shift(); if(!this._sq.length) return;   // v0.7.0
+    while(this._passStale() || this._tallyStale()){ const l = this._wireCbs && this._wireCbs.get(this._sq[0]); this._sq.shift(); if(l) setTimeout(() => l.forEach(f => { try{ f(); }catch(e){ this.o.log('wire hook error:', e.message); } }), 0); } if(!this._sq.length) return;   // v0.7.0; v0.7.2: a wait armed on a line that is dropped starts now, as on one that failed
     const now = Date.now();
     /* token bucket: burst 8, refill 1 per 150 ms (≈6.7/s sustained — 74.7
        of the server's 80 msgs/10 s worst-case incl. the burst, leaving room
@@ -1538,13 +1538,14 @@ class Bot {
       log:   m => this._onLog(m.who, m.html),
       tally: m => {
         const wasVote = this.tally && this.tally.mode === 'vote', was = this.tally;
-        if(m && !m.mode && was && was.mode === 'block' && this._ask && this._ask.contested && this._actingVamp && !this.out && m.who && m.who !== this.o.name && m.who !== this._ask.attemptBy && this._isBotName(m.who)){   // v0.7.2: a third seat's bot closes the counter of a combat that is long over (its line waited in its queue): no word on the attempt at my action -- it read as withdrawn, and the block was lost
-          this.o.log('counter: ' + m.who + ' closed another combat\u2019s -- the attempt by ' + this._ask.attemptBy + ' stands'); this._writeTally({ mode: 'block', a: was.a | 0, b: was.b | 0 }); return; }
+        if(m && !m.mode && m.res && was && was.mode === 'block' && m.who && m.who !== this.o.name && this._isBotName(m.who)){   // v0.7.2: `res` closes a combat's counter, and the one that stands is a block's: that combat is long over, its line waited in its bot's queue. It is no word on the attempt, at any seat (it read as withdrawn, and the block was lost)
+          const p = this.pending, mine = (this._ask && this._actingVamp) || (p && p.contested && p.blockerVamp && !this._isBotName(p.who));   // the counter is gone from every screen: the acting bot writes it again, or the bot that blocks a person's action
+          this.o.log('counter: ' + m.who + ' closed another combat\u2019s -- the block\u2019s stands'); if(mine && !this.out) this._writeTally({ mode: 'block', a: was.a | 0, b: was.b | 0 }); return; }
         { const prevA = (this.tally && this.tally.mode === 'block') ? (this.tally.a | 0) : null; if(m && m.mode === 'block' && (prevA === null || (m.a | 0) !== prevA)){ this._aAt = Date.now(); this._aWho = m.who || null; } }   // v0.6.171: when the block counter's stealth last CHANGED (a bot actor's tally is closed only by a mode change, so a through action leaves its 'a' standing for the next)
         if(this.started){ if(!this.ev) this.ev = new EventLog(); const prev = this.tally || {}, f = {}; ['mode','a','b','ph','rd','rng','pr','ce','rl','nx','sa','sb','ea','eb','ga','gb','pa','pb'].forEach(k => { if(m[k] !== undefined && m[k] !== prev[k]) f[k] = m[k]; }); if(Object.keys(f).length) this.ev.push({ kind: 'tally', who: m.who || null, seat: m.who ? this._seatOfName(m.who) : 0, fields: f }); }   // v0.6.176; v0.6.178 (review): only the fields that CHANGED -- every relay carries the whole state, so 'fields present' said nothing
         this.caps.tally = true; this.tally = m;
         if(m && m.who && m.who !== this.o.name){ if(m.mode && m.mode !== 'combat' && !(was && was.mode === m.mode)) this._tallyEp = (this._tallyEp | 0) + 1;   // v0.7.2: another seat opened a counter of its own (_tallyStale)
-          else if(!m.mode && was && was.mode === 'combat' && this._inCombat && this._isBotName(m.who)) this._cShut = this._combatTok; }   // the bot I fight closed our combat's counter before my last lines: it stays closed (_cWrite)
+          else if(!m.mode && m.res && was && was.mode === 'combat' && this._inCombat && this._isBotName(m.who) && this._foeSeat(this._seatOfName(m.who), was)) this._cShut = this._combatTok; }   // the bot I fight closed our combat's counter before my last lines: it stays closed (_cWrite). Not the close of the block before it (no `res`), nor another combat's
         if(this._standing && m.mode !== 'block'){   // v0.6.245 (11.11): the counter left block mode -- the attempt that stood is over: withdrawn (closed), or a combat began (it succeeded with no verdict line, as two humans may play it)
           const s0 = this._standing, p0 = this.pending; this._standing = null;
           if(m.mode === 'combat' && p0 && !p0.blockerVamp && !p0.routeVamp && s0.at >= (p0.annAt || 0) && !this.out) this._verdictAsTarget(true);   // another seat blocked the action: my record of it ends, no combat of mine
@@ -1771,8 +1772,11 @@ class Bot {
     for(const id of (v.attached || [])){ const c = bd.find(x => x && x.id === id); if(!c || c.kind !== 'lib' || this._outOfPlay(c) || c.faceDown) continue; const h = this.fxLookup(c.name); if(h && h.kind === 'lib' && h.e.title) return { title: h.e.title, votes: typeof h.e.votes === 'number' ? h.e.votes : 0, card: h.name }; }
     const h = this.fxLookup(v.name); return (h && h.kind === 'crypt' && h.e.title) ? { title: h.e.title, votes: typeof h.e.votes === 'number' ? h.e.votes : 0 } : { title: null, votes: 0 };
   }
+  _titledNow(name){                   // v0.7.2: has another seat's vampire of this name a title -- a card's or its own, and not one that is contested or yielded; its printed one while no board shows it
+    for(const k of Object.keys(this.table || {})){ const cs = ((this.table[k] || {}).pub || {}).cards || [], c = +k !== this.seat && cs.find(x => x && x.kind === 'crypt' && x.name === name && (x.zone === 'ready' || x.zone === 'torpor')); if(c) return !!this._titleOf(c, cs).title; }
+    const h = this.fxLookup(name); return !!(h && h.kind === 'crypt' && h.e.title); }
   _titleInPlay(title, clan){ if(/^(cardinal|priscus|magaji)$/i.test(title || '')) return false;   // v0.7.0: titles any number of vampires may hold (Cardinal Benediction)        // v0.6.217 (the egress review): is this unique title held at the table -- by a title card or PRINTED (Madame Guil's Toreador justicar, Sha-Ennu's regent)? A vampire in play (ready or in torpor) on my board or any seat's pub board, of the clan when one is named
-    const seen = (cs, own) => (cs || []).some(c => c && c.kind === 'crypt' && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && this._titleOf0(c, own ? this.board : cs).title === title && !this._v5Told(c, 'title yielded') && (!clan || this._vampClan(c) === clan));   // v0.7.2: a contested title is held too -- one more claim would join the contest
+    const seen = (cs, own) => (cs || []).some(c => { const r = c && c.kind === 'crypt' && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && this._titleOf0(c, own ? this.board : cs); return !!r && r.title === title && !(!r.card && this._v5Told(c, 'title yielded')) && (!clan || this._vampClan(c) === clan); });   // v0.7.2: a contested title is held too -- one more claim would join the contest
     if(seen(this.board, true)) return true;
     return Object.keys(this.table || {}).some(k => +k !== this.seat && seen(((this.table[k] || {}).pub || {}).cards, false));
   }
@@ -1805,8 +1809,7 @@ class Bot {
     const tPub = this.table && this.table[tSeat] && this.table[tSeat].pub;
     const titled = !!(tPub && (tPub.cards || []).some(c => {
       if(c.zone !== 'ready' || c.kind === 'lib') return false;   // v0.6.217 (the egress review): a title CARD counts through its vampire, not by itself
-      const hv = this.fxLookup(c.name);
-      return !!((hv && hv.e && hv.e.title) || this._titleOf(c, tPub.cards).title); }));   // the printed title, or a title card on the vampire (_titleOf)
+      return !!this._titleOf(c, tPub.cards).title; }));   // the printed title, or a title card on the vampire; v0.7.2: not one that is contested or yielded
     if(!titled) return false;
     v._skipNextUnlock = true;
     this.note(v.name + ' bled a Methuselah with a ready titled vampire \u2014 she will not unlock as normal next unlock phase (her printed text).');
@@ -5316,10 +5319,7 @@ class Bot {
     const hasRebel = (blocker.attached || []).some(id => { const c = this.board.find(b => b && b.id === id); if(!c || this._outOfPlay(c)) return false;
       const hc = this.fxLookup(c.name); return hc && hc.kind === 'lib' && (hc.e.modes || []).some(mo => mo.fx && mo.fx.rebelBlood); });
     if(!hasRebel) return;
-    const ha = this.fxLookup(actingName);
-    let titledA = !!(ha && ha.e && ha.e.title);
-    if(!titledA){ for(const k in (this.table || {})){ const cs = ((this.table[k] || {}).pub || {}).cards || []; const av = cs.find(c => c && c.kind === 'crypt' && c.name === actingName); if(av && this._titleOf(av, cs).title){ titledA = true; break; } } }   // v0.6.217 (the egress review): a title card makes the acting vampire titled too
-    if(!titledA && !political) return;   // v0.7.0: 'a titled vampire or a political action'
+    const titledA = this._titledNow(actingName); if(!titledA && !political) return;   // v0.7.0: 'a titled vampire or a political action'
     const capR = this._v5Cap(blocker) || 99;
     blocker.blood = Math.min(capR, (blocker.blood | 0) + 1);
     this._rebelUsedThisTurn = true; this.push();
@@ -7105,6 +7105,7 @@ class Bot {
   }
   _cTally(){ const t = this.tally; return (t && t.mode === 'combat') ? t : null; }   // v0.6.164 (main's srv-2.6.39 combat fields): the room's combat tally, or null (helper off / no combat)
   _isHumanName(who){ const p = (this.players || []).find(x => x && x.name === who); return !!(p && !p.bot); }
+  _foeSeat(seat, t){ const nm = this._combatOppName, d = ((t && t.duel) || {})[seat]; return !!seat && !!nm && (!!(d && d.name === nm) || this._seatCards(seat).some(c => c && c.name === nm)); }   // v0.7.2: does this seat control the minion I fight (its board, or the duel it wrote on the counter)
   _cWrite(fields){ if(this._cShut && this._cShut === this._combatTok) return;   /* v0.7.2 */ this._writeTally(Object.assign({ mode: 'combat' }, fields)); }   // partial write (v2.6.17 rule): only the fields I own
   _oppHasRanged(){                   // v0.6.157: does the combat opponent's seat show a RANGED option -- a strike-granting equipment on the table model, or a steal / ranged strike already seen? Unknown opponent -> false (the rulebook default is a hand strike)
     const c = this._combatOpp(); if(!c) return false;
@@ -7406,8 +7407,8 @@ class Bot {
     return false;
   }
   _pubCounters(c, memo){             // v0.6.221 (D-113): the pub's counters -- a card's named counters (D-113 (2): the pub never carried them, so a bot's Smiling Jack took its owner's pool while no seat paid -- the victims read the pub; a NUMBER, _addCounter's, stays off), else this bot's own tokens (_memoMap); 12 a card, 64 characters, as the server keeps them. Never both: named counters are a COUNT other seats read (Jack's victims pay one pool each), so a token beside them would be paid as pool
-    const own = Array.isArray(c.counters) ? c.counters : [];
-    const list = own.length ? own : ((memo && memo.length && !this._outOfPlay(c)) ? memo : []);
+    const own = Array.isArray(c.counters) ? c.counters : [], word = x => /^(?:title (?:contested|yielded)|stun)$/i.test(String(x)), n = own.filter(x => !word(x));   // v0.7.2: a word of state is no count, so it hides no token (the Grand Ball's, on a vampire whose title is contested)
+    const list = own.filter(word).concat(n.length ? n : ((memo && memo.length && !this._outOfPlay(c)) ? memo : []));
     return list.length ? list.slice(0, 12).map(x => String(x).slice(0, 64)) : undefined;
   }
   _vampPath(v){ if(v && typeof v.path === 'string' && v.path) return v.path.replace(/^Path of /, ''); const h = v && this.fxLookup(v.name); return (h && h.kind === 'crypt' && h.e && h.e.path) || null; }   // v0.6.234 (the graded readings, RED 3): a Path followed by choice (the V5 Sabbat rules; the client's pub `path`, 'Path of X') first   // v0.6.217: the printed Path ('Cathari', 'Death and the Soul' ...), null when none
@@ -11348,15 +11349,16 @@ class Bot {
         this._invPool = this.pool;
       }
       // (2) strike vs taken
-      if(e.kind === 'prevent' && !mine && this._inCombat && (e.vamp === this._combatOppName || (!e.vamp && e.seat && e.seat === this._seatOfVamp(this._combatOppName)))){ this._invPrev = (this._invPrev | 0) + (e.n | 0); const h = e.n >= 99 && e.card ? this.fxLookup(e.card) : null; if(h && h.kind === 'lib' && (h.e.modes || []).some(x => x.fx && x.fx.preventRound)) this._invPrevR = this._combatTok + ':' + this._curRound; }   /* v0.7.2: 'all damage from the opposing minion\'s strikes this round' (Rolling with the Punches [FOR]): my additional strike lands nothing either */   // v0.6.180: an equipment prevent names no vampire -- it counts when it comes from my opponent's seat
+      if(e.kind === 'prevent' && !mine && this._inCombat && (e.vamp === this._combatOppName || (e.seat && e.seat === this._seatOfVamp(this._combatOppName)))){ this._invPrev = (this._invPrev | 0) + (e.n | 0); const h = e.n >= 99 && e.card ? this.fxLookup(e.card) : null; if(h && h.kind === 'lib' && (h.e.modes || []).some(x => x.fx && x.fx.preventRound)) this._invPrevR = this._combatTok + ':' + this._curRound; }   /* v0.7.2: 'all damage from the opposing minion\'s strikes this round' (Rolling with the Punches [FOR]): my additional strike lands nothing either */   // v0.6.180: an equipment prevent names no vampire -- it counts when it comes from my opponent's seat; v0.7.2: so does one that another of its vampires plays (Touch of Valeren [FOR])
       if(e.kind === 'strike' && e.own && this._inCombat && this._combatOppName){   // v0.6.179: pin MY strike of this round (the round's own event, not a field that may already belong to the next round)
         const dmg = (e.strike === 'hand' || e.strike === 'card' || e.strike === 'damage' || e.strike === 'aggravated') ? (e.n | 0) : 0;
-        this._invStrike = { opp: this._combatOppName, dealt: dmg, crows: ((this._carrionCrows && this._carrionCrows.n) | 0) + (this._borneEnvDmg | 0) + (this._combatMyVamp ? this._v5Env(this._combatMyVamp) : 0), aim: dmg > 0 && this._v5AimMine && this._v5AimMine.tok === this._combatTok && this._v5AimMine.round === this._curRound ? this._v5AimMine.n : 0, at: e.t, range: this._range };   /* V5C: + Dread Mastiff, Target Vitals */   // v0.6.202: + the BORNE crows (Murder of Crows) -- R2's smoke flagged 'taken 4, my strike 3' for a Dowager carrying them: a blind spot of the check, not of the bot
+        this._invStrike = { opp: this._combatOppName, dealt: dmg, crows: ((this._carrionCrows && this._carrionCrows.n) | 0) + (this._borneEnvDmg | 0) + (this._combatMyVamp ? this._v5Env(this._combatMyVamp) : 0), aim: dmg > 0 && this._v5AimMine && this._v5AimMine.tok === this._combatTok && this._v5AimMine.round === this._curRound ? this._v5AimMine.n : 0, at: e.t, range: this._range, card: e.card && e.card !== 'hands' ? e.card : null }; this._invStrike.nul = !!this._invStrike.card && this._invNullR === this._combatTok + ':' + this._curRound;   /* V5C: + Dread Mastiff, Target Vitals */   // v0.6.202: + the BORNE crows (Murder of Crows) -- R2's smoke flagged 'taken 4, my strike 3' for a Dowager carrying them: a blind spot of the check, not of the bot
         this._invPrev = this._invPrevR === this._combatTok + ':' + this._curRound ? 99 : 0;
       }
+      if(e.kind === 'strike' && !mine && e.card && this._inCombat && (e.vamp === this._combatOppName || (e.seat && e.seat === this._seatOfVamp(this._combatOppName)))){ const h = this.fxLookup(e.card); if(h && h.kind === 'lib' && (h.e.modes || []).some(x => x.fx && x.fx.nullOppWeapons)){ this._invNullR = this._combatTok + ':' + this._curRound; if(this._invStrike && this._invStrike.card) this._invStrike.nul = true; } }   // v0.7.2: 'strikes with weapons inflict no damage this round' (Blood Rage, Soul Burn): mine with a named card may land nothing, whichever line comes first
       if(e.kind === 'strike' && !mine && this._invStrike && (e.vamp === this._invStrike.opp || (!e.vamp && e.seat && e.seat === this._seatOfVamp(this._invStrike.opp))) && (e.strike === 'dodge' || e.strike === 'ends')){   /* v0.6.182: 'Combat ends -- Majesty.' names no vampire -- it counts from my opponent's seat */ this._invStrike.dealt = 0; if(e.strike === 'ends') this._invStrike.crows = 0; }   // v0.6.180: their dodge stops my strike (the crows still land); their combat ends stops both
       if(e.kind === 'taken' && !mine && this._invStrike && this._inCombat && e.vamp === this._invStrike.opp && e.t - this._invStrike.at < 15000){   // v0.6.180: only while THIS combat runs -- the same vampire's next combat (a rush, a second block) has its own taken line
-        const k = this._invStrike, exp = (k.range === 'long' && k.dealt && !k.card ? k.dealt : k.dealt) + k.crows, prev = this._invPrev | 0;
+        const k = this._invStrike, exp = k.dealt + k.crows, prev = (this._invPrev | 0) + (k.nul ? 99 : 0);
         if(e.n > exp + (k.aim | 0) || e.n < exp - prev) this._invFlag('strike-taken', { vamp: e.vamp, taken: e.n, myStrike: k.dealt, crows: k.crows, prevented: prev, range: k.range });
         this._invStrike = null; this._invPrev = 0;
       }
@@ -13266,7 +13268,7 @@ class Bot {
   _askTimeout(){
     const a = this._ask; if(!a) return;
     if(!a.contested && !a._end && !a._unheard && this.started){   // v0.7.2: the clock ran out on a bot that may answer (while a person is asked too, a bot's silence is its waiting for that person's word)
-      const left = (a.undirected && a.eligible ? [...a.eligible] : [this.seatName(a.target || this.preySeat())]).filter(n => n && !(a.passed && a.passed.has(n)) && this.live(this._seatOfName(n))), L = left.every(n => this._isBotName(n)) ? left : [];
+      const left = (a.undirected && a.eligible ? [...a.eligible] : [this.seatName(a.target || this.preySeat())]).filter(n => n && !(a.passed && a.passed.has(n)) && this.live(this._seatOfName(n)) && !(this.players || []).some(p => p && p.name === n && p.online === false)), L = left.every(n => this._isBotName(n)) ? left : [];
       if(L.length && this._floorOn() && (a._botWaits | 0) < 4){ a._botWaits = (a._botWaits | 0) + 1; if(a.timer) clearTimeout(a.timer); a.deadline = Date.now() + 5000; a.timer = setTimeout(() => { if(this._ask === a) this._askTimeout(); }, 5000); return; }   // a bot always answers: its word stands in its queue behind the table's chat (five bots that each said what a referendum cost them held the floor for 18 s, and the predator's word came too late)
       if(L.length){ a._unheard = true; const line = this._openLine ? stripTags(this._openLine.html || '') : ''; this.o.log('no answer from a bot (' + L.join(', ') + '): ' + line); this._emit('unanswered', { silent: L, line: line.slice(0, 160) }); } }   // ... unless it did not hear my line (nobody could block 'VAMP recruits War Ghoul [].' until this row was counted; ana-gates' `heard`)
     if(a.timer){ clearTimeout(a.timer); a.timer = null; }   // v0.6.241 (A1, Claude's playtest of 25 Nov): a direct call (Turn-based's human Pass, the widget's step) left the safety net armed; it fired 240 s later into whatever ask was open then ("no answer in 4 min" 70 s after a new question)
@@ -13922,6 +13924,7 @@ class Bot {
             if(act.mine > 0) v.blood = Math.max(0, (v.blood | 0) - act.mine);   // cost on SUCCESS; my share only -- theirs lands via the comply
             this.push();
             this.note('Trainbot: ' + act.name + ' rises \u2014 famed and ready. The yo-yo turns.');
+            if(this._isHumanName(ownerN)) this.chat(ownerN + ': ' + act.name + ' is rescued \u2014 move it to your ready region' + ((act.tPays | 0) > 0 ? ' and burn ' + act.tPays + ' blood from it' : '') + '.');
             { const t0 = Date.now(), max = this._isHumanName(ownerN) ? 8000 : 1500; while(!this.out && Date.now() - t0 < max && this._seatCards(act.seat).some(c => c && c.name === act.name && c.zone === 'torpor')) await sleep(40); }   // v0.7.2: it rises on its owner's board as the action resolves -- my next minion picks its target from there
           }
           this._actingVamp = null;
@@ -14665,7 +14668,7 @@ class Bot {
 /* ---- ACTION TERMS. A line of its own before the announce ('CARD — ... this action.'), the block-bar line's shape: every bot reads it
    before its window opens, a human reads it as table talk. One regex per term, never matched by an older parser. (bot grammar) ---- */
 /* A minion that comes into play by a card's effect: no action, so nobody's window opens. (bot grammar; a person's client writes 'brings CARD into play' for a retainer) */
-const V5_NOACT = /^(.+?) (?:(employs|equips|recruits) (.+?)(?: \[.*?\])?|brings (.+?) into play) \((.+?): not an action, cannot be blocked\)\.$/;
+const V5_NOACT = /^(.+?) (?:(employs|equips|recruits) (.+?)(?: \[.*?\])?|brings (.+?)(?: \[.*?\])? into play) \((.+?): not an action, cannot be blocked\)\.$/;
 const V5_WHO = s => { const m = /^(allies|vampires)(?: with capacity (\d+) or less)?$/.exec(s || ''); return m ? { who: m[1], cap: m[2] ? +m[2] : null } : null; };   // v0.7.2: whom a term is for when it is not every minion -- a person's Perfect Paragon and Obedient Flesh (the client writes these two forms)
 const V5_WHOSE = t => t.who ? t.who + (t.cap ? ' with capacity ' + t.cap + ' or less' : '') : null;
 const V5_TERMS = [
@@ -14708,6 +14711,7 @@ const V5C = {
     if(who === this.o.name || !this._seatOfName(who)) return true;
     const cur = this._atrm;   // a term may also come in the middle of the action my window is about
     if(cur && cur.who === who && (cur.open || (this.pending && this.pending.who === who && Date.now() - cur.at < 600000))) cur.list.push(r); else if(!cur && this.pending && this.pending.who === who) this._atrm = { who, open: false, vamp: this.pending.actingVampName || null, list: [r], at: Date.now() }; else this._atrm = { who, open: true, vamp: null, list: [r], at: Date.now() };
+    if(r.k === 'malus' && !this._isBotName(who)) r.theirs = true;   // v0.7.2: from a person's client (v2.6.195, stgLess and stgUnread) what my blocker loses is on that client's own count, as stealth: for the attempt that stands, and in the later ones for a kind of minion the bots did not read
     this.o.log('action term from ' + who + ': ' + r.card + ' \u2014 ' + V5_TERM_SAY[r.k](r));
     this._emit('act-term', { by: who, card: r.card, term: r.k, vamp: r.vamp || null }); if(r.k === 'toll') this._atTollNow(who, r); if(r.k === 'malus') this._atMalusNow(who, r);
     return true;
@@ -14742,9 +14746,9 @@ const V5C = {
   _atFor(t, c){ return !t.who || (!!c && (t.who === 'allies') === (c.kind !== 'crypt') && !(t.cap && (this._capOf(c) || this.fxCryptCap(c.name) || 99) > t.cap)); },   // v0.7.2: is this minion one of those the term is for
   _atToll(p, ally, c){ return this._atLive(p).reduce((n, t) => n + (t.k === 'toll' && this._atFor(t, c) && !(t.no && c && this._v5HasDisc(c, t.no)) ? (ally && !t.life ? 99 : t.n | 0) : 0), 0); },
   _v5HasDisc(c, name){ const k = { Oblivion: 'obl', Auspex: 'aus' }[name] || String(name || '').slice(0, 3).toLowerCase(), d = c && c.kind === 'crypt' && this._discOf(c); return !!(d && (d.all || []).includes(k)); },   // an ally has no blood to burn (Seeds of Terror: 'burn 1 blood'; Unthinkable Humiliation: '1 blood or life')
-  _atMalus(p, c){ return (p && typeof p === 'object') ? this._atLive(p).reduce((n, t) => n + (t.k === 'malus' && this._atFor(t, c) && !(t.sect && this._vampSect(c) !== t.sect) ? t.n | 0 : 0), 0) : 0; },
-  _atMalusNow(who, t){               // v0.7.2: ... told while my attempt stands (a person's Obedient Flesh): my number on the counter goes down by it, and my hand may answer
-    const p = this.pending, c = p && p.who === who && p.contested && !p._cancelComing && p.blockerVamp; if(!c || !this._atFor(t, c) || (t.sect && this._vampSect(c) !== t.sect) || !(this.tally && this.tally.mode === 'block')) return;
+  _atMalus(p, c){ return (p && typeof p === 'object') ? this._atLive(p).reduce((n, t) => n + (t.k === 'malus' && !(t.theirs && t.who) && this._atFor(t, c) && !(t.sect && this._vampSect(c) !== t.sect) ? t.n | 0 : 0), 0) : 0; },
+  _atMalusNow(who, t){               // v0.7.2: ... told while my attempt stands: my number on the counter goes down by it, and my hand may answer
+    const p = this.pending, c = !t.theirs && p && p.who === who && p.contested && !p._cancelComing && p.blockerVamp; if(!c || !this._atFor(t, c) || (t.sect && this._vampSect(c) !== t.sect) || !(this.tally && this.tally.mode === 'block')) return;
     this._setTallyB((this.tally.b | 0) - (t.n | 0)); this._emit('act-malus', { vamp: c.name, n: t.n | 0, card: t.card }); this._afterBeat('react', () => this.pending === p && p.contested && p.blockerVamp === c && !this.out, () => this._interceptSecondLook()); },
   _atBars(c, p){                     // may this minion of mine not attempt to block: named by a term, or it cannot pay the toll
     if(this._v5MistNoFor(p || this.pending)) return true;   // Form of Mist: I declined to block this action before
@@ -15683,12 +15687,16 @@ const V5C = {
     if(this._isHumanName(who)) this.chat(who + ': ' + best.h.name + ' \u2014 the action ends, no combat' + (stay ? '' : '; ' + oppName + ' unlocks') + '. ' + oppName + ' cannot perform the same action this turn.'); this._combatArmed = false; this._emit('v5-obey', { vamp: v.name, opp: oppName, at: best.m.at, how }); this.push(); return true; },
   _onVoid(who, vamp){                // v0.7.2: another seat's action is off -- nothing of it lands: my window and what I owe it go, and a combat I began as its blocker never begins
     if(this._caOwed && this._caOwed.ca.who === who) this._caOwed = null; this._onCot(who, vamp); this._standing = null;
-    if(this.pending && this.pending.who === who){ this._emit('act-void', { by: who, vamp }); this._clearPending('the action ended unsuccessfully'); } this._atEnd(who); },
+    { const q = this._pq; if(q && q.who === who){ if(q.timer) clearTimeout(q.timer); if(q._remT) clearTimeout(q._remT); this._pq = null; } if(this._obs && this._obs.who === who) this._obs = null; }   // what I asked of it, and my record of it (a Methuselah's next 'Any blocks?' met a question that nobody would answer)
+    if(this.pending && this.pending.who === who){ this._emit('act-void', { by: who, vamp }); this._clearPending('the action ended unsuccessfully'); } this._atEnd(who);
+    const v = this._inCombat && !this._actingVamp ? this._combatMyVamp : null, opp = v && ((this._combatOppOf && this._combatOppOf.get(v.id)) || this._combatOppName); if(!v || (opp && opp !== vamp)) return;
+    if(!this._cotCancel) this._cotCancel = { vamp, who, at: Date.now(), keep: true }; this._fightOff(); },   // the combat a rush had begun (keep: no block, so nobody unlocks), or the one my block began at a later step than its first
+  _fightOff(){                       // the combat I am in is over where it stands: its waits go, and the round ends at the one it wakes from (stale, then _cotHit)
+    this._v5Gone = this._combatTok; ['_maneuverWaiter', '_preWaiter', '_strikeWaiter', '_strikePeekWaiter', '_pressWaiter', '_takenWaiter'].forEach(k => { if(typeof this[k] === 'function'){ const w = this[k]; this[k] = null; try { w(null); } catch(e){} } }); const pw = this._phaseWait; if(pw && !pw.done) pw.resolve('superseded'); },
   _onObey(who, m){                   // my acting vampire's action was ended: no combat; it may not do the same again
     const av = this._actingVamp; if(!av || !av.v || av.v.name !== m[4]) return; const unlock = !!m[5]; this._cotCancel = { vamp: m[1], who, at: Date.now(), keep: !unlock, obey: true }; this._noteCotAct(av.v); av.obeyed = true; if(this._lastAct && this._lastAct.vamp === av.v.name) this._lastAct.ended = true; this._v5FightsLost();   // no queued combat after an action that ended early [LSJ 20090826]
    
-    if(this._inCombat && this._combatMyVamp === av.v){ this._v5Gone = this._combatTok;   // the line came after my first combat lines: this combat is over where it stands (stale, then _cotHit)
-      ['_maneuverWaiter', '_preWaiter', '_strikeWaiter', '_strikePeekWaiter', '_pressWaiter', '_takenWaiter'].forEach(k => { if(typeof this[k] === 'function'){ const w = this[k]; this[k] = null; try { w(null); } catch(e){} } }); const pw = this._phaseWait; if(pw && !pw.done) pw.resolve('superseded'); } },
+    if(this._inCombat && this._combatMyVamp === av.v) this._fightOff(); },   // the line came after my first combat lines
 
   /* ==================== A BLEED'S RIDERS, CORRUPTION ==================== */
   _v5BleedModes(v, name){            // the modes of this bleed card the vampire can use at once ('More than one Discipline can be used to play this card')
@@ -15915,7 +15923,7 @@ const V5C = {
       case 'preyPool': { const pr = this.nextLive(st); return pr && this._seatPool(pr) <= (m.max | 0) ? n : 0; }
       case 'locations': { const k = ready('lib').filter(c => this._v5IsLoc(c.name)).length; return (m.max !== undefined ? k <= m.max : k >= (m.min | 0)) ? n : 0; }
       case 'edge': return mine && this.edge ? n : 0;
-      case 'vsTitled': { const h = o && o.opp && this.fxLookup(o.opp); return h && h.kind === 'crypt' && h.e.title ? n : 0; }
+      case 'vsTitled': return o && o.opp && this._titledNow(o.opp) ? n : 0;
       case 'vsClan': { const t = (this._actingVamp && this._actingVamp.v === v && this._actingVamp.target) || this.preySeat(); return t && this._seatCards(t).some(c => c && c.kind === 'crypt' && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && (m.clans || []).includes(this._vampClan(c))) ? n : 0; }
       case 'lockedMinion': return mine && bd.some(c => c && c !== v && c.zone === 'ready' && c.locked && this._isMinion(c)) ? n : 0;
     } return 0; },
@@ -15929,30 +15937,34 @@ const V5C = {
      the client writes for a person: 'Title contested', 'Title yielded'. */
   _v5Told(c, w){ return Array.isArray(c && c.counters) && c.counters.some(x => String(x).toLowerCase() === w); },
   _titleKey(v, board, r){            // which unique title a vampire claims, contested or not ('city Pittsburgh', 'justicar Toreador', 'regent'); null: none, one that many may hold, or one it has yielded
-    if(!v || v.kind !== 'crypt') return null; r = r || this._titleOf0(v, board); const t = String(r.title || '').toLowerCase(); if(!t || (!r.card && this._v5Told(v, 'title yielded'))) return null;
+    if(!v || v.kind !== 'crypt') return null; r = r || this._titleOf0(v, board); const t = String(r.title || '').toLowerCase(); if(!t || (!r.card && (v._noTitle || this._v5Told(v, 'title yielded')))) return null;
     const h = this.fxLookup(v.name), e = h && h.kind === 'crypt' ? h.e : {}; if(/^(?:prince|baron|archbishop)$/.test(t)) return !r.card && e.city ? 'city ' + e.city : null;
     return /^(?:justicar|inner circle|kholo)$/.test(t) ? t + ' ' + (this._vampClan(v) || '?') : /^(?:regent|imperator)$/.test(t) ? t : null; },
-  _titleRivals(v, key){              // who else in play claims it: [{ c, seat }] (another copy of the vampire itself is a contested card, not a contested title)
-    const out = [], n = FX_NORM(v.name), see = (cs, seat) => (cs || []).forEach(c => { if(c && c.kind === 'crypt' && c.id !== v.id && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && FX_NORM(c.name || '') !== n && this._titleKey(c, cs) === key && !this._titleIdle(c)) out.push({ c, seat }); });
+  _titleRivals(v, key){              // who else in play claims it: [{ c, seat }] (another copy of the vampire itself, of whatever group, is a contested card and not a contested title)
+    const out = [], nm = x => FX_NORM(String(x || '').replace(/ \((?:G\d+|ADV)\)/gi, '')), n = nm(v.name), see = (cs, seat) => (cs || []).forEach(c => { if(c && c.kind === 'crypt' && c.id !== v.id && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && nm(c.name) !== n && this._titleKey(c, cs) === key && !this._titleIdle(c)) out.push({ c, seat }); });
     see(this.board, this.seat); Object.keys(this.table || {}).forEach(k => { if(+k !== this.seat && this.live(+k)) see(((this.table[k] || {}).pub || {}).cards, +k); }); return out; },
   _titleIdle(c){ return !!this._titleOut && this._titleOut.has(c.id + '|' + c.name) && !this._v5Told(c, 'title contested'); },   // its unlock phase came and went and nobody paid: it takes no part in the contest, whatever its own screen says of its title
-  _titleLost(v, board, r){           // a title without its benefit: yielded for good, or contested
-    if(!r.card && this._v5Told(v, 'title yielded')) return true; if(this._titleIdle(v)) return false; const key = this._titleKey(v, board, r); return !!key && (this._v5Told(v, 'title contested') || this._titleRivals(v, key).length > 0); },
-  _titleMark(c, w){ c.counters = (Array.isArray(c.counters) ? c.counters : []).filter(x => !/^title (?:contested|yielded)$/i.test(String(x))); if(w) c.counters.push(w); if(!c.counters.length) delete c.counters; },
+  _titleLost(v, board, r){           // a title without its benefit: yielded for good, or contested. Of somebody else's vampire only the word on its card says so: its own seat writes it as the contest begins and takes it off when it is over, and a seat that does neither votes with the title
+    if(!r.card && (v._noTitle || this._v5Told(v, 'title yielded'))) return true; if(this._v5Told(v, 'title contested')) return !!this._titleKey(v, board, r); if(board && board !== this.board) return false;
+    const key = this._titleKey(v, board, r); return !!key && this._titleRivals(v, key).length > 0; },
+  _titleMark(c, w){                  // the word on the card; 'Title yielded' is said of the printed title and never comes off again
+    c.counters = (Array.isArray(c.counters) ? c.counters : []).filter(x => !/^title contested$/i.test(String(x))); if(w && !this._v5Told(c, w.toLowerCase())) c.counters.push(w); if(!c.counters.length) delete c.counters; },
   _titleMine(){ return (this.board || []).filter(c => c && c.kind === 'crypt' && (c.zone === 'ready' || c.zone === 'torpor') && !c.faceDown && !this._outOfPlay(c)); },
   _titleNotice(){                    // a contest began: the word goes on my vampire at once -- it stays there until an unlock phase of mine, also when the rival is gone before
-    let n = 0; const of = this._titleOf_k = this._titleOf_k || {}; this._titleMine().forEach(v => { const key = this._titleKey(v), R = key ? this._titleRivals(v, key) : []; if(this._v5Told(v, 'title contested')){ if(!key || !of[v.id] || of[v.id] === key || R.length){ of[v.id] = key; return; } this._titleMark(v, null); n++; }   // 'If a vampire with a contested title gains a title, they immediately yield the contested title' [rulebook:6-vampire-sects]: the new one nobody contests
+    let n = 0; const of = this._titleOf_k = this._titleOf_k || {}; this._titleMine().forEach(v => { const r = this._titleOf0(v), key = this._titleKey(v, null, r), R = key ? this._titleRivals(v, key) : [];
+      if(r.card) v._noTitle = true; else if(v._noTitle && r.title && !this._v5Told(v, 'title yielded')){ this._titleMark(v, 'Title yielded'); n++; return; }   // 'If a vampire with a title gains another, they lose the first title': the printed one too, and it does not come back with the card gone [rulebook:6-vampire-sects] [advanced:5.8.1]
+      if(this._v5Told(v, 'title contested')){ if(!key || !of[v.id] || of[v.id] === key || R.length){ of[v.id] = key; return; } this._titleMark(v, null); n++; }   // 'If a vampire with a contested title gains a title, they immediately yield the contested title': the new one nobody contests
       if(!R.length) return; of[v.id] = key; this._titleMark(v, 'Title contested'); n++;
       if(!R.some(x => this._v5Told(x.c, 'title contested'))) this.note('Trainbot: ' + v.name + ' and ' + R.map(x => (x.seat === this.seat ? '' : this.seatName(x.seat) + "'s ") + x.c.name).join(' and ') + ' contest ' + (/^city /.test(key) ? 'the title of ' + key.slice(5) : 'one title') + ': none of them has it.');   // the first seat to see it says it
       this._emit('title-contest', { vamp: v.name, key, with: R.map(x => x.c.name) }); }); if(n) this.push(); },
   _titleFor(){                       // does my deck want a title: a political card, or one that asks for a titled vampire
-    return ((this.deck && this.deck.library) || []).some(x => { const e = this._w5E(x.name); return !!e && ((e.t || []).includes('political') || !!(e.req && (e.req.title || (e.req.titles || []).length))); }); },
+    return ((this.deck && this.deck.library) || []).some(x => { const e = this._w5E(x.name), any = r => !!r && !!(r.title || r.titled || r.baron || (r.titles || []).length); return !!e && ((e.t || []).includes('political') || any(e.req) || any(e.by) || (e.modes || []).some(m => { const f = m.fx || {}; return any(m.req) || any(f.ca && f.ca.by) || !!((f.plusIf && f.plusIf.if && f.plusIf.if.selfTitled) || f.bloodAddTitled || f.bloodAddBaron); })); }); },
   _titleUnlock(){                    // my unlock phase: 1 blood from the vampire keeps the contest up, or it yields; the last one left has the title again
-    let n = 0; const was = this._titleDue || new Set(), due = this._titleDue = new Set();
-    this._titleMine().forEach(v => { const r = this._titleOf0(v), key = this._titleKey(v, null, r); if(!key){ if(this._v5Told(v, 'title contested')){ this._titleMark(v, null); n++; } return; } const b = v.blood | 0, idle = [];
+    let n = 0; const was = this._titleDue || new Set(), due = this._titleDue = new Set(), L = this._titleMine(), had = new Map(L.map(v => [v.id, v.blood | 0])), bl = x => x.seat === this.seat && had.has(x.c.id) ? had.get(x.c.id) : x.c.blood | 0;   // weighed by the blood they had as the phase began: two of mine with one title do not both pay
+    L.forEach(v => { const r = this._titleOf0(v), key = this._titleKey(v, null, r); if(!key){ if(this._v5Told(v, 'title contested')){ this._titleMark(v, null); n++; } return; } const b = v.blood | 0, idle = [];
       const R = this._titleRivals(v, key).filter(x => { if(x.seat === this.seat || this._v5Told(x.c, 'title contested')) return true; const k = x.c.id + '|' + x.c.name; if(!was.has(k)){ due.add(k); return true; } (this._titleOut = this._titleOut || new Set()).add(k); idle.push(x.c.name); return false; });   // a rival without the word at two unlock phases of mine has had one of its own between them and has not paid (a client that leaves bots out of its contests never does): it does not hold my title up
       if(!R.length){ if(this._v5Told(v, 'title contested')){ this._titleMark(v, null); n++; this.note('Trainbot: ' + v.name + ' has the title again: ' + (idle.length ? idle.join(' and ') + ' burned no blood to contest it.' : 'nobody contests it.')); this._emit('title-contest', { vamp: v.name, key, over: true }); } return; }
-      const weak = x => x.c.zone === 'torpor' || !(x.c.blood | 0), pay = v.zone === 'ready' && b >= (R.every(weak) ? 2 : 3) && this._titleFor() && R.every(x => weak(x) || (x.c.blood | 0) < b || ((x.c.blood | 0) === b && (x.seat !== this.seat ? this.seat < x.seat : String(v.id) < String(x.c.id)))); n++;   // worth it while my vampire outlasts every other (one in torpor or without blood must yield): a contest both pay for only bleeds both
+      const weak = x => x.c.zone === 'torpor' || !bl(x), pay = v.zone === 'ready' && b >= (R.every(weak) ? 2 : 3) && this._titleFor() && R.every(x => weak(x) || (x.seat !== this.seat && !this._v5Told(x.c, 'title contested')) || bl(x) < b || (bl(x) === b && (x.seat !== this.seat ? this.seat < x.seat : String(v.id) < String(x.c.id)))); n++;   // worth it while my vampire outlasts every other (one in torpor or without blood must yield): a contest both pay for only bleeds both. A rival without the word has not taken the contest up (a person's client that leaves bots out of it): one payment shows whether it does
       if(pay){ v.blood = b - 1; this._titleMark(v, 'Title contested'); this.note('Trainbot: ' + v.name + ' burns 1 blood to contest the title (now ' + v.blood + ').'); this._emit('title-contest', { vamp: v.name, key, pay: 1 }); return; }
       this._titleMark(v, 'Title yielded'); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> yields the title.' }); const by = r.card && this._v5On(v).find(c => { const h = this.fxLookup(c.name); return !!h && h.name === r.card; }); if(by) this._v5Burn(by, 'its title is yielded');   // 'If the title is yielded or lost, the card is burned.' [rulebook:title]
       this._emit('title-contest', { vamp: v.name, key, yields: true }); }); if(n) this.push(); },
@@ -16355,7 +16367,7 @@ const V5_BORN = { 'Childe of the Revolution': { cap: 1, sect: 'Anarch' } };
 const V5_VOID = /^(.+?)['\u2019]s action ends unsuccessfully\.$/;
 const V5_ANYBLOCK = /^(.+?) plays (.+?) \[(.+?)\]: attempts to block the action of (.+), whatever its target\.$/;
 const V5_KINDS = [['term', /^(.+?) \u2014 (?:minions|allies|Anarchs|vampires (?:with|burn|get)|reaction cards|the next reaction card|.+? cannot (?:block|play|unlock|attempt)).* this action/], ['control', V5_CONTROL], ['return', V5_RETURN], ['uncontrol', V5_UNCONTROL], ['ashout', V5_ASHOUT], ['fail', V5_FAIL], ['ban', V5_BAN], ['delay', V5_DELAY],
-  ['sword', V5_SWORD], ['round', V5_ROUND], ['mist', V5_MIST], ['off', V5_OFF], ['home', V5_HOME], ['locburn', V5_LOCBURN], ['lock', V5_LOCK], ['corrupt', V5_CORRUPT], ['corrburn', V5_CORRBURN], ['strike', V5_STRIKE], ['undodge', V5_UNDODGE], ['aim', V5_AIM], ['aimx', V5_AIMX], ['obey', V5_OBEY], ['cancel', V5_CANCEL_LOCK], ['resign', V5_RESIGN], ['queued', V5_QUEUED], ['queue-over', V5_QUEUEOVER], ['morb', V5_MORB], ['discard', V5_DISCARD],
+  ['sword', V5_SWORD], ['round', V5_ROUND], ['mist', V5_MIST], ['off', V5_OFF], ['home', V5_HOME], ['locburn', V5_LOCBURN], ['lock', V5_LOCK], ['corrupt', V5_CORRUPT], ['corrburn', V5_CORRBURN], ['strike', V5_STRIKE], ['undodge', V5_UNDODGE], ['aim', V5_AIM], ['aimx', V5_AIMX], ['obey', V5_OBEY], ['void', V5_VOID], ['cancel', V5_CANCEL_LOCK], ['resign', V5_RESIGN], ['queued', V5_QUEUED], ['queue-over', V5_QUEUEOVER], ['morb', V5_MORB], ['discard', V5_DISCARD],
   ['after', V5_AFTER], ['tax', V5_TAX], ['owndmg', V5_OWNDMG], ['ownpeek', V5_OWNPEEK], ['pay', V5_PAY], ['anyblock', V5_ANYBLOCK], ['pump', V5_PUMP], ['banked', V5_BANKED], ['enter', /^(.+?) enters play(?: \(life \d+\)| with \d+ life)\.$/], ['bear', /^(.+?) now bears (.+)\.$/], ['on', /^(.+?) (?:is put|goes) on (.+?)(?:: .+)?\.$/],
   ['range-end', /^(.+?) (?:locks|burns)(?::)? .+? (?:\u2014 the combat of .+? ends )?before range\.$/], ['stun', /^(.+?) (?:is stunned|does not unlock as normal)\b/], ['fails', /^(.+?) fails \(.+\)\.$/], ['counters', /^(.+?) (?:has \d+ counters?|has no counters left)\b/], ['gone', /^(.+?) (?:is burned|is removed from the game)\b/], ['votes', /^(.+?) (?:plays|locks) (.+?) \u2014 \+\d+ votes? (?:for|against) the referendum\.$/],
   ['intercept', /^(.+?) \(.+?\): (.+?) gets \+\d+ intercept\.$/], ['gain', /^(.+?) (?:gains|gets) \d+ (?:blood|life|pool)\b/], ['burns', /^(.+?) burns \d+ (?:blood|life|pool|cards?)\b/], ['cannot', /^(.+?) cannot react, block or vote this turn\.$/]];

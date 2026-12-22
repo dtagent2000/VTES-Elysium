@@ -129,3 +129,50 @@ two asks were put to the bench, and then the bench was asked a new question: **d
    combat, the rescue of a vampire marked by Fame, a count of a pile after a shuffle, or a second seat that got its own time to answer.
 2. The new gate `heard` counts 0 in them, and 0 in 240 matches at five seats with ten decks.
 3. No deck plays better or worse for it. These are rules and hearing, not judgement.
+
+# Results of the second part
+
+## The predictions
+1. **Holds, and by more than I said**: none of the 240 parts from v0.7.1. The four starter decks recruit nobody who needs no Discipline, and no title was contested there.
+2. **Missed at first.** Over ten decks at five seats one question had gone unanswered and nine matches carried a flag from the strike checker. Three causes: the predator was
+   never asked when the prey had blocked with Under Siege, a card in play that is printed as an action and was read as an action of the prey's; a bot whose Pass stood
+   behind the table's chat was cut off by the clock; and the checker did not know a prevention that lasts the round (Rolling with the Punches), so that fault was its own. Since then
+   both counts are 0 in all 240.
+3. **Holds.** 3 of those 240 have another result, and no deck's victory points move by more than 0.03 a match (paired standard error 0.03).
+
+## What was wrong, and what the bots do now
+| | before | now |
+|---|---|---|
+| Nine allies that need no Discipline (War Ghoul and its like) | recruited without anybody being asked for a block | asked like any other action |
+| The rescue of another Methuselah's vampire | the vampire rose as the rescue was announced | an action: its Methuselah may block it, and it rises when the action succeeds |
+| Two vampires with one title | both voted with it | nobody has it while they contest it: each pays 1 blood in its unlock phase or yields |
+| A late last line on the counter of a combat that was over | opened the counter again (29 of 257 combats on the bench), and once called off a block at somebody else's action | dropped |
+| "Blocked. Combat begins." after Obedience | said, though no combat came | not said |
+| A block of an action by a vampire in torpor | a combat | the blocker locks, and no combat begins |
+| A term for one kind of minion ("allies get −1 intercept") | read as a term for all, or not at all | binds those minions, and lowers an attempt that already stands. From a person it stays on that person's side of the counter, where the client has it |
+| An action that its own side calls off in the middle of the combat | the bot fought on | the combat is over at whatever step it stands |
+| A title gained by a card (Regent, Toreador Justicar) | the printed title came back when the card was burned | is lost for good [advanced:5.8.1] |
+| The predator, after a prey that had taken its time | had what was left of the prey's clock | has a clock of its own |
+
+The other three of the ten wait, each with its reason: the handoff's section 3.
+
+## What nobody had heard
+In 36 games at five seats 48 questions of an acting bot had been answered by nobody, 46 of them those recruits, with every suite green. Every test asked what a bot *says*; none asked
+whether the bot across the table takes it in. The gate `heard` asks it of every series now. In the pair of 240 the questions about a recruit went from 466 to 1,115.
+
+## What it changes in play
+143 of the 240 five-seat matches part from v0.7.1. In at least 128 the first difference is a recruit somebody is asked about; two are a rescue, the others a contested title or a counter's last line. Two
+barons of Pittsburgh met in seven of the matches.
+
+**And it showed something about judgement:** asked or not, no bot ever blocks a recruit. 0 of the 376 its intercept reached, against 137 of 327 equips. The weight of that class can hardly reach
+the bar, whoever recruits (register 13.10). A rules round does not move a weight; the next round about judgement should begin there.
+
+## What the first cut got wrong, and who saw it
+A reviewer who had not seen the work ran it: 23 findings. Two were faults I had just made, and no test of mine could have shown them:
+- **A rushed vampire's strike never reached the counter.** I had taught a bot to leave a counter alone that its opponent had closed, and it took the close of the *block* before the combat for
+  that. In 50 matches at a table's pace 0 of 187 rushed vampires wrote their strike; now 183 do, and the four others play Pass Through Shadow. The bench plays without a pace, so the lines came in
+  another order there. The new case has a person's pace.
+- **A person's "allies get −1 intercept" would have counted twice** with the client that goes in first: it raises that person's stealth because the bots did not read the line, and now they did. Each half's test was green.
+
+The checks learnt from it too. The strike checker flagged seven rounds in those 50 matches: six were prevention it did not know (Touch of Valeren played by another vampire, Blood Rage against a weapon), and one was a fault
+older than this round, two bots that block one bleed when one of them plays Eagle's Sight (register 11.20).

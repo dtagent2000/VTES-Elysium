@@ -163,8 +163,9 @@ is a handoff first. Bot-to-bot gaps are marked.
   amount it says; a bot actor's own is taken off since v0.7.1. [the answer key] · human · the card and its level from the play event.
 - **4.31 Two seats ousted by one event** — a bot takes no pool for its prey's prey since v0.7.1 (R-48); the server and the client still give
   that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half.
-- **4.32 A human's toll** (Where the Veil Thins [OBL], Seeds of Terror, Unthinkable Humiliation) — a bot's is a line of its own that my blocker
-  pays or resigns on; a human's card says nothing we read. [the answer key's review] · human · with the play event (D-151).
+- **4.32 A human's toll** (Where the Veil Thins [OBL], Seeds of Terror, Unthinkable Humiliation) — client v2.6.195 writes the term for a
+  person's card and my blocker pays or resigns on it, as on a bot's; an older client says nothing. [the answer key's review] · human · seen in
+  one match with a person, then out.
 - **4.33 A card given to a Methuselah who is away** — the server answers "the card stays with you" (`err`, a text no bot reads), and the bot
   has taken it off its board already (`_v5Give`): a vampire another seat takes, with what is on it, is lost. [v0.7.2] · human · taken back on
   the code and the id the relay will give (the shared plan, part D).
@@ -420,6 +421,10 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
   answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
   on the wire (`_wired`) is not taken.
+- **11.20 Eagle's Sight [AUS] beside the target's own block** — two bots attempt to block one bleed in the same moment: the acting bot takes the
+  first and refuses the second (`second-attempt`), but tells only a person so, and after "block succeeds" both fight the acting vampire. By the
+  rules the target decides first. [the review of v0.7.2, one match in 50 with salubri; older than it] · reachable (salubri) · a refusal a bot
+  reads too (part C's `refuse`), and Eagle's Sight only when the target has declined.
 - **11.19 A silent person's clock ends the window for the predator too** — a bot's undirected action asks the prey first and the predator once
   the prey has declined (D-149). A person who is the prey and says nothing lets the clock run out: the action goes on, and a bot predator
   has never been asked (`_askTimeout`). [v0.7.2, counting who answers] · human · the end of the clock is the prey's decline: a word the
@@ -468,6 +473,10 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
 - **13.8 The voter's preview** skips a Silverson-class tax and an Alexa-class discard. [w6 §9.5] · reachable (ventrue holds Alexa
   Draper).
 - **13.9 Forced Confessional [dom]** unseen in 12 matches: a pricing question first (L-9). [w6 §8] · reachable (salubri ×4).
+- **13.10 No bot blocks a recruit or a rescue** — over ten decks (240 five-seat matches, v0.7.2) 0 of the 376 recruits a bot's intercept
+  reached and 1 of the 497 rescues, against 137 of 327 equips and 206 of 746 stocks: the class's weight (`T4b`: 0.40 to 1.10, times factors
+  below 1) hardly ever reaches the threshold of 1. My predator's new ally bleeds me every turn after. [the pair of 22 Dec] · reachable ·
+  weigh the ally's own bleed as the prey, in a round with its prediction first.
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

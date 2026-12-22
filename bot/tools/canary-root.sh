@@ -15,7 +15,7 @@ cp "$B/elysium-bot.js" "$B/elysium-cardfx.json" "$R/elysium-vtes-bord.html" "$R/
 node - "$D/out.txt" "$B" "$rc" <<'N'
 const fs = require('fs'), path = require('path'), [, , out, B, rc] = process.argv, txt = fs.readFileSync(out, 'utf8'), bad = txt.split('\n').filter(l => /^\s*\u2717/.test(l));
 const A = JSON.parse(fs.readFileSync(path.join(B, 'tests', 'lines-ahead.json'), 'utf8')).lines, says = /every line of the bots' V5 grammar has its example here \(new: ([^)]*)\)/;
-console.log(txt.trimEnd()); const seen = says.exec(txt), fresh = seen ? seen[1].split(', ').filter(Boolean) : [], hand = k => A[k] && fs.existsSync(path.join(B, 'docs', 'handoffs', A[k])) || A[k] && fs.existsSync(path.join(B, 'docs', 'handoffs', 'history', A[k]));
+console.log(txt.trimEnd()); const seen = says.exec(txt), fresh = seen ? seen[1].split(', ').filter(Boolean) : [], hand = k => !!A[k] && [['handoffs'], ['history', 'handoffs']].some(d => fs.existsSync(path.join(B, 'docs', ...d, A[k])));   // the second is where a consumed handoff goes (HARNESS)
 const mine = bad.filter(l => !says.test(l)), stray = fresh.filter(k => !hand(k)), old = seen ? Object.keys(A).filter(k => !fresh.includes(k)) : [];
 if(fresh.length) console.log('ahead of the root\'s client: ' + fresh.map(k => k + (hand(k) ? ' (' + A[k] + ')' : ' (NOT handed over)')).join(', ')); if(old.length) console.log('tests/lines-ahead.json names a line the root\'s client has read: ' + old.join(', '));
 const n = /(\d+)\/(\d+)/.exec((txt.match(/^\s*\d+\/\d+.*$/mg) || ['0/0']).pop()), fail = !n || mine.length || stray.length || old.length || (+rc !== 0 && !bad.length) || (bad.length && bad.length !== +n[2]);
