@@ -101,9 +101,9 @@ discipline, clan, sect, Path, title or capacity.
 
 ## Predictions
 1. The four starters' 240 passes every gate; their play moves (the flow discard, the corrections marked ° above) and every kind of move
-   has its reason below. *Observed:* seven gates of seven, 8,956 of 8,956 combat rounds paired, all 240 matches played differently (the
-   discard alone moves every hand). VP a match before and after, paired: malkavian 1.61 → 1.60, nosferatu 0.60 → 0.53, tremere 0.55 →
-   0.70, ventrue 1.24 → 1.18, each within two standard errors (0.09–0.12; all four seats play the new rules, so they gain nothing on each
+   has its reason below. *Observed:* seven gates of seven, 8,894 of 8,894 combat rounds paired, all 240 matches played differently (the
+   discard alone moves every hand). VP a match before and after, paired: malkavian 1.61 → 1.58, nosferatu 0.60 → 0.51, tremere 0.55 →
+   0.70, ventrue 1.24 → 1.20, each within two standard errors (0.09–0.12; all four seats play the new rules, so they gain nothing on each
    other). A match is a round shorter and takes 32 minutes at the client's pace, 39 before.
 2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (840 matches,
    before the release's last change: two masters' look ahead and the last stand's referendum).
@@ -184,7 +184,18 @@ above zero (the influence floor's +0.024 the lowest) got a second sample of 2,68
 
 None met the bar, so nothing moved. The second sample is the point: every one of the seven fell.
 
-**D-152 in a second sample** (its three knobs, one coin each, on the release's bytes): @@CONFIRM@@
+**D-152 in a second sample** (its three knobs, one coin each, 2,016 matches, standard error 0.03; predictions first):
+
+| knob | predicted | VP a match |
+|---|---|---:|
+| the kill turn (`killTurn`) | +0.03 to +0.10 | +0.08 |
+| no hunt of choice (`choiceHunt` 0) | +0.07 to +0.15 | +0.09 |
+| the last stand (`lastStand`) | +0.05 to +0.15 | +0.02 |
+| two switches that do nothing | within 0.06 | +0.04, −0.05 |
+
+A bot with all three against one with none: +0.21 (standard error 0.06). The first two hold. The last stand missed its prediction: the +0.14
+its four rules summed to in the first sample was mostly luck. It is kept for its sense -- a Deflection in hand and three locked vampires is
+the plainest way to lose -- and because it costs nothing, not for a number.
 
 ## What the smokes, CI and the review found
 **The smokes and CI** (before the review):
@@ -229,6 +240,10 @@ v0.7.0 handoff. Two are closed in this release:
   a second attempt named the first attempt's blocker, and the two bots fought a step apart. A name counts for its own attempt only.
 - **A human's ally in a combat was nobody to a bot**, so no step was asked and the fight stood until a fallback. The allies of this round had
   closed it already (an ally is a minion in the table model); a test holds it now.
+
+**Passes 6 to 11** (one reader each, Fable) read Día, the last stand, the kill turn and their pages: 20 findings, all fixed or ruled, the last pass
+clean. Three were in the play: a vampire without blood was told to bleed on a kill turn by the look aheads; a look ahead and the minion loop
+disagreed on who stays up; Week of Nightmares did not see that its own +1 makes the turn a kill turn.
 
 **Pass 4** (one reader on `b226916`, Fable) read the settled contest: 4 findings, all fixed. A block answered by a typed "block" lost the name of
 its minion, which comes in the line after it; a blocker's Pass could wait for the table's floor until the contest was over and then be heard

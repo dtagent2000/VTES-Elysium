@@ -21,8 +21,8 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   expert never hunts by choice. A block between two bots ends with both sides' last word (`contestMs`), a human's ally gets its combat
   steps (the handoff, §7). New: the V5 card bench, `ana-req.py`, `ana-hindsight.py`, `tools/coin-bench.py`, 43 line
   shapes for main's §12. Register 135 → 109.
-  *Gates:* `tools/gates.sh --sim --smokes` on `v5-complete` `92dea8a` + the working tree (22 Dec; bytes `c4662945` / `e8475cd0` / cardfx `dc70f17e`): PASS 26 · FAIL 0 · SKIPPED 0 (sim-240 240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes c4662945 91722345 dc70f17e). CI's suite ×3: not read.
-  *Egress:* 117 findings (half-done 71, stale-doc 28, unproven 9, test-weakened 8, rule-missed 1) in 9 passes (Opus 74, Fable 11, 5, 4, 4, 3, 9, 5, 2), 115 fixed, 2 settled (the client's code; ruled deliberate)
+  *Gates:* `tools/gates.sh --sim --smokes` on `v5-complete` `a441b68` + the working tree (22 Dec; bytes `d821b9ce` / `ae6e403c` / cardfx `dc70f17e`): PASS 26 · FAIL 0 · SKIPPED 0 (sim-240 240 matches: DIVERGED 240 · 0.6.245 -> 0.7.0, with the version put back: 240 matches: DIVERGED 240 · ana-gates PASS (7 of 7) · bytes d821b9ce ae6e403c dc70f17e). CI's suite 2956/0 ×3, `bot-gates` success on `a441b68`.
+  *Egress:* 118 findings (half-done 72, stale-doc 28, unproven 9, test-weakened 8, rule-missed 1) in 11 passes (Opus 74, Fable 11, 5, 4, 4, 3, 9, 5, 2, 1, 0), 116 fixed, 2 settled
   *Report:* `reports/REPORT-v5-library-2026-12-22.md`.
 - **v0.6.245, 11.11 (27 Nov 2026, bot v0.6.245; PR #122)** — D-149. One block attempt at a time (the rulebook): no bot attempts
   while another seat's attempt stands (only a seat that may block holds one) and the acting bot takes up one (a human who tries is
