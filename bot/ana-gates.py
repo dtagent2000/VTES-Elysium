@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-gates.py v1.1.0 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
+# ana-gates.py v1.2.0 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
 #   spec-cleanup-2026-10-20.md T10). The release gate on the 240-match client design (CLAUDE.md "Gates"): run it on the new bytes'
 #   sim directory beside `ana-sim-diff.py OLD NEW`. It imports the audits -- ana-block.py, ana-ledger.py, ana-inv.py, ana-windows.py,
 #   ana-combat2.py, each one's audit(S) -- so every count has one source. What fails:
@@ -23,15 +23,17 @@
 #                 v2.6.177, L-92); a
 #                 few are still flagged and none is lost (an actor's own Spying Mission at its pace, a +0 total that reached its target
 #                 late), so it stays information there (v1.1.2)
+#     needs       a card played by a vampire that does not meet it: discipline, clan, sect, Path, title, capacity (ana-req.py; v1.2.0)
 #   Information lines: the ledger's leads and its explained differences, the step handshake's safety net, the post-game ousts.
 #   --self-test: a clean synthetic series PASSes every gate; each planted fault turns its own line FAIL (the game's end included).
+#   v1.2.0 (22 Dec 2026, bot v0.7.0, RULINGS D-150): the seventh gate, `needs`.
 #   v1.1.5 (22 Dec 2026, bot v0.7.0): R6 counts a body by its id and starts anew when the bleed came back to that seat (ana-block.py).
 #   v1.1.4 (20 Nov 2026, the pilot's review, pass 2): the version bump the K4 change of bot v0.6.236 (c4e9b50) owed -- LEDGER_COUNTS took
 #   the explained count '3 combat: taken<dealt, weapon nulled' (ana-ledger's weapon-nulled rows: my nullifier's opponent dealt N by a
 #   weapon and I took 0, Blood Rage / Blood Fury / Bollix / Soul Burn) and the ledger's information line counts it, with no bump then.
 import collections, glob, importlib.util, json, os, re, shutil, sys, tempfile
 
-VERSION = '1.1.5'
+VERSION = '1.2.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def _load(name):
@@ -52,6 +54,11 @@ LEDGER_LEADS = {'4 steal pairs: STOLE > VICTIM LOST': 'BOARD: steal pair under a
 INV_KNOWN = {'strike-taken': 'the stray combat row: BOARD, a rushed bot that meant to block'}   # v1.1.0: Wider View's two kinds fixed at their cause (bot v0.6.219)
 INV_CAP = {'sim': 20, 'arena': 3}   # at most one flag in N matches, and at least one (v1.1.0)
 FAILED_END = ('stuck', 'timeout')
+
+REQ = _load('ana-req'); _REQ = []
+def _req_data():   # the card data is read once a run
+    if not _REQ: _REQ.append(REQ.load())
+    return _REQ[0]
 
 def _rows(f):
     return [json.loads(line) for line in open(f) if line.strip()]
@@ -144,6 +151,9 @@ def gates(S):
         C['modifier RAN OUT, THROUGH'], C['modifier'], C['total RAN OUT, THROUGH'], C['total'], sum(stale.values()))
     if sim: L.append(('info', 'windows', 'the sim table, not a gate (L-92; a few flagged, none lost): ' + text))
     else: L.append(('PASS' if not ran else 'FAIL', 'windows', text))
+    # needs: every card played against what it asks of the vampire (v1.2.0)
+    q = REQ.audit(S, _req_data()); bad = sum(q['bad'].values())
+    L.append(('PASS' if not bad else 'FAIL', 'needs', '%d cards played by a vampire, %d against their requirements%s' % (q['n'], bad, (': ' + '; '.join('%s by %s, %s' % (k[0], k[1], k[4]) for k, _ in q['bad'].most_common(3))) if bad else '')))
     post = sum(len(r.get('postGameOusts') or []) for r in have)
     L.append(('info', 'post-game', '%d ousts after the game ended (the winner on its own last action)' % post))
     return L, title
@@ -185,6 +195,8 @@ def _match(k, plant=None, sim=True):
     if plant in ('flag', 'flags'): row(2600, 'B1', 'inv-flag', {'inv': 'strike-taken', 'taken': 2, 'myStrike': 1})
     if plant == 'wv': row(2600, 'B1', 'inv-flag', {'inv': 'pool-drift', 'diff': 1})   # v1.1.0: Wider View's two kinds are no known kinds now --
     if plant == 'wvp': row(2600, 'B1', 'inv-flag', {'inv': 'pool-print', 'via': 'burn-for-pool'})   # both were in v1.0.0's INV_KNOWN (it passes them)
+    if plant == 'needs': row(2600, 'B1', 'play', {'card': 'Majesty', 'vamp': 'Baixinho (G6)', 'window': 'combat-end'})   # v1.2.0: a Nosferatu with no Presence
+    if plant == 'meets': row(2600, 'B1', 'play', {'card': 'Majesty', 'vamp': 'Bret Stryker', 'window': 'combat-end'})
     if plant == 'kind': row(2600, 'B1', 'inv-flag', {'inv': 'blood-vanished'})
     x1 = {'round': 1, 'vamp': 'X', 'opp': None if plant == 'names' else 'Y', 'range': 'close', 'dealt': 1, 'taken': 1, 'stole': 1 if plant == 'victimlost' else 0}
     x2 = {'round': 1, 'vamp': 'Y', 'opp': 'X', 'range': 'long' if plant == 'range' else 'close', 'dealt': 1, 'taken': 1, 'stolenFromMe': 2 if plant == 'victimlost' else 0}
@@ -223,6 +235,7 @@ def self_test():
              ('missing', S, {'matches'}), ('problem', S, {'matches'}), ('flag', S, set()), ('flags', S, {'invariants'}),
              ('kind', S, {'invariants'}), ('wv', S, {'invariants'}), ('wvp', S, {'invariants'}), ('window', S, set()),
              ('flag', S, set(), 12), ('flags', S, {'invariants'}, 12),   # v1.1.0: a 12-match series carries one known flag, not two
+             ('needs', S, {'needs'}), ('meets', S, set()),   # v1.2.0
              ('bouncedback', S, set()), ('twins', S, set()), ('twice', S, {'block'}),   # v1.1.5
              ('failref', S, set()), ('failref0', S, {'block'}),   # v1.1.3: a failed referendum's window ends at its verdict; a PASSED one writes its through row (none here), so the two attempts share a window: R6
              (None, A, set()), ('window', A, {'windows'}), ('windowp', A, {'windows'}), ('chain', A, set()), ('timeout', A, {'matches'}), ('zeroPool', A, {'zeroPool'})]
