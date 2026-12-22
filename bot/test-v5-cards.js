@@ -8,7 +8,7 @@
    { card, what, spec, want, not, check }: `want` [[seat, /line/]] each heard at least once, in any order; `not` never heard; `check(r)`
    returns true or what is wrong. A card with no case here is listed (--missing): the round is done when the list is empty.
 
-   Usage: node test-v5-cards.js [--card NAME] [--verbose] [--missing] [--bot FILE]   (exit 1 on a failure)                              */
+   Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--bot FILE]   (exit 1 on a failure)                              */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
 const path = require('path');
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
@@ -30,12 +30,12 @@ const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t ==
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-audit']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit']) require(path.join(__dirname, 'tests', f + '.js'));
 
 async function main(){
   const only = arg('--card'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
   for(const c of CASES){
-    if(only && c.card !== only) continue;
+    if(only && !c.card.startsWith(only)) continue;
     let r = null, why = null;
     try {
       const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { log: (st, m) => { if(/\berror:/.test(m)) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));

@@ -375,6 +375,20 @@ const DECK_STRATEGY = {   // A2 (v0.6.73): the reviewer's yardstick -- curated i
   ventrue:   { strategy: 'Vote-and-bleed toolbox: princes call Kine Resources Contested / Parity Shift on their own title votes, dom/pre bleeds (Enchant Kindred, Conditioning) between referendums, Deflection + Second Tradition at home; Freak Drive acts twice; win by pool damage the prey cannot block or outvote.', axes: ['vote', 'bleed', 'bounce'], combat: 'wave' },
   nosferatu: { strategy: 'Menace attrition: Fame/Creeping pool pressure + [ANI] rush control keeps threats in torpor; win by bleed+drain, not combat volume.', axes: ['menace', 'rush-control', 'stealth-bleed'], permFirst: true, combat: 'chase' },   // v0.6.156: combat = range posture (chase: never leave close, Nosferatu's fists · snipe: long with a ranged strike/steal in hand, Tremere's Theft · wave: long defensively with no strike card, the bleeders)   // v0.6.132: the helpsheet's early game -- permanents before pressure
   toreador:  { strategy: 'Vote-and-bleed with the Grand Ball: princes and the justicar call Kine Resources Contested, Parity Shift and Voter Captivation, Toreador Grand Ball frees a Toreador for the politics, pre bleeds (Enchant Kindred, Aire of Elation) between referendums, Majesty ends the fights; win by pool damage and votes.', axes: ['vote', 'bleed'], combat: 'wave' }   // v0.6.219 (crypt wave A): the menu's eighth deck -- combat 'wave' as gen-precon.js wrote it into the file (D-102); vote + bleed give the posture and multipliers the file deck played with (resisting, 1.0, no stealth axis), so the sim's toreador plays as before   // v0.6.229 (D-112 / D-118, the bench round): where this line differs from Black Chantry's helpsheet, and why -- the Ball's burn is not defended (point 17: the table blocks about a fifth of Toreador's referendums and a Ball lives half a round, so its worth is its own turn, ballTurn); the offence starts with the first vampire (point 3: an unblocked referendum passes 98 %, and the build already comes first when a stock action is there); Malkavian's heavier bleeds still get D-2's attempt (point 13: letting every read stealth bleeder's bleed through cost 0.04 VP on the 600, and the table reads Tremere and Ventrue as stealth bleeders too)
+  ,   /* v0.7.0 (D-150): the V5 precons, each read against its publisher's one-page strategy guide (blackchantry.com, Helpsheets; the four Sabbat Paths have none -- read from their cards) */
+  brujah:      { strategy: 'Fight for the prey\u2019s ready region, then bleed it: Enchant Kindred builds the bench, Torn Signpost and Immortal Grapple win the fights (Line Brawl, Haven Uncovered, Frontal Assault), Fame bills the torpor; bleeds and Line Brawl\u2019s steal once the blockers are down.', axes: ['rush-control', 'fight', 'bleed'], combat: 'chase' },
+  gangrel:     { strategy: 'Slow attrition: Thing builds the bench, retainers and Carrion Crows wear vampires down at any range, the predator is kept in check and the pressure waits for the endgame -- Smiling Jack, Constant Revolution, Fame and Deep Song\u2019s fights.', axes: ['menace', 'rush-control', 'fight'], combat: 'chase' },
+  ministry:    { strategy: 'Stealth-bleed with corruption: Enchant Kindred builds the bench, bleeds grow after the block is declined (Revelation of the Serpent, The Platinum Protocol, True Love\u2019s Face), Form of Mist carries the key action through and Earth Meld acts twice; no fights with Potence.', axes: ['stealth-bleed', 'bleed'], combat: 'wave' },
+  banuhaqim:   { strategy: 'Princes with blades: Haqim\u2019s Law: Retribution raises every bleed, Hunger of Marduk drains whoever stands in the way at any range, contracts and Hunter\u2019s Mark take the predator\u2019s or the prey\u2019s blocker down, Parity Shift and Villein pay for it.', axes: ['bleed', 'fight'], combat: 'snipe' },
+  hecata:      { strategy: 'The dead do the work: Aggressive Corpses first, the predator kept under control, an occasional Shroud of Decay; The Gate of Acheron grows for the endgame and an emptied ash heap turns it into pool.', axes: ['allies', 'attrition'], combat: 'wave' },
+  lasombra:    { strategy: 'Govern the Unaligned builds the bench from the oldest Dominate vampire, then bleeds and referendums (Kine Resources Contested, Parity Shift, Camarilla\u2019s Iron Fist) between stealth cards; Deflection sends the dangerous bleeds on, Second Tradition blocks the key actions only.', axes: ['vote', 'bleed', 'bounce'], combat: 'wave' },
+  ravnos:      { strategy: 'Break the Bonds bleeds and builds at once; stealth and Visions of Gehenna behind it, Majesty and Night Terrors end the fights, Visions of Zapathasura empties the big bleed; Week of Nightmares for the finish.', axes: ['stealth-bleed', 'bleed'], combat: 'wave' },
+  salubri:     { strategy: 'Bounce and endure: Govern the Unaligned and Feast of the Soul\u2019s Secrets build the bench while they bleed, Deflection and Telepathic Misdirection make the predator\u2019s bleeds mine, Fortitude prevents, the Weighted Walking Stick wears blockers down.', axes: ['bounce', 'wall', 'bleed'], combat: 'wave' },
+  tzimisce:    { strategy: 'A toolbox with ghouls: Govern the Unaligned builds the bench, Revenants and strays feed the War Ghoul and the Vozhd, which fight whoever threatens; vampires bleed behind Foreshadowing Destruction, Bait and Switch and Deflection pass the danger on.', axes: ['allies', 'fight', 'bleed'], combat: 'chase' },
+  pathcaine:   { strategy: 'Fight, and go on fighting: Rage of Apedemak and Soulgrinder at close range, Hunting the Quarry for one more round and the next fight, Augury of Doom and Tension in the Ranks bill the torpor; bleed when nobody is left to block.', axes: ['rush-control', 'fight', 'menace'], combat: 'chase' },
+  pathcathari: { strategy: 'Charm and corruption: Subversion and Enthrall\u2019s bleeds, Hedonism and Seeds of Terror against the blockers, Entrancement and Mind Numb on the bodies that matter, Telepathic Misdirection at home, combat ended and never sought.', axes: ['bleed', 'bounce'], combat: 'wave' },
+  pathdeath:   { strategy: 'A horde of zombies: a Gravebound Drone a turn, Gifts From Hereafter and Where the Veil Thins behind their bleeds, Govern the Unaligned from the vampires, Redirection and the horde\u2019s bodies at home.', axes: ['allies', 'swarm-bleed'], combat: 'wave' },
+  pathpower:   { strategy: 'Votes and pressure: archbishops and cardinals carry Kine Resources Contested, Empires Fall and War of Ages, Enchant Kindred builds the bench and bleeds, Dominant Personality and Relentlessness clear the way, Deflection at home, Majesty ends the fights.', axes: ['vote', 'bleed', 'bounce'], combat: 'wave' }
 };   // the registry the arena's --decks resolves against (bot v0.6.2; malkavian/tremere added v0.6.16; nosferatu v0.6.55 -- the doctrine deck, arena-ready at 87%)
 
 
@@ -3758,6 +3772,7 @@ class Bot {
     const ip = this._actSameKey(act, v); if(ip) s.add(ip); }   // v0.6.217 (the graded readings): an action through a card IN PLAY, once each turn (rulebook 6.1.6)
   _actSameKey(a, v){                 // v0.6.217 (the graded readings): rulebook 6.1.6 -- 'A minion cannot perform an action via the same card in play more than once each turn, even if he unlocks' (Freak Drive, Change of Target, Majesty's unlock). The card the action came through: a Haven Uncovered or a Regent (the card on the rushed vampire), a Saulot's Avenging Fist (the card on the actor), a Toreador Grand Ball (the card burned); different cards in play are different actions [LSJ 20080725]. null for an action from the hand (booked by name) or the rulebook's own
     if(!a || typeof a !== 'object' || typeof a.idx === 'number') return null;
+    if(a.kind === 'ca' && a.src === 'board') return 'ca:' + (a.boardId || '');   // V5C: an action a card in play grants, a vampire's own text included
     if(a.kind === 'burnCard' && a.target) return 'inplay:burn|' + (a.target.seat | 0) + '|' + (a.target.cardId || a.target.card || '');
     if(a.kind !== 'rush' || (a.via !== 'haven' && a.via !== 'grant') || !a.name) return null;
     if(a.via === 'grant' && a.name === 'Frontal Assault') return 'inplay:' + FX_NORM(a.name);   // v0.6.230: one rush per minion through the card, whatever its target (rulebook 6.1.6)
@@ -4624,10 +4639,12 @@ class Bot {
         if(this.pool <= 0 && !this.out){ this._oust(false); return; }
         this._w5RefPass = (this._w5RefPass | 0) + 1;   // v0.6.230: Privileged Position's rate
         if(act.inPlayBurn && this._isHumanName(act.inPlayBurn.owner)) this.chat(act.inPlayBurn.owner + ': your ' + act.inPlayBurn.card + ' is burned (the referendum passed).');   // a bot owner reads the result line
+        const prey0 = this.preySeat(), paid = !act.inPlayBurn && prey0 !== this.seat && ((act.deltas[prey0] | 0) < 0 || !!(act.v5 && act.v5.paySeat === prey0));   // V5C: did my prey burn pool in this action
         { const ppPrey = this._w5PrivilegedPosition(); if(ppPrey) await this._settleOust(ppPrey, 1); }   // v0.6.230 (V5 wave 5): Privileged Position -- my prey burns 1 pool
         if(!w5auto) this._maybeMarginBlood(v, t.f - t.a);
         this._v5AfterRef(v, w5auto ? 0 : t.f - t.a);   // V5C: Amici Noctis, Magnetic Authority   // v0.6.230: no margin on an automatic pass [LSJ 19980107]   // v0.6.125: Voter Captivation -- before the act-again look, so its blood can pay Freak Drive
         for(const k of (act.inPlayBurn ? [] : Object.keys(act.deltas))){ const st = k | 0; if(st !== this.seat && act.deltas[st] < 0) await this._settleOust(st, -act.deltas[st]); }
+        if(paid && !this.out) this._v5OwnPreyBurn(v);   // V5C: Věnceslava
       } else {
         this._unblockedStreak = 0;
         { const av0 = this._actingVamp; this._lastAct = { vamp: v.name, outcome: 'through', kind: 'political', refFailed: true, card: act.name, played: (av0 && av0.played && av0.v === v) ? new Set(av0.played) : null }; }
@@ -5861,7 +5878,7 @@ class Bot {
       const value = this._refValue(rd); if(!(value > 0)) continue;
       const mine = this._myTitleVotes().n + this._voteBoosts(vamp).reduce((a, b) => a + b.n, 0);
       let agst = 0, forO = 0;
-      (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return; const theirs = rd[st] | 0; if(theirs < 0) agst += this._seatTitleVotes(st); else if(theirs > 0) forO += this._seatTitleVotes(st); });
+      (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return; const theirs = rd[st] | 0, theirPrey = this.nextLive(st), led = theirs - (theirPrey === st ? 0 : (rd[theirPrey] | 0)); if(theirs < 0 || led < 0) agst += this._seatTitleVotes(st); else if(led > 0) forO += this._seatTitleVotes(st); });   // v0.7.0: the voter's own rule (_refVoteDir): their ledger minus their prey's
       if(mine + forO <= 0) continue;   // the egress review: a referendum nobody votes for fails
       const pass = (mine + forO > agst) ? 0.85 : (mine + forO === agst ? 0.2 : 0.08);
       const bp5 = ((x.e.modes || []).map(mo => mo.fx && mo.fx.burnByRef && mo.fx.burnPool).find(Boolean)) | 0; if(bp5 && this.pool < bp5 + 2) continue;   // V5C: 'as a +1 stealth political action that costs 1 pool' (War of Ages)
@@ -14618,7 +14635,7 @@ const V5C = {
           else if(t.k === 'noUnlock'){ gain += up.length ? 0 : stakes * 0.25; terms.push({ k: 'noUnlock' }); }
         });
         if(dead || !terms.length) return;
-        const net = gain * safe - 0.25 * cost - 0.3;   // a card, and the blood it costs
+        const net = gain * safe - 0.25 * cost - this._v5CardPrice(h.name, 0.3);   // a card, and the blood it costs
         if(net > 0 && (!best || net > best.net)) best = { idx, name: h.name, at: mo.at || '', cost, terms, net: +net.toFixed(2), pBlock: +pBlock.toFixed(2), stakes };
       });
     });
@@ -14720,10 +14737,22 @@ const V5C = {
     const cs = (this.board || []).filter(c => { if(!c || c.kind !== 'lib' || c.zone !== 'ready' || this._outOfPlay(c) || c.id === notId) return false; const e = this._w5E(c.name); return !!e && ((e.t || []).includes('ally') || (e.t || []).includes('retainer')); });
     const w = c => { const b = this._v5Body(c); return (b.life ? c.blood || 1 : 1) * 0.2 + 0.5 * (b.bleed || 0) + 0.15 * (b.str || 0) + (this._v5Ab(c).keep || 0) + (c.host ? 0.4 : 0) + (c.locked ? 0 : 0.1); };
     return cs.map(c => ({ c, w: w(c) })).sort((a, b) => a.w - b.w)[0] || null; },
+  _v5Feeds(name, v){                 // a small ally or retainer now is what the big one in hand burns as it enters (War Ghoul, The Vozhd of Sofia): part of the big one's worth, while nothing of mine could be burned yet
+    if(this._v5Fodder(null)) return 0; let w = 0;
+    this.hand.forEach(n => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || h.name === name || !(h.e.t || []).includes('ally')) return; const mo = (h.e.modes || []).find(m => m.fx && m.fx.ab && m.fx.ab.etbBurn); if(!mo) return;
+      const cP = (h.e.cost && h.e.cost.pool) | 0; if(this.pool < cP + 4 || !(this.board || []).some(c => c && c.kind === 'crypt' && c.zone === 'ready' && this._modeUsableBy(mo, c) && this._entryReqOk(h.e, c))) return;
+      w = Math.max(w, this._v5AllyVal(h.e, mo) - 0.25 * cP); });
+    return +(0.4 * w).toFixed(2); },
+  _v5Ages(){                         // my unlock phase: how many of my turns each card has waited in my hand
+    const old = this._v5Age || {}, now = {}; (this.hand || []).forEach(n => { const k = FX_NORM(n); if(now[k] === undefined) now[k] = old[k] !== undefined ? old[k] + 1 : 0; }); this._v5Age = now; },
+  _v5Wait(name){ return Math.min(4, (this._v5Age && this._v5Age[FX_NORM(name)]) | 0); },
+  _v5Flow(name){ return +(0.09 * this._v5Wait(name)).toFixed(2); },   // hand flow: a card that has waited is worth playing for the one that replaces it
+  _v5CardPrice(name, base){          // what giving the card up is worth keeping it for: less when it has waited, less when I hold another
+    const k = FX_NORM(name), more = (this.hand || []).filter(n => FX_NORM(n) === k).length - 1; return Math.max(0, base - 0.08 * this._v5Wait(name) - 0.08 * Math.max(0, more)); },
   _v5AllyVal(e, mo){                 // an ally's worth on my board, in bleed points, before its price: its bleed over the turns it is likely to live, its fists when it can start a fight, its body as a blocker
     const b = e.body || {}, ab = mo.fx.ab || {}, life = ab.life || (b.life | 0), str = ab.str != null ? ab.str : (b.str | 0);
     const rounds = Math.min(4, Math.max(1, (this.plan && this.plan.reads && this.plan.reads.preyTto) || 4)) * (ab.unlockBurn ? 0.75 : 1);
-    let v = 0.35 + 0.1 * life + 0.32 * (b.bleed | 0) * rounds + (ab.rush ? 0.22 * str + 0.1 * life : 0.04 * str) + (ab.worth || 0);
+    let v = 0.35 + 0.1 * life + 0.32 * (b.bleed | 0) * rounds + (ab.rush ? 0.17 * Math.min(5, str) * rounds + 0.1 * life : 0.04 * str) + (ab.worth || 0);
     if(ab.haste) v += 0.5 * (b.bleed | 0); if(ab.unlockRecruiter && !(this._v5Recruited && this._v5Recruited.turn === this.ownTurns)) v += 0.8;
     if(ab.dieAtUnlock === true) v -= 0.32 * (b.bleed | 0) * (rounds - 1); else if(ab.dieAtUnlock === 'pool') v -= 0.3;
     return v; },
@@ -14735,7 +14764,7 @@ const V5C = {
       const ms = (h.e.modes || []).filter(m => m.fx && m.fx.ab && this._modeUsableBy(m, vamp)); if(!ms.length) return;
       let cB = (h.e.cost && h.e.cost.blood) | 0, cP = (h.e.cost && h.e.cost.pool) | 0; if(cB) cB = Math.max(0, cB - dsc); else cP = Math.max(0, cP - dsc);
       if(cB > (vamp.blood | 0) || (cP && this.pool < cP + 2)) return;
-      ms.forEach(mo => { const ab = mo.fx.ab; let v = this._v5AllyVal(h.e, mo);
+      ms.forEach(mo => { const ab = mo.fx.ab; let v = this._v5AllyVal(h.e, mo) + this._v5Flow(h.name) + (ab.etbBurn ? 0 : this._v5Feeds(h.name, vamp));
         if(ab.etbBurn){ const f = this._v5Fodder(null); if(!f) return; v -= f.w; }   // it would burn itself
         v -= 0.14 * cB + (this.pool <= 8 ? 0.45 : 0.25) * cP + ((vamp.blood | 0) - cB <= 0 ? 0.35 : 0);
         if(v > 0 && (!best || v > best.val + 1e-9)) best = { idx, name: h.name, kind: 'recruit', life: ab.life || ((h.e.body || {}).life | 0) || 1, at: mo.at || null, costPool: cP, costBlood: cB, st: 0, n: 1, val: +v.toFixed(2), ab }; }); });
@@ -14839,7 +14868,7 @@ const V5C = {
       const cB = (h.e.cost && h.e.cost.blood) | 0, cP = (h.e.cost && h.e.cost.pool) | 0; if(cB > (v.blood | 0) || (cP && this.pool < cP + 2)) return;
       (h.e.modes || []).forEach(mo => { const f = mo.fx && mo.fx.ca; if(!f || !this._modeUsableBy(mo, v) || !this._caWhoOk(v, f.by)) return; const op = V5_CA[f.op]; if(!op) return;
         const x = { name: h.name, e: h.e, mo, f, idx, src: 'hand' };
-        this._caFind(op, v, x).forEach(a => tryAct(this._caAct(x, a, { cB: cB + (mo.fx.payBlood | 0), cP, st: this._cardActStealth(h.e, mo) }))); }); });
+        this._caFind(op, v, x).forEach(a => tryAct(this._caAct(x, Object.assign(a, { val: a.val + this._v5Flow(h.name) }), { cB: cB + (mo.fx.payBlood | 0), cP, st: this._cardActStealth(h.e, mo) }))); }); });
     this._caBoardActs(v).forEach(tryAct);
     return best; },
   _v5Meal(v){                        // an action that feeds this vampire better than a hunt (Putrescent Sustenance, Touch of Valeren on itself), or null
@@ -14857,7 +14886,7 @@ const V5C = {
         if(f.who === 'self' ? c !== v : f.who === 'host' ? c.host !== v.id : f.who === 'any' ? false : v.kind !== 'crypt') return;
         if(mo.at && (c.at ? c.at !== mo.at : (!!c.sup) !== (mo.at !== String(mo.at).toLowerCase()))) return;
         if(!this._caWhoOk(v, f.by)) return; const x = { name: h.name, e: h.e, mo, f, src: 'board', card: c };
-        if(this._turnActs && this._turnActs[v.id] && this._turnActs[v.id].has('card:' + FX_NORM(h.name) + ':in')) return;
+        if(this._turnActs && this._turnActs[v.id] && this._turnActs[v.id].has('ca:' + c.id)) return;
         this._caFind(op, v, x).forEach(a => out.push(this._caAct(x, a, { cB: f.blood | 0, cP: f.pool | 0, st: f.st | 0 }))); }); });
     return out.concat(this._v5OwnActs(v)); },
   _caScore(a){ const P = this.persona; return a.val * P.aggression * (a.off ? this._planOffW() : this._planEconW()); },
@@ -14968,6 +14997,7 @@ const V5C = {
 
   /* ---- my unlock phase, after the older helpers ---- */
   _v5PreUnlock(){                    // before the cards unlock: a stunned minion, a minion under Puppet Master
+    this._v5Ages();
     (this.board || []).forEach(c => { if(!c || (c.zone !== 'ready' && c.zone !== 'torpor')) return;
       if(c.stun > 0){ c._skipNextUnlock = 'stunned'; c.stun = 0; if(Array.isArray(c.counters)) c.counters = c.counters.filter(x => x !== 'stun'); }
       if(c.puppet && !(this.live(c.puppet.by) && ((c.attached || []).some(id => this.board.some(x => x && x.id === id && FX_NORM(x.name) === FX_NORM(c.puppet.card))) || this._isHumanName(c.puppet.who)))) c.puppet = null;   // the card left with its controller, or was burned: the vampire unlocks as normal again
@@ -15100,11 +15130,11 @@ const V5C = {
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> inflicts ' + (on ? (h.ret.envClose | 0) + ' damage on the opposing minion each round.' : 'no more damage each round.') }); this._emit('v5-env', { vamp: v.name, card: h.card.name, on }); },   // L12.envOn / L12.envOff
   _v5EquipFor(v){                    // the best retainer or equipment in hand whose worth the engine reads (`worth` on its ret / gear block), in _bestEquipActionFor's shape
     let best = null; if(!this.fx || !v || v.kind !== 'crypt') return null;
-    this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !this._v5EqE(h.e)) return; const ret = (h.e.t || []).includes('retainer');
+    this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib') return; const ret = (h.e.t || []).includes('retainer'), priced = this._v5EqE(h.e), feeds = ret ? this._v5Feeds(h.name, v) : 0; if(!priced && !(feeds > 0)) return;
       if(ret && (this._attachedFx(v, 'noRecruitEmploy').length || !this._retainerReqMet(h.e, v))) return; if(!this._entryReqOk(h.e, v) || !this._titleOk(h, v)) return; if(h.e.unique && this._uniqueInPlay(h.name)) return; if(this._v5OnIt(v, h.name).length) return;
       const cP = (h.e.cost && h.e.cost.pool) | 0, cB = (h.e.cost && h.e.cost.blood) | 0; if((cP && this.pool < cP + 2) || (cB && (v.blood | 0) <= cB)) return; const sup = m => !!m.at && m.at !== String(m.at).toLowerCase();
-      const ms = (h.e.modes || []).filter(m => m.fx && (m.fx.ret || m.fx.gear) && this._modeUsableBy(m, v)), mo = ms.find(sup) || ms[0]; if(!mo) return; const x = mo.fx.ret || mo.fx.gear, w = typeof x.worth === 'string' ? (V5_GEAR[x.worth] ? V5_GEAR[x.worth](this, v, h, x) : 0) : (x.worth || 0.9) * (x.fight ? (this._deckFights() ? 1.3 : 0.8) : 1);
-      const val = +(w - 0.16 * cB - (this.pool <= 8 ? 0.45 : 0.25) * cP).toFixed(2); if(val > 0 && (!best || val > best.val)) best = { idx, name: h.name, kind: 'equip', cost: cP, costBlood: cB, isRetainer: ret, tier: 4, st: 0, n: 1, val }; }); return best; },
+      const ms = (h.e.modes || []).filter(m => m.fx && (m.fx.ret || m.fx.gear || !priced) && this._modeUsableBy(m, v)), mo = ms.find(sup) || ms[0]; if(!mo) return; const x = mo.fx.ret || mo.fx.gear || { worth: 1 }, w = typeof x.worth === 'string' ? (V5_GEAR[x.worth] ? V5_GEAR[x.worth](this, v, h, x) : 0) : (x.worth || 0.9) * (x.fight ? (this._deckFights() ? 1.3 : 0.8) : 1);
+      const val = +(w > 0 ? w + this._v5Flow(h.name) + feeds - 0.16 * cB - (this.pool <= 8 ? 0.45 : 0.25) * cP : 0).toFixed(2); if(val > 0 && (!best || val > best.val)) best = { idx, name: h.name, kind: 'equip', cost: cP, costBlood: cB, isRetainer: ret, tier: 4, st: 0, n: 1, val }; }); return best; },
   _v5EqE(e){ return !!e && (e.modes || []).some(m => m.fx && ((m.fx.ret && m.fx.ret.worth !== undefined) || (m.fx.gear && m.fx.gear.worth !== undefined))); },
 
   /* ==================== WHAT THE CARDS IN PLAY DO IN A WINDOW ==================== */
@@ -15678,7 +15708,7 @@ const V5C = {
   async _v5Mill(n, why){             // the top n cards of my library to my ash heap
     const L = await this._v5Reveal(n); L.forEach(x => this._toAsh(x)); if(L.length){ this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns ' + L.map(x => '<b>' + esc(x) + '</b>').join(', ') + ' from the top of the library (' + esc(why) + ').' }); this._emit('v5-mill', { n: L.length, why }); this.push(); } return L.length; },
   _v5OwnActs(v){                     // the actions a vampire's text gives, in _bestCaFor's shape
-    const fx = v && v.kind === 'crypt' && this._cryptFxOf(v.name), out = []; ((fx && fx.acts) || []).forEach(f => { const op = V5_CA[f.op]; if(!op || (v.blood | 0) < (f.blood | 0) + (f.blood ? 1 : 0)) return; if(this._turnActs && this._turnActs[v.id] && this._turnActs[v.id].has('card:' + FX_NORM(v.name) + ':in')) return;
+    const fx = v && v.kind === 'crypt' && this._cryptFxOf(v.name), out = []; ((fx && fx.acts) || []).forEach(f => { const op = V5_CA[f.op]; if(!op || (v.blood | 0) < (f.blood | 0) + (f.blood ? 1 : 0)) return; if(this._turnActs && this._turnActs[v.id] && this._turnActs[v.id].has('ca:' + v.id)) return;
       const x = { name: v.name, e: {}, mo: { at: null, fx: {} }, f, src: 'board', card: v }; this._caFind(op, v, x).forEach(a => out.push(this._caAct(x, a, { cB: f.blood | 0, cP: 0, st: f.st | 0 }))); }); return out; },
   _v5FetchName(ok){                  // the best card of my library the test takes, and the name taken out of it (Magic of the Smith's bookkeeping: the phantom copy is cycled when it is drawn)
     const L = this._remainingLibrary(); return Object.keys(L).filter(n => L[n] > 0 && ok(this._w5E(n) || {}, n)).map(n => ({ n, w: this._v5Keep(n) })).sort((a, b) => b.w - a.w)[0] || null; },
@@ -15874,7 +15904,7 @@ const V5C = {
   _v5DropCards(v){                   // 10.15: a minion of mine that is burned takes the cards on it with it (each to its owner's ash heap)
     ((v && v.attached) || []).slice().forEach(id => { const a = this.board.find(x => x && x.id === id); if(!a || a.zone === 'burned' || a.zone === 'ash') return; a.host = null; a.locked = false; a.zone = 'burned'; if(a.kind === 'lib') this._w5ZombieBurned(a); }); if(v && v.attached) v.attached = []; if(v && this._famedMine) this._famedMine.delete(v.name); },
   _v5FistDoes(st, fist, long){       // 13.4: the hands deal at least what this plain strike card deals, and it brings nothing else: the card stays in hand
-    if(!st || st.aggr || long || !(fist > 0) || fist < (st.n | 0) || !(st.idx >= 0) || st.special || st.fromCommit) return false; const h = this.fxLookup(st.name), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => (x.at || '') === (st.at || '')); return !!m && !Object.keys(m.fx || {}).some(k => !['strike', 'handStrike', 'handBonus', 'ranged', 'strBonus'].includes(k)); },
+    if(!st || st.aggr || long || !(fist > 0) || fist < (st.n | 0) || !(st.idx >= 0) || st.special || st.fromCommit) return false; const h = this.fxLookup(st.name), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => (x.at || '') === (st.at || '')); const more = fist > (st.n | 0) ? ['noPreventDisc', 'nullOppWeapons'] : []; return !!m && !Object.keys(m.fx || {}).some(k => !['strike', 'handStrike', 'handBonus', 'ranged', 'strBonus'].concat(more).includes(k)); },   // what a card adds against prevention or weapons is worth less than a point more dealt
   _v5SeePump(t){                     // 4.19: the opposing minion's pump, heard before range -- what its hands will deal
     const m = V5_PUMP.exec(t); if(!m || !this._inCombat || !this._cb || this._combatOppName !== m[1]) return; const p = this._cb.oppPump || (this._cb.oppPump = { set: 0, add: 0 }); if(m[2]) p.set = Math.max(p.set, m[2] | 0); else p.add += m[3] | 0; },
   _v5OppFist(seat){ const p = this._inCombat && this._cb && this._cb.oppPump; if(!p) return 0; const oc = this._combatOpp && this._combatOpp(); return oc && oc.seat === seat ? Math.max(1, p.set) + p.add : 0; },
