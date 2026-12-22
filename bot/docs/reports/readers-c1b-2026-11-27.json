@@ -549,7 +549,7 @@
    ],
    "why": "The 'Requires a ready Sabbat vampire' clause is missing from our req (it would let a bot play it without a Sabbat vampire), and the only mode misreads the granted referendum as the card's own directed action.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -565,7 +565,7 @@
    ],
    "why": "The obf line prints a distinct success rider (lock a minion of the bled Methuselah) that no mode of ours carries; the bot would play the card with obf as plain bleed 1.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -584,7 +584,7 @@
    ],
    "why": "Base bleed, Anarch requirement, ani +1 and pre blood are carried; the multi-discipline stacking and the success condition of the pre rider are not stated in our entry, so only the obf gap is certain; unsure until the engine's handling of combined disciplines is checked.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -635,7 +635,7 @@
    ],
    "why": "The ani 1 damage per round is the card's main effect and our entry carries only the superior press; the superior line says 'As above' so the damage belongs at ANI too (a Carrion Crows style envDmgPerRound exists).",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.6"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.6)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -651,7 +651,7 @@
    ],
    "why": "ANI is read as press only, missing the inherited damage; cost, animal tag and press are right.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.6"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.6)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -669,7 +669,7 @@
    ],
    "why": "The superior is a different effect (a block attempt itself, widening who may block) and our entry offers only the +1 intercept, so a bot never uses the superior at all.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -699,7 +699,7 @@
    ],
    "why": "The text restricts both the player (another ready unlocked vampire) and the acting minion (wraith or zombie ally); our entry is a plain +1 bleed modifier that a bot would consider for any bleed of its own.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -715,7 +715,7 @@
    ],
    "why": "The unlock-for-1-blood rider is missing and the same player and ally restrictions apply.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -880,7 +880,7 @@
    ],
    "why": "The inferior is a full attached-card reading and our entry carries only the +3 stealth.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -896,7 +896,7 @@
    ],
    "why": "The 2R strike is right but the strength bonus, burn-equipment strike and torpor burn are missing.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -914,7 +914,7 @@
    ],
    "why": "The 1 blood is a cost on a combat extension, absent from our empty entry; the card is held on purpose until the press/maneuver round, so this is a gap, not a contradiction.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -962,7 +962,7 @@
    ],
    "why": "No level is modelled; the entry is a deliberate hold, so the card cannot be reported exact.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1014,7 +1014,7 @@
    ],
    "why": "Our entry has no mode, so the whole effect (end the block, unlock, no repeat) is absent.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1031,7 +1031,7 @@
    ],
    "why": "The superior drops the unlock; both versions are missing and so is the younger-vampire condition.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1047,7 +1047,7 @@
    ],
    "why": "The superior is a different effect from the inferior (attach for +1 strength by burning a retainer) with no range timing; our entry has nothing and applies beforeRangeDetermined to the whole card.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1067,7 +1067,7 @@
    ],
    "why": "The inferior is the retainer play from hand; our entry only carries the timing, with no effect.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1081,7 +1081,7 @@
    "rulings": [],
    "why": "bleed:1 on a directed action prices the card as a bleed action; it enters combat and gives a conditional lasting +1 bleed.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1095,7 +1095,7 @@
    "rulings": [],
    "why": "Nothing but dir is correct; the enter-combat effect and the attach condition are absent.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1177,7 +1177,7 @@
    ],
    "why": "The whole effect of the card is missing: our entry only carries the +1 stealth. A bot playing it would pay the action and get nothing, or play it with no ally in an ash heap.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1208,7 +1208,7 @@
    ],
    "why": "Our entry reads the FOR effect as free and, as far as it says, one strike's worth. The text prices it at 1 blood.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1224,7 +1224,7 @@
    ],
    "why": "A prevent value read as free where the text sells it for blood is ours-wrong under the pass's rule.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1303,7 +1303,7 @@
    ],
    "why": "Our entry is an auto read that lost the rescue clauses and the host requirement; the bot could put it on a non-Salubri, and the rescue discount is never applied.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1349,7 +1349,7 @@
    ],
    "why": "Our entry carries only the superior's second half (the barred vampire); the toll that is the card's whole inferior effect and the first half of the superior is missing.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1382,7 +1382,7 @@
    ],
    "why": "The whole OBL effect is missing, and the price is too.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1398,7 +1398,7 @@
    ],
    "why": "Not read as free, but not read at all.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1461,7 +1461,7 @@
    ],
    "why": "The pro line is missing; the counter on a minion is a lasting effect the bot never gets.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1494,7 +1494,7 @@
    ],
    "why": "The superior effect is missing.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1511,7 +1511,7 @@
    ],
    "why": "The bar, the 1 blood and the level are right; the choice is wider than the text.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1527,7 +1527,7 @@
    ],
    "why": "The whole inferior effect is missing, including that the card stays in play (the entry's persistent flag has no mode to use it).",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1543,7 +1543,7 @@
    ],
    "why": "Vampire side is carried. The ally half (burn the opposing ally) is not visibly carried by 'torpor: true', whose definition is only 'sends a vampire to torpor'. What would settle it: whether the engine applies torpor to an ally by burning it, or needs a burn-ally effect. The ruling that the vampire is wounded is a game rule, not entry content.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1686,7 +1686,7 @@
    ],
    "why": "Entry is an auto placeholder that fails closed (not played), not a reading of the card.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.26"
+   "lead": "corrected: built in bot v0.7.0, the V5 library (RULINGS D-150; the entry was SWEEP-REGISTER 10.26)"
   },
   {
    "batch": "c1b-fidelity-2",
