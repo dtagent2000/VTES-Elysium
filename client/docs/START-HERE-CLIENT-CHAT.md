@@ -105,16 +105,32 @@ The full gate list and the delivery ritual: `client/CLAUDE.md` → "Verification
   Beast, Power of All, Determine, Target Vitals, Claiming the Body, Fractura. *Who may block or whom it is at:* Blessed Audience (asks everybody,
   not only predator and prey), Follow the Alpha. *Lent or changed abilities:* Phagian, Azaneal, Mata Hari's masters, Mask of a Thousand Faces,
   Empowering the Puppet King [DOM], Edge of the World, Nest of Eagles. Gratiano's second ballot.
-- **Next, for the cards:** what a combat card, a modifier or a reaction does *beyond its numbers* is not said on the Stage. Action cards, masters and what lies
-  in play have it (`leaves`, under the Stage); these three kinds do not. About forty V5 cards have such a sentence: Target Vitals, Voter Captivation,
-  Morbidity, Magnetic Authority, Amici Noctis. To find them: take one sentence out of the text and see whether any fact of the engine's changes.
+- **A card in play that can be used has no button.** Channel 10 in play and a block that is short of intercept: the Stage offers "By hand" and "The block fails", and
+  the player locks the card and sets the number himself. From what lies in play the client reads prices, votes, hand sizes, the phases' reminders, a rush and
+  what a minion has while the card is there, but no use of its own (lock a location, burn a card). This is the largest gap left: the bot half counts 1,456
+  lines over the library that happen or are offered while a card lies on the table (`planning/SPEC-A-cards.md`, section 4, PR #128).
+- **What a combat card, a modifier or a reaction does beyond its numbers is not said.** Action cards and masters have it (`leaves`, under the Stage); these three
+  kinds do not. In the 18 V5 decks 24 cards have such a sentence that matters:
+  - *What moves or hurts when it is over:* Amici Noctis, Voter Captivation, Magnetic Authority, Morbidity, Daring the Dawn.
+  - *What it forbids or changes in the combat:* Immortal Grapple (strikes that are no hand strikes still stand on the Stage), Dust Up, Blood Rage, Soul Burn,
+    Target Vitals, One With the Land, Form of the Bat, Weighted Walking Stick.
+  - *Somebody else:* Scalpel Tongue asks whom; that vampire's lock and its votes are the player's to see to.
+  - *Not again this turn, or not together:* Change of Target, Obedience, Lost in Crowds, On the Qui Vive (an ally).
+  - *A use later on, while it lies there* (the point above): Pass Through Shadow, Shadow Cast, Fever Pitch, Spying Mission, Shadow Cloak.
+  - Pack Alpha's animal retainer from the hand.
+
+  Found by taking one sentence at a time out of the text and seeing whether any fact of the engine's changes (43 cards), and then reading what other parts of the
+  client do with the rest. Voter Captivation, Daring the Dawn, Scalpel Tongue and Immortal Grapple were tried at the table. The other cards of the pool are not gone through.
 - **Eyes of the Wild:** its later "+1 intercept for 1 blood" from the table is the player's own button (By hand).
 - **Hard Case** cancels the combat, not the action: an acting bot does not know it, and the Stage tells the player to strike with combat ends.
 - **Titles are contested between people only:** a bot neither pays 1 blood nor yields, and goes on voting with its title, so with a bot in the contest
   nobody loses theirs. Told to the bot project.
-- **Found by another tool, confirmed by us, not mended:** PR #123's first finding. A saved Structured table that is loaded shows the first four
-  cards of the hand face up in the uncontrolled region, to everybody, and the four vampires are lost (`restoreFromPub` makes new ids,
-  `restoreHand` uses the old ones again). Old, and next in line on the owner's word, with the other eight of that report.
+- **Three reviews of client v2.6.192 by another tool (PRs #123, #124, #125):** the owner takes them in a session of their own. We have mended nothing of them.
+  - *#123, save, restore and undo.* Its six offline checks give the same wrong values on v2.6.195 as on v2.6.192: 01, 03, 05, 07, 08 and 09 stand. 02, 04 and 06
+    want a browser and a server, and we have not tried them. 01 comes first: a saved Structured table that is loaded shows the first four cards of the hand face up
+    in the uncontrolled region, to everybody, and the four vampires are lost (`restoreFromPub` makes new ids, `restoreHand` uses the old ones again).
+  - *#124, security, and #125, infrastructure:* read, not tried.
+  - Work from v2.6.195 or later: their links point to lines of v2.6.192, and the code has moved.
 - **The shared plan** (PR #128, `planning/PLAN-one-engine.md`; our half is section 7, the owner's decisions section 8): this release is its step 0.
   Before the page is merged it wants a design spec (5.1). Our parts of it are drafted on that branch since 22 December: `SPEC-C-play.md` (the structured
   play event: the client now knows who plays what, at which level, for how much, at whom, in which action), `SPEC-D-relay.md` (one table of messages for
@@ -124,7 +140,7 @@ The full gate list and the delivery ritual: `client/CLAUDE.md` → "Verification
   lines. And one rule that is ours, in the server and at the hotseat: when one event ousts two Methuselahs, the one ousted first is still the
   predator of the second, so the VP is theirs and the pool nobody's (their handoff of 22 Dec, v0.7.1, section 1).
 - **The owner's to say:** should the offline dialog preselect all helpers? It proposes tournament mode today, and a new player then sees no
-  Stage. And three review reports of client v2.6.192 by another tool stand as PRs #123–#125: read, one finding tried and confirmed (above).
+  Stage.
 - **Not proven:** a whole match between people online, a real phone, Firefox, Safari; the 53 targets with words the engine does not know (the player
   is asked); the window behind an action (30 s is a guess).
 

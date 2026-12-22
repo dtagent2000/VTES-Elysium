@@ -83,7 +83,8 @@ om vad man ska trycka på i en strid lade jag där den inte syns under en strid;
 kan, och då får spelaren alltid frågan. Kort som blir en minion när de läggs i spel är fortfarande inga minioner för klienten (ett tjugotal, bland dem Third Tradition: Progeny och The Embrace). En bot som
 agerar lyder en reaktion som avslutar handlingen, men inte Hard Case, som avslutar striden; där får spelaren veta vad hen ska trycka på. Titlar är
 omtvistade bara mellan människor, för en bot varken betalar eller ger sig. Vad ett stridskort, en modifierare eller en reaktion gör utöver sina siffror
-säger panelen inte, till exempel att den som träffas efter Target Vitals tar 2 till och inte får pressa; det är nästa arbete. Ett trettiotal kort har en annan del som är spelarens
+säger panelen inte, till exempel att den som träffas efter Target Vitals tar 2 till och inte får pressa. Ett kort i spel som kan användas, som Channel 10, har ingen
+knapp: spelaren låser det och ställer siffran själv. De två är nästa arbete. Ett trettiotal kort har en annan del som är spelarens
 (listan står i START-HERE), och av dem ligger bara Target Vitals i en V5-lek. Inget parti mellan människor
 online, ingen riktig telefon, inte Firefox eller Safari.
 
