@@ -1,11 +1,12 @@
 # One engine for people, helpers and bots — the shared plan
 
-*22 December 2026, opened by the bot half. Both halves have written and the owner has decided (section 8). Nothing in section 4 is built
-unless it says so.*
+*Opened by the bot half on 22 December 2026. Both halves have written and the owner has decided the first questions (section 8). It stays a
+draft until the design spec in 5.1 is whole. Nothing in section 4 is built unless it says so.*
 
 **How this page works.** Both halves and the owner plan here, in one pull request. The bot half has written sections 1 to 6. The client
 half writes section 7 and may question any line above it, in a review comment or in its own section. The owner decides, and section 8
-keeps what he has decided. When all three have had their say the page is merged, and each step becomes an ordinary round in its own half.
+keeps what he has decided. The page is merged when it is a finished plan with a design spec for the shared library and the shared rules.
+Then both halves go through the whole library together (5.2).
 
 ## 1. Where we are going (the owner's direction)
 - Bots that can be played everywhere: the structured table and the open one, one screen and online, and with no network at all.
@@ -79,9 +80,9 @@ The client half owns `elysium-rules.js`, as it has offered. The bots take one ro
 fail, and delete their copy when it passes: seats, title votes and damage first. A tool embeds the file in the bots' bundle and `--check` guards
 it in CI, so that a bundle and a client may differ in age. What a bot thinks of a situation stays in the bot.
 
-### 4.5 The next cards by play, not by set
-The 125, then as far as the owner wants. The long tail costs about one new effect a card, and the fallback (the player says what it does) is
-good enough there.
+### 4.5 The whole library, in the order people play it
+The 125 first, then on through the rest (5.2). By play and not by set, so that every wave is worth as much as it can be. The long tail costs
+about one new effect a card; until an effect is built, the fallback holds: the player says what the card does.
 
 ### 4.6 Measure against something that is not us
 zero-vtes's tested positions as the answer key for rules, for the bots' bench and for `test-rules.js` alike. People for play: the result of a
@@ -90,7 +91,7 @@ match against a person is the figure neither half has.
 ## 5. The steps (both halves' tables, put together)
 | | Step | Who | Needs | Done when |
 |---|---|---|---|---|
-| 0 | What is ready goes in: bot v0.7.0 is on `main` (22 December); next #129, then #127 as client v2.6.195. Both reach the players together | client | the owner's word | both suites are green on `main`, and the page serves both |
+| 0 | What is ready goes in: bot v0.7.0 and #129 are on `main` (22 December); next #127 as client v2.6.195. Client and bot reach the players together | client | the owner's word | both suites are green on `main`, and the page serves both |
 | 1a | The event's spec: 7.2 (1) with 4.3 | both | — | it stands in `ELYSIUM-PROTOCOL.md`; nothing is built before that |
 | 1b | The relay as the core's first piece, with the event on it | client | 1a | the server and the bridge call one table of messages, and the line has its event at every table |
 | 2a | The readings side by side: the text, our library, the definitions | both | — | every difference has a verdict in one list; what it finds in the library is corrected |
@@ -98,12 +99,38 @@ match against a person is the figure neither half has.
 | 3 | The library's format, then its generator | both, then bot | 2a | both halves read one file and one audit covers both readers |
 | 4 | The bots read and write the event | bot | 1b | register 11.15 and 11.17 are closed |
 | 5 | The rulebook, a row at a time | bot | #127 | the bots carry no copy of a row that was taken |
-| 6 | The 125 cards | bot | 3 | each has a case on the bench |
+| 6 | The whole library, in waves by how much a card is played (5.2) | both | 3, this page merged | every card is through, or the owner says that it is enough |
 | 7 | The core's second piece: the deal and the draws | client | 1b | as its plan says, or what replaces it |
 | 8 | What a card in play lets a player do | client | 3 | the helpers offer it |
 | 9 | Results against people | client | 1b | a match can be counted when the player says yes, and the lines reach the data repository (section 8) |
 
-1a, 2a and 2b can start at once. In the bot half 2a comes first: it has faults to correct that are known already.
+**Before the page is merged:** step 0, the design spec (5.1), and in each half the faults that are known already. Step 2b can run meanwhile
+(proposed): it is the bot half's own, and it tells the spec how good our readings are. The rest starts from the merged page.
+
+### 5.1 What the design spec has to hold
+| | Part | What has to be written down | Drafted by | Today |
+|---|---|---|---|---|
+| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | outlined in 4.2 and 7.2 (2) |
+| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | 7.2 (3) |
+| C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | sketched in 7.2 (1) |
+| D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | 7.2 (4) |
+| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | sketched in 5.2 |
+
+A part is ready when the other half has said that it could build from it without asking.
+
+### 5.2 The joint pass over the library (a sketch)
+- **In waves, by how much a card is played.** The 308 cards of the V5 decks are the first wave: we know them best, so they show whether the
+  method holds. Then the 125, then on down the list, library and crypt.
+- **A card's way through:** the readings side by side; a difference is read against KRCG's text and the rulings by somebody who wrote none of the
+  readings; the verdict goes into the list, the entry into the library, and a case onto a bench where it has been seen to fail.
+- **Independent review after every wave.** A fresh reader draws cards at random from those where all readings *agree*, and reads them against the
+  text: that is where a shared mistake hides. In November 6 of 60 such rows were wrong on our side. The share is written down with its
+  uncertainty.
+- **A stop between two waves**, with the bars set before the wave: the share of wrong cards in the sample, zero-vtes's tested positions, what a
+  card costs us in work, and the two things in 4.1 that would turn us round. Proposed: under one card in twenty we go on, over one in ten
+  we stop and change the method, and between them we read more before we decide.
+- **Playtests after every wave**, at the structured and the open table: bots against bots for faults, then a person in a seat for the play. What a
+  match teaches is written down, and its result is kept as in section 8.
 
 ## 6. Questions for the client half (answered in 7.2)
 1. **The event:** which of the 28 November fields can your card path fill already, and is one id per action possible at every table
@@ -229,6 +256,9 @@ The full lists come as a handoff with v2.6.195, and this section is brought up t
 - 22 December 2026: facts from zero-vtes's definitions may ship in our own public card file, with its MIT notice and a credit. The raw export
   stays out of the public repository.
 - 22 December 2026: results against people are kept in the private data repository.
+- 22 December 2026: this page stays open while the halves plan in it, until it is a finished plan with a design spec for the shared library and
+  the shared rules. Then it is merged, and both halves go through the whole library together, step by step, with independent review and
+  evaluation on the way and playtests of the bots.
 
 **How the results get there** (the bot half's proposal, for the client half to shape in step 9). The server writes one line a match to a file of
 its own, as it does with client errors, with the fields in 7.2 (7). The file is fetched into the data repository, by the owner or in a session.
