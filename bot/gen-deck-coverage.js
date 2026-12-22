@@ -224,6 +224,13 @@ const CLASS = {
   before: 'play', aim: 'play', strikeFx: 'play', quarry: 'play', packSelf: 'play', helperPrevent: 'play', cancelRef: 'play', afterRef: 'play', refIn: 'play', voteBan: 'play',
   allyPump: 'play', bleedX: 'play', ifBled: 'play', serpent: 'paired', afterRush: 'paired', ifBlockedGrant: 'paired', blockGrant: 'paired', burnPool: 'paired', rescue: 'play',
   lockHost: 'paired', lockStealthKind: 'paired', lockInterceptKind: 'paired', stealthOpt: 'paired', zombieBleed: 'play',
+  /* ... and the text audit's (each beside the finder that reads it; a rider of another key: paired) */
+  interceptBy: 'play', stealthOther: 'play', wakeAlly: 'play', preventRound: 'play', continueBlocked: 'play', strikeAttach: 'play', modTerms: 'play', actTerms: 'paired', afterEnds: 'paired', bounceTo: 'paired', burnNamed: 'paired',
+  burnStealth: 'paired', failLock: 'paired', handSizeCombat: 'paired', huntLock: 'play', life: 'paired', lockInterceptSect: 'play', maneuverAgain: 'paired', preventGun: 'paired', preyBurnEquip: 'play', strikeBurnWeapon: 'paired',
+  unlockCounter: 'play', votesPerCounter: 'play', cancelGrappleAim: 'paired', unlockOnBurn: 'paired',
+  /* crypt wave B: the vampires' own texts (_cryptFxOf, _v5OwnReady and the engine's crypt part) */
+  acts: 'crypt', aggrFor: 'crypt', ashBleed: 'crypt', bledGain: 'crypt', bleedIf: 'crypt', blockBarCap: 'crypt', blockToll: 'crypt', blockedCost: 'crypt', combatEndsFor: 'crypt', corruptNoEnds: 'crypt', eachCombat: 'crypt', edgeUnlock: 'crypt',
+  nameOf: 'crypt', politicalStrength: 'crypt', poolAfterPreyBurn: 'crypt', rescueLess: 'crypt', rushMinion: 'crypt', strengthIf: 'crypt', strikeCardTax: 'crypt', topStealth: 'crypt', votesIf: 'crypt',
   press: 'contextual',   // v1.1.5: consumed via the press@ special-case below (Apportation's clean standalone shape only) -- 'contextual' here only silences the unknown-key warning for the excluded instances (co-located maneuver/strike/stealBlood, or an unverifiable req flag)
 };
 const cls = k => String(CLASS[k] || '');
@@ -249,7 +256,7 @@ const MASTER_KEYS = new Set(['poolGain', 'bloodToPool', 'poolToBlood', 'handSize
   'lostMinionTax', 'noAnarchTax', 'burnByRef', 'frontalRush', 'bleedCounter', 'counterUnlock', 'refPassPreyBurn', 'pressContinue', 'ashSwapAnarch',
   'endCombatAnarch', 'discardBonus', 'stealCardAction', 'stealBy', 'hostageCap', 'hostageBlood', 'rackBlood', 'huntBonusSabbat', 'covenPass', 'covenBlood',
   'piperRecruit', 'autoPassRef', 'zombieCounter',   // v1.1.48: + V5 wave 5a (zombieBleed stays out: Cursed Abattoir's bleed rider waits for allies that act)
-  'rescue', 'caIn', 'refIn', 'zombieBleed',   // v1.1.57: the V5 library
+  'rescue', 'caIn', 'refIn', 'zombieBleed', 'interceptBy', 'unlockCounter', 'votesPerCounter', 'huntLock', 'lockInterceptSect', 'preyBurnEquip',   // v1.1.57: the V5 library
   'cancelMaster', 'cancelFrenzy', 'yawpCombat', 'wonCounters', 'wonBleed', 'wonStrength', 'wonStealHunt']);   // v1.1.49: + V5 wave 5b
 function modeConsumed(mo, e){
   if(((e && e.t) || []).includes('master') && !Object.keys(mo.fx || {}).some(k => MASTER_KEYS.has(k)))
@@ -294,7 +301,7 @@ function modeConsumed(mo, e){
        keys count only via the generalized bearer readers (_attachedEquips now reads
        equip|retainer; envDmgPerRound via the borne-crows hook). */
     const _rk = Object.keys(mo.fx || {});
-    if(_rk.length && _rk.every(k => ['intercept','prevent','maneuver','strike','handStrike','envDmgPerRound','ranged'].includes(k)))   // v1.1.39: + ranged (a flag on the strike)
+    if(_rk.length && _rk.every(k => ['intercept','prevent','maneuver','strike','handStrike','envDmgPerRound','ranged','life'].includes(k)))   // v1.1.57: + life (the version's own, _v5EquipFor)   // v1.1.39: + ranged (a flag on the strike)
       return { ok: true, via: 'attach-grant (bearer readers)' };
     if(mo.fx.ret !== undefined && scanned.has('ret')) return { ok: true, via: 'retainer: the card engine (ret)' };   // v1.1.57: _v5EquipFor, _v5Ret
     return { ok: false, via: 'retainer: key outside the grant set' };
@@ -451,7 +458,7 @@ function modeConsumed(mo, e){
 /* v1.1.39: the keys an equipment card grants its bearer through the bearer readers -- + ranged (the gun's strike flag: the .44 Magnum and every gun
    were 'key outside the grant set' though the bot equips them and strikes with them, v0.6.211) and interceptPaid + its price interceptPaidBlood (Bowl of
    Convergence's [AUS] mode; _equipPaidIntercept reads the price as f.interceptPaidBlood, which the fx.-scan cannot see). */
-const EQUIP_GRANT = ['intercept', 'prevent', 'maneuver', 'strike', 'handStrike', 'ranged', 'interceptPaid', 'interceptPaidBlood', 'strBonus', 'aggr'];   // v1.1.40: + strBonus (Sword of the Archangel's strength+1, _modeStrikeDmg) and aggr (Ivory Bow, the Sword: _equipCombatOption's aggr)
+const EQUIP_GRANT = ['intercept', 'prevent', 'maneuver', 'strike', 'handStrike', 'ranged', 'interceptPaid', 'interceptPaidBlood', 'strBonus', 'aggr', 'cancelGrappleAim', 'unlockOnBurn', 'preventGun'];   // v1.1.57: + the Sword's cancel and unlock, the Kevlar Vest's gun line   // v1.1.40: + strBonus (Sword of the Archangel's strength+1, _modeStrikeDmg) and aggr (Ivory Bow, the Sword: _equipCombatOption's aggr)
 
 /* ---------- discipline reach — mirrors Bot._modeUsableBy's gate (deck-static part) ---------- */
 function modeReachableBy(mo, cryptE, e){

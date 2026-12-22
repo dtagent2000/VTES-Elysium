@@ -1215,7 +1215,7 @@ class Bot {
       counts: { hand: this.hand.length, library: this.libN, crypt: this.cryptN },
       tokens: this.caps.classic ? [Object.assign({ type: 'pool' }, this.campAnchor())] : [],
       cards: this.board.map(c => ({
-        id: c.id, name: c.name, kind: c.kind, zone: (c.kind === 'lib' && c.zone === 'burned') ? 'ash' : c.zone,   // V5C: a library card that burns lies in the ash heap
+        id: c.id, name: c.name, kind: c.kind, zone: (c.kind === 'lib' && c.zone === 'burned' && !c.gone) ? 'ash' : c.zone,   // V5C: a library card that burns lies in the ash heap; one removed from the game keeps the table's zone for that
         x: Math.round(c.x), y: Math.round(c.y),
         locked: c.locked || undefined, faceDown: (this._debugHand && c.kind === 'crypt') ? undefined : (c.faceDown || undefined),   // v0.6.112 (R4): debug turns my uncontrolled crypt face UP for everyone -- the project owner grading what the bot is building toward, not guessing at it
         blood: c.blood || undefined,
@@ -11786,6 +11786,7 @@ class Bot {
   _toAsh(name){                      // v0.3.8: the PUBLIC ash heap — discards and resolved action cards are open information (the host's "View their ash heap" shows them)
     this.board.push({ id: 'a' + (this._ashSeq = (this._ashSeq || 0) + 1), name, kind: 'lib',
                       zone: 'ash', faceDown: false, x: 40, y: 40 + ((this._ashSeq % 12) * 4), locked: false });
+    if(this._v5Age && this._v5Age[FX_NORM(name)]) this._v5Age[FX_NORM(name)] = 0;   // V5C: a copy was used: the others have not waited for nothing
     this._syncOpenHand();            // R3: every public hand-exit re-syncs an active open-hand grant
   }
   fxClone(card, verb, opts){              // a presentational clone for the humans (v0.3.7, the project owner: bleeds should ANIMATE). v0.4.5: optional opts.kind ('rise' for a vampire brought into play -- the client's OWN uncontrolled/torpor->ready move() already fires the identical cardFx(c,'rise',{reveal}), and the protocol/server already relay 'rise'; the bot just never sent it) + opts.reveal (the rise flip). Omitted opts = byte-identical to the old 2-arg call (kind:'play', reveal:undefined).
@@ -14444,6 +14445,7 @@ class Bot {
       while(!this.out && this._phaseAvail('discard') > 0){
         let di = this._deadHandIndex(this._deadJudgeVamps());   // v0.6.200 (play-test 14 Oct, point 22, and the project owner's Tremere that threw away Theft of Vitae): judged against the READY vampires only, a hand with no vampire out yet was dead from end to end and the FIRST card went -- every Tremere has [tha], so that was the only way Theft of Vitae could die
         if(di < 0){ di = this._stealthGlutIndex(); if(di >= 0){ this._emit('shed', { card: this.hand[di], why: 'stealth-glut' }); this.o.log('discard: ' + this.hand[di] + ' -- more stealth in hand than one action can use'); } }   // v0.6.120: a dead card first, then the glut
+        if(di < 0){ di = this._v5FlowIdx(); if(di >= 0){ this._emit('shed', { card: this.hand[di], why: 'flow', wait: this._v5Age && this._v5Age[FX_NORM(this.hand[di])] }); this.o.log('discard: ' + this.hand[di] + ' -- it has waited in the hand and nothing asks for it'); } }   // v0.7.0: hand flow
         if(di < 0) break;
         await pace();                             // v0.4.5: the discard used to fire the instant influence ended
         const name = this.hand.splice(di, 1)[0];
@@ -14749,6 +14751,17 @@ const V5C = {
     const old = this._v5Age || {}, now = {}; (this.hand || []).forEach(n => { const k = FX_NORM(n); if(now[k] === undefined) now[k] = old[k] !== undefined ? old[k] + 1 : 0; }); this._v5Age = now; },
   _v5Wait(name){ return Math.min(4, (this._v5Age && this._v5Age[FX_NORM(name)]) | 0); },
   _v5Flow(name){ return +(0.09 * this._v5Wait(name)).toFixed(2); },   // hand flow: a card that has waited is worth playing for the one that replaces it
+  _v5FlowRole(e){                    // the job a card waits for: a bleed at me, a wake, a combat, a push ...
+    const f = (e.modes || []).map(m => m.fx || {}), t = e.t || [], cats = this._cats(e) || [];
+    if(cats.includes('bounce') || f.some(x => x.reduce !== undefined || x.bleedReduce !== undefined)) return 'answer'; if(f.some(x => x.wake)) return 'wake'; if(t.includes('master')) return e.oot ? 'oot' : 'master';
+    if(f.some(x => x.restrictHandStrike)) return 'grapple'; if(cats.includes('dodge') || cats.includes('prevent')) return 'shield'; if(t.includes('combat')) return 'fight'; if(t.includes('react')) return 'block'; if(t.includes('mod')) return cats.includes('stealth') ? 'stealth' : 'push'; return 'action'; },
+  _v5FlowIdx(){                      // my discard phase with nothing dead in hand (every publisher's guide: 'use a discard phase action to discard a card you do not need'): the card that has waited longest for a use that did not come, by its job and by how many others wait for the same; -1 = keep them all
+    if(this.o.flowDiscard === 0 || !this._v5Age || (this.libN | 0) <= 12) return -1; let best = -1, bw = -0.01; const fights = this._deckFights();
+    const L = this.hand.map(n => { const h = this.fxLookup(n); return h && h.kind === 'lib' ? { k: FX_NORM(n), r: this._v5FlowRole(h.e) } : null; });
+    L.forEach((c, i) => { if(!c || c.r === 'oot' || (c.r === 'grapple' && fights)) return;   // an out-of-turn master waits by nature; a Grapple is never thrown to keep the hand moving (D-24)
+      const need = { answer: 7, wake: 6, master: 5, action: 5, grapple: 3, shield: 5, fight: fights ? 4 : 3, block: 4, stealth: 4, push: 4 }[c.r] || 5, same = L.filter((x, j) => x && j !== i && (x.k === c.k || x.r === c.r)).length, twin = L.filter((x, j) => x && j !== i && x.k === c.k).length;
+      const w = (this._v5Age[c.k] | 0) + 0.5 * same + 0.5 * twin - need; if(w > bw){ bw = w; best = i; } });
+    return best; },
   _v5CardPrice(name, base){          // what giving the card up is worth keeping it for: less when it has waited, less when I hold another
     const k = FX_NORM(name), more = (this.hand || []).filter(n => FX_NORM(n) === k).length - 1; return Math.max(0, base - 0.08 * this._v5Wait(name) - 0.08 * Math.max(0, more)); },
   _v5AllyVal(e, mo){                 // an ally's worth on my board, in bleed points, before its price: its bleed over the turns it is likely to live, its fists when it can start a fight, its body as a blocker
@@ -15904,7 +15917,8 @@ const V5C = {
     this._actingVamp = null; this._flushDraws(); },
   /* ---- the sweep register's last entries ---- */
   _v5DropCards(v){                   // 10.15: a minion of mine that is burned takes the cards on it with it (each to its owner's ash heap)
-    ((v && v.attached) || []).slice().forEach(id => { const a = this.board.find(x => x && x.id === id); if(!a || a.zone === 'burned' || a.zone === 'ash') return; a.host = null; a.locked = false; a.zone = 'burned'; if(a.kind === 'lib') this._w5ZombieBurned(a); }); if(v && v.attached) v.attached = []; if(v && this._famedMine) this._famedMine.delete(v.name); },
+const gone = this.board.filter(x => x && x !== v && (x.host === v.id || (v.attached || []).includes(x.id)) && x.zone !== 'burned' && x.zone !== 'ash'); if(v && v.attached) v.attached = []; if(v && this._famedMine) this._famedMine.delete(v.name); if(!gone.length) return;
+    this.board = this.board.filter(x => !gone.includes(x)); gone.forEach(x => { if(this._mineCard(x)) this._toAsh(x.name); if(x.kind === 'lib') this._w5ZombieBurned(x); }); },
   _v5FistDoes(st, fist, long){       // 13.4: the hands deal at least what this plain strike card deals, and it brings nothing else: the card stays in hand
     if(!st || st.aggr || long || !(fist > 0) || fist < (st.n | 0) || !(st.idx >= 0) || st.special || st.fromCommit) return false; const h = this.fxLookup(st.name), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => (x.at || '') === (st.at || '')); const more = fist > (st.n | 0) ? ['noPreventDisc', 'nullOppWeapons'] : []; return !!m && !Object.keys(m.fx || {}).some(k => !['strike', 'handStrike', 'handBonus', 'ranged', 'strBonus'].concat(more).includes(k)); },   // what a card adds against prevention or weapons is worth less than a point more dealt
   _v5SeePump(t){                     // 4.19: the opposing minion's pump, heard before range -- what its hands will deal
