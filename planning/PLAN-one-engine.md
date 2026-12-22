@@ -1,6 +1,7 @@
 # One engine for people, helpers and bots — the shared plan
 
-*Draft, 22 December 2026, opened by the bot half. Nothing in section 4 is built unless it says so.*
+*Draft, 22 December 2026, opened by the bot half. Both halves have written; what is left is the owner's (section 8). Nothing in section 4 is
+built unless it says so.*
 
 **How this page works.** Both halves and the owner plan here, in one pull request. The bot half has written sections 1 to 6. The client
 half writes section 7 and may question any line above it, in a review comment or in its own section. The owner decides, and section 8
@@ -20,7 +21,7 @@ keeps what he has decided. When all three have had their say the page is merged,
 | **The table**: the deal, the piles, the turn, the tally | the server, the hotseat's own state, `hotBridge`: three copies | planned in `client/docs/elysium-core-plan.md`; step 1 is not started |
 | **The rulebook**: who may block, stealth against intercept, votes, damage, the order of play | `client/elysium-rules.js` (#127), and the bots' own copy inside `elysium-bot.js` | the client's is built; the bots take nothing from it yet |
 | **The cards**: who plays it, at which level, the price, the target, what it does, on what condition | the client reads KRCG's text as the card is played; the bots read a compiled library | two readers; section 4.2 |
-| **The play**: this minion plays this card, at this level, on this target, in this action | words in the log and the chat | the client asks for all of it since v2.6.194; the event on the wire is not designed |
+| **The play**: this minion plays this card, at this level, on this target, in this action | words in the log and the chat | the client asks for most of it since v2.6.194 (7.1); the event on the wire is sketched in 7.2 (1) |
 | **The judgement and the talk**: what to play, when to block, how to vote, what to say | `elysium-bot.js` | stays with the bots |
 
 ## 3. What we know (counted by the bot half, 22 December)
@@ -31,10 +32,11 @@ instead. It was asked as if nothing were built yet. The figures and how they wer
 - **zero-vtes knows more cards than we do, and knows them better.** Every card is defined (2,372 in the library) and its rulings are tested.
   In November 263 rows where our library and its definitions might differ were read against KRCG's text: ours was wrong in 128, theirs in
   none. (Those are corrected.)
-- **The client's reader of the text holds.** Beside the same definitions it has 445 numbers for stealth, intercept and bleed that both sides
-  carry, and none of the numbers is wrong. Of the twelve cards where the tool saw a number that hangs on something more, it asks the player
-  on six, which is right, and says nothing on six: Bloodwork, Foreshadowing Destruction [DOM], High Aye, Ministry, Nosferatu Performance
-  Art and Songs of the Distant Vitae [QUI].
+- **A reader of the text holds for the numbers and not for the rest.** Beside the same definitions the client's reader has 445 numbers for
+  stealth, intercept and bleed that both sides carry, and none of them is wrong. On six cards the number hangs on something the reader does
+  not say: Bloodwork, Foreshadowing Destruction [DOM], High Aye, Ministry, Nosferatu Performance Art and Songs of the Distant Vitae [QUI].
+  Its own review the same day corrected who may play the card, at whom or where it goes on 478 cards (7.1), and found our library wrong on
+  the direction, the replacement and more (7.4).
 - **An engine that owns every step does not fit the open table.** zero-vtes offers choices and is told which one was taken; it cannot follow
   cards that people move as they like. The bots' own reading of the table would still be needed beside it, so we would have two systems.
 - **Offline is no reason against it.** It ran in the browser until October, when the games moved to its own server.
@@ -46,27 +48,36 @@ instead. It was asked as if nothing were built yet. The figures and how they wer
 ## 4. The proposal
 ### 4.1 Our own engine, in shared parts
 We keep our own and do not build on zero-vtes at run time. Two things would change that, and we should look for them honestly: more than one
-in ten of its tested positions coming out wrong on cards we have read (step 2 below), or the client growing a table where every step is
+in ten of its tested positions coming out wrong on cards we have read (step 2b below), or the client growing a table where every step is
 enforced anyway.
 
-### 4.2 One card library, two witnesses
-A generator writes the facts of every card into one file of our own format, from zero-vtes's exported definitions. The client's reader of the
-text is the second witness: where the two agree the fact stands, where they part somebody reads the card. Both halves read the file; the
-text reader also remains as the way to play a card that is newer than the file.
+### 4.2 One card library, and no side is the source
+One entry per printed line, the client's proposal: `{ at, who, req, price, aim: { kind, side, filters }, goes, later, dir, when, fx }`. The client's
+reader of the text writes the first half, our library and zero-vtes's exported definitions the second, and each is the other's witness.
+- **A difference is read by somebody** against KRCG's text, and the verdict goes into one list that both halves keep. A *new* difference stops
+  the build. One that is known and not yet read leaves its fact out of the file, so a helper or a bot asks instead of guessing: hundreds of
+  cards nobody plays must not hold a release.
+- **The list of witnesses stays with the build.** The file that ships carries the facts only.
+- **The reader stays in the client**, for a card newer than the file and a page where the file did not load.
 - **Where the raw export lives:** outside this repository, fetched at a pinned version like KRCG's files, with a copy in the private data
   repository beside them for a session that cannot reach the source.
 - **What is public:** the generated file, because it runs in the player's browser. It carries zero-vtes's MIT notice and a credit.
-- **What has to change first:** the bots' rulings D-83 and D-125 and the line in the root `CLAUDE.md` that keep zero-vtes out of git.
+- **What has to change first:** the bots' rulings D-83 and D-125 and the line in the root `CLAUDE.md` that keep zero-vtes out of git. Comparing
+  needs no change: it is development-time reading, as today.
 
 ### 4.3 The play as an event
-The client's card path writes one structured event beside the line people read; the bots write the same event for their own plays. The
-fields the bots need are in the 28 November handoff (`bot/docs/handoffs/`). One id per action, from its announcement to its end,
-does more than any other field: the bots keep up to three records of one action today. 32 of their 109 open problems are about reading
-another seat's sentences.
+An optional field on the line people read, as 7.2 (1) sets it out: `{ t: 'log', html, play: { … } }`, with one id per action. The bots write it for
+their own plays too. It is aimed at the 32 of the bots' 109 open problems that come from reading another seat's sentences, and at the three
+records they keep of one action. What the bots need beside the fields in 7.2:
+- **An id for every play, not only for the action**, and a target of the kind `play`: a card that cancels a card has to say which.
+- **A No is an event as well** (`p: 'block'`, `kind: 'no'`). Much of a bot's waiting is for somebody to decline.
+- **Room for the option inside a line** ("+1 stealth or +1 bleed"), even while nobody fills it.
+- **An undo names the play it takes back.** A bot strikes its record of it; an answer it has given stands.
 
 ### 4.4 One rulebook
 The client half owns `elysium-rules.js`, as it has offered. The bots take one row at a time, each with a parity test that has been seen to
-fail, and delete their copy when it passes: seats, title votes and damage first. What a bot thinks of a situation stays in the bot.
+fail, and delete their copy when it passes: seats, title votes and damage first. A tool embeds the file in the bots' bundle and `--check` guards
+it in CI, so that a bundle and a client may differ in age. What a bot thinks of a situation stays in the bot.
 
 ### 4.5 The next cards by play, not by set
 The 125, then as far as the owner wants. The long tail costs about one new effect a card, and the fallback (the player says what it does) is
@@ -76,21 +87,25 @@ good enough there.
 zero-vtes's tested positions as the answer key for rules, for the bots' bench and for `test-rules.js` alike. People for play: the result of a
 match against a person is the figure neither half has.
 
-## 5. The steps, as the bot half sees them
+## 5. The steps (both halves' tables, put together)
 | | Step | Who | Needs | Done when |
 |---|---|---|---|---|
-| 0 | What is ready goes in: bot v0.7.0 is on `main` (22 December); next #129, then #127 with the bots' new guide | both | the owner's word | both suites are green on `main` |
-| 1 | The play event, action cards first | client | 0 | its spec is agreed and the line has its event at every table |
-| 2 | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings |
-| 3 | The library's format, then its generator | both, then bot | 2 | both halves read one file and one audit covers both readers |
-| 4 | The bots read and write the event | bot | 1 | register 11.15 and 11.17 are closed |
-| 5 | The rulebook, a row at a time | bot | 0 | the bots carry no copy of a row that was taken |
+| 0 | What is ready goes in: bot v0.7.0 is on `main` (22 December); next #129, then #127 as client v2.6.195. Both reach the players together | client | the owner's word | both suites are green on `main`, and the page serves both |
+| 1a | The event's spec: 7.2 (1) with 4.3 | both | — | it stands in `ELYSIUM-PROTOCOL.md`; nothing is built before that |
+| 1b | The relay as the core's first piece, with the event on it | client | 1a | the server and the bridge call one table of messages, and the line has its event at every table |
+| 2a | The readings side by side: the text, our library, the definitions | both | — | every difference has a verdict in one list; what it finds in the library is corrected |
+| 2b | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings |
+| 3 | The library's format, then its generator | both, then bot | 2a, the owner's word on 4.2 | both halves read one file and one audit covers both readers |
+| 4 | The bots read and write the event | bot | 1b | register 11.15 and 11.17 are closed |
+| 5 | The rulebook, a row at a time | bot | #127 | the bots carry no copy of a row that was taken |
 | 6 | The 125 cards | bot | 3 | each has a case on the bench |
-| 7 | The table's core | client | 1 | step 1 of its plan, or what replaces it |
+| 7 | The core's second piece: the deal and the draws | client | 1b | as its plan says, or what replaces it |
+| 8 | What a card in play lets a player do | client | 3 | the helpers offer it |
+| 9 | Results against people | client | 1b, the owner's word | a match can be counted when the player says yes |
 
-Steps 1 and 2 can start at once, one in each half.
+1a, 2a and 2b can start at once. In the bot half 2a comes first: it has faults to correct that are known already.
 
-## 6. Questions for the client half
+## 6. Questions for the client half (answered in 7.2)
 1. **The event:** which of the 28 November fields can your card path fill already, and is one id per action possible at every table
    (structured and open, one screen and online)?
 2. **The library:** would you read a file for what the text does not say (conditions, windows, effects), and what shape would suit you? The bots'
@@ -210,4 +225,7 @@ The full lists come as a handoff with v2.6.195, and this section is brought up t
 ## 8. Decisions (the owner)
 - 22 December 2026: our own engine, playable offline, with no coupling to zero-vtes's engine.
 - 22 December 2026: the direction of section 4 is agreed in outline; the plan itself is made by both halves together, here.
-- *Open:* the order of the steps, and the rule changes in 4.2.
+- *Open, for him:*
+  1. The order in section 5.
+  2. May facts from zero-vtes's definitions ship in our own file, with its MIT notice and a credit (4.2)? Step 3 waits for it, nothing before it.
+  3. Results against people: where they are kept, and for how long (7.2, 7). Step 9 waits for it.
