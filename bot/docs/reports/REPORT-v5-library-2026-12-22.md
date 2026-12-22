@@ -27,8 +27,8 @@ before) and the rules digest as a reading list. KRCG's text and the rulings deci
   table goes out as a line of its own just before the announce, so every bot has read it before its window opens; allies are minions with
   life (they bleed, rush, block, strike and burn a card); each seat pays for what it owes itself, and a human is told in chat.
 - **115 new library entries, 27 corrected; 39 new vampires' texts, 12 completed.** The rest of the 308 were right as they stood.
-- **The bench** `test-v5-cards.js`: 408 cases for 233 cards on the abstract table (177 of the 308 library cards and 56 vampires), the
-  bot's 43 new line shapes with an example each. The other 131 library cards are named in the suite's tests or played by
+- **The bench** `test-v5-cards.js`: 410 cases for 234 cards on the abstract table (178 of the 308 library cards and 56 vampires), the
+  bot's 43 new line shapes with an example each. The other 130 library cards are named in the suite's tests or played by
   the scenario bench (`--missing` lists them, and none is without). The canary holds one example of each line against main's grammar.
 - **The strategy** of the 13 decks that had none (`DECK_STRATEGY`), read against the publisher's one-page guide where there is one
   (the four Paths have none: read from their cards).
@@ -101,9 +101,18 @@ discipline, clan, sect, Path, title or capacity.
 
 ## Predictions
 1. The four starters' 240 passes every gate; their play moves (the flow discard, the corrections marked ° above) and every kind of move
-   has its reason below. *Observed:* (pending)
-2. The 14 smokes pass every gate. *Observed:* (pending)
-3. No V5 card is unseen in the ledger's sims. *Observed:* (pending)
+   has its reason below. *Observed:* seven gates of seven, 9,044 of 9,044 combat rounds paired, all 240 matches played differently (the
+   discard alone moves every hand). VP a match before and after, paired: malkavian 1.61 → 1.59, nosferatu 0.60 → 0.47, tremere 0.55 →
+   0.70, ventrue 1.24 → 1.24, each within two standard errors (0.08–0.11). A match takes 34 minutes at the client's pace, 39 before.
+2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (@@WIDE@@).
+3. No V5 card is unseen in the ledger's sims. *Observed:* @@LEDGER@@
+
+**A card that was held and never played.** Over 180 matches the Path of Power's Día de los Muertos ("the first referendum a Sabbat vampire you
+control calls on this turn passes automatically") waited in hand 186 times and was played 0. Its plan asked what the vampire would call
+anyway, at the table's odds; the card is for the referendum the table would vote down. It asks twice now, with the card and without, and a
+referendum's chance is 1 while the card is in play. In the same 120 matches it is played 3 times, each for a referendum that passes by
+itself, and waits when no political card is in hand or the votes are there without it. The other masters that wait (Piper, Frontal Assault,
+Week of Nightmares) wait for a reason their text gives.
 
 ## What the smokes, CI and the review found
 **The smokes and CI** (before the review):

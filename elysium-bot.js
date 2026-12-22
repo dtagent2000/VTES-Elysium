@@ -4435,7 +4435,7 @@ class Bot {
       (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return;   // the v0 voter rule, applied to THEM (v0.6.124: both directions)
         const theirs = rd.deltas[st] | 0, theirPrey = this.nextLive(st), led = theirs - (theirPrey === st ? 0 : (rd.deltas[theirPrey] | 0));
         if(theirs < 0 || led < 0) agst += this._seatTitleVotes(st, taxMine); else if(led > 0) forO += this._seatTitleVotes(st); });
-      const pass = (mine + forO > agst) ? 0.85 : (mine + forO === agst ? 0.2 : 0.08);
+      const pass = this._passP(vamp, (mine + forO > agst) ? 0.85 : (mine + forO === agst ? 0.2 : 0.08));
       const cand = { idx, name: h.name, kind: 'political', n: Math.max(0, -(rd.deltas[prey] | 0)), st: 1, cost: e.cost || null, deltas: rd.deltas, note: rd.note, value, pass, mine, agst, forO };
       if(!best || cand.value * cand.pass > best.value * best.pass) best = cand;
     });
@@ -4453,7 +4453,7 @@ class Bot {
     if(!term) return null;
     const mine = this._myTitleVotes().n + 1 + this._refReadyVotes(e, this.seat) + this._voteBoosts(vamp).reduce((a, b) => a + b.n, 0);
     let agst = 0; (this.players || []).forEach(pl => { if(!pl || pl.seat === this.seat || !this.live(pl.seat) || pl.bot) return; agst += this._seatTitleVotes(pl.seat) + this._refReadyVotes(e, pl.seat); });   // a human may vote against my title; a bot has no pool at stake and holds its votes
-    const pass = mine > agst ? 0.85 : (mine === agst ? 0.2 : 0.08);
+    const pass = this._passP(vamp, mine > agst ? 0.85 : (mine === agst ? 0.2 : 0.08));
     return { name: h.name, kind: 'political', n: 0, st: 1, cost: e.cost || null, deltas: {}, note: 'title', value: gain(term) + this._v5Flow(h.name), pass,   /* V5C: + the wait in hand */ mine, agst, forO: 0, titleTerm: term.id, titleTermName: term.name, title: e.title, votes: e.votes | 0 };
   }
   _takeTitle(act){                   // v0.6.217 (V5 wave 4): a passed title referendum -- the card goes ON the chosen vampire (it replaces its printed title, _titleOf) and stays in play; false = the vampire is no longer there to take it (the card goes to the ash heap as before)
@@ -5912,7 +5912,7 @@ class Bot {
       let agst = 0, forO = 0;
       (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return; const theirs = rd[st] | 0, theirPrey = this.nextLive(st), led = theirs - (theirPrey === st ? 0 : (rd[theirPrey] | 0)); if(theirs < 0 || led < 0) agst += this._seatTitleVotes(st); else if(led > 0) forO += this._seatTitleVotes(st); });   // v0.7.0: the voter's own rule (_refVoteDir): their ledger minus their prey's
       if(mine + forO <= 0) continue;   // the egress review: a referendum nobody votes for fails
-      const pass = (mine + forO > agst) ? 0.85 : (mine + forO === agst ? 0.2 : 0.08);
+      const pass = this._passP(vamp, (mine + forO > agst) ? 0.85 : (mine + forO === agst ? 0.2 : 0.08));
       const bp5 = ((x.e.modes || []).map(mo => mo.fx && mo.fx.burnByRef && mo.fx.burnPool).find(Boolean)) | 0; if(bp5 && this.pool < bp5 + 2) continue;   // V5C: 'as a +1 stealth political action that costs 1 pool' (War of Ages)
       const cand = { idx: null, name: x.card.name, kind: 'political', n: 0, st: 1, cost: bp5 ? { pool: bp5 } : null, deltas: rd, note: 'burn', value, pass, mine, agst, forO, inPlayBurn: { seat: x.seat, owner: this.seatName(x.seat), cardId: x.card.id, card: x.card.name } };
       if(!best || cand.value * cand.pass > best.value * best.pass) best = cand;
@@ -6073,13 +6073,15 @@ class Bot {
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> recruits <b>' + esc(r.name) + '</b> [' + esc(r.at || '') + '] (<b>Piper</b>: not an action, cannot be blocked).' });
     this._emit('w5-piper', { vamp: v.name, card: r.name });
   }
-  _w5DiaPlan(){                      // Día de los Muertos: the look ahead (D-58) -- a ready unlocked Sabbat of mine whose own scorer would call a referendum this turn; the card buys the rest of its pass chance (value x (1 - pass))
-    let best = null;
+  _w5DiaPlan(){                      // Día de los Muertos: the look ahead (D-58) -- each ready unlocked Sabbat of mine is asked twice, with the card in play (its referendum passes by itself: _passP) and without: the referendum the table would vote down is the one the card is for. Worth what that turn gains over the action it would take instead (its own referendum at the table's odds, or a bleed's 1). v0.7.0: until then only the referendum it would call anyway was asked, at its odds, and in 180 matches the card was held 186 times and never played
+    let best = null; const had = this._w5Dia, ask = (v, on) => { this._w5Dia = on ? { turn: this._turnSerial | 0, used: false } : null; try { return this._aheadPick(v); } finally { this._w5Dia = had; } };
     this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && this._vampSect(c) === 'Sabbat').forEach(v => {
-      const a = this._aheadPick(v), pk = a && a.pick; if(!pk || pk.kind !== 'political') return;
-      const gain = (pk.value || 0) * (1 - (pk.pass || 0)); if(!best || gain > best.gain) best = { vamp: v, gain, why: 'Día de los Muertos: ' + v.name + '’s ' + pk.name + ' (pass ' + (pk.pass || 0) + ') -- worth ' + gain.toFixed(2) }; });
+      const a1 = ask(v, true), pk = a1 && a1.pick; if(!pk || pk.kind !== 'political') return;
+      const a0 = ask(v, false), p0 = a0 && a0.pick, odds = p0 && p0.kind === 'political' ? (p0.value || 0) * (p0.pass || 0) : 1;
+      const gain = (pk.value || 0) - odds; if(!best || gain > best.gain) best = { vamp: v, gain, why: 'Día de los Muertos: ' + v.name + '’s ' + pk.name + ' passes by itself -- worth ' + (pk.value || 0).toFixed(2) + ' against ' + odds.toFixed(2) }; });
     return best;
   }
+  _passP(v, p){ return this._w5DiaFor(v) ? 1 : p; }   // a referendum's chance to pass: the votes' estimate, or certain (Día de los Muertos in play)
   _w5DiaFor(v){ return !!(this._w5Dia && this._w5Dia.turn === (this._turnSerial | 0) && !this._w5Dia.used && this._vampSect(v) === 'Sabbat'); }
   /* --- an action that steals my card (The Rack, Powerbase: Los Angeles) --- */
   _w5GiveStolen(p){                  // the steal went through: the card goes to the actor's Methuselah (`give`, its id kept), whose bot makes the card's choices
@@ -15308,7 +15310,7 @@ const V5C = {
     const vd = o.vd || o.deltas || {}, value = o.value != null ? o.value : this._refValue(o.deltas || {}); if(!(value > 0)) return null; const loss = Math.max(0, -((o.deltas || {})[this.seat] | 0)); if(loss && loss >= (this.pool | 0)) return null;
     const mine = this._myTitleVotes().n + own + this._voteBoosts(v).reduce((a, b) => a + b.n, 0), ban = (e && e.voteBan) || (this._v5BanCard(v) ? 'Sabbat' : null), votes = st => ban ? this._v5SectVotes(st, ban) : this._seatTitleVotes(st); let agst = 0, forO = 0;
     (this.players || []).forEach(pl => { const st = pl.seat; if(st === this.seat || !this.live(st)) return; const t = vd[st] | 0, pr = this.nextLive(st), led = t - (pr === st ? 0 : (vd[pr] | 0)); if(t < 0 || led < 0) agst += votes(st); else if(led > 0) forO += votes(st); });
-    const me = ban ? this._v5SectVotes(this.seat, ban) + own : mine, pass = me + forO > agst ? 0.85 : me + forO === agst ? 0.2 : 0.08;
+    const me = ban ? this._v5SectVotes(this.seat, ban) + own : mine, pass = this._passP(v, me + forO > agst ? 0.85 : me + forO === agst ? 0.2 : 0.08);
     return Object.assign({ idx: null, name, kind: 'political', n: Math.max(0, -((o.deltas || {})[this.preySeat()] | 0)), st: 1, cost: (e && e.cost) || null, deltas: o.deltas || {}, note: 'v5', value: +value.toFixed(2), pass, mine: me, agst, forO, vd }, o.v5 ? { v5: o.v5, terms: o.terms } : null, o.inPlayRef ? { inPlayRef: o.inPlayRef } : null); },
   _v5SectVotes(st, sect){ return this._seatCards(st).reduce((n, c) => n + (c && c.kind === 'crypt' && c.zone === 'ready' && this._vampSect(c) === sect ? this._titleOf(c, this._seatCards(st)).votes : 0), 0); },
   _v5InPlayRef(v){                   // a referendum a card in play lets this vampire call (Black Forest Base)
