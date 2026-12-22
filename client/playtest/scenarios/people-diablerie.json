@@ -68,8 +68,8 @@
   },
   "steps": [
     "Anna: Begin the turn",
-    "Anna: Master",
-    "Anna: Minion",
+    "Anna: To the master phase",
+    "Anna: To the minion phase",
     "Anna: *Lutz",
     "Anna: =(()=>{ const c=stgPick(), o=stgOthersTorpid()[0]; stgAim(o.s, o.k); minionAct(c, 'commits diablerie!', 'commits diablerie'); })()",
     "Bob: No block",

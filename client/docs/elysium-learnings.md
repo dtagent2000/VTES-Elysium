@@ -10,6 +10,29 @@
   about a card takes the mode now, and the mode knows which lines it builds on (`said(text, mode)`).
 - **One question, one function.** Who may play a card was answered in four places (the sheet, the Stage's buttons, the block step, the wake), and
   each had its own holes. `playCands` answers it once, with reasons; a button is the case with no reasons.
+- **A number under an "if" is two facts.** Read as one it is always there (Bloodwork's stealth) or never (Aire of Elation's extra bleed). The engine keeps
+  the number and its condition, in the card's words; the table answers what it can see, and only what it cannot is asked.
+- **Whoever mends a point does not tick it off.** Eight packages reported their part of the list as done, every suite was green, and a starter-deck
+  card had not been touched by any of them. Four readers who had mended nothing took the 273 points against the finished client: 191 held, 68 in part, 14 not.
+- **Test the situation beside the usual one.** The forty faults they found on top have one shape. The card does right where one tries it, and wrong next to it:
+  nobody on the table fits; one lies there already; two levels are worth the same; somebody other than the blocker plays the intercept; both sides claim
+  the title; the other side of the table plays the card. Each of these is a line in a test, once it has a name.
+- **A new question is a possible false alarm.** The second set of packages put many new reasons and questions in front of a play, and a cross-check that
+  played ordinary turns on both versions and compared every question found nineteen that should not be there. Count what a guard asks when nothing
+  is wrong before it ships.
+- **Before "the bots do not know this", grep the bundle for the line.** For half a day the Stage told players that an acting bot knows no reaction that ends
+  the action, and what to press instead. v0.7.0 writes a line for it and obeys the same line from anybody. We had never sent it.
+- **Two who can answer are two answers.** The best single answer hid the other one: of two vampires the one who takes 3 off a bleed of 5 stood on the button,
+  and the one who takes all of it, but locks for it, was not to be seen.
+- **Read the clock before you subtract.** A watcher took "damage has been taken" and "blood left" at two moments, counted the damage twice and called a
+  vampire with 3 blood torpid. Take the snapshot first, then the difference.
+- **Right by the rulebook, wrong at this table.** A contested title is nobody's. But a bot neither pays nor yields and goes on voting, so the rule applied by one
+  side alone took the title from the only one who follows it.
+- **Two packages can learn the same card.** Elen Kamjian's +1 was read by one function in each of two, and she bled for 3 until a test caught it. After a merge,
+  look for what both sides have taught, not only for what conflicts.
+- **A patch that writes two files writes them both at the end.** One that stops at an anchor between them leaves a client whose halves do not fit.
+- **Assert on what is painted.** A hint for the combat was put in the state and shown by a view that is not on screen during a combat. The test on the state was
+  green; the one on the rendered HTML was not.
 - **Keep apart what is true of the minion and what is true of the table.** "There is no action" is one sentence at the top of the sheet; as a
   reason against each of five vampires it reads as five faults of theirs (`late.all`).
 - **An id belongs to a board.** Card ids start over at every seat of a hotseat (`c1`, `c2` …). Whatever is kept across a change of chairs (a card to

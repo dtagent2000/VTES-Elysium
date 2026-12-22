@@ -22,7 +22,7 @@ origin/main` before a PR; CI runs it on the PR's added lines.
 | rules engine | **v1.2.0** (`elysium-rules.js`; the client carries it) | `client/elysium-rules.js` |
 | bot (consumed) | **v0.7.0** beside the suite (consumed at v2.6.195: `docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`. Before: v0.6.245, consumed at v2.6.193) | the 8-file bundle at `/` and in `bot/` -- never edited here |
 | protocol | `ELYSIUM-PROTOCOL.md` header v2.6.195 / srv-2.6.56 (no verb or field; §12: bot v0.7.0's lines, the term lines for a person's card, what Undo tells the table; §12.2: the piles and `recall` on the hotseat bridge) | `client/ELYSIUM-PROTOCOL.md` |
-| last gates | client **605/0** (bot v0.7.0 beside; v2.6.194 against the new suite 472/133), rules 146/0, dispatch 106/0, protocol 6/0, canary 500/0, endpoint 40/0, served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical; `play-pool.js` 3,528 levels, 48 to look at, all explained (22 Dec) | |
+| last gates | client **696/0** (bot v0.7.0 beside; v2.6.194 against the new suite 474/222), rules 181/0, dispatch 106/0, protocol 6/0, canary 500/0, endpoint 40/0, served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical; `play-pool.js` 3,528 levels, 59 to look at, all explained (22 Dec) | |
 
 **Deploy v2.6.193–195 + srv-2.6.56 (THE STAGE, ONE WAY OUT OF THE HAND and READ THE CARD, 22 Dec, one PR):** purge the client; bot v0.7.0 goes live with it (purge `/elysium-bot.js`, `/elysium-cardfx.json` and `/elysium-cardfx.js`): an older client shows its new lines as plain log lines and does not hold a blocker to them; the automated deploy restarts the server when it is empty (until then a host's lock does not cover the three new helpers, the last one remaining gets no extra VP, and a spectator with a fresh browser sees no Stage). If v2.6.192 or an earlier client is not live yet, the one purge covers it.
 
@@ -48,8 +48,8 @@ head -40 docs/elysium-learnings.md
 # the bundle beside the suite (gitignored — copy, never commit):
 cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
 node check-versions.js             # must end green: code, doc headers, AND the root == client/ + bot/ gate
-node test-rules.js                 # 146/0: the rulebook as code
-node test-client-logic.js          # 605/0 (with the bundle beside)
+node test-rules.js                 # 181/0: the rulebook as code
+node test-client-logic.js          # 696/0 (with the bundle beside)
 python3 tools/public-scan.py --diff origin/main   # before a PR: no chat quotes, no names of private persons
 ```
 
@@ -95,18 +95,36 @@ The full gate list and the delivery ritual: `client/CLAUDE.md` → "Verification
 ## Open right now (22 Dec 2026, after v2.6.195)
 
 - **Built in v2.6.195 (on the owner's go):** the card helper gone through against the rulebook on every card, by twelve reviewers and eight
-  packages (journal: LÄS KORTET); bot v0.7.0 consumed; Undo that tells the table; the tab with the turn's cards; "By hand".
+  packages, the list then taken against the finished client by four others, who mended what they found and cross-checked each other (journal: LÄS
+  KORTET); bot v0.7.0 consumed; Undo that tells the table; the tab with the turn's cards; "By hand"; numbers that hang on a condition.
 - **A card that becomes a minion when it is put in play** (about twenty: Third Tradition: Progeny, The Embrace, Creation Rites, Waters of Duat …) is no
   minion for the client: no block, no action, no target. The bots show theirs as `kind: 'crypt'` with the card's own name; ours could too.
+- **What stays the player's on some cards** (no question, no count; each is one sentence of its card). *Hand sizes that count something:* Beckett
+  (ADV), Guillaume Giovanni, Kanimana Belghazi, Servius, Tomaine, Reliquary: Trinket, The Bitter and Sweet Story. *Other actions a minion must take:*
+  Phillipe Rigaud, Cry Wolf, Lunatic Eruption. *A second object or a choice after the first:* Blind Spot, Haqim's Law: Judgment, Blessing of the
+  Beast, Power of All, Determine, Target Vitals, Claiming the Body, Fractura. *Who may block or whom it is at:* Blessed Audience (asks everybody,
+  not only predator and prey), Follow the Alpha. *Lent or changed abilities:* Phagian, Azaneal, Mata Hari's masters, Mask of a Thousand Faces,
+  Empowering the Puppet King [DOM], Edge of the World, Nest of Eagles. Gratiano's second ballot.
+- **Next, for the cards:** what a combat card, a modifier or a reaction does *beyond its numbers* is not said on the Stage. Action cards, masters and what lies
+  in play have it (`leaves`, under the Stage); these three kinds do not. About forty V5 cards have such a sentence: Target Vitals, Voter Captivation,
+  Morbidity, Magnetic Authority, Amici Noctis. To find them: take one sentence out of the text and see whether any fact of the engine's changes.
+- **Eyes of the Wild:** its later "+1 intercept for 1 blood" from the table is the player's own button (By hand).
+- **Hard Case** cancels the combat, not the action: an acting bot does not know it, and the Stage tells the player to strike with combat ends.
+- **Titles are contested between people only:** a bot neither pays 1 blood nor yields, and goes on voting with its title, so with a bot in the contest
+  nobody loses theirs. Told to the bot project.
+- **Found by another tool, confirmed by us, not mended:** PR #123's first finding. A saved Structured table that is loaded shows the first four
+  cards of the hand face up in the uncontrolled region, to everybody, and the four vampires are lost (`restoreFromPub` makes new ids,
+  `restoreHand` uses the old ones again). Old, and next in line on the owner's word, with the other eight of that report.
 - **The shared plan** (PR #128, `planning/PLAN-one-engine.md`; our half is section 7, the owner's decisions section 8): this release is its step 0.
-  Before the page is merged it wants a design spec (5.1), and three of its parts are ours to draft beside it: `SPEC-B-rules.md`,
-  `SPEC-C-play.md` (the structured play event: the client now knows who plays what, at which level, for how much, at whom, in which action) and
-  `SPEC-D-relay.md`, and our fields of `SPEC-A-cards.md`. Nothing of it is built before that.
+  Before the page is merged it wants a design spec (5.1). Our parts of it are drafted on that branch since 22 December: `SPEC-C-play.md` (the structured
+  play event: the client now knows who plays what, at which level, for how much, at whom, in which action), `SPEC-D-relay.md` (one table of messages for
+  the server and the hotseat's bridge), section 3 of `SPEC-A-cards.md` and section 6 of `SPEC-B-rules.md`. The bot half reads them next. Nothing of it
+  is built before the two halves and the owner have agreed on it.
 - **Bot v0.7.1 (PR #130, open):** merge it after #127, or our embed check turns red. Then consume it (`SKILLS.md`): embed the guide, three new
   lines. And one rule that is ours, in the server and at the hotseat: when one event ousts two Methuselahs, the one ousted first is still the
   predator of the second, so the VP is theirs and the pool nobody's (their handoff of 22 Dec, v0.7.1, section 1).
-- **The owner's to say:** should the offline dialog preselect "All helpers on"? It proposes tournament mode today, and a new player then sees no
-  Stage. And three review reports of client v2.6.192 by another tool stand as PRs #123–#125, unread by us.
+- **The owner's to say:** should the offline dialog preselect all helpers? It proposes tournament mode today, and a new player then sees no
+  Stage. And three review reports of client v2.6.192 by another tool stand as PRs #123–#125: read, one finding tried and confirmed (above).
 - **Not proven:** a whole match between people online, a real phone, Firefox, Safari; the 53 targets with words the engine does not know (the player
   is asked); the window behind an action (30 s is a guess).
 

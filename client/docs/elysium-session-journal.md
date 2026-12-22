@@ -23,7 +23,7 @@ räcker och handlingen får ingen effekt. En bleed på 0 och en omröstning som 
 
 **På vem, och när.** Ett kort som hjälper visar mina egna först, ett som skadar motståndarens. Den som inte passar står under strecket med orsaken.
 Modifierare och reaktioner frågar vem de gäller och säger det på bordet. Motorn har fått en ny del om stunden: 858 av 1 599 nivåer säger
-något om när de får spelas. Är det inte dags står orsaken där ("somebody may still block"), och kortet går ändå att spela. Ett kort
+något om när de får spelas. Är det inte dags står orsaken där (*somebody may still block*), och kortet går ändå att spela. Ett kort
 som väntar på ett villkor ("if this vampire blocks, put this card on …") väntar på riktigt. Den som vaknar är vaken handlingen ut.
 
 **Vampyrerna och bordet.** Titlar, sekter, röster, handstorlek, upplåsning och fasernas påminnelser följer korten som ger och tar dem, också
@@ -41,7 +41,32 @@ lagts på någon annans bräda, och säger det till bordet i ord som alla läser
 
 **Gränssnittet.** Scenen syns även när kameran besöker en annan bräda, ett tryckt kort försvinner inte ur handen, och hand och menyer
 får plats på smala skärmar. Fliken visar allt som spelats den här turen, inte bara det som ligger löst. Det ett kort lämnar åt spelaren att göra står under scenen
-med kortets egna ord. Siffror utan kort bakom sig ligger under ett tyst "By hand", för knappar som "+1 stealth" såg ut som om de var gratis.
+med kortets egna ord. Siffror utan kort bakom sig ligger under ett tyst *By hand*, för knappar som *+1 stealth* såg ut som om de var gratis.
+
+**Siffror som hänger på något.** Aire of Elation ger mer bleed åt en Toreador och The Warrens mer intercept åt en Nosferatu med titel. Hjälpen bad
+spelaren att sätta den siffran själv. Nu läser motorn villkoret i kortets egna ord och klienten avgör det ur bordet: klan, titel, sekt, kapacitet,
+riktning, målets pool, vad målet styr. Det som inget bord visar (vem som har jagat sedan sist) frågas innan kortet lämnar handen, och en siffra som
+måste räknas ihop på bordet får spelaren fylla i. För vampyrerna är det likadant, och deras siffror gäller bara så länge det är så: låg pool, the Edge,
+en plats, ett unikt vapen, vem de möter i striden.
+
+**Listan var inte facit.** När allt var grönt prövade jag några punkter på granskarnas lista en gång till, och en av dem hade ingen rättat:
+Foreshadowing Destruction bjöds ut med +3 mot någon med 20 pool. Varje paket hade bockat av sitt eget arbete. Därför gick fyra nya granskare igenom
+hela listan mot den färdiga klienten, punkt för punkt och med riktiga kort i spel. Av 273 punkter höll 191, 68 höll delvis och 14 inte alls, och de
+fann ett fyrtiotal fel till som ingen hade sett.
+
+**Felen satt i läget bredvid.** Nästan alla hade samma form: kortet gjorde rätt i det vanliga läget och fel i det som ligger intill. Ingen på bordet
+passar. Ett ligger där redan. Två nivåer ger lika mycket. En annan än den som blockerar lägger sin intercept. Båda sidor gör anspråk på samma titel. De
+fyra rättade det de själva hade funnit, i var sitt paket. Det en spelare märker mest: ett kort som inte har någon att spelas på säger det innan något
+betalas; den som inte får blockera står inte på knappen, och frågan säger varför; ett kort som stoppas när det spelas tar tillbaka handlingen; en titel
+som två gör anspråk på gäller för ingen förrän någon ger sig; extra fashandlingar och transfers räknas ur bordet; "Bleed" som ett tvång (Elen
+Kamjian) går före allt annat.
+
+**Varje ny fråga kan vara ett falsklarm.** Till sist granskade de varandras paket. En av dem spelade de 308 bibliotekskorten i de 18 V5-lekarna i vanliga
+lägen, 3 798 spel på vardera versionen, och jämförde varje fråga och varje nej. Nitton var fel, nästan alla i det som just hade lagts till: en vampyr
+som hade markerats förra turen räknades som spelarens val, en titel blev omtvistad med en bot som varken betalar eller ger sig, och en nivå stängdes
+för den som redan hade kortet fast det bara kanske hamnar på henne. En granskning till, av det sista paketet och av det som då hade rättats, gav åtta fel,
+fem av dem äldre än paketet. Bland dem fanns det enda vi hade skyllt på botarna: en reaktion som avslutar handlingen före striden. Botarna har en egen
+rad för det, de lyder den från vem som helst, och nu skriver klienten den. En riktig v0.7.0 som handlar och möts av Obedience går inte till strid.
 
 **Källfrågan, med facit.** KRCG:s text räcker för det bordet måste fråga om och bokföra: vem, på vem, när, vart och för hur mycket. Botarnas bibliotek
 vet det andra, vad kortet gör och är värt för den som ska välja. I den gemensamma planen (PR 128) har ägaren sagt ja till riktningen: ett enda
@@ -50,14 +75,19 @@ Men talen var rätt hela tiden. Felen satt i vem, på vem och vart, och det ser 
 Hela kortpoolen spelas nu av ett verktyg, varje kort en gång per nivå (3 528 nivåer på en minut), och pris och plats jämförs med kortets text.
 
 **Vad jag gjorde fel på vägen.** En radkommentar åt upp resten av en funktion för tredje gången. Ett gammalt test väntade på en fråga som ingen
-svarade på och stoppade hela sviten i tio minuter utan att säga vilket det var; varje test har nu en tidsgräns.
+svarade på och stoppade hela sviten i tio minuter utan att säga vilket det var; varje test har nu en tidsgräns. Två paket lärde sig samma kort, och
+Elen Kamjian bleedade för 3 i stället för 2 tills ett test sa ifrån. Ett rättningsskript skrev den ena filen innan det föll på den andra. En upplysning
+om vad man ska trycka på i en strid lade jag där den inte syns under en strid; ett test på det som faktiskt målas upp fann det, inte ett på modellen.
 
 **Osäkert eller oprovat.** Fönstret efter en handling står öppet 30 sekunder eller tills fasen byts, och det är en gissning. 53 av 642 mål har ord som motorn inte
 kan, och då får spelaren alltid frågan. Kort som blir en minion när de läggs i spel är fortfarande inga minioner för klienten (ett tjugotal, bland dem Third Tradition: Progeny och The Embrace). En bot som
-agerar känner inte de reaktioner som avslutar handlingen före striden; spelaren får veta vad hen ska trycka på. Inget parti mellan människor
+agerar lyder en reaktion som avslutar handlingen, men inte Hard Case, som avslutar striden; där får spelaren veta vad hen ska trycka på. Titlar är
+omtvistade bara mellan människor, för en bot varken betalar eller ger sig. Vad ett stridskort, en modifierare eller en reaktion gör utöver sina siffror
+säger panelen inte, till exempel att den som träffas efter Target Vitals tar 2 till och inte får pressa; det är nästa arbete. Ett trettiotal kort har en annan del som är spelarens
+(listan står i START-HERE), och av dem ligger bara Target Vitals i en V5-lek. Inget parti mellan människor
 online, ingen riktig telefon, inte Firefox eller Safari.
 
-**Grindarna** på släppets byte: klientsviten 605/0 (v2.6.194 mot den nya sviten 472/133), motorn 146/0, kanarien 500/0, servern 106/0, protokollet 6/0, felsidan 40/0, den serverade sidan 7/0, blötläggningens kontroll slog till, hjälpsidorna och motorn i klienten är aktuella och rundturen är byte för byte lika. `rules-audit`: 357 tal, inget oförklarat. Hela poolen: 3 528 nivåer, 48 att titta på, alla förklarade. Den slarviga spelaren: sex körningar om 105 sekunder mot två botar, utan fel och utan stopp. I webbläsaren: zombien som rushar en bot genom hela striden, Channel 10 som ligger kvar, Villein på en vampyr.
+**Grindarna** på släppets byte: klientsviten 696/0 (v2.6.194 mot den nya sviten 474/222), motorn 181/0, kanarien 500/0, servern 106/0, protokollet 6/0, felsidan 40/0, den serverade sidan 7/0, blötläggningens kontroll slog till, hjälpsidorna och motorn i klienten är aktuella och rundturen är byte för byte lika. `rules-audit`: 357 tal, inget oförklarat. Hela poolen: 3 528 nivåer, 59 att titta på, alla förklarade. Den slarviga spelaren: tre partier om 105 sekunder mot två botar och ett mellan två människor, 1 208 steg, och ett på det fria bordet mot tre botar, utan fel och utan stopp. De sju partierna mellan människor i tre webbläsare går igenom. I webbläsaren: zombien som rushar en bot genom hela striden, Channel 10 som ligger kvar, Villein på en vampyr.
 
 ## [EN VÄG UT UR HANDEN] (22 december 2026, klient v2.6.194, srv-2.6.56, regelmotor 1.1.0, bot v0.6.245 oförändrad)
 

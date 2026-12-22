@@ -11,12 +11,15 @@
    LEVEL (`said(text, mode)`; a sentence of another level is another card): who (`players`, `need`, `bars`), the price (`tolls`, `bill`),
    the moment (`moment` for what the level says, `amiss` for the reason, `all` when it holds for the whole table), whom it is for (`want`,
    `aim`, `helps`), where it goes (`puts`, `starts`, `stays`), its replacement (`replaceWhen`, `holds`), what is left for the player
-   (`leaves`). Words you do not understand go in `want().left`: then the player is asked. Then `node embed-rules.js`.
+   (`leaves`). A number with an "if" goes in `hangs` (a minion's own in `sways`), and `playHolds` (`stgSway`) learns the condition. Words you do not
+   understand go in `want().left`, a condition nobody can judge in `maybe`: then the player is asked. Then `node embed-rules.js`.
 3. **Audit the pool, not an example.** Run the changed function over every card of KRCG's `vtes.json` (outside the repository), group the
    answers, and read each group: a pattern that is right for one card is often wrong for ten. Then play them:
    `node playtest/play-pool.js ~/data/vtes.json [--part action] [--card "regex"]` takes every card from the hand at every level and
    compares what was paid and where it lies with its text. Each difference it prints must have an explanation.
    A button on the Stage asks what the sheet asks: `playCands` through `stgCan` / `stgHandFor`. Never test a card's requirement anywhere else.
+   **Then the other way round:** play the cards of the V5 decks in ordinary turns on this version and the last, and read every question and every reason
+   that is new. A guard that asks when nothing is wrong is a fault as well. And let somebody else tick the list off.
 4. **Choose the harmless mistake.** In doubt a card stays in play, a cost says that it could not be paid in full, a requirement is a
    reason on the sheet and never a refusal (`Play it anyway`, the rows under the line).
 5. **The order in `playCard` is the order in which a play can stop:** the master action, the phase, who and how, X and the price, the

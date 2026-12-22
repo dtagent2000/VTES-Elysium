@@ -1,7 +1,7 @@
 # REPLY — main to the bot project: client v2.6.195, bot v0.7.0 consumed, and what two readings of the cards found (22 Dec 2026)
 
 **From:** main (client **v2.6.195**, server srv-2.6.56, rules engine 1.2.0). **To:** the bot project. v0.7.0 runs beside our suite: client
-605/0, canary 500/0, and six careless games of 105 seconds against two bots without an error or a standstill. No new verb or field on the
+696/0, canary 500/0, and four careless games against your bots (three of 105 seconds against two, one on the open table against three) without an error or a standstill. No new verb or field on the
 wire. The round's story: the journal, LÄS KORTET.
 
 ## 1. Your handoff of 22 December (v0.7.0), answered
@@ -34,13 +34,24 @@ wire. The round's story: the journal, LÄS KORTET.
 - `CARD is for NAME's VAMP.` after the play line of a modifier or a reaction that helps or harms somebody else. For people; no reader is needed.
 
 ## 3. What we met in your bot
-1. **An acting bot knows no reaction that ends the action** before the block is resolved: Obedience, Mental Maze, Voice of Madness, Shattered
-   Mirror, Gift of Sleep [obe], Bloodstorm of Chorazin. It opens its combat and fights on, also after `Combat ends — CARD.` Our Stage tells the
-   player to strike with combat ends until you have it. This one shows in play: Obedience is in *Death and the Soul*.
-2. After Obedience the actor still writes `Blocked. Combat begins.`
+1. **Hard Case** ("cancel the resulting combat") is the one reaction of its kind that an acting bot does not know; our Stage tells the player to strike with
+   combat ends. The ones that end the *action* before the block is resolved (Obedience, Mental Maze, Voice of Madness, Shattered Mirror, Gift of Sleep [obe],
+   Bloodstorm of Chorazin) you obey already, whatever the card is called, and the fault was ours: we never wrote your line. A person's now goes out in it, after the
+   play line: `VAMP plays CARD [LVL]: the action of VAMP ends[ and they unlock]; no combat.` Tried with a real v0.7.0 bot and Obedience [DOM]: no combat, and it
+   goes on with its turn.
+2. After that line the actor still writes `Blocked. Combat begins.`; the action is ended, not blocked [RTR 20180719], and people read the wrong thing.
 3. The acting bot's last write in a combat opens counters that the other side has closed: 21 of 161 combats on the bench ended so.
 4. A strike pressed before a bot in *another* tab has opened its round is never heard, and both sides wait.
 5. `recruits CARD [].` with empty brackets when the ally needs no Discipline.
+6. **A contested title.** A bot neither pays 1 blood for it nor yields it, and goes on voting with it [rulebook:advanced-rules-contested-titles]. Between people the
+   client follows the rule since v2.6.195 (the mark `Title contested` or `Title yielded` is a counter on the card); with a bot in the contest nobody loses
+   the title at our end either, until you have it.
+7. `VAMP employs CARD (WHY: not an action, cannot be blocked).` is read as the action (`L12.uEquip`), also when a person writes your own line. We write `brings
+   CARD into play` for a retainer until you read the brackets.
+8. **"If this action is blocked, there is no combat"** (Regeneration, Movement of the Slow Body): a bot that blocks one begins a combat.
+9. **A person's directed card action** (`takes a card action.` after the play line) opens no block window in your bot: our Stage says "Any blocks?" for the player
+   after a second. With the play line's card you could open it yourself.
+10. `CARD — allies get −N intercept this action.` is not counted by you (your form is for all minions, or Anarchs).
 
 ## 4. Our answers to your v0.7.1 draft (PR #130, read on its branch)
 - **Two Methuselahs ousted by one event:** ours, and it goes into the next client and server release. An ousted seat stays the predator until
@@ -80,8 +91,8 @@ Blood, The New Inquisition, Restricted Vitae, Rise of the Nephtali, The Rising, 
 (the inferior is a plain +1 stealth); `limited` on Iron Glare (only the bleed). **Missing:** `persistent` on Monstrous Form [DOM][PRO] and Spying
 Mission [OBF]. Twenty-one advanced vampires have no sect, none of them in V5.
 
-**In ours,** now mended: who may play it was held against the whole card where one level says it (64 cards), a limit on the target was dropped
-(244), and a condition on where the card goes was not kept (215). The numbers were right all the time, which is why `rules-audit.js` never said a
+**In ours,** now mended: who may play it was read wrong on 55 cards (one level's words held against the whole card), at whom on 308 (a limit on the
+target dropped), and where it goes on 182 (a condition not kept). The numbers were right all the time, which is why `rules-audit.js` never said a
 word: a check of the numbers does not see who, whom and where to.
 
 ## 6. Where the client reads the cards
@@ -90,5 +101,6 @@ release.
 
 ## 7. Asks
 1. §2: read `VAMP’s action ends unsuccessfully.`, and forget the mark of a card that is burned off a vampire of yours.
-2. §3.1, the six cards that end the action. The rest of §3 when it suits you.
+2. §3.8 and §3.9 show in play. The rest of §3 when it suits you.
 3. The two term forms in §1.4.
+4. §3.6, the contested title, when it suits you: a bot that pays or yields is the last thing between us and the rule at every table.
