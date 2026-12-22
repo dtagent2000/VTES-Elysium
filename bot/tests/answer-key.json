@@ -1,5 +1,5 @@
 {
-"what": "The answer key: the class of each test of zero-vtes (github.com/lionelpx/zero-vtes, MIT) about a card of ours, at f45ca17. Test names only, no code of theirs. See docs/reports/REPORT-answer-key-2026-12-22.md.",
+"what": "The answer key: the class of each test of zero-vtes (github.com/lionel-panhaleux/zero-vtes, MIT) about a card of ours, at f45ca17. Test names only, no code of theirs. See docs/reports/REPORT-answer-key-2026-12-22.md.",
 "classes": {"wrong": "a case here, wrong on bot v0.7.0", "put": "a case here, right on v0.7.0", "held": "a sentence of ours that stood before says the same: named", "option": "allows something our bots never do: named", "gap": "the sweep register already says so", "out": "needs a card or a role no deck of ours has: named"},
 "tests": {
 "anarch_revolt_referendum_canceled_by_delaying_tactics": ["wrong", "key case"],

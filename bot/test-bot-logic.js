@@ -3811,11 +3811,11 @@ async function connectWithRetry(client, tries = 30){
         { id:'r2', name:'Raven Spy', kind:'lib', zone:'ready' }
       ];
       ok(u._equipIntercept(u.board[0]) === 1, '46a Raven Spy on an ANI bearer grants +1 intercept via the generalized attach reader');
-      ok(u._equipIntercept(u.board[1]) === 0, '46a ...and NOTHING on a no-ani bearer (the [ani] gate holds through the generalization)');
+      ok(u._equipIntercept(u.board[1]) === 1, '46a ...and on a bearer without Animalism too: a retainer once in play asks nothing of its holder (RULINGS R-47 [ANK 20180612])');
       /* 46b) the borne crows */
       u.board[0].attached = ['m1']; u.board.push({ id:'m1', name:'Murder of Crows', kind:'lib', zone:'ready' });
       ok(u._borneEnvFor(u.board[0]) === 1, '46b Murder of Crows on an ANI bearer: borne envDmg 1 (pecks every combat)');
-      ok(u._borneEnvFor(u.board[1]) === 0, '46b a no-ani bearer gets no pecking (Raven Spy has no envDmg; the gate holds)');
+      ok(u._borneEnvFor(u.board[1]) === 0, '46b no pecking from a Raven Spy (it has no envDmg)');
       /* 46c) the ladder kinds param -- the FETCH stays equipment-only */
       ok(u._equipLadderTier('Raven Spy', u.board[0]) === 0, '46c default kinds exclude retainers (the MotS fetch never tutors Raven Spy)');
       ok(u._equipLadderTier('Raven Spy', u.board[1], ['equip','retainer']) === 0 || u._equipLadderTier('Raven Spy', u.board[0], ['equip','retainer']) === 1, '46c the equip/employ kinds include retainers: usable intercept = tier 1');
@@ -15767,9 +15767,9 @@ async function connectWithRetry(client, tries = 30){
         ok(last === null && mort === null && plain === null && !!pe && pe.name === 'Raven Spy',
            '182g ...never the last pool (3 pool: 1 + 2 would take it), no mortal retainer (Mr. Winthrop), and none Algirdas can employ plainly (Raven Spy: he has Animalism -- the plain employ, no card spent) (got ' + JSON.stringify({ last, mort, plain, pe: pe && pe.name }) + ')');
         const r = mk182('banuhaqim'); const k5 = V2('k1', KB, { blood: 5, cap: 9 }); r.board = [k5]; r.hand = [BE, 'Raven Spy'];
-        const rc = r._actionCtxFor(k5);
-        ok(!rc.employAnimal,
-           '182g ...Raven Spy is not offered to Kasim through the card: every mode of it needs Animalism, which he lacks -- it would do nothing (the pilot\u2019s review, P4: until the owner rules on the basic version) (got ' + JSON.stringify({ ea: rc.employAnimal && rc.employAnimal.retainer }) + ')'); }
+        const rc = r._actionCtxFor(k5), id5 = r._doEquip(k5, 'Raven Spy', 0, 0), c5 = r.board.find(c => c.id === id5);
+        ok(!!rc.employAnimal && rc.employAnimal.retainer === 'Raven Spy' && !!c5 && c5.at === 'ani' && !c5.sup && c5.blood === 1 && r._equipIntercept(k5) === 1,
+           '182g ...Raven Spy through the card for Kasim, who has no Animalism: it comes in at its basic version, 1 life, and gives him its +1 intercept (RULINGS R-47 [LSJ 20100302]) (got ' + JSON.stringify({ ea: rc.employAnimal && rc.employAnimal.retainer, at: c5 && c5.at, life: c5 && c5.blood, i: r._equipIntercept(k5) }) + ')'); }
       { const T = await turn2([BE, 'Dog Pack'], { what: 'pass' }, null, 'employAnimal');
         const line = T.got.lines.find(l => l === 'Kasim Bayar (G6) plays Biothaumaturgic Experiment [tha] — employs Dog Pack.');
         const onK = T.k.attached.map(id => (T.u.board.find(c => c.id === id) || {}).name);
@@ -15848,7 +15848,7 @@ async function connectWithRetry(client, tries = 30){
         ok(tA.T === 'T3' && tS.T === 'T3' && tN.T === 'T3' && tX.T === 'T6',
            '182i an attach is weighed from its card’s keys (P3): the Experiment, Shadow of the Beast, New Moon Sigil -- T3 (strength, a maneuver each combat); a card with no such key T6 (got ' + JSON.stringify([tA, tS, tN, tX].map(t => t.T)) + ')'); }
 
-      //    P4: the experiment's employ only for a retainer with a mode the employer can use (Raven Spy is Animalism-only: not for Kasim);
+      //    P4, R-47: the experiment's employ also for a retainer whose levels the employer lacks (Raven Spy for Kasim: its basic version);
       //    a retainer whose requirement Kasim lacks and that is no animal is never offered (the animal check, reached: Corpse Minion, Tremere);
       //    one per minion; the employer keeps 1 blood (a planted blood cost)
       { const u = mk182('banuhaqim'); const k = V2('k1', KB, { blood: 5, cap: 9 }); u.board = [k]; const ea = hand => { u.hand = hand; return u._bestAnimalEmployFor(k); };
@@ -15856,8 +15856,8 @@ async function connectWithRetry(client, tries = 30){
         k.attached = ['dp0']; u.board.push({ id: 'dp0', name: 'Dog Pack', kind: 'lib', zone: 'ready' }); const dp2 = ea([BE, 'Dog Pack']); k.attached = []; u.board = [k];
         const dpe = u.fxLookup('Dog Pack').e, keep = dpe.cost; let b2 = 'n/a', b3 = 'n/a';
         try { dpe.cost = { blood: 2 }; k.blood = 2; b2 = ea([BE, 'Dog Pack']); k.blood = 3; b3 = ea([BE, 'Dog Pack']); } finally { if(keep === undefined) delete dpe.cost; else dpe.cost = keep; k.blood = 5; }
-        ok(rs === null && mc === null && cm === null && !!dp && dp.retainer === 'Dog Pack' && dp2 === null && b2 === null && !!b3 && b3.retainer === 'Dog Pack',
-           '182i the Experiment’s employ (P4, P6): not Raven Spy or Murder of Crows for Kasim (Animalism-only: nothing he could use), not Corpse Minion (no animal), Dog Pack yes (its own mode needs nothing) but not a second one on Kasim; a planted blood cost of 2 needs 3 blood (got ' + JSON.stringify({ rs, mc, cm, dp: dp && dp.retainer, dp2, b2, b3: b3 && b3.retainer }) + ')'); }
+        ok(!!rs && rs.retainer === 'Raven Spy' && rs.tier === 1 && !!mc && mc.retainer === 'Murder of Crows' && mc.tier === 2 && cm === null && !!dp && dp.retainer === 'Dog Pack' && dp2 === null && b2 === null && !!b3 && b3.retainer === 'Dog Pack',
+           '182i the Experiment’s employ (P4, P6): Raven Spy and Murder of Crows for Kasim at their basic versions (R-47), not Corpse Minion (no animal), Dog Pack yes (its own mode needs nothing) but not a second one on Kasim; a planted blood cost of 2 needs 3 blood (got ' + JSON.stringify({ rs: rs && rs.tier, mc: mc && mc.tier, cm, dp: dp && dp.retainer, dp2, b2, b3: b3 && b3.retainer }) + ')'); }
       //    ...a planted Animalism requirement on Dog Pack (its own mode needs nothing): Kasim (no Animalism) employs it through the card and
       //    the plain finder's offer of the same retainer gives way in the minion loop's ctx; Algirdas (Animalism) meets it -- no card spent
       { const u = mk182('banuhaqim'); const k = V2('k1', KB, { blood: 5, cap: 9 }), ag = V2('g1', 'Algirdas, The Solar Prophet (G6)', { blood: 5, cap: 9 }); u.board = [k]; u.hand = [BE, 'Dog Pack'];
