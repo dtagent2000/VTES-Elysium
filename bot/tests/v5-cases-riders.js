@@ -28,7 +28,7 @@ const burns = name => bots => { const b = bots[0], f = b._w5AttackCands.bind(b);
   add('Form of Mist', '[PRO] ends the combat, and the blocked bleed goes on at +1 stealth for 1 blood', { acting: 1, seats: [seat('Hanna', 30, ['Form of Mist'], [{ name: P, blood: 5 }]), seat('Viktor', 2, [], [{ name: sn, blood: 4 }]), IDLE] }, [[1, /strikes: combat ends\.$/], [1, /burns 1 blood \(Form of Mist\): the action continues with \+1 stealth, as if unblocked\.$/], [1, /^It resolves$/]], { check: r => (poolOf(r, 2) < 2 && bloodOf(r, 1, P) === 4) || 'pool ' + poolOf(r, 2) + ' blood ' + bloodOf(r, 1, P) }); }
 { const O = crypt(e => has(e, 'OBF') && plain(e) && e.cap >= 5 && !has(e, 'dom') && !has(e, 'pre'));
   add('Faceless Night', '[OBF] locks the minion whose attempt failed, before the bleed lands', { acting: 1, seats: [seat('Hanna', 30, ['Faceless Night'], [{ name: O, blood: 5 }]), seat('Viktor', 2, [], [{ name: D, blood: 4 }]), IDLE] }, [[1, /plays Faceless Night/], [1, new RegExp("^Faceless Night locks Viktor's " + D.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.$')]], { check: r => (card1(r, 2, D) || {}).locked === true || 'not locked' }); }
-{ const E = crypt(e => has(e, 'OBF') && e.path === 'Cathari' && plain(e) && e.cap >= 5);
+{ const E = crypt(e => has(e, 'OBF') && e.path === 'Cathari' && e.cap >= 5);
   add('Enthrall', '[OBF] a bleed that lands: 1 blood draws a crypt card', { acting: 1, seats: [seat('Hanna', 30, ['Enthrall'], [{ name: E, blood: 5 }]), seat('Viktor', 20, [], []), IDLE], setup: bots => { bots[0].cryptN = 6; bots[0].unc = []; } }, [[1, /draws a crypt card \(Enthrall\)/]]); }
 
 /* ---- the blocker's riders ---- */

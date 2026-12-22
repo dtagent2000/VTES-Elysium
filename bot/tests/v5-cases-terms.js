@@ -34,7 +34,7 @@ const two = (hand, V, blood, prey, o) => ({ acting: 1, seats: [seat('Hanna', 30,
 { const V = pv({ disc: 'DOM' }), G = pv({ disc: 'ani', without: ['dom'] });
   add('The Sleeping Mind', '[DOM] minions cannot unlock: Guard Dogs stays in hand', two(['The Sleeping Mind', 'Conditioning'], V, 5, seat('Viktor', 2, ['Guard Dogs'], [{ name: G, blood: 4, locked: true }])), [[1, /^The Sleeping Mind — minions cannot unlock this action\.$/]], { not: [[2, /Guard Dogs/]] }); }
 { const V = pv({ disc: 'OBL+dom' });   // superior Oblivion
-  add('Consign to Oblivion', '[OBL] reaction cards cost +1 and are not replaced', two(['Consign to Oblivion', 'Conditioning'], V, 5, seat('Viktor', 6, ['Deflection'], [{ name: pv({ disc: 'dom', exact: true }), blood: 4 }])),
+  add('Consign to Oblivion', '[OBL] reaction cards cost +1 and are not replaced', Object.assign(two(['Consign to Oblivion', 'Conditioning'], V, 5, seat('Viktor', 6, ['Deflection'], [{ name: pv({ disc: 'dom', exact: true }), blood: 4 }])), { setup: bots => { bots[0]._annStakes = () => 9; } }),
     [[1, /^Consign to Oblivion — reaction cards cost \+1 blood or life this action and are not replaced until it ends\.$/]],
     { check: r => { const l = T.linesOf(r, 2, /Deflection/)[0]; return !l || T.linesOf(r, 2, /burns 1 more for Deflection \(Consign to Oblivion\)/).length > 0 || 'Deflection without its price'; } }); }
 { const V = pv({ disc: 'DOM', clan: 'Salubri' });

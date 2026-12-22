@@ -8060,9 +8060,10 @@
    "title": "Justicar",
    "votes": 3,
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "politicalStrength": 2
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: 'Once each combat, Kasim can discard a political action card before range is determined to get +2 strength that combat.'"
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Camarilla Banu Haqim Justicar: Once each combat, Kasim can discard a political action card [POLITICAL ACTION] before range is determined to get +2 strength that combat. +1 bleed.'"
   },
   "Marchesa Liliana (G6)": {
    "cap": 9,
@@ -8085,9 +8086,10 @@
     ]
    },
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "ashBleed": 7
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the passive '+1 bleed.' (_cryptBleedBonus) -- partial until crypt wave B: 'During a bleed action, Liliana can remove seven cards in your ash heap from the game to get an additional +1 bleed.'"
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: During a bleed action, Liliana can remove seven cards in your ash heap from the game to get an additional +1 bleed. +1 bleed.'"
   },
   "Mora, the Death Seer (G6)": {
    "cap": 7,
@@ -8108,9 +8110,12 @@
     ]
    },
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "discardPhase": {
+     "ashBack": true
+    }
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: the discard phase's ash heap card to the bottom of the library."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: If Mora is ready during your discard phase, you can move a library card from your ash heap to the bottom of your library. +1 bleed.'"
   },
   "Nonu Dis (G6)": {
    "cap": 8,
@@ -8131,9 +8136,13 @@
     ]
    },
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "masterBlood": {
+     "clan": "Ministry",
+     "n": 1
+    }
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: the master phase's 1 blood to a ready Ministry after a master."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: If Nonu Dis is ready during your master phase, you can add 1 blood to a ready Ministry you control after playing a master card. +1 bleed.'"
   },
   "Agnieszka, Tempter of Legions (G6)": {
    "cap": 10,
@@ -8160,9 +8169,10 @@
    "title": "Archbishop",
    "votes": 2,
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "combatEndsFor": 1
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: 'Agnieszka can burn 1 blood to strike: combat ends.'"
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat Archbishop of Gdansk: Agnieszka can burn 1 blood to strike: combat ends. +1 bleed.'"
   },
   "Ashur-uballit, Son of the Abyss (G6)": {
    "cap": 10,
@@ -8189,9 +8199,10 @@
    "title": "Cardinal",
    "votes": 3,
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "zombieLife": 1
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: the zombies' +1 starting life."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat cardinal: While Ashur-uballit is ready, zombies (allies and retainers) you recruit or employ get +1 starting life. +1 bleed.'"
   },
   "Huldu, The Desecrator (G6)": {
    "cap": 8,
@@ -8214,9 +8225,15 @@
     ]
    },
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "guard": {
+     "n": 1,
+     "pay": 1,
+     "other": true,
+     "ready": true
+    }
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: the once-each-combat prevent for another minion."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: Once each combat involving another minion you control, if Huldu is ready, she can burn 1 blood to prevent 1 damage to that minion. +1 bleed.'"
   },
   "Aaradhya, The Callous Tyrant (G6)": {
    "cap": 10,
@@ -8243,9 +8260,15 @@
    "title": "Cardinal",
    "votes": 3,
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "unlockAfter": {
+     "by": "self",
+     "kind": "political",
+     "evenFailed": true,
+     "pay": 0
+    }
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: the unlock after a successful political action."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat cardinal: Aaradhya can unlock after performing a successful political action (even if the referendum failed). +1 bleed.'"
   },
   "Sreelekha (G7)": {
    "cap": 8,
@@ -8267,9 +8290,12 @@
     ]
    },
    "fx": {
-    "bleedBonus": 1
+    "bleedBonus": 1,
+    "discardPhase": {
+     "actions": 1
+    }
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 bleed.' sentence (_cryptBleedBonus) -- partial until crypt wave B: the +1 discard phase action."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: If Sreelekha is ready at the start of your discard phase, you get +1 discard phase action. +1 bleed.'"
   },
   "Martina Srnankova (G6)": {
    "cap": 6,
@@ -8451,9 +8477,10 @@
    "fx": {
     "strengthMod": {
      "n": 1
-    }
+    },
+    "rushMinion": true
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 strength.' sentence (_cryptStrengthMod) -- partial until crypt wave B: 'Theo can enter combat with a minion as a (D) action.'"
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: Theo can enter combat with a minion as a Ⓓ action. +1 strength.'"
   },
   "Faruq Abd al-Qadir (G6)": {
    "cap": 8,
@@ -8477,9 +8504,10 @@
    "fx": {
     "strengthMod": {
      "n": 1
-    }
+    },
+    "corruptNoEnds": true
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 strength.' sentence (_cryptStrengthMod) -- partial until crypt wave B: minions with my corruption counters cannot strike: combat ends against him."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: Minions with any of your corruption counters in combat with Faruq cannot strike: combat ends. +1 strength.'"
   },
   "Abderrahim, Death's Hand (G6)": {
    "cap": 9,
@@ -8505,9 +8533,10 @@
    "fx": {
     "strengthMod": {
      "n": 1
-    }
+    },
+    "lendStealth": 1
    },
-   "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): the '+1 strength.' sentence (_cryptStrengthMod) -- partial until crypt wave B: the 1 blood for +1 stealth to an ally or a younger vampire of mine."
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: During an action, Abderrahim can burn 1 blood to give an ally or younger vampire you control +1 stealth. +1 strength.'"
   },
   "Castellan (G7)": {
    "cap": 6,
@@ -8795,6 +8824,1049 @@
     }
    },
    "note": "Crypt wave A (bot v0.6.219, RULINGS D-108): 'Once each combat, Phaibun can discard a card at random to strike: dodge.' -- the same reader; a dodge card goes first (the random discard costs a card the bot does not choose); the discard is drawn back like any discard; no hand, no dodge."
+  },
+  "\"Mother\" Anja Giovanni (G6)": {
+   "cap": 8,
+   "clan": "Hecata",
+   "sect": "Independent",
+   "group": "6",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for",
+     "obl",
+     "pot"
+    ],
+    "sup": [
+     "aus",
+     "for",
+     "obl"
+    ]
+   },
+   "fx": {
+    "unlockAfter": {
+     "by": "other",
+     "unlocks": "them",
+     "clan": "Hecata",
+     "req": {
+      "clan": "Hecata",
+      "disc": "obl"
+     },
+     "pay": 1,
+     "once": "turn"
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Once each turn, if she is ready, Anja can burn 1 blood after another Hecata you control performs a successful action requiring Hecata or Oblivion [obl] to unlock that Hecata.'"
+  },
+  "Abaddon (G7)": {
+   "cap": 8,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "cel",
+     "dom",
+     "for",
+     "pot"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "for"
+    ]
+   },
+   "fx": {
+    "eachCombat": {
+     "mv": 1,
+     "pr": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Abaddon gets 1 optional maneuver and 1 optional press each combat.'"
+  },
+  "Adrino Manauara (G6)": {
+   "cap": 8,
+   "clan": "Tzimisce",
+   "sect": "Anarch",
+   "group": "6",
+   "disc": {
+    "all": [
+     "ani",
+     "dom",
+     "pot",
+     "pro"
+    ],
+    "sup": [
+     "ani",
+     "dom",
+     "pro"
+    ]
+   },
+   "title": "Baron",
+   "votes": 2,
+   "fx": {
+    "eachCombat": {
+     "pr": 1,
+     "must": true,
+     "dir": "continue"
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch Baron of Manaus: Adrino gets 1 press (mandatory) each combat, only usable to continue combat.'"
+  },
+  "Aelswith, The Irresistible (G6)": {
+   "cap": 9,
+   "clan": "Malkavian",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Cathari",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for",
+     "obf",
+     "pot"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "for",
+     "obf"
+    ]
+   },
+   "title": "Cardinal",
+   "votes": 3,
+   "fx": {
+    "blockedCost": {
+     "pool": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat cardinal: If Aelswith is blocked, the blocking minion's controller burns 1 pool before block resolution.'"
+  },
+  "Algirdas, The Solar Prophet (G6)": {
+   "cap": 7,
+   "clan": "Banu Haqim",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Caine",
+   "disc": {
+    "all": [
+     "ani",
+     "cel",
+     "pot",
+     "tha"
+    ],
+    "sup": [
+     "ani",
+     "cel",
+     "tha"
+    ]
+   },
+   "title": "Bishop",
+   "votes": 1,
+   "fx": {
+    "strikeCardTax": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat bishop: Strike cards cost opposing younger vampires +1 blood.'"
+  },
+  "Aline Gädeke (G6)": {
+   "cap": 7,
+   "clan": "Brujah",
+   "sect": "Anarch",
+   "group": "6",
+   "disc": {
+    "all": [
+     "cel",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "pot",
+     "pre"
+    ]
+   },
+   "title": "Baron",
+   "votes": 2,
+   "fx": {
+    "unlockAfter": {
+     "by": "other",
+     "unlocks": "me",
+     "sect": "Anarch",
+     "pay": 1,
+     "once": "turn"
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch Baron of Mannheim: Once each turn, Aline can burn 1 blood to unlock after another Anarch you control performs a successful action.'"
+  },
+  "Aniel (G7)": {
+   "cap": 6,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for"
+    ],
+    "sup": [
+     "aus",
+     "dom"
+    ]
+   },
+   "fx": {
+    "acts": [
+     {
+      "op": "strip",
+      "st": 1,
+      "blood": 1
+     }
+    ]
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Aniel can burn 1 corruption counter or a card requiring a Discipline from another ready minion as a +1 stealth Ⓓ action that costs 1 blood.'"
+  },
+  "Anxo Vilela (G6)": {
+   "cap": 6,
+   "clan": "Tremere",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Death and the Soul",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "obl",
+     "tha"
+    ],
+    "sup": [
+     "aus",
+     "tha"
+    ]
+   },
+   "fx": {
+    "strengthIf": {
+     "n": 1,
+     "when": "edge"
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: While you have the Edge, Anxo gets +1 strength.'"
+  },
+  "Crossbreaker (G6)": {
+   "cap": 8,
+   "clan": "Nosferatu",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Caine",
+   "disc": {
+    "all": [
+     "ani",
+     "obf",
+     "pot",
+     "tha"
+    ],
+    "sup": [
+     "ani",
+     "obf",
+     "pot",
+     "tha"
+    ]
+   },
+   "title": "Bishop",
+   "votes": 1,
+   "fx": {
+    "aggrFor": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat bishop: Once each round of combat, Crossbreaker can burn 1 blood to make the damage from his hand strikes aggravated that round.'"
+  },
+  "Damian (G6)": {
+   "cap": 8,
+   "clan": "Lasombra",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Power and the Inner Voice",
+   "disc": {
+    "all": [
+     "dom",
+     "for",
+     "obl",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "dom",
+     "obl",
+     "pot"
+    ]
+   },
+   "title": "Archbishop",
+   "votes": 2,
+   "fx": {
+    "bleedIf": {
+     "n": 1,
+     "when": "cardinal"
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat Archbishop of Pittsburgh: While you control a ready cardinal, Damian gets +1 bleed.'"
+  },
+  "Doc Martina (G7)": {
+   "cap": 6,
+   "clan": "Ravnos",
+   "sect": "Anarch",
+   "group": "7",
+   "disc": {
+    "all": [
+     "ani",
+     "for",
+     "obf",
+     "pre"
+    ],
+    "sup": [
+     "ani",
+     "obf"
+    ]
+   },
+   "fx": {
+    "rescueLess": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: Rescuing a vampire from torpor costs Doc Martina -1 blood.'"
+  },
+  "Dominica (G7)": {
+   "cap": 3,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "for"
+    ],
+    "sup": []
+   },
+   "fx": {
+    "acts": [
+     {
+      "op": "search",
+      "what": "archetype",
+      "st": 1
+     }
+    ]
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Dominica can search your library for a master archetype card, reveal it and move it to your hand as a +1 stealth action.'"
+  },
+  "Elen Kamjian (G6)": {
+   "cap": 4,
+   "clan": "Brujah",
+   "sect": "Anarch",
+   "group": "6",
+   "disc": {
+    "all": [
+     "cel",
+     "pot"
+    ],
+    "sup": [
+     "cel",
+     "pot"
+    ]
+   },
+   "fx": {
+    "bleedIf": {
+     "n": 1,
+     "when": "lockedMinion",
+     "must": true
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: If you control a locked minion, Elen must bleed with +1 bleed as a Ⓓ action unless she must hunt.'"
+  },
+  "Eulogio Sánchez de los Reyes (G6)": {
+   "cap": 8,
+   "clan": "Tremere",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Death and the Soul",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "obl",
+     "tha"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "obl",
+     "tha"
+    ]
+   },
+   "fx": {
+    "acts": [
+     {
+      "op": "reorder",
+      "n": 5,
+      "st": 1,
+      "blood": 1
+     }
+    ]
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: Eulogio can look at and reorder the top 5 cards of your library, and unlock as a +1 stealth action that costs 1 blood.'"
+  },
+  "Fotini Katsikaris (G6)": {
+   "cap": 7,
+   "clan": "Malkavian",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Cathari",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for",
+     "obf",
+     "pot"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "obf"
+    ]
+   },
+   "fx": {
+    "bledGain": {
+     "hand": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: After Fotini successfully bleeds (for 1 or more), you get +1 hand size until your next discard phase.'"
+  },
+  "Gathii (G7)": {
+   "cap": 5,
+   "clan": "Ravnos",
+   "sect": "Anarch",
+   "group": "7",
+   "disc": {
+    "all": [
+     "ani",
+     "obf",
+     "pre"
+    ],
+    "sup": [
+     "ani",
+     "pre"
+    ]
+   },
+   "fx": {
+    "topStealth": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: During an action Gathii performs, you can reveal the top card of your library. If it is a master card, he burns 1 blood; otherwise, he gets +1 stealth.'"
+  },
+  "Gnaeus Aemilius Augustinus (G6)": {
+   "cap": 9,
+   "clan": "Lasombra",
+   "sect": "Camarilla",
+   "group": "6",
+   "disc": {
+    "all": [
+     "dom",
+     "obl",
+     "pot",
+     "pro",
+     "tha"
+    ],
+    "sup": [
+     "dom",
+     "obl",
+     "pot",
+     "pro"
+    ]
+   },
+   "title": "Prince",
+   "votes": 2,
+   "fx": {
+    "unlockDamage": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Camarilla Prince of Lima: If Aemilius is ready during your unlock phase, your prey chooses a ready minion they control; the chosen minion takes 1 unpreventable damage.'"
+  },
+  "Gostoso (G6)": {
+   "cap": 5,
+   "clan": "Ministry",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Cathari",
+   "disc": {
+    "all": [
+     "for",
+     "obf",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "pre"
+    ]
+   },
+   "fx": {
+    "bledGain": {
+     "blood": 1,
+     "prey": true
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: After Gostoso successfully bleeds your prey (for 1 or more), he can gain 1 blood.'"
+  },
+  "Hesha Ruhadze (G6)": {
+   "cap": 7,
+   "clan": "Ministry",
+   "sect": "Anarch",
+   "group": "6",
+   "disc": {
+    "all": [
+     "ani",
+     "aus",
+     "obf",
+     "pre",
+     "pro"
+    ],
+    "sup": [
+     "pre",
+     "pro"
+    ]
+   },
+   "fx": {
+    "bleedIf": {
+     "n": 1,
+     "per": "uniqueEquip"
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: Hesha gets +1 bleed for each unique equipment attached to him.'"
+  },
+  "Ilonka (G7)": {
+   "cap": 7,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for",
+     "tha"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "for"
+    ]
+   },
+   "fx": {
+    "bledPeek": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Once each turn, if Ilonka is ready after a successful bleed against you, she can look at the acting minion's controller's hand, then she can discard 1 card at random from it.'"
+  },
+  "Jürgen, The Libertine (G6)": {
+   "cap": 8,
+   "clan": "Toreador",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Cathari",
+   "disc": {
+    "all": [
+     "aus",
+     "cel",
+     "obf",
+     "pre"
+    ],
+    "sup": [
+     "aus",
+     "cel",
+     "pre"
+    ]
+   },
+   "title": "Archbishop",
+   "votes": 2,
+   "fx": {
+    "blockToll": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat Archbishop of Mannheim: Minions must burn 1 blood or life to attempt to block Jürgen.'"
+  },
+  "Kalinda (G6)": {
+   "cap": 6,
+   "clan": "Banu Haqim",
+   "sect": "Camarilla",
+   "group": "6",
+   "disc": {
+    "all": [
+     "cel",
+     "obf",
+     "tha"
+    ],
+    "sup": [
+     "cel",
+     "obf"
+    ]
+   },
+   "title": "Primogen",
+   "votes": 1,
+   "fx": {
+    "edgeUnlock": true
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Camarilla primogen: During your turn, you can burn the Edge to unlock Kalinda.'"
+  },
+  "Khin Aye (G6)": {
+   "cap": 7,
+   "clan": "Ventrue",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Power and the Inner Voice",
+   "disc": {
+    "all": [
+     "dom",
+     "for",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "pot",
+     "pre"
+    ]
+   },
+   "title": "Priscus",
+   "votes": 3,
+   "fx": {
+    "handIf": {
+     "n": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat priscus: While your predator controls more ready minions than you, you get +1 hand size.'"
+  },
+  "Lenelle, Mambo of Birmingham (G6)": {
+   "cap": 6,
+   "clan": "Hecata",
+   "sect": "Independent",
+   "group": "6",
+   "disc": {
+    "all": [
+     "aus",
+     "for",
+     "obl"
+    ],
+    "sup": [
+     "for",
+     "obl"
+    ]
+   },
+   "fx": {
+    "acts": [
+     {
+      "op": "ashSwap",
+      "st": 1,
+      "blood": 1
+     }
+    ]
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Lenelle can exchange a card from your hand for a library card in your ash heap as a +1 stealth action that costs 1 blood.'"
+  },
+  "Luciano Carvalho (G7)": {
+   "cap": 6,
+   "clan": "Ravnos",
+   "sect": "Anarch",
+   "group": "7",
+   "disc": {
+    "all": [
+     "ani",
+     "obf",
+     "pre"
+    ],
+    "sup": [
+     "ani",
+     "obf"
+    ]
+   },
+   "fx": {
+    "discardPhase": {
+     "moveAnimal": true
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: During your discard phase, you can move an animal retainer from a vampire you control to another vampire you control.'"
+  },
+  "Marialena (G6)": {
+   "cap": 5,
+   "clan": "Tzimisce",
+   "sect": "Anarch",
+   "group": "6",
+   "disc": {
+    "all": [
+     "ani",
+     "dom",
+     "pro"
+    ],
+    "sup": [
+     "dom",
+     "pro"
+    ]
+   },
+   "fx": {
+    "blockedCost": {
+     "self": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: If Marialena is blocked, she burns 1 blood before block resolution.'"
+  },
+  "Neserian (G6)": {
+   "cap": 6,
+   "clan": "Tzimisce",
+   "sect": "Anarch",
+   "group": "6",
+   "disc": {
+    "all": [
+     "ani",
+     "cel",
+     "dom",
+     "pro"
+    ],
+    "sup": [
+     "ani",
+     "dom"
+    ]
+   },
+   "fx": {
+    "bleedIf": {
+     "n": -1,
+     "when": "locations",
+     "max": 0
+    },
+    "votesIf": {
+     "n": 1,
+     "when": "locations",
+     "min": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: While you control no locations, Neserian gets -1 bleed. While you control 1 or more locations, Neserian gets +1 vote.'"
+  },
+  "Opikun (G7)": {
+   "cap": 5,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for"
+    ],
+    "sup": [
+     "for"
+    ]
+   },
+   "fx": {
+    "guard": {
+     "n": 2,
+     "pay": 1,
+     "noAggr": true,
+     "vampire": true
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Once each combat involving a vampire you control, Opikun can burn 1 blood to prevent up to 2 non-aggravated damage to that vampire from the opposing minion's strike.'"
+  },
+  "Osvaldo Kühnemann (G6)": {
+   "cap": 6,
+   "clan": "Brujah",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Cathari",
+   "disc": {
+    "all": [
+     "cel",
+     "for",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "cel",
+     "pre"
+    ]
+   },
+   "fx": {
+    "bleedIf": {
+     "n": 1,
+     "when": "vsClan",
+     "clans": [
+      "Toreador",
+      "Ventrue"
+     ]
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: Osvaldo gets +1 bleed against a Methuselah controlling a Toreador or Ventrue.'"
+  },
+  "Parijat, the Dark Oracle (G6)": {
+   "cap": 7,
+   "clan": "Hecata",
+   "sect": "Independent",
+   "group": "6",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for",
+     "obl"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "for",
+     "obl"
+    ]
+   },
+   "fx": {
+    "allyBlockMill": true
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: While Parijat is ready, minions must burn the top card of their library to attempt to block wraith or zombie allies.'"
+  },
+  "Rexton \"Savage\" Abernathy (G6)": {
+   "cap": 8,
+   "clan": "Brujah",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Power and the Inner Voice",
+   "disc": {
+    "all": [
+     "cel",
+     "dom",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "dom",
+     "pot",
+     "pre"
+    ]
+   },
+   "title": "Archbishop",
+   "votes": 2,
+   "fx": {
+    "blockBarCap": 3
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat Archbishop of Geneva: Allies and vampires with capacity 3 or less cannot block Rexton.'"
+  },
+  "Roy (G7)": {
+   "cap": 2,
+   "clan": "Ravnos",
+   "sect": "Anarch",
+   "group": "7",
+   "disc": {
+    "all": [
+     "obf"
+    ],
+    "sup": []
+   },
+   "fx": {
+    "strengthIf": {
+     "n": 1,
+     "when": "vsTitled"
+    },
+    "discardPhase": {
+     "lockMe": true
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Anarch: If Roy is unlocked during your discard phase, lock him. He gets +1 strength in combat with titled vampires.'"
+  },
+  "Sakhar (G7)": {
+   "cap": 6,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for"
+    ],
+    "sup": [
+     "aus",
+     "for"
+    ]
+   },
+   "fx": {
+    "acts": [
+     {
+      "op": "search",
+      "what": "equip",
+      "st": 1
+     }
+    ]
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Sakhar can search your library for an equipment card, reveal it and move it to your hand as a +1 stealth action.'"
+  },
+  "Sakura, The Merciless (G6)": {
+   "cap": 7,
+   "clan": "Lasombra",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Death and the Soul",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "obl",
+     "pot",
+     "tha"
+    ],
+    "sup": [
+     "dom",
+     "obl",
+     "tha"
+    ]
+   },
+   "fx": {
+    "unlockAfter": {
+     "by": "self",
+     "path": "Death and the Soul",
+     "pay": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: During your turn, Sakura can burn 1 blood to unlock after performing a successful action requiring the Path of Death and the Soul.'"
+  },
+  "Seraphina (G7)": {
+   "cap": 8,
+   "clan": "Salubri",
+   "sect": "Independent",
+   "group": "7",
+   "disc": {
+    "all": [
+     "aus",
+     "cel",
+     "dom",
+     "for",
+     "tha"
+    ],
+    "sup": [
+     "aus",
+     "dom",
+     "for"
+    ]
+   },
+   "fx": {
+    "acts": [
+     {
+      "op": "heal",
+      "n": 2,
+      "st": 1
+     }
+    ]
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Seraphina can add 2 blood or life to a minion you control as a +1 stealth action, not to exceed starting life.'"
+  },
+  "Serhat Gunde, Combat Junkie (G6)": {
+   "cap": 7,
+   "clan": "Nosferatu",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Caine",
+   "disc": {
+    "all": [
+     "ani",
+     "for",
+     "obf",
+     "pot",
+     "tha"
+    ],
+    "sup": [
+     "ani",
+     "obf",
+     "pot"
+    ]
+   },
+   "fx": {
+    "eachCombat": {
+     "pr": 1
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat: Serhat gets 1 optional press each combat.'"
+  },
+  "Tommaso Sforza (G6)": {
+   "cap": 7,
+   "clan": "Hecata",
+   "sect": "Independent",
+   "group": "6",
+   "disc": {
+    "all": [
+     "aus",
+     "dom",
+     "for",
+     "obl",
+     "tha"
+    ],
+    "sup": [
+     "aus",
+     "obl",
+     "tha"
+    ]
+   },
+   "fx": {
+    "endAllyCombat": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Once each turn, if he is ready, Tommaso can burn 1 blood before range is determined in a combat involving a wraith or zombie ally you control to end that combat.'"
+  },
+  "Věnceslava, The Implacable (G6)": {
+   "cap": 9,
+   "clan": "Brujah",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Power and the Inner Voice",
+   "disc": {
+    "all": [
+     "cel",
+     "dom",
+     "for",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "dom",
+     "for",
+     "pot",
+     "pre"
+    ]
+   },
+   "title": "Archbishop",
+   "votes": 2,
+   "fx": {
+    "poolAfterPreyBurn": 1
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat Archbishop of Ostrava: Once each turn, after resolution of an action performed by Věnceslava during which your prey burned 1 or more pool, you can gain 1 pool.'"
+  },
+  "Üresség (G6)": {
+   "cap": 8,
+   "clan": "Brujah",
+   "sect": "Sabbat",
+   "group": "6",
+   "path": "Power and the Inner Voice",
+   "disc": {
+    "all": [
+     "cel",
+     "dom",
+     "for",
+     "pot",
+     "pre"
+    ],
+    "sup": [
+     "cel",
+     "pot",
+     "pre"
+    ]
+   },
+   "title": "Archbishop",
+   "votes": 2,
+   "fx": {
+    "bleedIf": {
+     "n": 1,
+     "when": "preyPool",
+     "max": 10
+    },
+    "votesIf": {
+     "n": 1,
+     "when": "preyPool",
+     "max": 10
+    }
+   },
+   "note": "V5 library, crypt wave B (22 Dec 2026, D-150). 'Sabbat Archbishop of Budapest: While your prey has 10 or fewer pool, Üresség gets +1 vote and +1 bleed.'"
   }
  }
 }
