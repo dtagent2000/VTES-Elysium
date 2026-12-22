@@ -524,10 +524,9 @@ const CARD_WORTH = {
       if(life < left) now -= 7;
       const pp = prey ? bot._seatPool(prey) : 0; let base = 0, k = 0;
       if(pp > 0) for(const c of rv.filter(c => !c.locked && (c.blood | 0) > 0)){   // the look-ahead rule (D-58; 5b's egress review): only a Ravnos whose OWN scorer would bleed now, by the amount it would bleed
-        if(bot._aheadNoAct(c)) continue;   // v0.7.0: one the posture keeps up does not bleed
         const a = bot._aheadPick(c), pk = a && a.pick; if(!pk || pk.kind || pk.illegal || !((pk.n | 0) > 0)) continue;
         base += pk.n | 0; k++; }
-      if(k && base < pp && base + k >= pp) now += 6;   // the +1 on each of this turn's planned bleeds would take my prey out (if they land: the finisher's read, a prior)
+      if(k && base < pp && base + k >= pp) now += 6;   // the +1 on each of this turn's planned bleeds would take my prey out (if they land: the finisher's read, a prior; then it is a kill turn, and the last stand keeps nobody up)
     }
     return { flows: f, now, life, situational: true };
   }
@@ -2760,13 +2759,16 @@ class Bot {
     const bled = c => !!(this._turnActs && this._turnActs[c.id] && this._turnActs[c.id].has('bleed')); if(v && bled(v)) return 0;
     const land = this._myBleedEach().filter(e => (e.v === v || !e.v.locked) && !bled(e.v)).reduce((a, e) => a + e.n, 0) + this._v5Allies(c => !c.locked && c !== v && c.inTurn !== (this.ownTurns | 0)).reduce((a, c) => a + (this._v5Body(c).bleed | 0), 0);
     return land >= pp ? pp : 0; }
+  _refKills(v){                      // a referendum v can call now would take my prey's last pool, more likely than not (Día de los Muertos in play: for certain)
+    const s = this.preySeat(), pp = s && s !== this.seat && this.o.killTurn !== 0 ? this._seatPool(s) : 0; if(!(pp > 0) || (this._turnActs && this._turnActs[v.id] && this._turnActs[v.id].has('political'))) return false;
+    const r = this._bestPoliticalFor(v); return !!r && (r.pass || 0) >= 0.5 && (r.n | 0) >= pp; }
   _killPick(v, ctx, choice){         // the action choice took something else on a turn my prey can fall: the bleed goes first (a referendum and a pool action stand: they burn pool too)
     const pk = choice && choice.pick; if(!pk || !pk.kind || pk.kind === 'political' || pk === ctx.pd || !ctx.plain || ctx.plain.illegal) return; const pp = this._killTurn(v); if(!pp) return;
     const C = [ctx.plain, ctx.card].filter(c => c && !c.illegal && (c.n | 0) > 0).sort((a, b) => (((b.n | 0) >= pp) - ((a.n | 0) >= pp)) || ((b.st | 0) - (a.st | 0)) || ((b.n | 0) - (a.n | 0))); if(!C.length) return;
     this._emit('kill-turn', { vamp: v.name, was: pk.kind, card: pk.name || null, n: C[0].n | 0, prey: pp }); choice.why = 'my prey can fall this turn: a bleed for ' + (C[0].n | 0) + ' before ' + (pk.name || pk.kind); choice.pick = C[0]; }
   _keepBlocker(v, actors, ai, opt){    // v0.6.229: opt.unlockedN -- the unlocked count as it will be (_ballGuard asks before the Ball's lock). B2 posture: bodies stay home -- the grinding deck's quota by design, or the LAST body when the predator is a bleeder and my pool is within reach
     if((v.blood | 0) === 0) return null;                                           // the mandatory hunt wins
-    if(this._lastStand() && !this._wakeCardFor(v) && !this._killTurn(v)){ const a = this._upAnswer(v);   // v0.7.0: the last body that can play the answer in hand (a look ahead, opt.unlockedN, asks those after v in its order: the ones before will have acted)
+    if(this._lastStand() && !this._wakeCardFor(v) && !this._killTurn(v) && !this._refKills(v)){ const a = this._upAnswer(v);   // v0.7.0: the last body that can play the answer in hand (a look ahead, opt.unlockedN, asks those after v in its order: the ones before will have acted)
       if(a && !(opt && opt.unlockedN != null ? actors.slice(ai + 1) : this.board).some(c => c && c !== v && (c.blood | 0) > 0 && this._upAnswer(c))) return { tto: this.turnsToOust(), quota: 1, answer: a.name, why: 'keeps ' + v.name + ' unlocked for ' + a.name + ': my predator is ' + this.turnsToOust() + ' turn(s) from taking me out' }; }
     const others = actors.slice(ai + 1).filter(c => c.zone === 'ready' && !c.locked);
     const preyT = this.table[this.preySeat()]; const preyPool = (preyT && preyT.pub && typeof preyT.pub.pool === 'number') ? preyT.pub.pool : 30;
@@ -6108,9 +6110,8 @@ class Bot {
     this._emit('w5-piper', { vamp: v.name, card: r.name });
   }
   _w5DiaPlan(){                      // Día de los Muertos: the look ahead (D-58) -- each ready unlocked Sabbat of mine is asked twice, with the card in play (its referendum passes by itself: _passP) and without: the referendum the table would vote down is the one the card is for. Worth what that turn gains over the action it would take instead (its own referendum at the table's odds, a bleed's amount at my hit rate, or 1). v0.7.0: until then only the referendum it would call anyway was asked, at its odds, and in 120 matches the card was held 186 times and never played
-    let best = null; const had = this._w5Dia, ask = (v, on) => { this._w5Dia = on ? { turn: this._turnSerial | 0, used: false } : null; try { return this._aheadPick(v); } finally { this._w5Dia = had; } };
+    let best = null; const had = this._w5Dia, ask = (v, on) => { this._w5Dia = on ? { turn: this._turnSerial | 0, used: false } : null; try { return on && this._aheadNoAct(v) ? null : this._aheadPick(v); } finally { this._w5Dia = had; } };   // with the card in play: would the minion loop keep it home, or send it hunting?
     this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && this._vampSect(c) === 'Sabbat').forEach(v => {
-      if(this._aheadNoAct(v)) return;   // the minion loop would keep it home, or it must hunt
       const a1 = ask(v, true), pk = a1 && a1.pick; if(!pk || pk.kind !== 'political') return;
       const a0 = ask(v, false), p0 = a0 && a0.pick, odds = p0 && p0.kind === 'political' ? (p0.value || 0) * (p0.pass || 0) : Math.max(1, p0 && !p0.kind ? (p0.n | 0) * this._pBleedThrough() : 1);
       const gain = (pk.value || 0) - odds; if(!best || gain > best.gain) best = { vamp: v, gain, why: 'Día de los Muertos: ' + v.name + '’s ' + pk.name + ' passes by itself -- worth ' + (pk.value || 0).toFixed(2) + ' against ' + odds.toFixed(2) }; });

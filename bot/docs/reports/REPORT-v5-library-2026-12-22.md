@@ -106,7 +106,7 @@ discipline, clan, sect, Path, title or capacity.
    0.70, ventrue 1.24 → 1.18, each within two standard errors (0.09–0.12; all four seats play the new rules, so they gain nothing on each
    other). A match is a round shorter and takes 32 minutes at the client's pace, 39 before.
 2. The 14 smokes pass every gate. *Observed:* 14 of 14 in the gate run (15 matches each), and 14 of 14 at 60 deals a deck (840 matches,
-   before the release's last change: three masters' look ahead).
+   before the release's last change: two masters' look ahead and the last stand's referendum).
 3. No V5 card is unseen in the ledger's sims. *Observed:* all 308 seen, in those 840 matches and 240 more with the two decks
    that hold the rarest (Codex of the Edenic Groundskeepers 3 times in 180 matches, Día de los Muertos 11).
 
@@ -115,8 +115,8 @@ control calls on this turn passes automatically") waited in hand 186 times and w
 anyway, at the table's odds; the card is for the referendum the table would vote down. It asks twice now, with the card and without, and a
 referendum's chance is 1 while the card is in play. On the same 120 deals it was then played 3 times, and in the last 180
 matches 11 times: nine carried a referendum that the vote could have stopped, one prey fell to a bleed first, and one was wasted -- the only
-caller was then kept at home by the last stand. So Día, Piper and Week of Nightmares now ask first whether the vampire they count on will
-act at all. Día waits when no political card is in hand or the votes are there without it (what the referendum gains is set against the
+caller was then kept at home by the last stand. So Día and Piper now ask first whether the vampire they count on will act at all, and a
+referendum that would take the prey out goes before the last stand. Día waits when no political card is in hand or the votes are there without it (what the referendum gains is set against the
 action it replaces: a bleed at its amount and my hit rate, anything else at 1 pool). The first Sabbat vampire that calls takes the
 certainty; the key order (`keyLast`) gives the political cards to the best caller. The other masters that wait (Piper, Frontal Assault,
 Week of Nightmares) wait for a reason their text gives.
@@ -139,7 +139,7 @@ with three ready vampires, 46 % at 2 pool: vampires hunted by choice 980 times w
 taken it out were blocked with stealth in hand that beat the counter, because it might be outbid.
 
 **The last stand** (`lastStand`): with the predator within a turn and a half of taking me out, the last body that can play the answer stays up
-(not with a wake in hand, not when the prey can fall this turn), is not spent on blocking an action that is no bleed, sends a bleed on
+(not with a wake in hand, not when the prey can fall this turn to the bleeds left or to its own referendum), is not spent on blocking an action that is no bleed, sends a bleed on
 rather than block it when that leaves it unlocked and another can follow, and keeps the last bounce through a bleed of 1.
 **The kill turn** (`killTurn`): when what my unlocked bodies can still land reaches the prey's pool, nobody hunts by choice, a bleed goes before
 any other action but a referendum or a pool action, and stealth that beats the counter is spent on the bleed that takes the prey out.

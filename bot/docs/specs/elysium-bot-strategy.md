@@ -299,7 +299,7 @@ Promoted to **T9a/T9b** in `elysium-bot-training-backlog.md`.
   unlock and at the head of the minion phase); these two change with every action, so the strategy layer answers them when asked and the plan
   row does not carry them: `_lastStand()` (my predator within 1.5 turns of taking me out by the table model's `turnsToOust`, and a bounce has
   a third Methuselah to go to) and `_killTurn(v)` (my prey's pool, when what my unlocked bodies that have not bled can still land reaches
-  it). Readers: who stays up (`_keepBlocker`), the target's window (three tags: `answer-kept`, `bounce-first`, `bounce-kept`), the hunt, the
+  it), with `_refKills(v)` beside it for a referendum v can call that would do the same. Readers: who stays up (`_keepBlocker`), the target's window (three tags: `answer-kept`, `bounce-first`, `bounce-kept`), the hunt, the
   action choice (`_killPick`) and the stealth contest (`lethal`). Neither says that a lunge is right: `plan.posture` still does, and the kill
   turn holds only when the sum reaches the pool now. The numbers behind the two bounds: of 840 matches' own turns, 48 % ended in my oust
   before my next unlock at half a turn, 18 % up to one, 10 % up to one and a half.
