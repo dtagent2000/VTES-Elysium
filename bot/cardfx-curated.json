@@ -1269,12 +1269,7 @@
    "note": "E1 (25 July, elysium-bot-tremere-plan.md). '+1 stealth action. [tha] Search your library for an equipment card and equip this vampire with it (requirements and cost apply as normal; shuffle afterward). [THA] As above, but +3 stealth.' No plain mode -- the card requires tha. Transport (v1, the Ashur precedent): the server's piles are strictly hidden/count-only with no search verb, so the fetch is BOT-LOCAL -- target picked from the remaining-library estimate (deck minus hand minus board names) via the project owner's fetch ladder (Bowl-class intercept > weapons > prevent armor > rest), materialized on the acting vampire with cost paid; a _fetchDebt entry makes the later phantom draw of the same copy self-correct (consume debt, redraw, one bookkeeping chat note)."
   },
   "Murder of Crows": {
-   "t": [
-    "retainer"
-   ],
-   "cost": {
-    "blood": 1
-   },
+   "merge": true,
    "modes": [
     {
      "at": "ani",
@@ -1285,12 +1280,12 @@
     {
      "at": "ANI",
      "fx": {
-      "envDmgPerRound": 1
+      "envDmgPerRound": 1,
+      "life": 2
      }
     }
    ],
-   "note": "N0 (25 July, elysium-bot-nosferatu-plan.md). '[ani] Murder of Crows inflicts 1R damage on the opposing minion each round of combat during normal strike resolution. [ANI] As above, but 2 life.' The life difference (1 vs 2) is unmodeled v1 (retainer life/burn = table-handled, same honesty note as equipment durability). Consumer: the borne-crows hook -- _borneEnvFor sums attached retainer/equip envDmgPerRound at combat start and announces with the SAME phrase family as Carrion Crows ('takes N environmental damage each round'), so the existing name-agnostic victim parser applies it with zero new parse code. Employ via the generalized equip action (cost blood 1 from the acting vampire).",
-   "persistent": true
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Animal with 1 life. [ani] Murder of Crows inflicts 1R damage on the opposing minion each round of combat during normal strike resolution. [ANI] As above, but Murder of Crows has 2 life.'"
   },
   "Cats' Guidance": {
    "t": [
@@ -1466,23 +1461,30 @@
    "cost": {
     "blood": 1
    },
+   "req": {
+    "disc": [
+     "pot"
+    ]
+   },
    "modes": [
     {
      "at": "pot",
      "fx": {
       "actStealth": 2,
-      "strengthBonus": 1
+      "strengthBonus": 1,
+      "noCardNamed": "Torn Signpost"
      }
     },
     {
      "at": "POT",
      "fx": {
       "actStealth": 2,
-      "strengthBonus": 2
+      "strengthBonus": 2,
+      "noCardNamed": "Torn Signpost"
      }
     }
    ],
-   "note": "N4b (26 July, the 100% push). '+2 stealth action. [pot] Put this card on this vampire. This vampire gets +1 strength. They cannot play cards named Torn Signpost. A vampire can have only one Preternatural Strength. [POT] As above, but +2 strength.' STRENGTH IS BASE HAND-STRIKE DAMAGE -- the flat printed bonus is addition, not the weapon-family (damage=strength+N) exclusion. Attach-to-SELF via the _doEquip shape (blood 1 from the actor, guarded to leave >= 1); UNDIRECTED action (the STOCK template, +2 stealth tally) so Warsaw's refresh applies -- the fifth site. Richest-mode: [POT] preferred when superior pot. One-per-vampire guard at the finder (the card's own text). Consumers: _strengthBonus(vamp) sums attached fx.strengthBonus into (a) the plain hand strike -- announced via the strikeC channel as 'hands' when boosted, so the FROZEN strikeH 'for 1' grammar stays byte-identical and the opponent's existing number-parser reads it -- (b) handStrike-tagged card strikes, and (c) _rushScore's torpor-feasibility estimate. The Torn Signpost ban is note-documented (zero copies in any registered deck; a _bestStrikeFor name-filter lands the day a deck carries both)."
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'They cannot play cards named <Torn Signpost>.' noCardNamed (_v5NotWith)."
   },
   "Protected District": {
    "t": [
@@ -8506,6 +8508,39 @@
     }
    ],
    "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Requires a baron. Usable by a locked baron. An Anarch you control gets +1 intercept. Also usable to unlock a locked Anarch you control; that Anarch attempts to block with +1 intercept, even if intercept is not yet needed.' interceptBy (_v5OrgFor)."
+  },
+  "Raven Spy": {
+   "merge": true,
+   "modes": [
+    {
+     "at": "ani",
+     "fx": {
+      "intercept": 1
+     }
+    },
+    {
+     "at": "ANI",
+     "fx": {
+      "intercept": 1,
+      "life": 2
+     }
+    }
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Animal with 1 life. [ani] The employer gets +1 intercept. [ANI] As above, but Raven Spy has 2 life.'"
+  },
+  "Lost in Crowds": {
+   "merge": true,
+   "notWith": [
+    "Into Thin Air"
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Lost in Crowds and Into Thin Air cannot both be played during the same action.' notWith (_v5NotWith)."
+  },
+  "Into Thin Air": {
+   "merge": true,
+   "notWith": [
+    "Lost in Crowds"
+   ],
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Into Thin Air and <Lost in Crowds> cannot both be played on the same action.' notWith (_v5NotWith)."
   }
  },
  "crypt": {
