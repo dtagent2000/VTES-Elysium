@@ -9,11 +9,11 @@ what was measured, what is left and why. The plan is `specs/spec-v5-complete-202
 |---|---:|---:|
 | V5 library cards the bots play (of 308; `CARDS.md`) | 212 | 308 |
 | read clause by clause against KRCG's text | 126 | 308 |
-| with a gap left (an option not taken, a display, a human's card: below) | — | 18 |
+| with a gap left (an option not taken, a display, a human's card: below) | — | 27 |
 | V5 vampires with a text of their own that are modelled (of 76) | 25 | 76 |
 | V5 decks with a strategy line of their own | 5 | 18 |
 | V5 decks in the registry the client's menu reads | 5 | 18 |
-| open entries in the sweep's register of problems | 135 | 103 |
+| open entries in the sweep's register of problems | 135 | 104 |
 
 ## What zero-vtes changed (read at `f45ca17`, 18 Dec; our pin was `f9f227f`)
 Every non-banned card is defined now (2,372 library cards, 2,120 at the pin, and 1,820 vampires), the definitions are exported as
@@ -23,19 +23,22 @@ before) and the rules digest as a reading list. KRCG's text and the rulings deci
 
 ## What was built
 - **The card engine** (`elysium-bot.js`, the block after the class; ARCHITECTURE "The card engine"). Action cards share one pipeline
-  (a finder per effect, one announce line, the target's window, its comply, the effect at resolution); an action modifier says its
-  terms on the announce line and every bot reads them before its window; allies are minions with life (they bleed, rush, block, strike
+  (a finder per effect, one announce line, the target's window, its comply, the effect at resolution); what a modifier asks of the
+  table goes out as a line of its own just before the announce, so every bot has read it before its window opens; allies are minions with life (they bleed, rush, block, strike
   and burn a card); each seat pays for what it owes itself, and a human is told in chat.
 - **115 new library entries, 27 corrected; 39 new vampires' texts, 12 completed.** The rest of the 308 were right as they stood.
-- **The bench** `test-v5-cards.js`: 343 cases for 218 cards on the abstract table, the bot's 42 new line shapes with an example each,
-  and a missing-card list that is empty. The canary holds one example of each line against main's grammar.
+- **The bench** `test-v5-cards.js`: 401 cases for 230 cards on the abstract table (174 of the 308 library cards and 56 vampires), the
+  bot's 43 new line shapes with an example each. The other 134 library cards have their tests in the suite or the scenario bench
+  (`--missing` lists them, and none is without). The canary holds one example of each line against main's grammar.
 - **The strategy** of the 13 decks that had none (`DECK_STRATEGY`), read against the publisher's one-page guide where there is one
   (the four Paths have none: read from their cards).
 - **The 13 decks in the registry** (`gen-precon.js --embed`; D-108's three conditions hold for all 18).
 - **The hand keeps moving** (`_v5FlowIdx`): with nothing dead in hand the discard phase throws the card that has waited longest for a
   use that did not come. Every deck does it, the finished ones too (measured below).
-- **32 register entries closed**, the two active ones (8.3, 11.1) and every one a V5 deck's own play missed among them.
-- **The seventh series gate**, `ana-req.py`: every card played is held against what it asks of the vampire.
+- **32 register entries closed**, the two active ones (8.3, 11.1) and every one a V5 deck's own play missed among them; the egress
+  review added one (10.27).
+- **The seventh series gate**, `ana-req.py`: every card a vampire played, action cards and political cards too, is held against what it
+  asks of that vampire.
 
 ## What the reading found and corrected
 Each is built and has a case on the bench or in the suite. Cards of the finished decks are marked °.
@@ -93,8 +96,8 @@ pathdeath 0.5 · nosferatu 0.5 · pathcaine 0.5 · salubri 0.4. A deck's number 
 worth: the Path of Caine takes a vampire down in every third combat and has few cards that turn that into pool; its diablerie waits for
 the owner (O-15).
 
-**The requirement audit**: 44,988 cards played by a vampire in 832 matches, none against its discipline, clan, sect, Path, title or
-capacity.
+**The requirement audit**: 77,906 cards played by a vampire in the 840 matches of the 14 smokes at 60 deals a deck, none against its
+discipline, clan, sect, Path, title or capacity.
 
 ## Predictions
 1. The four starters' 240 passes every gate; their play moves (the flow discard, the corrections marked ° above) and every kind of move
@@ -102,7 +105,7 @@ capacity.
 2. The 14 smokes pass every gate. *Observed:* (pending)
 3. No V5 card is unseen in the ledger's sims. *Observed:* (pending)
 
-## Left, with the reason (18 cards; none is a play the text forbids)
+## Left, with the reason (27 cards; none is a play the text forbids)
 - **Options the bots do not take**: Eyes of the Wild by a vampire already attempting to block (10.12); Night Terrors before an attempt
   (11.6); a second Grand Ball, the other seats' Toreadors in the Justicar's estimate (10.8); a second Absolute Tyranny in one referendum
   (10.10); Claws of the Dead for an additional strike alone (12.3); Quickness [CEL] stacked (12.1); Life in the City on another seat's
@@ -119,7 +122,7 @@ capacity.
 - *Carried*: Banishment of a borrowed vampire goes to its last permanent controller in the text; ours sends it to its owner (no V5 deck
   borrows one for good). The register's open entries above. Bot diablerie (O-15). The other 172 cards of the V5 sets that no precon
   holds: their numbers are cross-checked, their play is not built.
-- *Carried to main* (the handoff): the 42 line shapes for the protocol's §12; the hotseat bridge and four pile messages; what a human
+- *Carried to main* (the handoff): the 43 line shapes for the protocol's §12; the hotseat bridge and three pile messages; what a human
   sees of Yawp Court, True Love's Face, Seeds of Terror, Seduction and Private Audience.
 - *Dropped*: the other side of a bridged duel that ends late when its opponent is already down (not seen in the sims); `zero-defs.js`
   names a witness generator that was never written (the comment is gone; the scenario bench holds the values).

@@ -29,4 +29,4 @@ moves, no wire change; its reply relays the owner's answer on O-46, no tempo wai
 texts). v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight handoffs (the queued bridge,
 v0.6.235, the guide for v2.6.179, the licence, v0.6.236, v0.6.237, v0.6.240, v0.6.241): its items built or declined, the handoffs
 to history, the copies refreshed to the root's release / canary v1.7.0, `bot/README.md` pointing at the root `LICENSE`. Open: the
-public repository (main's own scope, the reply's §6); the guide (301 curated) to re-embed.
+public repository (main's own scope, the reply's §6); the guide (455 curated) to re-embed.

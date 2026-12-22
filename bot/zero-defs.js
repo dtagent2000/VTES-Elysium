@@ -19,7 +19,7 @@ function normName(s){   // gen-review-sheet.js's, kept identical (its self-test 
   const m = /^(.*), (The|An|A)$/.exec(t); if (m) t = m[2] + ' ' + m[1];
   return t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
-/* A JSON value of the export in the notation of their source: an enum variant is a string ("LockSelf"), or an object with one capitalised
+/* A JSON value of the export in the notation of their source: an enum variant is a string ("SomeEffect"), or an object with one capitalised
    key; its payload a number, a list, a struct or another variant. `head` names the enum where the notation needs it. */
 const isVariant = o => o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length === 1 && /^[A-Z]/.test(Object.keys(o)[0]);
 const HEAD = { stat: 'Stat', requires: 'Requirement', then: 'Effect', otherwise: 'Effect', effects: 'Effect', kind: 'Kind', filter: 'Requirement', who: 'Who', on: 'On', target: 'Target' };

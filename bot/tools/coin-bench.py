@@ -64,16 +64,22 @@ def rows_of(dirs, k):
     return out
 
 def solve(rows, k):
-    """VP ~ the deck at its table + the seat + the factors: the factors' coefficients, their standard errors and the residuals"""
-    import numpy as np
-    cells = sorted({r[0] for r in rows}); seats = sorted({r[2] for r in rows}); ci = {c: i for i, c in enumerate(cells)}; n0 = len(cells) + len(seats) - 1
-    X = np.zeros((len(rows), n0 + k)); y = np.array([r[4] for r in rows], float)
-    for i, r in enumerate(rows):
-        X[i, ci[r[0]]] = 1
-        if r[2] != seats[0]: X[i, len(cells) + seats.index(r[2]) - 1] = 1
-        for j in range(k): X[i, n0 + j] = r[3][j] - 0.5
-    b = np.linalg.lstsq(X, y, rcond=None)[0]; res = y - X @ b; s2 = float(res @ res) / max(1, len(rows) - X.shape[1]); C = np.linalg.pinv(X.T @ X) * s2
-    return [(float(b[n0 + j]), math.sqrt(C[n0 + j, n0 + j])) for j in range(k)], [res + X[:, n0 + j] * b[n0 + j] for j in range(k)]
+    """VP ~ the deck at its table + the seat + the factors (least squares by the normal equations): the factors' coefficients, their standard errors and the residuals"""
+    cells = sorted({r[0] for r in rows}); seats = sorted({r[2] for r in rows}); ci = {c: i for i, c in enumerate(cells)}; n0 = len(cells) + len(seats) - 1; p = n0 + k
+    X = [[(ci[r[0]], 1.0)] + ([(len(cells) + seats.index(r[2]) - 1, 1.0)] if r[2] != seats[0] else []) + [(n0 + j, r[3][j] - 0.5) for j in range(k)] for r in rows]
+    M = [[1e-9 if i == j else 0.0 for j in range(p)] + [1.0 if i == j else 0.0 for j in range(p)] for i in range(p)]; g = [0.0] * p
+    for x, r in zip(X, rows):
+        for i, u in x:
+            g[i] += u * r[4]
+            for j, v in x: M[i][j] += u * v
+    for c in range(p):   # Gauss-Jordan: the right half becomes the inverse
+        q = max(range(c, p), key=lambda i: abs(M[i][c])); M[c], M[q] = M[q], M[c]; d = M[c][c]; M[c] = [v / d for v in M[c]]
+        for i in range(p):
+            f = M[i][c]
+            if i != c and f: M[i] = [a - f * b for a, b in zip(M[i], M[c])]
+    C = [m[p:] for m in M]; b = [sum(C[i][j] * g[j] for j in range(p)) for i in range(p)]; res = [r[4] - sum(b[i] * u for i, u in x) for x, r in zip(X, rows)]
+    s2 = sum(e * e for e in res) / max(1, len(rows) - p)
+    return [(b[n0 + j], math.sqrt(max(0.0, C[n0 + j][n0 + j] * s2))) for j in range(k)], [[e + (r[3][j] - 0.5) * b[n0 + j] for e, r in zip(res, rows)] for j in range(k)]
 
 def fit(dirs, factors):
     names = factors.split(','); k = len(names); rows = rows_of(dirs, k)

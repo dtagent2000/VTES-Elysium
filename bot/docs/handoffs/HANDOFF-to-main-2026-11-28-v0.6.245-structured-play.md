@@ -35,9 +35,9 @@ fit the template; such a play falls back to today's lines.
 - **Choices and cost:** the mode's options and X values chosen, and the cost paid.
 
 ## A reference model
-zero-vtes (MIT; the bot reads it as a development-time reference): each mode declares a `TargetSpec { kind: Minion | Seat |
-Uncontrolled | Card, filter: [requirements such as NotControlled, TargetVampire, TargetClan, Younger] }`; the chosen target is a
-`Target` enum; `directed_seat()` derives direction from the action's kind and its target. The requirements a client needs
+zero-vtes (MIT; the bot reads it as a development-time reference): each mode declares what it may target -- a kind (a minion, a
+Methuselah, an uncontrolled vampire, a card) and a list of filters (not one's own, a vampire, a clan, a younger one) -- the chosen
+target is one typed value, and the action's direction follows from its kind and its target. The requirements a client needs
 (disciplines and levels per mode) are in KRCG's v5 dump, which the client already reads.
 
 ## Questions for main
@@ -47,7 +47,8 @@ Uncontrolled | Card, filter: [requirements such as NotControlled, TargetVampire,
 4. Which windows come first? The bot's suggestion: action cards (announcement) first, then modifiers and reactions.
 
 ## The bot side since then (22 Dec, v0.7.0)
-- The V5 decks' card data is exact against KRCG (all 18, not only the five starters), and between bots the acting bot now says the
-  card, the level, the target and what a modifier asks of the table on one announce line (the v0.7.0 handoff, §3). That line is the
-  same information as the event asked for here; a human's play is the half that is missing.
+- The V5 decks' card data is read clause by clause against KRCG's text (all 18 decks, not only the five starters), and between bots
+  the acting bot now says the card, the level and the target on its announce line, and what a modifier asks of the table on lines of
+  their own just before it (the v0.7.0 handoff, §3). Together they are the same information as the event asked for here; a human's
+  play is the half that is missing.
 - Register 11.15 + 11.17 (one record per action) wait for the event, so they are not built twice.

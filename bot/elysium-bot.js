@@ -673,8 +673,10 @@ const poolTargetName = t => { const m = t && t.match(/^(.+)'s pool$/); return m 
 /* ---------- the cardfx library (elysium-cardfx.json) ----------------------
    Facts about cards (see elysium-cardfx-design.md). Loaded once; lookups run
    the THREE-TIER ladder: exact -> lowercase alias -> norm index (built here). */
+const FX_PREP = new WeakMap();            // v0.7.0: a parsed table -> its prepared form (the client hands every seat the same object)
 function prepCardfx(raw){                 // v0.6.94 (HB0): the file-free half -- a browser bridge passes the parsed JSON straight in (o.cardfxData); loadCardfx below is now just fs + this
   if(!raw || raw.fxv !== 1 || !raw.lib || !raw.crypt) return null;
+  const had = FX_PREP.get(raw); if(had) return had;
   const normIdx = new Map();
   const put = (k, canonical) => { const n = FX_NORM(k); if(n && !normIdx.has(n)) normIdx.set(n, canonical); };
   Object.keys(raw.lib).forEach(k => put(k, k));
@@ -683,11 +685,14 @@ function prepCardfx(raw){                 // v0.6.94 (HB0): the file-free half -
   const nameOf = new WeakMap(); Object.keys(raw.lib).forEach(k => nameOf.set(raw.lib[k], k));   // V5C: an entry -> its name
   const modeOf = new WeakMap();   // v0.6.236 (the pilot's review, K2): a library mode -> its entry, so the one discipline gate every hand finder asks (_modeUsableBy) also reads the entry's requirement markers (anarchReq)
   Object.keys(raw.lib).forEach(k => { const e = raw.lib[k]; (e && Array.isArray(e.modes) ? e.modes : []).forEach(mo => { if(mo && typeof mo === 'object') modeOf.set(mo, e); }); });
-  return { lib: raw.lib, crypt: raw.crypt, alias: raw.alias || {}, normIdx, counts: raw.counts || {}, modeOf, nameOf };
+  const fx = { lib: raw.lib, crypt: raw.crypt, alias: raw.alias || {}, normIdx, counts: raw.counts || {}, modeOf, nameOf }; FX_PREP.set(raw, fx); return fx;
 }
+let FX_FILE = null;                       // v0.7.0: the card table is parsed once a file and process (4 MB a bot: a table's five seats, the suite's thousands) -- it is read-only, a test that changes an entry works on a copy
 function loadCardfx(file){
   let raw;
-  try{ raw = JSON.parse(fs.readFileSync(file, 'utf8')); }catch(e){ return null; }   // fs is null in a browser -> TypeError -> caught -> null, same honest degradation as a missing file
+  try{ const st = fs.statSync(file), key = file + '|' + st.mtimeMs + '|' + st.size;
+    if(!FX_FILE || FX_FILE.key !== key) FX_FILE = { key, raw: JSON.parse(fs.readFileSync(file, 'utf8')) };
+    raw = FX_FILE.raw; }catch(e){ return null; }   // fs is null in a browser -> TypeError -> caught -> null, same honest degradation as a missing file
   return prepCardfx(raw);
 }
 
@@ -1235,7 +1240,7 @@ class Bot {
     this.send({ t: 'log', html: 'Phase: <b>' + name + '</b>.' });
   }
 
-  gid(){ return 'bot' + (++this._gid) + '_' + Date.now().toString(36).slice(-4); }
+  gid(){ return 'bot' + (this.seat || 0) + 'c' + (++this._gid) + '_' + Date.now().toString(36).slice(-4); }   // v0.7.0: with the seat -- the hands dealt in one tick gave every seat's first vampires the same ids, and a taken vampire's cards then hung on the taker's own
 
   buildPub(){
     const memo = this._memoMap();      // v0.6.221 (D-113 (1)): the table's memory, derived once a push
@@ -1356,7 +1361,7 @@ class Bot {
         this._turnSerial = (this._turnSerial | 0) + 1; this._monsterUsed = null; this._sgwEndUsed = null; this._lastCombat = null; this._cotCancel = null; this._myBlockOf = null; this._blockedLockVamp = null;   /* v0.6.241: + the Mirror Walk-locked blocker (L-95) */   // v0.6.217 (the egress review): Monster's and Guiding Wisdom's once-each-turn, the last combat, a Change of Target -- none carries into a new game
         this._holdBy = new Set(); if(this._holdRemT){ clearTimeout(this._holdRemT); this._holdRemT = null; }   // v0.6.95: a fresh game holds for nobody
         this._ceBanRec = null; this._ceBanCombat = null; this._ntg = null; this._ntgCombat = null; this._eachMvUsed = null;   // v0.6.236 (the Banu Haqim pilot; L-95): a new game carries no rush card's ban, no Night Terrors' strike, no maneuvers each combat used
-        this._replHold = []; this._perUnlock = new Map();   // v0.6.235 (the finished decks' round): a new game holds no replacement and has played no once-between-unlocks card
+        this._v5Lvl = null; this._replHold = []; this._perUnlock = new Map();   // v0.6.235 (the finished decks' round): a new game holds no replacement and has played no once-between-unlocks card
         this._holdAnnounced = false; this._pendingTurn = null;   // v0.6.108: and carries no queued turn or stale hold announcement
         this._floorUntil = 0; this._refHeard = null; this._refSpoke = false; if(this._refHeardW){ this._refHeardW.go(); this._refHeardW = null; }   // v0.6.240 (D-137; L-95): a new game's floor is free and no vote round is in flight
         this._holdThaw();   // v0.6.198: a wait frozen by the old game's hold runs again, as it would have unheld
@@ -1490,7 +1495,7 @@ class Bot {
         if(m.seat !== this.turnSeat){ this._standing = null; this._noteOwed = null; }   // v0.6.245 (11.11): an attempt never stands past its turn, nor a superseded record's owed phrase (pass 5)
         if(m.seat !== this.turnSeat && this.turnSeat && this.opp && this.opp[this.turnSeat] && this.opp[this.turnSeat].memo) this._hMemoTurnEnd(this.turnSeat);   // v0.6.225: their turn ended -- an open record resolves; the answer window closes (or lasts their next turn)
         if(m.seat !== this.turnSeat){ this._srWindowClosed('the turn changed', false); this._srSent = null; this._releaseHolds('action', 'combat'); }   // v0.6.239 (the egress review, findings 1 and 2): the last turn's 'as played' windows, actions and combats are over -- a reaction's 'Do not replace until after this action' is released here, never inside its action (_flushDraws releases in my own turn only). Drawn at the end of this dispatch when the next turn is another seat's; when it is mine, at my master phase's flush, counted in _handCount until then (pass 2, finding 4: a draw sent here was still in flight when Dreams' +2 read the hand)
-        this._atEnd(null); this._caOwed = null; if(m.seat !== this.turnSeat) this._v5OnTurn(m.seat);   // V5C
+        this._v5AtPost = null; this._atEnd(null); this._caOwed = null; if(m.seat !== this.turnSeat) this._v5OnTurn(m.seat);   // V5C
         if(m.seat !== this.turnSeat){ this._turnActN = 0; this._turnSerial = (this._turnSerial | 0) + 1; this._rebelUsedThisTurn = false; }   // v0.6.217: + the turn's serial (Monster's 'once each turn' = once in each player's turn [ANK 20180719-4])   // v0.6.215 (V5 wave 3): the actions announced in this turn's minion phase so far (Channel 10: 'not usable during the first action in a minion phase')
         this.turnSeat = m.seat;
         if(this.started && !this.out && m.seat !== this.seat && m.seat) this._w5HumanTurn(m.seat);   // v0.6.230 (V5 wave 5): Anarch Revolt's reminder to a human
@@ -1565,7 +1570,7 @@ class Bot {
         else if(act === 'lock') c.locked = true;
         else if(act === 'unlock') c.locked = false;
         else if(act === 'flip') c.faceDown = !c.faceDown;
-        else if(act === 'burn'){ const was = c.zone; c.zone = 'burned'; if(was === 'ready' && (c.kind === 'crypt' || this._w5IsAlly(c.name))) this._w5MinionLost(c, 'burned'); const gone = this.board.filter(x => x !== c && (x.attachTo === c.name || (c.id && (x.host === c.id || x.attachTo === c.id)))); this.board = this.board.filter(x => x !== c && !gone.includes(x)); gone.forEach(x => { if(this._mineCard(x)) this._toAsh(x.name); }); this.note('Trainbot: ' + c.name + ' is burned' + (was === 'torpor' ? ' (diablerie or final death in torpor)' : '') + '.'); this._emit('burned-by-table', { card: c.name, from: was }); }   // v0.6.237 (the egress review): the cards on it go with it -- by host or id as well as by name (a given card's attachTo is an id since srv-2.6.47; an income master's link is host), mine to my ash heap (_archonBurned's shape; a card that came by a give -- an owner, or an attachTo -- is the giver's). v0.6.129: the table burns one of my cards -- a human's diablerie of my torpored vampire had no verb (spec to main: add Burn to the bot-element menu)
+        else if(act === 'burn'){ const was = c.zone; c.zone = 'burned'; if(was === 'ready' && (c.kind === 'crypt' || this._w5IsAlly(c.name))) this._w5MinionLost(c, 'burned'); const gone = this.board.filter(x => x !== c && (x.attachTo === c.name || (c.id && (x.host === c.id || x.attachTo === c.id)))); this.board = this.board.filter(x => x !== c && !gone.includes(x)); gone.forEach(x => this._ashCard(x)); this.note('Trainbot: ' + c.name + ' is burned' + (was === 'torpor' ? ' (diablerie or final death in torpor)' : '') + '.'); this._emit('burned-by-table', { card: c.name, from: was }); }   // v0.6.237 (the egress review): the cards on it go with it -- by host or id as well as by name (a given card's attachTo is an id since srv-2.6.47; an income master's link is host), mine to my ash heap (_archonBurned's shape; a card that came by a give -- an owner, or an attachTo -- is the giver's). v0.6.129: the table burns one of my cards -- a human's diablerie of my torpored vampire had no verb (spec to main: add Burn to the bot-element menu)
         else if(act === 'torpor'){ c.zone = 'torpor'; const tp = this._openSlot('torpor', c); c.x = tp.x; c.y = tp.y; this._fameTorporHook(c); }   // v0.4.5: reposition too -- a bare zone flip left x/y wherever the card used to be (e.g. still its old uncontrolled slot), off the actual torpor/ready row
         else if(act === 'untorpor'){ c.zone = 'ready'; const rp = this._openSlot('ready', c); c.x = rp.x; c.y = rp.y; this._emit('recover', { vamp: c.name, via: 'untorpor' }); }
         else return;                     // unknown verb: ignore rather than push a no-op board
@@ -1745,7 +1750,7 @@ class Bot {
     if(seen(this.board, true)) return true;
     return Object.keys(this.table || {}).some(k => +k !== this.seat && seen(((this.table[k] || {}).pub || {}).cards, false));
   }
-  _titleVoters(){ const out = []; (this.board || []).forEach(c => { if(!c || c.kind !== 'crypt' || c.zone !== 'ready') return; const v = this._titleOf(c).votes; if(v > 0) out.push({ c, votes: v }); }); return out; }   // v0.6.217: _titleOf (a title card replaces the printed title)
+  _titleVoters(){ const out = []; (this.board || []).forEach(c => { if(!c || c.kind !== 'crypt' || c.zone !== 'ready' || !this._v5CanVote(c)) return; const v = this._titleOf(c).votes; if(v > 0) out.push({ c, votes: v }); }); return out; }   // v0.6.217: _titleOf (a title card replaces the printed title)
   _votesToCast(dir, stake){          // v0.6.127: my title votes for THIS referendum after the crypt layer. Silverson-class tax on an AGAINST vote: each voting vampire burns the tax; one that would drop to 0 blood pays only when the referendum costs me pool, and a 0-blood vampire's votes stay home. Alexa-class discard: only when it costs me pool (the caller's side holds it like any other boost).
     const tax = dir === 'against' ? this._cryptVoteTax(this._refActor && this._refActor.vamp) : 0;
     let n = 0; const paid = [];
@@ -1838,9 +1843,6 @@ class Bot {
     const cnt = {}; combat.forEach(o => { cnt[FX_NORM(o.nm)] = (cnt[FX_NORM(o.nm)] | 0) + 1; });
     combat.sort((a, b) => (cnt[FX_NORM(b.nm)] - cnt[FX_NORM(a.nm)]) || (a.i - b.i));
     return { idx: combat[0].i, name: combat[0].nm, why: ousts ? 'ousts' : 'spare' };
-  }
-  _spyAddMay(v){                     // v0.6.240 (the egress review): _playSpyBank's own conditions, read only -- the floor is waited out before its +2 only when it will come
-    const av = this._actingVamp; return !!(av && !av.bounced && av.target && (av.n | 0) >= 1 && this._spyBankFor(v, av.target));
   }
   _haqimAddMay(v){                   // v0.6.240 (the egress review): _playHaqimLaw's own conditions, read only (the discard pick reads the hand) -- no floor wait for a copy that keeps its cards
     const av = this._actingVamp; return !!(av && !av.bounced && av.target && (av.n | 0) >= 1 && this._haqimLawFor(v) && this._haqimDiscardPick(v, av.target));
@@ -3084,7 +3086,7 @@ class Bot {
     if(best > 0) this._equipPreventUsed = true;
     return best;
   }
-  _equipCombatOption(vamp, key){ if(vamp && vamp.kind !== 'crypt') return this._v5AllyOption(vamp, key);   // V5C: an ally's own strike or maneuver
+  _equipCombatOption(vamp, key){ if(vamp && vamp.kind !== 'crypt'){ const o5 = this._v5AllyOption(vamp, key), b5 = this._v5BearerOption(vamp, key); return (b5 && (!o5 || b5.n > o5.n)) ? b5 : o5; }   // V5C: an ally's own strike or maneuver, or a weapon it was given (Weighted Walking Stick)
     const o = this._equipCombatOption0(vamp, key), b = this._v5BearerOption(vamp, key); return (b && (!o || b.n > o.n)) ? b : o; }   // V5C: + what a card on the vampire gives (Heroic Might [POT]: 'can strike: 2R damage')
   _equipCombatOption0(vamp, key){     // E1: fx.strike / fx.maneuver granted by borne equipment (.44). Guns are never hand strikes -> excluded under Immortal Grapple; ranged works at any range. Maneuver: once each combat.
     if(key === 'strike' && this._handStrikeOnly) return null;
@@ -3321,13 +3323,13 @@ class Bot {
       return { T: 'T6', note: 'an ordinary hunt' };
     }
     if(info.openHand) return role === 'prey' ? { T: 'T4', note: 'my hand would lie open to the table' } : { T: 'T6', note: 'an open hand for my prey\u2019s prey' };   // V5C (11.1)
+    if(sub === 'ca' || sub === 'tabling'){ const e = fxOf(info.card), f = e && (e.modes || []).map(m => m.fx && (m.fx.ca || m.fx.caIn)).find(Boolean); if(f) return { T: (f.op === 'self' ? 'T3' : f.op === 'count' || f.op === 'ashFeed' || f.op === 'heal' ? 'T6' : 'T4b'), note: info.card }; }   // V5C
     if(sub === 'tabling'){
       const e = fxOf(info.card);
       if(hasKey(e, ['lockToUnlock'])) return { T: 'T4b', note: info.card + ': an extra action every turn, as a minion more' };   // v0.6.213 (V5 wave 1): Rutor's Hand
       if(role === 'prey' && hasKey(e, ['preyBurnPerCopy'])) return { T: 'T1', amount: 3, note: info.card + ' will drip my pool' };   // Creeping Sabotage-class: the PREY pays 1/turn -- weighed as a few turns' worth
       return { T: 'T6', note: info.card + ' tabled' };
     }
-    if(sub === 'ca' || sub === 'tabling'){ const e = fxOf(info.card), f = e && (e.modes || []).map(m => m.fx && (m.fx.ca || m.fx.caIn)).find(Boolean); if(f) return { T: (f.op === 'self' ? 'T3' : f.op === 'count' || f.op === 'ashFeed' || f.op === 'heal' ? 'T6' : 'T4b'), note: info.card }; }   // V5C
     if(sub === 'rush') return { T: 'T5', note: 'a rush at ' + (info.target || 'my vampire') };
     return { T: 'T6', note: sub };
   }
@@ -3372,7 +3374,7 @@ class Bot {
   _rushWindowOpens(who, rusherVamp, vc, ro){ if(vc && vc.kind !== 'crypt' && this.started && !this.out && this._v5FailAtAlly({ cardId: vc.id, vamp: rusherVamp })) return true;   // V5C: Screamer -- 'as an action directed at an ally you control is announced'   // v0.6.107 (B1): a Deep Song rush at MY vampire -- a directed action I may block with any unlocked minion; returns true when a window opened (comply follows my own Pass). v0.6.205 (R4): ro = { noLock, targetActs, via } for a rush through Haven Uncovered (no lock, the rusher acts)
     if(!this.started || this.out) return false;
     const actorSeat = this._seatOfName(who); if(!actorSeat) return false;
-    const unlocked = this.board.some(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && c !== vc) || !!this._wakeCard();
+    const unlocked = this.board.some(c => c && this._isMinion(c) && c.zone === 'ready' && !c.locked && c !== vc) || !!this._wakeCard();   // v0.7.0: an ally blocks too
     if(!unlocked) return false;                                        // nobody to block with -- comply as before
     if(this.pending) this._clearPending('superseded by rush');
     const role = (this.nextLive(actorSeat) === this.seat) ? 'prey' : (this.prevLive(actorSeat) === this.seat) ? 'predator' : 'cross';
@@ -3384,7 +3386,7 @@ class Bot {
   _burnWindowOpens(who, actorVamp, card, steal){   // v0.6.217 (V5 wave 4): an action to burn MY card in play -- the rush window's shape (directed: my unlocked minions may block), sub 'burnCard', no pool at stake (T6); my Pass complies (_complyBurnCard), a successful block fights the actor
     if(!this.started || this.out) return false;
     const actorSeat = this._seatOfName(who); if(!actorSeat) return false;
-    if(!(this.board.some(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked) || !!this._wakeCard())) return false;   // nobody to block with -- comply
+    if(!(this.board.some(c => c && this._isMinion(c) && c.zone === 'ready' && !c.locked) || !!this._wakeCard())) return false;   // nobody to block with -- comply (v0.7.0: an ally blocks too)
     if(this.pending) this._clearPending('superseded by an action at my card');
     const role = (this.nextLive(actorSeat) === this.seat) ? 'prey' : (this.prevLive(actorSeat) === this.seat) ? 'predator' : 'cross';
     this.pending = { who, amount: 0, kind: 'rush', sub: 'burnCard', T: 'T6', role, actorSeat, actorUnlocked: 0, actingVampName: actorVamp, rushTarget: null, burnCardId: card.id, burnCard: card.name, targetActs: false, noLock: true, via: 'burnCard', contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), waitingFor: null, famedTarget: false, annAt: Date.now() };
@@ -3717,7 +3719,7 @@ class Bot {
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> attempts to leave torpor.' });
     const ans = await this._askBlock('Trainbot: ' + v.name + ' attempts to leave torpor (+1 stealth). Block?');
     await sleep(150);
-    if(ans.what === 'block'){
+    if(ans.what === 'block'){ this._v5IfBlocked(v); this._cbNext = null;   // V5C: 'if blocked' in the vampire's own text holds in torpor too [LSJ 20011022]; no combat follows
       const bl = this._actingVamp && this._actingVamp.blockedLock;   // v0.6.241 (the egress review, finding 3): Mirror Walk [THA] on my leave-torpor action -- the blocker is locked and the action ends before block resolution: no diablerie [PIB 20121216]
       if(bl){ const bs = this._lastBlockerSeat | 0, bp = (this.players || []).find(q => q && q.seat === bs), owner = bp ? bp.name : (bs ? this.seatName(bs) : null), bn = this._lastBlockerName || null;
         this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> is blocked \u2014 <b>' + esc(bl.card) + '</b>' + (bl.at ? ' [' + esc(bl.at) + ']' : '') + ': ' + (owner ? '<b>' + esc(owner) + "</b>'s " : '') + '<b>' + esc(bn || 'the blocking minion') + '</b> is locked; the action ends unsuccessfully.' });   // BLOCKED_LOCK
@@ -4183,8 +4185,8 @@ class Bot {
     if(per === 'lockedMinion') return minions.filter(c => c.locked).length;
     if(per === 'torporVamp') return cards.filter(c => c.kind === 'crypt' && c.zone === 'torpor').length;
     if(per === 'clanVamp') return readyV.filter(c => this._vampClan(c) === clan).length;   // v0.7.0: a born vampire's clan too
-    if(per === 'cap8Vamp') return readyV.filter(c => { const e = cr(c); return e && (e.cap | 0) >= 8; }).length;
-    if(per === 'indieAnarchVamp') return readyV.filter(c => { const e = cr(c); return e && /^(Independent|Anarch)$/i.test(e.sect || ''); }).length;
+    if(per === 'cap8Vamp' || per === 'cap8Ready') return readyV.filter(c => cr(c) && (per === 'cap8Vamp' || c.zone === 'ready') && this._v5CapAt(c, seat) >= 8).length;   // v0.7.0: 'a ready vampire with capacity 8 or more' (Empires Fall); the capacity in play (D-111)
+    if(per === 'indieAnarchVamp') return readyV.filter(c => { const e = cr(c); return e && c.zone === 'ready' && /^(Independent|Anarch)$/i.test(e.sect || ''); }).length;   // 'for each ready Independent or Anarch vampire' (Exclusion Principle)
     return 0;
   }
   _refValue(deltas){                 // what a delta map is worth TO ME: my prey's loss in full, my own pool at 0.8, everyone else's loss a little
@@ -4399,7 +4401,7 @@ class Bot {
     return true;
   }
   _votesEachVoters(ve){              // v0.6.228 (round F): the ready vampires of mine a per-vampire votes card reaches -- fx.votesEach {title, sect, clan}: a title (_titleOf: a title card replaces the printed one, R-43), the printed sect and clan (unknown = no)
-    return (this.board || []).filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.faceDown
+    return (this.board || []).filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.faceDown && this._v5CanVote(c)
       && (!ve.title || !!this._titleOf(c).title) && (!ve.sect || this._vampSect(c) === ve.sect) && (!ve.clan || this._vampClan(c) === ve.clan));
   }
   _bestPoliticalFor(vamp){           // a political card in hand this vampire may call, with the best legal terms and an honest pass estimate
@@ -4409,7 +4411,7 @@ class Bot {
       const h = this.fxLookup(nm); if(!h || h.kind !== 'lib' || (h.e.t || []).indexOf('political') < 0) return;
       const e = h.e;
       if(e.by && !this._caWhoOk(vamp, e.by)) return;   // V5C: who may call it, as printed (a titled Sabbat vampire ...)
-      if(this._v5NoRef && this._v5NoRef.turn === (this.ownTurns | 0) && this._v5NoRef.name === FX_NORM(h.name)) return;   // V5C: Delaying Tactics, this turn
+      if(this._v5RefBarred(h.name)) return;   // V5C: Delaying Tactics, this turn
       if(e.ref && e.ref.v5){ const c5 = this._v5RefFor(h, vamp); if(c5 && (!best || c5.value * c5.pass > best.value * best.pass)) best = Object.assign(c5, { idx }); return; }   // V5C
       if(e.ref && e.ref.fx && e.ref.fx.titleCard){ const tc = this._titleRefFor(h, vamp); if(tc && (!best || tc.value * tc.pass > best.value * best.pass)) best = Object.assign(tc, { idx }); return; }   // v0.6.217 (V5 wave 4): a title referendum (Toreador Justicar)
       if(!e.ref || !e.ref.pool) return;
@@ -4960,7 +4962,7 @@ class Bot {
     try { this._maybeCloak(v, la); } catch(e){ this.o.log('cloak error:', e.message); }   // v0.6.234 (V5 wave 6b, D-124): Shadow Cloak [OBL] after my successful action, before Freak Drive
     const inTorpor = v.zone === 'torpor';
     this._actAgainN = this._actAgainN || {};
-    if(la.noUnlock) return false;   // V5C: The Sleeping Mind [DOM], played by this action
+    if(la.noUnlock || la.ended) return false;   // V5C: The Sleeping Mind [DOM], played by this action; an action that was ENDED (Obedience, Mirror Walk [THA]) allows nothing after it [RTR 20180719] [ANK 20200207]
     { const ow = this._v5OwnUnlock(v, la, la.card); if(ow && (this._actAgainN[ow.who.id] | 0) < 2 && this._v5OwnUnlockDo(ow, v, la, actors, idx) && ow.who === v) return true; }   // V5C: a vampire's own text unlocks after an action (Aaradhya, Sakura, Kalinda; Anja's and Aline's for or after another's)
     if((this._actAgainN[v.id] | 0) >= 2) return false;                              // a hard stop: two extra actions per vampire per turn
     const queued = () => actors.indexOf(v, idx + 1) >= 0;
@@ -5748,7 +5750,7 @@ class Bot {
     v.zone = 'burned'; v.locked = false; if(wasReady) this._w5MinionLost(v, 'burned');   // Tension in the Ranks bills a READY minion lost (5b's egress review: one in torpor was billed)
     const gone = this.board.filter(x => x !== v && (x.host === v.id || (v.attached || []).includes(x.id))); v.attached = [];
     this.board = this.board.filter(x => x !== v && !gone.includes(x));
-    gone.forEach(x => { if(this._mineCard(x)) this._toAsh(x.name); });   // v0.6.237 (the egress review, pass 2): a card another player gave me goes to theirs, not my ash heap
+    gone.forEach(x => this._ashCard(x));   // v0.6.237 (the egress review, pass 2): a card another player gave me goes to theirs, not my ash heap
   }
   _wonHuntFrom(v){                   // the special hunt's target: another Ravnos of mine with the most blood (v1: my own; another seat's Ravnos -- a directed action -- is a rider), null when there is none at all
     const o = this.board.filter(c => c && c !== v && c.kind === 'crypt' && (c.zone === 'ready' || c.zone === 'torpor') && this._isRavnos(c)).sort((a, b) => (b.blood | 0) - (a.blood | 0));
@@ -7071,7 +7073,7 @@ class Bot {
     if(bonus) return { play: true, why: 'Grapple: strength +' + sb + ' fists' };
     return { play: false, why: 'Grapple held: only a fist of ' + r.fist + ' behind it' };
   }
-  _wantPress(vamp, have){ { const m5 = this._v5MustPress(vamp); if(m5) return m5; }   // V5C: Adrino's mandatory press// "do I want another round" -- have = a press is available (card or bundled). Returns { press, why, tag }.
+  _wantPress(vamp, have){ if(!this._v5PressBar()){ const m5 = this._v5MustPress(vamp); if(m5) return m5; }   // V5C: Adrino's mandatory press ('cannot press' is stronger). "do I want another round" -- have = a press is available (card or bundled). Returns { press, why, tag }.
     if(!have) return { press: false, tag: 'none', why: 'no press available' };
     if(this._v5PressBar()) return { press: false, tag: 'aim', why: 'no press: Target Vitals got through this round' };   // V5C
     const lt = this._oppLastTaken && Date.now() - this._oppLastTaken.at < 15000 && this._oppLastTaken.at >= (this._rndAt || 0) && (!this._combatOppName || this._oppLastTaken.vamp === this._combatOppName) ? this._oppLastTaken : null;   // v0.6.156: their own taken line for THIS round, if it has arrived. v0.6.202: this round's for real (_rndAt)
@@ -7170,9 +7172,9 @@ class Bot {
     return !!(e && (e.modes || []).some(mo => mo.phase && !mo.lock && mo.fx && (typeof mo.fx.poolGain === 'number' || typeof mo.fx.bloodToPool === 'number')));
   }
   _masterReqOk(e){                   // v0.6.215 (V5 wave 3, R-42): a master's requirements are met by a READY vampire I control -- the rulebook (card types): 'only a Methuselah who controls a ready minion who meets the requirements of a master card can play it'. Clan and sect through _entryReqOk; a title requirement (Papillon's 'a ready vampire with a city title') by any printed title (the city titles are not told apart: fail open on the kind, closed on none)
-    const r = e && e.req; if(r && r.path && r.pathN && this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && this._vampPath(v) === r.path).length < r.pathN) return false;   // v0.6.230 (V5 wave 5): Privileged Position -- 'Requires 2 or more ready vampires who follow the Path of Power and the Inner Voice'
+    const r = e && e.req; if(r && r.path && this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && this._vampPath(v) === r.path).length < (r.pathN || 1)) return false;   // v0.7.0: a printed Path is a requirement as a clan is (the advanced rules, 5.7.6).   // v0.6.230 (V5 wave 5): Privileged Position -- 'Requires 2 or more ready vampires who follow the Path of Power and the Inner Voice'
     if(!(e && e.anarchReq) && (!r || (!(r.clan && r.clan.length) && !r.sect && !r.title))) return true;   // v0.6.236 (K2): 'Requires a ready Anarch' (anarchReq: Carfax Abbey, The Anarch Free Press, Piper ...) is met by a ready Anarch I control
-    return this.board.some(v => v && v.kind === 'crypt' && v.zone === 'ready' && this._entryReqOk(e, v) && (!(r && r.title) || this._printedTitle(v)));
+    return this.board.some(v => v && v.kind === 'crypt' && v.zone === 'ready' && this._entryReqOk(e, v) && this._titleOk({ e }, v));   // v0.7.0: req.titles tells the city titles apart (Papillon: a prince, a baron, an archbishop)
   }
   _printedTitle(v){ return (v && this._titleOf(v).title) || null; }   // v0.6.217: the title the vampire HOLDS -- a title card replaces the printed one (the name kept: R-42's master requirement and Carfax Abbey's baron read it)
   _masterHold(h){                    // v0.6.215: a master whose effect needs something the table does not offer now -- held in hand, never played blind
@@ -7955,7 +7957,7 @@ class Bot {
   _setTallyB(n){                     // fas A+ (16 July): a NEW block attempt's intercept, written fresh -- per-minion per the rulebook; _writeTally's own merge preserves the attacker's a   // VA review: negatives pass through (rulebook below-0); -9 sanity cap
     this._writeTally({ mode: 'block', b: Math.min(99, Math.max(-9, n | 0)) });
   }
-  _announceTallyA(raw){ { const a5 = this._actingVamp; if(a5){ if(!a5.tallied) raw = (raw | 0) + this._v5VeilUse(); a5.tallied = true; if(a5.annStealth) raw = (raw | 0) + a5.annStealth; } }   // V5C: Form of the Cobra's stealth, given as the action is announced
+  _announceTallyA(raw){ { const a5 = this._actingVamp; if(a5){ if(!a5.tallied) raw = (raw | 0) + this._v5VeilUse() + (a5.annStealth | 0); a5.tallied = true; } }   // V5C: Form of the Cobra's stealth, given as the action is announced
     this._clearCombatStashes();      // v0.6.103 (#1): a new action of MINE starts with an empty handshake -- whatever was stashed belonged to an earlier combat (mine or somebody else's)
     this._standing = null;           // v0.6.245 (11.11): and no attempt of another action stands at mine
     this._lastBlockerName = null; this._lastBlockerSeat = 0;   // B-55e-b: every new announce starts with no known blocker              // VA review (2 Aug, SOURCE-VERIFIED reversal): the rulebook says stealth/intercept 'can decrease even below 0' and the block verdict is the RAW >= comparison (vekn.net Detailed Turn Sequence + FAQ 3.22: 'Can I block a 0-stealth action if I have -1 intercept?' -- negatives are all possible, so NO) -- the earlier floor-at-0 design was WRONG and would have let a bare Christine block and a Royce shed his tax. EVERY block-mode announce routes here: the actor-side RAW total is stored (for _bumpTallyA's arithmetic) and written AS-IS to the wire; the L12.block regex was widened to -?\d+ the same round. -9 is a sanity cap only.
@@ -8573,7 +8575,7 @@ class Bot {
   /* ---------- table model + threat reads (pub diffs, seat-scoped ids) ----- */
   _onBoard(m){
     if(!m || !m.pub) return;
-    const prevEdge = !!(this.table[m.seat] && this.table[m.seat].pub && this.table[m.seat].pub.edge);
+    const prevEdge = !!(this.table[m.seat] && this.table[m.seat].pub && this.table[m.seat].pub.edge); this._v5LvlSeen(m.pub.cards);   // V5C: the level of a card in play, for the seat it is given to
     if(m.seat !== this.seat && m.pub.edge && !prevEdge && this.edge){ this.edge = false; this.push(); }   // the Edge is table-singular — yield on a RISING claim only (a STALE pub still carrying edge must not strip a fresh win)
     const t = this.table[m.seat] = this.table[m.seat] || { seen: new Set(), seeded: false };
     const hi = (m.seat !== this.seat) ? this._handIntel(m.seat) : null;   // R2 (v0.6.43): honest intel decay
@@ -8697,7 +8699,7 @@ class Bot {
     v.zone = 'burned'; v.locked = false; this._w5MinionLost(v, 'burned');
     const gone = this.board.filter(x => x !== v && (x.host === v.id || (v.attached || []).includes(x.id))); v.attached = [];
     this.board = this.board.filter(x => x !== v && !gone.includes(x));
-    gone.forEach(x => { if(this._mineCard(x)) this._toAsh(x.name); });   // the minion's cards go with it (v0.6.237: mine to my ash heap; a card another player gave me is theirs)
+    gone.forEach(x => this._ashCard(x));   // the minion's cards go with it (v0.6.237: mine to my ash heap; a card another player gave me is theirs)
     this._unblockedStreak = 0;
     this._emit('through', { vamp: v.name, n: 0, card: null, final: 0, archoned: true });
     this.o.log('archon: ' + v.name + ' is burned (' + (by || 'the target') + '\u2019s Archon Investigation) -- the bleed is not successful');   // the duplicate rule: the target's line says it at the table
@@ -9033,7 +9035,7 @@ class Bot {
        (steg 3 wrongly auto-passed the whole window; that over-generalized
        the project owner's block-finality rule to reactions too). Only when declined AND
        nothing to bounce with is the immediate no-theatre Pass right. */
-    if(this._v5Shield(p)) return;   // V5C: 47th Street Royals
+    if(!bounce && this._v5Shield(p)) return;   // V5C: 47th Street Royals -- a bounce costs no ally
     if(p.declined && this._maybeArchon(p)) return;   // v0.6.215 (V5 wave 3): a reopened window (a modifier raised the bleed to 4+) after blocks are declined
     if(p.declined && !bounce){ this.say('Pass'); this._lateSettle(p); this._closeZeroRecord(p); return; }   // v0.6.237: a late flow's word heard in a gap settles here (_lateSettle). v0.6.245 (11.12): a human's 0-pool undirected action ends here for me
     /* v0.6.204 (R3, play-test 14 Oct F6, cosmetic): against a BOT actor my 'Hold on...' is theatre (bots never operate the hold), and at
@@ -9530,7 +9532,7 @@ class Bot {
       const ntg = this.pending.ntGrant || null;   // v0.6.236 (the Banu Haqim pilot): Night Terrors [OBF][PRE] played by my blocker on this action
       const rider = this.pending.riderLock || null;   // v0.6.241: the actor's Mirror Walk [THA] (RIDER_STEALTH), read before _clearPending
       const owl = this.pending.noStrikeR1 || null, owlWho = this.pending.who || null, act = { kind: this.pending.kind || null, peekSup: this.pending.peekSup, directed: this.pending.directed };   // v0.6.233: One With the Land [PRO] -- the vampire that played it on this action; the action's read (_pendDirected's fields) for the post-block unlock
-      { const L5 = this._atLive(this.pending); this._v5AtPost = L5.length ? L5.slice() : null; } this._clearPending('block succeeded'); this._atEnd(null);   // V5C: the action's block step is over; its terms hold until after the combat (_atNow)
+      { const L5 = this._atLive(this.pending); this._v5AtPost = blockerVamp && !rider && L5.length ? L5.slice() : null; } this._clearPending('block succeeded'); this._atOver();   // V5C: the action's block step is over; its terms hold until after the combat (_atNow)
       if(blockerVamp && rider){   /* v0.6.241 (the egress review, finding 1): the action ends before block resolution [ANK 20220116; RTR 20180719] -- my blocker
            is locked (by the card, whatever lets it block unlocked: ANK 20191204), no combat begins, so nothing of it is spent or granted and no
            'after block resolution' card follows; _myBlockOf stays unset, so the actor's BLOCKED_LOCK line that follows cancels nothing later. */
@@ -9544,17 +9546,17 @@ class Bot {
         this._ntg = (ntg && ntg.vamp === blockerVamp.name) ? { vamp: blockerVamp.name, opp: oppName || null, card: ntg.card, at: Date.now() } : null;   // v0.6.236 (D-123's rider): 'if this vampire blocks, they can strike: combat ends during the first round of the resulting combat' -- set after the block's clear, taken at _resolveCombat's entry (One With the Land's _owl shape), never a follow-up combat [LSJ 20010813]
         if(this._ntg) this._emit('ce-grant', { vamp: blockerVamp.name, opp: oppName || null, card: ntg.card });
         this._reactManeuverGrant = grant && (!gv || gv === blockerVamp.name); this._reactManeuverGrantVamp = this._reactManeuverGrant ? gv : null;   // the egress review: only the vampire that played the card
-        if(this._v5Obey(blockerVamp, oppName, owlWho, 'block')) return;   // V5C: Obedience -- 'about to enter combat with an acting younger vampire': the action ends, my blocker is not locked
+        if(this._v5Obey(blockerVamp, oppName, owlWho, 'block')){ this._v5AtPost = null; this._atFree(); return; }   // V5C: Obedience -- 'about to enter combat with an acting younger vampire': the action ends, my blocker is not locked
         this._myBlockOf = { vamp: oppName, at: Date.now() };   // v0.6.217: the vampire my block stopped -- its Change of Target ends the combat I begin here (_onCot)
         blockerVamp.locked = true;                                // v0.4.3 (rulebook): "If a block attempt is successful, then the blocking minion LOCKS and enters combat" -- the wake path arrives here already locked, idempotent either way
         const _cp = this._resolveCombat(blockerVamp, oppName), _ctok = this._combatTok;   // v0.6.221 (the egress review): the token _resolveCombat set before its first await -- a later combat of mine owns the grant
-        _cp.then(() => { if(this._combatTok === _ctok) this._reactManeuverGrant = false; return this._maybePostBlockUnlock(blockerVamp, act); }).catch(e => this.o.log('resolveCombat error:', e.message)).then(() => { this._v5AtPost = null; });   // M2: my successful block becomes combat, blocker's side; N1: the .then chain clears the Guard Dogs maneuver-grant deterministically and runs the Cats' Guidance post-block refresh
+        _cp.then(() => { if(this._combatTok === _ctok) this._reactManeuverGrant = false; return this._maybePostBlockUnlock(blockerVamp, act); }).catch(e => this.o.log('resolveCombat error:', e.message)).then(() => { this._v5AtPost = null; this._atFree(); });   // M2: my successful block becomes combat, blocker's side; N1: the .then chain clears the Guard Dogs maneuver-grant deterministically and runs the Cats' Guidance post-block refresh
       }
     }
     else { this.pending.contested = false; this.pending.blockerVamp = null; this.pending.routeVamp = null; if(!(this.pending.role === 'predator' && this.pending.waitingFor)) this._reactWindow(); }   // v0.6.221 (D-113): my failed attempt is over -- a later block's success verdict (another seat's) is not my combat (the Toreador report's stray blocker) // action continues, bleed still live -- M2: try again (another card, or give up -> Pass). v0.6.107: a PREDATOR-role window stays shut until the prey has declined (rulebook order)
   }
   _clearCombatStashes(){             // v0.6.103 (#1): the five one-shot stashes + the persistent opponent Carrion Crows + the armed flag -- called at every own announce (actor), at every block commit (defender), at a rush comply, at dealt and at oust. NEVER at _resolveCombat entry: the defender's verdict hand-off runs ahead of the attacker's Blocked branch, so a legitimate opponent line may already sit here (the dodge-branch comment's case)
-    this._cbNext = null; this._v5Str = null; this._v5AimOn = null;   // V5C: what a card of the last action left for its combat, a strike no combat took
+    this._cbNext = null; this._v5Str = null; this._v5AimOn = null; this._v5PumpEarly = null;   // V5C: what a card of the last action left for its combat, a strike no combat took
     this._oppEndedCombat = false; this._oppStrike = null; this._oppTaken = null; this._oppPress = undefined; this._oppManeuver = undefined; this._oppGrapple = undefined; this._oppCarrionCrows = null;
     this._combatArmed = false; this._combatOppName = null; this._learnedOpp = null;   // v0.6.105: the previous combat's opponent name must not outrank the next action's blocker in _expectedOppVamp
     this._forceCloseNextRound = false; this._nextRange = null;   // v0.6.202 (found by R2's second arena smoke): 'close next round' never reaches another combat -- a superior Immortal Grapple in a combat's LAST round left both bots' next combats without a maneuver step
@@ -10290,7 +10292,7 @@ class Bot {
       const hsP = !!(this._rnd && this._rnd.hs), hsFirstP = hsP && this._rnd.hs !== 'a';   // v0.6.202 (R2): this round ran the bot-vs-bot step handshake -- the press step does too, with the same acting minion
       if(myVamp.zone === 'torpor' || myVamp.zone === 'burned'){ rowEnd(myVamp.zone); if(hsP) this._hsNothing(myVamp, 'press'); return; }   // combat already over from my own side. v0.6.202: one 'does not press.' (after my round line, which says why) so the other bot's press step ends at once
       if(res && res.oppEnded){ this._oppEndedCombat = false; rowEnd('opp-ended'); if(!res.cot && await this._v5QuarryEnd(myVamp)) continue;   /* V5C: Hunting the Quarry */ await this._phaseAsk(6); if(sup(round)) return; await this._phaseAfter(6, false); return; }   // v0.6.167: their combat ends -- straight to End of round (the rulebook keeps the step), no ph below 6
-      if(res && res.ended){ rowEnd('i-ended'); if(await this._v5RoundGrace(myVamp)) continue; this._v5QuarryMark(myVamp);   /* V5C */ await this._phaseAsk(6); if(sup(round)) return; await this._phaseAfter(6, false); return; }                            // v0.6.123: I ended the combat (Majesty)
+      if(res && res.ended){ rowEnd('i-ended'); if(await this._v5RoundGrace(myVamp)){ this._v5RoundOn(); continue; } if(tok === this._combatTok) this._v5QuarryMark(myVamp);   /* V5C */ await this._phaseAsk(6); if(sup(round)) return; await this._phaseAfter(6, false); return; }                            // v0.6.123: I ended the combat (Majesty)
       { const tc = this._cTally(); if(tc && this._phaseOppPlayer() && (this._cField('ce') | 0) === 1 && tc.who !== this.o.name) this._oppEndedCombat = true; }   // v0.6.164: ce = a combat-ends strike ended it (the field, when the line is missing). v0.6.202 (point 17b): a HUMAN opponent's field only
       if(this._oppEndedCombat){ this._oppEndedCombat = false; if(this._rnd) this._rnd.dealt = 0; rowEnd('opp-ended'); if(await this._v5QuarryEnd(myVamp)) continue;   /* V5C */ await this._phaseAsk(6); if(sup(round)) return; await this._phaseAfter(6, false); return; }
       { const lt = this._oppLastTaken; if(lt && lt.down && Date.now() - lt.at < 20000 && lt.at >= (this._combatAt || 0) && (!this._combatOppName || lt.vamp === this._combatOppName)){ rowEnd('opp-down'); await this._phaseAsk(6); if(sup(round)) return; await this._phaseAfter(6, false); return; } }   // v0.6.167 (main v2.6.135): a wounded combatant ends the combat -- no press, no round 2 (their own taken line says torpor / burned)   // v0.6.163: combat ends resolves first -- my announced strike never landed (the row said dealt 1 against every Majesty)   // v0.6.123: THEY did -- no press into a fight that is over
@@ -10395,7 +10397,7 @@ class Bot {
       this._v5TasteDue(); this._emit('combat-round', Object.assign({ round, vamp: myVamp.name, opp: this._combatOppName || this._rowOpp || null, press: pressTag, continuing, blood: myVamp.blood | 0, posture: this._combatPosture() }, this._rnd || {}));   // v0.6.156: the row serie-cmb1 had to infer (range, opponent, strike, dealt, taken)
       if(!continuing){ if(await this._v5QuarryEnd(myVamp)) continue; await this._phaseAsk(6); if(sup(round)) return;   /* V5C: Hunting the Quarry */ await this._phaseAfter(6, false); return; }   // v0.6.165: "Anything before ending combat?" / "I have nothing before ending combat."
     }
-    } finally { if(tok === this._combatTok) this._v5Ended = this._v5CombatSnap(rr);   /* V5C */ sup(rr);   /* v0.6.222: one combat-superseded row also for a combat superseded at its last wait (nothing was left to stop) */ { const rg = this._actingVamp && this._actingVamp.rushGrant; if(rg && rg.tok === tok) this._actingVamp.rushGrant = null; }   /* v0.6.236 (the pilot's review, K5; L-89): a rush card's grant dies with ITS combat, even one a later combat superseded */ if(myVamp && this._combatOppOf && (tok === this._combatTok || !this._combatMyVamp || this._combatMyVamp.id !== myVamp.id)) this._combatOppOf.delete(myVamp.id);   /* v0.6.222: a superseded combat of the same vampire leaves the live one's opponent */ if(tok === this._combatTok){ /* v0.6.221: a superseded combat leaves the live combat's fields alone */ this._releaseHolds('combat'); /* v0.6.235: 'Do not replace until after combat' (Dodge) -- owed again, drawn at the next flush */ try { this._noteCombatEnd(myVamp); } catch(e){ this.o.log('combat end note error: ' + e.message); }   /* v0.6.217 (V5 wave 4): Monster -- the combat's outcome is read BEFORE its fields die below */ this._xr = null; this._myPump = null; this._curRound = 0; this._cryptDodgeUsed = null; /* v0.6.219: the crypt dodge's once each combat dies with the combat (the planners between combats see it again) */ this._reactManeuverGrant = false; this._reactManeuverGrantVamp = null; /* v0.6.214: the pumps, the round number and Guard Dogs' maneuver die with the combat (a rejected combat used to leak the grant into the next one) */ this._owlCombat = null; /* v0.6.233: One With the Land's first round dies with its combat */ this._ceBanCombat = null; this._ntgCombat = null; this._eachMvUsed = null; /* v0.6.236 (the Banu Haqim pilot): a rush card's ban, Night Terrors' strike and the maneuvers each combat die with their combat (the grant: below, superseded or not) */ this._inCombat = false; this._v5CombatEnd(myVamp);   /* V5C */ this._combatArmed = false; this._combatActing = null; this._forceCloseNextRound = false; this._nextRange = null; this._setRangeNow = null; this._handStrikeOnly = false; this._range = 'close'; /* v0.6.202 (R2's second arena smoke): a range set for the NEXT round dies with this combat -- Horace's superior Grapple in the last round skipped the maneuver step of his next combat AND of his opponent's next one (one side said nothing, the other waited out the safety net and maneuvered to long alone: Roundhouse at close against Theft of Vitae at long). The same sweep: the round's range and its Grapple restriction die too -- the finders that plan between combats (a block's price, a chump bleed's cover, a rush's reach) read them, and saw "hand strikes only" (no Majesty, no dodge) or "long" (no fists) from the last round of the previous fight (16 combats in the R2 smokes began after a final-round Grapple); a new combat starts at close */ if(this.ev && this._cep) this.ev.push({ kind: 'combat-opp', opp: null, how: 'end', was: this._cep.row || null }); this._cep = null; this._invStrike = null; if(this.tally && this.tally.mode === 'combat' && this.started){ try { this._writeTally({ mode: null, res: 1 }); } catch(e){} } } }   // v0.6.103 (#1); v0.6.172 (main v2.6.137): my combat is over -- close the combat tally so the mirror is clean at once; v0.6.195 (main's reply, 9 Oct): + res 1, the client's own Combat-Resolve convention -- every human closes their Played batch and applies their own clear setting (a bare null left it open until their next action); v0.6.105: the name dies with the combat
+    } finally { if(tok === this._combatTok) this._v5Ended = this._v5CombatSnap(rr); setTimeout(() => { if(!this._inCombat && !this.out) this._v5Sweep(); }, 0);   /* V5C: an ally that paid its last life in it is burned now */ sup(rr);   /* v0.6.222: one combat-superseded row also for a combat superseded at its last wait (nothing was left to stop) */ { const rg = this._actingVamp && this._actingVamp.rushGrant; if(rg && rg.tok === tok) this._actingVamp.rushGrant = null; }   /* v0.6.236 (the pilot's review, K5; L-89): a rush card's grant dies with ITS combat, even one a later combat superseded */ if(myVamp && this._combatOppOf && (tok === this._combatTok || !this._combatMyVamp || this._combatMyVamp.id !== myVamp.id)) this._combatOppOf.delete(myVamp.id);   /* v0.6.222: a superseded combat of the same vampire leaves the live one's opponent */ if(tok === this._combatTok){ /* v0.6.221: a superseded combat leaves the live combat's fields alone */ this._releaseHolds('combat'); /* v0.6.235: 'Do not replace until after combat' (Dodge) -- owed again, drawn at the next flush */ try { this._noteCombatEnd(myVamp); } catch(e){ this.o.log('combat end note error: ' + e.message); }   /* v0.6.217 (V5 wave 4): Monster -- the combat's outcome is read BEFORE its fields die below */ this._xr = null; this._myPump = null; this._curRound = 0; this._cryptDodgeUsed = null; /* v0.6.219: the crypt dodge's once each combat dies with the combat (the planners between combats see it again) */ this._reactManeuverGrant = false; this._reactManeuverGrantVamp = null; /* v0.6.214: the pumps, the round number and Guard Dogs' maneuver die with the combat (a rejected combat used to leak the grant into the next one) */ this._owlCombat = null; /* v0.6.233: One With the Land's first round dies with its combat */ this._ceBanCombat = null; this._ntgCombat = null; this._eachMvUsed = null; /* v0.6.236 (the Banu Haqim pilot): a rush card's ban, Night Terrors' strike and the maneuvers each combat die with their combat (the grant: below, superseded or not) */ this._inCombat = false; this._v5CombatEnd(myVamp);   /* V5C */ this._combatArmed = false; this._combatActing = null; this._forceCloseNextRound = false; this._nextRange = null; this._setRangeNow = null; this._handStrikeOnly = false; this._range = 'close'; /* v0.6.202 (R2's second arena smoke): a range set for the NEXT round dies with this combat -- Horace's superior Grapple in the last round skipped the maneuver step of his next combat AND of his opponent's next one (one side said nothing, the other waited out the safety net and maneuvered to long alone: Roundhouse at close against Theft of Vitae at long). The same sweep: the round's range and its Grapple restriction die too -- the finders that plan between combats (a block's price, a chump bleed's cover, a rush's reach) read them, and saw "hand strikes only" (no Majesty, no dodge) or "long" (no fists) from the last round of the previous fight (16 combats in the R2 smokes began after a final-round Grapple); a new combat starts at close */ if(this.ev && this._cep) this.ev.push({ kind: 'combat-opp', opp: null, how: 'end', was: this._cep.row || null }); this._cep = null; this._invStrike = null; if(this.tally && this.tally.mode === 'combat' && this.started){ try { this._writeTally({ mode: null, res: 1 }); } catch(e){} } } }   // v0.6.103 (#1); v0.6.172 (main v2.6.137): my combat is over -- close the combat tally so the mirror is clean at once; v0.6.195 (main's reply, 9 Oct): + res 1, the client's own Combat-Resolve convention -- every human closes their Played batch and applies their own clear setting (a bare null left it open until their next action); v0.6.105: the name dies with the combat
   }
   async _resolveCombatRound(myVamp, continued){ // v1 CUT LINE (spec §7.5-C): announce-only, one round, applies MY side; the opponent's strike isn't modelled -- assumes the rulebook default (hands, 1) unless I prevent it. Never steps the shared ph/rd counters. v0.6.23 (standing-question fix, the multi-round loop): `continued` is a NEW, backward-compatible optional 2nd arg -- every existing call (all of 37a-37g, all 6 real call sites for round 1) passes nothing, so this defaults falsy and behaves EXACTLY as before. `_resolveCombat` passes true for round 2+ ONLY.
     const rtok = this._combatTok, stale = () => rtok !== this._combatTok || (rtok != null && this._v5Gone === rtok), gone = () => this._cotHit(myVamp) ? { oppEnded: true, cot: true } : (rtok === this._combatTok && this._oppEndedCombat) ? { oppEnded: true } : { superseded: true };   /* V5C (_v5Gone): Obedience heard after the combat began; ended before range by their card (Living Manse) */   // v0.6.222 (the second review): a later combat of mine began while this round waited -- the round stops at the await it wakes from (no line, no tally write, no card, no blood, no new wait: a wait registered now would take the live combat's lines) and _resolveCombat ends the combat; a Change of Target that ended this combat is still resolved first (its blocker unlocks: the first cut left it locked, v0.6.221's 600 match 528); 37a-37g call the round directly, where the token never moves
@@ -10670,12 +10672,12 @@ class Bot {
       this._toAsh(dodge.name);   // v0.6.12 ash sweep
       if(dodge.cost && dodge.cost.blood) myVamp.blood = Math.max(0, (myVamp.blood | 0) - dodge.cost.blood);
       this.fxClone({ name: dodge.name, kind: 'lib' }, 'dodges', { actor: myVamp });
-      this._emitPlay(dodge.name, 'combat-dodge', myVamp.name); this._v5DodgeBurn(myVamp, dodge.name);
+      this._emitPlay(dodge.name, 'combat-dodge', myVamp.name);
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes: <b>' + esc(dodge.name) + '</b> \u2014 no damage either way this round.' });
       }
       this._rnd.strike = dodge.name; this._rnd.dealt = 0; this._rnd.taken = this._oppCarrionCrows ? this._oppCarrionCrows.n : 0; this._stealSettle(myVamp, 'dodge');   // v0.6.196: my dodge -- their steal does not reach me
       if(dodge.addStrike > 0){ this._xr.grant = dodge.addStrike; this._xr.grantBy = dodge.name; if(dodge.limited) this._xr.used.limited = true; }   // v0.6.213 (V5 wave 1): Arms of Ahriman [OBL] -- 'Strike: dodge, with 1 additional strike (limited)'
-      { const o2 = await this._phaseAfter(3, true).then(() => stale() ? null : this._awaitOppStrike(this._strikeWaitHs(continued, hs))); if(stale()) return gone(); if(o2 && o2.vamp) this._learnOpp(o2.vamp); if(o2) this._xr.p1seen = true; }   // v0.6.4: a dodge needs nothing from the opponent (0/0 regardless) -- but consuming their strike line here keeps the one-slot stash clean for the NEXT combat, and synchronises the round's end
+      { const o2 = await this._phaseAfter(3, true).then(() => stale() ? null : this._awaitOppStrike(this._strikeWaitHs(continued, hs))); if(stale()) return gone(); if(o2 && o2.vamp) this._learnOpp(o2.vamp); if(o2) this._xr.p1seen = true; this._v5Str = null; this._v5AimOn = null; this._v5PairEnds = !!(o2 && o2.ends); }   // V5C: what their dodged strike would have brought is gone with it. v0.6.4: a dodge needs nothing from the opponent (0/0 regardless) -- but consuming their strike line here keeps the one-slot stash clean for the NEXT combat, and synchronises the round's end
       /* v0.6.27 (the project owner's standing question, checking Carrion Crows for uncertainty --
          the DODGE-BYPASSES-ENVIRONMENTAL-DAMAGE bug): this branch used to `return`
          immediately here, before the code below that applies the opponent's active
@@ -10715,6 +10717,7 @@ class Bot {
         if(this._xAfterNeed(myVamp)) await this._xAfterLine(myVamp);   // v0.6.213: the additional strikes
         return;
       }
+      this._v5DodgeBurn(myVamp, dodge.name);   // V5C: Voracious Vermin [ANI]
       if(this._xBeforeNeed(myVamp)) await this._xBeforeLine(myVamp);   // v0.6.213: the acting bot's additional strike goes before its round line
       if(stale()) return gone();
       { const ln = 'Trainbot combat \u2014 ' + myVamp.name + ' dodges: no damage dealt or taken this round.'; if(this._phasesOn() || this._combatNoteToBot()) this.note(ln); else this.chat(ln + this._combatTell(' Tell me if your side differs.')); }   // v0.6.204 (lever c)
@@ -10773,7 +10776,7 @@ class Bot {
       }
       dealt = pick.out | 0;
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes for ' + dealt + ' aggravated damage.' });
-      strikeLine = myVamp.name + ' strikes with ' + (strike ? strike.name : 'hands') + ' for ' + dealt + ' aggravated damage';
+      strikeLine = myVamp.name + ' strikes with ' + (strike ? strike.name : 'hands') + ' for ' + dealt + ' aggravated damage'; this._v5AfterStrike(myVamp, strike, dealt);
       this._rnd.aggr = 1;
     } else if(strike){
       if(!strike.fromEquip && !strike.fromCommit){ this.hand.splice(strike.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1; }   // E1: a board-granted strike never splices the hand. v0.6.214: nor a committed one (it left with its maneuver)
@@ -10961,7 +10964,7 @@ class Bot {
   }
 
   _closeZeroRecord(p){               // v0.6.245 (11.12): my decline of a HUMAN's undirected action that costs me nothing ends my part in it -- nothing lands on my pool at its resolution, so the record closes now, silently (it lingered to the turn's end and said 'bleed 0', and a lingering record kept me from the next 'Any blocks?'). A bot actor always says It resolves: unchanged
-    if(!p || this.pending !== p || p.kind !== 'undirected' || (p.amount | 0) > 0 || !this._isHumanName(p.who) || (p.relock && p.relock.length)) return;   // an Eyes of the Wild relock waits for the action's resolution
+    if(!p || this.pending !== p || p.kind !== 'undirected' || (p.amount | 0) > 0 || !this._isHumanName(p.who) || (p.relock && p.relock.length) || p.openHand) return;   // an Eyes of the Wild relock waits for the action's resolution, a human's Revelations [AUS] for the hand it opens (v0.7.0)
     this._clearPending('declined, nothing at stake');
   }
   _clearPending(reason){
@@ -11175,7 +11178,7 @@ class Bot {
     if((m = t.match(/^(.+?) casts (\d+) votes? (for|against)/))) return { kind: 'vote', n: +m[2], side: m[3], by: S(m[1]) };
     if((m = t.match(/^The referendum (passes|fails), (\d+) to (\d+)/))) return { kind: 'ref-result', passes: m[1] === 'passes', for: +m[2], against: +m[3] };
     if((m = t.match(/^(.+?) is ousted/))) return { kind: 'oust', who: S(m[1]).replace(/ \(bot\)$/, '') };
-    if(/Block\?(?: \u2014 say "block"|$)|Any reaction before it resolves\?|Any reaction\?(?: \u2014|$)|blocks were declined this action/.test(t)) return { kind: 'ask', what: /Block\?/.test(t) ? 'block' : 'reaction' };   // v0.6.240 (D-137): + a question to bots only, which ends at its '?' (no human tail)
+    if(/Block\?(?: \[[^\]]+\])?(?: \u2014 say "block"|$)|Any reaction before it resolves\?|Any reaction\?(?: \u2014|$)|blocks were declined this action/.test(t)) return { kind: 'ask', what: /Block\?/.test(t) ? 'block' : 'reaction' };   // v0.6.240 (D-137): + a question to bots only, which ends at its '?' (no human tail)
     if((m = t.match(/^(.+?) adds \+(\d+) bleed \u2014 now (\d+) on (.+?)\./))) return { kind: 'bleed-mod', vamp: S(m[1]), n: +m[2], total: +m[3], target: S(m[4]) };
     if((m = t.match(L12.combatEnds))) return { kind: 'strike', strike: 'ends', card: S(m[1]) };
     if((m = t.match(/^Referendum terms \u2014 (.+?): (.+)\.$/))) return { kind: 'ref-terms', card: S(m[1]), terms: S(m[2]) };
@@ -11269,7 +11272,7 @@ class Bot {
   _onLog(who, html){
     if(this.out || !this.started) return;
     const t = stripTags(html).trim(); this._v5SeeReact(who, html);   // V5C: a reaction card played during my action (Perfectionist)
-    if(who !== this.o.name && this._inCombat) this._v5SeePump(t);   // V5C
+    if(who !== this.o.name && (this._inCombat || this._combatArmed)) this._v5SeePump(t);   // V5C
     if(who !== this.o.name) this._evRecord(who, t, 'log');   // v0.6.176: the event log (my own lines are recorded at send)
     if(this._srSent && this._srSent.hold && !this._srSent.closed && who === this._srSent.owner && (L12.asPlayed.test(t) || /^Phase: /.test(t))) this._srWindowClosed('the owner\u2019s next ' + (L12.asPlayed.test(t) ? 'master' : 'phase'), true);   // v0.6.239 (the egress review, finding 1; pass 2, finding 1): the owner's next master or phase line comes after its window -- not a Sudden Reversal line (another cancel's 'too late' can come before mine), nor a note (an archetype read can come inside the window)
     let m;
@@ -11334,7 +11337,7 @@ class Bot {
         else if(seat && av.bounced && av.target === seat) this.o.log('re-announce of my bleed at ' + poolT + ' told twice (' + who + ') -- one bounce');
         else if(human && seat && this._acting && !this._ask){ if(!(av.pendingBounce && av.pendingBounce.seat === seat)){ av.pendingBounce = { seat, by: who, line: t.slice(0, 60) }; this.o.log('bounce read (a re-announce between my windows, my next step applies it): ' + who + ' \u2192 ' + poolT); } }
         else {
-        if(seat) this._actingVamp.target = seat;
+        if(seat){ const t5 = this._actingVamp.target; this._actingVamp.target = seat; this._v5Retarget(this._actingVamp, t5); }
         this._actingVamp.bounced = true;   // v0.6.144 (the project owner): a bot very rarely pumps a bleed AFTER it was bounced (only a strong meta reason -- table talk a bot does not have)
         this._actingVamp.reactionsSeen = true;   // fas C: a bounce IS a reaction card played -- Perfectionist's clean-action test fails
         if(seat) this._bouncedTo(seat);          // v0.6.203: the new target's block step, and the open ask follows the bleed
@@ -11424,6 +11427,7 @@ class Bot {
         return;
       }
       if(this.pending){ if(this._vWait) this._vwEnd(who && who === this._vWait.who ? 'answer' : 'line'); this._verdictAsTarget(success); }   // v0.6.204 (F10): one body for the table's verdict and mine
+      if(success) this._atOver();   // V5C: the blocked action's terms and its bar are over at every seat
       return;
     }
     if((m = t.match(L12.cancel))){
@@ -11622,7 +11626,7 @@ class Bot {
     if(this._atRead(who, t)) return;   // V5C: an action term (V5_TERMS)
     if((m = t.match(V5_ANYBLOCK))){ if(who !== this.o.name) this._v5Extra(who); return; }
     if((m = t.match(V5_MORB))){ if(who !== this.o.name) this._onMorb(who, m); return; }   // V5C: combat
-    if((m = t.match(V5_STRIKE))){ if(who !== this.o.name && this._inCombat && this._combatMyVamp && this._combatMyVamp.name === m[4]) this._v5Str = { card: m[2], at: m[3], op: m[7] ? 'equip' : m[6] ? 'card' : 'torpor', what: m[7] || null, n: m[6] | 0, who, tok: this._combatTok }; return; }
+    if((m = t.match(V5_STRIKE))){ if(who !== this.o.name && this._inCombat && this._combatMyVamp && this._combatMyVamp.name === m[4]) this._v5Str = { card: m[2], at: m[3], op: m[7] ? 'equip' : m[6] ? 'card' : 'torpor', what: m[7] || null, n: m[6] | 0, who, tok: this._combatTok, round: this._curRound }; return; }
     if((m = t.match(V5_AIM))){ if(who !== this.o.name) this._onAim(who, m); return; }
     if((m = t.match(V5_AIMX))){ if(who !== this.o.name) this._v5AimMine = null; return; }
     if((m = t.match(V5_OBEY))){ if(who !== this.o.name) this._onObey(who, m); return; }
@@ -11788,7 +11792,7 @@ class Bot {
   _emit(type, data){ if(type === 'blocked' && this._foughtBlock) return; if(type === 'through' && this._actingVamp) this._v5FailLock(this._actingVamp); if(type === 'through' && this.tally && this.tally.mode === 'block' && this.started){ try { this._writeTally({ mode: null }); } catch(e){} }   // v0.6.172 (main v2.6.137: the ACTOR closes its block counter when its action resolves) -- every one of my 'through' sites is followed by 'It resolves'
   if((type === 'through' || type === 'blocked') && data && data.card !== 'hunt' && (data.kind == null || data.kind === 'bleed') && (data.n | 0) > 0) this._noteMyBleed(type === 'blocked');   // v0.6.143b: my bleed-through ledger against this prey
     if(type === 'blocked') this._returnParked(); else if(type === 'through' && this._actingVamp) this._actingVamp.parked = null;   // v0.6.130 (rulebook + the project owner, debt 26c): an action's cost is paid only if it SUCCEEDS
-    if(type === 'through' || type === 'blocked'){ const av0 = this._actingVamp; this._lastAct = { vamp: data && data.vamp, outcome: type, kind: (data && data.kind) || null, noUnlock: !!(av0 && av0.noUnlock), card: (data && data.card) || (av0 && av0.act && av0.act.name) || null, played: (av0 && av0.played && av0.v && data && av0.v.name === data.vamp) ? new Set(av0.played) : null }; try{ this._offNote(type, data); }catch(e){} }   // v0.6.234: + the action's played modifiers (Shadow Cloak's [OBL] is a second copy of a modifier already played)
+    if(type === 'through' || type === 'blocked'){ const av0 = this._actingVamp; this._lastAct = { vamp: data && data.vamp, outcome: type, kind: (data && data.kind) || null, noUnlock: !!(av0 && av0.noUnlock), ended: type === 'blocked' && !!(av0 && (av0.obeyed || av0.blockedLock)), card: (data && data.card) || (av0 && av0.act && av0.act.name) || null, played: (av0 && av0.played && av0.v && data && av0.v.name === data.vamp) ? new Set(av0.played) : null }; try{ this._offNote(type, data); }catch(e){} }   // v0.6.234: + the action's played modifiers (Shadow Cloak's [OBL] is a second copy of a modifier already played)
     else if(type === 'fizzled' && data && data.vamp && data.kind !== 'referendum part'){ const av0 = this._actingVamp; this._lastAct = { vamp: data.vamp, outcome: 'through', kind: data.kind || null, fizzled: true, played: (av0 && av0.played && av0.v && av0.v.name === data.vamp) ? new Set(av0.played) : null }; }   // v0.6.234 (the egress review, finding 7): + the played modifiers   // v0.6.223 (the egress review, RULINGS R-44): a fizzled action is a SUCCESSFUL one whose effects cannot apply -- an act-again that needs success follows it (a referendum part: the referendum's own through row says it)   // v0.6.123: the act-again hook reads the SAME two emits the strategy layer's ledger rides   // v0.6.119: the strategy layer's own offensive ledger rides the two emits that already mark every resolved action
     if(this.onEvent) try{ this.onEvent('bot:' + type, data || {}); }catch(e){} }
   _flushDraws(){                     // v0.5: extracted so master-play and hunt (which `continue`s past the old inline drain) can never silently DEFER a draw-owed -- every code path that increments _drawOwed now has a nearby place to flush it instead of relying on some LATER vampire's bleed branch happening to reach it
@@ -12806,7 +12810,7 @@ class Bot {
     const sm = this._inCombat && this._combatMyVamp ? txt.match(/^(?:\S+ combat \u2014 )?(.+?) strikes with (.+?): steals (\d+) blood/) : null;
     if(sm && this._stashAccept(sm[1])) this._stolenFromMe(parseInt(sm[3], 10), sm[1], sm[2]);   // v0.6.196: parked until my strike resolves
     const sr = txt.match(/^(?:\S+ combat \u2014 )?(.+?) sets range to (close|long)( next round)?\./);   // v0.6.164: main's frozen lines (client v2.6.132) -- 'this round' skips the maneuver step, 'next round' carries (Immortal Grapple POT, Lam Into-class)
-    if(sr && this._stashAccept(sr[1])){ if(sr[3]) this._nextRange = sr[2]; else this._setRangeNow = sr[2]; this.o.log('combat: ' + sr[1] + ' sets range to ' + sr[2] + (sr[3] ? ' next round' : '')); }
+    if(sr && this._stashAccept(sr[1])){ if(sr[3]){ if(!(this._cb && this._cb.noNext === this._curRound)) this._nextRange = sr[2]; } else this._setRangeNow = sr[2]; this.o.log('combat: ' + sr[1] + ' sets range to ' + sr[2] + (sr[3] ? ' next round' : '')); }
     const xs = txt.match(/^(?:\S+ combat \u2014 )?(.+?) gets (an|\d+) additional strikes? ?(?:\((.+?)\))?\./);   // v0.6.164: main's CMB_LINE.extra
     if(xs && this._stashAccept(xs[1])) this._xDeclared(xs[1], xs[2] === 'an' ? 1 : (parseInt(xs[2], 10) || 1));   // v0.6.213 (V5 wave 1): resolved after the first pair (_xPairs); v0.6.169 only kept the strike out of the next round
     const xn = txt.match(/^(?:\S+ combat \u2014 )?(.+?) does not take an additional strike\.$/);   // v0.6.213: the answer to my declaration (bot grammar)
@@ -12839,7 +12843,7 @@ class Bot {
        reset every round by _resolveCombatRound's own `this._handStrikeOnly = false`. */
     const igm0 = txt.match(/^(?:\S+ combat \u2014 )?(.+?) plays immortal grapple: strikes that are not hand strikes cannot be used this round/i);
     const igm = (igm0 && this._stashAccept(igm0[1])) ? igm0 : null;
-    if(igm && this._inCombat && this._v5SwordStop(this._combatMyVamp, 'Immortal Grapple')) this._markPendingOf('pre-strike', this._narrWho || null, '_preWaiter', e => this._preFromEvent(e), { vamp: igm[1], none: true }, true);   // V5C: Sword of the Archangel cancels it as it is played
+    if(igm && this._inCombat && this._v5SwordStop(this._combatMyVamp, 'Immortal Grapple') && this._v5NoNext()) this._markPendingOf('pre-strike', this._narrWho || null, '_preWaiter', e => this._preFromEvent(e), { vamp: igm[1], none: true }, true);   // V5C: Sword of the Archangel cancels it as it is played
     else if(igm) this._markPendingOf('pre-strike', this._narrWho || null, '_preWaiter', e => this._preFromEvent(e), { vamp: igm[1], grapple: true }, true);   // v0.6.202: the before-strikes answer, an event (fresh: the line itself is typed card-played)
     /* v0.6.202 (R2, the bot-vs-bot step handshake): the 'nothing' lines -- the answer of a combatant who plays nothing in the maneuver,
        before-strikes or press step. Frozen, log tier, bot-emitted; only my combat opponent's count (_stashAccept). */
@@ -13618,7 +13622,7 @@ class Bot {
         if(this._v5Fights) await this._runQueuedFights();   // V5C: a combat queued for after the action (Hedonism)
         if(_ai > 0) this._maybeActAgain(actors[_ai - 1], actors, _ai - 1);   // v0.6.123: Freak Drive-class, after the previous actor's action is fully over (combat included); may push the vampire back on the queue
         if(_ai >= actors.length) break;
-        this._v5Idx = _ai;   // V5C
+        { const j5 = this._v5Must(actors, _ai); if(j5 > _ai) actors.splice(_ai, 0, actors.splice(j5, 1)[0]); } this._v5Idx = _ai;   // V5C: a mandatory hunt before any other action
         const v = actors[_ai];
         if(this._polHold && v.id === this._polHold.keyId) this._polHold.done = true;   // v0.6.229: the key actor's turn (whatever it does: a torpor walk, a stuck hunt, home) -- the others' hold on the political cards ends here
         const ballFree = !!this._ballFreeId && v.id === this._ballFreeId; if(ballFree) this._ballFreeId = null;   // the egress review: the Ball's keep skip holds for the free one's first visit only (a revisit asks the posture)
@@ -13633,10 +13637,11 @@ class Bot {
         if(v.kind !== 'crypt'){ if(!(await this._v5AllyAct(v, prey))) continue; }   // V5C: an ally -- true: a plain bleed, the branch below plays it
         const huntDone = !!(tdone && tdone.has('cot:hunt'));
         const mandatory = (v.blood | 0) === 0 && !huntDone && v.kind === 'crypt';
-        const keep = (ballFree || v.kind !== 'crypt') ? null : this._keepBlocker(v, actors, _ai);   // v0.6.118 (B2 posture, doctrine 2.4): the last unlocked body stays home against a bleeder within reach. v0.6.229 (D-117): the Grand Ball's free Toreador acts; another body stays home
+        const must5 = v.kind === 'crypt' && !mandatory && this._v5MustBleed(v);   // V5C: Elen Kamjian -- no posture and no hunt of choice stands before what the vampire must do
+        const keep = (ballFree || v.kind !== 'crypt' || must5) ? null : this._keepBlocker(v, actors, _ai);   // v0.6.118 (B2 posture, doctrine 2.4): the last unlocked body stays home against a bleeder within reach. v0.6.229 (D-117): the Grand Ball's free Toreador acts; another body stays home
         if(keep){ this.o.log('posture: ' + keep.why); this._emit('keep-blocker', { vamp: v.name, tto: keep.tto, quota: keep.quota || 0 }); continue; }
         const wonV = !huntDone && v.kind === 'crypt' && !!this._wonPlus(v, 'hunt');   // v0.6.232 (V5 wave 5b, D-122): Week of Nightmares -- a Ravnos does not hunt as normal; its special hunt only moves blood between my Ravnos, so it is never a choice
-        const hd = huntDone ? { hunt: false, why: 'Change of Target ended its hunt this turn' } : (wonV && !mandatory) ? { hunt: false, why: 'Week of Nightmares: a Ravnos does not hunt as normal' } : v.kind !== 'crypt' ? { hunt: false, why: 'an ally does not hunt' } : mandatory ? { hunt: true, why: 'mandatory: 0 blood (rulebook)' } : this.decide('hunt-or-bleed', { vamp: v });
+        const hd = huntDone ? { hunt: false, why: 'Change of Target ended its hunt this turn' } : must5 ? { hunt: false, why: 'must bleed (its own text)' } : (wonV && !mandatory) ? { hunt: false, why: 'Week of Nightmares: a Ravnos does not hunt as normal' } : v.kind !== 'crypt' ? { hunt: false, why: 'an ally does not hunt' } : mandatory ? { hunt: true, why: 'mandatory: 0 blood (rulebook)' } : this.decide('hunt-or-bleed', { vamp: v });
         const meal = (hd.hunt && !mandatory && !wonV && v.kind === 'crypt') ? this._v5Meal(v) : null;   // V5C: a card that feeds it better than a hunt
         if(hd.hunt && wonV){   // the mandatory hunt of a Ravnos at 0 blood: the special hunt from another Ravnos of mine -- none at all: it cannot hunt [LSJ 19970224], so it cannot act
           if(this._wonHuntFrom(v)){ this.o.log('action (' + v.name + '): Week of Nightmares -- the special hunt (mandatory: 0 blood)'); await this._wonHunt(v, true); continue; }
@@ -14443,9 +14448,9 @@ class Bot {
       if(this._releaseHolds('influence')) this._flushDraws();   // v0.6.235: 'Do not replace until your next influence phase' (Lupine Assault)
       this._w5FrontalBill();   // v0.6.230 (V5 wave 5): 'During your influence phase, burn this card and burn 1 pool for each ready minion controlled by your prey'
       if(this.out){ this.send({ t: 'pass' }); return; }
+      this._recomputePhaseActs();   // v0.7.0: a location that entered play this turn counts now (Information Highway: '+2 transfers')
       const availInf = this._phaseAvail('influence');
       const nPlayers = Math.max(1, (this.players || []).length);
-      this._recomputePhaseActs();   // v0.7.0: a location that entered play this turn counts now (Information Highway: '+2 transfers')
       const tableTurn = (this.ownTurns - 1) * nPlayers + this.seat;
       this.inf = (tableTurn <= 4) ? Math.min(availInf, tableTurn) : availInf;
       this.phaseUsed.influence = this.inf;
@@ -14558,7 +14563,12 @@ const V5C = {
     this._emit('act-term', { by: who, card: r.card, term: r.k, vamp: r.vamp || null });
     return true;
   },
-  _atEnd(who){ if(this._atrm && (!who || this._atrm.who === who)) this._atrm = null; if(this._bleedAnn) this._bleedAnn.over = true; },   // the action is over: It resolves, a block that succeeded, the next turn
+  _atEnd(who){ if(this._atrm && (!who || this._atrm.who === who)) this._atrm = null; if(this._bleedAnn) this._bleedAnn.over = true; if(!this._v5AtPost) this._atFree(); },   // the action is over: It resolves, a block that succeeded, the next turn
+  _atOver(){ this._atEnd(null); this._blockBar = null; },   // an action was blocked, by whoever: its terms and its bar went with it (the blocker's own hold until its combat is over: _v5AtPost)
+  _atFree(){ if(this._releaseHolds('theirs')) setTimeout(() => { if(!this.out) this._replaceLate(); }, 0); },   // Consign to Oblivion [OBL]: 'those cards are not replaced until the end of the action'
+  _atHeard(who, html){               // 'the next reaction card played this action costs more': another seat played it, so mine costs the usual
+    const a = this._atrm, L = a ? a.list : this._v5AtPost || V5_NONE, t = L.find(x => x.k === 'nextCost' && !x.used); if(!t || who === this.o.name || (a && who === a.who)) return;
+    const p = /plays (.+?)(?: \[| on |: |\.| \u2014|$)/.exec(stripTags(html)), h = p && this.fxLookup(p[1]); if(h && h.kind === 'lib' && (h.e.t || []).includes('react')) t.used = true; },
   _atLive(p){                        // the terms of the action my window p is about; the first window that asks claims them for its acting minion
     const a = this._atrm; if(!a || !p || a.who !== p.who) return V5_NONE;
     if(a.open){ a.open = false; a.vamp = p.actingVampName || null; }
@@ -14601,7 +14611,7 @@ const V5C = {
     L.forEach(t => { if(t.k === 'nextCost') t.used = true; });
     this._v5Drain(v, n); const cards = L.filter(t => t.k === 'reactCost' || t.k === 'nextCost').map(t => t.card).join(', ');
     this.note('Trainbot: ' + v.name + ' burns ' + n + ' more for ' + name + ' (' + cards + ').'); this._emit('act-tax', { vamp: v.name, n, card: cards });
-    if(L.some(t => t.k === 'reactCost' && t.hold)) this._noteReplHoldAs(name, 'action');
+    if(L.some(t => t.k === 'reactCost' && t.hold)) this._noteReplHoldAs(name, 'theirs');
   },
   _noteReplHoldAs(name, until){ (this._replHold || (this._replHold = [])).push({ until, card: name }); this._emit('replace-held', { card: name, until }); },   // 'those cards are not replaced until the end of the action' (_releaseHolds)
 
@@ -14649,7 +14659,9 @@ const V5C = {
       if(!this._entryReqOk(h.e, v) || !this._titleOk(h, v)) return;
       const cost = (h.e.cost && h.e.cost.blood) | 0; if((v.blood | 0) < cost + 1) return;   // keep one
       (h.e.modes || []).forEach(mo => {
-        if(!mo.fx || !mo.fx.annTerms || !this._modeUsableBy(mo, v)) return;
+        if(!mo.fx || !mo.fx.annTerms || !this._modeUsableBy(mo, v)) return; const isB = !act || !act.kind || act.kind === 'bleed'; if(mo.onlyBleed && !isB) return;
+        const av1 = this._actingVamp, bl = isB && h.e.limited && !(av1 && av1.limitedUsed) ? mo.fx.bleed | 0 : 0; if(mo.fx.bleed && !bl) return;   // Visions of Gehenna [PRE]: the bar and +2 bleed are one play ...
+        if(bl){ const o = this._bestBleedModifierFor(v, this._withPlayed(av1 ? av1.played : null, h.name), false); if(o && o.limited && (o.n | 0) > bl) return; }   // ... unless a bigger limited modifier waits for the blocks to be declined: then the bar alone, at [pre]
         const terms = []; let gain = 0, dead = false;
         (mo.fx.annTerms || []).forEach(t => {
           if(t.k === 'noBlock' || t.k === 'noReact'){
@@ -14668,14 +14680,14 @@ const V5C = {
           else if(t.k === 'noUnlock'){ gain += up.length ? 0 : stakes * 0.25; terms.push({ k: 'noUnlock' }); }
         });
         if(dead || !terms.length) return;
-        const net = gain * safe - 0.25 * cost - this._v5CardPrice(h.name, 0.3);   // a card, and the blood it costs
-        if(net > 0 && (!best || net > best.net)) best = { idx, name: h.name, at: mo.at || '', cost, terms, net: +net.toFixed(2), pBlock: +pBlock.toFixed(2), stakes };
+        const net = gain * safe + (bl ? 0.3 : 0) - 0.25 * cost - this._v5CardPrice(h.name, 0.3);   // a card, and the blood it costs
+        if(net > 0 && (!best || net > best.net)) best = { idx, name: h.name, at: mo.at || '', cost, terms, bleed: bl, net: +net.toFixed(2), pBlock: +pBlock.toFixed(2), stakes };
       });
     });
     return best;
   },
   _annMods(v, act){                  // called just before the announce line (the block bar's place): at most two, the second only for a big action
-    this._v5OwnTerms(v);
+    this._v5OwnTerms(v); this._v5BledPick(v, act);
     const av = this._actingVamp; if(!act || !av || !av.v || av.v !== v || !this.fx || v.kind !== 'crypt') return;   // a hunt carries no act: nothing worth a modifier
     const seats = this._actSeats(v, act), stakes = this._annStakes(v, act); if(!seats.length || stakes < 1.5) return;
     for(let k = 0; k < (stakes >= 3 ? 2 : 1); k++){
@@ -14688,6 +14700,7 @@ const V5C = {
       this.fxClone({ name: c.name, kind: 'lib' }, (c.at ? '[' + c.at + '] ' : '') + say.join('; '), { actor: v });
       c.terms.filter(t => t.k === 'stealth').forEach(t => { if(av.tallied) this._bumpTallyA(t.n); else av.annStealth = (av.annStealth | 0) + t.n; });
       say.forEach((x, i) => this.send({ t: 'log', html: c.terms[i].k === 'stealth' ? '<b>' + esc(v.name) + '</b> plays ' + esc(c.name) + ': +' + c.terms[i].n + ' stealth.' : '<b>' + esc(c.name) + '</b> \u2014 ' + esc(x) + '.' }));   // V5_TERMS / L12.blockBar
+      if(c.bleed){ act.n = (act.n | 0) + c.bleed; av.n = act.n; av.limitedUsed = true; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(c.name) + '</b>: +' + c.bleed + ' bleed.' }); }
       av.annSay = (av.annSay || []).concat(say.map(x => c.name + ': ' + x.replace(/ this action$/, '')));
       this._emitPlay(c.name, 'announce', v.name);
       this._emit('ann-mod', { vamp: v.name, card: c.name, at: c.at, terms: c.terms.map(t => t.k + (t.vamp ? ':' + t.vamp : '')), net: c.net, pBlock: c.pBlock, stakes });
@@ -14827,12 +14840,14 @@ const V5C = {
     if(ab.etbBurn){ const f = this._v5Fodder(c.id), g = f ? f.c : c; this.note('Trainbot: ' + r.name + ' enters play and burns ' + g.name + '.'); this._v5Burn(g, r.name); }
     return c; },
   _v5Burn(c, why){                   // an ally, a retainer or another card of mine is burned: to my ash heap, off its host; a ready minion's loss is billed (Tension in the Ranks, Cursed Abattoir)
-    if(!c || c.zone === 'burned' || c.zone === 'ash') return false; const was = c.zone, ally = !!this._v5AllyE(c) || this._w5IsAlly(c.name);
-    c.zone = 'burned'; c.locked = false; if(c.host){ const h = this.board.find(x => x && x.id === c.host); if(h && h.attached) h.attached = h.attached.filter(id => id !== c.id); c.host = null; }
+    if(!c || c.zone === 'burned' || c.zone === 'ash') return false; const was = c.zone, ally = !!this._v5AllyE(c) || this._w5IsAlly(c.name); this._ashOn(c);
+    c.zone = 'burned'; c.locked = false; if(c.host){ const h = this.board.find(x => x && x.id === c.host); if(h && h.attached) h.attached = h.attached.filter(id => id !== c.id); this._v5Unmark(c, h); c.host = null; }
     (c.attached || []).slice().forEach(id => { const a = this.board.find(x => x && x.id === id); if(a) this._v5Burn(a, c.name); });
     if(was === 'ready' && ally) this._w5MinionLost(c, 'burned'); else if(c.kind === 'lib') this._w5ZombieBurned(c);
     this._emit('v5-burn', { card: c.name, why: why || null }); this._v5Sweep(); this.push(); return true; },
-  _v5Sweep(){                        // a library card with zone 'burned' is a card in my ash heap (outside a combat it is still in)
+  _v5Sweep(){                        // a library card with zone 'burned' is a card in its owner's ash heap (outside a combat it is still in)
+    (this.board || []).filter(c => c && c.kind === 'lib' && c.zone === 'ready' && !(c.blood | 0) && this._v5AllyE(c) && !(this._inCombat && this._combatMyVamp === c)).forEach(c => { if(c.zone !== 'ready') return; this.note(   /* an ally that paid its last life is burned, once the effect it paid for is over [ANK 20180928-1] */'Trainbot: ' + c.name + ' is burned (no life left).'); this._v5Burn(c, 'no life left'); });
+    (this.board || []).filter(c => c && c.kind === 'lib' && c.zone === 'burned' && !c.gone && !this._mineCard(c) && !(this._inCombat && this._combatMyVamp === c)).forEach(c => { this.board = this.board.filter(x => x !== c); this._ashHome(c); });
     (this.board || []).filter(c => c && c.kind === 'crypt' && c.zone === 'torpor' && c.attached && c.attached.length).forEach(v => this._v5On(v).forEach(c => { const m = this._v5Mode(c, 'bearer'); if(m && m.fx.bearer.torporBurn){ this.note('Trainbot: ' + c.name + ' is burned (' + v.name + ' is in torpor).'); this._v5Burn(c, 'its bearer is in torpor'); } }));   // Heroic Might
     (this.board || []).forEach(c => { if(c && c.kind === 'lib' && c.zone === 'burned' && !c.gone && !(this._inCombat && this._combatMyVamp === c)){ c.zone = 'ash'; c.locked = false; c.blood = 0; c.x = 40; c.y = 40; c.host = null; c.sup = undefined; } });
     (this.board || []).forEach(c => { if(c && c.kind === 'crypt' && V5_BORN[c.name] && c.zone === 'burned' && !(this._inCombat && this._combatMyVamp === c)){ (c.attached || []).map(id => this.board.find(x => x && x.id === id)).forEach(a => { if(a) a.zone = 'ash'; }); c.kind = 'lib'; c.zone = 'ash'; c.attached = []; c.blood = 0; c.locked = false; c.x = 40; c.y = 40; c.born = null; } }); },   // Childe of the Revolution: a library card again
@@ -14849,6 +14864,14 @@ const V5C = {
         if(j >= 0){ const n = this.hand.splice(j, 1)[0]; this._toAsh(n); this._drawOwed = (this._drawOwed || 0) + 1; c.blood = (c.blood | 0) + ab.discardLife; this.note('Trainbot: discards ' + n + ' \u2014 ' + c.name + ' gains ' + ab.discardLife + ' life (' + c.blood + ').'); this._emit('ally-feed', { card: c.name, discarded: n }); } } });
     this._flushDraws(); },
   _v5PoolTight(){ const r = this.plan && this.plan.reads; return (this.pool | 0) <= 5 || !!(r && typeof r.myTto === 'number' && r.myTto <= 1.5); },
+
+  _ashCard(x){                       // a card on a minion that is burned: mine to my ash heap, another Methuselah's to theirs; what lay on it is burned too (Shilmulo Tarot, LSJ 20021128)
+    if(!x) return; this._ashOn(x); if(this._mineCard(x)) this._toAsh(x.name); else this._ashHome(x); },
+  _ashOn(x){ const L = x && x.tarot; if(!L || !L.length) return; x.tarot = null; x.counters = undefined; L.forEach(n => this._toAsh(n)); this.note('Trainbot: ' + L.join(', ') + ' go' + (L.length === 1 ? 'es' : '') + ' to my ash heap with ' + x.name + '.'); },
+  _ashHome(c){                       // the rulebook, burn: a card goes to its OWNER's ash heap -- its bot reads the line, a human puts it there
+    const ow = c && (c.owner || c.givenBy); if(!ow || ow === this.o.name || !(this._seatOfName(ow) > 0) || !this.live(this._seatOfName(ow))) return; this.send({ t: 'log', html: '<b>' + esc(c.name) + '</b> goes to <b>' + esc(ow) + "</b>'s ash heap." }); },   // V5_HOME
+  _v5Must(L, i){                     // the next in line that must hunt: a ready unlocked vampire with no blood acts before any minion that has a choice (the rulebook, mandatory actions)
+    for(let k = i; k < L.length; k++){ const c = L[k]; if(c && c.kind === 'crypt' && c.zone === 'ready' && !c.locked && (!(c.blood | 0) || this._v5MustBleed(c)) && !this._outOfPlay(c)) return k; } return -1; },
 
   /* ---- acting ---- */
   _v5AllyActors(){ return this._v5Allies(c => !c.locked && c.inTurn !== (this.ownTurns | 0)).sort((a, b) => ((this._v5Ab(a).last | 0) - (this._v5Ab(b).last | 0)) || (this._v5Body(a).bleed - this._v5Body(b).bleed)); },   // one recruited this turn cannot act (its haste pushes it on the queue itself)
@@ -14937,6 +14960,10 @@ const V5C = {
   _v5Hurt(st){                       // what a pool-like point lost by seat st is worth to me
     return st === this.preySeat() ? 1 : st === this.predSeat() ? 0.5 + 0.15 * Math.min(3, this._predPressureLast | 0) : 0.12; },
   _v5Rounds(){ const r = this.plan && this.plan.reads, a = r && typeof r.preyTto === 'number' ? r.preyTto : 4; return Math.max(1, Math.min(4, a)); },   // my turns a lasting effect is likely to serve
+  _out5(n){ if(!n) return false; for(let s = 1; s <= (this.players || []).length; s++){ const c = this._seatCards(s).find(x => x && x.name === n && this._isMinionName(x)); if(c) return c.zone !== 'ready'; } return false; },   // the opposing minion is no longer ready, by its own board
+  _isMinionName(c){ return c.kind === 'crypt' || this._w5IsAlly(c.name); },
+  _v5CapAt(c, st){ return (c && (this._capOf(c, st ? this._seatCards(st) : undefined) || this.fxCryptCap(c.name))) || 0; },   // a vampire's capacity in play at that seat (age follows it: RULINGS D-111)
+  _v5CapNamed(n){ for(let s = 1; s <= (this.players || []).length; s++){ const c = this.live(s) && this._seatCards(s).find(x => x && x.kind === 'crypt' && x.name === n && (x.zone === 'ready' || x.zone === 'torpor')); if(c) return this._v5CapAt(c, s); } return this.fxCryptCap(n) | 0; },
   _v5Foes(pred){                     // other live seats' cards in the ready region or torpor that match: [{ seat, owner, c }]
     const out = []; for(const k in (this.table || {})){ const st = +k; if(st === this.seat || !this.live(st)) continue; this._seatCards(st).forEach(c => { if(c && !c.faceDown && pred(c, st)) out.push({ seat: st, owner: this.seatName(st), c }); }); } return out; },
   _v5PThrough(st, seats){            // the odds that an action with stealth st passes these seats' blocks (their unlocked minions, my read of their intercept)
@@ -15004,15 +15031,20 @@ const V5C = {
   _caResolve(who){ const o = this._caOwed; if(!o || o.ca.who !== who) return; this._caOwed = null; if(this.out) return; const op = V5_CA[o.ca.op]; if(op && op.comply){ op.comply(this, o.ca); this.push(); this._emit('ca-comply', { card: o.ca.card, op: o.ca.op, by: o.ca.vamp, on: o.ca.name || null }); if((this.pool | 0) <= 0) this._oust(false); } },
   _v5Pay(n, why){                    // I burn n pool for another seat's card
     const p0 = this.pool | 0, k = Math.min(p0, n | 0); if(!(k > 0)) return 0; this.pool = p0 - k; this._w5Pool(p0, 'v5'); this.chat('I burn ' + k + ' (' + why + '). Pool: ' + this.pool + '.'); return k; },
+  _v5LvlSeen(cards){ (cards || []).forEach(c => { if(c && c.sup && c.kind !== 'crypt' && c.id) (this._v5Lvl = this._v5Lvl || new Map()).set(c.id, c.name); }); },   // a card in play at superior, by its id: remembered past the board that showed it
   _v5Give(c, to, o){                 // a card of mine to another seat's control, with what is on it (the pub's ids kept)
+    this._v5LvlSeen(this.board);
     this.board = this.board.filter(x => x !== c); if(!/^bot/.test(String(c.id))) c.id = this.gid(); o = o || {};
     const pay = x => Object.assign({ name: x.name, kind: x.kind, faceDown: false, locked: o.locked != null && x === c ? !!o.locked : !!x.locked, blood: x.blood | 0, owner: x.owner || this.o.name }, Array.isArray(x.counters) ? { counters: x.counters.slice(0, 12) } : null);
     this.send({ t: 'give', seat: to, gid: c.id, rx: 0.5, ry: 0.5, card: pay(c) });
     (c.attached || []).forEach(id => { const a = this.board.find(x => x && x.id === id); if(!a) return; this.board = this.board.filter(x => x !== a); this.send({ t: 'give', seat: to, gid: a.id, attachTo: c.id, rx: 0.5, ry: 0.5, card: pay(a) }); });
     this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> gives <b>' + esc(c.name) + '</b> to <b>' + esc(this.seatName(to)) + '</b>' + (o.why ? ' (' + esc(o.why) + ')' : '') + '.' }); this.push(); },
-  _v5Expect(name, zone, o){ (this._v5Exp = this._v5Exp || []).push(Object.assign({ name, zone, at: Date.now() }, o || {})); },   // a card about to be given to me: where it goes, for how long
+  async _v5Came(x, owner){           // the action is over when the card is here: a stolen minion that comes ready and unlocked acts this turn too (a bot gives it at once, a human by hand)
+    const t0 = Date.now(), max = this._isHumanName(owner) ? 8000 : 1500; while(!this.out && (this._v5Exp || []).includes(x) && Date.now() - t0 < max) await sleep(40); },
+  _v5Expect(name, zone, o){ const x = Object.assign({ name, zone, at: Date.now() }, o || {}); (this._v5Exp = this._v5Exp || []).push(x); return x; },   // a card about to be given to me: where it goes, for how long
   _v5OnGiven(c, m){                  // ... and it came
     if(m && c.kind !== 'crypt' && m.blood) c.blood = m.blood | 0; if(m && Array.isArray(m.counters) && m.counters.length) c.counters = m.counters.slice();
+    if(m && !c.sup && this._v5Lvl && this._v5Lvl.get(m.gid) === c.name) c.sup = true; if(c.kind === 'lib' && !(c.blood | 0) && this._v5AllyE(c)) c.blood = this._v5Body(c).life || 1;   // the level it was played at stays with it (RULINGS R-46): the wire does not carry it, every board that showed the card did (_v5LvlSeen)
     const L = this._v5Exp || [], i = L.findIndex(x => x.name === c.name && Date.now() - x.at < 120000); if(i < 0) return; const x = L.splice(i, 1)[0];
     if(x.zone && c.zone !== x.zone){ c.zone = x.zone; } { const p = this._openSlot(c.zone === 'torpor' ? 'torpor' : 'ready'); c.x = p.x; c.y = p.y; }
     if(x.back) c.backTo = { seat: x.back, turn: this.ownTurns | 0 }; if(x.unlocked) c.locked = false; if(x.act && this._actorQueue && this._acting && !c.locked) this._actorQueue.push(c);
@@ -15035,7 +15067,7 @@ const V5C = {
     this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> removes <b>' + esc(src.owner) + "</b>'s <b>" + esc(src.name) + '</b> from the ash heap (' + esc(why) + ').' });   // V5_ASHOUT
     if(src.seat !== this.seat && this._isHumanName(src.owner)) this.chat(src.owner + ': remove ' + src.name + ' in your ash heap from the game (' + why + ').'); },
   _v5PitTarget(X){                   // Pit of Contemplation: the best vampire of my predator's or prey's with capacity less than X
-    let best = null; [this.preySeat(), this.predSeat()].filter((s, i, a) => s && s !== this.seat && a.indexOf(s) === i).forEach(st => this._seatCards(st).forEach(c => { if(!c || c.kind !== 'crypt' || (c.zone !== 'ready' && c.zone !== 'torpor')) return; const cap = this.fxCryptCap(c.name); if(!(cap > 0 && cap < X)) return;
+    let best = null; [this.preySeat(), this.predSeat()].filter((s, i, a) => s && s !== this.seat && a.indexOf(s) === i).forEach(st => this._seatCards(st).forEach(c => { if(!c || c.kind !== 'crypt' || (c.zone !== 'ready' && c.zone !== 'torpor')) return; const cap = this._v5CapAt(c, st); if(!(cap > 0 && cap < X)) return;
       const w = (c.zone === 'ready' ? 0.35 * cap + 0.08 * (c.blood | 0) + 0.3 : 0.1 * cap) * (st === this.preySeat() ? 1 : 0.6 + 0.2 * Math.min(3, this._predPressureLast | 0)); if(!best || w > best.w) best = { seat: st, owner: this.seatName(st), name: c.name, id: c.id, cap, w: +w.toFixed(2) }; })); return best; },
   _v5Is(e, is){ return !!e && ((e.modes || []).some(m => m.fx && m.fx.ca && m.fx.ca.is === is) || !!(e.ref && e.ref.v5 && e.ref.v5.op === is)); },
 
@@ -15088,7 +15120,7 @@ const V5C = {
   /* ---- control of another seat's vampire for a turn (Puppet Master) ---- */
   async _v5TakePuppets(){            // 'During your next minion phase, burn this card to unlock the attached vampire and take control of them until the end of your turn'
     const L = (this._v5Puppets || []).filter(p => p.turn < (this.ownTurns | 0)); if(!L.length) return; this._v5Puppets = (this._v5Puppets || []).filter(p => !L.includes(p));
-    for(const p of L){ if(this.out || !this.live(p.seat)) continue; const v = this._seatCards(p.seat).find(c => c && c.kind === 'crypt' && c.name === p.name && c.zone === 'ready'); if(!v){ if(this._seatCards(p.seat).some(c => c && c.kind === 'crypt' && c.name === p.name && c.zone === 'torpor')){ this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(p.card) + '</b>: it leaves <b>' + esc(p.owner) + "</b>'s <b>" + esc(p.name) + '</b>.' }); this._toAsh(p.card); if(this._isHumanName(p.owner)) this.chat(p.owner + ': ' + p.card + ' is burned off ' + p.name + ' (in torpor).'); } continue; }   // V5_OFF: 'during your next minion phase, burn this card'
+    for(const p of L){ if(this.out || !this.live(p.seat)) continue; const cs5 = this._seatCards(p.seat), on5 = cs5.find(c => c && c.kind === 'crypt' && c.name === p.name && (c.zone === 'ready' || c.zone === 'torpor')); if(!on5 || !(this._v5OnIt(on5, p.card, cs5).length || (this._isHumanName(p.owner) && cs5.some(x => x && x.kind === 'lib' && x.zone !== 'ash' && x.zone !== 'burned' && FX_NORM(x.name) === FX_NORM(p.card))))) continue;   /* burned off them meanwhile (Aniel): nothing to use */ const v = this._seatCards(p.seat).find(c => c && c.kind === 'crypt' && c.name === p.name && c.zone === 'ready'); if(!v){ if(this._seatCards(p.seat).some(c => c && c.kind === 'crypt' && c.name === p.name && c.zone === 'torpor')){ this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(p.card) + '</b>: it leaves <b>' + esc(p.owner) + "</b>'s <b>" + esc(p.name) + '</b>.' }); this._toAsh(p.card); if(this._isHumanName(p.owner)) this.chat(p.owner + ': ' + p.card + ' is burned off ' + p.name + ' (in torpor).'); } continue; }   // V5_OFF: 'during your next minion phase, burn this card'
       this._v5Expect(p.name, 'ready', { unlocked: true, act: true, back: p.seat });
       this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(p.card) + '</b>: takes control of <b>' + esc(p.owner) + "</b>'s <b>" + esc(p.name) + '</b> until the end of the turn.' });   // V5_CONTROL
       this._toAsh(p.card); if(this._isHumanName(p.owner)) this.chat(p.owner + ': give me ' + p.name + ' (' + p.card + '; you have them back at the end of my turn).');
@@ -15118,7 +15150,8 @@ const V5C = {
     if((m = t.match(V5_UNCONTROL))){ if(who !== this.o.name && m[3] === this.seatName(this.seat)) this._v5ToUncontrolled(m[4], m[2]); return true; }
     if((m = t.match(V5_LOCBURN))){ if(who !== this.o.name && m[3] === this.seatName(this.seat)){ const c = this.board.find(x => x && x.kind === 'lib' && x.name === m[4] && x.zone === 'ready' && !this._outOfPlay(x)); if(c) this._v5Burn(c, m[2]); } return true; }
     if((m = t.match(V5_FAIL))){ const av = this._actingVamp; if(who !== this.o.name && av && av.v && this._acting && av.target && this.seatName(av.target) === who){ av.failed = m[2]; this._answer('none', who); } return true; }
-    if((m = t.match(V5_ASHOUT))){ if(who !== this.o.name && m[2] === this.seatName(this.seat)){ const c = this.board.find(x => x && x.kind === 'lib' && x.name === m[3] && (x.zone === 'ash' || (x.zone === 'burned' && !x.gone))); if(c){ this.board = this.board.filter(x => x !== c); this.push(); } } return true; }
+    if((m = t.match(V5_HOME))){ if(who !== this.o.name && m[2] === this.seatName(this.seat)){ this._toAsh(m[1]); this.push(); } return true; }
+    if((m = t.match(V5_ASHOUT))){ if(who !== this.o.name && m[2] === this.seatName(this.seat)){ const c = this.board.find(x => x && x.kind === 'lib' && x.name === m[3] && (x.zone === 'ash' || (x.zone === 'burned' && !x.gone))), k = c ? null : this.board.find(x => x && x.kind === 'crypt' && x.name === m[3] && x.zone === 'burned' && !x.gone); if(c) this.board = this.board.filter(x => x !== c); if(k) k.gone = true; if(c || k) this.push(); } return true; }
     return false; },
   _v5ToUncontrolled(name, why, keep){ // my vampire goes back to my uncontrolled region with its blood; what is on it stays with it, out of play (the advanced rules 1.12; Banishment prints it)
     const c = this.board.find(x => x && x.kind === 'crypt' && x.name === name && (x.zone === 'ready' || x.zone === 'torpor')); if(!c) return false; (c.attached || []).slice().forEach(id => { const a = this.board.find(x => x && x.id === id); if(a) a.zone = 'uncontrolled'; }); c.zone = 'uncontrolled'; c.faceDown = true; c.locked = false; c.stun = 0; c.puppet = null; if(c.counters && c.counters.length) c.cntKept = c.counters; c.counters = undefined; { const p = this._openSlot('uncontrolled'); c.x = p.x; c.y = p.y; } if(this.unc && !this.unc.includes(c)){ if(!c.cap) c.cap = this.fxCryptCap(c.name) || undefined; this.unc.push(c); }
@@ -15243,7 +15276,7 @@ const V5C = {
      points: the vote's direction and the pass estimate read it as they read a pool ledger, and no pool moves by it. */
   _v5RefFor(h, v){                   // the best call of this card by v, in _bestPoliticalFor's shape
     const e = h.e, x = e.ref && e.ref.v5, op = x && V5_REF[x.op]; if(!op || !this._mayPlay(h.name, e, null, true)) return null; if(e.by && !this._caWhoOk(v, e.by)) return null; if(!this._entryReqOk(e, v) || !this._titleOk(h, v)) return null;
-    const cB = (e.cost && e.cost.blood) | 0, cP = (e.cost && e.cost.pool) | 0; if(cB > (v.blood | 0) || (cP && this.pool < cP + 2)) return null; if(this._v5NoRef && this._v5NoRef.turn === (this.ownTurns | 0) && this._v5NoRef.name === FX_NORM(h.name)) return null;
+    const cB = (e.cost && e.cost.blood) | 0, cP = (e.cost && e.cost.pool) | 0; if(cB > (v.blood | 0) || (cP && this.pool < cP + 2)) return null; if(this._v5RefBarred(h.name)) return null;
     let best = null; (op.plan(this, v, x, e, h) || []).forEach(o => { const c = this._v5RefCand(h.name, v, o, e, 1); if(c && (!best || c.value * c.pass > best.value * best.pass)) best = c; }); return best; },
   _v5RefCand(name, v, o, e, own){    // one choice of terms with its pass estimate (_bestPoliticalFor's: the title votes on the table by what the terms do to each seat)
     const vd = o.vd || o.deltas || {}, value = o.value != null ? o.value : this._refValue(o.deltas || {}); if(!(value > 0)) return null; const loss = Math.max(0, -((o.deltas || {})[this.seat] | 0)); if(loss && loss >= (this.pool | 0)) return null;
@@ -15255,7 +15288,7 @@ const V5C = {
   _v5InPlayRef(v){                   // a referendum a card in play lets this vampire call (Black Forest Base)
     const isB = e => !!e && (e.modes || []).some(m => m.fx && m.fx.refIn), others = []; this._w5Live().filter(st => st !== this.seat).forEach(st => this._seatCards(st).forEach(c => { if(c && c.kind !== 'crypt' && c.zone === 'ready' && !c.faceDown && !c.host && isB(this._w5E(c.name))) others.push(c); }));   // another Methuselah's too: 'a Sabbat vampire can call a referendum to have THEIR controller gain 2 pool'
     let best = null; this._w5Mine(isB).concat(others).forEach(c => { const e = this._w5E(c.name), f = (e.modes || []).find(m => m.fx && m.fx.refIn).fx.refIn; if(c.refTurn === (this.ownTurns | 0) || (this._v5BaseUsed && this._v5BaseUsed.turn === (this.ownTurns | 0) && this._v5BaseUsed.ids.has(c.id)) || !this._caWhoOk(v, f.by)) return;
-      if(this._v5NoRef && this._v5NoRef.turn === (this.ownTurns | 0) && this._v5NoRef.name === FX_NORM(c.name)) return; const d = {}; d[this.seat] = f.gain | 0; const x = this._v5RefCand(c.name, v, { deltas: d, inPlayRef: { id: c.id } }, null, 0); if(x && (!best || x.value * x.pass > best.value * best.pass)) best = x; }); return best; },
+      if(this._v5RefBarred(c.name)) return; const d = {}; d[this.seat] = f.gain | 0; const x = this._v5RefCand(c.name, v, { deltas: d, inPlayRef: { id: c.id } }, null, 0); if(x && (!best || x.value * x.pass > best.value * best.pass)) best = x; }); return best; },
   /* ---- the other seats: the terms heard, the vote, the result ---- */
   _v5RefRead(txt){ for(const k of Object.keys(V5_REF)){ const op = V5_REF[k], m = op.re && String(txt).match(op.re); if(m){ const d = op.read(this, m); if(d) return Object.assign({ op: k }, d); } } return null; },
   _v5RefHeard(rt, txt){ const d = this._v5RefRead(txt); if(!d) return false; rt.v5 = d; rt.deltas = V5_REF[d.op].vd(this, d, rt.seat); return true; },
@@ -15284,6 +15317,7 @@ const V5C = {
       sect = 'Sabbat'; card = h.name; this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(this._actingVamp && this._actingVamp.played) this._actingVamp.played.add(FX_NORM(h.name)); this._emitPlay(h.name, 'vote-ban', v.name); this.fxClone({ name: h.name, kind: 'lib' }, 'only Sabbat vampires vote', { actor: v }); }
     this._v5Ban = { sect, who: this.o.name, at: Date.now() }; this.send({ t: 'log', html: '<b>' + esc(card) + '</b> \u2014 only ' + esc(sect) + ' vampires cast votes in this referendum.' });   // V5_BAN
     if((this.players || []).some(p => p && !p.bot && this.live(p.seat))) this.chat(card + ': only ' + sect + ' vampires cast votes or ballots in this referendum.'); this._emit('v5-vote-ban', { card, sect }); },
+  _v5RefBarred(name){ const r = this._v5NoRef; return !!r && r.turn === (this.ownTurns | 0) && r.names.has(FX_NORM(name)); },   // Delaying Tactics: 'another action to call the same referendum cannot be attempted this turn' -- each one cancelled
   _v5CanVote(c){ const b = this._v5Ban; if(b && Date.now() - b.at < 600000 && this._vampSect(c) !== b.sect) return false; return !(c && c.expel && c.expel === (this._turnSerial | 0)); },
   _v5DelayFor(m){                    // Delaying Tactics: a referendum that hurts me, about to pass as the count stands with my own votes in
     const rt = this._refT; if(!rt || this.out || this._callingReferendum) return null; const my = Math.max(0, -(rt.deltas[this.seat] | 0)), pr = rt.deltas[this.preySeat()] | 0; if(!(my >= 2 || (my > 0 && my >= (this.pool | 0) - 1) || pr >= 4)) return null;
@@ -15297,7 +15331,7 @@ const V5C = {
     this._emit('v5-cancel-ref', { vamp: d.v.name, card: d.h.name, saved: d.my }); this._castThisRef = true; this.push(); return true; },
   _v5RefCancelled(v, act, rc){       // the caller: the card comes back, the vampire unlocks, no minion of mine calls it again this turn
     v.locked = false; this._returnParked(); if(!act.inPlayBurn && !act.inPlayRef){ this.hand.push(act.name); if((this._drawOwed | 0) > 0) this._drawOwed--; }
-    this._v5NoRef = { turn: this.ownTurns | 0, name: FX_NORM(act.name) }; this.send({ t: 'log', html: 'Referendum fails \u2014 <b>' + esc(act.name) + '</b>: cancelled.' }); this.note('Trainbot: ' + rc.cancel.card + ' cancels the referendum \u2014 ' + v.name + ' unlocks, ' + act.name + ' returns to my hand.');
+    if(!this._v5NoRef || this._v5NoRef.turn !== (this.ownTurns | 0)) this._v5NoRef = { turn: this.ownTurns | 0, names: new Set() }; this._v5NoRef.names.add(FX_NORM(act.name)); this.send({ t: 'log', html: 'Referendum fails \u2014 <b>' + esc(act.name) + '</b>: cancelled.' }); this.note('Trainbot: ' + rc.cancel.card + ' cancels the referendum \u2014 ' + v.name + ' unlocks, ' + act.name + ' returns to my hand.');
     this._writeTally({ mode: null, a: 0, b: 0 }); this._emit('referendum', { vamp: v.name, card: act.name, passed: false, cancelled: rc.cancel.card, by: rc.cancel.by }); this.say('It resolves'); this.push(); if(this._actorQueue && !this._actorQueue.slice(this._v5ActorIdx + 1).includes(v)) this._actorQueue.push(v); },
   _v5PreyOusted(){                   // War of Ages: 'After your prey is ousted, burn this card and gain 3 additional pool'; Augury of Doom burns
     this._w5Mine(e => this._v5Is(e, 'war') || this._v5Is(e, 'augury')).forEach(c => { const war = this._v5Is(this._w5E(c.name), 'war'); if(war){ const p0 = this.pool | 0; this.pool = p0 + 3; this._w5Pool(p0, 'war-of-ages'); this.note('Trainbot: ' + c.name + ' \u2014 my prey is ousted: +3 pool (' + this.pool + '), the card is burned.'); } this._v5Burn(c, 'my prey is ousted'); }); },
@@ -15306,7 +15340,8 @@ const V5C = {
      One record a combat (`_cb`): the free maneuvers and presses a card in play or a card played on this action gives my minion, what a card played
      in it still owes at its end. The rest hangs on the older steps: before range, the strike's choice, the damage, the press, the end. */
   _cbOpen(v, opp, tok){              // the combat begins (tok its token)
-    this._cb = { tok, vamp: v ? v.name : null, id: v ? v.id : null, opp: opp || null, g: [], str: 0, strRound: 0, morb: null, once: new Set() }; this._v5EnvOn = false; this._v5AimOn = null; this._v5AimHit = 0; this._v5Str = null; this._v5NoCancel = 0; if(!this._v5Chain) this._combatSerial5 = (this._combatSerial5 | 0) + 1; this._v5Chain = false;
+    this._cb = { tok, vamp: v ? v.name : null, id: v ? v.id : null, opp: opp || null, g: [], str: 0, strRound: 0, morb: null, once: new Set() }; this._v5EnvOn = false; this._v5AimOn = null; this._v5AimHit = 0; this._v5Str = null; this._v5StickPend = null; this._v5NoCancel = 0; if(!this._v5Chain) this._combatSerial5 = (this._combatSerial5 | 0) + 1; this._v5Chain = false;
+    { const e = this._v5PumpEarly; this._v5PumpEarly = null; if(e && e.vamp === opp && Date.now() - e.at < 30000) this._cb.oppPump = { set: e.set, add: e.add }; }
     const N = this._cbNext || []; this._cbNext = N.filter(x => !(v && x.vamp === v.name)); N.filter(x => v && x.vamp === v.name && Date.now() - x.at < 60000).forEach(x => { if(x.mv) this._cb.g.push({ card: x.card, mv: x.mv, pr: 0 }); if(x.noEquip) this._cb.noEquip = true; if(x.strikeTax) this._cb.strikeTax = x.strikeTax; if(x.pv) this._cb.pv = { card: x.card, n: x.pv }; if(x.str){ this._cb.str += x.str; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b>: +' + x.str + ' strength this combat (<b>' + esc(x.card) + '</b>).' }); this._emit('v5-blocked-str', { vamp: v.name, card: x.card, n: x.str }); } });
     if(!v) return; this._v5OwnCombat(v); { const h = this._v5Ret(v, 'press'); if(h) this._cb.g.push({ card: h.card.name, mv: 0, pr: h.ret.press | 0 }); }   // Dread Mastiff [ANI]
     this._v5On(v).forEach(c => { const m = this._v5Mode(c, 'bearer'); if(m && m.fx.bearer.lock) this._cb.g.push({ card: c.name, id: c.id, either: true, left: () => !c.locked && this.board.includes(c) ? 1 : 0, spend: () => { c.locked = true; this.push(); } }); });   // Monstrous Form: 'you can lock this card to give this vampire +1 strength this round, or 1 maneuver or press'
@@ -15315,7 +15350,8 @@ const V5C = {
   _cbNow(v){ const c = this._cb; return c && this._inCombat && c.tok === this._combatTok && v && c.vamp === v.name ? c : null; },
   _cbGrant(v, what){                 // a free maneuver ('mv') or press ('pr') for v in this combat, as _rushGrantFor's grant: { card, mv, pr }
     const c = this._cbNow(v); if(!c) return null; const g = c.g.find(x => (x.round !== undefined && x.round !== this._curRound) || (x.to && this._v5Dir && x.to !== this._v5Dir) ? false : x.either ? x.left() > 0 && !(x.keep && what === 'mv') : what ? x[what] > 0 : (x.mv > 0 || x.pr > 0)); return g ? (g.either ? { card: g.card, mv: 1, pr: 1, use: () => g.spend() } : g) : null; },
-  _cbStr(v){ const c = this._cb && this._cb.vamp && v && this._cb.vamp === v.name && this._inCombat && this._cb.tok === this._combatTok ? this._cb : null; return c ? (c.str | 0) + (c.strRound === this._curRound ? 1 : 0) : 0; },
+  _cbStr(v){ const c = this._cb && this._cb.vamp && v && this._cb.vamp === v.name && this._inCombat && this._cb.tok === this._combatTok ? this._cb : null; return c ? (c.str | 0) + (c.strRound === this._curRound ? c.strR | 0 : 0) : 0; },
+  _cbRound(c, n){ c.strR = (c.strRound === this._curRound ? c.strR | 0 : 0) + (n | 0); c.strRound = this._curRound; },   // '+1 strength this round', from as many cards as give it
   _cbArm(v, o){ (this._cbNext = this._cbNext || []).push(Object.assign({ vamp: v.name, at: Date.now() }, o)); },   // for the next combat of this minion (Form of the Bat)
   _v5NotePlay(h, vampName){          // a card played from my hand in an action (_notePlayRules)
     { const cv = this._inCombat && this._combatMyVamp, m = cv && cv.name === vampName && (h.e.modes || []).find(x => x.fx && x.fx.handSizeCombat && this._modeUsableBy0(x, cv)); if(m) this._v5CombatHand(m.fx.handSizeCombat | 0); }   // Rage of Apedemak
@@ -15327,7 +15363,7 @@ const V5C = {
   _v5IfBlocked(v){                   // my acting minion is blocked: what its modifiers left for the combat, and its own text
     this._v5OwnBlocked(v);
     { const a0 = this._actingVamp, h = a0 && a0.v === v && !a0.ifBlockedGrant && a0.act && a0.act.name && this.fxLookup(a0.act.name), g = h && h.kind === 'lib' && (h.e.modes || []).filter(m => m.fx && m.fx.ifBlockedGrant && this._modeUsableBy(m, v)).sort((x, y) => (y.fx.ifBlockedGrant.str | 0) - (x.fx.ifBlockedGrant.str | 0))[0]; if(g) a0.ifBlockedGrant = Object.assign({ card: h.name }, g.fx.ifBlockedGrant); }   // Show of Force
-    const av = this._actingVamp; if(av && av.v === v && av.ifBlockedGrant){ this._cbNext = null; this._cbArm(v, av.ifBlockedGrant); av.ifBlockedGrant = null; } },
+    const av = this._actingVamp; if(av && av.v === v && av.ifBlockedGrant){ this._cbNext = (this._cbNext || []).filter(x => x.strikeTax); this._cbArm(v, av.ifBlockedGrant); av.ifBlockedGrant = null; } },   // the blocker's own card on this combat stands (Ensnare a Beast)
 
   /* ---- before range ---- */
   async _v5BeforeRange(v, continued){ // cards 'only usable before range is determined' that are no pump (the pumps: _brCands)
@@ -15336,16 +15372,16 @@ const V5C = {
     const play = async (h, m, cost, body, line) => { await this._combatGate(true); if(!this._cbNow(v) || this._cotPending(v)) return false; const j = this.hand.indexOf(h.name); if(j < 0) return false; this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; if(cost) v.blood = Math.max(0, (v.blood | 0) - cost); this._emitPlay(h.name, 'combat-before', v.name); body(); this.fxClone({ name: h.name, kind: 'lib' }, m.at ? '[' + m.at + ']' : 'before range', { actor: v }); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b>' + (m.at ? ' [' + esc(m.at) + ']' : '') + ': ' + line + '.' }); this.push(); did = true; return true; };
     for(const n of this.hand.slice()){ const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat') || !(h.e.modes || []).some(m => m.fx && m.fx.before)) continue; if(cb.once.has(FX_NORM(h.name)) || !this._entryReqOk(h.e, v)) continue;
       const cost = (h.e.cost && h.e.cost.blood) | 0; if(cost > (v.blood | 0)) continue; const sup = m => !!m.at && m.at !== String(m.at).toLowerCase(), ms = (h.e.modes || []).filter(m => m.fx && m.fx.before && this._modeUsableBy(m, v)), m = ms.find(sup) || ms[0]; if(!m) continue; const f = m.fx.before, hit = Math.max(this._v5Fist(v), this._brOut(v, 'close', null));
-      if(f.op === 'stick'){ if(continued || this._v5OnIt(v, h.name).length || !(this._deckFights() || (oppB != null && hit >= oppB) || (v.blood | 0) >= 3)) continue; cb.once.add(FX_NORM(h.name));
+      if(f.op === 'stick'){ if(continued || this._v5Ab(v).noEquip || this._v5OnIt(v, h.name).length || !(this._deckFights() || (oppB != null && hit >= oppB) || (v.blood | 0) >= 3)) continue; cb.once.add(FX_NORM(h.name));
         await play(h, m, cost, () => { const c = this._v5Attach(v, h.name, {}); c.counters = this._v5Cnts(f.n); }, 'a melee weapon with ' + f.n + ' counters (strength +1)'); continue; }
-      if(f.op === 'skin'){ if(cb.skins && cb.skins.some(x => x.card === h.name && (x.combat || x.round === this._curRound))) continue; const ex = oc ? +this._expStrikeDmg(oc.seat) || 1 : 1; if(!(this._deckFights() || (oppB != null && hit <= oppB && hit + (f.str | 0) > oppB) || ex >= (v.blood | 0) || (!cost && ex >= 1) || (ex >= 1 && (v.blood | 0) >= 3 && hit >= 1))) continue;
-        await play(h, m, cost, () => { (cb.skins = cb.skins || []).push({ card: h.name, combat: !!f.combat, round: this._curRound, pv: f.pv | 0, used: 0 }); if(f.str){ if(f.combat) cb.str += f.str; else cb.strRound = this._curRound; } if(f.mv) cb.g.push({ card: h.name, mv: f.mv, pr: 0, round: this._curRound }); this._toAsh(h.name); }, '+' + f.str + ' strength' + (f.mv ? ', 1 maneuver' : '') + ' and 1 damage prevented ' + (f.combat ? 'each round of this combat' : 'this round')); continue; }   // Bear's Skin, Obedient Flesh [DOM][PRO]
+      if(f.op === 'skin'){ if(cb.skins && cb.skins.some(x => x.card === h.name && (x.combat || h.e.oncePerCombat || x.round === this._curRound))) continue; const ex = oc ? +this._expStrikeDmg(oc.seat) || 1 : 1; if(!(this._deckFights() || (oppB != null && hit <= oppB && hit + (f.str | 0) > oppB) || ex >= (v.blood | 0) || (!cost && ex >= 1) || (ex >= 1 && (v.blood | 0) >= 3 && hit >= 1))) continue;
+        await play(h, m, cost, () => { (cb.skins = cb.skins || []).push({ card: h.name, combat: !!f.combat, round: this._curRound, pv: f.pv | 0, used: 0 }); if(f.str){ if(f.combat) cb.str += f.str; else this._cbRound(cb, f.str); } if(f.mv) cb.g.push({ card: h.name, mv: f.mv, pr: 0, round: this._curRound }); this._toAsh(h.name); }, '+' + f.str + ' strength' + (f.mv ? ', 1 maneuver' : '') + ' and 1 damage prevented ' + (f.combat ? 'each round of this combat' : 'this round')); continue; }   // Bear's Skin, Obedient Flesh [DOM][PRO]
       if(f.op === 'morbidity'){ if(!oppV || !opp || !(hit >= 1) || (oppB != null && oppB <= 0)) continue; cb.once.add(FX_NORM(h.name) + '#' + (this._curRound | 0)); if(cb.morbRound === this._curRound) continue; cb.morbRound = this._curRound; const k = Math.min(2, oppB == null ? 2 : oppB);
-        if(await play(h, m, cost, () => { this._v5Table(h.name, 0); cb.morb = { name: h.name }; }, 'moves ' + k + ' blood from ' + esc(opp) + ' to the card until combat ends' + (f.tax ? '; combat cards cost them +1 blood' : ''))) this._emit('v5-morbidity', { vamp: v.name, opp, k, tax: !!f.tax }); continue; }   // V5_MORB
+        if(await play(h, m, cost, () => { this._v5Table(h.name, 0); cb.morb = { name: h.name, k, opp }; this._v5TellOpp('take ' + k + ' blood off ' + opp + ' until this combat ends' + (f.tax ? '; until then combat cards cost them 1 blood more' : '') + ' (' + h.name + ').'); }, 'moves ' + k + ' blood from ' + esc(opp) + ' to the card until combat ends' + (f.tax ? '; combat cards cost them +1 blood' : ''))) this._emit('v5-morbidity', { vamp: v.name, opp, k, tax: !!f.tax }); continue; }   // V5_MORB
       if(f.op === 'pack'){ const j = this.hand.findIndex(x => { const r = this.fxLookup(x); return r && r.kind === 'lib' && (r.e.t || []).includes('retainer') && (r.e.animal || ((r.e.body || {}).kinds || []).includes('animal')) && this._retainerReqMet(r.e, v) && this._entryReqOk(r.e, v) && !this._v5OnIt(v, r.name).length && (((r.e.cost && r.e.cost.blood) | 0) < (v.blood | 0) || !((r.e.cost && r.e.cost.blood) | 0)) && ((r.e.cost && r.e.cost.pool) | 0) + 1 < this.pool; }); if(j < 0 || cb.packRound === this._curRound) continue; cb.packRound = this._curRound; const r = this.fxLookup(this.hand[j]);
-        await play(h, ms[0], cost, () => { this._toAsh(h.name); this.hand.splice(this.hand.indexOf(r.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._doEquip(v, r.name, (r.e.cost && r.e.cost.pool) | 0, (r.e.cost && r.e.cost.blood) | 0); this._v5UnlockAfter = this._v5UnlockDiscard = null; { const rp = this._v5Ret(v, 'press'); if(rp) cb.g.push({ card: rp.card.name, mv: 0, pr: rp.ret.press | 0 }); } }, 'employs ' + esc(r.name)); continue; } }
+        await play(h, ms[0], cost, () => { this._toAsh(h.name); const k5 = this.hand.indexOf(r.name), ua = this._v5UnlockAfter ? this._v5UnlockAfter.slice() : null, ud = this._v5UnlockDiscard ? this._v5UnlockDiscard.slice() : null; if(k5 < 0) return; this.hand.splice(k5, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._doEquip(v, r.name, (r.e.cost && r.e.cost.pool) | 0, (r.e.cost && r.e.cost.blood) | 0); this._v5UnlockAfter = ua; this._v5UnlockDiscard = ud;   /* employed without an action: no unlock of its own, another vampire's stays */ { const rp = this._v5Ret(v, 'press'); if(rp) cb.g.push({ card: rp.card.name, mv: 0, pr: rp.ret.press | 0 }); } }, 'employs ' + esc(r.name)); continue; } }
     await this._v5PackSelf(v, cb, oppB, play);
-    const lk = cb.g.find(x => x.either && x.id && x.left() > 0); if(lk && this._range !== 'long' && oppB != null){ const out = this._v5Fist(v); if(out > 0 && out <= oppB && out + 1 > oppB){ lk.spend(); cb.strRound = this._curRound; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> locks <b>' + esc(lk.card) + '</b>: +1 strength this round.' }); this._emit('v5-form-lock', { vamp: v.name, use: 'strength' }); } }   // Monstrous Form: the point that sends them to torpor
+    const lk = cb.g.find(x => x.either && x.id && x.left() > 0); if(lk && this._range !== 'long' && oppB != null){ const out = this._v5Fist(v); if(out > 0 && out <= oppB && out + 1 > oppB){ lk.spend(); this._cbRound(cb, 1); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> locks <b>' + esc(lk.card) + '</b>: +1 strength this round.' }); this._emit('v5-form-lock', { vamp: v.name, use: 'strength' }); } }   // Monstrous Form: the point that sends them to torpor
     return did; },
   async _v5PackSelf(v, cb, oppB, play){ // Pack Alpha [ANI]: 'Burn an animal retainer employed by this vampire to put this card on this vampire. +1 strength' -- the point of strength that sends them to torpor
     if(cb.packRound === this._curRound || oppB == null) return; const out = this._v5Fist(v); if(!(out > 0 && out <= oppB && out + 1 > oppB)) return; const n = this.hand.find(x => { const h = this.fxLookup(x); return h && h.kind === 'lib' && this._entryReqOk(h.e, v) && !this._v5OnIt(v, h.name).length && (h.e.modes || []).some(m => m.fx && m.fx.packSelf && this._modeUsableBy(m, v)); }); if(!n) return;
@@ -15374,7 +15410,9 @@ const V5C = {
     const h = this.fxLookup(this.hand[j]), n = (h.e.modes || []).find(m => m.fx && m.fx.aim).fx.aim | 0, oc = this._combatOpp && this._combatOpp(), oppB = oc && oc.rec ? (oc.rec.blood | 0) : null, out = pick.out | 0, cost = ((h.e.cost && h.e.cost.blood) | 0) + this._v5CombatTax(); if(cost > (v.blood | 0)) return; if(oppB != null && out > oppB) return;   // already more than they have
     this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) v.blood = Math.max(0, (v.blood | 0) - cost); this._emitPlay(h.name, 'combat-aim', v.name); const opp = this._combatOppName || 'the opposing minion'; this.fxClone({ name: h.name, kind: 'lib' }, '+' + n + ' damage', { actor: v });
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b>: +' + n + ' damage if any of this strike gets through; <b>' + esc(opp) + '</b> cannot press this round then.' });   // V5_AIM
+    this._v5TellOpp('if any of this strike\u2019s damage gets through, ' + opp + ' takes ' + n + ' more and cannot press this round (' + h.name + '; two combat cards you discard cancel it).');
     this._v5AimMine = { n, round: this._curRound, tok: this._combatTok }; this._emit('v5-aim', { vamp: v.name, card: h.name, n, out, oppB }); this.push(); },
+  _v5TellOpp(msg){ const p = this._phaseOppPlayer && this._phaseOppPlayer(); if(p && this._isHumanName(p)) this.chat(p + ': ' + msg); },   // what a card asks of a human opponent, whose board I cannot change
   _v5AfterStrike(v, strike, dealt){  // Weighted Walking Stick: 'For each damage inflicted by this strike (even if prevented), burn 1 counter from this card'
     if(this._cb) this._cb.weapon = strike && strike.fromEquip ? strike.name : null; if(!v || !strike || !strike.fromEquip) return; const c = this._v5OnIt(v, strike.name).find(x => { const m = this._v5Mode(x, 'bearer'); return m && m.fx.bearer.strike && m.fx.bearer.strike.stick; }); if(!c || !(dealt > 0)) return; this._v5StickPend = { id: v.id, name: strike.name, n: dealt }; },   // counted when their answer is known (_v5StickHit)
 
@@ -15384,18 +15422,18 @@ const V5C = {
         const d = L.slice(-2); d.sort((a, b) => b.i - a.i).forEach(o => { this.hand.splice(o.i, 1); this._toAsh(o.x); this._drawOwed = (this._drawOwed || 0) + 1; }); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> discards <b>' + esc(d[0].x) + '</b> and <b>' + esc(d[1].x) + '</b>: <b>' + esc(m[2]) + '</b> is cancelled.' }); this._emit('v5-aim-cancel', { vamp: v.name, card: m[2] }); this.push(); return; }   // V5_AIMX
       this._v5AimOn = { n, round: this._curRound, tok: this._combatTok, card: m[2] }; } },
   _v5DamageIn(v, t1){                // after prevention: an aim that got through, then a helper's card
-    const a = this._v5AimOn; if(a && a.tok === this._combatTok && (t1.taken + t1.aggr) > 0){ if(t1.aggr > 0) t1.aggr += a.n; else t1.taken += a.n; this._v5AimHit = this._curRound; this.note('Trainbot: ' + a.card + ' \u2014 ' + v.name + ' takes ' + a.n + ' more and cannot press this round.'); } this._v5AimOn = null; return t1; },
+    const a = this._v5AimOn; if(a && a.tok === this._combatTok && a.round === this._curRound && (t1.taken + t1.aggr) > 0){ if(t1.aggr > 0) t1.aggr += a.n; else t1.taken += a.n; this._v5AimHit = this._curRound; this.note('Trainbot: ' + a.card + ' \u2014 ' + v.name + ' takes ' + a.n + ' more and cannot press this round.'); } this._v5AimOn = null; return t1; },
   async _v5HelperPrevent(v, t1){     // Touch of Valeren [FOR]: another ready vampire of mine prevents all damage to my minion from the opposing strike
     const inc = t1.taken + t1.aggr; if(!(inc > 0) || !(inc > (v.blood | 0) || t1.aggr > 0 || inc >= 3)) return t1; const j = this.hand.findIndex(n => { const h = this.fxLookup(n); return h && h.kind === 'lib' && (h.e.modes || []).some(m => m.fx && m.fx.helperPrevent); }); if(j < 0) return t1; const h = this.fxLookup(this.hand[j]), m = h.e.modes.find(x => x.fx && x.fx.helperPrevent), cost = (h.e.cost && h.e.cost.blood) | 0;
     const c = this.board.filter(x => x && x.kind === 'crypt' && x.zone === 'ready' && x !== v && this._modeUsableBy(m, x) && this._entryReqOk(h.e, x) && (x.blood | 0) >= cost).sort((p, q) => (q.blood | 0) - (p.blood | 0))[0]; if(!c) return t1;
-    await this._pace(); this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) c.blood -= cost; this._emitPlay(h.name, 'combat-prevent', c.name); this.fxClone({ name: h.name, kind: 'lib' }, 'prevents all damage', { actor: c });
+    const tk = this._combatTok; await this._pace(); const j2 = this.hand.indexOf(h.name); if(tk !== this._combatTok || j2 < 0 || c.zone !== 'ready' || (c.blood | 0) < cost || this.out) return t1; this.hand.splice(j2, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) c.blood -= cost; this._emitPlay(h.name, 'combat-prevent', c.name); this.fxClone({ name: h.name, kind: 'lib' }, 'prevents all damage', { actor: c });
     this.send({ t: 'log', html: '<b>' + esc(c.name) + '</b> plays <b>' + esc(h.name) + '</b>: prevents all damage to <b>' + esc(v.name) + '</b> from the opposing strike.' }); this._emit('v5-helper-prevent', { vamp: v.name, by: c.name, saved: inc }); this._v5AimOn = null; this.push(); return { taken: 0, aggr: 0 }; },
   _v5StrikeIn(v, r1, opp){           // a special strike landed on my minion (its own line came first; a dodge or combat ends never reaches here)
-    const s = this._v5Str; this._v5Str = null; if(!s || s.tok !== this._combatTok || !opp || opp.dodge || opp.ends) return r1; if(s.op === 'torpor'){ if(v.kind !== 'crypt'){ v.blood = 0; return Object.assign(r1, { aggrBurn: true, ally: true }); } this._emit('v5-strike-torpor', { vamp: v.name, card: s.card }); return Object.assign(r1, { unmended: Math.max(1, r1.unmended | 0) }); }
+    const s = this._v5Str; this._v5Str = null; if(!s || s.tok !== this._combatTok || s.round !== this._curRound || !opp || opp.dodge || opp.ends) return r1; if(s.op === 'torpor'){ if(v.kind !== 'crypt'){ v.blood = 0; return Object.assign(r1, { aggrBurn: true, ally: true }); } this._emit('v5-strike-torpor', { vamp: v.name, card: s.card }); return Object.assign(r1, { unmended: Math.max(1, r1.unmended | 0) }); }
     if(s.op === 'equip'){ const q = this._v5On(v).find(x => FX_NORM(x.name) === FX_NORM(s.what)); if(q){ this.note('Trainbot: ' + q.name + ' is burned (' + s.card + ').'); this._v5Burn(q, s.card); } return r1; }
     const c = this._v5Attach(v, s.card, { owner: s.who }); c.counters = this._v5Cnts(s.n); this._emit('v5-strike-card', { vamp: v.name, card: s.card, n: s.n }); return r1; },
   _v5Known(k){                       // their declared strike as my decisions read it: a special strike and an aim are more than their number
-    if(!k || k.dodge || k.ends) return k; const s = this._v5Str, a = this._v5AimOn, o = {}; if(s && s.tok === this._combatTok){ if(s.op === 'torpor') o.aggr = Math.max(1, k.aggr | 0); else if(s.op === 'card') o.dealt = Math.max(2, k.dealt | 0); } if(a && a.tok === this._combatTok && (k.dealt | 0) > 0) o.dealt = (k.dealt | 0) + a.n; return Object.keys(o).length ? Object.assign({}, k, o) : k; },
+    if(!k || k.dodge || k.ends) return k; const s = this._v5Str, a = this._v5AimOn, o = {}; if(s && s.tok === this._combatTok && s.round === this._curRound){ if(s.op === 'torpor') o.aggr = Math.max(1, k.aggr | 0); else if(s.op === 'card') o.dealt = Math.max(2, k.dealt | 0); } if(a && a.tok === this._combatTok && a.round === this._curRound && (k.dealt | 0) > 0) o.dealt = (k.dealt | 0) + a.n; return Object.keys(o).length ? Object.assign({}, k, o) : k; },
   _v5StrikeOut(strike, opp){         // my special strike landed and its card went onto their minion: it is not in my ash heap
     this._v5StickHit(this._combatMyVamp, strike, opp); this._v5SculptLand(strike, opp);
     const sp = strike && strike.special; if(!sp || sp.op !== 'card' || (opp && (opp.dodge || opp.ends))) return; const a = this.board.filter(c => c && c.kind === 'lib' && c.zone === 'ash' && c.name === strike.name).pop(); if(a){ this.board = this.board.filter(c => c !== a); this.push(); } },
@@ -15406,7 +15444,8 @@ const V5C = {
   _v5QuarryIdx(v, what){             // Hunting the Quarry: 'new' (superior: 1 blood starts a new round), 'mark' (basic: the card goes on the opposing minion)
     if(!v || v.zone !== 'ready' || (this._v5QuarryUsed && this._v5QuarryUsed.id === v.id && Date.now() - this._v5QuarryUsed.at < 120000 && this._v5QuarryUsed.serial === this._combatSerial5)) return -1; return this.hand.findIndex(n => { const h = this.fxLookup(n); return h && h.kind === 'lib' && this._entryReqOk(h.e, v) && (h.e.modes || []).some(m => m.fx && m.fx.quarry === what && this._modeUsableBy(m, v)) && (what !== 'new' || (v.blood | 0) >= 1 + this._v5CombatTax()); }); },
   async _v5QuarryEnd(v){             // combat would end (no press stood, their press ended it, their strike ended it): 'Only usable if combat would end. Instead, this vampire burns 1 blood to start a new round' -- after presses [RTR 20030519], so no press cancels it. False: the combat ends, and the basic card may go on the opposing minion
-    const nr = (await this._v5QuarryRound(v)) || (await this._v5RoundGrace(v)); if(!nr) this._v5QuarryMark(v); return nr; },
+    const tk = this._combatTok, nr = (await this._v5QuarryRound(v)) || (await this._v5RoundGrace(v)); if(nr) this._v5RoundOn(); else if(tk === this._combatTok) this._v5QuarryMark(v); return nr; },
+  _v5RoundOn(){ this._v5Ends = null; if(this._mistGo) this._mistGo.used = false; },   // the combat did not end after all: what a card promised for after it is lost [RTR 20020501] (Form of Mist [PRO], Catatonic Fear [PRE], Pass Through Shadow [OBL])
   async _v5RoundGrace(v){            // ... and their side of it: before my combat ends, a beat for a bot opponent that could start a new round (a Path of Caine vampire with superior Celerity or Blood Sorcery and a blood to burn)
     const oc = this._combatOpp && this._combatOpp(), r = oc && oc.rec; if(!r || r.zone !== 'ready' || !(r.blood > 0) || !v || v.zone !== 'ready' || !((this.players || []).find(q => q && q.seat === oc.seat) || {}).bot) return false;
     const h = this.fxLookup(oc.name), e = h && h.kind === 'crypt' ? h.e : null; if(!e || e.path !== 'Caine' || !((r.disc.sup || []).includes('cel') || (r.disc.sup || []).includes('tha'))) return false; const lt = this._oppLastTaken; if(lt && lt.down && lt.vamp === oc.name && lt.at >= (this._combatAt || 0)) return false;
@@ -15434,6 +15473,7 @@ const V5C = {
   _v5CombatEnd(v){                   // the combat is over on my side: blood that Morbidity holds comes back, a card of mine that held theirs burns
     { const c0 = this._cb, w0 = c0 && !c0.done && this.board.find(x => x && x.id === c0.id); if(w0){ this._v5SwordUnlock(w0); this._v5CombatHandOff(c0); this._v5EndsApply(w0); this._v5UnlockAfterBlock(w0); } }
     const c = this._cb; if(!c || c.done) return; c.done = true; const w = this.board.find(x => x && x.kind === 'crypt' && x.id === c.id); if(c.owedBack && w && (w.zone === 'ready' || w.zone === 'torpor')){ const cap = this._capOf(w) || 99, k = Math.min(c.owedBack, Math.max(0, cap - (w.blood | 0))); w.blood = (w.blood | 0) + k; this.note('Trainbot: ' + w.name + ' gets ' + k + ' blood back from Morbidity (' + w.blood + ').'); }
+    if(c.morb && c.morb.k) this._v5TellOpp('put the ' + c.morb.k + ' blood back on ' + c.morb.opp + ' (' + c.morb.name + ').');
     if(c.morb) this.board.filter(x => x && x.name === c.morb.name && x.zone === 'ready' && !x.host).forEach(x => this._v5Burn(x, 'combat ends')); this._v5Sweep(); this.push(); },
   _v5AfterRush(v, act){              // a rush card's rider at the end of that combat (Abuse of Power, Pillars Fall)
     const h = this.fxLookup(act.name), m = h && (h.e.modes || []).find(x => x.fx && x.fx.afterRush), f = m && m.fx.afterRush; if(!f || this.out) return; const t = act.target, c = this._seatCards(t.seat).find(x => x && x.name === t.name), lt = this._oppLastTaken, down = !c || c.zone !== 'ready' || !!(lt && lt.down && lt.vamp === t.name && Date.now() - lt.at < 30000), up = v.zone === 'ready';
@@ -15443,14 +15483,14 @@ const V5C = {
 
   /* ---- a combat that never begins: Obedience ---- */
   _v5Obey(v, oppName, who, how){     // my vampire is about to fight an acting younger vampire: the action ends, my vampire is not locked; at superior the actor stays locked
-    if(!v || v.kind !== 'crypt' || v.zone !== 'ready' || !oppName || this.out || v.expel === (this._turnSerial | 0) && v.expel || (how === 'rush' && !this._awake(v, this.pending))) return false; const st = this._seatOfName(who), c = st && this._seatCards(st).find(x => x && x.name === oppName && x.kind === 'crypt'); if(!c) return false; const a = this._ageCap(c) || this.fxCryptCap(c.name) || 0, b = this._ageCap(v) || 0; if(!(a > 0 && a < b)) return false;
+    if(!v || v.kind !== 'crypt' || v.zone !== 'ready' || !oppName || this.out || v.expel === (this._turnSerial | 0) && v.expel || (how === 'rush' && !this._awake(v, this.pending))) return false; const st = this._seatOfName(who), c = st && this._seatCards(st).find(x => x && x.name === oppName && x.kind === 'crypt'); if(!c) return false; const a = this._v5CapAt(c, st), b = this._ageCap(v) || 0; if(!(a > 0 && a < b)) return false;
     let best = null; this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('react')) return; (h.e.modes || []).forEach(m => { if(m.fx && m.fx.obey && this._modeUsableBy(m, v) && ((h.e.cost && h.e.cost.blood) | 0) <= (v.blood | 0) && (!best || m.fx.obey === 'stay')) best = { idx, h, m }; }); }); if(!best) return false;
     const oc = this.oppCombat(st), mine = this._v5Fist(v), good = best.m.fx.obey === 'stay' || oc >= 0.35 || (v.blood | 0) <= 2 || !this._deckFights(); if(!good || (this._deckFights() && mine > (c.blood | 0))) return false;   // a fight I win outright is worth more
     this.hand.splice(best.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(best.h.name); this._emitPlay(best.h.name, 'react-obey', v.name); this.fxClone({ name: best.h.name, kind: 'lib' }, 'ends the action', { actor: v }); const stay = best.m.fx.obey === 'stay';
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(best.h.name) + '</b> [' + esc(best.m.at) + ']: the action of <b>' + esc(oppName) + '</b> ends' + (stay ? '' : ' and they unlock') + '; no combat.' });   // V5_OBEY
     if(this._isHumanName(who)) this.chat(who + ': ' + best.h.name + ' \u2014 the action ends, no combat' + (stay ? '' : '; ' + oppName + ' unlocks') + '. ' + oppName + ' cannot perform the same action this turn.'); this._combatArmed = false; this._emit('v5-obey', { vamp: v.name, opp: oppName, at: best.m.at, how }); this.push(); return true; },
   _onObey(who, m){                   // my acting vampire's action was ended: no combat; it may not do the same again
-    const av = this._actingVamp; if(!av || !av.v || av.v.name !== m[4]) return; const unlock = !!m[5]; this._cotCancel = { vamp: m[1], who, at: Date.now(), keep: !unlock, obey: true }; this._noteCotAct(av.v); av.obeyed = true; this._v5Fights = null;   // no queued combat after an action that ended early [LSJ 20090826]
+    const av = this._actingVamp; if(!av || !av.v || av.v.name !== m[4]) return; const unlock = !!m[5]; this._cotCancel = { vamp: m[1], who, at: Date.now(), keep: !unlock, obey: true }; this._noteCotAct(av.v); av.obeyed = true; if(this._lastAct && this._lastAct.vamp === av.v.name) this._lastAct.ended = true; this._v5Fights = null;   // no queued combat after an action that ended early [LSJ 20090826]
    
     if(this._inCombat && this._combatMyVamp === av.v){ this._v5Gone = this._combatTok;   // the line came after my first combat lines: this combat is over where it stands (stale, then _cotHit)
       ['_maneuverWaiter', '_preWaiter', '_strikeWaiter', '_strikePeekWaiter', '_pressWaiter', '_takenWaiter'].forEach(k => { if(typeof this[k] === 'function'){ const w = this[k]; this[k] = null; try { w(null); } catch(e){} } }); const pw = this._phaseWait; if(pw && !pw.done) pw.resolve('superseded'); } },
@@ -15461,14 +15501,21 @@ const V5C = {
   _v5AfterBleed(v, act){             // the bleed landed for 1 or more: what the card that announced it, or one played on it, then does (Break the Bonds, The Platinum Protocol, Revelation of the Serpent)
     const av = this._actingVamp; if(!av || !((av.n | 0) >= 1) || av.nullified || this.out) return; const st = av.target; if(act && act.name) this._v5BleedModes(v, act.name).forEach(m => { const f = m.fx.ifBled;
       if(f.lock){ const t = this._potBlockers(st).filter(x => x.unlocked).sort((a, b) => (b.icp - a.icp) || (b.cap - a.cap))[0]; if(t){ this.send({ t: 'log', html: '<b>' + esc(act.name) + '</b> locks <b>' + esc(t.owner) + "</b>'s <b>" + esc(t.name) + '</b>.' }); if(this._isHumanName(t.owner)) this.chat(t.owner + ': ' + act.name + ' \u2014 lock ' + t.name + '.'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, lock: t.name }); } }   // V5_LOCK
-      if(f.unc){ const u = (this.unc || []).filter(x => (x.blood | 0) < (x.cap | 0)).sort((a, b) => ((a.cap | 0) - (a.blood | 0)) - ((b.cap | 0) - (b.blood | 0)))[0]; if(u){ u.blood = (u.blood | 0) + f.unc; this.note('Trainbot: ' + act.name + ' \u2014 ' + f.unc + ' blood to an uncontrolled vampire.'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, unc: f.unc }); } }
+      if(f.unc){ const u = av.bledPick && (this.unc || []).find(x => x === av.bledPick.unc); if(u){ u.blood = (u.blood | 0) + f.unc; this.note('Trainbot: ' + act.name + ' \u2014 ' + f.unc + ' blood to an uncontrolled vampire.'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, unc: f.unc }); } }
       if(f.crypt && !av.cryptDrawn && (v.blood | 0) - (f.pay | 0) >= 2 && this.pool >= 8 && (this.unc || []).length <= 1 && (this.cryptN | 0) > 0){ av.cryptDrawn = true; v.blood -= f.pay | 0; this.send({ t: 'drawCrypt' }); this.note('Trainbot: ' + v.name + ' burns ' + (f.pay | 0) + ' blood \u2014 draws a crypt card (' + act.name + ').'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, crypt: 1 }); }
       if(f.discard){ const o = this.seatName(st); this.send({ t: 'log', html: '<b>' + esc(act.name) + '</b>: <b>' + esc(o) + '</b> discards ' + f.discard + ' cards of their choice.' }); if(this._isHumanName(o)) this.chat(o + ': ' + act.name + ' \u2014 discard ' + f.discard + ' cards of your choice.'); this._emit('v5-if-bled', { vamp: v.name, card: act.name, discard: f.discard }); }   // V5_DISCARD
-      if(f.corrupt) this._v5Corrupt(st, act.name, f.corrupt); if(f.bloodYounger && !av.fed5){ av.fed5 = true; this._v5FeedYounger(v, act.name, f.bloodYounger); } if(f.unlockDiscard && this._vampClan(v) === f.unlockDiscard.clan) (this._v5UnlockDiscard = this._v5UnlockDiscard || []).push({ id: v.id, card: act.name, pay: f.unlockDiscard.pay | 0 }); });
+      if(f.corrupt) this._v5Corrupt(st, act.name, f.corrupt); if(f.bloodYounger && !av.fed5){ av.fed5 = true; this._v5FeedYounger(v, act.name, f.bloodYounger, av.bledPick && av.bledPick.younger); } if(f.unlockDiscard && this._vampClan(v) === f.unlockDiscard.clan) (this._v5UnlockDiscard = this._v5UnlockDiscard || []).push({ id: v.id, card: act.name, pay: f.unlockDiscard.pay | 0 }); });
     [...(av.played || [])].forEach(k => { const h = this.fxLookup(k), m = h && h.kind === 'lib' && (h.e.t || []).includes('mod') && (h.e.modes || []).find(x => x.fx && x.fx.ifBled && x.fx.ifBled.keepCancel && this._modeUsableBy(x, v)); if(m && !this._v5OnIt(v, h.name).length && this._v5AshTake(h.name)){ this._v5Attach(v, h.name, { at: m.at || undefined }); this.send({ t: 'log', html: '<b>' + esc(h.name) + '</b> is put on <b>' + esc(v.name) + '</b>.' }); this._emit('v5-keep', { vamp: v.name, card: h.name }); } });   // Fever Pitch [FOR][PRE]
     if(av.serpent) this._v5SerpentUnlock(v, st, av.serpent); this._v5OwnBled(v, st); this.push(); },
-  _v5FeedYounger(v, card, n){        // Feast of the Soul's Secrets [DOM]: 'add 2 blood to a younger vampire you control or in your uncontrolled region'
-    const my = this._ageCap(v) || 0, L = (this.unc || []).map(c => ({ c, unc: true, cap: c.cap | 0 })).concat(this.board.filter(c => c && c.kind === 'crypt' && c !== v && (c.zone === 'ready' || c.zone === 'torpor')).map(c => ({ c, cap: this._capOf(c) | 0 }))).filter(o => o.cap < my && o.cap - (o.c.blood | 0) > 0).map(o => { const g = Math.min(n, o.cap - (o.c.blood | 0)); return Object.assign(o, { g, w: g * (o.unc ? 1 : 0.55) + (o.unc && o.cap - (o.c.blood | 0) <= n ? 0.8 : 0) + (!o.unc && (o.c.blood | 0) <= 1 ? 0.6 : 0) }); }).sort((a, b) => b.w - a.w); const o = L[0]; if(!o) return;
+  _v5BledPick(v, act){               // 'if the bleed is successful, add N blood to ...': the vampire is chosen as the card is played, not when the bleed lands [ANK 20240628-2] [ANK 20240706]
+    const av = this._actingVamp; if(!av || av.v !== v || !act || !act.name || (act.kind && act.kind !== 'bleed')) return; const p = {};
+    this._v5BleedModes(v, act.name).forEach(m => { const f = m.fx.ifBled, say = c => this.note('Trainbot: ' + act.name + ' \u2014 for ' + ((this.unc || []).includes(c) ? 'an uncontrolled vampire' : c.name) + ', if the bleed is successful.');
+      if(f.unc && !p.unc){ p.unc = (this.unc || []).filter(x => (x.blood | 0) < (x.cap | 0)).sort((a, b) => ((a.cap | 0) - (a.blood | 0)) - ((b.cap | 0) - (b.blood | 0)))[0] || null; if(p.unc) say(p.unc); }
+      if(f.bloodYounger && !p.younger){ const o = this._v5YoungerFor(v, f.bloodYounger); p.younger = o ? o.c : null; if(o) say(o.c); } }); if(p.unc || p.younger) av.bledPick = p; },
+  _v5YoungerFor(v, n){               // Feast of the Soul's Secrets [DOM]: 'a younger vampire you control or in your uncontrolled region' -- the one 2 blood help most
+    const my = this._ageCap(v) || 0, L = (this.unc || []).map(c => ({ c, unc: true, cap: c.cap | 0 })).concat(this.board.filter(c => c && c.kind === 'crypt' && c !== v && (c.zone === 'ready' || c.zone === 'torpor')).map(c => ({ c, cap: this._capOf(c) | 0 }))).filter(o => o.cap < my && o.cap - (o.c.blood | 0) > 0).map(o => { const g = Math.min(n, o.cap - (o.c.blood | 0)); return Object.assign(o, { g, w: g * (o.unc ? 1 : 0.55) + (o.unc && o.cap - (o.c.blood | 0) <= n ? 0.8 : 0) + (!o.unc && (o.c.blood | 0) <= 1 ? 0.6 : 0) }); }).sort((a, b) => b.w - a.w); return L[0] || null; },
+  _v5FeedYounger(v, card, n, c){
+    const unc = (this.unc || []).includes(c), cap = !c ? 0 : unc ? c.cap | 0 : this._capOf(c) | 0; if(!c || (!unc && !this.board.includes(c)) || !(cap - (c.blood | 0) > 0)) return; const o = { c, unc, g: Math.min(n, cap - (c.blood | 0)) };
     o.c.blood = (o.c.blood | 0) + o.g; this.note('Trainbot: ' + card + ' \u2014 ' + o.g + ' blood to ' + (o.unc ? 'an uncontrolled vampire' : o.c.name) + '.'); this._emit('v5-if-bled', { vamp: v.name, card, feeds: o.unc ? 'uncontrolled' : o.c.name, n: o.g }); this.push(); },
   _v5CorrName(){ return 'corruption (' + this.o.name + ')'; },
   _v5CorrOn(c){ const n = this._v5CorrName(); return Array.isArray(c && c.counters) ? c.counters.filter(x => x === n).length : 0; },   // my corruption counters on a minion (public counters)
@@ -15476,7 +15523,7 @@ const V5C = {
     const cs = this._seatCards(st).filter(c => c && c.zone === 'ready' && !c.faceDown && (c.kind === 'crypt' || this._w5IsAlly(c.name))); if(!cs.length) return; const pb = this._potBlockers(st), w = c => { const k = this._v5CorrOn(c), p = pb.find(x => x.name === c.name); return (k === 1 ? 2.5 : k >= 2 ? 0.4 : 1) + ((p && p.icp) || 0) + 0.05 * ((p && p.cap) || 0); }; const c = cs.sort((a, b) => w(b) - w(a))[0], owner = this.seatName(st);
     this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> puts ' + n + ' corruption counter on <b>' + esc(owner) + "</b>'s <b>" + esc(c.name) + '</b> (' + esc(card) + ').' }); if(this._isHumanName(owner)) this.chat(owner + ': put ' + n + ' of my corruption counters on ' + c.name + '.'); this._emit('v5-corrupt', { card, on: c.name, owner, n }); },   // V5_CORRUPT
   _v5BurnCorr(st, c, n, card, vamp){ const owner = this.seatName(st); this.send({ t: 'log', html: '<b>' + esc(vamp) + '</b> burns ' + n + ' corruption counter' + (n > 1 ? 's' : '') + ' from <b>' + esc(owner) + "</b>'s <b>" + esc(c.name) + '</b> (' + esc(card) + ').' }); if(this._isHumanName(owner)) this.chat(owner + ': burn ' + n + ' of my corruption counters from ' + c.name + '.'); this._emit('v5-corrupt-burn', { card, on: c.name, owner, n }); },   // V5_CORRBURN
-  _v5SerpentUnlock(v, st, card){ const c = this._seatCards(st).filter(x => x && x.zone === 'ready' && this._v5CorrOn(x) >= 2)[0]; if(!c || !v.locked) return; this._v5BurnCorr(st, c, 2, card, v.name); this._v5UnlockAfter = (this._v5UnlockAfter || []).concat([{ id: v.id, card }]); },
+  _v5SerpentUnlock(v, st, card){ { const av = this._actingVamp; if(av && this._seatPool(st) <= (av.n | 0)) return; }   /* the bleed ousts: nothing to unlock with [ANK 20220210] */ const c = this._seatCards(st).filter(x => x && x.zone === 'ready' && this._v5CorrOn(x) >= 2)[0]; if(!c || !v.locked) return; this._v5BurnCorr(st, c, 2, card, v.name); this._v5UnlockAfter = (this._v5UnlockAfter || []).concat([{ id: v.id, card }]); },
   _v5GazeHand(av){                   // Enchanting Gaze in hand, playable at superior by the acting vampire in this action
     return !av || av.gaze || av.gazeUsed || !av.v ? -1 : this.hand.findIndex(n => { const h = this.fxLookup(n); return h && h.kind === 'lib' && !(av.played && av.played.has(FX_NORM(h.name))) && this._entryReqOk(h.e, av.v) && ((h.e.cost && h.e.cost.blood) | 0) <= (av.v.blood | 0) && (h.e.modes || []).some(m => m.fx && m.fx.gaze && this._modeUsableBy(m, av.v)); }); },
   _v5GazeStep(av, a, who){           // [PRE][PRO] 'once this action, you can burn 1 of your corruption counters from a blocking minion to have their block attempt fail, and they cannot attempt to block this action again': played earlier in this action, or from the hand now. The minion's own line may come after the shout: wait for its name
@@ -15495,8 +15542,13 @@ const V5C = {
     if(k === 'lock') c.locked = true; else if(k === 'off'){ const a = (c.attached || []).map(id => this.board.find(x => x && x.id === id)).find(x => x && FX_NORM(x.name) === FX_NORM(m[2])); if(a){ c.attached = c.attached.filter(id => id !== a.id); this.board = this.board.filter(x => x !== a); } }
     else { const tag = 'corruption (' + who + ')', n = m[2] | 0; c.counters = Array.isArray(c.counters) ? c.counters.slice() : []; for(let i = 0; i < n; i++){ if(k === 'corrupt') c.counters.push(tag); else { const j = c.counters.indexOf(tag); if(j >= 0) c.counters.splice(j, 1); } } }
     this.push(); },
-  _v5Recall(m){                      // the owner takes a card of theirs off my board (protocol `recall`)
-    const c = this.board.find(x => x && x.id === m.cid); if(!c || !c.owner || c.owner === this.o.name) return; const h = c.host && this.board.find(x => x && x.id === c.host); if(h && h.attached) h.attached = h.attached.filter(id => id !== c.id); this.board = this.board.filter(x => x !== c); this.push(); },
+  _v5Unmark(c, h){                   // a card that marked my vampire is gone from it: Fame, Pentex(TM) Subversion
+    if(!c || !h) return; const e = this._w5E(c.name) || this._w5E(String(c.name).replace(/\u2122/g, '(TM)')), has = k => !!e && (e.modes || []).some(m => m.fx && m.fx[k]), left = k => this._v5On(h).some(x => x !== c && x.zone !== 'burned' && ((this._w5E(x.name) || {}).modes || []).some(m => m.fx && m.fx[k]));
+    if(has('fameOnTarget') && this._famedMine && !left('fameOnTarget')) this._famedMine.delete(h.name); if(has('noBlockMinion') && this._pentexVamp === h.name && !left('noBlockMinion')) this._pentexVamp = null; },
+  _v5Recall(m){                      // the owner takes a card of theirs off my board (protocol `recall`): it goes, and the owner is told, who makes it anew in their own hand or ash heap; nobody else's word moves it
+    const c = (this.board || []).find(x => x && String(x.id) === String((m && m.cid) || '')), ok = !!(c && c.owner && c.owner !== this.o.name && c.owner === (m && m.from));
+    if(ok){ const h = c.host && this.board.find(x => x && x.id === c.host); if(h && h.attached) h.attached = h.attached.filter(id => id !== c.id); this._v5Unmark(c, h); this.board = this.board.filter(x => x !== c); this.push(); }
+    if(m && m.fromSeat) this.send(Object.assign({ t: 'recalled', seat: m.fromSeat | 0, cid: m.cid, ok }, ok ? { name: c.name, kind: c.kind } : null)); },
 
   /* ==================== EQUIPMENT, MASTERS, A VAMPIRE MADE BY A CARD ==================== */
   _v5BearerOf(key){                  // my ready minions with a card of this kind on them: [{ v, c, x }]
@@ -15521,6 +15573,12 @@ const V5C = {
   async _v5UnlockGear(){             // my unlock phase: the equipment that moves cards
     await this._v5Nizchetus(); if(this.out) return; const t = this._v5BearerOf('tarot')[0]; if(t && (this.libN | 0) > 6) this._v5TarotLoad(t.c, 1); },
   _v5GearStealth(v, kind){ let n = 0; if(v && kind === 'bleed') this._v5On(v).forEach(c => { const m = this._v5Mode(c, 'gear'); if(m && m.fx.gear.bleedStealth) n += m.fx.gear.bleedStealth; }); return n; },   // Codex of the Edenic Groundskeepers: 'The bearer gets -2 stealth during bleed actions'
+  _v5Retarget(av, old){              // a bleed sent on has a new target for every purpose (the advanced rules, 3.7.1): the part of its amount that reads the target is counted again (Osvaldo Kühnemann, the Codex)
+    if(!av || !av.v || av.v.kind !== 'crypt' || !old || old === av.target || (av.kind && av.kind !== 'bleed')) return; const now = av.target, fx = this._cryptFxOf(av.v.name) || {}, own = fx.bleedIf && fx.bleedIf.when === 'vsClan' ? fx.bleedIf : null, a = av.act;
+    const g = a && a.inPlay && a.name ? this._v5On(av.v).map(c => FX_NORM(c.name) === FX_NORM(a.name) && this._v5Mode(c, 'gear')).filter(Boolean).map(m => m.fx.gear.bleedPlus | 0)[0] | 0 : 0; if(!own && !g) return;
+    const at = t => { av.target = t; return (own ? this._v5OwnIf(av.v, own) : 0) + (g && !this._seatCards(t).some(x => x && x.zone === 'ready' && !x.locked && this._isMinionName(x)) ? g : 0); }, d = at(now) - at(old); av.target = now; if(!d) return;
+    av.n = Math.max(0, (av.n | 0) + d); av.ownTotal = true; this.note('Trainbot: against ' + this.seatName(now) + ' ' + av.v.name + '\u2019s bleed is ' + av.n + '.');
+    this.send({ t: 'log', html: '<b>' + esc(av.v.name) + '</b> adds +' + Math.max(0, d) + ' bleed (= ' + av.n + ').' }); this._emit('v5-retarget', { vamp: av.v.name, from: old, to: now, d, n: av.n }); },   // L12.add: the new target reads the total
   _v5GearBleed(v, best){             // Codex: 'can bleed as a (D) action that costs 1 blood; this action gets +3 bleed if the target Methuselah controls no ready unlocked minions'
     if(!v || !v.attached || !(v.blood > 1)) return best; const pr = this.preySeat(); let out = best; this._v5On(v).forEach(c => { const m = this._v5Mode(c, 'gear'), g = m && m.fx.gear.bleedPlus; if(!g || this._seatCards(pr).some(x => x && x.zone === 'ready' && !x.locked && (x.kind === 'crypt' || this._w5IsAlly(x.name)))) return;
       const n = 1 + this._cryptBleedBonus(v) + g; if(!out || n > out.n) out = { idx: null, inPlay: true, name: c.name, n, st: 0, cost: { blood: 1 }, bloodAfter: (v.blood | 0) - 1 }; }); return out; },
@@ -15606,7 +15664,7 @@ const V5C = {
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> burns ' + (mc.f.pay | 0) + ' blood (<b>' + esc(mc.name) + '</b>): the action continues with +' + (mc.f.stealth | 0) + ' stealth, as if unblocked.' }); this._emit('v5-mist', { vamp: v.name, card: mc.name, by });
     await sleep(400); await this._floorClear(); if(this.out || this._actingVamp !== av) return { what: 'no', who: null };
     const no = av.ask0 && av.ask0.passed && av.ask0.undirected ? [...av.ask0.passed] : []; if(no.length) askOpts = Object.assign({}, askOpts || {}, { passed0: no });   // who declined before gets no other chance [ANK 20190116]
-    this._announceTallyA(a0 + (mc.f.stealth | 0)); (av.ann || []).forEach(h => this.send({ t: 'log', html: h.replace(/( bleeds for )\d+/, '$1' + (av.n | 0)) }));   // the announce again, at the amount it has now: every window arms anew
+    this._announceTallyA(a0 + (mc.f.stealth | 0)); (av.ann || []).filter(h => !/ plays .+?: \+\d+ (?:stealth|bleed)\.$/.test(stripTags(h).trim())).forEach(h => this.send({ t: 'log', html: h.replace(/( bleeds for )\d+/, '$1' + (av.n | 0)) }));   // the announce again, at the amount it has now: every window arms anew
     return this._askBlock(question, askOpts); },
 
   /* ---- a card another Methuselah controls goes with my own play ---- */
@@ -15628,7 +15686,7 @@ const V5C = {
   _v5BounceOk(f, p){                 // My Enemy's Enemy: 'Only usable if a minion controlled by your predator is bleeding you ... Not usable if there are only two Methuselahs left'
     if(f.bounceFrom !== 'predator') return true; const pd = this.predSeat(); if(this._w5Live().length < 3) return false; if(!p) return true; return this._seatOfName(p.who) === pd; },
   _v5BounceAge(f, v, p){             // Redirection [dom]: 'if a younger vampire is bleeding you'; [DOM]: 'the acting vampire can be the same age or older' -- a vampire at either level
-    if(!f.bounceVs || !p) return true; const n = p.actingVampName, h = n && this.fxLookup(n); if(!n) return true; if(h && h.kind !== 'crypt') return false; if(f.bounceVs !== 'younger') return true; const c = this.fxCryptCap(n); return !(c | 0) || (c | 0) < (this._ageCap(v) | 0); },
+    if(!f.bounceVs || !p) return true; const n = p.actingVampName, h = n && this.fxLookup(n); if(!n) return true; if(h && h.kind !== 'crypt') return false; if(f.bounceVs !== 'younger') return true; const c = this._ageCap(null, p, n); return !(c | 0) || (c | 0) < (this._ageCap(v) | 0); },
   _v5GunIn(){                        // is their strike this round made with a gun
     const k = this._oppStrikeCard || (this._oppLastTaken && this._oppLastTaken.card) || null, e = k && this._w5E(k); return !!(e && e.gun); },
   /* ==================== A VAMPIRE'S OWN TEXT ====================
@@ -15709,7 +15767,7 @@ const V5C = {
     if(this._combatOppName && this._w5IsAlly(this._combatOppName)) return; const oc = this._combatOpp && this._combatOpp(), ob = oc && oc.rec ? oc.rec.blood | 0 : null; if(ob === 0 && this._v5Fist(v) > 0) return;   // at no blood a plain fist already torpors
     v.blood -= fx.aggrFor | 0; c.aggrRound = this._curRound; this.push(); this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> burns ' + (fx.aggrFor | 0) + ' blood: the damage from his hand strikes is aggravated this round.' }); this._emit('v5-own', { vamp: v.name, aggr: 1 }); },
   _v5TaxNow(v){                      // what a strike card costs v more in this combat: Algirdas ('Strike cards cost opposing younger vampires +1 blood'), Ensnare a Beast [ANI][CEL]
-    const c = v && this._cbNow(v); if(!c) return 0; const fx = c.opp && this._cryptFxOf(c.opp); return (c.strikeTax | 0) + (fx && fx.strikeCardTax && (this.fxCryptCap(c.opp) | 0) > (this._capOf(v) || this.fxCryptCap(v.name) || 0) ? fx.strikeCardTax | 0 : 0); },
+    const c = v && this._cbNow(v); if(!c) return 0; const fx = c.opp && this._cryptFxOf(c.opp); return (c.strikeTax | 0) + (fx && fx.strikeCardTax && this._v5CapNamed(c.opp) > (this._capOf(v) || this.fxCryptCap(v.name) || 0) ? fx.strikeCardTax | 0 : 0); },
   _v5StrikeTax(h, v){
     const n = this._v5TaxNow(v); if(!n || !h || h.kind !== 'lib' || !(h.e.t || []).includes('combat')) return 0;
     return (h.e.modes || []).some(m => m.fx && this._modeUsableBy0(m, v) && (typeof m.fx.strike === 'number' || m.fx.handStrike || typeof m.fx.handBonus === 'number' || m.fx.dodge || m.fx.strikeCE || m.fx.stealBlood || m.fx.strikeFx)) ? n : 0; },
@@ -15734,7 +15792,9 @@ const V5C = {
       this.send({ t: 'log', html: '<b>' + esc(o.v.name) + '</b> \u2014 <b>' + esc(this.seatName(pr)) + '</b> chooses a ready minion: it takes ' + (o.x | 0) + ' unpreventable damage.' }); if(this._isHumanName(this.seatName(pr))) this.chat(this.seatName(pr) + ': ' + o.v.name + ' \u2014 choose one of your ready minions, it takes ' + (o.x | 0) + ' unpreventable damage.'); this._emit('v5-own', { vamp: o.v.name, damage: o.x | 0, to: this.seatName(pr) }); }); },
   _onOwnDamage(who, m){              // ... the prey's side: the minion that minds it least
     if(m[2] !== this.seatName(this.seat) || this.out) return; const n = m[3] | 0, L = this.board.filter(c => c && c.zone === 'ready' && this._isMinion(c)); if(!L.length) return; const c = L.sort((a, b) => ((b.blood | 0) > n) - ((a.blood | 0) > n) || (a.kind === 'crypt' ? 0 : 1) - (b.kind === 'crypt' ? 0 : 1) || (b.blood | 0) - (a.blood | 0))[0];
-    const had = c.blood | 0; c.blood = Math.max(0, had - n); this.note('Trainbot: ' + c.name + ' takes ' + n + ' damage (' + m[1] + ').'); if(c.kind !== 'crypt'){ if(c.blood <= 0) this._v5Burn(c, m[1]); } else if(had < n){ c.zone = 'torpor'; this._w5MinionLost(c, 'torpor'); this.note('Trainbot: ' + c.name + ' goes to torpor.'); } this.push(); this._emit('v5-own-damage', { minion: c.name, by: m[1], n }); },
+    const had = c.blood | 0; c.blood = Math.max(0, had - n); this.note('Trainbot: ' + c.name + ' takes ' + n + ' damage (' + m[1] + ').'); if(c.kind !== 'crypt'){ if(c.blood <= 0) this._v5Burn(c, m[1]); } else if(had < n) this._v5ToTorpor(c); this.push(); this._emit('v5-own-damage', { minion: c.name, by: m[1], n }); },
+  _v5ToTorpor(c){                    // damage outside a combat sent it there: everything that watches a vampire go to torpor sees it (Fame, Tension in the Ranks)
+    c.zone = 'torpor'; const p = this._openSlot('torpor'); c.x = p.x; c.y = p.y; this.note('Trainbot: ' + c.name + ' goes to torpor.'); this._fameTorporHook(c); },
   _v5OwnHand(){                      // Khin Aye: 'While your predator controls more ready minions than you, you get +1 hand size'
     return this._v5OwnReady('handIf').reduce((n, o) => { const pd = this.predSeat(); return n + (pd && pd !== this.seat && this._w5Readies(pd) > this._w5Readies(this.seat) ? o.x.n | 0 : 0); }, 0); },
   _v5OwnMaster(){                    // Nonu Dis: 'you can add 1 blood to a ready Ministry you control after playing a master card', once a master phase [ANK 20220617]
@@ -15784,7 +15844,7 @@ const V5C = {
     if(this._isHumanName(r.owner)) this.chat(r.owner + ': ' + r.card + ' \u2014 ' + (f.stun ? 'lock ' + r.opp + ' and put a stun counter on it (it does not unlock as normal in your next unlock phase).' : r.opp + ' takes ' + (f.dmg | 0) + ' unpreventable damage.')); this._emit('v5-after-ends', { vamp: v.name, card: r.card, opp: r.opp, stun: !!f.stun, dmg: f.dmg | 0 }); },
   _onAfterEnds(who, m){              // ... my minion's side
     if(m[3] !== this.seatName(this.seat) || this.out) return; const c = this.board.find(x => x && x.name === m[4] && x.zone === 'ready' && this._isMinion(x)); if(!c) return;
-    if(m[5]){ const n = m[5] | 0, had = c.blood | 0; c.blood = Math.max(0, had - n); this.note('Trainbot: ' + c.name + ' takes ' + n + ' damage (' + m[2] + ').'); if(c.kind !== 'crypt'){ if(c.blood <= 0) this._v5Burn(c, m[2]); } else if(had < n){ c.zone = 'torpor'; this._w5MinionLost(c, 'torpor'); this.note('Trainbot: ' + c.name + ' goes to torpor.'); } this._emit('v5-own-damage', { minion: c.name, by: m[2], n }); }
+    if(m[5]){ const n = m[5] | 0, had = c.blood | 0; c.blood = Math.max(0, had - n); this.note('Trainbot: ' + c.name + ' takes ' + n + ' damage (' + m[2] + ').'); if(c.kind !== 'crypt'){ if(c.blood <= 0) this._v5Burn(c, m[2]); } else if(had < n) this._v5ToTorpor(c); this._emit('v5-own-damage', { minion: c.name, by: m[2], n }); }
     else this._v5Stun(c, m[2]); this.push(); },
   _v5Stun(c, why){ c.locked = true; c.stun = (c.stun | 0) + 1; c.counters = (Array.isArray(c.counters) ? c.counters : []).concat(['stun']); this.note('Trainbot: ' + c.name + ' is stunned (' + why + '): locked, and it does not unlock as normal in my next unlock phase.'); this._emit('v5-stun', { minion: c.name, by: why }); },
   _v5AshTake(name){ const c = this.board.slice().reverse().find(x => x && x.kind === 'lib' && (x.zone === 'ash' || (x.zone === 'burned' && !x.gone)) && x.name === name); if(c) this.board = this.board.filter(x => x !== c); return !!c; },
@@ -15811,8 +15871,9 @@ const V5C = {
   _v5UnlockAfterBlock(v){            // Truth in Darkness [OBL]: 'if this vampire blocks, they can burn 1 blood to unlock after block resolution' -- when another action can still come
     const u = this._v5BlockUnlock; if(!u || !v || u.id !== v.id) return; this._v5BlockUnlock = null; if(v.zone !== 'ready' || !v.locked || (v.blood | 0) < 2 + u.pay || Date.now() - u.at > 300000) return; const st = u.seat, more = this._seatCards(st).some(c => c && c.zone === 'ready' && !c.locked && !c.faceDown && (c.kind === 'crypt' || this._w5IsAlly(c.name))); if(!more) return;
     this._v5Drain(v, u.pay); v.locked = false; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> burns ' + u.pay + ' blood to unlock (<b>' + esc(u.card) + '</b>).' }); this._emit('v5-block-unlock', { vamp: v.name, card: u.card }); this.push(); },
-  _v5DodgeBurn(v, name){             // Voracious Vermin [ANI]: '... with 1 additional ranged strike: burn weapon'
-    const h = this.fxLookup(name), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => x.fx && x.fx.strikeBurnWeapon && this._modeUsableBy(x, v)); if(!m) return; const o = this._v5OppEquip(this._combatOppName || (this._cb && this._cb.opp)), own = this._v5OppOwner(); if(!o || !own) return; const e = this._w5E(o.name); if(!(e && (e.modes || []).some(x => x.fx && (typeof x.fx.strike === 'number' || x.fx.strBonus || x.fx.handBonus)))) return;
+  _v5NoNext(){ this._nextRange = null; if(this._cb) this._cb.noNext = this._curRound; return true; },   // a cancelled Immortal Grapple [POT] sets no range for the next round
+  _v5DodgeBurn(v, name){             // Voracious Vermin [ANI]: '... with 1 additional ranged strike: burn weapon' -- a strike of its own: after the first pair, when that pair did not end the combat and both still stand
+    if(!v || v.zone !== 'ready' || this._v5PairEnds || this._oppEndedCombat || this._out5(this._combatOppName || (this._cb && this._cb.opp))) return; const h = this.fxLookup(name), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => x.fx && x.fx.strikeBurnWeapon && this._modeUsableBy(x, v)); if(!m) return; const o = this._v5OppEquip(this._combatOppName || (this._cb && this._cb.opp)), own = this._v5OppOwner(); if(!o || !own) return; const e = this._w5E(o.name); if(!(e && (e.modes || []).some(x => x.fx && (typeof x.fx.strike === 'number' || x.fx.strBonus || x.fx.handBonus)))) return;
     this._v5UseBurn(h.name, this._seatOfName(own), o.name); },
 
   /* ---- votes in another Methuselah's referendum ---- */
@@ -15866,7 +15927,7 @@ const V5C = {
   _v5FameElse(){                     // Fame: 'During each Methuselah's unlock phase, if this vampire is in torpor, that Methuselah burns 1 pool' -- another seat's famed vampire costs me in my own unlock phase too
     const S = this._famedSeen || {}, me = this.seatName(this.seat); let n = 0; Object.keys(S).forEach(nm => { const o = S[nm]; if(!o || !o.owner || o.owner === me) return; if(this._seatCards(this._seatOfName(o.owner)).some(c => c && c.kind === 'crypt' && c.zone === 'torpor' && c.name === nm)) n++; }); return n; },
   _v5SeeReact(who, html){            // Perfectionist: '... during which no reaction cards were played' (one that was cancelled has been played, a block attempt alone has not)
-    const av = this._actingVamp; if(!av || av.reactionsSeen || who === this.o.name) return; for(const m of String(html).matchAll(/<b>([^<]+)<\/b>/g)){ const h = this.fxLookup(stripTags(m[1])); if(h && h.kind === 'lib' && (h.e.t || []).includes('react') && !h.e.persistent){ av.reactionsSeen = true; av.sawReact = h.name; return; } } const p = /plays (.+?)(?: on |: |\.| \u2014|$)/.exec(stripTags(html)), h = p && this.fxLookup(p[1]); if(h && h.kind === 'lib' && (h.e.t || []).includes('react')) av.reactionsSeen = true; },
+    this._atHeard(who, html); const av = this._actingVamp; if(!av || av.reactionsSeen || who === this.o.name) return; for(const m of String(html).matchAll(/<b>([^<]+)<\/b>/g)){ const h = this.fxLookup(stripTags(m[1])); if(h && h.kind === 'lib' && (h.e.t || []).includes('react') && !h.e.persistent){ av.reactionsSeen = true; av.sawReact = h.name; return; } } const p = /plays (.+?)(?: on |: |\.| \u2014|$)/.exec(stripTags(html)), h = p && this.fxLookup(p[1]); if(h && h.kind === 'lib' && (h.e.t || []).includes('react')) av.reactionsSeen = true; },
   /* Organized Resistance: 'Usable by a locked baron. An Anarch you control gets +1 intercept. Also usable to unlock a locked Anarch you control; that Anarch attempts to block with +1 intercept' */
   _v5OrgFor(v, played, p, locked){
     if(!v || v.kind !== 'crypt' || v.zone !== 'ready') return null; for(let idx = 0; idx < this.hand.length; idx++){ const h = this.fxLookup(this.hand[idx]); if(!h || h.kind !== 'lib' || (played && played.has(FX_NORM(h.name)))) continue; const f = ((h.e.modes || []).find(m => m.fx && m.fx.interceptBy) || { fx: {} }).fx.interceptBy; if(!f || (locked && !f.unlock) || (f.sect && this._vampSect(v) !== f.sect)) continue;
@@ -15884,11 +15945,11 @@ const V5C = {
     const v = this._combatMyVamp, h = this.fxLookup(m[3]); if(!this._inCombat || !v || !h || this._combatOppName !== m[1]) return; if((h.e.modes || []).some(x => x.fx && x.fx.aim)) this._v5AimMine = null; else { this._handStrikeOnly = false; this._forceCloseNextRound = false; this._bundledPress = false; if(this._rnd) this._rnd.grapple = false; }
     const c = (h.e.cost && h.e.cost.blood) | 0; if(c) v.blood = Math.min(this._v5Cap(v), (v.blood | 0) + c); this._emit('v5-sword-cancelled', { vamp: v.name, card: h.name }); },
   _v5SwordUnlock(v){
-    if(!v || v.zone !== 'ready' || !v.locked || !this._combatOppName || !this._cb) return; const c = this._v5CardWith(v, 'unlockOnBurn'); if(!c || c.unlockTurn === (this._turnSerial | 0) || this._cb.weapon !== c.name) return; const oc = this._combatOpp && this._combatOpp(), st = oc && oc.seat, r = st && this._seatCards(st).find(x => x && x.kind === 'crypt' && x.name === this._combatOppName); if(!st || this._w5IsAlly(this._combatOppName) || (r && r.zone !== 'ash' && r.zone !== 'burned')) return;
+    if(!v || v.zone !== 'ready' || !v.locked || !this._combatOppName || !this._cb) return; const c = this._v5CardWith(v, 'unlockOnBurn'); if(!c || c.unlockTurn === (this._turnSerial | 0) || this._cb.weapon !== c.name) return; let r = null; for(let s = 1; s <= (this.players || []).length && !r; s++) if(s !== this.seat) r = this._seatCards(s).find(x => x && x.kind === 'crypt' && x.name === this._combatOppName); if(!r || (r.zone !== 'ash' && r.zone !== 'burned')) return;   // by its own board: a burned vampire has no seat in the table model
     c.unlockTurn = this._turnSerial | 0; v.locked = false; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> unlocks (<b>' + esc(c.name) + '</b>).' }); if(this._acting && Array.isArray(this._actorQueue) && this._actorQueue.includes(v)) this._actorQueue.push(v); this._emit('v5-sword-unlock', { vamp: v.name }); this.push(); },
   /* ---- group 5 of the audit: before range, an ally's granted fights, once an action ---- */
   _v5MistNoFor(p){ const w = this._v5MistNo; return !!(w && p && p.actingVampName === w.vamp && Date.now() - w.at < 60000); },
-  _v5Und(v, kind){ const l = this._lockStealthAtAnnounce(v, kind); return l ? l.s | 0 : 0; },   // Creepshow Casino: '... announces an undirected action'
+  _v5Und(v, kind){ const l = this._lockStealthAtAnnounce(v, kind); if(l) Promise.resolve().then(() => this._sayAnnounceLock(v, l)); return l ? l.s | 0 : 0; },   // its line right behind the announce, which goes out in the same tick   // Creepshow Casino: '... announces an undirected action'
   _v5SeatOf(c){ for(const p of (this.players || [])) if(p && this._seatCards(p.seat).includes(c)) return p.seat; return 0; },   // whose board this card object is on
   _v5UncBack(c){ (c.attached || []).forEach(id => { const a = this.board.find(x => x && x.id === id); if(a && a.zone === 'uncontrolled'){ a.zone = 'ready'; a.locked = false; } }); if(c.cntKept){ c.counters = c.cntKept; c.cntKept = undefined; } },   // Banishment: 'any cards and counters on the chosen vampire stay with them but are out of play as long as the chosen vampire remains uncontrolled'
   _v5ActKey(){ return (this._turnSerial | 0) + '|' + (this._turnActN | 0); },
@@ -15948,11 +16009,12 @@ const V5C = {
   /* ---- the sweep register's last entries ---- */
   _v5DropCards(v){                   // 10.15: a minion of mine that is burned takes the cards on it with it (each to its owner's ash heap)
 const gone = this.board.filter(x => x && x !== v && (x.host === v.id || (v.attached || []).includes(x.id)) && x.zone !== 'burned' && x.zone !== 'ash'); if(v && v.attached) v.attached = []; if(v && this._famedMine) this._famedMine.delete(v.name); if(!gone.length) return;
-    this.board = this.board.filter(x => !gone.includes(x)); gone.forEach(x => { if(this._mineCard(x)) this._toAsh(x.name); if(x.kind === 'lib') this._w5ZombieBurned(x); }); },
+    this.board = this.board.filter(x => !gone.includes(x)); gone.forEach(x => { this._ashCard(x); if(x.kind === 'lib') this._w5ZombieBurned(x); }); },
   _v5FistDoes(st, fist, long){       // 13.4: the hands deal at least what this plain strike card deals, and it brings nothing else: the card stays in hand
     if(!st || st.aggr || long || !(fist > 0) || fist < (st.n | 0) || !(st.idx >= 0) || st.special || st.fromCommit) return false; const h = this.fxLookup(st.name), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => (x.at || '') === (st.at || '')); const more = fist > (st.n | 0) ? ['noPreventDisc', 'nullOppWeapons'] : []; return !!m && !Object.keys(m.fx || {}).some(k => !['strike', 'handStrike', 'handBonus', 'ranged', 'strBonus'].concat(more).includes(k)); },   // what a card adds against prevention or weapons is worth less than a point more dealt
   _v5SeePump(t){                     // 4.19: the opposing minion's pump, heard before range -- what its hands will deal
-    const m = V5_PUMP.exec(t); if(!m || !this._inCombat || !this._cb || this._combatOppName !== m[1]) return; const p = this._cb.oppPump || (this._cb.oppPump = { set: 0, add: 0 }); if(m[2]) p.set = Math.max(p.set, m[2] | 0); else p.add += m[3] | 0; },
+    const m = V5_PUMP.exec(t); if(!m) return; const now = this._inCombat && this._cb && !this._cb.done && this._combatOppName === m[1]; if(!now && (!this._v5PumpEarly || this._v5PumpEarly.vamp !== m[1])) this._v5PumpEarly = { vamp: m[1], set: 0, add: 0, at: Date.now() };   // said before my side of the combat has opened: kept for it (_cbOpen)
+    const p = now ? this._cb.oppPump || (this._cb.oppPump = { set: 0, add: 0 }) : this._v5PumpEarly; if(m[2]) p.set = Math.max(p.set, m[2] | 0); else p.add += m[3] | 0; },
   _v5OppFist(seat){ const p = this._inCombat && this._cb && this._cb.oppPump; if(!p) return 0; const oc = this._combatOpp && this._combatOpp(); return oc && oc.seat === seat ? Math.max(1, p.set) + p.add : 0; },
   _v5Reach(c, p, reacted){ const ic = this._bestInterceptFor(c, reacted, p); return (ic ? ic.s : 0) + this._equipIntercept(c, p) + this._hostedIntercept(c, p) + this._cryptIntercept(c, p); },   // the intercept this body can bring to the action
   _v5Standing(p){ return this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : (p && p.kind === 'undirected' ? 1 : 0); },
@@ -15988,7 +16050,7 @@ const gone = this.board.filter(x => x && x !== v && (x.host === v.id || (v.attac
   _v5Taste(v, c, t){                 // Taste of Vitae, weighed once their losses are known and played in its own step: the end of the round comes after the presses (the rulebook, 7. End of Round)
     const d = { v, name: c.name, cost: (c.cost && c.cost.blood) | 0, n: t.n | 0, from: t.vamp }; if(this._v5Loop) this._v5Due = d; else this._v5TasteNow(d); },
   _v5TasteDue(){ const d = this._v5Due; this._v5Due = null; if(d && !this.out && d.v.zone === 'ready') this._v5TasteNow(d); },
-  _v5TasteNow(d){ const i = this.hand.indexOf(d.name), v = d.v; if(i < 0) return; this.hand.splice(i, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(d.name); this._emitPlay(d.name, 'combat-after', v.name);
+  _v5TasteNow(d){ const i = this.hand.indexOf(d.name), v = d.v; if(i < 0) return; this.hand.splice(i, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(d.name); this._emitPlay(d.name, 'combat-after', v.name);   // v0.6.139: this spend left no trace row (CLAUDE.md 43c)
     if(d.cost) v.blood = Math.max(0, (v.blood | 0) - d.cost); v.blood = Math.min(this._v5Cap(v), (v.blood | 0) + d.n);   // a gain over the capacity drains off
     this.fxClone({ name: d.name, kind: 'lib' }, 'gains ' + d.n + ' blood', { actor: v }); this.note('Trainbot combat \u2014 ' + v.name + ' plays ' + d.name + ': gains ' + d.n + ' blood lost by ' + d.from + ' (blood now ' + v.blood + ').'); this.push(); },
   _v5PressEye(v, f){                 // my press is weighed with the blood the end of this round will give me
@@ -16000,7 +16062,7 @@ for(const k of Object.keys(V5C)){ const d = Object.getOwnPropertyDescriptor(V5C,
 /* The two announce lines of a card action (bot grammar): m[1] the acting minion, m[2] the card, m[3] its level, m[4] what it does / the target
    (OWNER, or OWNER's NAME) and m[5] what it does. 'plays' from the hand, 'uses' for a card in play. */
 const V5_UACT = /^(.+?) (?:plays|uses) (.+?)(?: \[(.+?)\])? \u2014 undirected: (.+)\.$/;
-const V5_DACT = /^(.+?) (?:plays|uses) (.+?)(?: \[(.+?)\])? \u2014 at (.+?): (.+)\.$/;
+const V5_DACT = /^(.+?) (?:plays|uses) (.+?)(?: \[(.+?)\])? \u2014 at (.+): ([^:]+)\.$/;   // the target's name may hold a colon (Powerbase: Montreal), the effect does not
 /* A Methuselah's own lines (bot grammar): control for a turn and back, a vampire to the uncontrolled region, a card out of an ash heap. */
 const V5_CONTROL = /^(.+?) burns (.+?): takes control of (.+?)'s (.+) until the end of the turn\.$/;
 const V5_RETURN = /^(.+?) returns (.+?) to (.+?)(?: \((torpor)\))?\.$/;
@@ -16028,20 +16090,23 @@ const V5_AIMX = /^(.+?) discards (.+?) and (.+?): (.+?) is cancelled\.$/;
 const V5_OBEY = /^(.+?) plays (.+?)(?: \[(.+?)\])?: the action of (.+?) ends( and they unlock)?; no combat\.$/;
 const V5_PAY = /^(.+?): (.+?) burns (\d+) pool\.$/;
 const V5_OFF = /^(.+?) burns (.+?): it leaves (.+?)'s (.+)\.$/;
+/* A card on this board that belongs to another Methuselah was burned: its owner's bot puts it in its own ash heap. */
+const V5_HOME = /^(.+) goes to (.+?)'s ash heap\.$/;
 /* Marks on another seat's minion (bot grammar). */
 const V5_LOCK = /^(.+?) locks (.+?)'s (.+)\.$/;
 const V5_CORRUPT = /^(.+?) puts (\d+) corruption counters? on (.+?)'s (.+) \((.+)\)\.$/;
+const V5_CORRTAGS = c => (Array.isArray(c && c.counters) ? c.counters : []).filter(x => /^corruption \(/.test(x)).sort((a, b, L = c.counters) => L.filter(x => x === b).length - L.filter(x => x === a).length);   // a minion's corruption counters, the player's with the most first
 const V5_CORRBURN = /^(.+?) burns (\d+) corruption counters? from (.+?)'s (.+) \((.+)\)\.$/;
 /* A library card that becomes a vampire: what every seat knows of it by its name. */
 const V5_BORN = { 'Childe of the Revolution': { cap: 1, sect: 'Anarch' } };
 const V5_ANYBLOCK = /^(.+?) plays (.+?) \[(.+?)\]: attempts to block the action of (.+), whatever its target\.$/;
 const V5_KINDS = [['term', /^(.+?) \u2014 (?:minions|allies|Anarchs|vampires with|reaction cards|the next reaction card|.+? cannot (?:block|play|unlock|attempt)).* this action/], ['control', V5_CONTROL], ['return', V5_RETURN], ['uncontrol', V5_UNCONTROL], ['ashout', V5_ASHOUT], ['fail', V5_FAIL], ['ban', V5_BAN], ['delay', V5_DELAY],
-  ['sword', V5_SWORD], ['round', V5_ROUND], ['mist', V5_MIST], ['off', V5_OFF], ['locburn', V5_LOCBURN], ['lock', V5_LOCK], ['corrupt', V5_CORRUPT], ['corrburn', V5_CORRBURN], ['strike', V5_STRIKE], ['aim', V5_AIM], ['aimx', V5_AIMX], ['obey', V5_OBEY], ['cancel', V5_CANCEL_LOCK], ['morb', V5_MORB], ['discard', V5_DISCARD],
+  ['sword', V5_SWORD], ['round', V5_ROUND], ['mist', V5_MIST], ['off', V5_OFF], ['home', V5_HOME], ['locburn', V5_LOCBURN], ['lock', V5_LOCK], ['corrupt', V5_CORRUPT], ['corrburn', V5_CORRBURN], ['strike', V5_STRIKE], ['aim', V5_AIM], ['aimx', V5_AIMX], ['obey', V5_OBEY], ['cancel', V5_CANCEL_LOCK], ['morb', V5_MORB], ['discard', V5_DISCARD],
   ['after', V5_AFTER], ['tax', V5_TAX], ['owndmg', V5_OWNDMG], ['ownpeek', V5_OWNPEEK], ['pay', V5_PAY], ['anyblock', V5_ANYBLOCK], ['pump', V5_PUMP], ['banked', V5_BANKED], ['enter', /^(.+?) enters play(?: \(life \d+\)| with \d+ life)\.$/], ['bear', /^(.+?) now bears (.+)\.$/], ['on', /^(.+?) (?:is put|goes) on (.+?)(?:: .+)?\.$/],
   ['range-end', /^(.+?) (?:locks|burns)(?::)? .+? (?:\u2014 the combat of .+? ends )?before range\.$/], ['stun', /^(.+?) (?:is stunned|does not unlock as normal)\b/], ['fails', /^(.+?) fails \(.+\)\.$/], ['counters', /^(.+?) (?:has \d+ counters?|has no counters left)\b/], ['gone', /^(.+?) (?:is burned|is removed from the game)\b/], ['votes', /^(.+?) (?:plays|locks) (.+?) \u2014 \+\d+ votes? (?:for|against) the referendum\.$/],
   ['intercept', /^(.+?) \(.+?\): (.+?) gets \+\d+ intercept\.$/], ['gain', /^(.+?) (?:gains|gets) \d+ (?:blood|life|pool)\b/], ['burns', /^(.+?) burns \d+ (?:blood|life|pool|cards?)\b/], ['cannot', /^(.+?) cannot react, block or vote this turn\.$/]];
 /* The lines the engine's bots read from each other (section 12's candidates): one reader a key, the action's terms by theirs. The card bench hears each of them from a bot (test-v5-cards.js --grammar) and the canary holds one example of each. */
-const V5_GRAMMAR = Object.assign({ UACT: V5_UACT, DACT: V5_DACT, CONTROL: V5_CONTROL, RETURN: V5_RETURN, UNCONTROL: V5_UNCONTROL, ASHOUT: V5_ASHOUT, PUMP: V5_PUMP, BANKED: V5_BANKED, ROUND: V5_ROUND, MIST: V5_MIST, SWORD: V5_SWORD, DISCARD: V5_DISCARD, AFTER: V5_AFTER, TAX: V5_TAX, OWNDMG: V5_OWNDMG, OWNPEEK: V5_OWNPEEK, LOCBURN: V5_LOCBURN, FAIL: V5_FAIL, BAN: V5_BAN, DELAY: V5_DELAY, MORB: V5_MORB, STRIKE: V5_STRIKE, AIM: V5_AIM, AIMX: V5_AIMX, OBEY: V5_OBEY, PAY: V5_PAY, OFF: V5_OFF, LOCK: V5_LOCK, CORRUPT: V5_CORRUPT, CORRBURN: V5_CORRBURN, ANYBLOCK: V5_ANYBLOCK, FIGHT: V5_FIGHT, CANCEL_LOCK: V5_CANCEL_LOCK }, ...V5_TERMS.map(x => ({ ['TERM_' + x.k]: x.re })));
+const V5_GRAMMAR = Object.assign({ UACT: V5_UACT, DACT: V5_DACT, CONTROL: V5_CONTROL, RETURN: V5_RETURN, UNCONTROL: V5_UNCONTROL, ASHOUT: V5_ASHOUT, HOME: V5_HOME, PUMP: V5_PUMP, BANKED: V5_BANKED, ROUND: V5_ROUND, MIST: V5_MIST, SWORD: V5_SWORD, DISCARD: V5_DISCARD, AFTER: V5_AFTER, TAX: V5_TAX, OWNDMG: V5_OWNDMG, OWNPEEK: V5_OWNPEEK, LOCBURN: V5_LOCBURN, FAIL: V5_FAIL, BAN: V5_BAN, DELAY: V5_DELAY, MORB: V5_MORB, STRIKE: V5_STRIKE, AIM: V5_AIM, AIMX: V5_AIMX, OBEY: V5_OBEY, PAY: V5_PAY, OFF: V5_OFF, LOCK: V5_LOCK, CORRUPT: V5_CORRUPT, CORRBURN: V5_CORRBURN, ANYBLOCK: V5_ANYBLOCK, FIGHT: V5_FIGHT, CANCEL_LOCK: V5_CANCEL_LOCK }, ...V5_TERMS.map(x => ({ ['TERM_' + x.k]: x.re })));
 /* ---- the card actions, one entry an effect ---- */
 const V5_CA = {
   self: {                            // 'Put this card on this vampire': `bearer` says what the vampire then has
@@ -16081,16 +16146,16 @@ const V5_CA = {
   stealTorpor: {                     // Graverobbing: 'Steal a vampire in torpor'; superior: 2 blood brings it to my ready region
     find: (b, v, x) => b._v5Foes(c => c.kind === 'crypt' && c.zone === 'torpor').map(t => { const cap = b.fxCryptCap(t.c.name) || 3, up = !!x.f.up && (v.blood | 0) >= 2 + ((x.e.cost && x.e.cost.blood) | 0);
       return { val: +(0.7 + (up ? 0.4 : 0.22) * cap + 0.05 * (t.c.blood | 0) - (up ? 0.3 : 0) + (t.seat === b.preySeat() || t.seat === b.predSeat() ? 0.3 : 0)).toFixed(2), dir: true, up, target: { seat: t.seat, owner: t.owner, name: t.c.name, id: t.c.id }, say: 'steals them from torpor' }; }),
-    done: (b, v, act) => { const up = act.up && (v.blood | 0) >= 2; if(up) v.blood = (v.blood | 0) - 2; b._v5Expect(act.target.name, up ? 'ready' : 'torpor'); if(up) b.note('Trainbot: ' + v.name + ' burns 2 blood \u2014 ' + act.target.name + ' comes to my ready region.'); },
+    done: async (b, v, act) => { const up = act.up && (v.blood | 0) >= 2; if(up) v.blood = (v.blood | 0) - 2; const x = b._v5Expect(act.target.name, up ? 'ready' : 'torpor', up ? { act: true } : null); if(up) b.note('Trainbot: ' + v.name + ' burns 2 blood \u2014 ' + act.target.name + ' comes to my ready region.'); await b._v5Came(x, act.target.owner); },
     comply: (b, ca) => { const c = b._caCard(ca, 'torpor'); if(c) b._v5Give(c, ca.seat, { why: ca.card }); }, human: act => 'give me ' + act.target.name + ' from your torpor region', worth: (b, c) => 0.8 + 0.3 * (b._ageCap(c) || 3)
   },
   stealAlly: {                       // Entrancement [PRE]: 'Steal an ally controlled by another Methuselah'
     find: (b, v, x) => b._v5Foes(c => c.kind !== 'crypt' && c.zone === 'ready' && b._w5IsAlly(c.name)).filter(t => !b._v5NoDomPre(t.c)).map(t => { const y = b._v5Body(t.c); return { val: +(0.8 + 0.5 * y.bleed * b._v5Rounds() + 0.12 * (t.c.blood | 0) + 0.2 * y.str + 0.4 * b._v5Hurt(t.seat)).toFixed(2), dir: true, target: { seat: t.seat, owner: t.owner, name: t.c.name, id: t.c.id }, say: 'steals this ally' }; }),
-    done: (b, v, act) => { b._v5Expect(act.target.name, 'ready'); },
+    done: async (b, v, act) => { await b._v5Came(b._v5Expect(act.target.name, 'ready', { act: true }), act.target.owner); },
     comply: (b, ca) => { const c = b._caCard(ca); if(c) b._v5Give(c, ca.seat, { why: ca.card }); }, human: act => 'give me ' + act.target.name, worth: (b, c) => { const y = b._v5Body(c); return 0.8 + 0.6 * y.bleed + 0.2 * y.str + 0.1 * (c ? c.blood | 0 : 0); }
   },
   puppet: {                          // Puppet Master [DOM]: on a younger vampire, locked, no normal unlock; my next minion phase takes control of it for the turn
-    find: (b, v, x) => { const cap = b._ageCap(v) || 0; return b._v5Foes(c => c.kind === 'crypt' && c.zone === 'ready' && (b.fxCryptCap(c.name) || 99) < cap).filter(t => !b._v5OnIt(t.c, x.name, b._seatCards(t.seat)).length).map(t => { const k = b.fxCryptCap(t.c.name) || 3;
+    find: (b, v, x) => { const cap = b._ageCap(v) || 0; return b._v5Foes((c, st) => c.kind === 'crypt' && c.zone === 'ready' && (b._v5CapAt(c, st) || 99) < cap).filter(t => !b._v5OnIt(t.c, x.name, b._seatCards(t.seat)).length).map(t => { const k = b.fxCryptCap(t.c.name) || 3;
       return { val: +(1.15 + 0.14 * k + 0.5 * b._v5Hurt(t.seat) + (t.c.locked ? 0 : 0.25)).toFixed(2), dir: true, target: { seat: t.seat, owner: t.owner, name: t.c.name, id: t.c.id }, say: 'locks them; I take control of them on my next turn' }; }); },
     stays: () => true,
     done: (b, v, act) => { b.send({ t: 'give', seat: act.target.seat, gid: b.gid(), attachTo: act.target.id || null, rx: 0.5, ry: 0.5, card: { name: act.name, kind: 'lib', faceDown: false, locked: false, owner: b.o.name } });
@@ -16129,14 +16194,20 @@ const V5_CA = {
     done: (b, v, act) => { const i = b.hand.indexOf(act.gives), c = b.board.find(y => y && y.kind === 'lib' && (y.zone === 'ash' || y.zone === 'burned') && y.name === act.takes); if(i < 0 || !c) return; b.hand[i] = c.name; b.board = b.board.filter(y => y !== c); b._toAsh(act.gives); b._syncOpenHand(); b._emit('v5-own', { vamp: v.name, swaps: act.gives, for: act.takes }); }
   },
   strip: {                           // Aniel: 'can burn 1 corruption counter or a card requiring a Discipline from another ready minion as a +1 stealth (D) action that costs 1 blood'
-    find: (b, v, x) => { const out = []; for(const k in (b.table || {})){ const st = +k; if(st === b.seat || !b.live(st)) continue; const L = b._seatCards(st); L.forEach(c => { if(!c || c.kind !== 'lib' || c.zone !== 'ready' || c.faceDown || b._outOfPlay(c)) return; const h = L.find(y => y && y.zone === 'ready' && b._isMinion(y) && ((y.attached || []).includes(c.id) || y.id === c.host)), e = b._w5E(c.name); if(!h || !e || !(e.req && (e.req.disc || []).length)) return;
-          out.push({ val: +((0.55 + 0.3 * ((e.cost && ((e.cost.blood | 0) + (e.cost.pool | 0))) || 0) + ((e.t || []).includes('retainer') ? 0.25 : 0)) * b._v5Hurt(st)).toFixed(2), off: st === b.preySeat(), dir: true, target: { seat: st, owner: b.seatName(st), name: c.name, id: c.id }, say: 'burns it off ' + h.name }); }); } return out; },
+    find: (b, v, x) => { const out = []; for(const k in (b.table || {})){ const st = +k; if(st === b.seat || !b.live(st)) continue; const L = b._seatCards(st); L.forEach(c => { if(!c || c.kind !== 'lib' || c.zone !== 'ready' || c.faceDown || b._outOfPlay(c)) return; const h = L.find(y => y && y.zone === 'ready' && b._isMinion(y) && ((y.attached || []).includes(c.id) || y.id === c.host)), e = b._w5E(c.name); if(!h || !e || !(e.req && (e.req.disc || []).length) || (c.owner && c.owner !== b.seatName(st)) || (e.modes || []).some(m => m.fx && (m.fx.strikeFx || m.fx.hostBill || (m.fx.ca && m.fx.ca.op === 'puppet')))) return;   // another Methuselah's card on them (Touch of Oblivion, Puppet Master) hurts them: it stays
+          out.push({ val: +((0.55 + 0.3 * ((e.cost && ((e.cost.blood | 0) + (e.cost.pool | 0))) || 0) + ((e.t || []).includes('retainer') ? 0.25 : 0)) * b._v5Hurt(st)).toFixed(2), off: st === b.preySeat(), dir: true, target: { seat: st, owner: b.seatName(st), name: c.name, id: c.id }, say: 'burns it off ' + h.name }); }); }
+      b.board.forEach(c => { const k = c && c !== v && b._isMinion(c) && c.zone === 'ready' && !b._outOfPlay(c) ? V5_CORRTAGS(c).length : 0; if(k) out.push({ val: +(k > 1 ? 0.75 : 0.45).toFixed(2), on: c.id, say: 'burns 1 corruption counter from ' + c.name }); });   // off a minion of mine: undirected; two of one player's unlock Revelation of the Serpent's vampire
+      return out; },
+    done: (b, v, act) => { const c = act.on && b.board.find(y => y && y.id === act.on && y.zone === 'ready'), t = c && V5_CORRTAGS(c)[0]; if(!t) return; const L = c.counters.slice(); L.splice(L.indexOf(t), 1); c.counters = L; b.note('Trainbot: 1 corruption counter burned from ' + c.name + '.'); b.push(); },
     comply: (b, ca) => { const c = b._caCard(ca, 'ready'); if(c) b._v5Burn(c, ca.card); }, human: act => 'burn ' + act.target.name, worth: () => 0.8
   },
   ashPool: {                         // Shroud of Decay [OBL]: 'Remove 7 cards in your prey's ash heap from the game to burn 3 of their pool'
-    find: (b, v, x) => { const st = b.preySeat(); if(!st || st === b.seat || b._seatCards(st).filter(c => c && (c.zone === 'ash' || c.zone === 'burned')).length < (x.f.n | 0)) return []; return [{ val: +((x.f.pool | 0) * b._v5Hurt(st) + 0.2).toFixed(2), off: true, dir: true, target: { seat: st, owner: b.seatName(st), name: null }, say: 'removes ' + x.f.n + ' cards of the ash heap from the game, burns ' + x.f.pool + ' pool' }]; },
-    comply: (b, ca) => { const L = b.board.filter(c => c && (c.zone === 'ash' || c.zone === 'burned')); if(L.length < (ca.f.n | 0)) return; const out = L.map(c => ({ c, w: c.kind === 'lib' ? b._v5Keep(c.name) : 0.5 })).sort((p, q) => p.w - q.w).slice(0, ca.f.n | 0).map(o => o.c); b.board = b.board.filter(c => !out.includes(c)); b.push(); b._v5Pay(ca.f.pool | 0, ca.card); if((b.pool | 0) <= 0) b._oust(false); },
-    human: act => 'remove ' + act.f.n + ' cards in your ash heap from the game and burn ' + act.f.pool + ' pool', worth: (b, c, ca) => ca.f.pool | 0
+    // the player who plays it chooses the cards [LSJ 20090710]: the seven the prey would miss most, an ash heap is open to all
+    pick: (b, st, n) => { const L = b._seatCards(st).filter(c => c && !c.gone && (c.zone === 'ash' || c.zone === 'burned')); return L.length < n ? null : L.map(c => ({ c, w: c.kind === 'lib' ? b._v5Keep(c.name) : 0 })).sort((p, q) => q.w - p.w).slice(0, n).map(o => o.c.name); },
+    find: (b, v, x) => { const st = b.preySeat(), L = st && st !== b.seat ? V5_CA.ashPool.pick(b, st, x.f.n | 0) : null; if(!L) return []; return [{ val: +((x.f.pool | 0) * b._v5Hurt(st) + 0.2).toFixed(2), off: true, dir: true, cards: L, target: { seat: st, owner: b.seatName(st), name: null }, say: 'removes ' + x.f.n + ' cards of the ash heap from the game, burns ' + x.f.pool + ' pool' }]; },
+    done: (b, v, act) => { (V5_CA.ashPool.pick(b, act.target.seat, act.f.n | 0) || act.cards || []).forEach(n => b._v5AshRemove({ seat: act.target.seat, owner: act.target.owner, name: n }, act.name)); },
+    comply: (b, ca) => { b._v5Pay(ca.f.pool | 0, ca.card); if((b.pool | 0) <= 0) b._oust(false); },
+    human: act => 'remove from the game, out of your ash heap, ' + act.cards.join(', ') + ', and burn ' + act.f.pool + ' pool', worth: (b, c, ca) => ca.f.pool | 0
   },
   born: {                            // Childe of the Revolution: a new 1-capacity vampire
     find: (b, v, x) => [{ val: +(0.95 + 0.3 * Math.min(3, b._v5Rounds()) - (b.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready').length >= 5 ? 0.4 : 0)).toFixed(2), say: 'a new 1-capacity Anarch vampire of their clan' }],
@@ -16198,7 +16269,7 @@ const V5_REF = {
     apply: (b, d, seat, card) => { if(d.paySeat === b.seat) b._v5Pay(3, card); if(d.seat === b.seat){ const c = b.board.find(y => y && y.kind === 'lib' && y.name === d.name && y.zone === 'ready'); if(c) b._v5Burn(c, card); } }, human: (b, d, p) => [d.paySeat === p.seat ? 'burn 3 pool' : null, d.seat === p.seat ? 'burn ' + d.name : null].filter(Boolean).join(' and ') || null
   },
   empires: {                         // Empires Fall: 'each chosen Methuselah burns 1 pool, plus 3 additional pool if they control a ready vampire with capacity 8 or more' -- a pool ledger, chosen by value x pass
-    plan: (b, v) => { const cost = st => 1 + (b._refCount(st, 'cap8Vamp') > 0 ? 3 : 0), pr = b.preySeat(), O = b._w5Live().filter(s => s !== b.seat), mk = L => { const d = {}; L.forEach(s => { d[s] = -cost(s); }); return { deltas: d }; }; if(pr === b.seat) return []; return [mk([pr])].concat(O.length > 1 ? [mk(O)] : [], b.predSeat() !== pr ? [mk([pr, b.predSeat()])] : []); }
+    plan: (b, v) => { const cost = st => 1 + (b._refCount(st, 'cap8Ready') > 0 ? 3 : 0), pr = b.preySeat(), O = b._w5Live().filter(s => s !== b.seat), mk = L => { const d = {}; L.forEach(s => { d[s] = -cost(s); }); return { deltas: d }; }; if(pr === b.seat) return []; return [mk([pr])].concat(O.length > 1 ? [mk(O)] : [], b.predSeat() !== pr ? [mk([pr, b.predSeat()])] : []); }
   }
 };
 /* ==================== end of the card engine ==================== */

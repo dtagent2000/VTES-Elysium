@@ -52,8 +52,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **1. Retainers: version and holder** (R-47): next; its design question first (where another seat's retainer's version comes from).
 - **2. `aggr` misreads.**
 - **3. Another minion's sentence read as the player's** (L-98's rest).
-- **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.6's
-  onward bounce, 4.12's ballots and 4.17–4.19 are between bots).
+- **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.12's
+  ballots, 4.17 and 4.18 are between bots).
 - **5. Maneuvers: direction and source.**
 - **6. Records by name.**
 - **7. Conditional and capped values** ("with an additional +N … if", a family for C).

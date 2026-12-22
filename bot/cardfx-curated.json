@@ -1112,6 +1112,14 @@
   },
   "Papillon": {
    "merge": true,
+   "req": {
+    "title": true,
+    "titles": [
+     "prince",
+     "baron",
+     "archbishop"
+    ]
+   },
    "modes": [
     {
      "at": null,
@@ -1795,7 +1803,7 @@
      }
     }
    ],
-   "note": "R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Unique location. You can lock this card during the polling step of any referendum to get +3 votes.' The auto tier had it right: _voteBoosts offers the unlocked card in MY referendum's polling, spent only when the count needs it (v0.6.122). Known limit, not built: as a voter in another Methuselah's referendum the bot does not lock it."
+   "note": "R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Unique location. You can lock this card during the polling step of any referendum to get +3 votes.' The auto tier had it right: _voteBoosts offers the unlocked card in MY referendum's polling, spent only when the count needs it (v0.6.122). As a voter in another Methuselah's referendum the bot locks it when its votes turn the result (v0.7.0)."
   },
   "The Labyrinth": {
    "t": [
@@ -2689,7 +2697,7 @@
      }
     }
    ],
-   "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Unique location. You can lock this card as a vampire you control announces an undirected action to give that vampire +1 stealth, even if stealth is not yet needed.' Its window is the announce (_lockStealthAtAnnounce): a recruit, an employ, an equip or a political action of mine, never a hunt; never offered as an answer to a block. Rescue, leave-torpor and undirected action cards are not wired (amber)."
+   "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Unique location. You can lock this card as a vampire you control announces an undirected action to give that vampire +1 stealth, even if stealth is not yet needed.' Its window is the announce (_lockStealthAtAnnounce): a recruit, an employ, an equip or a political action of mine, an undirected action card, a rescue of my own and leaving torpor too (v0.7.0), never a hunt; never offered as an answer to a block."
   },
   "Market Square": {
    "t": [
@@ -2835,6 +2843,9 @@
   },
   "Burial Site Hunting Ground": {
    "merge": true,
+   "req": {
+    "path": "Death and the Soul"
+   },
    "modes": [
     {
      "at": null,
@@ -2953,7 +2964,7 @@
      }
     }
    ],
-   "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Unique location. An Anarch can burn 1 blood once as they announce a bleed action to get +1 bleed during that action.' At the announce (_maybeClubIllusion), before the bleed line: when the Anarch keeps 2 blood after paying, or the point ousts the prey. It does not make the action one requiring an Anarch [ANK 20220317]. Not modelled (amber): my Anarch using another Methuselah's Club Illusion, and another Methuselah's Anarch using mine."
+   "note": "V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Unique location. An Anarch can burn 1 blood once as they announce a bleed action to get +1 bleed during that action.' At the announce (_maybeClubIllusion), before the bleed line: when the Anarch keeps 2 blood after paying, or the point ousts the prey. It does not make the action one requiring an Anarch [ANK 20220317]. Another Methuselah's Club Illusion serves my Anarch, and mine theirs (v0.7.0: 'An Anarch', whoever controls the location)."
   },
   "Archon Investigation": {
    "t": [
@@ -3028,6 +3039,9 @@
     "master"
    ],
    "persistent": true,
+   "req": {
+    "path": "Cathari"
+   },
    "host": "ready",
    "hostReq": {
     "path": "Cathari"
@@ -3387,6 +3401,9 @@
    ],
    "unique": true,
    "persistent": true,
+   "req": {
+    "path": "Cathari"
+   },
    "worth": "forward-momentum",
    "modes": [
     {
@@ -3610,7 +3627,7 @@
      }
     }
    ],
-   "note": "V5 wave 5a (17 Nov 2026, bot v0.6.230, RULINGS D-119 / D-120, specs/spec-v5-wave5-2026-11-17.md). 'Requires a ready Anarch. Lock a ready unlocked Anarch you control. That Anarch recruits or employs an ally or retainer from your hand (requirements and cost apply as normal). This is not an action and cannot be blocked.' req.sect: a ready Anarch of mine to play it (R-42). handler piper / fx.piperRecruit: the look ahead (D-58, _w5PiperPlan) -- played only when an unlocked ready Anarch's own scorer would recruit an ally now (_bestRecruitFor(v, {noDiscount: true})); the Anarch locks and recruits it, unblockable and not an action, no Charisma [LSJ 20090115-1]; the ally cannot act this turn [RBK recruit-ally]. Employing a retainer is not built (the equip path plays them)."
+   "note": "V5 wave 5a (17 Nov 2026, bot v0.6.230, RULINGS D-119 / D-120, specs/spec-v5-wave5-2026-11-17.md). 'Requires a ready Anarch. Lock a ready unlocked Anarch you control. That Anarch recruits or employs an ally or retainer from your hand (requirements and cost apply as normal). This is not an action and cannot be blocked.' req.sect: a ready Anarch of mine to play it (R-42). handler piper / fx.piperRecruit: the look ahead (D-58, _w5PiperPlan) -- played only when an unlocked ready Anarch's own scorer would recruit an ally now (_bestRecruitFor(v, {noDiscount: true})); the Anarch locks and recruits it, unblockable and not an action, no Charisma [LSJ 20090115-1]; the ally cannot act this turn [RBK recruit-ally]. Since v0.7.0 the plan employs a retainer too ('recruits or employs an ally or retainer')."
   },
   "Día de los Muertos": {
    "t": [
@@ -3634,6 +3651,9 @@
    ],
    "unique": true,
    "persistent": true,
+   "req": {
+    "path": "Death and the Soul"
+   },
    "worth": "abattoir",
    "modes": [
     {
@@ -3649,7 +3669,7 @@
      }
     }
    ],
-   "note": "V5 wave 5a (17 Nov 2026, bot v0.6.230, RULINGS D-119 / D-120, specs/spec-v5-wave5-2026-11-17.md). 'Unique location. After a zombie (ally or retainer) you control is burned, you can add 1 counter to this location. During a bleed action, you can burn 1 counter from this location to give a zombie ally you control +1 bleed.' fx.zombieCounter: after a zombie ally or retainer of mine (cardfx zombie) is burned, +1 named counter (_w5ZombieBurned). fx.zombieBleed is NOT read: allies never act in the bot, so the +1 bleed waits for the ally action -- the coverage ledger shows the card partial on purpose."
+   "note": "V5 wave 5a (17 Nov 2026, bot v0.6.230, RULINGS D-119 / D-120, specs/spec-v5-wave5-2026-11-17.md). 'Unique location. After a zombie (ally or retainer) you control is burned, you can add 1 counter to this location. During a bleed action, you can burn 1 counter from this location to give a zombie ally you control +1 bleed.' fx.zombieCounter: after a zombie ally or retainer of mine (cardfx zombie) is burned, +1 named counter (_w5ZombieBurned). fx.zombieBleed: a zombie ally of mine that bleeds burns a counter for +1 bleed (v0.7.0, _v5Pump: allies act)."
   },
   "Sudden Reversal": {
    "t": [
@@ -7822,6 +7842,7 @@
      "pro"
     ]
    },
+   "oncePerCombat": true,
    "modes": [
     {
      "at": "ani+pro",

@@ -6,7 +6,8 @@
    test-card-scenarios.js proves a NUMBER from the exactness record; this bench proves a card's own SENTENCE: the state that calls for
    the card, the lines the table hears, what the other seats' bots do with them, and the counters, zones and pools afterwards. A case is
    { card, what, spec, want, not, check }: `want` [[seat, /line/]] each heard at least once, in any order; `not` never heard; `check(r)`
-   returns true or what is wrong. A card with no case here is listed (--missing): the round is done when the list is empty.
+   returns true or what is wrong. --missing lists the V5 cards with no case here: their entries stood before the round and have their tests in
+   the suite, test-cardfx.js or the exactness record; it names those that have none anywhere.
 
    Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--bot FILE]   (exit 1 on a failure)                              */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
@@ -30,7 +31,7 @@ const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t ==
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review']) require(path.join(__dirname, 'tests', f + '.js'));
 
 async function main(){
   const only = arg('--card'), verbose = argv.includes('--verbose'); let ok = 0, bad = 0;
@@ -52,7 +53,11 @@ async function main(){
   }
   if(argv.includes('--grammar')){   // every line one engine bot reads from another, heard from a bot in this run: a reader with no speaker is a line that changed
     const G = T.bot().V5_GRAMMAR; let mute = 0; Object.keys(G).forEach(k => { const x = HEARD[k]; if(!x) mute++; console.log((x ? '✓ ' : '✗ ') + k + (x ? ' ×' + x.n + '  ' + x.ex : '  never heard')); }); console.log('grammar: ' + (Object.keys(G).length - mute) + '/' + Object.keys(G).length); if(mute) bad++; }
-  if(argv.includes('--missing')){ const have = new Set(CASES.map(c => c.card)); console.log('cards with a case: ' + have.size); }
+  if(argv.includes('--missing')){   // the V5 decks' library cards with no case here (their entries stood before the round), and which of them no other test names either
+    const fs = require('fs'), N = T.bot().FX_NORM, have = new Set(CASES.map(c => N(c.card))), names = new Map();
+    fs.readdirSync(__dirname).filter(f => /^deck-[a-z]+\.json$/.test(f)).forEach(f => { const d = JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8')); if(/^V5 /.test(d.name)) d.library.forEach(c => names.set(N(c.name), c.name)); });
+    const other = ['test-bot-logic.js', 'test-cardfx.js', 'cardfx-exact.json'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n'), L = [...names].filter(([k]) => !have.has(k)).map(([, n]) => n).sort(), bare = L.filter(n => !other.includes(n) && !other.includes(n.replace(/'/g, "\\'")));
+    console.log('V5 library cards: ' + names.size + ', with a case here ' + (names.size - L.length) + ', without ' + L.length + ': ' + L.join('; ')); console.log('of those, named in no other test: ' + bare.length + (bare.length ? ': ' + bare.join('; ') : '')); }
   console.log('V5 card bench: ' + ok + '/' + (ok + bad) + ' (' + new Set(CASES.map(c => c.card)).size + ' cards)');
   process.exit(bad ? 1 : 0);
 }

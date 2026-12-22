@@ -117,7 +117,7 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.13 Yawp Court across seats** — at a human's referendum, and a human's Yawp Court at a bot's (the window opens; the human has
   no answer but chat). [w5 §12.10] · human.
 - **4.14 A human's Week of Nightmares and Ravnos** — a human's counter move; a human's Ravnos read from its board only; a
-  human-controlled Week of Nightmares' end for the bots' Ravnos (no menu deck holds a Ravnos). [w5 §12.10] · human.
+  human-controlled Week of Nightmares' end for the bots' Ravnos (the ravnos deck in the menu since v0.7.0). [w5 §12.10] · human.
 - **4.15 A human blocker's Visage pool** — the bot tells the human; nothing checks it. **A human's directed action of unknown
   kind** at my pool may be a bleed, so a bot may block it even under that human's Ball. [w4] · human.
 - **4.16 The acting bot accepts a human's block of a barred action** (every bar). [w4] · human.
@@ -223,11 +223,9 @@ A value the text conditions or caps, compiled as a plain number.
 ## 8. Requirements, conditions and gates
 A requirement or a condition the text prints and a finder does not ask (the five playability layers' second and third, HARNESS), or
 a legal play the bot refuses.
-- **8.1 `_entryReqOk` (clan, sect, capacity) in every finder** — 18 Nov: the reaction finders read it, the stealth,
-  bleed-modifier and action finders ask none; 29 Oct named more that read the discipline only (allies, politics, the prevent,
-  press, maneuver and combat-ends finders: Touch of Valeren). [w6 §8; w1] · reachable (the multi-clan Path precons; salubri holds
-  Touch of Valeren ×3; the scratch audit found no clan, sect or capacity fault in the runs) · each finder asks it; a footprint
-  read.
+- **8.1 `_entryReqOk` in the finders that pick no level** — since v0.7.0 `_modeUsableBy` asks the clan, sect, Path, capacity and
+  title for every level a finder weighs; what is left are the picks of a card with no level (an ally's recruit, an equipment, a
+  retainer ask it themselves). `ana-req.py` found none broken in 77,906 cards played over 840 matches. · latent.
 - **8.4 A discipline line's own capacity** (Hall of Hades' Court [dom]: `_voteBoosts` plays it past its line's capacity; The
   Missing Voice [cel]); **Enkil Cog** (`_bestBleedModifierFor` reads no requirement: its capacity 10 and "after resolution of a
   successful bleed"). [w6 §8] · latent.
@@ -329,7 +327,7 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   opposing vampire as a hand strike" is a combat use the entry's mode does not split out. [C1's readers] · latent (no deck).
 
 - **10.23 Family values no reader takes on a card in play, an ally or a reaction** — Blessings of the Loa's bleed (a master),
-  Cãoera's (an ally: allies do not act in the bot), Charigger, The Axe's and Shaman's (a retainer's bleed and stealth for its bearer;
+  Cãoera's (an ally with no `ab` in cardfx: only those act), Charigger, The Axe's and Shaman's (a retainer's bleed and stealth for its bearer;
   `_equipIntercept` reads a retainer's intercept only), Melange [AUS]'s bleed (a reaction). [the card chain's reader gate] · latent
   (no deck) · the bearer readers take bleed and stealth beside intercept (Blithe Acceptance's `bearerStat` is the first).
 - **10.24 C1's readers' side notes, read in the card chain round** (27 Nov; the verdicts, sources and fixes:
@@ -342,6 +340,10 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   text names aggravated damage only in its burn trigger). [C1's readers, read by bot-card-reader] · latent (Gifts From
   Hereafter's and Enthrall's were built in v0.7.0; the rest: no deck) · eleven need a reader the bot has none of (the data file names
   them); Soul Painting, Drink the Blood of Ahriman and Shell Game's [san] unlock are data fixes.
+- **10.27 What another Methuselah's minions may do with a card in play** — Powerbase: Madrid ("Vampires controlled by other
+  Methuselahs can burn all the counters from this card as a Ⓓ action") and Black Forest Base ("Changeling allies can burn this
+  location as a +1 stealth Ⓓ action"): no bot takes either. [v0.7.0's egress review] · reachable (pathpower ×1; no deck holds a
+  Changeling).
 
 
 ## 11. Windows: who is asked, and when

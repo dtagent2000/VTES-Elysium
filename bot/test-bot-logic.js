@@ -8284,9 +8284,8 @@ async function connectWithRetry(client, tries = 30){
     await u._resolveCombat(v, 'Lisa');
     ok(v.zone === 'burned', '127n aggravated 2 on an empty vampire: it cannot pay the second point -> burned'); }
   { const { u, v } = mkP('N6', 'nosferatu', true); u.hand = [];
-    u._awaitOppStrike = () => Promise.resolve({ vamp: 'Lisa', dodge: false, dealt: 1 });
+    u._awaitOppStrike = () => { u._oppLastTaken = { vamp: 'Lisa', n: 1, now: 0, down: true, at: Date.now() }; return Promise.resolve({ vamp: 'Lisa', dodge: false, dealt: 1 }); };   // their taken line comes in the round (v0.7.0: an earlier round's says nothing about this one)
     u._awaitOppPress = () => Promise.resolve({ vamp: 'Lisa', continue: true });
-    u._oppLastTaken = { vamp: 'Lisa', n: 1, now: 0, down: true, at: Date.now() };
     await u._resolveCombat(v, 'Lisa');
     ok(u.rows.filter(r => r.ty === 'combat-round').length === 1, '127n a wounded combatant (their taken line: torpor) ends the combat -- their press to continue does not start round 2'); }
   { const u = mkP('N7', 'malkavian', false).u; u._inCombat = true; u._combatOppName = 'Lisa'; u._combatMyVamp = u.board[0]; u._rnd = {};
@@ -10990,17 +10989,13 @@ async function connectWithRetry(client, tries = 30){
         const u = mk157(three); const v = { id: 'c1', kind: 'crypt', name: 'Colette (G6)', zone: 'ready', blood: 3, locked: true, attached: ['m9'] };
         u.board = [v, { id: 'm9', name: 'Spying Mission', kind: 'lib', zone: 'ready', host: 'c1', spyTarget: 1, spyBank: 2 }];
         u._actingVamp = { v, target: 3, n: 1, bounced: false, played: new Set(), kind: 'bleed' };
-        const sMay = () => typeof u._spyAddMay === 'function' ? u._spyAddMay(v) : 'no method';   // v0.6.240: the floor's wait before the +2 reads this
-        const mOther = sMay(), other = u._playSpyBank(v);
+        const other = u._playSpyBank(v);
         u._actingVamp = { v, target: 1, n: 1, bounced: false, played: new Set(), kind: 'bleed' };
-        const mDid = sMay(), did = u._playSpyBank(v), mAfter = sMay(), L = u.sent.map(m => m.t === 'log' ? strip157(m.html) : null).filter(Boolean);
+        const did = u._playSpyBank(v), L = u.sent.map(m => m.t === 'log' ? strip157(m.html) : null).filter(Boolean);
         ok(!other && did && u._actingVamp.n === 3 && !u.board.some(c => c.id === 'm9') && !(v.attached || []).includes('m9') && L.some(l => /^Colette \(G6\) adds \+2 bleed \(= 3\)\.$/.test(l) && L12.add.test(l)),
            '157k the bank: not against another Methuselah; against seat 1 the card burns for +2 (1 -> 3) with the frozen add line (got ' + JSON.stringify(L) + ')');
         u.board.push({ id: 'm8', name: 'Spying Mission', kind: 'lib', zone: 'ready', host: 'c1', spyTarget: 1, spyBank: 2 }); u._actingVamp = { v, target: 1, n: 2, bounced: true, played: new Set(), kind: 'bleed' };
-        const mBounced = sMay();
-        ok(!u._playSpyBank(v), '157l ...and not on a bleed that was bounced (it is no longer the same bleed of mine on them)');
-        ok(mOther === false && mDid === true && mAfter === false && mBounced === false,
-           '157l ...and _spyAddMay (the floor waits before the +2 only then) says exactly when the bank pays: another Methuselah no, seat 1 yes, the bank spent no, a bounced bleed no (got ' + JSON.stringify({ mOther, mDid, mAfter, mBounced }) + ')'); }
+        ok(!u._playSpyBank(v), '157l ...and not on a bleed that was bounced (it is no longer the same bleed of mine on them)'); }
     }
 
     /* 158) v0.6.212 -- CHANTRY NEVER TAKES MY LAST POOL (found by V5 round 0's smoke, 29 Oct 2026: on a five-seat sim table a Tremere bot at
@@ -17153,7 +17148,7 @@ async function connectWithRetry(client, tries = 30){
           u.decide = (q, c) => { if(q === 'spend-stealth'){ ctx = c; return { spend: false, tag: 'probe' }; } return dec(q, c); };
           u._stealthSecondLook(); return ctx ? ctx.stakes : null; };
         const keepOf = (hand, cm) => { const { u, v, av } = mkA(hand, 'l5'); u._combatMind = () => !!cm; const st = u._bestStealthFor(v, av.played, 2); return st ? st.name : null; };   // the mind forced either way (the fixture's own is a combat mind)
-        const hidden = () => { const { u, v, av } = mkA(['C1b Test Pump', 'Bonding', 'Lost in Crowds', 'Conditioning'], 'l4'); u.fx.lib['C1b Test Pump'] = { t: ['mod'], modes: [{ at: null, fx: { bleed: 3 } }] };
+        const hidden = () => { const { u, v, av } = mkA(['C1b Test Pump', 'Bonding', 'Lost in Crowds', 'Conditioning'], 'l4'); u.fx = Object.assign({}, u.fx, { lib: Object.assign({}, u.fx.lib), normIdx: new Map(u.fx.normIdx) }); u.fx.lib['C1b Test Pump'] = { t: ['mod'], modes: [{ at: null, fx: { bleed: 3 } }] };   // v0.7.0: on a copy, the table is one for the process
           const st = u._bestStealthFor(v, av.played, 2); return st ? st.name : null; };   // a non-limited +3 (a stub: no printed one is that large) is the best modifier in hand and must not hide Conditioning's limited +3
         const got = { vn: !!vn, withCond: pickOf(['Bonding', 'Lost in Crowds', 'Conditioning']), withCond2: pickOf(['Lost in Crowds', 'Bonding', 'Conditioning']),
                       noCond: pickOf(['Lost in Crowds', 'Bonding']), noCond2: pickOf(['Bonding', 'Lost in Crowds']), stakesBond: stakes(['Bonding', 'Conditioning']), stakesLic: stakes(['Lost in Crowds', 'Conditioning']),

@@ -143,9 +143,9 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   their definition); the lead corrects, and `cardfx-exact.json` records each row's state (D-144; test-cardfx checks it).
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
-- **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--missing]`: a case per
-  sentence (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards must end) on the abstract table, 20 s
-  in all. A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.
+- **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--missing]`: a case for
+  each sentence no other test holds (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards must end) on
+  the abstract table, 10 s in all; `--missing` names the V5 cards with no case and those no other test names. A new card gets its case with its entry; a new line another bot reads gets its example in the canary's section 11.
 - **The precons in the bot** — a changed or new `deck-*.json`: `node gen-precon.js --embed` (writes the V5_DECKS block), then `--check`.
 - **The card chain** (D-147) — `node gen-reader-gate.js --list` and `node test-card-scenarios.js [--card NAME] [--list] [--bot F]`
   (on `elysium-bot-abstract.js`: `runWindow(spec)` plays one turn on a built state); a new family adds its READERS and its windows

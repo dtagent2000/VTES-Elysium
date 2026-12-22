@@ -27,8 +27,9 @@ checks that no reader of the frozen grammar takes it. `Viktor's` is the owner of
 | and gets it back | Hanna returns Adelaide Davis (G3) to Viktor. |
 | a minion to its owner’s uncontrolled region | Hanna burns Pit of Contemplation — Viktor's Almodo Giovanni (G4) goes to the uncontrolled region. |
 | a card out of another’s ash heap | Hanna removes Viktor's Double Deuce from the ash heap (Putrescent Sustenance). |
+| a card burned on another board goes to its owner's heap | Sculpt the Flesh goes to Hanna's ash heap. |
 | a combat bonus, heard before range | Andreas, The Bard of Crete (G1) gets +1 strength this combat — Monstrous Form [dom+pro]. |
-| an ally spends a counter | Gravebound Drone burns a counter from Cursed Abattoir: +1 bleed. |
+| a banked bleed is spent, just before the bleed lands (no reaction after it) | Gilbert burns Spying Mission: +2 bleed. |
 | one more round | Aríete (G6) burns 1 blood (Hunting the Quarry): a new round begins against Viktor's Amenophobis (G4). |
 | the blocked action goes on | Caitlin (G2) burns 1 blood (Form of Mist): the action continues with +1 stealth, as if unblocked. |
 | an aim or grapple card cancelled | Barachiel (G7) burns 1 blood (Sword of the Archangel): Target Vitals is cancelled. |
@@ -46,7 +47,7 @@ checks that no reader of the frozen grammar takes it. `Viktor's` is the owner of
 | an aim | Abraham DuSable (G6) plays Target Vitals: +2 damage if any of this strike gets through; Amenophobis (G4) cannot press this round then. |
 | an aim cancelled by a discard | Amenophobis (G4) discards Claws of the Dead and Majesty: Target Vitals is cancelled. |
 | the action ended at the block | Ardan Lane (G3) plays Obedience [dom]: the action of Agatha (G2) ends and they unlock; no combat. |
-| a card in play paid each unlock phase | The Gate of Acheron (3): removes 1 card at random in my ash heap from the game and burns 2 pool. |
+| a card makes a Methuselah pay | Abuse of Power: Viktor burns 1 pool. |
 | a card leaves another’s vampire | Hanna burns Hunting the Quarry: it leaves Viktor's Amenophobis (G4). |
 | locks a minion | Break the Bonds locks Viktor's Amenophobis (G4). |
 | corruption put on | Hanna puts 1 corruption counter on Viktor's Amenophobis (G4) (The Platinum Protocol). |
@@ -70,11 +71,12 @@ Outside that list: `<card> (<baron>): <vampire> gets +1 intercept.` / `… unloc
 lines from a seat that is not the caller.
 
 ## 4. What the bots send
-`give` with `attachTo` (a card put on another seat's minion; a minion handed over and back), `recall` (that card leaves), and four pile
-messages: `reveal`, `pileReturn` (bottom), `shufPile`, `pileTake`. Named counters: `corruption (<owner>)`, `stun`.
+`give` with `attachTo` (a card put on another seat's minion; a minion handed over and back), `recall` (that card leaves), and three pile
+messages: `reveal`, `pileReturn` (to the top or the bottom), `shufPile`. Named counters: `corruption (<owner>)`, `stun`. A bot now answers a
+`recall` of yours with `recalled`, and gives a card back to its owner only. A bot's card ids carry its seat (`bot3c12_…`).
 
 ## 5. Asks, none blocking
-1. **The hotseat bridge and the pile messages.** `hotBridge` answers none of the four. The bots know it and leave the plays that need them
+1. **The hotseat bridge and the pile messages.** `hotBridge` answers none of the three. The bots know it and leave the plays that need them
    (Heart of Nizchetus, Gathii's reveal, Mora's card back, Eulogio's look, Parijat's toll). When the bridge answers them, say `piles: true`
    in its `joined` message and the bots use them.
 2. **A human's own announce-term cards** (Seeds of Terror, Seduction, Private Audience and the like): the bots read a bot's term lines, not

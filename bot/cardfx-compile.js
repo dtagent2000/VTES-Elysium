@@ -1211,8 +1211,8 @@ function libEntry(c, sink){
   if(e.t.includes('retainer') && /^\s*(?:unique )?animal with \d+ life\b/i.test(String(txt).split('\n')[0] || '')) e.animal = true;
   /* v1.14.0 (22 Dec 2026, the V5 library round, RULINGS D-150): three facts every entry carries as printed. body -- an ally's or a retainer's
      line ('Zombie with 2 life. 1 strength, 1 bleed.'): { life, str, bleed, kinds }, the bot's allies as minions. loc -- a location ('Unique
-     location.', 'Location.'): what Rewilding and War Ghoul burn. req.path -- the Path a minion card requires (KRCG's path_requirement): only a
-     vampire of that Path plays it; a master's is the curated entry's own (path / pathN). */
+     location.', 'Location.'): what Rewilding and War Ghoul burn. req.path -- the Path a card requires (KRCG's path_requirement): only a vampire
+     of that Path plays it; a master, a Methuselah who controls a ready one (R-42; the curated pathN: how many). */
   if(e.t.includes('ally') || e.t.includes('retainer')){
     const bm = String(txt).match(/^\s*(?:unique\s+)?([^.]*?)\s*\bwith (\d+) life\b[^.]*\.(?:\s*(\d+) strength, (\d+) bleed)?/i);
     if(bm){ e.body = { life: parseInt(bm[2], 10) }; if(bm[3] !== undefined){ e.body.str = parseInt(bm[3], 10); e.body.bleed = parseInt(bm[4], 10); }
@@ -1223,8 +1223,9 @@ function libEntry(c, sink){
     String(txt).split('\n').forEach(l => { const lv = (l.match(/^\s*((?:\[[^\]]+\]\s*(?:or\s*)?)+)/) || [])[1] || '', m = l.match(/\bprevents? (?:up to )?(?:all|X\+1|X|\d+) (?:non-aggravated )?damage([^.,]*)/i);
       if(m) named = /^(?: with 1 optional press| each round| this round)?\s*$/.test(m[1]); else if(!/^\s*(?:\[[^\]]+\]\s*)+as above/i.test(l)) return; if(named) any.push(lv.replace(/\[([^\]]+)\]\s*(?:or\s*)?/g, '$1+').replace(/\+$/, '')); });
     if(any.length) e.preventAny = any; }
-  if((e.t.includes('master') || e.persistent) && /^\s*(?:master[^.]*\.\s*)?(?:unique\s+)?(?:[a-z' -]+\s)?location\b/i.test(String(txt).split('\n')[0] || '')) e.loc = true;
-  if(typeof c.path === 'string' && c.path && !e.t.includes('master')) e.req = Object.assign({}, e.req || {}, { path: c.path });
+  { const l0 = String(txt).split('\n')[0] || '';   // a location: the keyword is a sentence of its own on the first line ('Unique location.', after a requirement too; the old 'Master: unique location.'), or the card 'represents a location'
+    if(l0.split(/(?<=\.)\s+/).some(s => /^(?:master\s*:\s*)?(?:unique\s+)?location\.$/i.test(s.trim())) || /\brepresents a (?:unique )?location\b/i.test(l0)) e.loc = true; }
+  if(typeof c.path === 'string' && c.path) e.req = Object.assign({}, e.req || {}, { path: c.path });
   e.src = 'auto';
   return e;
 }
@@ -1560,6 +1561,7 @@ function compile(cards, curated){
       if(auto && auto.gun && e.gun === undefined) e.gun = true;
       if(auto && auto.vehicle && e.vehicle === undefined) e.vehicle = true; if(auto && auto.preventAny && e.preventAny === undefined) e.preventAny = auto.preventAny;   // v1.14.0 (register 8.7, 12.3)
       if(auto && auto.loc && e.loc === undefined) e.loc = true;
+      if(auto && auto.req && auto.req.path && !(e.req && e.req.path)) e.req = Object.assign({}, e.req || {}, { path: auto.req.path });   // the printed Path is a requirement whatever the curated entry says
       if(auto && auto.animal && e.animal === undefined) e.animal = true;   // v1.11.0: the animal marker survives a curated entry too (Murder of Crows)
       if(auto && auto.contract && e.contract === undefined) e.contract = true;   // v1.11.3 (the pilot's review, pass 2, F7): P7's markers survive a curated entry as the others do -- the contract keyword,
       if(auto && auto.noContracts && e.noContracts === undefined) e.noContracts = true;   // the crypt's 'Contracts cannot be placed on <name>.' (Iliana) -- no curated entry carries either today (Priority Contract is a merge),

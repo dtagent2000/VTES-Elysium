@@ -453,8 +453,8 @@ ok(fx.counts.libLock >= 140,
     for(const n of ['Academic Hunting Ground', 'Asylum Hunting Ground', 'Amusement Park Hunting Ground', 'Shanty Town Hunting Ground'])
       ok(fx.lib[n].modes[0].fx.bloodAdd === 1 && fx.lib[n].modes[0].fx.bloodAddTo === 'own-ready' && fx.lib[n].modes[0].phase === 'unlock' && !fx.lib[n].modes[0].lock,
          n + ': the clean core shape -- bloodAdd:1, bloodAddTo:own-ready, phase:unlock, NOT lock-gated (a third shape distinct from both Life in the City\'s one-shot handler and Dreams of the Sphinx/Arcane Library\'s lock-gated choices)');
-    ok(fx.lib['Papillon'].modes[0].fx.bloodAdd === 2 && fx.lib['Papillon'].modes[0].fx.bloodAddTitled === true && !fx.lib['Papillon'].req,
-       'Papillon: bloodAdd:2 (not 1) to a TITLED vampire (fx.bloodAddTitled, v0.7.0) -- the title is the target\'s, no requirement to play the master');
+    ok(fx.lib['Papillon'].modes[0].fx.bloodAdd === 2 && fx.lib['Papillon'].modes[0].fx.bloodAddTitled === true && JSON.stringify(fx.lib['Papillon'].req) === JSON.stringify({ title: true, titles: ['prince', 'baron', 'archbishop'] }),
+       'Papillon: 2 blood to a titled vampire, and only a Methuselah with a ready vampire that holds a city title plays it');
     ok(fx.lib['Meditative Grove'].modes[0].fx.bloodAddTo === 'own-ready' && JSON.stringify(fx.lib['Meditative Grove'].req.clan) === JSON.stringify(['Salubri']) && fx.lib['Meditative Grove'].modes.length === 2,
        'Meditative Grove: blood-gain mode gated on req.clan Salubri; its SEPARATE frenzy-cancel lock mode stays untagged (frenzy isn\'t modelled)');
   }
@@ -1738,8 +1738,9 @@ ok(fx.counts.libLock >= 140,
   ok(al.length === 179 && JSON.stringify(noBody) === JSON.stringify(['Harzomatuili', 'Malajit Chandramouli']), 'body: ' + (al.length - noBody.length) + ' of ' + al.length + ' allies and retainers carry their printed life, strength, bleed and kinds; without: ' + noBody.join(', '));
   ok(JSON.stringify(L['Gravebound Drone'].body) === '{"life":2,"str":1,"bleed":1,"kinds":["zombie"]}' && L['War Ghoul'].body.life === 5 && L['War Ghoul'].body.str === 4 && !L['War Ghoul'].body.bleed && L['Dread Mastiff'].body.life === 2, 'body: Gravebound Drone (zombie, 2 life, 1 strength, 1 bleed), War Ghoul (5, 4, 0), Dread Mastiff (2 life): ' + JSON.stringify([L['Gravebound Drone'].body, L['War Ghoul'].body, L['Dread Mastiff'].body]));
   const locs = Object.keys(L).filter(n => L[n].loc), paths = Object.keys(L).filter(n => L[n].req && L[n].req.path);
-  ok(locs.length === 122 && L['The Rack'].loc === true && L['Living Manse'].loc === true && !L['Dreams of the Sphinx'].loc, 'loc: 122 locations, The Rack and Living Manse (an equipment that is a location) among them (' + locs.length + ')');
-  ok(paths.length === 34 && L['Seeds of Terror'].req.path === 'Cathari' && L['Morbidity'].req.path === 'Death and the Soul' && L['Hunting the Quarry'].req.path === 'Caine' && L['Dominant Personality'].req.path === 'Power and the Inner Voice', 'req.path: 34 cards a follower of one Path plays (' + paths.length + ')');
+  ok(locs.length === 186 && ['The Rack', 'Living Manse', 'Carfax Abbey', 'Powerbase: Chicago', 'Catacombs'].every(n => L[n].loc === true) && !['Dreams of the Sphinx', 'Political Seizure', 'Disputed Territory'].some(n => L[n].loc), 'loc: 186 locations -- after a requirement (Carfax Abbey), in the old wording (Powerbase: Chicago), an equipment that represents one (Catacombs); not a card that chooses one (Political Seizure) (' + locs.length + ')');
+  ok(L['Cursed Abattoir'].req.path === 'Death and the Soul' && L['Burial Site Hunting Ground'].req.path === 'Death and the Soul' && L['Forward Momentum'].req.path === 'Cathari' && L['Terrifying Visage'].req.path === 'Cathari' && L['Privileged Position'].req.pathN === 2, 'req.path: a master that prints a Path requires it (R-42), under a curated entry too');
+  ok(paths.length === 38 && L['Seeds of Terror'].req.path === 'Cathari' && L['Morbidity'].req.path === 'Death and the Soul' && L['Hunting the Quarry'].req.path === 'Caine' && L['Dominant Personality'].req.path === 'Power and the Inner Voice', 'req.path: 38 cards that print a Path, the four masters among them (' + paths.length + ')');
   ok(Object.values(C).filter(e => e.sterile).length === 42 && !C['Branimira (G6)'].sterile, 'sterile: the crypt\u2019s \u2018Sterile.\u2019 (Childe of the Revolution asks for a non-sterile baron): ' + Object.values(C).filter(e => e.sterile).length);
   /* the engine's keys: each on the card that brought it, at its level */
   const at = (n, l, k) => M(n, l).fx[k];

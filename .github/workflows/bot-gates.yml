@@ -160,13 +160,16 @@ jobs:
         run: node test-card-scenarios.js --self-test && node test-card-scenarios.js
       - name: "The V5 card bench (test-v5-cards.js: each card's own sentence, played by real bots on the abstract table; D-150)"
         if: ${{ !cancelled() }}
-        run: node test-v5-cards.js
+        run: node test-v5-cards.js --grammar
       - name: The TWDA reader's self-test (twda.py --self-test)
         if: ${{ !cancelled() }}
         run: python3 twda.py --self-test
       - name: The series gates' self-test (ana-gates.py --self-test; a planted fault per gate)
         if: ${{ !cancelled() }}
         run: python3 ana-gates.py --self-test
+      - name: "The requirement audit's and the coin bench's self-tests (ana-req.py, tools/coin-bench.py; D-150)"
+        if: ${{ !cancelled() }}
+        run: python3 ana-req.py --self-test && python3 tools/coin-bench.py --self-test
       - name: The round record's self-test (tools/round.py --self-test; its check runs in doc-budget below)
         if: ${{ !cancelled() }}
         run: python3 tools/round.py --self-test

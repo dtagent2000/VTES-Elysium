@@ -49,7 +49,7 @@ add('Soulgrinder', 'at inferior Fortitude prevents', act(V(cInf, 5), { hand: ['S
 /* ---- a card in play passed on, a block's price, an unlock after an action ---- */
 const animal = Object.keys(FX.lib).find(n => { const e = FX.lib[n]; return (e.t || []).includes('retainer') && ((e.body || {}).kinds || []).includes('animal'); });
 { const A = N('Luciano Carvalho'), B = pv({ disc: 'ANI', minCap: 5 });
-  add(A, 'moves an animal retainer in my discard phase', act(V(A, 1), { more: [V(B, 0, { torpor: true })], board: [{ name: animal, blood: 1, on: B }] }), [], { check: r => { const c = card1(r, 1, animal), h = r.seats[0].board.find(x => x.id === (c || {}).host); return (h && h.name === A) || 'on ' + (h && h.name); } }); }
+  add(A, 'moves an animal retainer in my discard phase', act(V(A, 1), { more: [V(B, 0, { torpor: true })], board: [{ name: animal, blood: 1, on: B }] }), [], { check: r => { const c = card1(r, 1, animal), n = (c || {}).on; return n === A || 'on ' + n; } }); }
 { const A = N('Parijat, the Dark Oracle');
   add(A, "a minion burns its library's top card to try to block my zombie", act(V(A, 5, { locked: true }), { board: [lib('Gravebound Drone', 2)] }, seat('Viktor', 3, [], [V(meek, 3)], { lib: ['Dodge', 'Majesty', 'Dodge'] }), { setup: mustBlock(2) }), [[1, re('^', A, ' — minions burn the top card of their library to attempt to block this action\\.$')], [2, /^Viktor burns Dodge from the top of the library \(Parijat/]]); }
 { const A = N('Sakura, The Merciless');
@@ -80,5 +80,7 @@ const animal = Object.keys(FX.lib).find(n => { const e = FX.lib[n]; return (e.t 
 { const R = crypt(e => e.path === CAINE && has(e, 'THA') && (has(e, 'ANI') || has(e, 'POT')));
   add('Soul Burn', 'stays in hand when the pumped hands deal more (13.4)', act(V(R, 5), { hand: ['Rage of Apedemak', 'Soul Burn'] }, seat('Viktor', 5, [], [V(meek, 2)]), { setup: mustBlock(2) }), [[1, /strikes with hands for 3\.$/]], { not: [[1, /strikes with Soul Burn/]] }); }
 { const v = pv({ minCap: 4, without: ['pot', 'cel'] });
-  add('Dodge', "played against a fist the opponent has just pumped (4.19)", act(V(v, 2), { hand: ['Dodge'] }, seat('Viktor', 5, ['Torn Signpost'], [V(pv({ disc: 'POT', minCap: 5, without: ['cel'] }), 5)]), { setup: mustBlock(2) }), [[2, /gets a strength of 3 this combat/], [1, /strikes: Dodge/]]); }
-add('Pentex™ Subversion', 'one card with the other spelling in play (6.2)', act(V(D0, 5), { hand: ['Pentex™ Subversion'] }, seat('Viktor', 20, [], [V(meek, 4)], { board: [{ name: 'Pentex(TM) Subversion', on: meek }] })), [], { not: [[1, /Pentex/]] });
+  add('Dodge', "played against a fist the opponent has just pumped (4.19)", act(V(v, 2), { hand: ['Dodge'] }, seat('Viktor', 5, ['Torn Signpost'], [V(pv({ disc: 'POT', minCap: 5, without: ['cel'] }), 5)]), { setup: both(mustBlock(2), b => { b[0].oppCombat = () => 0.2; }) }), [[2, /gets a strength of 3 this combat/], [1, /strikes: Dodge/]]); }
+const big = crypt((e, n) => !(e.fx && Object.keys(e.fx).length) && e.cap === 8 && n !== meek);   // a second vampire it could go on
+add('Pentex™ Subversion', 'played when none is in play', act(V(D0, 5), { hand: ['Pentex™ Subversion'] }, seat('Viktor', 20, [], [V(meek, 4), V(big, 7)])), [[1, /plays Pentex™ Subversion/]]);
+add('Pentex™ Subversion', 'one card with the other spelling in play (6.2)', act(V(D0, 5), { hand: ['Pentex™ Subversion'] }, seat('Viktor', 20, [], [V(meek, 4), V(big, 7)], { board: [{ name: 'Pentex(TM) Subversion', on: meek }] })), [], { not: [[1, /Pentex/]] });

@@ -14,11 +14,11 @@ zero-vtes at run time) stands until the owner changes it.
 |---|---|---|---|---|
 | **A. zero-vtes on a server**, an "engine table" as its own page on Elysium sketches it | all of them | no | no: its table, its rules | no: they read lines; its own bots sit instead |
 | **B. zero-vtes in the browser** (its Rust engine built to WebAssembly) | all of them | yes | a helper that lists the legal options beside the free table | yes, with an adapter: the engine offers options, our strategy layer picks |
-| **C. Our own card engine grown into a library** (cardfx + the bot's engine block) | 308 V5 cards exact, about 1,700 with some effect | yes | yes, it is built for it | already |
+| **C. Our own card engine grown into a library** (cardfx + the bot's engine block) | 308 V5 cards read clause by clause and played, about 1,700 with some effect | yes | yes, it is built for it | already |
 | **D. Its exported definitions as data** (`data/defs.json`) under our own helpers | all of them, as far as our interpreter goes | yes | yes | indirectly |
 
 - **B is the one to test first.** The engine crate has no outside dependency and an optional JSON snapshot of a game, both good signs.
-  Unknown until someone builds it: the size of the module (the source is 22 MB, most of it card definitions), its speed in a tab, and how
+  Unknown until someone builds it: the size of the module (the source is about 11 MB, 7 MB of it card data), its speed in a tab, and how
   a half-manual table is kept in step with a state the engine owns. It could not be tried in this session: the WebAssembly target of the
   Rust toolchain is downloaded from `static.rust-lang.org`, which the session's network does not allow.
 - **C costs the most over time**: every card outside the V5 decks is ours to model and to keep right.
