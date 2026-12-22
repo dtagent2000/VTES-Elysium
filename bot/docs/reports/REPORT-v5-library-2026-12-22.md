@@ -127,10 +127,11 @@ change): what was in hand when a bot went out, and what did the others do while 
 | up to 1.5 turns | 2,478 | 10 % | 9 % |
 | up to 2 turns | 2,127 | 8 % | 7 % |
 
-The answers in hand saved nobody: in 1,060 ousts (1.26 a match) one was in hand with three or more alive, and every body that could play it
-was locked -- it had acted, had blocked another Methuselah's hunt, or had blocked the first of two bleeds. On the other side a prey at 1 pool
-fell in 62 % of the turns with three ready vampires, 46 % at 2 pool: vampires at one or two blood hunted by choice 980 times while it stood
-there, and 209 bleeds that would have taken it out were blocked with stealth in hand that beat the counter, because it might be outbid.
+The answers in hand saved nobody: in 1,060 ousts by a bleed (1.26 a match) one was in hand with three or more alive. In 295 the plan had kept
+nobody at home; in 480 a body that was up had blocked an earlier bleed, in 61 another action, and the next bleed met nobody; in 139 one
+answer had been played already; 85 had a body at home that could not help. On the other side a prey at 1 pool fell in 62 % of the turns
+with three ready vampires, 46 % at 2 pool: vampires hunted by choice 980 times while it stood at 2 or less, and 209 bleeds that would have
+taken it out were blocked with stealth in hand that beat the counter, because it might be outbid.
 
 **The last stand** (`lastStand`): with the predator within a turn and a half of taking me out, the last body that can play the answer stays up
 (not with a wake in hand, not when the prey can fall this turn), is not spent on blocking an action that is no bleed, sends a bleed on
@@ -153,6 +154,12 @@ Predicted first, then measured by coin over 2,688 matches (14 tables of four, ei
 
 The body kept up lowers the share of the first row from 48 to 44 % (predicted 42): the predator often has more hits than one body has answers.
 O-52's floor for masters gains nothing.
+
+**No hunt of choice at all.** With the kill turn in place for everybody the next run asked whether a vampire with blood should ever hunt by
+choice (the formula of July: at a fifth of its capacity or less, 10.8 hunts a match over five seats). It should not: +0.07 VP a match
+(standard error 0.025; predicted +0.03 to +0.12). The expert plays so now (`choiceHunt` 0); the novice and the experienced keep the formula.
+
+**The weights stand.** The same two runs moved the action choice's weights and four other numbers, one coin each: @@CAL@@
 
 ## What the smokes, CI and the review found
 **The smokes and CI** (before the review):

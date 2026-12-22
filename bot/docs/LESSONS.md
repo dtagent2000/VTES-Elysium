@@ -38,12 +38,13 @@
 ## Timing
 - L-25 **No await between a line and the window it opens** (17 Oct): a 150 ms sleep before the window lost answers at pace 0 for four weeks (v0.6.144 → v0.6.206; the pacing sleeps after a window stay); two windows in three ran out their clock.
 - L-26 **A guard about what the table has seen keys on the line the answer answers, not on my queue** (17 Oct).
-- L-92 **A send can deliver before it returns** (14 Nov): the hotseat bridge handed a line to the other bots inside the actor's `ws.send`, so an answer came before the line was marked sent. Ask the state (the line has left the queue) at the answer's time and never send inside a send (`_drain`); client v2.6.177's queued bridge leaves it open only on a synchronous relay at pace 0; a microtask is the order the bots need.
+- L-92 **A send can deliver before it returns** (14 Nov): the hotseat bridge handed a line to the other bots inside the actor's `ws.send`, so an answer came before the line was marked sent. Ask the state (the line has left the queue) at the answer's time and never send inside a send (`_drain`).
 - L-27 **A wait's clock starts when its question reaches the wire; a send queue is not a timeline** (15–16 Oct).
 - L-28 **Time the whole flow, not the wait you changed** (9 Oct); a shortened wait that was somebody's only window becomes an asked step.
 - L-29 **Pace the thing the rule is about** (17 Oct, the chat beat): the beat was separating everything, not two bubbles.
 - L-99 **A bubble is the bots' transport too** (25 Nov): a rule for the humans' eyes held the bots' answers and broke the ledger and the handshake until acts, windows and clocks learned it. Run the sim's gates on a chat change, and list every clock that waits on what it holds.
 - L-101 **N matches can be one deal** (22 Dec): `--seatings random --matches N --seed s` moves the seats and keeps the cards, so four switches that did nothing stood at four standard errors. N deals: `--bench none` or `--seeds`. Measure a no-op beside every change (a coin per seat and factor in one run does both).
+- L-102 **Read a series backwards from its ousts** (22 Dec): a mean VP says that a deck loses, not why. Ask of every oust what was in hand and which body could have played it, and of every prey at one or two pool what the others did instead (`ana-hindsight.py`): in an hour it found more than six review passes had.
 - L-30 **A race at human pace is invisible at paceMs 0** (15 Oct); reproduce it on the 300 ms relay. A synchronous spin cannot be raced in-process.
 - L-31 **A wait that guards a race must wait for an EVENT, not for time** (16 Oct); two clocks with no coupling means the longer one always wins (16 Sep).
 - L-32 **Two pause mechanisms are one rule only where they agree** (12 Oct, the hold): a pause outliving the release hung the poll.

@@ -24,12 +24,11 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   reached and its riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
 - **The structured play event** (D-151, `handoffs/HANDOFF-to-main-2026-11-28-v0.6.245-structured-play.md`): when main has designed it, the
   bot's half is one record per action (register 11.15 + 11.17). *Done when* the event fills it and today's lines fill it without one.
-- **The weak V5 decks' games** (salubri, pathcaine, pathdeath, hecata: 0.4–0.6 VP a match among bots, REPORT-v5-library): is it the list
-  or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
+- **The weak V5 decks' games** (REPORT-v5-library's table: salubri, pathcaine, pathdeath, hecata): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
 - **Reads the bench round left** (D-118): my referendums' block rate at the table (proposal 2); a stealth bleeder read from
   its deck (proposal 7's loss); `keyLast`'s hold with two political cards; `engineW` only while no stock engine of mine is
   ready; the Ball's wait by expected payoff against punishment and risk (the owner, 17 Nov). *Done when* built and benched, or
-  ruled out. Docs: RULINGS D-118, O-43; `history/specs/spec-bench-round-2026-11-15.md`.
+  ruled out. Docs: RULINGS D-118, O-43.
 - **C5 — guards**: the leak test (static: the bot reads no global but its export; dynamic: after a sim match no bot state holds a
   card only another seat held, a planted leak the positive control; `_twdExpect` agrees across observers), flip counts on `decide`
   rows, the knob registry (`KNOBS`: every decision knob with a 0-path, persona thresholds as overlays), and the off-by-default knobs
@@ -38,8 +37,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   the manifest emits the registry. Docs: spec T5, T7, T9; RULINGS O-2, O-29, O-31.
 - **C6 — the faster suite**: ~87 % of the suite's time is its own sleeps (151 s of literal `sleep`s in the 400 no-server sections);
   pilot a second runner that plays those sections under the sim's virtual clock, live sections on the real clock; sharding is the
-  fallback. It runs in a 2 GB heap since v0.7.0 (one parse of the card table a process; HOWTO). *Done when* one runner gives the same
-  assertion count, green ×3. Docs: spec §5.7, §7.
+  fallback. *Done when* one runner gives the same assertion count, green ×3. Docs: spec §5.7, §7.
 - **The helper lock's release** (main's answers of 3 Nov): the client locks all helpers on while a bot is seated until the bot
   proves a whole combat on lines alone. *Done when* asked, when ready. Docs: RULINGS D-62, D-94.
 - **History comments in `elysium-bot.js`**: trap comments only where a round touches (O-28 Q6); first those saying the bridge

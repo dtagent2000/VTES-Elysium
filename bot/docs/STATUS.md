@@ -28,4 +28,4 @@
   v0.7.0 handoff, §7). Ours still: register 4.26–4.28, 9.15 and 11.18, and a parity test of our rules against its file.
 - **v2.6.187–v2.6.192** (#102, #104, #115–#118): v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight
   handoffs: its items built or declined, the handoffs to history, the copies refreshed to the root's release, `bot/README.md` pointing
-  at the root `LICENSE`. v2.6.191's relays the owner's answer on O-46 (no tempo wait): close it.
+  at the root `LICENSE`.
