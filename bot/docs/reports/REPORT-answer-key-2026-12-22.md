@@ -118,3 +118,14 @@ point goes to the seat whose prey fell with it.
 - **The one who mends a card is not the one who judges it.** Both numbers above are mine and the reviewers'; the joint pass plans for that.
 - The cost: 362 tests sorted, 201 cases written and seventeen faults mended in a day by one chat and its reviewers; putting their positions in our
   terms was the most of it.
+
+# The second part: what the other half met in our bots (v0.7.2)
+
+The client half read our cards and played against v0.7.0 (its reply of 22 December, *read the card*, in client v2.6.195). Its list of ten faults and its
+two asks were put to the bench, and then the bench was asked a new question: **does anybody hear what a bot says?**
+
+## Predictions (written before the simulator's 240 matches were played on v0.7.2)
+1. At most 15 of the 240 matches of the four starter decks part from v0.7.1. Each first difference is one of these: a late line on the counter of an old
+   combat, the rescue of a vampire marked by Fame, a count of a pile after a shuffle, or a second seat that got its own time to answer.
+2. The new gate `heard` counts 0 in them, and 0 in 240 matches at five seats with ten decks.
+3. No deck plays better or worse for it. These are rules and hearing, not judgement.

@@ -11348,11 +11348,11 @@ class Bot {
         this._invPool = this.pool;
       }
       // (2) strike vs taken
-      if(e.kind === 'prevent' && !mine && this._inCombat && (e.vamp === this._combatOppName || (!e.vamp && e.seat && e.seat === this._seatOfVamp(this._combatOppName)))) this._invPrev = (this._invPrev | 0) + (e.n | 0);   // v0.6.180: an equipment prevent names no vampire -- it counts when it comes from my opponent's seat
+      if(e.kind === 'prevent' && !mine && this._inCombat && (e.vamp === this._combatOppName || (!e.vamp && e.seat && e.seat === this._seatOfVamp(this._combatOppName)))){ this._invPrev = (this._invPrev | 0) + (e.n | 0); const h = e.n >= 99 && e.card ? this.fxLookup(e.card) : null; if(h && h.kind === 'lib' && (h.e.modes || []).some(x => x.fx && x.fx.preventRound)) this._invPrevR = this._combatTok + ':' + this._curRound; }   /* v0.7.2: 'all damage from the opposing minion\'s strikes this round' (Rolling with the Punches [FOR]): my additional strike lands nothing either */   // v0.6.180: an equipment prevent names no vampire -- it counts when it comes from my opponent's seat
       if(e.kind === 'strike' && e.own && this._inCombat && this._combatOppName){   // v0.6.179: pin MY strike of this round (the round's own event, not a field that may already belong to the next round)
         const dmg = (e.strike === 'hand' || e.strike === 'card' || e.strike === 'damage' || e.strike === 'aggravated') ? (e.n | 0) : 0;
         this._invStrike = { opp: this._combatOppName, dealt: dmg, crows: ((this._carrionCrows && this._carrionCrows.n) | 0) + (this._borneEnvDmg | 0) + (this._combatMyVamp ? this._v5Env(this._combatMyVamp) : 0), aim: dmg > 0 && this._v5AimMine && this._v5AimMine.tok === this._combatTok && this._v5AimMine.round === this._curRound ? this._v5AimMine.n : 0, at: e.t, range: this._range };   /* V5C: + Dread Mastiff, Target Vitals */   // v0.6.202: + the BORNE crows (Murder of Crows) -- R2's smoke flagged 'taken 4, my strike 3' for a Dowager carrying them: a blind spot of the check, not of the bot
-        this._invPrev = 0;
+        this._invPrev = this._invPrevR === this._combatTok + ':' + this._curRound ? 99 : 0;
       }
       if(e.kind === 'strike' && !mine && this._invStrike && (e.vamp === this._invStrike.opp || (!e.vamp && e.seat && e.seat === this._seatOfVamp(this._invStrike.opp))) && (e.strike === 'dodge' || e.strike === 'ends')){   /* v0.6.182: 'Combat ends -- Majesty.' names no vampire -- it counts from my opponent's seat */ this._invStrike.dealt = 0; if(e.strike === 'ends') this._invStrike.crows = 0; }   // v0.6.180: their dodge stops my strike (the crows still land); their combat ends stops both
       if(e.kind === 'taken' && !mine && this._invStrike && this._inCombat && e.vamp === this._invStrike.opp && e.t - this._invStrike.at < 15000){   // v0.6.180: only while THIS combat runs -- the same vampire's next combat (a rush, a second block) has its own taken line
@@ -12227,7 +12227,7 @@ class Bot {
            _onLog's L12.bleed handler); falls back to preySeat for hunt, which has
            no target/bounce concept at all, preserving the old behaviour there. */
         if(this._attemptPass(a, m.who)) return;   // v0.7.0: the blocker's last word, directed or not
-        if(a.undirected){                                              // v0.6.107 (B1): prey AND predator may block; the ask closes when both have declined (or the timer speaks)
+        if(a.undirected){ const next = this._passesOn(a, m.who);       // v0.6.107 (B1): prey AND predator may block; the ask closes when both have declined (or the timer speaks)
           if(a.contested && a.attemptBy === m.who && this._isHumanName(m.who)){   /* v0.6.245 (the sweep register 11.11, part 3; RULINGS D-149): a HUMAN blocker's Pass
                inside the human's own attempt resolves that attempt -- the verdict from the counter, as a directed target's Pass does below -- and is
                no pass of the seat: after a failed verdict that seat may attempt again or decline (the rulebook's detailed course, B then A). At
@@ -12242,7 +12242,7 @@ class Bot {
               return this._answer('no', m.who);
             }
           }
-          if(!a.pausedBy.size && (!a.timer || (a.contested && a.plan && a.plan.noClock && !this._askWho(a).length))) this._restartAskTimer();   // v0.6.241 (A2, the playtests of 25 Nov: three stalls of 4 min): a contest whose last human has passed
+          if(!a.pausedBy.size && (!a.timer || next || (a.contested && a.plan && a.plan.noClock && !this._askWho(a).length))) this._restartAskTimer();   // v0.6.241 (A2, the playtests of 25 Nov: three stalls of 4 min): a contest whose last human has passed
           return;                                                     // is a bot-only window now -- re-plan it (the bots' clock, as at a bots-only table); since v0.7.0 its bot blocker's Pass ends it (_attemptPass)
         }
         const curTarget = this.seatName((this._actingVamp && this._actingVamp.target) || this.preySeat());
@@ -13115,7 +13115,7 @@ class Bot {
     if(!a || this._staleAnswer(a, who, 'chat decline', 'chat')) return;
     if(a.pausedBy) a.pausedBy.delete(who);
     if(this._attemptPass(a, who)) return;   // v0.7.0
-    if(a.undirected){
+    if(a.undirected){ const next = this._passesOn(a, who);
       if(a.contested && a.attemptBy === who && this._isHumanName(who)){   // v0.6.245 (11.11, part 3): the say branch's rule, mirrored -- a human blocker's word inside the human's own attempt resolves it
         if(!a.pausedBy.size){ if(a.plan && a.plan.noClock){ a._end = 'answer'; this._askTimeout(); return; } if(!a.timer) this._restartAskTimer(); }
         return;
@@ -13127,7 +13127,7 @@ class Bot {
           return this._answer('no', who);
         }
       }
-      if(!a.pausedBy.size && (!a.timer || (a.contested && a.plan && a.plan.noClock && !this._askWho(a).length))) this._restartAskTimer();   // v0.6.241 (A2): the say branch's rule, mirrored
+      if(!a.pausedBy.size && (!a.timer || next || (a.contested && a.plan && a.plan.noClock && !this._askWho(a).length))) this._restartAskTimer();   // v0.6.241 (A2): the say branch's rule, mirrored
       return;
     }
     const cur = this.seatName((this._actingVamp && this._actingVamp.target) || this.preySeat());
@@ -13228,6 +13228,7 @@ class Bot {
     if(this._vWait && !this._vWait.done && this._vWait.p === p){ this._vwResolve('pass'); return; }   // at a human's action I hold the verdict (_vwArm): their stealth beats my block and I have nothing more, so it fails now
     this.say('Pass', { p, k }); }   // tagged: while it waits in my queue (the floor) the contest may end -- heard after the verdict it would read as my seat's decline of the window that opened again, so _drain drops it
   _passStale(){ const o = this._sq[0], g = o && this._sayTags && this._sayTags.get(o); if(!g || (this.pending === g.p && g.p.contested && this._contestKey() === g.k)) return false; this.o.log('Pass dropped: the contest it answers is over'); return true; }
+  _passesOn(a, who){ return !a.contested && !!a.eligible && a.eligible.has(who) && !a.passed.has(who) && !(a.plan && a.plan.noClock) && [...a.eligible].some(n => n !== who && !a.passed.has(n)); }   // v0.7.2: the prey declines and the predator is asked now: its time starts afresh -- it had what the prey left of the one clock, and a bot whose lines waited for the floor lost its answer (1 question in 20,000 on the sim)
   _attemptPass(a, who){               // a word from the seat whose attempt stands: 'no more from me' -- the verdict from the counter, now. true = read here
     if(!a.contested || a.attemptBy !== who) return false; const human = this._isHumanName(who);
     if(!human && !(this._contestMs() > 0 && this._blockerNamed())) return false;   // a bot's word before its line has named the minion settles nothing
@@ -13264,9 +13265,10 @@ class Bot {
   }
   _askTimeout(){
     const a = this._ask; if(!a) return;
-    if(!a.contested && !a._end && !a._unheard && this.started){   // v0.7.2: the clock ran out on a bot that may answer: it did not hear my line (nobody could block 'VAMP recruits War Ghoul [].' until this row was counted; ana-gates' `heard`)
-      const L = (a.undirected && a.eligible ? [...a.eligible] : [this.seatName(a.target || this.preySeat())]).filter(n => n && !(a.passed && a.passed.has(n)) && this._isBotName(n) && this.live(this._seatOfName(n)));
-      if(L.length){ a._unheard = true; const line = this._openLine ? stripTags(this._openLine.html || '') : ''; this.o.log('no answer from a bot (' + L.join(', ') + '): ' + line); this._emit('unanswered', { silent: L, line: line.slice(0, 160) }); } }
+    if(!a.contested && !a._end && !a._unheard && this.started){   // v0.7.2: the clock ran out on a bot that may answer (while a person is asked too, a bot's silence is its waiting for that person's word)
+      const left = (a.undirected && a.eligible ? [...a.eligible] : [this.seatName(a.target || this.preySeat())]).filter(n => n && !(a.passed && a.passed.has(n)) && this.live(this._seatOfName(n))), L = left.every(n => this._isBotName(n)) ? left : [];
+      if(L.length && this._floorOn() && (a._botWaits | 0) < 4){ a._botWaits = (a._botWaits | 0) + 1; if(a.timer) clearTimeout(a.timer); a.deadline = Date.now() + 5000; a.timer = setTimeout(() => { if(this._ask === a) this._askTimeout(); }, 5000); return; }   // a bot always answers: its word stands in its queue behind the table's chat (five bots that each said what a referendum cost them held the floor for 18 s, and the predator's word came too late)
+      if(L.length){ a._unheard = true; const line = this._openLine ? stripTags(this._openLine.html || '') : ''; this.o.log('no answer from a bot (' + L.join(', ') + '): ' + line); this._emit('unanswered', { silent: L, line: line.slice(0, 160) }); } }   // ... unless it did not hear my line (nobody could block 'VAMP recruits War Ghoul [].' until this row was counted; ana-gates' `heard`)
     if(a.timer){ clearTimeout(a.timer); a.timer = null; }   // v0.6.241 (A1, Claude's playtest of 25 Nov): a direct call (Turn-based's human Pass, the widget's step) left the safety net armed; it fired 240 s later into whatever ask was open then ("no answer in 4 min" 70 s after a new question)
     if(a.contested && this._deferredPending()){   // v0.6.153 (self-review after v0.6.152): with `--ask-secs 3` the clock could beat a deferred stealth / cancel card (react beat 1.5 s + a 2.4 s chat hold after "currently has N stealth") and declare a block that the card was about to break. Wait in short steps until it has landed; _spendStealthCard's own restart then runs the clock afresh.
       if((a._deferWaits | 0) < 20){ a._deferWaits = (a._deferWaits | 0) + 1; a.deadline = Date.now() + 400; a.timer = setTimeout(() => { if(this._ask === a) this._askTimeout(); }, 400); return; } }
