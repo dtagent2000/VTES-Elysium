@@ -10,7 +10,8 @@
    the suite, test-cardfx.js or the scenario bench; it names those that have none anywhere. --grammar: every line shape is heard, and every
    forbidden line has the shape of one that is. --without plays each case once more with its card taken out of every hand, library and board, or a
    vampire's own text taken off it: a case that is still green proves nothing about the card, unless it says that nothing happens (a list to
-   read, no failure). A case in which a bot waits out a safety net fails, whatever else it shows: two bots that do not hear each other. --key runs
+   read, no failure). A case in which a bot waits out a safety net, or another bot's answer, fails whatever else it shows: two bots that do not hear each
+   other; so does one that leaves the shared counter open. --key runs
    the positions of zero-vtes's tests alone (tests/answer-key.json: each test's class).
 
    Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--newgame] [--without] [--key] [--bot FILE]   (exit 1 on a failure)                              */
@@ -61,7 +62,7 @@ async function secondGame(c, bots, r){
 }
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table']) require(path.join(__dirname, 'tests', f + '.js'));
 
 async function main(){
   const only = arg('--card'), key = argv.includes('--key'), again = argv.includes('--newgame'), verbose = argv.includes('--verbose'), mine = c => !(only && !c.card.startsWith(only)) && !(key && !c.key); let ok = 0, bad = 0;
@@ -74,11 +75,12 @@ async function main(){
     if(!mine(c)) continue;
     let r = null, why = null, bots = null;
     try {
-      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { if(/\berror:/.test(m) || (/within the safety net/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
       if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
       if(!why && !r.passed) why = 'the turn never ended';
+      if(!why && !arg('--bot')){ const last = r.wire.filter(x => x.m.t === 'tally').pop(); if(last && last.m.mode) why = 'the table is left with the ' + last.m.mode + ' counter open (seat ' + last.seat + ')'; }
       for(const [st, re] of c.want) if(!why && !T.linesOf(r, st, re).length) why = 'not heard: ' + re;
       for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
       if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }

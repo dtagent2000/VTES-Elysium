@@ -186,9 +186,8 @@ jobs:
       - name: Section 12 canary (the root's release + client/ELYSIUM-PROTOCOL.md)
         if: ${{ !cancelled() }}
         run: |
-          D="$RUNNER_TEMP/canary-root"; mkdir -p "$D"
-          cp elysium-bot.js elysium-cardfx.json "$D/"; cp ../elysium-vtes-bord.html ../client/ELYSIUM-PROTOCOL.md ../client/test-bot-canary.js "$D/"   # the canary that belongs to that client: ours reads the source of bot/'s own copies (the step above). The cardfx: its live-bot checks
-          (cd "$D" && node test-bot-canary.js) | tee "$RUNNER_TEMP/canary2.txt"
+          # the canary that belongs to that client, with bot/'s bundle beside it; a line of ours it has not read yet is let stand when it is handed over (tests/lines-ahead.json)
+          bash tools/canary-root.sh | tee "$RUNNER_TEMP/canary2.txt"
           if grep -q 'SKIPPED' "$RUNNER_TEMP/canary2.txt"; then echo "::error::the canary skipped against the root's release"; exit 1; fi
       - name: HB1 smoke (the browser surface)
         if: ${{ !cancelled() }}

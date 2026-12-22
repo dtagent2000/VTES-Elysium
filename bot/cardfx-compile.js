@@ -98,7 +98,8 @@
 
 const fs = require('fs');
 
-const FXC_VERSION = '1.14.0';   // 22 Dec 2026 (the V5 library round, D-150): body, loc, req.path; the new keys' curated entries
+const FXC_VERSION = '1.15.0';   // 22 Dec 2026 (bot v0.7.2): `city` on a prince, a baron and an archbishop of the crypt -- vampires who claim one city contest the title
+// const FXC_VERSION_1140 = '1.14.0';   // 22 Dec 2026 (the V5 library round, D-150): body, loc, req.path; the new keys' curated entries
 // const FXC_VERSION_1130 = '1.13.0';   // 27 Nov 2026 (C1b, SWEEP-REGISTER 10.25 and the agreeing rows' sample): `stealthOpt` -- a modifier's 'or' option, '+1 bleed (limited), or +1 stealth and +1 bleed (limited)' (and the reverse order: Virtuosa [mel]), the stealth optional on the mode (5 entries); `payBlood` on a line that sells its value ('Burn 1 blood to get +1 stealth.', 'This vampire burns 1 blood to get +1 intercept.': 9 entries); `unique` from a sentence of the header line ('+1 stealth action. Unique.': 45 entries the line-start reading missed); `notActorDisc` -- 'Not usable if the acting minion has Celerity [cel]' on the modes of its line, the token's case its level (Rooftop Shadow, The Mole [cel]). Every other entry compiles byte for byte as in v1.12.0
 // const FXC_VERSION_1120 = '1.12.0';   // 27 Nov 2026 (C1, the V5 sweep's first family: stealth, intercept, bleed against zero-vtes's definitions): a GRANTED action's stealth is not the card's own (GRANTED_STEALTH below)
 // const FXC_VERSION_1114 = '1.11.4';   // 20 Nov 2026 (the pilot's review, pass 3): 'As above, but for NR + X ranged damage' is strike N, the printed floor (Eldritch Glimmer [THA] 4R), as the compiler reads every 'N + X'
@@ -1250,6 +1251,7 @@ function cryptEntry(c){
   if(c.title){
     e.title = c.title;
     if(TITLE_VOTES[c.title] !== undefined) e.votes = TITLE_VOTES[c.title];
+    const cy = /^(?:prince|baron|archbishop)$/i.test(c.title) && /\b(?:[Pp]rince|[Bb]aron|[Aa]rchbishop) of ([A-Z\u00c0-\u00de][^.:;,\n]*)/.exec(ct); if(cy) e.city = cy[1].trim();   // v1.15.0: which city, for a contested title
   }
   if(c.banned) e.banned = c.banned;
   if(/(?:^|[.:]\s*)Contracts cannot be placed on [^.]+\./.test(ct)) e.noContracts = true;   // v1.11.2 (bot v0.6.236, the pilot's review P7): 'Contracts cannot be placed on Iliana.' -- the one vampire of the crypt that prints it; the contract's host pick reads it
@@ -1566,6 +1568,7 @@ function compile(cards, curated){
       if(auto && auto.contract && e.contract === undefined) e.contract = true;   // v1.11.3 (the pilot's review, pass 2, F7): P7's markers survive a curated entry as the others do -- the contract keyword,
       if(auto && auto.noContracts && e.noContracts === undefined) e.noContracts = true;   // the crypt's 'Contracts cannot be placed on <name>.' (Iliana) -- no curated entry carries either today (Priority Contract is a merge),
       if(auto && auto.sterile && e.sterile === undefined) e.sterile = true;
+      if(auto && auto.city && e.city === undefined) e.city = auto.city;   // v1.15.0: the city of a title (a contested title)
       if(auto && auto.flight && e.flight === undefined) e.flight = true;   // and the crypt's Flight [FLIGHT] (v1.11.3, F1; no curated Gargoyle today)
       if(auto && auto.onlyDirected && e.onlyDirected === undefined) e.onlyDirected = true;   // v1.9.11: the header's 'Only usable during an action directed at you' survives a curated entry (a line's own stays with the curated modes)
       if(auto && auto.frenzy && e.frenzy === undefined) e.frenzy = auto.frenzy;   // v1.9.10: the frenzy tag survives a curated entry (Rage of Apedemak's 'self')
