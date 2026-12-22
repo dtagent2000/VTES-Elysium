@@ -96,7 +96,7 @@ gate(){   # gate NAME SKIPCHECK(0|1) CMD... -- runs CMD in bot/, logs to OUT/NAM
 # ---- the gates (functions run in bot/) ----
 g_check(){ local f bad=0 n=0; for f in *.js tools/*.js; do [ -f "$f" ] || continue; n=$((n + 1)); node --check "$f" || { echo "node --check failed: $f"; bad=$((bad + 1)); }; done; echo "RESULT: $((n - bad)) of $n scripts parse"; [ "$bad" = 0 ]; }
 g_lint(){ npx --yes eslint@10.13.0 -c tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json . && echo "lint: clean"; }
-g_canary_root(){ local d; d=$(mktemp -d); cp elysium-bot.js elysium-cardfx.json "$d/" && cp "$R/elysium-vtes-bord.html" "$R/client/ELYSIUM-PROTOCOL.md" "$R/client/test-bot-canary.js" "$d/" && (cd "$d" && node test-bot-canary.js); local rc=$?; rm -rf "$d"; return $rc; }
+g_canary_root(){ bash tools/canary-root.sh; }
 g_vtes(){ [ -s vtes.json ] || { echo "vtes.json missing: bash tools/setup.sh"; return 1; }; "$@"; }
 g_docs(){ bash tools/doc-budget.sh --base "$MB"; }
 g_selfrun(){   # g_selfrun TOOL PREFIX -- the tool's --self-test, then the tool itself; one RESULT line (D-147: the card chain's gates)
@@ -156,7 +156,7 @@ gate zero-self 0 node zero-defs.js --self-test
 gate table-self 0 node elysium-bot-abstract.js --self-test
 gate reader 0 g_selfrun gen-reader-gate.js 'reader gate'
 gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'
-gate v5-cards 0 node test-v5-cards.js --grammar
+gate v5-cards 0 node test-v5-cards.js --grammar --newgame
 gate ana-gates-self 0 python3 ana-gates.py --self-test
 gate ana-req-self 0 python3 ana-req.py --self-test
 gate ana-hindsight-self 0 python3 ana-hindsight.py --self-test

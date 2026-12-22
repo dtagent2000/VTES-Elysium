@@ -62,7 +62,7 @@
           node elysium-bot-sim.js --summarize DIR
 */
 const path = require('path'), fs = require('fs');
-const SIM_VERSION = '1.1.0';
+const SIM_VERSION = '1.1.1';
 const EPOCH = Date.UTC(2026, 0, 1, 12, 0, 0);   // the virtual clock's start: fixed, so generated ids and every timestamp repeat
 
 /* ---------------- the virtual clock (child process only; installed BEFORE the bot is required) ---------------- */
@@ -100,7 +100,7 @@ async function runOne(spec){
   const clock = spec.real ? null : installClock(EPOCH);
   const wall0 = clock ? clock.realNow() : Date.now(), cpu0 = process.cpuUsage();
   const { runTable } = require(path.join(__dirname, 'elysium-bot-hotseat.js'));
-  const { computeVp, deriveWinner } = require(path.join(__dirname, 'elysium-bot-arena.js'));
+  const { computeVp, togetherOf, deriveWinner } = require(path.join(__dirname, 'elysium-bot-arena.js'));
   const rows = [];
   const r = await runTable({ decks: spec.order, seed: spec.seed, rounds: spec.rounds, startPool: spec.startPool, askSecs: spec.askSecs, paceMs: spec.paceMs,
     deckname: spec.deckname, personas: spec.personas, knobs: spec.knobs, seatKnobs: spec.seatKnobs, arm: spec.arm, client: spec.client, stuckMs: spec.stuckMs,
@@ -115,7 +115,8 @@ async function runOne(spec){
       if(x.type === 'decide' && x.data && typeof x.data.pool === 'number' && x.data.pool <= 0 && !gone.has(x.bot) && !zeroPool.some(z => z.bot === x.bot))
         zeroPool.push({ bot: x.bot, round: x.round, q: x.data.q || null }); }); }
   const reason = r.stuck ? 'stuck' : (gameOusts.length >= n - 1 ? 'last-standing' : 'turn-cap');
-  const vp = computeVp(names, gameOusts, reason), winner = r.stuck ? null : deriveWinner(vp, gameOusts, names);
+  const together = {}; rows.forEach(x => { if(x.type === 'ousted') togetherOf(together, x.bot, x.data); });
+  const vp = computeVp(names, gameOusts, reason, together), winner = r.stuck ? null : deriveWinner(vp, gameOusts, names);
   const deckOf = {}; names.forEach((nm, i) => deckOf[nm] = spec.order[i]);
   const cpu = process.cpuUsage(cpu0);
   const result = {

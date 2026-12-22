@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* elysium-bot-abstract.js v1.1.0 (22 Dec 2026: a seat's `board`, `unc` and `lib`, a spec's `setup` and `turns` -- the V5 card bench's states; v1.0.0 27 Nov 2026) -- THE ABSTRACT TABLE, layer 1: a table state built directly, the bots' real code answers.
+/* elysium-bot-abstract.js v1.2.0 (22 Dec 2026: a spec's `bots` and `tailMs`, a second game of the same bots; v1.1.0 the same day: a seat's `board`, `unc` and `lib`, a spec's `setup` and `turns` -- the V5 card bench's states; v1.0.0 27 Nov 2026) -- THE ABSTRACT TABLE, layer 1: a table state built directly, the bots' real code answers.
 
    One table, in layers (RULINGS D-147, the owner's idea: the abstract table as a steerable test source for many more games). This file
    is its first layer: it builds a state (each seat's vampires, hand and pool) and plays ONE window on it -- the acting seat's turn -- with
@@ -33,12 +33,13 @@
    cards in play beside the vampires ([{ name, zone?, blood?, locked?, counters?, on? (the name of the vampire it is on) }]), `unc` the uncontrolled
    vampires ([{ name, blood }]), `lib` the cards the seat draws, in order (none by default). A spec: { acting (the seat whose turn is played), seats,
    askSecs (3), capMs (virtual, 120000), seed (1), turns (the seats whose turns are played, in order: [acting]), setup (bots, bridge) => void (anything
-   else the state needs, before the last push) }.
+   else the state needs, before the last push), tailMs (how long the table listens after the last turn, 50), bots (the bots an earlier window's `setup` was
+   handed: they sit down to this one as to a second game) }.
    CLI: node elysium-bot-abstract.js --self-test [--bot FILE]   (the table's own rules, one line a case; exit 1 on a failure; --bot plays them
    with another bot file, e.g. a mutant for the destructive proof)
 */
 const path = require('path'), fs = require('fs');
-const ABSTRACT_VERSION = '1.1.0';
+const ABSTRACT_VERSION = '1.2.0';
 const SIM = require(path.join(__dirname, 'elysium-bot-sim.js'));
 let CLOCK = null;
 function install(){ if(!CLOCK) CLOCK = SIM.installClock(SIM.EPOCH); return CLOCK; }
@@ -109,10 +110,12 @@ async function runWindow(spec){
       const ready = (x.ready || []).map(v => ({ name: v.name, blood: v.blood, cap: v.cap }));
       const deck = { name: 'abstract', crypt: [{ name: (ready[0] && ready[0].name) || '"Coach" Tyrone Soros (G6)', qty: 12 }],
                      library: [{ name: (x.hand && x.hand[0]) || 'Dodge', qty: 60 }] };   // what the bridge deals is replaced by the rig at once
-      const b = new Bot(Object.assign({ name: x.name, room: 'abstract', pass: '', transport: HB.dialFor(seat, x.name), cardfxData: fxData(), deck,
+      const opts = Object.assign({ name: x.name, room: 'abstract', pass: '', transport: HB.dialFor(seat, x.name), cardfxData: fxData(), deck,
         persona: x.persona || 'expert', paceMs: 0, askSecs: spec.askSecs || 3, startPool: 30, rngSeed: (Math.imul(((spec.seed | 0) || 1) >>> 0, 2654435761) + Math.imul(seat, 40503)) >>> 0,
         rig: { hand: (x.hand || []).slice(), unc: [], ready, pool: typeof x.pool === 'number' ? x.pool : 30 },
-        log: spec.log ? (...m) => spec.log(seat, m.join(' ')) : () => {}, onEvent: () => {} }, x.knobs || {}));
+        log: spec.log ? (...m) => spec.log(seat, m.join(' ')) : () => {}, onEvent: () => {} }, x.knobs || {}), b = spec.bots ? spec.bots[i] : new Bot(opts);
+      if(spec.bots){ Object.assign(b.o, opts); b.onEvent = opts.onEvent; b.token = null; b._rngS = null; b._closing = b._seatPicked = false;   // spec.bots (v1.2.0): the bots of an earlier window sit down to another game; the server tells all seats at once that it starts, this bridge seat by seat
+        b._dispatch({ t: 'started', players: S.map((q, k) => ({ seat: k + 1, name: q.name, bot: true, online: true })) }); b.started = false; }
       bots.push(b); await b.connect();
       const w0 = Date.now(); while(!(HB.seats[seat] && HB.seats[seat].deck) && Date.now() - w0 < 5000) await sleep(10);
       if(!(HB.seats[seat] && HB.seats[seat].deck)) throw new Error('abstract table: the deck upload never arrived for seat ' + seat);
@@ -146,7 +149,7 @@ async function runWindow(spec){
     let passed = true;
     for(const st of (spec.turns || [acting])){
       passed = await new Promise(res => { const to = setTimeout(() => res(false), spec.capMs || 120000); HB.onPass = s2 => { if(s2 === st){ clearTimeout(to); res(true); } }; HB.turn(st); }) && passed;
-      await sleep(50);
+      await sleep(spec.tailMs || 50);                   // v1.2.0: how long the table listens after the turn
     }
     const seats = bots.map((b, i) => ({ seat: i + 1, name: S[i].name, hand: (b.hand || []).slice(), pool: b.pool, edge: !!b.edge, ash: (b.ash || b._ash || []).slice ? (b.ash || b._ash || []).slice() : [],
       board: (b.board || []).filter(c => c).map(c => ({ name: c.name, kind: c.kind, zone: c.zone, blood: c.blood, locked: !!c.locked, counters: Array.isArray(c.counters) ? c.counters.slice() : c.counters, on: ((b.board || []).find(x => x && (x.id === c.host || (x.attached || []).includes(c.id))) || {}).name || null, owner: c.owner || null, at: c.at || null })) }));

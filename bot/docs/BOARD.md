@@ -1,4 +1,4 @@
-# BOARD — the open asks (22 Dec 2026, v0.7.0). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (22 Dec 2026, v0.7.2). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
@@ -18,13 +18,13 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The abstract table's later layers** (D-147; layer 1, the scenarios, is built): random games from generated states (which cards
   reach play, in which windows), then the probabilities over card classes (D-83's model), calibrated against the sim before any
   consumer. *Done when* their spec is in `specs/` and the owner has given the go-ahead. Docs: RULINGS D-83, D-147, O-32.
-- **The sweep after the V5 decks** (D-125, D-130, D-132, D-150; `specs/spec-card-sweep-2026-11-18.md` §11): the 18 decks are done
-  (v0.7.0). Next C1c (the cross-check reads the price and the condition beside the number), the readers of a human's play when main's
-  play event exists (D-151), then the 172 other cards of the V5 sets and the rest of §11.4's horizon. *Done when* C's horizon is
-  reached and its riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
-- **The structured play event** (D-151, `handoffs/HANDOFF-to-main-2026-11-28-v0.6.245-structured-play.md`): when main has designed it, the
-  bot's half is one record per action (register 11.15 + 11.17). *Done when* the event fills it and today's lines fill it without one.
-- **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has watched or played a match with each and what he sees is built or ruled out.
+- **The sweep after the V5 decks** (D-125, D-130, D-132, D-150, D-153): the 18 decks are done (v0.7.0). The rest goes into the
+  shared plan's joint pass (#128): C1c (the cross-check reads the price and the condition beside the number), the readers of a
+  human's play when main's play event exists (D-151), the next cards by what people play. *Done when* that pass has its
+  specification and C's riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
+- **The structured play event** (D-151; the shared plan, part C). *Done when* main has built it and the bot keeps one record per action
+  (register 11.15 + 11.17), filled by the event or, without one, by today's lines.
+- **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has seen or played a match with each and what he sees is built or ruled out.
 - **Reads the bench round left** (D-118): my referendums' block rate at the table (proposal 2); a stealth bleeder read from
   its deck (proposal 7's loss); `keyLast`'s hold with two political cards; `engineW` only while no stock engine of mine is
   ready; the Ball's wait by expected payoff against punishment and risk (the owner, 17 Nov). *Done when* built and benched, or
@@ -46,22 +46,9 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   ctxC.plain` passes for either pick and reads no score, so the streak's −0.30 on the card line is untested. *Done when* 69b
   compares the card score with and without the streak.
 
-## The sweep register (D-135): `SWEEP-REGISTER.md` by class; a round takes one; *done when* its class is empty
-- **1. Retainers: version and holder** (R-47): next; its design question first (where another seat's retainer's version comes from).
-- **2. `aggr` misreads.**
-- **3. Another minion's sentence read as the player's** (L-98's rest).
-- **4. Another seat's play the bots do not read** (mostly a human's: the readers' rounds, D-132, the first right after C1; 4.12's
-  ballots, 4.17 and 4.18 are between bots).
-- **5. Maneuvers: direction and source.**
-- **6. Records by name.**
-- **7. Conditional and capped values** ("with an additional +N … if", a family for C).
-- **8. Requirements, conditions and gates.**
-- **9. Key and compiler shapes.**
-- **10. Unbuilt modes, targets and riders.**
-- **11. Windows: who is asked, and when.**
-- **12. Combat's steps** (C2's neighbours).
-- **13. Choices around a card**: Claude's priors, each a design to the owner first (D-87).
-- **14. Hand size and replacement** (14.4–14.7, all latent).
+## The sweep register (D-135): `SWEEP-REGISTER.md`, its sections 1–14; a round takes one; *done when* it is empty
+Section 4 (another seat's play the bots do not read: mostly a human's, the readers' rounds, D-132) waits for the play event but for 4.12's
+ballots, 4.17 and 4.18, which are between bots. Section 13 is Claude's priors, each a design to the owner first (D-87). 1 and 14 are latent.
 
 ## Known, not built (bot side)
 - **The TWD profile's rebuild** (D-110, O-37, O-38): the shipped profile's 14 article-last keys (`Barrens, The` …) hold only
@@ -75,9 +62,9 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   server and 154f, the arena, the sim and the hotseat gate read the root's client and server and `client/`'s protocol, the copies
   go, STATUS pins the main commit. *Done when* every gate reads the root and CI is green on it.
 - **Steal pair under a combat ends**: the stealer's side does not apply v0.6.196's rule when the victim's Majesty ends the combat.
-  *Done when* `ana-ledger.py` prints equal pairs on a smoke with that case. Docs: RULINGS O-12.
+  *Done when* `ana-ledger.py` prints equal pairs on a smoke with that case.
 - **Nosferatu's Fame chain** (Fame → rush → torpor → rescue) has never run; the rush is not priced in pool. *Done when* a sim series
-  shows famed rushes, famed torpors and rescues. Docs: RULINGS O-10.
+  shows famed rushes, famed torpors and rescues.
 - **Taste of Vitae**: the 2+ gate is built (v0.6.156); not built: play at 1 when the vampire sits at 0–1 blood or two copies clog,
   and "with a Taste in hand, prefer the damage card this round". *Done when* both are section-tested. Docs: RULINGS D-23.
 - **Intercept banking** (B-55f-b: deck-axis, measure first) and **2 of 187 blocked rows still `by: null`** (B-55e-b). *Done when*
@@ -140,9 +127,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The sim's `zeroPool` misses a self-oust by payment**: it counts decisions at pool ≤ 0; a payment of the last pool that ousts at
   once leaves none (3 of the 4 Chantry cases in v0.6.212's smoke). *Done when* the sim also flags an oust on my own turn whose last
   pool change was my own payment.
-- **The 14 Oct playtest scenario** (`client/playtest/`, `--dir` on a scratch copy of the root) not re-run since v0.6.207; **the
-  larger re-measure** against a v0.6.207 baseline; at that table also The Dowager's +1 in a human's directed action (D-111). *Done
-  when* both reports exist with the sim as the first read.
+- **The 14 Oct playtest scenario** (`client/playtest/`, `--dir` on a scratch copy of the root) not re-run since v0.6.207; at that
+  table also The Dowager's +1 in a human's directed action (D-111). *Done when* its report exists.
 - **Forecast calibration** (`gen-forecast-calibration.js`) not re-run since 18 Sep; the seed of the abstract model's calibration
   gate. *Done when* it runs on a sim series and the ratio is reported.
 - **Main's replies of 17–18 Oct** (robustness, v0.6.206, v0.6.207, open hand) unconsumed; v0.6.207's R-38 (negative stealth /
