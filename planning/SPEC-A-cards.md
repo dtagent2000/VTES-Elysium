@@ -284,7 +284,7 @@ only for the values it was given on: when a witness changes its mind, the verdic
 or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
 ## 7. The generator
-- **Reads:** KRCG's v5 dump, zero-vtes's `defs.json` at a pinned version, `client/elysium-rules.js` of the release on `main`, the two verdict files and
+- **Reads:** KRCG's v5 dump, zero-vtes's `defs.json` at a pinned version, `client/elysium-rules.js` of the release on `main`, the list of verdicts and
   the hand-written entries. The first two are fetched as KRCG's files are today and are never committed.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, the cards without a line.

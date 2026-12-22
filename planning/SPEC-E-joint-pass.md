@@ -1,7 +1,7 @@
 # SPEC E — the joint pass over the whole library
 
-*Draft of 22 December 2026 by the bot half, for the client half to shape. Sections 2, 3, 8, 9 and 10 were written anew on 23 December, when the bot half took on the
-cards. It builds on 5.2 of the plan and on what the first answer key showed (`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).*
+*Draft of 22 December 2026 by the bot half, for the client half to shape. On 23 December, when the bot half took on the cards, sections 2, 3, 8, 9
+and 10 were written anew, and section 4 says now who reads and when a lot is closed. It builds on 5.2 of the plan and on what the first answer key showed (`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).*
 
 **In short.** Waves, by how much a card is played. A card is through when both halves read it from one entry, its sentences have been seen to
 work on a bench, and what it can do is offered at the table. After each wave somebody who wrote none of it draws cards at random and reads
@@ -40,7 +40,7 @@ counts zero-vtes's positions about the wave's cards that no earlier wave has met
 
 | wave | library | crypt | after it | lines | new effects | tested | what it is for |
 |---|---|---|---|---|---|---|---|
-| **1** | the 308 of the V5 decks | their 186 | 69 % of the library copies, 41 % of the crypt | 742 + 98 | none | 362 (put once) | Does the method hold? Every card has been read once, so what goes wrong here is the way of working |
+| **1** | the 308 of the V5 decks | their 186 | 69 % of the library copies, 41 % of the crypt | 742 + 98 | none | 352 (put once, with ten more) | Does the method hold? Every card has been read once, so what goes wrong here is the way of working |
 | **2** | the next 125 by play | the next 58 | 90 %, 70 % | 287 + 93 | 80 (61 cards) | 201 | The cards people meet and our bots do not know |
 | **3** | the next 134 | the next 142 | 95 %, 85 % | 358 + 171 | 78 (56 cards) | 207 | The same, a step further out |
 | **4 …** | the other 722 that somebody has played | the other 645 | 100 % | 1,806 + 639 | 396 (344 cards) | 831 | Only on the owner's word |
@@ -66,8 +66,8 @@ the bot does not play it.
 | 6 | **The table offers it.** The helper asks who, at whom and when, shows what a card in play lets one do, and says what it does not know | client | its suite holds one play of the card |
 | 7 | **The bots play it**: what it is worth to them, by a series, never by the entry | bot | it is played in the series, and no deck is the worse for it |
 
-Steps 1 to 5 are one round for a lot; 6 and 7 may follow in the next. Each half closes its own steps in its own requests. **In every lot, and not only after a wave, whoever mended a card does not
-tick it off**: somebody else plays it on a table first.
+**A lot closes on steps 1 to 5**, and the next one may begin. **A card is through when 6 and 7 are done as well.** Each half does those in its own order and its own requests, no lot waits for them, and they are
+counted at the wave's stop (section 6). **In every lot, and not only after a wave, whoever mended a card does not tick it off**: somebody else plays it first, on the bench or at a table.
 
 ## 5. The independent review after a wave
 Three looks, by somebody who did none of the work and is given none of our reports.

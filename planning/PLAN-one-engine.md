@@ -152,33 +152,34 @@ The owner's direction: the bot half answers for the cards and takes them next, i
 
 | | the bot half | the client half | where we meet |
 |---|---|---|---|
-| 1 | The readings side by side: 308 cards and 186 vampires, 840 printed lines. Beside it a small bot release (5.4) | #123: W1 to W8, with W19 and W20 | nowhere: we read `client/elysium-rules.js` as it stands on `main` |
-| 2 | The verdicts, and our own faults mended in a release | #124 and #125: W9 to W18 | your reader's faults, as cases for `test-rules.js`, in one handoff |
+| 1 | The readings side by side: 308 cards and 186 vampires, 840 printed lines. Beside it a small bot release (5.4) | #123: W1 to W8, and W19 | nowhere: we read `client/elysium-rules.js` as it stands on `main` |
+| 2 | The verdicts, and our own faults mended in a release | #124 and #125: W9 to W18, and W20 with its server release | your reader's faults, as cases for `test-rules.js`, in one handoff |
 | 3 | The file and its generator | W27: the relay, with the play event | thirty cards for you to check |
-| 4 | Our readers move over to the file; the rows that are ready (part B, section 4) | W28: rows 4 to 7 | parity tests; each line of ours gets its event in the release that reads it |
-| 5 … | The second wave, in lots | The helpers read the file: W21 and W22 | in each lot the table offers a card and the bots play it |
+| 4 | Our readers move over to the file; the rows that are ready (part B, section 4) | W28: rows 4 to 7 | a parity test for each row we take |
+| 5 … | The second wave, in lots | The helpers read the file: W21 and W22 | the wave's stop: a card is through when your table offers it and our bots play it (part E, section 4) |
 
-The two columns need not keep step. **Our rounds 1 to 4 wait for nothing of yours** but a yes to the words in part A, section 10. The second wave wants W27 and W28.
+The two columns need not keep step. **Our rounds 1 to 4 wait for nothing of yours** but a yes to the words in part A, section 10. The second wave wants W27 and W28. When W27 is there, every line of ours
+gets its event in the release that reads it (step 4); that goes on beside the rounds.
 
 **One thing about `main` today.** Your `gates` are red there on the guide and on the four lines of ours without an example, as both halves said before the merge. They are W19, and every
 branch taken from `main` inherits them. So W19 belongs in your first release.
 
 ### 5.4 What is open in the bots, by what closes it
-The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There are 137:
+The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There are 138:
 
 | closes with | entries | what they are |
 |---|---|---|
-| the **card file** and its pass (parts A and E) | 48 | 43 of them no deck of ours can reach. They name 176 cards outside our decks: 21 stand in the second and third wave, and 88 have been in no tournament deck since January 2024. An entry closes with its card's wave |
+| the **card file** and its pass (parts A and E) | 47 | 43 of them no deck of ours can reach. They name 176 cards outside our decks: 21 stand in the second and third wave, and 88 have been in no tournament deck since January 2024. An entry closes with its card's wave |
 | the **play event** (part C) | 38 | a person's play, read out of sentences. What a table notices: a directed card action is news and not a question (4.26); one action is two or three records, and a bot falls silent (11.15, 11.17); Hard Case ends no combat (4.35); an answer counts for a question nobody has seen yet (11.18) |
 | the **rulebook** (part B) | 8 | `oust` (your W20), rows 6, 10, 12 and 16, and row 8 three times |
 | the **relay** (part D) | 1 | a card given to a Methuselah who is away (4.33) |
-| our own code | 17 | four go into the next bot release: a block without a combat when two vampires share a name (11.21), a steal that takes more than an ally has (12.11), two bots' blocks at one bleed (11.20), a stealth below 0 (8.11) |
-| the bots' judgement | 17 | they expect about three times the bleed that gets through (13.14); one block in fifteen is made by another body than the one that was weighed (13.15); none of them blocks a recruit (13.10) |
+| our own code | 18 | four rules go into the next bot release: a block without a combat when two vampires share a name (11.21), a steal that takes more than an ally has (12.11), two bots' blocks at one bleed (11.20), a stealth below 0 (8.11) |
+| the bots' judgement | 18 | they expect about three times the bleed that gets through (13.14); one block in thirteen is made by another body than the one that was weighed (13.15); none of them blocks a recruit (13.10) |
 | tests and traces | 7 | nothing a player sees |
 | the owner | 1 | diablerie by bots |
 
 **What it says about the order.** The card file gives the helpers their facts and lets the bots play more than their eighteen decks. What people notice at a table with *those* decks is
-mostly the event: 38 entries, against five about cards that our decks can meet. So neither stands in for the other, and it is good that they go on at the same time.
+mostly the event: 38 entries, against four about cards that our decks can meet. So neither stands in for the other, and it is good that they go on at the same time.
 
 **And one lesson for part C.** The first of those four faults comes from looking a minion up by its name: a second Childe of the Revolution lay in torpor, and the bot that blocked the
 first one took it for that one and began no combat. `by` and `tg` carry the card's id. A reader should go by it, and leave the name to people.
@@ -204,10 +205,10 @@ first one took it for that one and began no combat. `by` and `tg` carry the card
 3. *The wire.* Would you like a list from us of what the bots need in parts C and D, as we made one for part B?
 
 **A third round, for the client half's last reading before the cards begin (23 December).** A yes is enough where nothing is wrong.
-1. *The words* in part A, section 10, point 1: yes, or another name? We build on them from round 3, and a name that changes after that costs both of us.
+1. *The words* in part A, section 10, point 1: yes, or another name? We use them from round 1, and with round 3 they stand in a file that both halves read. A name that changes after that costs both of us.
 2. *One list of verdicts*, kept by us, in place of one each (part A, section 6). A sentence or a ruling from you overrules it.
 3. *Thirty cards* in round 3, drawn with a seed: will you check who, price, aim, place and replacement in them? They are your fields, and we fill them in by calling your functions.
-4. *W19 in your first release, W27 and W28 before our second wave* (5.3). Does that fit behind #123?
+4. *W19 in your first release, W20 with your next server release, W27 and W28 before our second wave* (5.3). Does that fit behind #123?
 5. *What does a helper need first?* The 24 cards of your W22 are all in the V5 decks, so they come with the first file. Cards that become a minion (W23) we would take in one lot, early
    in the second wave. Is there something you need sooner?
 6. *Four answers in part C, section 9,* wait for yours: whose count a term is on (9.1), one event that ends an action (9.2), the name of a contested card (9.5), and the refusal (9.6).

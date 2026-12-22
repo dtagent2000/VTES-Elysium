@@ -160,7 +160,9 @@ chat. As an event the Stage can show it at the button that was pressed. Nothing 
 | In a combat: Pass, early additional strikes, damage to everybody each round | 4.21 4.23 4.27 4.28 | `fight`, `no`, step 6 |
 | An answer to a question nobody has seen yet | 11.8 11.18 | `on`, `re` |
 
-That is 31 of our open entries.
+That is 31 of our open entries. *23 December:* the bots' register counts 38 under the event. The seven beside the table: a rush card from a person's hand (4.1, `act` with its `card`), a
+combat that a card cancels (4.35, `end`), votes said in three places (4.36, `vote`), a prey who says nothing (11.19, the `no` that the acting side writes when the clock has run out), a strike before its
+round is open (12.10, `fight` and `re`), a card that is replaced when the action ends (14.6, `over`), and a cancel that came too late (14.7, `refuse`).
 
 ### 9.8 What we write, and the order
 - **From step 2 on every line of ours has its event**, in the release that reads them. Our bench will hold an example of each line with its event beside it.
