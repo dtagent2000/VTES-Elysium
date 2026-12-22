@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-reader-gate.js v1.1.0 (27 Nov 2026, C1b: the readers bot v0.6.244 adds -- a bleed card's header and its discipline lines, a stealth
+/* gen-reader-gate.js v1.2.0 (22 Dec 2026, the answer key: TWO_LEVELS -- a word that a mode's own fx and a structure inside it both use has a reader on each level); v1.1.0 (27 Nov 2026, C1b: the readers bot v0.6.244 adds -- a bleed card's header and its discipline lines, a stealth
    mode's own bleed, the 'or' option's bleed alone, a price (payBlood: read only by a reader that pays it), the plusIf conditions on the
    action and its actor, a retainer's conditional intercept; v1.0.0 27 Nov 2026) -- THE READER GATE: the card chain's static link from the card data to the code (RULINGS D-147).
 
@@ -33,7 +33,7 @@
                                                              condition, a type with no reader) each caught
    Needs elysium-bot.js, elysium-cardfx.json, cardfx-exact.json, cross-check-pairing.json and gen-deck-coverage.js beside it.     */
 const fs = require('fs'), path = require('path');
-const GATE_VERSION = '1.1.0';
+const GATE_VERSION = '1.2.0';
 const here = f => path.join(__dirname, f);
 const COV = require(here('gen-deck-coverage.js'));
 const SRC = fs.readFileSync(here('elysium-bot.js'), 'utf8');
@@ -101,6 +101,24 @@ const PLUSIF_CALLERS = { bleed: { fns: ['_bestBleedModifierFor'], take: (e, mo) 
                          intercept: { fns: ['_bestInterceptFor', '_interceptStack', '_equipIntercept'], take: (e, mo) => (has(e, 'react', 'mod') && mo.when !== 'lockedBlock') || has(e, 'equip', 'retainer') },   // v1.1.0: + borne equipment and retainers (Corpse Balloon [VIC])
                          stealth: { fns: ['_modeStealth'], take: (e, mo) => has(e, 'mod') } };   // v1.1.0: a hand stealth modifier's (High Aye, Mirror's Visage [CHI])
 const PLUSIF_READ = ['selfClan', 'selfTitled', 'actorTitled', 'actorSect', 'actDirected', 'actUndirected'];   // v1.1.0: the bot's PLUSIF_CONDS (its source check below)
+
+/* v1.2.0: a word on two levels of the data. Dust Up [ani]'s fx.undodge ('This strike cannot be dodged') had no reader for a day: the word was
+   read, but only at fx.ab.undodge (Aggressive Corpse). Each such word of a card a deck of ours holds names its two reads here, literally: a new
+   one stops the gate until its author has said where each level is read, a line the data no longer needs is stale. */
+const TWO_LEVELS = {
+  'ab.undodge': ['mo.fx.undodge', 'm.fx.ab.undodge'], 'ab.burnStealth': ['mo.fx.burnStealth', '_v5Ab(c).burnStealth'], 'ab.life': ['.fx.life', 'ab.life'], 'ab.rush': ['mo.fx.rush', 'ab.rush'],
+  'ab.strike': ['mo.fx.strike', 'ab.strike'], 'afterEnds.stealth': ['mo.fx.stealth', 'x.keep && x.stealth'], 'afterRush.attach': ['f.attach', 'if(f.attach && down'], 'allyPump.unlock': ['mo.fx.unlock', 'best.f.unlock'],
+  'bearer.bleed': ['mo.fx.bleed', 'm.fx.bearer.bleed'], 'bearer.strike': ['mo.fx.strike', 'm.fx.bearer.strike'], 'ca.unlock': ['mo.fx.unlock', 'act.f.unlock'], 'continueBlocked.stealth': ['mo.fx.stealth', 'mc.f.stealth'],
+  'gear.dodge': ['mo.fx.dodge', 'm.fx.gear.dodge'], 'interceptBy.unlock': ['mo.fx.unlock', 'f.unlock'], 'ret.life': ['.fx.life', 'mo.fx.ret.life'], 'ret.press': ['mo.fx.press', 'h.ret.press'],
+  'ret.rush': ['mo.fx.rush', 'hd.ret.rush'], 'ret.unlock': ['mo.fx.unlock', 'm.fx.ret.unlock'] };
+function levelProblems(lib, names, table, src){
+  const top = new Set(), nest = new Set(), P = []; names.forEach(n => ((lib[n] || {}).modes || []).forEach(m => Object.entries((m && m.fx) || {}).forEach(([k, v]) => { top.add(k); if(v && typeof v === 'object' && !Array.isArray(v)) Object.keys(v).forEach(k2 => nest.add(k + '.' + k2)); })));
+  const both = [...nest].filter(p => top.has(p.split('.')[1]));
+  both.forEach(p => { const r = table[p]; if(!r) P.push('two levels: ' + p + ' is also a mode\'s own word -- name its two reads in TWO_LEVELS'); else r.forEach(x => { if(!src.includes(x)) P.push('two levels: ' + p + ': elysium-bot.js no longer reads ' + x); }); });
+  Object.keys(table).forEach(p => { if(!both.includes(p)) P.push('two levels: ' + p + ' is in no deck card any more -- delete its line'); });
+  return P;
+}
+const deckNames = () => { const S = new Set(); fs.readdirSync(__dirname).filter(f => /^deck-.*\.json$/.test(f)).forEach(f => (JSON.parse(fs.readFileSync(here(f), 'utf8')).library || []).forEach(c => S.add(c.name))); return [...S]; };
 
 function sourceProblems(readers, callers, bodies){
   const P = [];
@@ -224,6 +242,9 @@ function selfTest(){
   ok(!sp.length, 'the source check: every READERS function exists and reads its keys, every plusIf caller asks _plusIf for its key' + (sp.length ? ': ' + sp.join('; ') : ''));
   const bogus = { stealth: [{ fn: '_noSuchMethod', reads: ['stealth'], take: () => true }], bleed: [{ fn: '_bestStealthFor', reads: ['poolDmg'], take: () => true }] };
   ok(sourceProblems(bogus, {}, BODIES).length === 2, 'planted: a method that does not exist, and a method that does not read the key it is listed for, are each reported');
+  { const l2 = { 'A': { modes: [{ fx: { undodge: true, handBonus: 1 } }] }, 'B': { modes: [{ fx: { ab: { undodge: true, rush: 'x' } } }] } }, t2 = { 'ab.undodge': ['mo.fx.undodge', 'm.fx.ab.undodge'] };
+    ok(!levelProblems(l2, ['A', 'B'], t2, 'mo.fx.undodge; m.fx.ab.undodge').length && levelProblems(l2, ['A', 'B'], t2, 'm.fx.ab.undodge').length === 1 && levelProblems(l2, ['A', 'B'], {}, '').length === 1 && levelProblems(l2, ['B'], t2, 'mo.fx.undodge; m.fx.ab.undodge').length === 1,
+      'planted (v1.2.0): a word on two levels with one reader, one with no line, and a line no card needs are each reported'); }
   const pairing = { family: { stealth: { ours: ['stealth', 'actStealth'] }, intercept: { ours: ['intercept', 'interceptPaid'] }, bleed: { ours: ['bleed'] } } };
   const lib = {
     'Mod One': { t: ['mod'], modes: [{ at: 'obf', fx: { stealth: 1 } }] },
@@ -268,8 +289,8 @@ function selfTest(){
 function main(){
   const a = process.argv.slice(2), arg = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   if(a.includes('--self-test')) process.exit(selfTest() ? 1 : 0);
-  const sp = sourceProblems(READERS, PLUSIF_CALLERS, BODIES);
   const { ex, pairing, lib, regIds, regErr } = load();
+  const sp = sourceProblems(READERS, PLUSIF_CALLERS, BODIES).concat(levelProblems(lib, deckNames(), TWO_LEVELS, SRC));
   const r = runGate(ex, lib, pairing, { registerIds: regIds });
   r.problems.unshift(...sp); if(regErr) r.problems.push(regErr);
   if(arg('--json')) fs.writeFileSync(arg('--json'), JSON.stringify(Object.assign({ tool: 'gen-reader-gate ' + GATE_VERSION, bot: require(here('elysium-bot.js')).BOT_VERSION }, r), null, 1) + '\n');
@@ -282,5 +303,5 @@ function main(){
     + r.stale.length + ' stale, ' + r.noValue + ' no value; not gated: ' + r.notGated.kept + ' kept rows on cards the bot does not play (' + r.notGated.unread + ' unread) -- ' + (fails ? 'FAIL' : 'PASS'));
   process.exit(fails ? 1 : 0);
 }
-module.exports = { runGate, judgeRow, sourceProblems, READERS, PLUSIF_CALLERS, GATE_VERSION };
+module.exports = { runGate, judgeRow, sourceProblems, levelProblems, READERS, PLUSIF_CALLERS, GATE_VERSION };
 if(require.main === module) main();

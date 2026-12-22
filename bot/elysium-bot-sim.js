@@ -115,7 +115,8 @@ async function runOne(spec){
       if(x.type === 'decide' && x.data && typeof x.data.pool === 'number' && x.data.pool <= 0 && !gone.has(x.bot) && !zeroPool.some(z => z.bot === x.bot))
         zeroPool.push({ bot: x.bot, round: x.round, q: x.data.q || null }); }); }
   const reason = r.stuck ? 'stuck' : (gameOusts.length >= n - 1 ? 'last-standing' : 'turn-cap');
-  const vp = computeVp(names, gameOusts, reason), winner = r.stuck ? null : deriveWinner(vp, gameOusts, names);
+  const at = {}; rows.forEach(x => { if(x.type === 'ousted' && at[x.bot] === undefined) at[x.bot] = clock ? x.t : x.bot; });   // the virtual clock: one event, one millisecond
+  const vp = computeVp(names, gameOusts, reason, at), winner = r.stuck ? null : deriveWinner(vp, gameOusts, names);
   const deckOf = {}; names.forEach((nm, i) => deckOf[nm] = spec.order[i]);
   const cpu = process.cpuUsage(cpu0);
   const result = {

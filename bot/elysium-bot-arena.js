@@ -229,11 +229,12 @@ async function runMatch(mi, serverUrl, o, log){
   }
 }
 
-function computeVp(names, oustOrder, reason){   // v1.2.5 (VEKN winner fix, source-verified vekn.net 4 Aug): 1 VP per prey ousted (ouster = the victim's LIVE predator in the ring); at the TIME limit every non-ousted gets +0.5 EXCEPT a sole survivor; a sole survivor (any reason) gets the FULL +1 survival VP the rulebook awards -- the piece v1.2.4 missed for last-standing endings.
+function computeVp(names, oustOrder, reason, together){   // together: { name: event } -- seats ousted by one event each had the prey they had before it ('the Methuselah gets the victory point but does not gain 6 pool counters', the rulebook).  v1.2.5 (VEKN winner fix, source-verified vekn.net 4 Aug): 1 VP per prey ousted (ouster = the victim's LIVE predator in the ring); at the TIME limit every non-ousted gets +0.5 EXCEPT a sole survivor; a sole survivor (any reason) gets the FULL +1 survival VP the rulebook awards -- the piece v1.2.4 missed for last-standing endings.
   const seatOf = {}; names.forEach((n, i) => seatOf[n] = i + 1);
   const alive = new Set(names);
   const vp = {}; names.forEach(n => vp[n] = 0);
-  for(const ousted of (oustOrder || [])){
+  const ord = oustOrder || [], key = n => together && together[n] !== undefined ? together[n] : null;
+  for(let i = 0; i < ord.length; i++){ const ousted = ord[i], grp = ord.filter(n => n === ousted || (key(ousted) !== null && key(n) === key(ousted))); grp.forEach(n => { if(ord.indexOf(n) < i && seatOf[n]) alive.add(n); });   // the others of its event stand as they stood
     const vs = seatOf[ousted]; if(!vs) continue;
     let pred = null;
     for(let d = 1; d < names.length; d++){
@@ -241,7 +242,7 @@ function computeVp(names, oustOrder, reason){   // v1.2.5 (VEKN winner fix, sour
       if(alive.has(cand) && cand !== ousted){ pred = cand; break; }
     }
     if(pred) vp[pred] += 1;
-    alive.delete(ousted);
+    grp.forEach(n => { if(ord.indexOf(n) < i) alive.delete(n); }); alive.delete(ousted);
   }
   if(alive.size === 1){ vp[[...alive][0]] += 1; }                                          // the survival VP: full, regardless of how the game ended (vekn: "unless that player is the last one surviving... full Victory Point")
   else if(reason === 'timeout' || reason === 'turn-cap'){ for(const n of alive) vp[n] += 0.5; }   // vekn 3.7: half-point to time-limit survivors when MORE than one remains

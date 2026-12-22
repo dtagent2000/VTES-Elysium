@@ -1582,6 +1582,8 @@ class Bot {
       },
       bounty: m => {
         if(this._bountyFrom && this._bountyFrom.has(m.from)){ this.o.log('bounty from ' + m.from + ' already collected (no-server net)'); return; }   // v0.6.147
+        { const so = this._simOust, st = this._seatOfName(m.from) || ((this.players || []).find(q => q && q.name === m.from) || {}).seat; if(so && so.turn === (this._turnSerial | 0) && so.seats.includes(st) && so.prey !== st){ this.note('Trainbot takes no pool for ' + m.from + ': ousted together with ' + (this.seatName(so.prey) || 'its predator') + ', whose victory point it is.'); this._emit('bounty-refused', { from: m.from, with: this.seatName(so.prey) || null }); return; }
+          if(this.out){ this.note('Trainbot: ' + m.from + ' was my prey \u2014 1 VP, no pool: I am ousted.'); return; } }   // the rulebook's exception (_noteSimOust)
         this.pool += 6;
         this.push();
         this.note('Trainbot collects the bounty from ' + m.from + ': +6 pool (' + this.pool + ') and 1 VP. The Jyhad provides.'); this._v5PreyOusted();   // V5C: War of Ages
@@ -2019,6 +2021,7 @@ class Bot {
       if(!this._mayPlay(h.name, h.e, played)) return; if(((h.e.cost && h.e.cost.blood) || 0) > (vamp.blood | 0)) return;
       let best = 0; (h.e.modes || []).forEach(mo => { if((((h.e.cost && h.e.cost.blood) || 0) + ((mo.fx && mo.fx.payBlood) | 0)) > (vamp.blood | 0)) return; const ms = this._modeStealth(mo, vamp), st = ms ? ms.s : null; if(typeof st === 'number' && st > best && this._modeUsableBy(mo, vamp) && this._actCondOk(h.e, mo, bl)) best = st; });   // v0.6.244 (C1b): + the mode's price (fx.payBlood)   // v0.6.228: _modeStealth (a conditional stealth counts against the blocker it reaches). v0.6.235: the card's condition on the action (_actCondOk)
       if(best > 0){ seen.add(FX_NORM(h.name)); S++; sum += best; } });
+    { const av = this._actingVamp, ts = av && av.v === vamp && (av.target || av.kind) ? av.target | 0 : this.preySeat(); if(ts) (this.board || []).forEach(c => { if(!c || c.kind !== 'lib' || c.host !== vamp.id || !(c.mpStealth > 0) || c.mpTarget !== ts || this._outOfPlay(c)) return; const k = FX_NORM(c.name); if(seen.has(k) || (played && played.has(k))) return; seen.add(k); S++; sum += c.mpStealth | 0; }); }   // a Marked Path or Shadow Cast on it, for an action at the same Methuselah (_bestStealthFor burns it): with no stealth card in hand it was never reached for
     this._lockStealthFor(vamp, played, true).forEach(lb => { S++; sum += lb.s; });   // v0.6.205 (R4): The Labyrinth's lock counts like a card; v0.6.215: EVERY location that locks for this vampire (Backways and Anarch Railroad for a Gangrel Anarch: two sources)
     return { S, sum };
   }
@@ -3413,11 +3416,14 @@ class Bot {
     if(!waitingFor) this._reactWindow();
     return true;
   }
+  _couldBlock(who, vampName, except){   // could a minion of mine attempt to block an action at me that is no bleed: an unlocked one (an ally too), one a wake in hand raises, or a locked vampire its own card unlocks for the attempt (Second Tradition, Eyes of the Wild, One With the Land: until the answer key a lone locked prince let every rush and every burn through)
+    if(this.board.some(c => c && this._isMinion(c) && c.zone === 'ready' && !c.locked && c !== except) || !!this._wakeCard()) return true;
+    return this._lockedRouteBodies({ who, kind: 'rush', directed: true, actorSeat: this._seatOfName(who), actingVampName: vampName, attempted: new Set(), reacted: new Set() }, new Set()).length > 0;
+  }
   _rushWindowOpens(who, rusherVamp, vc, ro){ if(vc && vc.kind !== 'crypt' && this.started && !this.out && this._v5FailAtAlly({ cardId: vc.id, vamp: rusherVamp })) return true;   // V5C: Screamer -- 'as an action directed at an ally you control is announced'   // v0.6.107 (B1): a Deep Song rush at MY vampire -- a directed action I may block with any unlocked minion; returns true when a window opened (comply follows my own Pass). v0.6.205 (R4): ro = { noLock, targetActs, via } for a rush through Haven Uncovered (no lock, the rusher acts)
     if(!this.started || this.out) return false;
     const actorSeat = this._seatOfName(who); if(!actorSeat) return false;
-    const unlocked = this.board.some(c => c && this._isMinion(c) && c.zone === 'ready' && !c.locked && c !== vc) || !!this._wakeCard();   // v0.7.0: an ally blocks too
-    if(!unlocked) return false;                                        // nobody to block with -- comply as before
+    if(!this._couldBlock(who, rusherVamp, vc)) return false;                                        // nobody to block with -- comply as before
     if(this.pending) this._clearPending('superseded by rush');
     const role = (this.nextLive(actorSeat) === this.seat) ? 'prey' : (this.prevLive(actorSeat) === this.seat) ? 'predator' : 'cross';
     this.pending = { who, amount: 0, kind: 'rush', sub: 'rush', T: 'T5', role, actorSeat, actorUnlocked: 0, actingVampName: rusherVamp, rushTarget: vc.name, targetActs: !(ro && ro.targetActs === false), noLock: !!(ro && ro.noLock), via: (ro && ro.via) || null, card: (ro && ro.card) || null, contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), waitingFor: null, famedTarget: !!(this._famedMine && this._famedMine.has(vc.name)), annAt: Date.now() };   // v0.6.202: targetActs -- Deep Song [ANI]: the rushed vampire is the acting minion of the combat
@@ -3428,7 +3434,7 @@ class Bot {
   _burnWindowOpens(who, actorVamp, card, steal){   // v0.6.217 (V5 wave 4): an action to burn MY card in play -- the rush window's shape (directed: my unlocked minions may block), sub 'burnCard', no pool at stake (T6); my Pass complies (_complyBurnCard), a successful block fights the actor
     if(!this.started || this.out) return false;
     const actorSeat = this._seatOfName(who); if(!actorSeat) return false;
-    if(!(this.board.some(c => c && this._isMinion(c) && c.zone === 'ready' && !c.locked) || !!this._wakeCard())) return false;   // nobody to block with -- comply (v0.7.0: an ally blocks too)
+    if(!this._couldBlock(who, actorVamp, null)) return false;   // nobody to block with -- comply
     if(this.pending) this._clearPending('superseded by an action at my card');
     const role = (this.nextLive(actorSeat) === this.seat) ? 'prey' : (this.prevLive(actorSeat) === this.seat) ? 'predator' : 'cross';
     this.pending = { who, amount: 0, kind: 'rush', sub: 'burnCard', T: 'T6', role, actorSeat, actorUnlocked: 0, actingVampName: actorVamp, rushTarget: null, burnCardId: card.id, burnCard: card.name, targetActs: false, noLock: true, via: 'burnCard', contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), waitingFor: null, famedTarget: false, annAt: Date.now() };
@@ -4694,6 +4700,7 @@ class Bot {
       if(!w5auto) this._writeTally({ mode: 'vote', a: Math.min(99, t.f), b: Math.min(99, t.a) });   // the AUTHORITATIVE count: bots' absolute tally writes race each other, the frozen `casts` lines do not
       if(!rc.line && !w5auto && t.cut) this._tyrannyNote(t.cut);   // v0.6.234 (D-124): Absolute Tyranny's cut, seat by seat, before the verdict it changed
       if(!rc.line && !w5auto) this.send({ t: 'log', html: 'Vote: ' + t.f + ' for vs ' + t.a + ' against \u2014 vote ' + (passed ? 'passes' : 'fails') + '.' });   // the client's frozen verdict line (skipped when a human's Resolve already wrote it)
+      if(passed && !act.inPlayBurn) this._noteSimOust(act.deltas);   // before the line: a seat it ousts answers at once
       this.send({ t: 'log', html: 'Referendum ' + (passed ? 'passes' : 'fails') + ' \u2014 <b>' + esc(act.name) + '</b>: ' + (passed ? esc(terms) : 'no effect') + '.' });
       if(passed && act._voidNote){ this.note(act._voidNote); act._voidNote = null; }   // v0.6.223: the part of a seat ousted in the window, after the terms as announced
       this.chat(w5auto ? 'The referendum passes (Día de los Muertos).' : passed ? 'The referendum passes, ' + t.f + ' to ' + t.a + '.' : 'The referendum fails, ' + t.f + ' to ' + t.a + '.');
@@ -4759,7 +4766,7 @@ class Bot {
     { const d5 = (rt && rt.v5) || this._v5RefRead(txt); if(d5){ if(rt && rt.applied) return; if(rt) rt.applied = true; this._refT = null; this._v5RefApply(d5, st, card); return; } }   // V5C
     if(rt && rt.applied) return;
     { const bm = String(txt).match(/^burn (.+?)'s (.+)$/); if(bm){ if(rt) rt.applied = true; this._refT = null; if(bm[1] === this.seatName(this.seat)){ const c = this.board.find(x => this._w5Ok(x) && x.name === bm[2]); if(c){ c.zone = 'ash'; c.locked = false; this.push(); this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(c.name) + '</b> (the referendum passed).' }); this._emit('card-burned', { card: c.name, by: who }); } } return; } }   // v0.6.230 (V5 wave 5): the burn passed -- my card goes
-    const deltas = this._parseRefTerms(txt), my = deltas[this.seat] | 0;
+    const deltas = this._parseRefTerms(txt), my = deltas[this.seat] | 0; this._noteSimOust(deltas);
     if(rt) rt.applied = true;
     this._refT = null;
     if(!my) return;
@@ -11572,6 +11579,7 @@ class Bot {
         if(vc && this._rushWindowOpens(who, m[1], vc)) return;   // v0.6.107 (B1): the rushed owner may BLOCK first (any unlocked minion, rulebook) -- comply happens on my own Pass
         if(vc){
           this.say('Pass');   // v0.6.202 (found by R2's arena smoke): nobody to block with -- I decline as the window path does (_complyRush). Silent, the rusher's directed ask ran its whole clock (askSecs; 20 s at the client) while I was already fighting, and the handshake's first wait gave up on it
+          if(this._v5Obey(vc, m[1], who, 'rush')) return;   // V5C: Obedience, as on the window's own path (_complyRush)
           vc.locked = true; this.push();
           this.note('Trainbot: ' + vc.name + ' locks and defends (Deep Song rush).');
           this._emit('rushed', { vamp: vc.name, by: m[1] });
@@ -13360,11 +13368,17 @@ class Bot {
      does not have. Without this every bot kept bleeding the ghost of its first fallen prey and never collected. ONLY where `joined.srv` says there is no
      server: a seat whose published pool is 0 is out (and comes back if its pool does -- a host un-oust, a slip of the hand); when it was MY prey I collect,
      once per seat, and a real `bounty` that does arrive later for the same name is not counted twice. Online the roster and the bounty verb stay the only authority. */
+  _noteSimOust(deltas){              // a referendum passed: the seats its terms oust together (one whose empty board reached me before this line among them), and who my prey was before them
+    const n = (this.players || []).length, just = st => { const q = this.players[st - 1]; return !!(q && q.out && q._outInferred && q._outTurn === (this._turnSerial | 0)); };
+    const L = Object.keys(deltas || {}).map(Number).filter(st => (deltas[st] | 0) < 0 && (just(st) || (this.live(st) && (st === this.seat ? this.pool | 0 : this._seatPool(st)) <= -(deltas[st] | 0))));
+    let prey = 0; for(let k = 1; k < n && !prey; k++){ const st = (this.seat - 1 + k) % n + 1; if(this.live(st) || L.includes(st)) prey = st; }
+    this._simOust = L.length > 1 ? { seats: L, prey, turn: this._turnSerial | 0 } : null; }
   _noServerOust(seat, pub){
     const pl = (this.players || [])[seat - 1]; if(!pl || typeof pub.pool !== 'number') return;
     if(pub.pool <= 0 && !pl.out){
-      const wasMyPrey = !this.out && this.preySeat() === seat;
-      pl.out = true; pl._outInferred = true;
+      const so = this._simOust && this._simOust.turn === (this._turnSerial | 0) && this._simOust.seats.includes(seat) ? this._simOust : null;   // two seats ousted by one event: only the one that WAS my prey pays me; my prey's own prey is its victory point, and nobody's 6 pool (the rulebook's exception [LSJ 20000309])
+      const wasMyPrey = !this.out && (so ? so.prey === seat : this.preySeat() === seat);
+      pl.out = true; pl._outInferred = true; pl._outTurn = this._turnSerial | 0;
       this._emit('oust-inferred', { seat, name: pl.name, myPrey: wasMyPrey });
       if(this._contractSeen) this._contractOustSweep();   // v0.6.236: Priority Contract's host left the game with its Methuselah [ANK 20180129-2]
       if(this._ask && this._ask.target === seat) this._answer('no', null);
@@ -15131,7 +15145,7 @@ const V5C = {
     const w = op && op.worth ? +op.worth(this, c, ca).toFixed(2) : 1;
     if(!this._caWindowOpens(ca, w)){ this.say('Pass'); this._caOwe(ca); } return true; },
   _caWindowOpens(ca, w){             // _burnWindowOpens' shape: a directed action, no pool on the counter, weighed by what it would cost me
-    if(!this.started || this.out || !ca.seat) return false; if(!(this.board.some(c => c && this._isMinion(c) && c.zone === 'ready' && !c.locked) || !!this._wakeCard())) return false;
+    if(!this.started || this.out || !ca.seat) return false; if(!this._couldBlock(ca.who, ca.vamp, null)) return false;
     if(this.pending) this._clearPending('superseded by an action at me'); const role = (this.nextLive(ca.seat) === this.seat) ? 'prey' : (this.prevLive(ca.seat) === this.seat) ? 'predator' : 'cross';
     this.pending = { who: ca.who, amount: 0, kind: 'rush', sub: 'burnCard', T: 'T6', role, actorSeat: ca.seat, actorUnlocked: 0, actingVampName: ca.vamp, rushTarget: null, burnCardId: ca.cardId, burnCard: ca.card, targetActs: false, noLock: true, via: 'burnCard', contested: false, reacted: new Set(), blockerVamp: null, declined: false, attempted: new Set(), waitingFor: null, famedTarget: false, annAt: Date.now(), cardWorth: w, ca };
     this._reactWindow(); return true; },
