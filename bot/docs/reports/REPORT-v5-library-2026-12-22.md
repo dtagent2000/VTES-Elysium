@@ -159,7 +159,25 @@ O-52's floor for masters gains nothing.
 choice (the formula of July: at a fifth of its capacity or less, 10.8 hunts a match over five seats). It should not: +0.07 VP a match
 (standard error 0.025; predicted +0.03 to +0.12). The expert plays so now (`choiceHunt` 0); the novice and the experienced keep the formula.
 
-**The weights stand.** The same two runs moved the action choice's weights and four other numbers, one coin each: @@CAL@@
+**The weights stand.** The same coins moved the action choice's weights and the bot's other numbers. What stood more than one standard error
+above zero got a second sample of 2,688 matches, and the bar was set before it: two standard errors over both samples (+0.035).
+
+| changed, by coin (standard error 0.025) | first sample | second |
+|---|---:|---:|
+| the last stand from 0.75 turns, not 1.5 | +0.03 | −0.03 |
+| burning a card in play × 0.6 | +0.04 | −0.03 |
+| recruiting an ally × 1.4 | +0.03 | +0.01 |
+| near the end, blood kept for the only answer | +0.04 | +0.01 |
+| the influence floor at 8 pool, not 6 (at 4: −0.06) | +0.02 | +0.01 |
+| blocks a quarter more willing (a third less: +0.01) | +0.04 | +0.02 |
+| the bleed's end weight up to 2.2, not 1.5 | +0.04 | +0.01 |
+| referendums, equipment, card actions × 1.4 | −0.02, −0.02, −0.01 | |
+| rushes × 0.6; build first for four, not three; the last blood never drained | +0.02, −0.01, +0.02 | |
+| a rush that is sure to put its target in torpor is scored, not taken outright | | −0.02 |
+
+None met the bar, so nothing moved. The second sample is the point: every one of the seven fell.
+
+**D-152 in a second sample** (its three knobs, one coin each, on the release's bytes): @@CONFIRM@@
 
 ## What the smokes, CI and the review found
 **The smokes and CI** (before the review):
