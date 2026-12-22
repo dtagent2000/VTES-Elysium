@@ -2,6 +2,21 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [EN LISTA] (22 december 2026, bara dokument; klient v2.6.195, srv-2.6.56)
+
+Ägaren vill ta de tre granskningarna (#123 till #125) först och sedan svepa igenom allt som ligger öppet. Det låg på fem ställen i START-HERE, i säkerhetsplanen, i
+driftens dokument, i granskningarna och i sådant som bara hade sagts i en chatt. Nu står det i `client/docs/BOARD.md`: ägarens frågor med en rekommendation var, arbetet i
+sin ordning, det ingen har provat, det som väntar mellan halvorna, och det som visade sig vara löst.
+
+**Varje punkt hölls mot koden.** Femton var redan lösta, några sedan oktober. Fyra hade spelet vuxit ifrån. Frågorna om UI och UX från i morse stod inte i något dokument alls.
+
+**Två saker jag hade fel om.** Jag skrev att tre av fynden i #123 och hela #124 och #125 var oprovade. Två korskontroller hade redan gått igenom dem, den ena i en riktig
+webbläsare, men de stod som kommentarer i #123 till #125 och jag hade bara läst filerna. Och manifestet sa fortfarande bot v0.6.245.
+
+**Fem beslut samma kväll.** Ägaren sa ja till allt som de två korskontrollerna av #123 rekommenderar (Q1 till Q5). Besluten står i listan, avsnitt 3.1, så att nästa session kan börja bygga.
+
+**Osäkert.** Det som bara syns på servern eller i ett konto kan ingen härifrån svara på (W18). Några punkter är prövade i koden och inte vid ett bord; det står vid dem.
+
 ## [LÄS KORTET] (22 december 2026, klient v2.6.195, srv-2.6.56 oförändrad, regelmotor 1.2.0, bot v0.7.0)
 
 Ägaren ville att kortspelarhjälpen skulle gås igenom om och om igen tills den stämmer med reglerna i avsändare, mål och pris, och gav

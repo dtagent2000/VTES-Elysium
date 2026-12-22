@@ -243,7 +243,7 @@ A full game in a real browser, one human against the bots, recorded and measured
 
 ## Work in the monorepo (12 Oct 2026)
 The project lives in https://github.com/dtagent2000/VTES-Elysium: `/` = the download (byte copies of releases), `client/` = this project, `client/docs/` = its docs, `bot/` = the bot project (read, never write). One round:
-1. `git checkout -b <topic> main`. Read `client/docs/START-HERE-CLIENT-CHAT.md`, `client/CLAUDE.md`, the newest journal/context/learnings entries.
+1. `git checkout -b <topic> main`. Read `client/docs/START-HERE-CLIENT-CHAT.md`, `client/docs/BOARD.md` (what is open; a point found is added there, one that is done is deleted), `client/CLAUDE.md`, the newest journal/context/learnings entries.
 2. **Bundle beside the suite:** `cd client && cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .` (gitignored by `client/.gitignore`; never commit a third copy). A bot release reaches us as their PR copying the bundle to the root — the root is the consume source now, a zip is the exception.
 3. Change `client/` only; version = bytes; gates from `client/` (`node check-versions.js` first and last — its final row asserts the root is a byte copy of the halves; outside a monorepo checkout the row is absent).
 4. Living docs in `client/docs/` + `client/CLAUDE.md` + this file. Our replies to the bot project: `client/docs/handoffs/REPLY-to-bot-<date>-<topic>.md`; their asks: `bot/docs/handoffs/HANDOFF-to-main-*.md`.

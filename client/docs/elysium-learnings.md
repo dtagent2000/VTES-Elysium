@@ -4,6 +4,12 @@
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
+**22 Dec 2026, night (ONE LIST — documents only):**
+- **A pull request's answer may stand in its comments.** Three reviews were read as files, and START-HERE said that three of their findings and two of the reports were not tried. Both
+  cross-checks, a browser run among them, stood in the comments since the 17th. `gh api …/issues/N/comments` belongs to reading a request.
+- **An open point that lives in five sections is decided five times.** Fifteen of the points carried along had been settled for weeks, some since October, and the next session read them as
+  open. One list, a line deleted when it is done, and each line held against the code on the day the list is made.
+
 **22 Dec 2026, last (READ THE CARD — v2.6.195 / srv-2.6.56, engine 1.2.0):**
 - **A rule on a card belongs to a level.** The biggest class of faults: a sentence printed on one level was held against the whole card
   (25 cards for "Only usable by …" alone, Second Tradition: Domain among them), or its number was read at another one. Every question

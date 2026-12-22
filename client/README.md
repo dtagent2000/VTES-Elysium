@@ -24,7 +24,7 @@ what is open) → `CLAUDE.md` → `docs/elysium-session-journal.md` (newest firs
 | `start-elysium*`, `start-cloudflare-tunnel*`, `START-HERE.html`, `Elysium_-_Host_Guide.docx`, `build-host-guide.js` | the download's launchers and guides |
 | `elysium-error-digest.js`, `elysium-digest.service`, `elysium-digest.timer` | the ops digest (Discord) and its systemd units |
 | `playtest/` | the play-test rig (v2.6.158): a real game against the bots in headless Chromium, recorded and measured -- `PLAYTEST.md` is the process; `stage-run.js` (v2.6.193, v2.6.194) plays people against people and a careless player; `play-pool.js` (v2.6.195) plays every card of the pool once at each level; Playwright, a dev tool, never shipped; `playtest/runs/` is gitignored |
-| `docs/` | the living docs (journal, context, learnings, CHANGELOG, PROJECT-MANIFEST), ops (runbook, hosting plan, security manifest), the plans, `kodarkivering.md`, and `handoffs/` — our replies to the bot project |
+| `docs/` | what is open (`BOARD.md`), the living docs (journal, context, learnings, CHANGELOG, PROJECT-MANIFEST), ops (runbook, hosting plan, security manifest), the plans, `kodarkivering.md`, and `handoffs/` — our replies to the bot project |
 
 ## The bot bundle beside the suite
 
