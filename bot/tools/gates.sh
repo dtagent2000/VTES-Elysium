@@ -156,7 +156,7 @@ gate zero-self 0 node zero-defs.js --self-test
 gate table-self 0 node elysium-bot-abstract.js --self-test
 gate reader 0 g_selfrun gen-reader-gate.js 'reader gate'
 gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'
-gate v5-cards 0 node test-v5-cards.js --grammar
+gate v5-cards 0 node test-v5-cards.js --grammar --newgame
 gate ana-gates-self 0 python3 ana-gates.py --self-test
 gate ana-req-self 0 python3 ana-req.py --self-test
 gate ana-hindsight-self 0 python3 ana-hindsight.py --self-test

@@ -548,6 +548,15 @@ function nameRe0(bot){ return new RegExp('^\\s*@?' + bot.o.name.replace(/[.*+?^$
 function namedMe0(bot, txt){ return nameRe0(bot).test(txt); }
 const BEAT_VERBS = new Set(['say', 'log', 'chat', 'tally', 'fx']);   // v0.6.152: the wire verbs that count as a visible table event for the beat (boards excluded: a human dragging cards must not hold the bot indefinitely)
 const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves', 'Yes', 'No', 'Pass', 'Any blocks?', 'Any reaction?'];   // v0.6.110 (R2, #11): 8/9 APPENDED to mirror client v2.6.106 -- the ASKING side of two phrases that existed only as answers, so a human can prompt the bot the way the bot prompts a human. `say{i}` is an index on the wire: append, never reorder.
+/* The marks of one game (L-95): a fresh bot has none of these fields, so a new deal at the same table drops them all. Without it a second game began with what
+   I had seen of a hand, a debt for a card fetched from the last library, 6 pool already collected from a prey of that name, Fame, Pentex Subversion. A new
+   per-game field goes in here, or into the session's list in test-v5-cards.js (--newgame: what a second game still carries). */
+const GAME_MARKS = ['handIntel', 'plan', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
+  '_ashurSeenBurned', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast', '_v5Quarry', '_v5QuarryUsed', '_v5Puppets', '_v5Age',
+  '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt',
+  '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
+  '_actAgainN', '_polHold', '_probe', '_probeFired', '_lastThreat', '_standing', '_declAt', '_lastDecline', '_lastBlockerAt', '_lastBlockerName', '_lastBlockerSeat', '_infPickTurn',
+  '_lastAim', '_blockBar', '_votedThisRef', '_castThisRef', '_didCastRef', '_abstainSaid', '_refT', '_v5UnlockAfter', '_v5UnlockDiscard', '_v5Exp', '_fetchNoteDone'];
 const UND_KINDS = new Set(['caU', 'peekS', 'stock', 'recruit', 'strength', 'creep', 'equip', 'fetch', 'political', 'rutor', 'ownRescue', 'leaveTorpor']);   // v0.6.235 (the finished decks' round, BOARD): rescuing my own vampire and leaving torpor are BASIC undirected actions (the block gate's list, CLAUDE.md) -- my predator may block them too; they opened a directed window (the 240: 313 own rescues, never blocked). v0.6.122: a political action is undirected (+1 stealth) -- prey and predator answer its Block? v0.6.213: Rutor's Hand (the egress review: it asked the prey only)
 const NOT_FROM_HAND = new Set(['vote-discard', 'bleed-discard', 'larissa-boost', 'inplay-votes', 'stealth-lock', 'intercept-lock']);   // v0.6.235 (the finished decks' round): _emitPlay windows that are no play from my hand -- a discard for a boost, a lock of a card in play (_notePlayRules)
 const sayIdx = phrase => SAY.indexOf(phrase);
@@ -714,6 +723,7 @@ class EventLog {
   }
   since(seq){ return this.ev.filter(e => e.seq > seq); }
   last(kind, pred){ for(let i = this.ev.length - 1; i >= 0; i--){ const e = this.ev[i]; if(e.kind === kind && (!pred || pred(e))) return e; } return null; }
+  newGame(){ this.shown = Object.create(null); this.discards = null; }   // the lines run on (a combat's reader keeps their numbers); what a seat has shown is its deck's in this game (the archetype read)
   cardsShown(seat){ return Object.assign({}, this.shown[seat] || {}); }
   cardsDiscarded(seat){ return Object.assign({}, (this.discards || {})[seat] || {}); }
 }
@@ -1379,11 +1389,10 @@ class Bot {
         this.libN = m.lib || 0; this.cryptN = m.crypt || 0;
         this._fgOwed = 0;   // v0.6.215: the opening deal's vampires are no Family Gathering draw
         this.pool = this.o.startPool; this.edge = false; this.board = []; this.unc = []; this._handSizeBonus = 0; this._revPick = null; this._havenSeen = null; this._contractSeen = null; this._attachAt = null; /* v0.6.236 (L-95): Priority Contract's records; the levels the attach finder's cards were played at */ this._hostPreventUsed = null;   /* v0.6.205 (R4, F21 / F23) */ this._handSizePermanentPrev = 0;
-        ['_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus', '_sawHand', '_sawInf', '_ashurSeenBurned', '_v5Quarry', '_v5Puppets', '_v5Age', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast'].forEach(k => { delete this[k]; });   // L-95: in a second game at the same table a vampire of the first one still paid for Fame, was still barred by Pentex Subversion, and my hand was still open; a fresh bot has none of these fields
         this.phaseActs = { master: 1, influence: 4, discard: 1 };
         this.phaseBonus = { master: 0, influence: 0, discard: 0 };
         this.phaseUsed = { master: 0, influence: 0, discard: 0 };
-        this.table = {}; this.reads = {}; this.opp = {}; this._clearPending('fresh deal'); this._clearCombatStashes();
+        this.table = {}; this.reads = {}; this.opp = {}; this._clearPending('fresh deal'); this._clearCombatStashes(); GAME_MARKS.forEach(k => { delete this[k]; }); if(this.ev) this.ev.newGame();   // last: a window closed by the deal leaves a mark of its own
         /* v0.6.112 (R4, #3b): debug arms on the deal, not at construction -- openHand
            is started-gated by the server, so a grant sent before the match exists is
            silently dropped. Announced in chat because a table that can see my hand
@@ -2022,10 +2031,11 @@ class Bot {
       if(!this._mayPlay(h.name, h.e, played)) return; if(((h.e.cost && h.e.cost.blood) || 0) > (vamp.blood | 0)) return;
       let best = 0; (h.e.modes || []).forEach(mo => { if((((h.e.cost && h.e.cost.blood) || 0) + ((mo.fx && mo.fx.payBlood) | 0)) > (vamp.blood | 0)) return; const ms = this._modeStealth(mo, vamp), st = ms ? ms.s : null; if(typeof st === 'number' && st > best && this._modeUsableBy(mo, vamp) && this._actCondOk(h.e, mo, bl)) best = st; });   // v0.6.244 (C1b): + the mode's price (fx.payBlood)   // v0.6.228: _modeStealth (a conditional stealth counts against the blocker it reaches). v0.6.235: the card's condition on the action (_actCondOk)
       if(best > 0){ seen.add(FX_NORM(h.name)); S++; sum += best; } });
-    { const av = this._actingVamp, ts = av && av.v === vamp ? av.target | 0 : this.preySeat(); if(ts) (this.board || []).forEach(c => { if(!c || c.kind !== 'lib' || c.host !== vamp.id || !(c.mpStealth > 0) || c.mpTarget !== ts || this._outOfPlay(c)) return; const k = FX_NORM(c.name); if(seen.has(k) || (played && played.has(k))) return; seen.add(k); S++; sum += c.mpStealth | 0; }); }   // a Marked Path or Shadow Cast on it, for an action at the same Methuselah (_bestStealthFor burns it): with no stealth card in hand it was never reached for
+    { const av = this._actingVamp, ts = av && av.v === vamp ? this._actDirSeat(av) : this.preySeat(); if(ts) (this.board || []).forEach(c => { if(!c || c.kind !== 'lib' || c.host !== vamp.id || !(c.mpStealth > 0) || c.mpTarget !== ts || this._outOfPlay(c)) return; const k = FX_NORM(c.name); if(seen.has(k) || (played && played.has(k))) return; seen.add(k); S++; sum += c.mpStealth | 0; }); }   // a Marked Path or Shadow Cast on it, for an action at the same Methuselah (_bestStealthFor burns it): with no stealth card in hand it was never reached for
     this._lockStealthFor(vamp, played, true).forEach(lb => { S++; sum += lb.s; });   // v0.6.205 (R4): The Labyrinth's lock counts like a card; v0.6.215: EVERY location that locks for this vampire (Backways and Anarch Railroad for a Gangrel Anarch: two sources)
     return { S, sum };
   }
+  _actDirSeat(av){ return av && !av.hunt && !UND_KINDS.has(av.kind) ? av.target | 0 : 0; }   // v0.7.1 (the egress review): the Methuselah my action is directed at, 0 when it is undirected -- `target` starts as the prey for every action, and an equip or a recruit keeps it
   _myActIsBleed(vamp){               // v0.6.235 (the finished decks' round): is my acting vampire's action a bleed -- a bleed carries a target and no kind (the bleed modifiers' own test); a hunt has neither. A plan for a vampire with no action in flight reads a bleed: the stealth doctrine's action
     const av = this._actingVamp; if(!av || (vamp && av.v !== vamp)) return true;
     return av.kind === 'bleed' || (av.kind == null && !!av.target);
@@ -9106,7 +9116,7 @@ class Bot {
        now waits for that question, and is dropped once my answer has gone out. Against a human it is said at once, as before; paceMs 0
        (the arena) is unchanged. */
     if(this.o.paceMs && ((this.players || []).find(q => q && q.name === p.who) || {}).bot) p._thinkQ = true; else this.say('Hold on\u2026');
-    const stealthA = (this.tally && this.tally.mode === 'block') ? (this.tally.a | 0) : 0;
+    const stealthA = Math.max((this.tally && this.tally.mode === 'block') ? (this.tally.a | 0) : 0, p._tollA | 0);   // _tollA: the card whose toll my attempt was resigned for raises the counter a moment later (_atTollNow)
     const cpD = this._critPool(), actorP = (this.players || []).find(q => q.name === p.who) || {};
     const sbRead = actorSeat ? ((this.oppAxes(actorSeat).axes || []).includes('stealth-bleed') || this.oppStealth(actorSeat) >= 1) : false;   // 'this predator is a stealth bleeder': what the table model has seen (clan / disciplines / a TWD baseline are the later, better reads -- the project owner)
     const pumpSeen = actorSeat ? Math.max(0, ...Object.values((this._opp(actorSeat).minions) || {}).map(mm => mm.hitMax | 0)) : 0;
@@ -11394,7 +11404,7 @@ class Bot {
     if((m = t.match(L12.bleed))){
       const vampName = m[1], amount = parseInt(m[2], 10), target = m[3] || null;
       const poolT = target && poolTargetName(target);
-      const bAnn = this._bleedAnn, bIn = !!(bAnn && poolT && bAnn.vamp === vampName && (bAnn.poolT !== poolT || bAnn.bIn) && Date.now() - bAnn.at < 180000); this._bleedAnn = { vamp: vampName, poolT, at: Date.now(), bIn };   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn)
+      const bAnn = this._bleedAnn, bIn = !!(bAnn && !bAnn.over && poolT && bAnn.vamp === vampName && (bAnn.poolT !== poolT || bAnn.bIn) && Date.now() - bAnn.at < 180000); this._bleedAnn = { vamp: vampName, poolT, at: Date.now(), bIn };   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn)
       /* steg 2 (15 July): if THIS is MY OWN acting vampire being re-announced with
          a Target: suffix, my own action was just bounced -- update the tracked
          target so the eventual "It resolves"/late-block bookkeeping (and the
@@ -12626,7 +12636,7 @@ class Bot {
     const t = this.tally; if(!t || t.mode !== 'block') return; const b = t.b | 0, sa = t.a | 0; if(b < sa) return;   // the block fails as it stands: nothing to answer
     { const key = sa + ':' + b; if(av._lookKey === key) return; av._lookKey = key; }   // v0.6.152: the same counter state is looked at once (the chat grammar's write and its echo both arrive here)
     if((av.looks | 0) >= 4) return this._contestArm(a); av.looks = (av.looks | 0) + 1;
-    const st = this._bestStealthFor(av.v, av.played, av.target); const stack = this._stealthStack(av.v, av.played); const need = b - sa + 1;
+    const st = this._bestStealthFor(av.v, av.played, this._actDirSeat(av)); const stack = this._stealthStack(av.v, av.played); const need = b - sa + 1;
     const annN = (typeof av.n === 'number' ? av.n : 1); let pump = 0, own = 0;
     if(av.kind === 'bleed' || (av.kind == null && av.target)){ const sl = this._stealthSlot(st); own = sl.own; const bm = this._bestBleedModifierFor(av.v, av.played, av.limitedUsed || sl.takes); if(bm && typeof bm.n === 'number' && (!st || bm.name !== st.name)) pump = bm.n | 0; }
     const bw = a._lineBlockFrom || a._sayBlockFrom || null; const bSeat = bw ? ((this.players || []).find(p => p.name === bw) || {}).seat : null;
@@ -12652,7 +12662,7 @@ class Bot {
     if(typeof n === 'number'){ const b1 = fresh ? n : (cur.b | 0) + n; this.tally = Object.assign({}, cur, { mode: 'block', b: b1 }); }   // the first line WRITES the attempt's intercept (as _setTallyB does), later lines add to it; a LOCAL mirror only -- never sent, b is not mine to write
     this._emit('tally-net', { side: 'actor', vamp: av.v && av.v.name, from: who, line: n, a: this.tally ? this.tally.a | 0 : 0, b: this.tally ? this.tally.b | 0 : 0, first, minion: minion || null });
     if(first){ av._deferred = null;
-      const st = this._bestStealthFor(av.v, av.played, av.target); if(st) this._stealthFirstLook(who, av, a, st);
+      const st = this._bestStealthFor(av.v, av.played, this._actDirSeat(av)); if(st) this._stealthFirstLook(who, av, a, st);
       return; }
     this._stealthSecondLook();
   }
@@ -12768,7 +12778,7 @@ class Bot {
     if(hc){ a.contested = true; this._restartAskTimer(); av._lookQ = (av._lookQ | 0) + 1;
       this._afterBeat('react', () => { av._lookQ = Math.max(0, (av._lookQ | 0) - 1); return this._ask === a && this._actingVamp === av && a.contested && !this.out && this.hand[hc.idx] === hc.name && !hc.helper.locked && hc.helper.zone === 'ready'; }, () => this._playHelperCancel(hc, av, a, who));
       return; }
-    const st = av && this._bestStealthFor(av.v, av.played, av.target);   // fas C: av.target lets attached Marked Path burns qualify (same-target rule)
+    const st = av && this._bestStealthFor(av.v, av.played, this._actDirSeat(av));   // fas C: av.target lets attached Marked Path burns qualify (same-target rule)
     const botBlocker = !!((this.players || []).find(p => p.name === who) || {}).bot;
     if(av && !a.contested && !(botBlocker && this.o.stealthStack !== 0)){
       /* v0.6.152 (the project owner's 1v1 report, 22 Sep): the first look used to run in the same tick as the shout -- before the client's 120 ms tally
@@ -12780,7 +12790,7 @@ class Bot {
       av._lookQ = (av._lookQ | 0) + 1;   // v0.6.153: a look is pending -- the verdict clock waits for it
       this._afterBeat('react', () => { av._lookQ = Math.max(0, (av._lookQ | 0) - 1); return this._ask === a && this._actingVamp === av && a.contested && !this.out; }, () => {
         if(av._lookKey || av._spendQ){ this._sayAhead(who, av); return; }   // a tally arrived during the beat and the second look already judged the real counter (or queued a card) -- one judgment per state
-        const st2 = this._bestStealthFor(av.v, av.played, av.target);
+        const st2 = this._bestStealthFor(av.v, av.played, this._actDirSeat(av));
         if(st2) this._stealthFirstLook(who, av, a, st2); else this._sayAhead(who, av);
       });
       return;
@@ -13375,7 +13385,7 @@ class Bot {
     const n = (this.players || []).length, just = st => { const q = this.players[st - 1]; return !!(q && q.out && q._outInferred && q._outTurn === (this._turnSerial | 0)); };
     const L = Object.keys(deltas || {}).map(Number).filter(st => (deltas[st] | 0) < 0 && (just(st) || (this.live(st) && (st === this.seat ? this.pool | 0 : this._seatPool(st)) <= -(deltas[st] | 0))));
     let prey = 0; for(let k = 1; k < n && !prey; k++){ const st = (this.seat - 1 + k) % n + 1; if(this.live(st) || L.includes(st)) prey = st; }
-    this._simOust = L.length > 1 ? { seats: L, prey, turn: this._turnSerial | 0 } : null; if(this._simOust) this._emit('oust-together', { names: L.map(st => this.seatName(st)) }); }   // the arena and the sim count the victory points by it (computeVp)
+    this._simOust = L.length > 1 ? { seats: L, prey, turn: this._turnSerial | 0 } : null; }
   _noServerOust(seat, pub){
     const pl = (this.players || [])[seat - 1]; if(!pl || typeof pub.pool !== 'number') return;
     if(pub.pool <= 0 && !pl.out){
@@ -13391,7 +13401,8 @@ class Bot {
     } else if(pub.pool > 0 && pl.out && pl._outInferred){ pl.out = false; pl._outInferred = false; this._emit('oust-inferred', { seat, name: pl.name, undone: true }); this._resumeHeldTurn('oust-undone'); }
   }
   _oust(byHost){
-    this._emit('ousted', { byHost: !!byHost, pool: this.pool });
+    const so = this._simOust && this._simOust.turn === (this._turnSerial | 0) && this._simOust.seats.includes(this.seat) ? this._simOust.seats.filter(st => st !== this.seat).map(st => this.seatName(st)) : null;   // who fell to the same event: the arena and the sim count the victory points by it (computeVp)
+    this._emit('ousted', { byHost: !!byHost, pool: this.pool, ...(so ? { with: so } : {}) });
     this._clearPending('ousted'); this._clearCombatStashes();
     /* v0.6.112 (R4 self-review): revoke the open-hand grant on oust. An ousted bot
        has no hand and will push no further board updates, so the receiver would sit
@@ -14685,7 +14696,7 @@ const V5C = {
       if(can && reach && worth){ this._v5Drain(c, n); this.note('Trainbot: ' + c.name + ' burns ' + n + (life ? ' life' : ' blood') + ' to go on attempting to block (' + t.card + ').'); this._emit('act-toll', { vamp: c.name, n, card: t.card, standing: true }); this.push(); this._interceptSecondLook(); return; }
       this.o.log('toll (' + t.card + '): ' + c.name + ' resigns the attempt -- ' + (!can ? 'it cannot pay' : !reach ? 'my intercept cannot reach stealth ' + Math.max(tl().a | 0, a1) : 'its last blood is worth more')); this._emit('act-toll', { vamp: c.name, n: 0, card: t.card, standing: true, resigned: true });
       this.send({ t: 'log', html: '<b>' + esc(c.name) + '</b> resigns the attempt to block (<b>' + esc(t.card) + '</b>).' });   // V5_RESIGN
-      p.contested = false; p.blockerVamp = null; p.routeVamp = null; this._setTallyB(0); if(!(p.role === 'predator' && p.waitingFor)) this._reactWindow(); }); },
+      p._tollA = Math.max(tl().a | 0, a1); p.contested = false; p.blockerVamp = null; p.routeVamp = null; this._setTallyB(0); if(!(p.role === 'predator' && p.waitingFor)) this._reactWindow(); }); },
   _onResign(who){                    // an attempt that stood was resigned: at the acting seat the window goes on for other minions, at another seat one it held opens again
     if(this._standing && this._standing.who === who){ this._standing = null; this._standingEnded(); }
     const a = this._ask; if(a && a.contested && this._actingVamp && (!a.attemptBy || a.attemptBy === who)){ a.contested = false; this._attemptOver(a); this._restartAskTimer(); } },

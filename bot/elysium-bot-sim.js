@@ -115,7 +115,7 @@ async function runOne(spec){
       if(x.type === 'decide' && x.data && typeof x.data.pool === 'number' && x.data.pool <= 0 && !gone.has(x.bot) && !zeroPool.some(z => z.bot === x.bot))
         zeroPool.push({ bot: x.bot, round: x.round, q: x.data.q || null }); }); }
   const reason = r.stuck ? 'stuck' : (gameOusts.length >= n - 1 ? 'last-standing' : 'turn-cap');
-  const together = {}; rows.forEach(x => { if(x.type === 'oust-together') togetherOf(together, x.data); });
+  const together = {}; rows.forEach(x => { if(x.type === 'ousted') togetherOf(together, x.bot, x.data); });
   const vp = computeVp(names, gameOusts, reason, together), winner = r.stuck ? null : deriveWinner(vp, gameOusts, names);
   const deckOf = {}; names.forEach((nm, i) => deckOf[nm] = spec.order[i]);
   const cpu = process.cpuUsage(cpu0);

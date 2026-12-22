@@ -26,25 +26,26 @@ position with a right answer. We put the same position to our bots on our own be
 ## The count (v0.7.0's bytes, the classes in `tests/answer-key.json`)
 | class | tests | |
 |---|---|---|
-| put | 125 | a new case on our bench, right |
+| put | 124 | a new case on our bench, right |
 | held | 89 | a sentence of ours says the same already |
-| **wrong** | **18** | sixteen faults; three of them show in two tests each, one test shows two |
+| **wrong** | **19** | seventeen faults; three of them show in two tests each, one test shows two |
 | option | 57 | allows something our bots did not do; five of them are built now |
 | gap | 4 | in the sweep register: 1.1 (closed now), 10.10, 11.6, 12.6 |
 | out | 69 | needs a card or a role that no deck of ours has |
 
-**Judged: 232 (put, held, wrong). Wrong: 18 = 7.8 %** (95 % interval 5.0–11.9 %).
+**Judged: 232 (put, held, wrong). Wrong: 19 = 8.2 %** (95 % interval 5.3–12.4 %).
 
-My own count was 15 of 224, 6.7 %. The independent review drew 30 tests at random, read the sentence of all 362 and ran the doubtful ones: 14
-tests stood in the wrong class, three of them faults in play that I had filed as right, as an option or as not ours.
+My own count was 15 of 224, 6.7 %. Two independent reviewers read the sentence of all 362, drew 30 and then 12 at random and ran the doubtful
+ones: 14 tests stood in the wrong class, four of them faults in play that I had filed as right, as held, as an option or as not ours. The fourth
+(whose Shilmulo Tarot is) I had mended and not counted; no deck of ours gets there, but the bot did what the text forbids.
 
 ## The predictions
-1. **Missed.** 7.8 %, not at most 5 %. It is under the bar of 10 %, but the interval's upper end is not: the joint pass keeps measuring.
-2. **Holds in the main.** Fourteen of the eighteen sit where two cards or two effects meet (Delaying Tactics, Hedonism, Parijat, Weighted Walking
+1. **Missed.** 8.2 %, not at most 5 %. It is under the bar of 10 %, but the interval's upper end is not: the joint pass keeps measuring.
+2. **Holds in the main.** Fourteen of the nineteen sit where two cards or two effects meet (Delaying Tactics, Hedonism, Parijat, Weighted Walking
    Stick, The Sleeping Mind, two ousts at once, a dodge against Catatonic Fear or Kiss of Cathari, Puppet Master and an oust), at a second
    block (Form of the Bat, One With the Land) or where a target changes before the action resolves (Fleetness, Mind Numb, Foreshadowing
-   Destruction). Four are a card's own sentence or ruling: Dust Up [ani], Where the
-   Veil Thins [OBL], Raven Spy's version, what Taste of Vitae counts.
+   Destruction). Five are a card's own sentence or ruling: Dust Up [ani], Where the Veil Thins [OBL], Raven Spy's version, what Taste of Vitae
+   counts, whose the Shilmulo Tarot is.
 3. **Holds.** No answer of theirs contradicts a card's text. At one point (two tests) it contradicts the rulings database, whose line on a
    fizzled action says that its cost "is paid"; the directors' posts it rests on say it is not ([LSJ 20090224], [ANK 20210124]), and so does
    our own R-44. The database's line is for its keepers to correct.
@@ -66,6 +67,7 @@ tests stood in the wrong class, three of them faults in play that I had filed as
 | Hedonism | Cats' Guidance unlocked before the queued combat | the queued combat comes first |
 | Fleetness [CEL], Mind Numb, and every card with a target | took effect, or took its cost, on a target that no longer qualified | no effect and no cost (R-44) |
 | Dust Up [ani] | was dodged | cannot be |
+| Shilmulo Tarot | gave its cards to a bearer of any clan | to a ready Ravnos |
 | Two seats ousted by one referendum | 12 pool for the Methuselah whose prey and grand-prey fell together | 6, for its own prey alone |
 
 **Found beside the key, and fixed:** Eagle's Sight [AUS] looked for its blocker without reading the action's own terms (a minion barred from
@@ -73,11 +75,20 @@ reaction cards, a dearer card); a human's bounce left the bonus of Osvaldo Kühn
 a stealth that counted against the first blocker alone. The review added: after Form of Mist a bounced bleed went on at the seat that had bounced
 it; what a card gave an action leaked into the next action of the same vampire; a queued combat had no acting side, so each of its steps
 waited out the safety net (11 s); Theo Bell's own rush was told with his crypt group in the card's place, and the rushed bot heard no rush
-at all; a Marked Path or Shadow Cast was reckoned with on a hunt; a second game at the same table remembered the first one's Fame, Pentex
-and open hand.
+at all; a Marked Path or Shadow Cast was reckoned with on a hunt and burned for an equip, though both are directed at nobody; the bleed after a
+bounced one was taken for a bounce as well. **A second game at the same table** began with what the first one left: Fame, Pentex, the hand it had seen, a debt for a card
+fetched from the last library (the first copy drawn went back), the 6 pool already taken from a prey of that name. The deal drops 69 such marks now, and
+`test-v5-cards.js --newgame` deals again after every case and holds every field of each bot against a fresh bot's.
 **Options built because they were cheap:** a lone locked prince is asked when Second Tradition would let it block a rush or a burn; a stealth
 card already on the vampire is reached for with none in hand; Obedience answers Deep Song; an ally blocks what only "vampires cannot
 block"; three effects that a blocker gave come again at its second block.
+
+## What it changes in play
+The simulator's 240 matches of the four starter decks, the same seeds on v0.7.0 and v0.7.1: 230 play the same, ten part ways, each read at its
+first different row. Six: Nosferatu's ally is asked for a block under Ventrue's Daring the Dawn, which bars vampires only (it blocks in two).
+Two: a lone locked prince is asked at a rush, and declines. One: a referendum ousts two seats at once and 6 pool are gained, not 12; another
+seat wins. One: Foreshadowing Destruction loses its 3 as the bleed is sent on. In one more match the play is the same and the score is not: a victory
+point goes to the seat whose prey fell with it.
 
 ## What the bench learnt about itself
 - **Twelve of the new cases forbade a line in words no bot writes**, and could not have failed. `--grammar` refuses that since v0.7.0; it caught them
@@ -85,11 +96,13 @@ block"; three effects that a blocker gave come again at its second block.
 - **Three stayed green with the card they were about taken away.** `test-v5-cards.js --without` is that check; what stays green without its card
   must say that nothing happens.
 - **Nine more never reached the position they judged** (the review): the vampire was locked, had no blood to spare or needed no card, so "it does
-  not happen" was true of any bot. Each now wants the line that shows the position arose. `--without` also takes a vampire's own text away: 74
-  of 599.
+  not happen" was true of any bot. Each now wants the line that shows the position arose. `--without` also takes a vampire's own text away: 73
+  of 603 stay green, each to say that nothing happens.
 - **Lines and results say nothing about time.** Every case of a queued combat was green while it ran on the safety nets. A case fails on a net now;
   that found Theo Bell too.
 - **A class given by reading is a guess**: 12 of the 14 wrong classes were "held", "an option" or "out", none of them run.
+- **Nobody had tested a second game.** Each round had added a field or two to the deal's reset by hand (L-95). `--newgame` compares them all; the forty
+  marks of a combat or a turn that it lets live were carried into the same 610 positions and changed no line there.
 - **One case was wrong itself** (Eagle's Sight against Seduction: the term's line lacked its owner); it counted as our fault until then.
 - **A word that stands on two levels of the data needs a reader on each**: the reader gate asks it now (`undodge`, an ally's and a strike's).
 
@@ -97,7 +110,7 @@ block"; three effects that a blocker gave come again at its second block.
 - The way we read cards holds, with a margin that is thinner than hoped. The faults are in the *rules between cards*, which is what the
   shared rules module is to hold once for all: an action's effects and how long they last, the target asked again as it resolves, the
   order of queued combats, unlocks and ousts.
-- A card's own sentence was wrong four times in 232. Reading alone would have found those; the fourteen others needed a position.
-- **The one who mends a card is not the one who judges it.** Both numbers above are mine and the reviewer's; the joint pass plans for that.
-- The cost: 362 tests sorted, 190 cases written and sixteen faults mended in a day by one chat and one reviewer; putting their positions in our
+- A card's own sentence was wrong five times in 232. Reading alone would have found those; the fourteen others needed a position.
+- **The one who mends a card is not the one who judges it.** Both numbers above are mine and the reviewers'; the joint pass plans for that.
+- The cost: 362 tests sorted, 199 cases written and seventeen faults mended in a day by one chat and its reviewers; putting their positions in our
   terms was the most of it.

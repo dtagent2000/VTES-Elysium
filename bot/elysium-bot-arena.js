@@ -162,8 +162,7 @@ async function runMatch(mi, serverUrl, o, log){
       p.windows++;
       if(msg.block){ p.blocksDecided++; p.byT[msg.T || '?'] = (p.byT[msg.T || '?'] || 0) + 1; p.byRole[msg.role || '?'] = (p.byRole[msg.role || '?'] || 0) + 1; }
     }
-    if(type === 'bot:ousted') trace(name, 'ousted', msg);
-    if(type === 'bot:oust-together') togetherOf(state.together, msg);
+    if(type === 'bot:ousted'){ trace(name, 'ousted', msg); togetherOf(state.together, name, msg); }
     const TRACED = ['bot:decide', 'bot:dealt', 'bot:through', 'bot:blocked', 'bot:took-bleed', 'bot:ousted'];
     if(type.indexOf('bot:') === 0 && TRACED.indexOf(type) < 0) trace(name, type.slice(4), msg);   // v1.1.2 (fas C): forward-compatible catch-all -- NEW bot emits (mp-attach, perf-gain, took-pooldmg...) reach the trace without arena edits. Found the hard way: the fas-C mechanics fired invisibly behind this whitelist and looked like a bug (the fas-B trace-enrichment lesson, now structural)
   };
@@ -230,13 +229,13 @@ async function runMatch(mi, serverUrl, o, log){
   }
 }
 
-function togetherOf(map, msg){ const L = (msg && msg.names) || []; if(L.length < 2 || L.some(n => map[n] !== undefined)) return map; const id = Object.keys(map).length + 1; L.forEach(n => { map[n] = id; }); return map; }   // the bots' own word (`oust-together`, every seat says it): these seats fell to one event
-function computeVp(names, oustOrder, reason, together){   // together: { name: event } -- seats ousted by one event each had the prey they had before it ('the Methuselah gets the victory point but does not gain 6 pool counters', the rulebook).  v1.2.5 (VEKN winner fix, source-verified vekn.net 4 Aug): 1 VP per prey ousted (ouster = the victim's LIVE predator in the ring); at the TIME limit every non-ousted gets +0.5 EXCEPT a sole survivor; a sole survivor (any reason) gets the FULL +1 survival VP the rulebook awards -- the piece v1.2.4 missed for last-standing endings.
+function togetherOf(map, name, msg){ if(msg && Array.isArray(msg.with) && msg.with.length) map[name] = msg.with; return map; }   // the ousted bot's own word (`ousted`, with): who fell to the same event as it did
+function computeVp(names, oustOrder, reason, together){   // together: { name: [the others] }, and it counts when both said so -- seats ousted by one event each had the prey they had before it ('the Methuselah gets the victory point but does not gain 6 pool counters', the rulebook).  v1.2.5 (VEKN winner fix, source-verified vekn.net 4 Aug): 1 VP per prey ousted (ouster = the victim's LIVE predator in the ring); at the TIME limit every non-ousted gets +0.5 EXCEPT a sole survivor; a sole survivor (any reason) gets the FULL +1 survival VP the rulebook awards -- the piece v1.2.4 missed for last-standing endings.
   const seatOf = {}; names.forEach((n, i) => seatOf[n] = i + 1);
   const alive = new Set(names);
   const vp = {}; names.forEach(n => vp[n] = 0);
-  const ord = oustOrder || [], key = n => together && together[n] !== undefined ? together[n] : null;
-  for(let i = 0; i < ord.length; i++){ const ousted = ord[i], grp = ord.filter(n => n === ousted || (key(ousted) !== null && key(n) === key(ousted))); grp.forEach(n => { if(ord.indexOf(n) < i && seatOf[n]) alive.add(n); });   // the others of its event stand as they stood
+  const ord = oustOrder || [], same = (x, y) => x === y || !!(together && (together[x] || []).includes(y) && (together[y] || []).includes(x));
+  for(let i = 0; i < ord.length; i++){ const ousted = ord[i], grp = ord.filter(n => same(ousted, n)); grp.forEach(n => { if(ord.indexOf(n) < i && seatOf[n]) alive.add(n); });   // the others of its event stand as they stood
     const vs = seatOf[ousted]; if(!vs) continue;
     let pred = null;
     for(let d = 1; d < names.length; d++){

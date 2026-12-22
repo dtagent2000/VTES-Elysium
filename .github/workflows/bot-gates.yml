@@ -160,7 +160,7 @@ jobs:
         run: node test-card-scenarios.js --self-test && node test-card-scenarios.js
       - name: "The V5 card bench (test-v5-cards.js: each card's own sentence, played by real bots on the abstract table; D-150)"
         if: ${{ !cancelled() }}
-        run: node test-v5-cards.js --grammar
+        run: node test-v5-cards.js --grammar --newgame
       - name: The TWDA reader's self-test (twda.py --self-test)
         if: ${{ !cancelled() }}
         run: python3 twda.py --self-test

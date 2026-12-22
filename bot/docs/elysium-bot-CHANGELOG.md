@@ -15,12 +15,13 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
 - **v0.7.1, the answer key (22 Dec 2026, bot v0.7.1; PR #130)** — D-153, R-44, R-48. zero-vtes's 362 tested positions about our cards, put to
-  the V5 bench as an outside judge: of 232 we could judge, 18 were wrong on v0.7.0 (7.8 %), sixteen faults, all mended, as rules
+  the V5 bench as an outside judge: of 232 we could judge, 19 were wrong on v0.7.0 (8.2 %), seventeen faults, all mended, as rules
   corrections with no knob. What a card gives an action lasts until it ends and comes afresh at a second block; an action whose target no
   longer qualifies has no effect and costs nothing; a queued combat comes before the unlocks and has an acting side; a retainer keeps the
   version it was employed at (register 1.1, 1.2); an attempt that stands pays a toll or is resigned; a dodge keeps a strike's rider off;
-  two Methuselahs ousted together pay one bounty; a new game forgets the last one. The bench fails a wait on a safety net and plays a case
-  without its card; the reader gate asks for a reader on each level of the data. Four new lines and an ask to main: the v0.7.1 handoff.
+  two Methuselahs ousted together pay one bounty; a new game drops 69 marks of the last one. The bench fails a wait on a safety net, deals
+  again after a case and plays it without its card; the reader gate wants a reader on each level of the data. Four new lines and an ask to
+  main: the v0.7.1 handoff.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-answer-key-2026-12-22.md`.

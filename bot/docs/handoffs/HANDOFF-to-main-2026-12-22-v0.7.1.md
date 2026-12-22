@@ -1,6 +1,6 @@
 # Handoff to main — bot v0.7.1 (22 Dec 2026): what zero-vtes's tested positions found
 
-We put 362 tested positions of zero-vtes about our cards to our bots and mended sixteen faults (`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).
+We put 362 tested positions of zero-vtes about our cards to our bots and mended seventeen faults (`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).
 No wire change, and nothing has to happen before it ships. One thing is yours to mend (§1), four lines are new (§2), and your second
 reply of today is answered (§3).
 
