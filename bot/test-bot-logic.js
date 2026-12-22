@@ -8975,7 +8975,9 @@ async function connectWithRetry(client, tries = 30){
     // m) a new game thaws what the old game's hold froze (review: the frozen wait never re-armed); a second poll starts with no held mark
     { const { u } = mk(std1); u._obs = polObs(); u._onAnyBlocks('Jonna', 'Any blocks?'); u._onSay({ who: 'Jonna', i: 0 });
       ok(u._pq && u._pq.timer === null, '137m fixture: a pool question frozen by a hold');
-      u._dispatch({ t: 'started', players: u.players }); ok(!u._held() && u._pq && u._pq.timer, '137m a fresh started clears the hold AND re-arms the frozen wait, as it would have run unheld');
+      let f7 = 0; u._heldTimeout(() => { f7 = 1; }, 50); await sleep(120); const frozen = !f7;
+      u._dispatch({ t: 'started', players: u.players }); ok(!u._held() && !u._pq, '137m a fresh started clears the hold, and the old game\'s question goes with it (v0.7.1; the deal closed it a moment later)');
+      await sleep(150); ok(frozen && f7 === 1, '137m ...and a wait the old hold froze runs, as it would have unheld');
       u._onChat('Jonna', 'no'); }
     { const { u } = mk(std1); const rc = { heard: new Set(), paused: new Set() }; u._refCall = rc; rc._held = true; const p = u._refPoll(rc);
       ok(rc._held === false, '137m a poll run again (after a vote boost) is a fresh wait: no held mark carried over'); rc.done('test'); await p; }
