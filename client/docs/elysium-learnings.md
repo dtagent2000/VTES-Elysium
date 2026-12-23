@@ -1,8 +1,18 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.7.0 / server v2.7.0 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.1 / server v2.7.1 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, last (WHAT LIES IN PLAY — v2.7.1 / srv-2.7.1):**
+- **The pool finds what throws, the table finds what nobody would press.** Every card in every moment, 578,000 offers, threw at nothing. Then one evening at a real table showed a hound that gave its intercept to another vampire's block, a contract whose
+  combat was with nobody, and a card that a bot had burned for my action and the Stage called *no longer in play*. Each part had been right by itself. Do both, and the table last.
+- **A fake bot has the order of its author.** The real one moves its card first, sends its board, and writes its line a moment later. What the page makes of the time in between is only seen beside a real one.
+- **All of a kind from one reader.** When the file knew one number of a card and the text's reader another, their sum counted a title twice. A kind of number (stealth, votes …) comes from the file for the whole card, or not at all.
+- **Not sure is an answer, and it is a question.** The file left open what The Embrace becomes, so nothing happened and nothing was said. Where a reader is not sure, the one who plays the card is asked; silence is the only wrong answer.
+- **What is said for one action must not wait for the next.** *Vampires cannot block this action* was kept for the action that would follow, because bots may say it before they announce, and it was also counted for the one under way: the next action had it too.
+- **A `//` in the middle of a long line ends the line.** Three times a comment was put before code that stood on the same line. What was left was still a program, and the check of the syntax said yes. Comments go last, and a new case has to be seen failing first.
+- **A test with an `if` around its question passes without asking.** One did for an hour: the button it looked for was not there, and so nothing was compared. Let a test say what it saw, and fail when it saw nothing.
 
 **23 Dec 2026 (THE PLAY EVENT — v2.7.0 / srv-2.7.0):**
 - **Say it where it is known.** The page knew who played what at whom, wrote a sentence, and everybody else guessed it back out of the sentence. The facts go out from the code that has them; the sentence is for people.
