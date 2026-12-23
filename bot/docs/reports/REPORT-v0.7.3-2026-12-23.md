@@ -18,7 +18,7 @@ where the release had first got it wrong itself, on its own earlier bytes.
 | found on the way | An action that went on after Form of Mist was not announced again when it was a card action (Heart of the City [PRE]): nobody was asked | It is announced again, as every other action is | who has not declined may block it anew [ANK 20190116] |
 | found on the way | A block attempt that was over while its minion was still waking (a verdict, a refusal) came back when the bot had begun its next one: two wake cards for one attempt | It stays over | one attempt at a time |
 | found on the way | After Form of Mist the predator's bot waited for a new word from a prey who had declined before the block, and whom nobody asks again: a person says none | It goes on at once | [advanced:3.6.1] [ANK 20190116]: who has not declined may block it anew |
-| found on the way | "It resolves", the words our bots name for ending a hold, ended the action for every bot whoever said them: an attempt that stood was forgotten, a prey's Pass inside its own attempt read as its decline. And a hold that came with a window's last word did not stop the bleed | They end an action from the acting seat alone; the bleed waits for the hold | the guide: a hold stops every bot at its next step |
+| found on the way | "It resolves", the words our bots name for ending a hold, ended the action for every bot whoever said them: an attempt that stood was forgotten, a prey's Pass inside its own attempt read as its decline. And a hold that came after a window's last word did not stop the bleed, though "It resolves" could stand in the bot's queue for up to 7 s more | They end an action from the acting seat alone; a hold counts until the resolution begins | the guide: a hold stops every bot at its next step |
 | found on the way | When nobody answers for four minutes in a turn-based game the acting bot writes a note, "… going on as if nobody blocks." That has the shape of the line `NAME blocks.`, and every other bot took it for a block attempt | "… going on without a block." | no rule: a note is no line |
 | the console | A bot's reasons named the cards in its hand to whoever opened the host's console | `[card]` stands for every library card, held or not, unless the bot is in debug | main's plan; a name hidden only while it is held would tell as much |
 
@@ -62,11 +62,11 @@ up by its name was read with two of one name in mind: one ready and one in torpo
 Where the state does not decide between two ready ones the line itself has to say it: register 11.22, for the play event.
 
 ## The cases
-- **The bench**, `tests/v5-cases-rules.js`, 35 new (661 now): two Childes and a combat; a thief beside a namesake in torpor, and one of three ready ones; Theft of Vitae at a Stray with 1 life, at a victim that pays
-  for its own strike, whichever declared first, and at one that steals back; Eagle's Sight nineteen times (the order of the two blocks; at a table's pace; its line late, after a person's word, before a modifier, at a
+- **The bench**, `tests/v5-cases-rules.js`, 36 new (662 now): two Childes and a combat; a thief beside a namesake in torpor, and one of three ready ones; Theft of Vitae at a Stray with 1 life, at a victim that pays
+  for its own strike, whichever declared first, and at one that steals back; Eagle's Sight twenty times (the order of the two blocks; at a table's pace; its line late, after a person's word, before a modifier, at a
   seat that the bleed was sent on to; a person who says nothing, on a clock, in a turn-based game, not asked at all, or who asks for time first; a bleed that the target has made too small, or ended by burning the
-  minion; a chat of its own that waits; a person who holds the card and asks for time; an attempt not taken up); a hunt with a silent prey, asked and not asked; a stealth of −2 through the window; the Bowl and the Magic of the Smith, each with and without Auspex; Form of Mist at
-  Heart of the City, with a bot and with a person who has declined. On v0.7.2's bytes 30 fail, each on its own sentence, none by throwing. Of the other five, two are the controls *with* Auspex, and three are red on this release's own earlier bytes: the two steals
+  minion; a chat of its own that waits; a person who holds the card and asks for time, twice; an attempt not taken up); a hunt with a silent prey, asked and not asked; a stealth of −2 through the window; the Bowl and the Magic of the Smith, each with and without Auspex; Form of Mist at
+  Heart of the City, with a bot and with a person who has declined. On v0.7.2's bytes 31 fail, each on its own sentence, none by throwing. Of the other five, two are the controls *with* Auspex, and three are red on this release's own earlier bytes: the two steals
   at once (`58d193b`), the burned minion and the waiting chat (`b8b69b9`).
 - **Every bench case** reads each bot's console too and fails when it names a library card of a hand: on v0.7.2's bytes 182 cases fail for that alone.
 - **The suite**, section 195 (a–t), what the bench cannot see: three of one name; a lock, a rush and a Haven for the right one of two; Fame's price; the opponent that burns while its namesake stands, and the one the
@@ -100,7 +100,8 @@ and the bench's cases with a person in the prey's, the last or the acting seat, 
   against nobody. This release had brought it in by waiting for that word.
 - *A bleed that is over though nobody said so.* A person who acts need not say "It resolves". The next action, a combat's counter, or pool that the target has lost ends it for the holder of the card now.
 - *A target that ends its own hold with "It resolves"* (above): the bleed counted as over, and the card was never played.
-- *A person who holds the card and says "Hold on…" with the target's last word* (above): the bleed resolved all the same. The hold stops it now, until they have played.
+- *A person who holds the card and says "Hold on…" after the target's last word* (above): the bleed resolved all the same. It waits now, until they have played. (A hold at every 0.4 s of a bot's bleed, 108 tables: on v0.7.2 it was
+  passed over from the target's word on, for up to 7.7 s; now only in the last 0.8 s, when the lines of the resolution are already leaving.)
 - *A chat of the bot's own that waits for the floor.* A bot's lines leave in their order, so the play stood behind it and came after the bleed. It goes first now.
 - *A typed "no wait".* The acting bot took it for a decline, and since this release so did the holder of the card. Both read it alike now, and as none.
 - *The four-minute note* (above): with a block of the acting seat's in its books the holder of the card did not look.

@@ -14617,6 +14617,8 @@ class Bot {
           }
           if(this._actingVamp.lateBlock) curAns = await this._lateBlock(curAns);
           if(this._actingVamp.pendingBounce) curAns = await this._bounceGate(curAns);   // v0.6.237: and one that came during the total's window's beat
+          for(let i = 0; i < 4 && curAns.what !== 'block' && !this._actingVamp.archoned && !this.out && this.o.paceMs > 0 && (this._sq.length || this._floorHeld()); i++){   // v0.7.3: 'It resolves' would stand in my queue behind my own question or another seat's bubble, up to 7 s. I wait here: a Hold on, an attempt that a card allows and a person's bounce count until it is said
+            await this._queueOut(); await this._floorClear(); await this._holdGate(); if(this._actingVamp.lateBlock) curAns = await this._lateBlock(curAns); if(this._actingVamp.pendingBounce) curAns = await this._bounceGate(curAns); }
           if(curAns.what !== 'block' && !this._actingVamp.archoned && !this._actingVamp.bounced && !this._actingVamp.pendingBounce && this._playSpyBank(v)) this._emit('spy-late', { vamp: v.name, n: this._actingVamp.n });   // V5C (the register's 11.7): just before the bleed's resolution, after the last window
           this._actingVamp.resolving = curAns.what === 'block' ? 'blocked' : true;   // v0.6.237 (the egress review): from here a human's bounce is too late (_humanBounce says so)
           if(this._actingVamp.archoned){
@@ -15929,10 +15931,11 @@ const V5C = {
   async _lateWait(ans){              // a window of my bleed is over: I go on after 150 ms. Once for each target, when it gave its word on the block, and where the bleed would oust -- the one place our bots play such a card: no word is a decline too, and I say so (the clock ran out, a button, nobody to ask); and at a pace I listen a little longer, for a bot's line leaves up to 200 ms after the word it waited for, and travels
     const av = this._actingVamp, t = av && av.target, p = t && (this.table[t] || {}).pub, no = !!ans && ans.what === 'no' && !!t && av.heardOf !== t; if(no) av.heardOf = t;
     if(!no || this.out || av.archoned || av.nullified || !this.live(t) || !p || typeof p.pool !== 'number' || p.pool > (av.n | 0) || !(this.players || []).some(q => q && q.seat !== this.seat && q.seat !== t && this.live(q.seat))){ await sleep(150); return this._holdGate(); }   // v0.7.3: a person's Hold on that came with the window's last word holds the bleed too, as every other step (the guide)
-    if(!ans.who){ this._seatResigns(this.seatName(t), ans.skip ? 'nothing to block with' : 'no answer'); await new Promise(go => { const w = setTimeout(go, 5000); this._afterWire(() => { clearTimeout(w); go(); }); }); }
+    if(!ans.who){ this._seatResigns(this.seatName(t), ans.skip ? 'nothing to block with' : 'no answer'); await this._queueOut(); }
     await sleep(150);
     if(this.o.paceMs > 0) for(const until = Date.now() + 650; !av.lateBlock && this._actingVamp === av && !this.out && !this._held() && Date.now() < until; ) await sleep(50);
     return this._holdGate(); },
+  _queueOut(){ return new Promise(go => { const w = setTimeout(go, 15000); this._afterWire(() => { clearTimeout(w); go(); }); }); },   // what I have queued so far has left
   async _lateBlock(ans){             // ... and its attempt came between my windows (the target's word closed the block question): the verdict on it, before I go on. ans = the answer so far
     const av = this._actingVamp, l = av && av.lateBlock; if(!l) return ans; av.lateBlock = null; if(this.out || (ans && ans.what === 'block')) return ans;
     const p = this._askBlock('', { late: l.who }), a = this._ask; if(a){ if(this._lastBlockerSeat === this._seatOfName(l.who) && (this._lastBlockerAt || 0) >= l.at) this._lastBlockerAt = Date.now(); this._onBlockAttempt(l.who); a.once = true; if(!a.contested && this._ask === a) this._restartAskTimer(); }
