@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.57';   // srv-2.6.57 (23 Dec 2026, THE SEAT COMES BACK; ships with client v2.6.197): a named save is a copy, and says which seats it caught in the middle of a move (matchSaved.midMove) or without a copy of their hand (noHand); loading one keeps everybody in the room, on the same connection, in the seat their name holds in it or watching (a bot, and a page older than v2.6.197 with a seat in it, are sent away as before), and shows the loader the seats nobody has come to; a bot process that is not the one which sat there is refused a seat in a game that has begun; whoever returns to the host's seat by name and password is the host again, and a return in a lobby is told to everybody there; a returning page is told how old the server's copy of its board and hand is (joined.myPubAge), by which line of the seat it came (myPubLine; the lines have numbers that only grow: joined.line, took.line), and whether the room has a password (hasPass). The token of a seat that is no more is no wrong password (err.code seatGone). The counters of a block, a vote or a combat are in the snapshot, so a restart does not end it. A connection holds one place, a watcher whose connection closes is off the list, and a lobby that nobody is in is closed. A page whose seat has come in on another connection, or that the host has removed, is told so in a code (err.code moved, kicked), so that it does not come back by itself. Two Methuselahs ousted by one event: each one's own predator gets the victory point, and one who fell too gets no pool; when everybody who is left goes, nobody gets the point for being the last one; two that the host puts out by hand while they have pool share no event, nor do two who give up with pool left (bounty.pool). The page is served with or without a query in its address.
+const VERSION = '2.6.58';   // srv-2.6.58 (23 Dec 2026, WHAT THE PAGE SAYS IS SO; ships with client v2.6.198): a record in the error log lives 60 days (errSweep: at the start and once a day, in the log and in its rotated half). On a quiet host a report stayed for ever, because only its size was limited. A record is written at once, and half a line that a killed server has left is taken away, so it no longer takes the next record with it. No wire change.
                                // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
                                // on the logTo relay -- the first server logic change since 2.5.30.
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
@@ -242,6 +242,7 @@ const ERR_MAX      = 10;                 // B-54: client-error posts per IP...
 const ERR_WIN      = 10 * 60000;         // ...per 10 minutes
 const ERR_BODY_MAX = 64 * 1024;          // hard request-body cap -- the server never read bodies before this endpoint; keep it tiny and paranoid (B-63: 32 -> 64 kB, the dump budget + headroom)
 const ERR_RING_MAX = 200;                // B-63: report ring depth, lockstep with the client's RING_MAX (was an inline 30)
+const ERR_AGE_MS   = 60 * 24 * 3600000;  // srv-2.6.58 (#124, S2): a record in the error log lives this long, on a quiet host too (errSweep)
 const ERR_LOG_MAX  = 1024 * 1024;        // rotate elysium-errors.log at 1 MB (rename to .1, clobbering the old .1)
 const ERR_TOTAL_MAX= 4 * 1024 * 1024;    // .log + .1 disk guard of last resort
 const ipErrs = new Map();
@@ -2051,8 +2052,21 @@ function errAppend(rec){                       // shared JSONL sink: rotation + 
     let sz=0, sz1=0; try{ sz=fs.statSync(f).size; }catch(e){} try{ sz1=fs.statSync(f1).size; }catch(e){}
     if(sz+sz1 > ERR_TOTAL_MAX) return;         // disk guard of last resort
     if(sz > ERR_LOG_MAX){ try{ fs.renameSync(f, f1); }catch(e){} }
-    fs.appendFile(f, JSON.stringify(rec)+'\n', ()=>{});
+    fs.appendFileSync(f, JSON.stringify(rec)+'\n');   // srv-2.6.58: written before anything else happens, so the sweep never meets a record on its way, and an error that ends the process is on the disk
   }catch(e){}
+}
+let errSweptAt = 0;
+function errSweep(now){                        // srv-2.6.58: records older than ERR_AGE_MS leave the log and its rotated half; the size limits above say nothing of age, and on a quiet host a report stayed for ever. At the start, then once a day. -> how many went
+  errSweptAt = now; let gone = 0; const cut = new Date(now - ERR_AGE_MS).toISOString();
+  for(const n of ['elysium-errors.log.1', 'elysium-errors.log']){
+    const f = path.resolve(DATA_DIR, n); let txt, mode; try{ txt = fs.readFileSync(f, 'utf8'); mode = fs.statSync(f).mode & 0o777; }catch(e){ continue; } const rows = txt.split('\n').filter(Boolean);
+    const at = l => { try{ return String(JSON.parse(l).ts || ''); }catch(e){ return ''; } };
+    const keep = rows.filter(l => at(l) >= cut), old = rows.filter(l => at(l) && at(l) < cut).length;   // a line that nobody can read goes too: a server that was killed while it wrote. Left there, it would take the next record with it
+    if(keep.length === rows.length && txt.endsWith('\n')) continue;
+    try{ if(keep.length){ fs.writeFileSync(f + '.tmp', keep.join('\n') + '\n', { mode }); fs.renameSync(f + '.tmp', f); } else fs.unlinkSync(f); gone += old; }catch(e){}
+  }
+  if(gone) console.log('[errors] ' + gone + ' record(s) older than ' + Math.round(ERR_AGE_MS / 86400000) + ' days deleted');
+  return gone;
 }
 function serverErrRecord(src, err){            // the server reporting on itself: same log, same reading tools, kind:'server'
   return { ts:new Date().toISOString(), kind:'server', ver:VERSION, src:errScrub(src,20),
@@ -2341,6 +2355,7 @@ setInterval(() => {
     }
   });
   sweepSaves(now);                                        // H1-e (D4): the named-save TTL rides the same housekeeping tick
+  if(Math.abs(now - errSweptAt) >= 86400000) errSweep(now);   // srv-2.6.58. abs: the machine's clock may have been set back
 }, 10 * 60000);
 
 /* ---------- Persistence: the table survives a server restart ---------- */
@@ -2507,6 +2522,7 @@ function loadSaves(){
 }
 loadSaves();
 passBootDone();   // srv-2.6.50: both files are in -- write them now if an old hash was wrapped
+errSweep(Date.now());   // srv-2.6.58: and what the error log has held too long goes at the start, not first after a day
 /* srv-2.6.47 (the independent review): a save written under older rules is cleaned as it loads -- player names as
    cleanName (loadMatch matches them against the cleaned name of whoever loads, so 'Ann "A"' could no longer reclaim
    her seat), and each board through sanitizePub again (the clans and ids of a srv-2.6.46 save kept their quotes). */

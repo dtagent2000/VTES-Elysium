@@ -169,11 +169,13 @@ file refreshes once on its own. Do this after a client release that says so, and
 ## 9. Error telemetry, log pulls & the maintenance window (srv-2.6.25–26, 5–7 Aug 2026)
 
 - **Error log location:** `<data-dir>/elysium-errors.log` (+ `.1` after rotation). On the VPS
-  that is the systemd unit's `--data-dir`.
+  that is the systemd unit's `--data-dir`. A record stays at most 60 days, less when the log fills up (srv-2.6.58: older ones go when the server
+  starts and once a day; the journal says `[errors] N record(s) older than 60 days deleted`). What a record holds,
+  and what players are told of it: `elysium-security-manifest.md` §2.
 - **Daily glance:** `tail -5 elysium-errors.log | jq -r '[.ts,.kind,.ver,(.msg//.note)]|@tsv'`
 - **Whose crash is it?** `jq -r 'select(.kind=="crash") | .src' elysium-errors.log | sort | uniq -c` — a `/cdn-cgi/` source is Cloudflare's own injected script (beacon / challenge / Rocket Loader) crashing in the player's browser, not us (v2.6.64: minified names like `t.entries.at` are the tell); an empty src is an unhandled promise rejection.
 - **B-63 dump reading (v2.6.60/srv-2.6.29 — the support bundle):** a report row may carry the full
-  player-visible snapshot. The digest tags such rows `[+snapshot]`; read them here, never in Discord:
+  player-visible snapshot. The digest counts them (`with a snapshot`); read them here, never in Discord:
   - latest dump-carrying report: `jq -c 'select(.dump)' elysium-errors.log | tail -1`
   - the game at a glance: `jq 'select(.dump) | .dump.game | {turn,phase,activeSeat,mySeat,deckName,libN,cryptN,handN}' elysium-errors.log | tail -8`
   - board size + a card: `jq 'select(.dump) | .dump.game.board | length' elysium-errors.log | tail -1` and `... .dump.game.board[0]`
@@ -202,6 +204,17 @@ file refreshes once on its own. Do this after a client release that says so, and
   in any browser (add `&dl=1` to download). Requires `--admin-pass` on the server unit. The key
   rides in the URL through Cloudflare's TLS — acceptable for the admin's own credential;
   rotation = change the flag + restart. Paste the rows straight into a Claude session.
+- **What the digest says (v1.6, 23 Dec 2026):** counts only: how many records of each kind and from which versions,
+  never what anybody wrote (until v1.5 it quoted messages, notes and log lines; the owner's decision). What they say, on
+  the server itself: `node elysium-error-digest.js --data-dir <same> --dry-run --details` (new since the last digest; posts
+  nothing, writes nothing), or the jq lines above.
+- **The watchdog's last run (v1.6):** with `--watch dtagent2000/VTES-Elysium` the digest asks GitHub when the served-bytes
+  watchdog (§10) last ran by its schedule, and speaks up, also on a day without records, when that is more than two days ago:
+  GitHub stops the schedule of a repository that has been quiet for 60 days, and tells the channel nothing.
+- **Digest update to v1.6:** copy `client/elysium-error-digest.js` over the one next to the server, add
+  ` --watch dtagent2000/VTES-Elysium` to the end of `ExecStart` in `/etc/systemd/system/elysium-digest.service`, then
+  `sudo systemctl daemon-reload` and `sudo systemctl start elysium-digest.service` (or a `--dry-run` by hand). The deploy does
+  not touch this file: it is copied by hand, once for each version.
 - **Digest install (wave 4):** put `elysium-error-digest.js` next to the server. Secrets:
   `install -d -m 700 /etc/elysium && printf 'DISCORD_WEBHOOK=%s\n' '<url>' > /etc/elysium/digest.env && chmod 600 /etc/elysium/digest.env`.
   Units (adjust the two paths to match the main unit's ExecStart/--data-dir):
@@ -213,7 +226,7 @@ file refreshes once on its own. Do this after a client release that says so, and
   [Service]
   Type=oneshot
   EnvironmentFile=/etc/elysium/digest.env
-  ExecStart=/usr/bin/node /opt/elysium/elysium-error-digest.js --data-dir /opt/elysium/data
+  ExecStart=/usr/bin/node /opt/elysium/elysium-error-digest.js --data-dir /opt/elysium/data --watch dtagent2000/VTES-Elysium
 
   # /etc/systemd/system/elysium-digest.timer
   [Unit]
@@ -241,7 +254,7 @@ file refreshes once on its own. Do this after a client release that says so, and
 - **Hear of it:** set the `SERVED_CHECK_WEBHOOK` secret (§7) and a red run posts one line to that Discord channel.
 - **Deploy what is merged.** A file copied to the box from a branch before Johan's merge reads as a mismatch until the merge.
 
-**The page's report-only policy (srv-2.6.50).** For a week or more after this deploy the browsers report what the page's Content-Security-Policy *would* block; the client sends each report to `/client-error` as kind `csp`, and the digest (v1.5 -- copy the new `elysium-error-digest.js` next to the server with this deploy) shows them on a line of their own: `· CSP report-only ×N: …`. A quiet line for the week is the signal for the next round (enforcing). A line that is not quiet is the list of what the policy still lacks.
+**The page's report-only policy (srv-2.6.50).** For a week or more after this deploy the browsers report what the page's Content-Security-Policy *would* block; the client sends each report to `/client-error` as kind `csp`, and the digest counts them on a line of their own: `· policy report (report-only) ×N`. A week without that line is the signal for the next round (enforcing), once one report has been seen to arrive. What the policy still lacks, when the line is there: `jq -r 'select(.kind=="csp") | .msg' elysium-errors.log | sort | uniq -c`.
 
 ---
 

@@ -1191,6 +1191,7 @@ option{ background:#14100b; color:var(--bone); }   /* dark dropdown popups (deck
 .lobtag{margin-left:7px; font:600 9px "Cinzel",serif; letter-spacing:.12em; text-transform:uppercase; padding:2px 6px; border-radius:4px; background:#1d1610; color:var(--brass2); border:1px solid #322715}
 .lobtag.host{color:var(--brass); border-color:var(--brass2)}
 .lobtag.you{color:#8aa57a; border-color:#3d5238}
+.lobtag.bot{color:#e0a934; border-color:rgba(224,169,52,.55)}
 .lobspacer{flex:1}
 .lobok{font-size:15px; flex:none}
 .lobno{font-size:14px; color:#4d473b; flex:none}
@@ -2350,7 +2351,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
             <span class="sl">Collapse ousted seats in the Level 3 overview so the table re-flows to the living players.</span>
             <input type="checkbox" id="convL3collapse">
           </label>
-          <label class="set-row"><span class="sl" title="Reports never include chat or hidden cards. Only when playing via a hosted page (elysium.cards or your own server).">Send anonymous crash reports to the game server.</span>
+          <label class="set-row"><span class="sl" title="Never chat, never hidden cards. The same switch covers reports of what the page's security policy would have blocked. The server deletes them after 60 days. A page opened as a file sends nothing.">When something goes wrong in the program, send a short report to <span id="errHostName">the server this page came from</span>: the error, what your browser says of itself (its version and your system) and the last ten lines of the log, with the names of players and the room replaced.</span>
             <input type="checkbox" id="convErrPing">
           </label>
           <!-- PARKED: "Quick React strip" setting (Alt-key tray/strip toggle) -> kodarkivering.md. Both surfaces retired; Played + Ready tabs replace them. -->
@@ -2706,7 +2707,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
           <span class="sl" title="The bot opens its hand to EVERYONE at the table, turns its uncontrolled crypt face up and writes its decision weighting to the log. For judging how it plays &mdash; never for a real game.">&#9881;&#xFE0E; <b>Debug bot</b> &mdash; open hand, crypt face up, decision log <b>(visible to every player)</b>.</span>
           <input type="checkbox" id="lobBotDebug">
         </label>
-        <div class="note" id="lobBotNote">&#129302; <b>Bots are pre-alpha and not yet stable.</b> They can misjudge situations &mdash; pause them with &#10071;&#xFE0E; Hold on&hellip; and use Report a problem when something looks wrong.</div>
+        <div class="note" id="lobBotNote">&#129302; <b>Bots are pre-alpha and not yet stable.</b> They can misjudge situations &mdash; pause them with &#10071;&#xFE0E; Hold on&hellip; and use Report a problem when something looks wrong. A bot that you add plays in your browser, and you can look at its cards there: tell the table if it matters.</div>
       </div>
       <div id="lobbyRolls" class="lobrolls"></div>
       <div id="lobbyHint" class="note lobhint"></div>
@@ -2734,7 +2735,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
         <span class="sl" title="The bot opens its hand to EVERYONE at the table, turns its uncontrolled crypt face up and writes its decision weighting to the log. For judging how it plays &mdash; never for a real game.">&#9881;&#xFE0E; <b>Debug bot</b> &mdash; open hand, crypt face up, decision log <b>(visible to every seat)</b>.</span>
         <input type="checkbox" id="offBotDebug">
       </label>
-      <div class="note" id="offAlphaNote" style="display:none;margin-top:8px">&#129302; <b>Bots are alpha.</b> They play a simple, honest game and can misjudge situations. Pause them with &#10071;&#xFE0E; Hold on&hellip; and use Report a problem when something looks wrong.</div>   <!-- v2.6.74 (Johan): shown once any seat is a bot; the pill beside the seat says the same in one word -->
+      <div class="note" id="offAlphaNote" style="display:none;margin-top:8px">&#129302; <b>Bots are alpha.</b> They play a simple, honest game and can misjudge situations. Pause them with &#10071;&#xFE0E; Hold on&hellip; and use Report a problem when something looks wrong. They play in this browser, so its tools can show their cards.</div>   <!-- v2.6.74: shown once any seat is a bot; the pill beside the seat says the same in one word -->
       <div class="lobrow2" style="margin-top:10px">
         <button class="btn" id="offAdd">+ Add player</button>
         <button class="btn" id="offFill">🎲 Fill table</button>
@@ -2783,9 +2784,13 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
       <i>Vampire: The Eternal Struggle</i> is published by Black Chantry Productions under
       license from Paradox Interactive AB.</p>
       <h4 style="margin:16px 0 6px">Security &amp; your data, in short</h4>
-      <p class="note">Elysium runs on a single small server in the EU (Helsinki) with <b>zero open network ports</b> — all traffic flows through an encrypted tunnel over HTTPS/WSS. The software has <b>zero third-party dependencies</b>, sets no trackers or analytics, and requires no account.</p>
-      <p class="note">While you play, the server handles your display name, room name, chat, and the public board — plus your decklist in server memory, so it can hold your hidden cards honestly. <b>Your hand is encrypted on your device with the room password before it leaves, so saved matches, snapshots and the other players only ever see a sealed blob.</b> The server itself deals your cards and checks the room password when you join, so it is trusted the way a dealer is; it keeps passwords only as slow, salted hashes. Your IP is used for rate-limiting and is logged only on abuse events. Room data expires within an hour of everyone leaving; named saves are opt-in and expire after 90 days untouched. Your deck library, settings, and card images live <b>only in your browser</b> — never uploaded.</p>
-      <p class="note">Honest limits: this is a hobby service run best-effort by one person, without a formal security audit. Room passwords are shared phrases between friends — <b>pick a fun phrase, never a real password.</b> Questions, bug reports, or feedback is happily received through the &lsquo;Tools feedback&rsquo; channel on the V:TES Discord.</p>
+      <p class="note" id="aboutOfficial" hidden>This page came from elysium.cards, the official server: a single small machine in the EU (Helsinki) with <b>zero open network ports</b> — all traffic flows through an encrypted tunnel over HTTPS/WSS. It is a hobby service, run best-effort by one person, without a formal security audit.</p>
+      <p class="note" id="aboutElsewhere">This page came from <b id="aboutHostName">a file on this computer</b>.</p>
+      <p class="note">The software has <b>zero third-party dependencies</b>, sets no trackers or analytics, and requires no account.</p>
+      <p class="note">Whoever runs the server you play on holds what follows. The server handles your display name, the room's name, the chat and the public board, and it holds your library and crypt in order, because it deals your cards. So that a table survives a restart, all of this but the chat goes to its disk moments after each change, together with your own board, face-down cards and their names included. A match that the host saves holds the same for every seat. <b>Your hand is sealed on your device with a key made from the room password before it leaves, so neither the other players nor the files show it</b> (in a room without a password it stays on your device). But the server deals your cards and checks the password when you join, and its files tell what has left your library: whoever runs it could work a hand out. It is trusted the way a dealer is. It keeps passwords only as slow, salted hashes. Its log names rooms and players, and your IP address only when an abuse limit trips. A room goes about an hour after the last player has gone, and a named save after 90 days untouched, counted while the server runs.</p>
+      <p class="note">A seat whose player is away goes back to whoever joins with its name and the room password, with the hand that belongs to it: that is how you come back on another device, and the table is told. So the room password is what protects an empty seat.</p>
+      <p class="note">Your deck library, settings and card images live <b>only in your browser</b>, and so do the saved copies of your own table, with your hand, the log and the chat in them: on a shared computer, leave or reset the table when you are done. One thing goes out only when you send it yourself: a problem report (Help &rsaquo; Report a problem) tells the names and sizes of your saved decks and your settings. If something goes wrong in the program, the page sends a short report to the server it came from, without the names of players or the room (Settings turns it off; a page opened as a file sends nothing). That server deletes reports after 60 days.</p>
+      <p class="note">Room passwords are shared phrases between friends — <b>pick a fun phrase, never a real password.</b> Questions, bug reports and feedback are happily received through the &lsquo;Tools feedback&rsquo; channel on the V:TES Discord.</p>
       <p class="note" style="margin-top:14px">If you enjoy Elysium, you can <a href="https://buymeacoffee.com/Theradon" target="_blank" rel="noopener" style="color:var(--brass);text-decoration:underline">buy me a coffee</a> — it&rsquo;s always appreciated!</p>
     </div>
     <div class="mfoot"><button class="btn" id="aboutClose">Close</button></div>
@@ -3448,7 +3453,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
   <details>
     <summary>Problem reports <span class="sub">— they land on your server</span></summary>
     <div>
-      <p>When a player at your table uses <span class="menu">Help → Report a problem…</span>, the report is posted to <em>your</em> server and appended to <code>elysium-errors.log</code> in the Data folder — one JSON line per report, with the last public log lines and a snapshot of the reporter's own view. No IP address is written. With a referee key set, <code>http://your-address/client-errors.txt?key=…</code> serves the log from a browser. Nothing is ever sent anywhere else.</p>
+      <p>When a player at your table uses <span class="menu">Help → Report a problem…</span>, the report is posted to <em>your</em> server and appended to <code>elysium-errors.log</code> in the Data folder — one JSON line per report, with the last public log lines (the players' names are in them) and a snapshot of the reporter's own view. When the program itself fails, a player's page sends a short report to your server without being asked, with the names of players and the room replaced; each player can turn that off in Settings. No IP address is written, and a record is deleted after 60 days at the latest, at the server's start or while it runs. With a referee key set, <code>http://your-address/client-errors.txt?key=…</code> serves the log from a browser. Nothing is ever sent anywhere else.</p>
     </div>
   </details>
 </section>
@@ -3565,7 +3570,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.6.197';   // v2.6.197 (23 Dec 2026, THE SEAT COMES BACK; ships with srv-2.6.57 -- purge the client and restart the server; no new verb, ten new fields (joined.hasPass, myPubAge, line and myPubLine, took.hasPass and line, matchSaved.midMove and noHand, turnOf in saveList, bounty.pool) and three new codes of err (moved, kicked, seatGone); bot v0.7.2 beside): a page that joins a running game takes its seat at once and without a question, from the newer of two copies: the server's board and sealed hand, or what this browser saved. The server numbers the lines of a seat, so what a page has kept is out of date when another one has played the seat since, whatever the clocks say. Nothing is sent for a seat that has not been taken, so nothing wipes the server's copy any more. The board comes back whole: every card where it lay (a Structured board moved to the right and down at each restore), the phase, the marks of an action under way (the Stage itself knows a combat again by the shared counters, and begins any other action afresh: BOARD W43), path, superior Discipline, aims, the Edge's token. The hand is sent in the same step as its board. The key that opens it stays in the tab's session; without it the page asks for the room's password until it is right, and a word that the server has not checked is tried on the hand it has before anything is sealed with it. In a room without a password nobody else has the hand: it is then what this browser last knew of it, and so it is when the server's copy is sealed with a misspelled word. A page whose seat was taken up elsewhere keeps what it has of it. A page that goes out of sight is saved at once: a phone may throw it away. A match that is loaded seats everybody who waits in the lobby (a bot, or a page older than this version, has to leave), and the lobby has a button for Saved matches: since v2.6.56 nothing the mouse could reach led there. Nothing of what lies on the felt leaves a page that sits in a lobby. A way back opens no hand to anybody. Two tabs with one seat (a tab that was duplicated) threw each other out for ever: the one that held it lets go and asks. A deck loaded in the middle of a match emptied the seat before the server refused it: now it asks first, and nothing goes before the server has taken it. Whom the host removes does not come back by themselves. An autosave belongs to the table on the felt, so a lobby or a hotseat no longer deletes the solo game; a hotseat is not saved, and the page says so. With a seat and a solo game both saved, Resume asks which. Questions wait for each other, one press answers one of them, they go with the table they were about, and Enter presses the button that has the focus. A card that goes from the hand back into the library is not named to the table. A burst of the wheel ends where an Undo, a hand-off or another table begins. Two Methuselahs ousted by one event: the first to go is still the second one's predator; when everybody who is left goes, nobody is the last one. A spectator comes back after a dropped line, and an aim at a pool stands. From the reviews of v2.6.196: a card's number names it only together with its seat (the Played tab, the log), a card is given once, one's own vampire burned on another board is among the burned cards, and a torpored vampire with a card on it stays where it lies.
+const VERSION='2.6.198';   // v2.6.198 (23 Dec 2026, WHAT THE PAGE SAYS IS SO; ships with srv-2.6.58 -- purge the client and restart the server; no new verb or field; bot v0.7.2 beside): a report that goes by itself when something fails names nobody. In its error and in the last ten lines of the log every name this page has met is replaced: a player's by the seat, another person's by 'Somebody', the room's by 'the room', a saved match's by 'a saved match'; and an address ends where its ? or # begins. The setting, the message and About say so, and which server gets it. (They said *anonymous*, and the lines of the log were full of names.) A report that a player sends keeps the names, and the question before it says so and who receives it. About and the security manifest say what is stored, where and for how long, the copies in one's own browser included, that a sealed hand can be worked out from the server's own files by whoever runs it, and that whoever joins with the name and the password of an empty seat gets the hand that belongs to it; what is true of the official server is said only on a page that came from it. The lobby marks every bot for everybody, and where bots are added it says that whoever adds one can look at its cards. The line of an oust names whose cards went back to their owner's ash heap.
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.2.0';
@@ -4969,6 +4974,7 @@ try{ COARSE.addEventListener('change', applyTouchUI); }catch(_){ COARSE.addListe
 const $  = s => document.querySelector(s);
 const CW = 84, CH = 118;
 let dockS = 1;   // current peek-dock card scale, recalculated by updateDockScale() -- declared early (TDZ discipline) since qrCard() reads it on every hand render
+let localTable=false;                                    // local practice table (demo opponents) — no server. v2.6.198: declared up here, because a report that goes out while the page is still being built asks it (errNameList), and stopped at it without a word
 const net={ ws:null, status:'off', addr:'', sec:false, room:null, token:null, you:null, roster:[], saves:[], retry:null, reconnects:0, lastMsgAt:0, botcfg:null, srvV:'' };   // v2.6.139: botcfg = the table's bot tempo as the server last told us (srv-2.6.43), srvV = the server's version from `joined` (the gear needs srv-2.6.43 to relay)  // B-63: reconnects counts auto-reconnect attempts, lastMsgAt stamps every inbound ws message -- both feed dump.env.ws. declared early: the load-time phase-bar build calls applyHelper()→hx(), which reads net.helperPolicy
 /* Convenience helpers — opt-in and off by default, except auto-lock
    which preserves the original behavior and defaults to on */
@@ -5614,7 +5620,7 @@ function log(msg, localOnly, privateLine, opts){
   const raw=msg; if(localTable && typeof msg==='string') msg=clogAt(msg, mySeat());   // v2.6.197: one screen, several seats: whose card it is, for the seat that reads the line later
   if(_undoCap && typeof msg==='string'){ _undoCap.label=msg; _undoCap=null; }   // auto-label the pending undo entry with the action's own log line
   if(!privateLine) curLines.push(msg);   // private lines (e.g. hand reveals) show live but are never archived to turnLogs
-  if(!privateLine && !(opts&&opts.noRing)){ const _p=String(msg).replace(/<[^>]*>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'); errRing.push({t:Date.now(), m:_p.slice(0,200)}); if(errRing.length>RING_MAX) errRing.shift(); }   // B-54: report/crash context ring -- HTML stripped; chat opts out; private lines never enter
+  if(!privateLine && !(opts&&opts.noRing)){ const _p=String(msg).replace(/<[^>]*>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'); errRing.push({t:Date.now(), m:_p.slice(0,500)}); if(errRing.length>RING_MAX) errRing.shift(); }   // B-54: report/crash context ring -- HTML stripped; chat opts out; private lines never enter
   const li=document.createElement('li'); li.innerHTML=msg;
   const ul=$('#log'); ul.prepend(li);
   while(ul.children.length>90) ul.lastChild.remove();
@@ -8913,6 +8919,10 @@ $('#overlay').addEventListener('pointerdown',e=>{ if(e.target.id!=='overlay') re
   if(r==='stay') return;
   closeOverlay(); });
 $('#aboutClose').addEventListener('click',closeOverlay);
+function aboutOpen(){                                               // v2.6.198 (#124, S3): what is said of the official server is said there only
+  const host=errHost(), off=/^(?:www\.)?elysium\.cards$/i.test(host); $('#aboutOfficial').hidden=!off; $('#aboutElsewhere').hidden=off; $('#aboutHostName').textContent=host || 'a file on this computer';
+  openOverlay('aboutModal');
+}
 
 /* ---------- Help pages (v2.6.127): Menu → Help → Bots / Local server ---------- */
 const HELP_DOCS={                                                   // key -> the <template> holding the page (markup embedded by embed-help.js between the @@HELP markers) + the title the modal header and the standalone tab show
@@ -9202,16 +9212,38 @@ function errPost(obj, force){
     return true;
   }catch(err){ return false; }
 }
+/* v2.6.198 (#124, S1; the owner's decision on Q6): an automatic report names no player and no room. The last lines of the log are full of them, an error can
+   quote one, and an address can hold both (a join link). Every name this page has met is replaced: a seat's by its seat, another person's by 'Somebody', a
+   room's by 'the room', a saved match's by 'a saved match'. A name counts where it stands as a word of its own: a player called Al does not eat up Alastor. */
+const _errNames=new Map();                                          // name -> what a report says instead; also of those who have left
+function errNote(m){ try{ const add=(n, as)=>{ if(typeof n!=='string' || !(n=n.trim())) return; if(_errNames.has(n) || _errNames.size<500) _errNames.set(n, as||'Somebody'); };
+  [m.players, m.watchers, m.watcherList].forEach(a=>{ if(Array.isArray(a)) a.forEach(p=>add(p && p.name)); }); add(m.you); add(m.who); add(m.from);
+  add(m.room, 'the room'); add(m.loaded, 'a saved match'); if(m.t==='matchSaved') add(m.name, 'a saved match'); }catch(e){} }
+function errNameList(){
+  const L=new Map(_errNames), put=(n, as)=>{ n=String(n||'').trim(); if(n && n!=='Player') L.set(n, as); };   // 'Player' is what a page calls somebody who has not said
+  if(!localTable) put(net.room, 'the room'); put(state.playerName, 'Somebody'); put(net.you, 'Somebody'); (net.roster||[]).forEach(p=>{ if(p) put(p.name, 'Seat '+(p.seat|0)); });
+  return [...L].sort((a,b)=>b[0].length-a[0].length);               // the longest first: 'Ann Marie' before 'Ann'
+}
+function errMask(s, names){
+  s=String(s==null ? '' : s).slice(0, 9000).replace(/\b([a-z][a-z0-9+.-]*:\/\/[^\s?#]*)[?#]\S*/gi, (all, at)=>at+/(?:(?::\d+){1,2}\)?)?$/.exec(all)[0])   // an address, without what follows ? or #; its line and column stay
+    .replace(/( as one of: ).*/, '$1\u2026')                        // the server's list of a saved match's players: people this page may not have met
+    .replace(/( saved the match as | loaded the saved match )\u201c.*?\u201d(?=\. |\.$)/g, '$1\u201ca saved match\u201d');   // and its name, which only the host's page is told apart from the line
+  const L=names || errNameList(), say=new Map(L); if(!L.length) return s;
+  const any=L.map(([n])=>n.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')).join('|');   // one pass over them all: what has been put in is not read again
+  return s.replace(new RegExp('(^|[^\\p{L}\\p{N}_])('+any+')(?![\\p{L}\\p{N}_])', 'gu'), (all, before, n)=>before+say.get(n));
+}
+function errLines(n){ const L=errNameList(); return errRing.slice(-n).map(e=>({ t:e.t, m:errMask(e.m, L).slice(0,200) })); }   // cut after the names are out: the ring keeps longer lines (log()), so no line ends in half a name
+function errHost(){ return errServable() ? location.host : ''; }     // who receives a report: the server this page came from, whatever table it plays at
 function onClientError(msg,src,line,col,stack){
   try{
     const k=errKey(msg,src,line);
     if(_errSent.has(k) || _errSent.size>=5) return;                // session dedupe: a layout-loop error must not become 400 POSTs
     _errSent.add(k);
-    const sent=errPost({ kind:'crash', ver:VERSION, msg:String(msg||'').slice(0,300), src:String(src||'').slice(0,200),
-      line:line|0, col:col|0, stack:String(stack||'').slice(0,2000),
+    const L=errNameList(), sent=errPost({ kind:'crash', ver:VERSION, msg:errMask(msg||'', L).slice(0,300), src:errMask(src||'', L).slice(0,200),
+      line:line|0, col:col|0, stack:errMask(stack||'', L).slice(0,2000),
       ua:(navigator.userAgent||'').slice(0,120),
       mode:(typeof inRoom==='function'&&inRoom())?'online':'local',
-      ring:errRing.slice(-10) });   // B-63: {t,m} objects on the wire (the server accepts both shapes); crashes stay lightweight -- last 10 only, no dump
+      ring:errLines(10) });   // B-63: {t,m} objects on the wire (the server accepts both shapes); crashes stay lightweight -- last 10 only, no dump
     crashNotice(msg, src, sent);                                    // v2.6.64: tell the player once
   }catch(err){}
 }
@@ -9221,7 +9253,7 @@ function crashNotice(msg, src, sent){                             // v2.6.64 (Jo
   if(String(msg||'')==='Script error.') return;                   // cross-origin noise carries no information (extensions, foreign scripts)
   if(/\/cdn-cgi\//.test(String(src||''))) return;                 // Cloudflare-injected scripts (beacon / challenge / Rocket Loader) -- not us, not actionable; the 26 Aug .at rows
   _crashNoticed=true;                                              // set BEFORE the toast so a toast throw can never re-arm it
-  toast('Something went wrong under the hood' + (sent ? ' \u2014 an anonymous error report was sent automatically.' : '.')
+  toast('Something went wrong under the hood' + (sent ? ' \u2014 a short error report was sent to '+errHost()+', without the names of players or the room (Settings turns this off).' : '.')
       + ' If the table misbehaves, reload the page. Want to add details? Menu \u2192 Help \u2192 Report a problem.', 9000);
 }
 window.addEventListener('error', e=>{ try{ onClientError(e.message, e.filename, e.lineno, e.colno, e.error&&e.error.stack); }catch(err){} });
@@ -9255,7 +9287,7 @@ function cspReport(e){
     const key=dir+'|'+what;
     if(CSP_SENT.has(key) || CSP_SENT.size>=10) return msg;
     CSP_SENT.add(key);
-    errPost({ kind:'csp', ver:VERSION, msg:msg.slice(0,300), src:String(e.sourceFile||'').slice(0,200), line:e.lineNumber|0, col:e.columnNumber|0,
+    errPost({ kind:'csp', ver:VERSION, msg:errMask(msg).slice(0,300), src:errMask(e.sourceFile||'').slice(0,200), line:e.lineNumber|0, col:e.columnNumber|0,
               ua:(navigator.userAgent||'').slice(0,120), mode:(typeof inRoom==='function'&&inRoom())?'online':'local' });
     return msg;
   }catch(err){ return null; }
@@ -9359,8 +9391,8 @@ async function openErrReport(){                                    // Menu -> Re
     ua:(navigator.userAgent||'').slice(0,120) };
   let dump=null, dumpErr=0;
   try{ dump=await buildDump(); }catch(err){ dumpErr=1; }           // T7: the report goes out with dumpErr:1 instead of dying with the dump
-  const ring=errRing.slice(-RING_MAX);                             // {t,m} objects on the wire from v2.6.60 (the server accepts both shapes; <=2.6.58 clients keep sending bare strings)
-  const ok=await uiConfirm('Send this report to the game server? It includes your note, your full visible table AND your own hand, the last '+ring.length+' public game-log lines, your saved-deck names with card counts, and technical state (version, screen, storage, connection, your settings toggles) \u2014 never chat, never your opponents\u2019 hidden cards.', 'Send report');
+  const ring=errRing.slice(-RING_MAX).map(e=>({ t:e.t, m:e.m.slice(0,200) }));   // {t,m} objects on the wire from v2.6.60 (the server accepts both shapes; <=2.6.58 clients keep sending bare strings)
+  const ok=await uiConfirm((errHost() ? 'Send this report to '+errHost()+'?' : 'Make this report?')+' It includes your note, your full visible table AND your own hand, the last '+ring.length+' public game-log lines with the players\u2019 names in them, your saved-deck names with card counts, and technical state (version, screen, storage, connection, your settings toggles) \u2014 never chat, never your opponents\u2019 hidden cards.', 'Send report');
   if(!ok) return;
   let payload={ kind:'report', ver:VERSION, ua:(navigator.userAgent||'').slice(0,120), note:String(note).slice(0,500), ring:ring, summary:sum };
   if(dump) payload.dump=dump;
@@ -11000,7 +11032,7 @@ async function ousted(opts){ opts=opts||{};
     if(c.owner){
       if(c.zone!=='ash' && c.zone!=='burned'){
         const dest = c.kind==='crypt' ? 'burned' : 'ash';
-        if(move(c,dest)) foreign.set(c.owner,(foreign.get(c.owner)||0)+1);
+        const whose=c.owner; if(move(c,dest)) foreign.set(whose,(foreign.get(whose)||0)+1);   // v2.6.198: the move takes the owner's name off the card, and the line named nobody
       }
       return;
     }
@@ -11373,7 +11405,7 @@ function renderName(){
 $('#pname').addEventListener('click',async ()=>{
   const v=await uiPrompt('Your player name:',state.playerName);
   if(v && v.trim()){
-    state.playerName=v.trim().slice(0,24);
+    errNote({ you:state.playerName }); state.playerName=v.trim().slice(0,24);
     try{ localStorage.setItem(NAME_KEY,state.playerName); }catch(err){}
     renderName();
     log('Player name set to <b>'+escapeHtml(state.playerName)+'</b>.');
@@ -12071,7 +12103,7 @@ const ESC = (function(){
 })();
 function inRoom(){ return net.status==='in'; }
 function mpReconnecting(){ return net.status==='re' && !localTable; }   // cli-2.6.165 (C-15): an online table whose connection is being restored -- never while a local table is up (a lost table's retries outlive it)
-let localTable=false;                                    // local practice table (demo opponents) — no server
+/* localTable stands beside `net` */
 function tableView(){ return inRoom() || localTable; }   // VIEW/NAV gate only; networking still keys off inRoom()
 const MP_TOK='elysium.mptoken';   // sessionStorage: per TAB, survives reload, dies with the tab
 const EKEY_TAB='elysium.mphandkey';   // v2.6.197, beside it and gone with it: the key that opens this seat's own hand on the server, so that a reload asks for no password. Made from the room's password, which is itself never stored
@@ -12405,7 +12437,7 @@ function mpLandAtTable(){                                          // v2.6.148: 
 }
 function rememberName(){
   const nm=$('#mpName').value.trim();
-  if(nm){ state.playerName=nm; $('#pname').textContent=nm;
+  if(nm){ errNote({ you:state.playerName }); state.playerName=nm; $('#pname').textContent=nm;
     try{ localStorage.setItem('elysium.playerName',nm); }catch(err){} }
 }
 function mpCreate(){
@@ -13164,7 +13196,7 @@ const MP_HANDLERS = {
 function mpOnMsg(raw){
   let m; try{ m=JSON.parse(raw); }catch(err){ return; }
   if(!m) return;
-  const h = MP_HANDLERS[m.t];
+  const h = MP_HANDLERS[m.t]; errNote(m);
   if(h) h(m);                       // unknown types are ignored, exactly as the old else-less chain did
 }
 function updateRoomBar(){
@@ -13242,7 +13274,8 @@ function renderLobby(){
     const dot='<span class="lobdot'+(p.online?' on':'')+'" title="'+(p.online?'connected':'offline')+'">⬤</span>';
     const deck=p.deck?'<span class="lobok" title="Deck loaded">🃏</span>':'<span class="lobno" title="No deck yet">○</span>';
     const mt=p.muted?'<span class="lobmutedtag" title="Muted">🔇</span>':'';
-    const tags=(p.host?'<span class="lobtag host">host</span>':'')+(p.name===net.you?'<span class="lobtag you">you</span>':'');
+    const bot=!!p.bot;   // v2.6.198 (#124, W13): everybody in the lobby sees which players are bots, and who can look at their cards
+    const tags=(bot?'<span class="lobtag bot" title="A bot. Whoever runs it can look at its cards: as a rule the player who added it, in their browser.">bot</span>':'')+(p.host?'<span class="lobtag host">host</span>':'')+(p.name===net.you?'<span class="lobtag you">you</span>':'');
     return '<div class="lobpl">'+seat+dot+'<span class="lobname">'+esc(p.name)+'</span>'+tags+'<span class="lobspacer"></span>'+mt+deck+mod(p.name,{demote:true,muted:p.muted})+'</div>';
   }).join('');
   /* spectators */
@@ -13869,7 +13902,7 @@ function startHotseat(players, boardMode, opts){                         board.c
   net.room='Hotseat'; net.turnSeat=1;
   const _act=(players.findIndex(p=>p&&!p.bot)+1)||1;               // v2.6.72: the ACTIVE seat is the first HUMAN's -- seat 1 may be a bot now (offline seating is 'write the name where it sits'); turn 1 still belongs to seat 1, the opening sweep plays the leading bots
   net.roster=players.map((p,i)=>({ seat:i+1, name:p.name||('Player '+(i+1)), host:i===_act-1, online:true, vp:0, bot:!!p.bot }));
-  net.you=net.roster[_act-1].name;
+  net.you=net.roster[_act-1].name; errNote({ players:net.roster });   // v2.6.198: the names of this table, for a report made after it has gone
   net.boards={}; net.hot={ boards:{}, undo:{} }; net.openHandFrom={};   // v2.6.159: a new table starts with no hand opened to anyone (a debug bot of the last table left its grant behind)
   players.forEach((p,i)=>{                                    // build each seat's full board, then capture its public view
     const seat=i+1;
@@ -21675,7 +21708,7 @@ async function randomSeating(){
   if(v===null) return;
   const names=v.split(',').map(s=>s.trim()).filter(Boolean);
   if(names.length<2){ log('Seating: enter at least two player names.'); return; }
-  shuffle(names);
+  shuffle(names); errNote({ players:names.map(name=>({ name })) });
   log('Seating order (predator → prey): <b>'+names.map(escapeHtml).join('</b> → <b>')+
       '</b> → back to <b>'+escapeHtml(names[0])+'</b>.');
 }
@@ -21752,7 +21785,7 @@ $('#btnMenu').addEventListener('click',e=>{
   _menuItems.push({label:'Settings', fn:openSettings});
   _menuItems.push({label: _lite ? 'Switch to Full mode' : 'Switch to Lite mode', fn:()=>uiSetMode(_lite?'full':'lite'), disabled:_busy, noUndo:true,   // v2.6.74: the second home of the Lite/Full switch (the first is the pill on the start screen)
     title: _busy ? 'Leave the game or lobby first' : (_lite ? 'Full: offline hotseat, bots (alpha), the Deck Lab, animations' : 'Lite: online play on a Classic table, nothing extra')});
-  _menuItems.push({label:'About', fn:()=>openOverlay('aboutModal')});
+  _menuItems.push({label:'About', fn:aboutOpen});
   showMenu(_menuItems, r.right-200, r.bottom+6);
 });
 /* PARKED: 'Play solo' start-screen button removed -> kodarkivering.md. openImport stays (Decks menu 'Load deck' + lobby import use it). */
@@ -22293,7 +22326,7 @@ function openSettings(){
   { const _ps=$('#convPlayedSort'); if(_ps) _ps.value=conv.playedSort; }
   { const _rc=$('#convAvrResolveClear'); if(_rc) _rc.value=conv.avrResolveClear; }
   $('#convCardTip').checked=conv.cardTip;
-  $('#convErrPing').checked=conv.errPing!==false;
+  $('#convErrPing').checked=conv.errPing!==false; { const e=$('#errHostName'); if(e && errHost()) e.textContent=errHost(); }
   $('#convHoverPreview').value=conv.hoverPreview;
   $('#convChatBubbles').value=conv.chatBubbles;
   $('#convSayText').value=conv.sayText; $('#convChatText').value=conv.chatText; updateSayDurLabels();   // v2.6.120
@@ -24793,6 +24826,7 @@ async function resumeSaved(){                                       // Resume, o
     const r=await uiDialog({ kind:'choose', title:'Resume', message:'This browser has saved two tables: your seat at \u201c'+at.room+'\u201d ('+at.name+')'+when(seat)+', and a game of your own'+when(solo)+'. Which one?', okText:'The seat at \u201c'+at.room+'\u201d', altText:'My own game' });
     if(!r) return; if(r==='alt'){ seat=null; fresh=solo; } }
   try{ board.classList.remove('l0mode'); feltTake(seat ? on : SAVE_KEY); const ok=restoreGame(fresh); if(ok) feltFrom(seat ? fresh : null); else tableKey=null; fitBoard();
+    if(seat) errNote({ room:at.room, you:at.name });
     if(ok && seat){ log('<span class="sysline">This is your seat at the table <b>'+esc(at.room)+'</b> ('+esc(at.name)+'), as this browser saved it. Nobody else sees what you do here. <b>Menu \u2192 Play \u2192 Join game</b> takes you back to the others.</span>', true); toast('Your seat at \u201c'+at.room+'\u201d, as this browser saved it. To play on with the others: Menu \u2192 Play \u2192 Join game.', 7000); } }
   catch(err){ tableKey=null; toast('The saved table could not be restored \u2014 it may be corrupted or from an old version.');
     try{ onClientError('resume-restore: '+(err&&err.message||err), 'autosave', 0, 0, err&&err.stack); }catch(e){} }   // caught-but-reported: contained locally, still pinged

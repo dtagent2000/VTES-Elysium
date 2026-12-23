@@ -248,7 +248,7 @@
   <details>
     <summary>Problem reports <span class="sub">— they land on your server</span></summary>
     <div>
-      <p>When a player at your table uses <span class="menu">Help → Report a problem…</span>, the report is posted to <em>your</em> server and appended to <code>elysium-errors.log</code> in the Data folder — one JSON line per report, with the last public log lines and a snapshot of the reporter's own view. No IP address is written. With a referee key set, <code>http://your-address/client-errors.txt?key=…</code> serves the log from a browser. Nothing is ever sent anywhere else.</p>
+      <p>When a player at your table uses <span class="menu">Help → Report a problem…</span>, the report is posted to <em>your</em> server and appended to <code>elysium-errors.log</code> in the Data folder — one JSON line per report, with the last public log lines (the players' names are in them) and a snapshot of the reporter's own view. When the program itself fails, a player's page sends a short report to your server without being asked, with the names of players and the room replaced; each player can turn that off in Settings. No IP address is written, and a record is deleted after 60 days at the latest, at the server's start or while it runs. With a referee key set, <code>http://your-address/client-errors.txt?key=…</code> serves the log from a browser. Nothing is ever sent anywhere else.</p>
     </div>
   </details>
 </section>
