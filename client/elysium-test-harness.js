@@ -152,7 +152,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   mpOnMsg: (typeof mpOnMsg!=='undefined'?mpOnMsg:undefined), MP_HANDLERS: (typeof MP_HANDLERS!=='undefined'?MP_HANDLERS:undefined),
   processCardData: (typeof processCardData!=='undefined'?processCardData:undefined), norm: (typeof norm!=='undefined'?norm:undefined),
   parseDeck: (typeof parseDeck!=='undefined'?parseDeck:undefined),
-  ROWS: (typeof stgAttempts!=='undefined'?{ gain:stgVoteGain, prisci:stgPrisci, contest:stgContest, minion:rowMinion, act:rowAct, table:rowT, attempts:stgAttempts, due:stgAttemptDue }:undefined),   // v2.7.2: what the page hands to the rows of the rules file, and what comes back
+  ROWS: (typeof stgAttempts!=='undefined'?{ gain:stgVoteGain, prisci:stgPrisci, how:stgHow, contest:stgContest, minion:rowMinion, act:rowAct, table:rowT, attempts:stgAttempts, due:stgAttemptDue }:undefined),   // v2.7.2: what the page hands to the rows of the rules file, and what comes back
   TERMS: (typeof stgTermsOn!=='undefined'?{ on:stgTermsOn, say:stgTermSay, cap:stgTermCap, keepOpen:stgKeepOpen, letGo:stgKeptGo, takeBack:takeBackHot }:undefined),   // v2.6.195: what an action asks of those who answer it; the counters kept open for my question; a card taken back from a bot
   deckTotals: (typeof deckTotals!=='undefined'?deckTotals:undefined),                        // v2.6.55: B-53 import guards
   deckSanityText: (typeof deckSanityText!=='undefined'?deckSanityText:undefined),
