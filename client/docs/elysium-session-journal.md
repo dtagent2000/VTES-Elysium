@@ -2,7 +2,7 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
-## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.1, server srv-2.7.1, regelfilen 1.4.0)
+## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.5, server srv-2.7.4, regelfilen 1.4.0)
 
 Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
 
@@ -52,6 +52,69 @@ En femte granskare spelade om alla 25 och fann fyra småsaker till. En av dem va
 
 **Grindar:** klientsviten 811/0 (v2.7.0 mot de 31 nya 0/31), loopbackbordet 91/0, regelfilen 1 124/0, kärnan 10/0, servern 134/0 (srv-2.7.0 132/2), protokollet 6/0, kanariefågeln 570/0, felmottagningen 64/0, vakten 42/0, hotseatkörningen med sin kontroll, inbäddningarna, B1 byte för byte, allt i en klon som den CI har. 105 böjningar av de nyaste reglerna, sidan och servern, en i taget, var och en röd i något prov.
 Bottarnas egna grindar i en kopia: hotseat 12/0, kanariefågel 284/2, samma två som har varit röda sedan v2.6.194. Vid bordet: 29 kort för hand och en slumpspelare med åtta lekar på båda borden, utan fel på sidan. Inte gjort: en oberoende granskning, Firefox, Safari, en telefon, ett parti mellan människor.
+
+## [BORDET I HANDEN] (23 december 2026, klient v2.7.4, srv-2.7.3 oförändrad, bot v0.7.3)
+
+Ägarens fråga Q14, byggd på rekommendationen, och den största av dem. På en telefon var korten mindre än 20 punkter breda, och det mesta av bordet krävde att man drog.
+
+**En spelares bräde i taget.** Överst en rad med turen, faserna, Undo, loggen och menyn. Under den alla spelare, från mitt byte runt till min jägare, med pool i stora siffror. Sedan det valda brädet med kort som går att läsa, scenen som ett kort med sina svar, och handen. Vyn följer partiet av sig själv, men aldrig medan ett finger ligger på den eller ett kort är öppet.
+
+**Ett tryck på ett kort öppnar ett ark** med kortets text och allt man kan göra med det. Raderna är det stora bordets egna menyer, så det som läggs till där finns här av sig självt. Det som är ett drag på det stora bordet är en rad: flytta, lägg på ett kort, lägg på någon annans bräde.
+
+**Det stora bordet finns kvar bakom**, i samma mått som en liten dator har, så det som skickas till de andra är detsamma. En telefon och en dator sitter vid samma bord.
+
+**Startsidan, dialogerna, lobbyn och Deck Lab** ryms i 360 punkters bredd. En surfplatta och en dator har bordet som det var.
+
+**Sammanslagningen.** Det här släppet och de två under det byggdes och granskades på v2.6.201 och hette då v2.6.202 till 204. Under tiden kom det som spelas som fakta (v2.7.0) till main, med bot v0.7.3 inbäddad, så de tre lades ovanpå och fick nya nummer. Nio ställen i klienten och sex i servern hade ändrats av båda. En mening om `busy` som hade fallit bort ur protokollet vid den förra sammanslagningen är tillbaka (§8).
+
+**Granskningen.** Någon som inte hade byggt vyn gick igenom den i riktiga telefoners mått. Från den sjätte minionen såg alla andra en hög i stället för kort. Ett dubbeltryck kunde avsluta turen. En rullning som började på en räknare ändrade den. Vid en delad telefon sade scenen namn på kort i den täckta handen. En skärmläsare läste upp kod. Och 53 av 67 rader som han hade sönder för hand märktes inte av testerna. Allt är lagat och granskat igen på den hopslagna koden: 6 095 slarviga tryck mot bottar och 1 531 steg online utan att ett kort försvann, blev två eller visades för fel person. Den genomgången hittade tre till, också lagade: texten vid en kryssruta var död under ett parti, en knapp var döv lika länge som telefonen hade sovit, och ett öppnat handkort gick att läsa när en delad telefons skärm slocknade.
+
+**Grindar:** klient 1135/0, loopback 113/0, dispatch 174/0, kärnan 10/0, reglerna 190/0, canary 572/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: av de 73 nya klienttesterna är 70 röda mot v2.7.3, och sedan faller körningen på den gamla sidan.
+
+**Osäkert.** **Ingen riktig telefon har sett den.** Allt är provat i Chrome med en telefons mått och beröring, så ett riktigt finger, Safari på en iPhone, tangentbordet som kommer upp och en sida som telefonen slänger i bakgrunden är öppna frågor. Rundturen har inget eget kapitel för vyn. Det telefonen utelämnar står i en lista i koden.
+
+## [DET FÖRSTA PARTIET] (23 december 2026, klient v2.7.3, srv-2.7.3, bot v0.7.2)
+
+Ägarens frågor Q9, Q10, Q11, Q13 och Q15, byggda på rekommendationerna: vägen in, den som tittar bort, och slutet på ett parti.
+
+**Ett tryck delar ut ett parti mot bottar** från startkortet, också i Lite. Det var tretton tryck som kortast. Vad det delar ut står under knappen, och *Change* öppnar lek, antal och hur bra de är. Första kvällen blir det Malkavian mot två bottar på nybörjarnivå: en enkel plan, ett byte och en jägare, och motståndare som lämnar plats för misstag.
+
+**Play offline** föreslår alla hjälpare på. Förut föreslog den turneringsläge, och då såg en ny spelare ingen scen.
+
+**Fliken säger till** när bordet väntar på mig och en annan flik ligger framför. Notis och ljud finns i Settings för den som vill. När min tur börjar står det i högst fem rader vad som har hänt sedan sist.
+
+**När partiet är slut** kommer resultatet på varje sida: vem som vann, om det är en *game win*, poäng, pool och vem som slog ut vem. *Play again* delar om direkt vid en skärm, med lottade platser. På nätet går rummet tillbaka till sin lobby med samma folk, lekar, bottar och inställningar, i stället för att alla ska in i ett nytt rum. Det är serverns nya verb `again`. Rummet får ett nytt salt, så att ingen
+sidas kopia av det gamla bordet kan tas för det nya.
+
+**Finish (Q13):** fält, listor, rutor och reglage har ett utseende i alla dialoger, och ingen etikett är mindre än 11 px.
+
+**Gammalt och smått på vägen.** En nedhållen Enter tryckte samma knapp om och om igen, och på *Join room* med fel lösenord blev det tio minuters spärr på ett enda tryck. En matchlängd som servern inte tar sägs nu, i stället för att matchen tyst blir utan klocka. *New deal* frågar överallt där det går att välja.
+
+**Granskningen.** Samma två som släppet under. De hittade att det gamla partiets bottar handlade vidare i det nya, att en gäst vars lina dött i tysthet satt vid det nya bordet med sin gamla hand, att en tom plats inte var någons byte, och att den som tittade på fick höra en annan runda än spelarna. Allt är lagat och provat igen: 40 kvällar med bottar i värdens sida, 48 med människor och 200 återkomster, dödat vid tolv olika ögonblick runt omstarten, utan en fel hand eller ett dubbelt kort. Den andra genomgången hittade att loggen sade "du" till fel person vid en delad skärm. Nu säger den ett namn där.
+
+**Grindar:** (på v2.6.201, innan v2.7.0 låg under) klient 1026/0, loopback 109/0, dispatch 171/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: 70 av de 71 nya klienttesterna är röda mot v2.7.2, och 9 av dispatch-testerna mot srv-2.7.2.
+
+**Osäkert.** Notiser och ljud är provade med ersättare, inte i en webbläsare som fått tillstånd. En bot i en egen process kan fortfarande göra ett drag eller två av det gamla partiet efter *Play again*; en lapp till bottprojektet säger vad som behövs. En flik som dödas inom en halv sekund från given får en ny hand, och bordet får veta det. Ingen utom vi har spelat det.
+
+## [BORDET GÅR ATT LÄSA] (23 december 2026, klient v2.7.2, srv-2.7.2, bot v0.7.2)
+
+Ägarens frågor Q8 och Q12, byggda på rekommendationerna. Det började med tio första blickar på bordet med en ny spelares ögon: vems tur är det, vem är mitt byte, vad kan jag spela, vems kort är det där?
+
+**Scenen har en egen rad** under menyraden. Filten börjar nedanför den i varje vy, så scenen ligger inte på någon, och ingenting flyttar sig när den kommer och går. Hemvyn på det öppna bordet är gjord för det som är fritt mellan raden och handen, så korten är större än förut.
+
+**Handen ligger alltid framme**, vid bordskanten, och det som går att spela just nu har en ljus kant. Ljuset är kortdörrens eget svar, inte en ny regel: samma funktioner som frågar när kortet spelas. De egna okontrollerade vampyrerna är uppvända för mig ensam, mörkare och med ett överkorsat öga.
+
+**Skyltar.** Varje minion har namn och blod av kapacitet. *PREY* och *PREDATOR* står i ord vid globerna, och vems tur det är. En pil går från den som handlar till målet. En fras står bredvid den som säger den, i stället för i stora bokstäver mitt på bordet.
+
+**Den som hade inställningar sedan förut** flyttas över en gång och får veta det en gång, med vägen tillbaka bredvid.
+
+**Vid en delad skärm** är nästa spelares hand täckt redan från given, och den öppnas inte av en pekare som har legat kvar där sedan förra turen. **När linan är nere** ligger de andra kvar på bordet och högarna i sina rutor, och ingen kan dela ut en ny hand från högar som inte finns där; förut tog det brädet med sig. Värden kan slå ut en plats som har blivit tom, och ändra dess pool.
+
+**Granskningen.** En som läste och körde koden och en som spelade hela partier som ny stoppade släppet, med rätta. Den första hittade en hand som låg öppen ett ögonblick när stolen bytte ägare vid en delad skärm, och en sida som räknade om sitt utseende vid varje rörelse med pekaren. Den andra hittade en hand som flydde från pekaren, blod som skymdes av en låst granne, och en notis som låg under *YOUR TURN!*. Allt är lagat och granskat igen på den hopslagna koden. Den andra genomgången hittade att nästa spelares hand fortfarande kunde öppnas av en pekare som aldrig lämnat den (gammalt, det finns på main också) och att ingen kunde ändra poolen på en plats som blivit tom. Båda är lagade.
+
+**Grindar:** (på v2.6.201, innan v2.7.0 låg under) klient 955/0, loopback 94/0, dispatch 162/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: 68 av de 69 nya klienttesterna är röda mot v2.6.201, och 3 av dispatch-testerna mot srv-2.6.60.
+
+**Osäkert.** Firefox, Safari och en svag dator är inte provade. I en hög där vampyrerna ligger tätare än ungefär 44 punkter kan en skylt skäras av: 5 av 438 gick att läsa som ett annat tal, mot 3 av 287 förut. När scenen har många svar kan dess rad fortfarande växa över de övre platserna.
 
 ## [DET SOM SPELAS SÄGS SOM FAKTA] (23 december 2026, klient v2.7.0, server srv-2.7.0)
 

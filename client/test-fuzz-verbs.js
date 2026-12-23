@@ -163,11 +163,12 @@ const tells = m => own(TELLS, m.t) ? TELLS[m.t](m) : { all: [m] };
 
 /* WHO MAY, beyond "only the host may": what must have been so before a message for it to change anything at the table, or for anybody there to hear of it.
    Written down here and not read from the server, so that a check which falls out of the server is missed by somebody. f: the room as it was; me: the
-   sender's seat in it, or its place among the watchers; seat: its number, 0 for a watcher */
+   sender's seat in it, or its place among the watchers; seat: its number, 0 for a watcher; s.dealt: this very line has been sent this seat's cards, in this game */
 const MAY = {
   chat: (f, me, seat) => f.chat && !me.quiet && (seat > 0 || f.spec), pass: (f, me, seat) => f.on && (!f.turn || f.turn === seat),
   seat: f => !f.on, start: f => !f.on, loadMatch: f => !f.on, saveMatch: f => f.on, tool: (f, me, seat, m) => !(f.on && m.kind === 'seating'),
-  deck: f => !(f.on && f.lock), redeal: f => f.on && !f.lock, vp: f => !(f.on && f.lock), unoust: f => !(f.on && f.lock)
+  redeal: (f, me, seat, m, s) => f.on && (!f.lock || (me.bare && !s.dealt)),   // under the lock only a hand that nobody can have looked at: nothing was laid or sealed from this seat in this game, and its cards went out on another line than the one that asks (srv-2.7.3)
+  deck: f => !(f.on && f.lock), vp: f => !(f.on && f.lock), unoust: f => !(f.on && f.lock)
 };
 const TAKES = new Set(['draw', 'drawCrypt', 'pileTop', 'pileTake', 'reveal', 'browse', 'shufPile', 'redeal']);   // the piles' verbs that ask for cards and bring none: a name in one of them is no card that comes back
 const WATCHER = new Set(['chat', 'leave', 'join', 'create', 'hello', 'back', 'ping']);   // what somebody who only watches may do at all (the last two: at a server that numbers its messages)
@@ -215,7 +216,7 @@ const count = L => { const m = new Map(); for(const x of L) m.set(x, (m.get(x) |
 
 class World {
   constructor(seed){ this.seed = seed; this.luck = dice(seed ^ 0x5eed5eed); this.tokens = new Set(); this.hashes = this.row = 0; this.hashAt = -1; this.files = {}; this.clock = makeClock(); this.C = []; this.at = -1; this.got = []; this.said = [];
-    this.open = new Map(); this.told = new Map(); this.pw = new Map(); this.saved = new Map(); this.shelves = new Map(); this.secrets = new Set(); this.deckOf = new WeakMap(); this.ms = 0; this.n = 0; this.boot(); }
+    this.open = new Map(); this.told = new Map(); this.pw = new Map(); this.saved = new Map(); this.shelves = new Map(); this.dealtOn = new WeakMap(); this.secrets = new Set(); this.deckOf = new WeakMap(); this.ms = 0; this.n = 0; this.boot(); }
   boot(){
     cur = this; this.S = load(this.clock, this.files); if(PLANT) PLANT(this.S);
     if(!this.S.CFG.adminPassHash){ this.S.CFG.adminPassHash = this.S.passHash('adminpw-zz9'); this.secrets.add('adminpw-zz9'); } this.row = 0; this.hashAt = -1; this.snaps = this.look();
@@ -263,7 +264,7 @@ class World {
     else {                                                            // 'msg'
       const raw = x.replace(/@([TO])(\d+)@/g, (a, b, n) => { const q = this.C[+n]; return (q && (b === 'T' ? q.tok : q.old)) || 'f'.repeat(24); });
       try{ m = JSON.parse(raw); }catch(e){} if(!m || typeof m !== 'object' || typeof m.t !== 'string') m = null; this.verb = m ? (ASKED.has(m.t) ? m.t : 'unknown') : 'garbage';
-      c.conn.last = this.clock.now; sender = { room: c.conn.room, player: c.conn.player, wname: c.conn.wname, host: !!(c.conn.admin || (c.conn.player && c.conn.room && c.conn.player.token === c.conn.room.hostToken) || c.conn.ref) };
+      c.conn.last = this.clock.now; sender = { room: c.conn.room, player: c.conn.player, wname: c.conn.wname, host: !!(c.conn.admin || (c.conn.player && c.conn.room && c.conn.player.token === c.conn.room.hostToken) || c.conn.ref), dealt: !!c.conn.player && this.dealtOn.get(c.conn.player) === c };
       if(m && (m.t === 'join' || m.t === 'create' || m.t === 'hello')){ if(m.t !== 'hello') c.asks = [m].concat(c.asks).slice(0, 8); for(const q of [m.pass, m.refPass]) if(typeof q === 'string' && /^pw-/.test(q)) this.secrets.add(q); if(m.t === 'hello' && m.admin === 'adminpw-zz9') c.admin = true; }
       const n0 = process.hrtime.bigint(), u0 = process.cpuUsage();
       try{ S.handle(c.conn, raw); }catch(e){ this.fault('throw', 'thrown out of handle(): ' + (e && e.stack || e)); }
@@ -307,6 +308,7 @@ class World {
     return J([g && g.lib, g && g.crypt, p.pubOwn, p.handBlob]).includes(n);
   }
   judge(G, m, c, sender, was, now){
+    for(const [n, a] of now){ const b = was.get(n); if(a.f.on && !(b && b.r === a.r && b.f.on)) a.P.forEach(p => this.dealtOn.delete(p)); }   // a game has begun: what was dealt in the last one is over
     for(const g of G){
       const o = g.m, p = g.player, room = g.room, me = this.person(g.c, room, p, g.wname), to = 'connection ' + g.c.i + (me ? ' (' + me + ')' : '');
       const bad = unclean(o); if(bad) this.fault('dirty', bad);
@@ -318,11 +320,11 @@ class World {
       for(const a of g.text.match(/10\.77\.\d+\.\d+/g) || []) if(a !== g.c.ip) this.fault('secret', 'somebody\u2019s address reached ' + to + ' in a \u201c' + o.t + '\u201d');
       if(o.t === 'joined' || o.t === 'took'){ this.entitled(g, o, m, c, was); if(o.token && o.token !== g.c.tok){ g.c.old = g.c.tok; g.c.tok = o.token; } if(!o.spect){ g.c.hand = []; g.c.table = []; } }
       if(o.t === 'roomList'){ if(o.admin && !g.c.admin) this.fault('seat', to + ' was made the server\u2019s admin without its password'); for(const L of o.rooms || []) for(const q of g.shy.get(L.room) || []) if((L.names || []).includes(q)) this.fault('leak', 'the room list names \u201c' + q + '\u201d, who asked not to be'); }
-      if(o.t === 'joined' && o.spect && room && (room.watchers || []).length > 10) this.fault('state', to + ' was let in as watcher number ' + room.watchers.length);        // whom the host has moved there is not counted: he may
+      if(o.t === 'joined' && o.spect && this.verb !== 'again' && room && (room.watchers || []).length > 10) this.fault('state', to + ' was let in as watcher number ' + room.watchers.length);        // whom the host has moved there is not counted: he may
       if((o.t === 'saveList' || o.t === 'matchSaved') && (o.saves || []).length > 3) this.fault('state', 'one group has ' + o.saves.length + ' saves');
       if(o.t === 'matchSaved' && room) this.saved.set(o.name, { room: room.name, pass: (this.pw.get(room.name) || {}).pass });
       for(const L of (o.t === 'saveList' || o.t === 'matchSaved') && room && Array.isArray(o.saves) ? o.saves : []){ const k = this.saved.get(L.name); if(k && !(k.room.toLowerCase() === room.name.toLowerCase() && k.pass === (this.pw.get(room.name) || {}).pass)) this.fault('gate', to + ' was shown the save \u201c' + L.name + '\u201d of another room'); }
-      if(o.t === 'dealt'){ g.c.hand = (o.hand || []).slice(); g.c.table = (o.unc || []).map(n => ({ n, id: 'c' + (++g.c.seq), zone: 'uncontrolled', kind: 'crypt', fd: true })); }
+      if(o.t === 'dealt'){ if(p) this.dealtOn.set(p, g.c); g.c.hand = (o.hand || []).slice(); g.c.table = (o.unc || []).map(n => ({ n, id: 'c' + (++g.c.seq), zone: 'uncontrolled', kind: 'crypt', fd: true })); }
       if(o.t === 'drew'){ if(o.zone === 'hand') g.c.hand.push(o.name); else g.c.table.push({ n: o.name, id: 'c' + (++g.c.seq), zone: o.zone, kind: o.kind, fd: o.zone === 'uncontrolled' }); }
     }
   }
@@ -332,6 +334,7 @@ class World {
     if(o.t === 'took' && by !== 'promote' && by !== 'loadMatch') this.fault('seat', 'a seat was given by \u201c' + by + '\u201d');
     const s = ((was.get(g.room && g.room.name) || {}).f || { P: [] }).P.find(q => q.p === g.player);   // the seat as it was
     if(!o.spect && s && s.sock === g.c.sock && s.tok === o.token) return;   // who sits there is told of their own seat again (the table has gone back to its lobby, say)
+    if(by === 'again' && o.spect && ((was.get(g.room && g.room.name) || {}).f || { W: [] }).W.some(q => q.sock === g.c.sock && q.ref === !!o.ref)) return;   // and who watches of their own place, as what they were: somebody whom the host has moved there never asked for it
     if(by === 'promote' || by === 'loadMatch'){ if(by === 'promote' && s && o.token === s.tok) this.fault('seat', 'the seat of ' + s.p.name + ' was given away, and the token of the one who left still opens it'); if(o.token && this.pw.has(key)) this.pw.get(key).toks.add(o.token); return; }   // the host's word
     const asks = g.c.asks.filter(j => name(j.room) === key), made = asks.find(j => j.t === 'create'), joins = asks.filter(j => j.t === 'join'), old = this.pw.get(key);
     if(made && !(joins.length && was.has(g.room && g.room.name) && old) && !o.spect){ this.pw.set(key, { pass: P(made.pass), ref: made.refPass === undefined ? '' : P(made.refPass).slice(0, 40), toks: new Set([o.token]), bot: made.bot === true }); return; }
@@ -350,7 +353,8 @@ class World {
       a.P.forEach((p, i) => {
         const h = b.P.indexOf(p); if(h < 0) return; const G1 = G.filter(g => g.player === p && /^(drew|revealed|dealt)$/.test(g.m.t)), same = b.mine[h] === a.mine[i]; if(same && this.verb === 'shufPile' && c && m && c.conn.player === p && a.piles[i] && G.some(g => g.c === c && g.m.t === 'pileN') && new Set(a.piles[i][m.pile === 'crypt' ? 1 : 0]).size > 9) this.fault('piles', 'shufPile left the pile of ' + p.name + ' as it lay'); if(same && !G1.length) return;   // one that is handed over and stays in the pile is there twice
         const mine = c && m && c.conn.player === p, verb = this.verb;
-        if(!mine && verb !== 'start' && !same) this.fault('piles', verb + ' changed what belongs to another seat (' + p.name + '): ' + differ(b.mine[h], a.mine[i]));
+        const bare = t => t.replace(/(\\*"pool\\*":)-?\d+/g, '$1#'), open = verb === 'hostSetPool' && !!p.vacant && !same && bare(b.mine[h]) === bare(a.mine[i]);   // srv-2.7.2: nobody sits there to take the pool off, so the host's word goes into the board that is kept for the seat: its pool, and nothing else
+        if(!mine && verb !== 'start' && !same && !open) this.fault('piles', verb + ' changed what belongs to another seat (' + p.name + '): ' + differ(b.mine[h], a.mine[i]));
         if(refused && !same) this.fault('piles', 'refused, and yet: ' + differ(b.mine[h], a.mine[i]));
         if(!a.piles[i]) return;
         const out = count([].concat(...G1.map(g => g.m.t === 'drew' ? [g.m.name] : g.m.t === 'revealed' ? g.m.names : g.m.t === 'dealt' ? g.m.hand.concat(g.m.unc) : []))), D = G1.some(g => g.m.t === 'dealt') || a.games[i] !== b.games[h];
@@ -377,8 +381,9 @@ class World {
   /* did the sender do, or say, only what is theirs? */
   rights(G, m, c, sender, was, changed){
     const R = sender.room, b = R && was.get(R.name); if(!b || b.r !== R || !ASKED.has(m.t)) return; const f = b.f, seat = f.P.findIndex(q => q.p === sender.player) + 1, me = seat ? f.P[seat - 1] : f.W.find(q => q.sock === c.sock) || {}, others = G.filter(g => g.c !== c && g.room === R);
-    const ok = !seat && !WATCHER.has(m.t) && !(sender.host && HOSTS.has(m.t)) ? false : own(MAY, m.t) ? MAY[m.t](f, me, seat, m) : true, what = changed.includes(R.name) ? differ(b.json, (this.snaps.get(R.name) || {}).json) : '';
+    const ok = !seat && !WATCHER.has(m.t) && !(sender.host && HOSTS.has(m.t)) ? false : own(MAY, m.t) ? MAY[m.t](f, me, seat, m, sender) : true, what = changed.includes(R.name) ? differ(b.json, (this.snaps.get(R.name) || {}).json) : '';
     if(!ok && (what || others.length)) this.fault('gate', this.verb + ' was not for ' + (seat ? 'seat ' + seat : 'a watcher') + ' to do, and ' + (what ? 'changed: ' + what : 'reached the table: ' + J(others[0].m).slice(0, 160)));
+    if(m.t === 'redeal' && f.lock && what && f.P.some(q => q.p !== sender.player && q.here && q.p.sock === q.sock) && !others.some(g => g.m.t === 'sys')) this.fault('silent', 'a hand was dealt anew under the lock, and the table was not told');
     if(!sender.host && !TOUCH.has(m.t)) f.P.forEach(q => { if(q.p !== sender.player && rec(q.p) !== q.rec && R.players.includes(q.p)) this.fault('piles', this.verb + ' changed another seat: ' + differ(q.rec, rec(q.p))); });
     if(m.t !== 'mute' && m.t !== 'promote') f.P.forEach(q => { if(R.players.includes(q.p) && !!q.p.muted !== q.quiet) this.fault('gate', this.verb + (q.quiet ? ' took the mute off ' : ' muted ') + q.p.name); });
     if(m.t === 'tally' && R.tally && R.tally.duel) for(const [k, d] of Object.entries(R.tally.duel)) if(+k !== seat && J(d) !== f.duel[k]) this.fault('voice', 'tally from seat ' + seat + ' has put seat ' + k + ' into the fight as ' + J(d));
@@ -398,7 +403,7 @@ class World {
   }
 }
 const rec = p => J([p.name, !!p.muted, p.vp || 0, !!p.out, p.seatPick || 0, !!p.anon, !!p.bot]);
-const facts = r => ({ host: r.hostToken, duel: Object.fromEntries(Object.entries((r.tally && r.tally.duel) || {}).map(([k, d]) => [k, J(d)])), turn: r.turnSeat | 0, on: !!r.started, lock: !!r.tournLock, chat: r.chat !== false, spec: r.specChat !== false, P: r.players.map(p => ({ p, sock: p.sock, tok: p.token, gone: !!p.vacant, deck: !!p.game, here: !!p.sock && !p.off, quiet: !!p.muted, rec: rec(p) })), W: (r.watchers || []).map(w => ({ sock: w.sock, quiet: !!w.muted })) });
+const facts = r => ({ host: r.hostToken, duel: Object.fromEntries(Object.entries((r.tally && r.tally.duel) || {}).map(([k, d]) => [k, J(d)])), turn: r.turnSeat | 0, on: !!r.started, lock: !!r.tournLock, chat: r.chat !== false, spec: r.specChat !== false, P: r.players.map(p => ({ p, sock: p.sock, tok: p.token, gone: !!p.vacant, deck: !!p.game, bare: !p.pub && !p.handBlob, here: !!p.sock && !p.off, quiet: !!p.muted, rec: rec(p) })), W: (r.watchers || []).map(w => ({ sock: w.sock, quiet: !!w.muted, ref: !!w.ref })) });
 function differ(a, b){                                                // where two records part, in words that fit on a line
   if(a === undefined) return 'the room is new'; if(b === undefined) return 'the room is gone'; let i = 0; while(i < a.length && a[i] === b[i]) i++; const s = Math.max(0, i - 40); return '\u2026' + J(a.slice(s, i + 60)) + ' became ' + J(b.slice(s, i + 60));
 }
@@ -435,9 +440,10 @@ function pubOf(r, c){
     cards: T.map((t, i) => ({ id: t.id, name: t.n, kind: t.kind, zone: t.zone, x: r.int(1000), y: r.int(600), locked: r.p(0.3), faceDown: t.fd, blood: t.b || 0, blue: 0, green: r.int(3), counters: r.p(0.1) ? ['+1 stealth'] : [], owner: r.p(0.1) ? X.who(r, c) : undefined,
       host: i && r.p(0.1) ? T[0].id : undefined, attached: i ? undefined : T.slice(1, 3).map(q => q.id), actSt: r.p(0.1) ? 'played' : undefined, _avSeq: r.p(0.2) ? 1e12 + r.int(1e6) : undefined, path: r.p(0.05) ? 'Caine' : undefined, sup: r.p(0.1) ? 'dom' : undefined, born: r.p(0.08) ? bornOf(r) : undefined })) };
 }
-const bornOf = r => ({ kind: r.of(['vampire', 'ally']), cap: r.of([undefined, 1, 4]), clan: r.of([undefined, 'Ventrue', 'Banu Haqim']), sect: r.of([undefined, 'Camarilla']), disc: r.p(0.3) ? ['dom', 'FOR'] : undefined });      // srv-2.7.1: a library card that has become a minion
+const bornOf = r => ({ kind: r.of(['vampire', 'ally']), cap: r.of([undefined, 1, 4]), clan: r.of([undefined, 'Ventrue', 'Banu Haqim']), sect: r.of([undefined, 'Camarilla']), disc: r.p(0.3) ? ['dom', 'FOR'] : undefined });      // srv-2.7.4: a library card that has become a minion
 const cardsOf = (r, c) => c.hand.slice(0, 8).map(n => ({ name: n, kind: 'lib' }));
 const MAKE = {
+  again: r => ({ end: r.p(0.6) || undefined }),
   board: (r, c) => { moveCards(r, c); return { pub: pubOf(r, c), undo: r.p(0.1) || undefined }; }, botcfg: r => ({ tempo: r.of(['standard', 'adaptive', 'turn']), waitSecs: r.span(1, 8) }),
   bounty: r => ({ award: r.of([undefined, true, false]), pool: r.of([undefined, 0, 9]) }), browse: r => ({ pile: r.of(['library', 'crypt']) }), chat: r => ({ msg: r.of(TEXT) }), closeRoom: () => ({}),
   ctrl: (r, c) => ({ seat: X.seat(r, c), cid: X.id(r, c), act: r.of(['blood+', 'blood-', 'lock', 'unlock', 'flip', 'burn']) }), decide: () => ({}), deck: r => newDeck(r, r.p(0.2)), delSave: (r, c, w) => ({ name: X.save(r, c, w) }), demote: (r, c) => ({ name: X.who(r, c) }), draw: () => ({}), drawCrypt: () => ({}),
@@ -478,7 +484,7 @@ function make(r, v, c, w){
   return m;
 }
 let MADE = null;
-const WEIGHT = { board: 12, draw: 5, drawCrypt: 3, handEscrow: 4, join: 7, create: 1.2, hello: 1, leave: 0.35, closeRoom: 0.12, kick: 0.5, demote: 0.5, promote: 1.2, redeal: 0.4, loadMatch: 1.2, saveMatch: 1.6, deck: 1.4, start: 2, seat: 2.5, bounty: 0.8, hostOust: 0.8, unoust: 1.2, hostUnoust: 1.4 };
+const WEIGHT = { again: 0.5, board: 12, draw: 5, drawCrypt: 3, handEscrow: 4, join: 7, create: 1.2, hello: 1, leave: 0.35, closeRoom: 0.12, kick: 0.5, demote: 0.5, promote: 1.2, redeal: 0.4, loadMatch: 1.2, saveMatch: 1.6, deck: 1.4, start: 2, seat: 2.5, bounty: 0.8, hostOust: 0.8, unoust: 1.2, hostUnoust: 1.4 };
 const LOBBY = new Set(['deck', 'seat', 'start', 'tool', 'chat', 'loadMatch', 'join', 'botcfg', 'kick', 'demote', 'promote', 'mute', 'listSaves', 'roll', 'setHelperPolicy']);
 
 /* ---------- a whole table: how it begins, and what is done to it ---------- */
@@ -557,6 +563,7 @@ const PLANTS = {
   'a missing clean': S => { const h = S.GAME_HANDLERS; h.edgePass = (c, room, p, m) => { const q = room.players[(m.toSeat | 0) - 1]; if(room.started && q && q.sock) q.sock.write(frameOf({ t: 'edgePass', toSeat: m.toSeat | 0, fromName: String(m.fromName || p.name).slice(0, 32) })); }; },
   'a word from somebody muted': S => { const h = S.GAME_HANDLERS, f = h.chat; h.chat = (c, room, p, m) => { const q = p.muted; p.muted = false; try{ return f(c, room, p, m); } finally{ p.muted = q; } }; },
   'a turn passed by whoever likes': S => { const h = S.GAME_HANDLERS, f = h.pass; h.pass = (c, room, p, m) => { if(room.started && !p.out) room.turnSeat = room.players.indexOf(p) + 1; return f(c, room, p, m); }; },
+  'a new hand for whoever has laid their cards': S => { const h = S.GAME_HANDLERS, f = h.redeal; h.redeal = (c, room, p, m) => { const q = room.tournLock; if(p && (p.pub || p.handBlob)) room.tournLock = false; try{ return f(c, room, p, m); } finally{ room.tournLock = q; } }; },
   'a card that is handed over and stays': S => { const h = S.GAME_HANDLERS, f = h.pileTake; h.pileTake = (c, room, p, m) => { const L = p.game && (m.pile === 'crypt' ? p.game.crypt : p.game.lib), n = L && L.length, r = f(c, room, p, m); if(L && L.length < n) L.push(S.cleanCard(m.name)); return r; }; },
   'a change before everything is read': S => { const h = S.GAME_HANDLERS, f = h.tally; h.tally = (c, room, p, m) => { if(room.started && (m.mode === 'block' || m.mode === 'vote') && !(room.tally && room.tally.mode === m.mode)) room.actAt = Date.now(); return f(c, room, p, m); }; },
   'a slow loop': S => { const h = S.GAME_HANDLERS, f = h.chat; h.chat = (c, room, p, m) => { const s = String(m.msg || '').slice(0, 30000); let n = 0; for(let i = 0; i < s.length; i++) for(let j = i; j < s.length; j++) if(s.charCodeAt(i) === s.charCodeAt(j)) n++; if(n < 0) return; return f(c, room, p, m); }; }

@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, W21 to W23 since v2.7.1). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -9,24 +9,20 @@ The owner, 22 December: the three reviews (#123, #124, #125) first, in a session
 23 December. (The client's gates were red on `main` from #130 until v2.6.196, which took its guide and its four new lines in.)
 
 **Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.3 are in `client/` and in the server, and the plan is the bot half's files
-and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Of the two things of ours that stood before its second wave of cards W27 is done (v2.7.0), and the rows of W28 are in the rules file (1.4.0); the page has yet to ask them. The card file is read since v2.7.1; what is left of W40 is one reading.
+and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Of the two things of ours that stood before its second wave of cards W27 is done (v2.7.0), and the rows of W28 are in the rules file (1.4.0); the page has yet to ask them. The card file is read since v2.7.5; what is left of W40 is one reading.
 **Two chats, two sets of lines (23 December):** the one that carries out #128 has W19 to W28, W36 to W40 and W50 to W59, and releases v2.7.x; the other has W29 to W35, W42 and on, saves, lines and UI, and goes on from v2.6.199. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
 
-**UI and UX.** Proposed on 22 December after a look at other card clients, in this order; a sketch of Q8 was shown.
+**UI and UX.** Q8 to Q15 were built on 23 December as they were recommended: the table, the hand and the Stage's row in v2.7.2, the first game, the sign in the tab, the results and the finish in v2.7.3, the phone in v2.7.4. What is left of them is taste:
 
 | | The question | Recommended |
 |---|---|---|
-| Q8 | The table: the hand always in view with what can be played now lit; one's own uncontrolled vampires face up for oneself alone; name, and blood of capacity, on every vampire; whose turn it is, prey and predator; an arrow from who acts to whom | Yes, first. The hand at the table's edge and larger cards exist already, as settings |
-| Q9 | A button on the start page that plays a starter deck against a bot | Yes: the shortest way there is 13 presses. It also gives Lite its bots, which changes an earlier decision |
-| Q10 | A sign that it is your turn while another tab is in front, and a short account of what has happened since your last one | Yes. Against people nothing tells you, and one bleed between bots is 10 to 11 lines in the log |
-| Q11 | A board of results after the game, and a button to play again | Yes. Online it takes a new room today, and in Lite nothing but a line of the log says that the game is over |
-| Q12 | A calmer table: a bubble stands beside the one who speaks, and the Stage does not cover the opponents' top row | Yes. The first part is begun: a bot's question is no bubble while the Stage asks it (v2.6.195) |
-| Q13 | Finish: four dialogs have white fields without a style, and some labels are too small and too pale | Yes |
-| Q14 | A view of its own for the phone, where cards are less than 20 px wide today | Yes, last: it is the largest of them |
-| Q15 | The offline dialog proposes tournament mode, and a new player then sees no Stage. All helpers on instead? | Yes |
+| Q29 | A first visit gets Lite, but not Lite's own three settings (animations and outlines hidden, no sound), so the Settings say *Lite mode (custom)* before anything has been touched. Which of the two is meant? | Keep the animations and drop the three settings |
+| Q30 | Shall the light in the hand (what can be played now) also mark the cards on the table that can be used now? | Not before somebody has played with it for some evenings |
+| Q31 | A server that has KRCG's `vtes.json` in its own `images/`: shall its page read that one before KRCG's? A table without internet begins at once; today's box refreshes its copy by hand once a quarter, so new cards would come late there | No: KRCG first, the server's own when that fails, as now |
+| Q32 | At one screen a player who gives up is ousted, and the predator gets the victory point and 6 pool, as online. The rulebook knows only the withdrawal, after the library is empty, and that pays the predator nothing | Leave it as it is |
 
 **Smaller, from before.**
 
@@ -75,13 +71,13 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
 
 ### 3.5 Cards and the Stage
 
-- **W24 What stays the player's on some twenty cards**, one sentence of each. (Hand sizes that count something, and *has to*, are read since v2.7.1.) *A second object or a choice after
+- **W24 What stays the player's on some twenty cards**, one sentence of each. (Hand sizes that count something, and *has to*, are read since v2.7.5.) *A second object or a choice after
   the first:* Blind Spot, Haqim's Law: Judgment, Blessing of the Beast, Power of All, Determine, Target Vitals, Claiming the Body, Fractura. *Who may block or whom it is at:*
   Blessed Audience (asks everybody, not only predator and prey), Follow the Alpha. *Lent or changed abilities:* Phagian, Azaneal, Mata Hari's masters, Mask of a Thousand
   Faces, Empowering the Puppet King [DOM], Edge of the World, Nest of Eagles. Gratiano's second ballot. The card file has most of it in `play` lines (`aim2`, `play`, `level`), which the page does not take from it yet.
 - **W25 Smaller:** 53 of 642 targets have words the engine does not know, and the player is asked. The window after an action is open for 30 seconds, which is a guess. A discount
   one locks or burns something for is not taken off. A card that is replaced when its vampire is a liaison waits for the player's word. Eyes of the Wild's later intercept for 1 blood is *By hand*.
-- **W55 What a card in play still leaves to the player** (v2.7.1). *The file has it in words:* a condition or a moment nobody at the table can judge is asked, and a sentence that no word of the
+- **W55 What a card in play still leaves to the player** (v2.7.5). *The file has it in words:* a condition or a moment nobody at the table can judge is asked, and a sentence that no word of the
   file says stays under the Stage until *Done*. *Known words that it says and does not do:* what the player picks (`pick`: a Discipline, a clan), `level`, `until`, `unless`, a circle; and a second limit (a hunting ground has two, a line holds one). *Asked, since nobody at the table can see it:* what happened in a combat (`did` knows the actions that are over and the cards that were played, not the rounds), what a strike is made with, whether it was dodged, what kind of damage it is, how somebody has voted, what a card was played on.
   *Read out of the texts still, and not from the file:* what costs more or less (`cost`), most bans (`cannot`), and who may play cards as something else (`play`: the text's reader knows allies that play as a vampire, not *as a prince*). *By hand:* a search of a library, a card taken out of an
   ash heap, what is shown from a hand, whatever changes on another **person's** board (a bot's is changed by the table's word), and a use that changes what a strike does to somebody outside the combat. *By itself, and not said yet:* what comes of a card as somebody plays it (`asPlayed`), and what falls on a
@@ -90,16 +86,16 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
   (a use burns it, and asks which where there are several kinds). *Zip Gun* refuses ammo in the rules file, and an ammo card names no target on the page, so nobody is told.
   *Across two releases:* a use is noted with its line in the card file; a match that is taken up again under another card file does not recognise what was used before (once each game, once while it lies there), and offers it again.
 - **W54 The reader of the texts says a wrong number on seven cards**: Bonecraft [VIC], Disarm [POT], Preternatural Strength [POT], Heroic Might [POT], Jackal [ANI], King's Favor and Stealing Years (what a
-  superior level adds *as above*, and a number with a condition). The card file goes first since v2.7.1, so it shows only on a page without the file.
+  superior level adds *as above*, and a number with a condition). The card file goes first since v2.7.5, so it shows only on a page without the file.
 
 ### 3.6 The shared plan (#128), the client's steps
 
 | | |
 |---|---|
-| W40 | **What we have promised the card work** (plan, 7.8). The files, the lists and the reading page are in v2.7.1; `playtest/inplay-pool.js` counts the questions. Left: thirty cards read against their text, in round 3 |
+| W40 | **What we have promised the card work** (plan, 7.8). The files, the lists and the reading page are in v2.7.5; `playtest/inplay-pool.js` counts the questions. Left: thirty cards read against their text, in round 3 |
 | W28 | **The page on the rows of the rulebook** (`SPEC-B-rules.md`). The rows are in the file (rules 1.4.0, section 15, `rules-cases.json`), and the page still has code of its own for them: a bleed that is reduced and raised again, a title that is yielded, an attempt that failed, what an attempt costs. Later steps: the deal and the draws (7), results against people (9). With `contest` (row 16) goes the exception that a card a bot has too is contested with nobody (v2.7.0; a title is contested with bots) |
 | W50 | **The rest of the relay into the core** (`SPEC-D-relay.md`, steps 2 and on): `tally`, `ctrl`, `give`, the piles, the turn. `log`, `say`, `chat` and `logTo` went over with v2.7.0. Each step holds the server, the bridge and the core side by side to the same fixtures (`test-core.js --before`) |
-| W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), a referendum's terms as facts, and which option of a line was chosen on a card from the hand (`o`; a use of a card in play says it since v2.7.1) |
+| W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), a referendum's terms as facts, and which option of a line was chosen on a card from the hand (`o`; a use of a card in play says it since v2.7.5) |
 | W52 | **An event waits for a line.** An `over` or a `fight` that no line of the player's own says goes with the next one they write, which may be a phase later. If a bot is held up by it, a page could send the field with an empty line -- which both halves would have to agree on |
 | W53 | **What the Stage has noted of an action outlives its table** (older than v2.7.0: the same on v2.6.198). `stgReset` forgets some of the Stage's fields and keeps the rest. Those know their action by its number, and on a new table the numbers begin at 1 again: where the first action of the last table was a referendum and that of the new one is too, it opens with the old terms filled in (`stg.terms`). Either every note goes with the table, or the numbers go on counting |
 
@@ -113,6 +109,15 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W62 | At one screen: two people vote within 3.5 seconds, and then a bot's message arrives that was written before both. The first one's votes are lost (constructed, not seen in 276 referendums) |
 | W63 | Tab walks out of an open dialog into the page behind it |
 | W64 | The tour's list keeps a basic chapter locked until the one before it is done. Each chapter lays its own table since v2.6.200, so the lock is no longer needed; it is the owner's design |
+| W65 | The Stage's row grows down when a question has many answers (46 px on the open table), over the uncontrolled cards of the upper seats; with two or three players that is somebody's globe |
+| W66 | The tour shows the table with the opened panel, which nobody has as the default since v2.7.2, and it has no chapter for the phone's view (v2.7.4): it shows the big table there and says so first |
+| W67 | At one screen with several people a vampire that is diablerised out of somebody else's torpor stays there (only a bot's is burned), and the next player in the chair can be asked about the blood hunt (`stgDiablerise`, `stg.hunt`) |
+| W68 | Whoever is out at a table with bots has to press once a round for the bots to play on |
+| W69 | Undo of one's own take of the Edge leaves it with nobody: it does not go back to whoever had it |
+| W70 | New vampires on a Structured board come out in one heap at its left edge |
+| W71 | Two bots added in the lobby within a second: the second one gets no seat |
+| W72 | The host's three buttons beside a guest in the lobby are 24 × 24 px and 4 px apart, too close for a thumb, and two of them (*to the watchers*, *mute*) act without asking |
+| W73 | Two lines that bot v0.7.3 writes when it acts and our table does not write when a person does: `NAME resigns the attempt to block (one block attempt at a time).`, when a bot's attempt is not taken up because another one stands, and `NAME resigns the attempt to block (no answer).`, when the person goes on over a prey that has said nothing: a bot that may block next is never asked (its handoff of 23 December, §1) |
 
 ## 4. To try: nobody has
 
@@ -120,7 +125,8 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 |---|---|
 | X1 | A whole match between people online with the Stage. So far seven single situations, played by a script in three windows of Chrome |
 | X2 | Firefox and Safari |
-| X3 | A real phone and a touch screen |
+| X3 | A real phone and a touch screen: the phone's view (v2.7.4) has been tried in Chrome's emulation only. Is 84 px of card right for a thumb; what do the keyboard over a chat field, an iPhone's own bars and the battery do? |
+| X9 | A real notification, and the dot on the tab's icon, in every browser (v2.7.3): headless Chrome has no notifications |
 | X8 | A shared link in Discord itself (the picture and the words, v2.6.200): the tags follow what Discord describes, and nobody has pasted one since |
 | X4 | A real mouse and touchpad: Shift + scroll in Chrome on Windows, the right button's events on Windows, a trackpad and Ctrl-click on macOS (with Ctrl as the key, a pinch over a card moves blood) |
 | X5 | An online table with bots and the bot ring. The bot half wants the log if a strike that is pressed before a bot in another tab has opened its round is lost there |

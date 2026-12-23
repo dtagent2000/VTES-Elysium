@@ -80,7 +80,7 @@ for (const f of ['CLAUDE.md', 'elysium-project-context.md', 'elysium-learnings.m
   row('test-client-logic.js',    c ? ('expects ' + c + ' s2c handlers') : 'MISSING');
   row('test-server-dispatch.js', s ? ('expects ' + s + ' c2s handlers') : 'MISSING');
   if (c && c !== '50') warn('client suite expects ' + c + ' handlers (current protocol: 50)');   // 46 -> 47 at v2.6.16: +tally (s2c); 47 -> 48 at v2.6.105: +closed; 48 -> 49 at v2.6.139: +botcfg; 49 -> 50 at v2.6.200: +busy
-  if (s && s !== '54') warn('server suite expects ' + s + ' handlers (current protocol: 54)');   // 51 -> 52 at server v2.6.11: +tally (c2s); 52 -> 53 at srv-2.6.36: +closeRoom; 53 -> 54 at srv-2.6.43: +botcfg
+  if (s && s !== '55') warn('server suite expects ' + s + ' handlers (current protocol: 55)');   // 51 -> 52 at server v2.6.11: +tally (c2s); 52 -> 53 at srv-2.6.36: +closeRoom; 53 -> 54 at srv-2.6.43: +botcfg; 54 -> 55 at srv-2.7.3: +again
   if (!c) warn('test-client-logic.js missing');
   if (!s) warn('test-server-dispatch.js missing');
   row('test-protocol-doc.js', read('test-protocol-doc.js') ? 'present' : 'MISSING');
