@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5, most of W28 and W53 since v2.7.6). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -98,7 +98,6 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
 | W50 | **The rest of the relay into the core** (`SPEC-D-relay.md`, steps 2 and on): `tally`, `ctrl`, `give`, the piles, the turn. `log`, `say`, `chat` and `logTo` went over with v2.7.0. Each step holds the server, the bridge and the core side by side to the same fixtures (`test-core.js --before`) |
 | W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), a referendum's terms as facts, and which option of a line was chosen on a card from the hand (`o`; a use of a card in play says it since v2.7.5) |
 | W52 | **An event waits for a line.** An `over` or a `fight` that no line of the player's own says goes with the next one they write, which may be a phase later. If a bot is held up by it, a page could send the field with an empty line -- which both halves would have to agree on |
-| W53 | **What the Stage has noted of an action outlives its table** (older than v2.7.0: the same on v2.6.198). `stgReset` forgets some of the Stage's fields and keeps the rest. Those know their action by its number, and on a new table the numbers begin at 1 again: where the first action of the last table was a referendum and that of the new one is too, it opens with the old terms filled in (`stg.terms`). Either every note goes with the table, or the numbers go on counting |
 
 ### 3.7 Small, and the rest of the security plan
 The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and W12.
