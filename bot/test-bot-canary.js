@@ -490,6 +490,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   rd('asPlayed', 'Ann is playing Fame — on Bot\'s Sully.', ['Ann', 'Fame', 'Bot', 'Sully'], 'a master as it is played on a vampire');
   rd('srCancel', 'Ann plays Sudden Reversal — cancels Bot\'s Blood Doll (its cost is not paid).', ['Ann', 'Bot', 'Blood Doll'], 'the canceller, the owner and the master');
   rd('srLate', 'Ann\'s Sudden Reversal comes too late for Bot\'s Blood Doll.', ['Ann', 'Bot', 'Blood Doll'], 'whose cancel came too late, and for which master');
+  rd('srCancel', 'Ann plays Wash — cancels Bot\'s Blood Doll (its cost is not paid).', ['Ann', 'Bot', 'Blood Doll'], 'the same line of another card that cancels a master');
+  rd('srLate', 'Ann\'s Wash comes too late for Bot\'s Blood Doll.', ['Ann', 'Bot', 'Blood Doll'], 'and its answer');
   rd('groveCancel', 'Ann locks Meditative Grove — Deep Song is cancelled (its cost is still paid).', ['Ann', 'Deep Song'], 'the Grove\'s Methuselah and the cancelled card');
   rd('polSuccess', 'Gilbert\'s political action succeeds — the referendum follows.', ['Gilbert'], 'the acting vampire of a successful political action');
   rd('yawp', 'Ann locks Yawp Court — Lisa enters combat with Bot\'s Gilbert.', ['Ann', 'Lisa', 'Bot', 'Gilbert'], 'the Court\'s owner, its Sabbat vampire and the acting vampire');
@@ -592,6 +594,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['TERM_reactCost', "Consign to Oblivion — reaction cards cost +1 blood or life this action and are not replaced until it ends."],
    ['TERM_nextCost', "Unleashing the Bestial Soul — the next reaction card this action costs +1 blood or life."],
    ['TERM_capMax', "Rexton \"Savage\" Abernathy (G6) — vampires with capacity 3 or less cannot block this action."],
+   ['TERM_titled', "Propaganda — titled vampires cannot block this action."],
+   ['TERM_alliesBut', "Force of Personality — non-zombie allies cannot block this action."],
    ['TERM_mill', "Parijat, the Dark Oracle (G6) — minions burn the top card of their library to attempt to block this action."],
    ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."]];
   const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }); u.send = () => {}; u.chat = () => {}; u.push = () => {};

@@ -551,7 +551,7 @@ const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves'
 /* The marks of one game (L-95): a fresh bot has none of these fields, so a new deal at the same table drops them all. Without it a second game began with what
    I had seen of a hand, a debt for a card fetched from the last library, 6 pool already collected from a prey of that name, Fame, Pentex Subversion. A new
    per-game field goes in here, or into the session's list in test-v5-cards.js (--newgame: what a second game still carries). */
-const GAME_MARKS = ['_actAgainUsed', '_ipFt', '_ipDone', '_ipEvSeen', '_ipEvTurn', '_ipForm', '_ipLast', '_ipLk', '_ipNone', '_ipPh', '_ipT', '_ipUN', '_ipUsed', 'handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
+const GAME_MARKS = ['_actAgainUsed', '_ootTrifle', '_ipFt', '_ipDone', '_ipEvSeen', '_ipEvTurn', '_ipForm', '_ipLast', '_ipLk', '_ipNone', '_ipPh', '_ipT', '_ipUN', '_ipUsed', 'handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
   '_ashurSeenBurned', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast', '_v5Quarry', '_v5QuarryUsed', '_v5Puppets', '_v5Age',
   '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt',
   '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
@@ -669,8 +669,8 @@ const L12 = {
   tyranny: /^(.+?) plays (.+?): vampires not on the Path of (.+?) get -1 vote\.$/,   // v0.6.234 (bot grammar, V5 wave 6b, D-124): Absolute Tyranny [POT][PRE] (fx.voteCut) -- m[1] the vampire, m[2] the card, m[3] the Path; a bot caller cuts its count (_tyrannyCut)
   payCancel: /^(.+?) burns (\d+) pool to cancel (.+?)\.$/,   // v0.6.233 (bot grammar): the blocking minion's controller cancels True Love's Face [OBF][PRE] as it is played (fx.cancelBlockPay) -- m[1] the Methuselah, m[2] the pool, m[3] the card; read in the actor's as-played window (_onPayCancel)
   asPlayed: /^(.+?) is playing (.+?)(?: \u2014 on (.+?)'s (.+?))?\.$/,   // v0.6.232 (V5 wave 5b, D-122, bot grammar): a master as it is played, BEFORE its cost and effect -- the 'as played' window (D-107 shape A); m[1] the Methuselah, m[2] the card, m[3] / m[4] its target's owner and vampire
-  srCancel: /^(.+?) plays Sudden Reversal \u2014 cancels (.+?)'s (.+?) \(its cost is not paid\)\.$/,   // v0.6.232 (bot grammar): m[1] the canceller, m[2] the master's Methuselah, m[3] the master -- the player takes the first it reads
-  srLate: /^(.+?)'s Sudden Reversal comes too late for (.+?)'s (.+?)\.$/,   // v0.6.232 (bot grammar): the player's answer to every other cancel (its window closed, or another came first) -- m[1] takes its card back
+  srCancel: /^(.+?) plays (?:.+?) \u2014 cancels (.+?)'s (.+?) \(its cost is not paid\)\.$/,   // v0.6.232 (bot grammar): m[1] the canceller, m[2] the master's Methuselah, m[3] the master -- the player takes the first it reads
+  srLate: /^(.+?)'s (?:.+?) comes too late for (.+?)'s (.+?)\.$/,   // v0.6.232 (bot grammar): the player's answer to every other cancel (its window closed, or another came first) -- m[1] takes its card back
   groveCancel: /^(.+?) locks Meditative Grove \u2014 (.+?) is cancelled \(its cost is still paid\)\.$/,   // v0.6.232 (bot grammar): m[1] the Grove's Methuselah, m[2] the frenzy card played on its Salubri [LSJ 20051113] -- a cancelled action is not performed
   polSuccess: /^(.+?)'s political action succeeds \u2014 the referendum follows\.$/,   // v0.6.232 (bot grammar): sent only while another seat shows an unlocked Yawp Court and a ready unlocked Sabbat -- m[1] the acting vampire; the window before the referendum
   yawp: /^(.+?) locks Yawp Court \u2014 (.+?) enters combat with (.+?)'s (.+?)\.$/,   // v0.6.232 (bot grammar): m[1] the Methuselah, m[2] its Sabbat, m[3] / m[4] the acting vampire's Methuselah and the acting vampire
@@ -8902,34 +8902,37 @@ class Bot {
         const live = this._w5Live().slice().sort((a, b) => a - b), i0 = live.indexOf(this.seat), N = live.length || 1;
         const dist = st => { const k = live.indexOf(st); return k < 0 ? 99 : (k - i0 + N) % N; };
         const order = asp.cands.slice().sort((a, b) => dist(a.seat) - dist(b.seat));
-        asp.cancelled = order[0].by; this.o.log('as played: ' + name + ' -- cancelled by ' + order[0].by + (order[0].human ? ' (a human)' : '') + (order.length > 1 ? ', first in turn order of ' + order.length : ''));
+        asp.cancelled = order[0].by; asp.card2 = order[0].card || 'Sudden Reversal'; this.o.log('as played: ' + name + ' -- cancelled by ' + order[0].by + (order[0].human ? ' (a human)' : '') + (order.length > 1 ? ', first in turn order of ' + order.length : ''));
         for(const c of order.slice(1)){
-          if(c.human) this.chat(c.by + ': ' + order[0].by + '\u2019s Sudden Reversal came first \u2014 take yours back.');
-          else this.send({ t: 'log', html: '<b>' + esc(c.by) + "</b>'s Sudden Reversal comes too late for <b>" + esc(this.o.name) + "</b>'s <b>" + esc(name) + '</b>.' });   // L12.srLate
+          if(c.human) this.chat(c.by + ': ' + order[0].by + '\u2019s ' + asp.card2 + ' came first \u2014 take yours back.');
+          else this.send({ t: 'log', html: '<b>' + esc(c.by) + "</b>'s " + esc(c.card || 'Sudden Reversal') + ' comes too late for <b>' + esc(this.o.name) + "</b>'s <b>" + esc(name) + '</b>.' });   // L12.srLate
           this._emit('sr-late', { by: c.by, card: name, human: !!c.human, first: order[0].by });
         }
       }
-      if(!asp.minion) this._aspLast = { card: name, at: Date.now(), cancelled: asp.cancelled };   // v0.6.233: a master's (the Sudden Reversal 'too late' replies read it)
+      if(!asp.minion) this._aspLast = { card: name, at: Date.now(), cancelled: asp.cancelled, by: asp.card2 };   // v0.6.233: a master's (the Sudden Reversal 'too late' replies read it)
     }
-    return { cancelled: asp.cancelled };
+    return { cancelled: asp.cancelled, card: asp.card2 || null };
   }
-  _asPlayedCancelled(name, by){      // my master was cancelled as it was played: it goes to my ash heap and is replaced; nothing paid, no effect, no trifle action (the master phase action is spent at the call site) [LSJ 20090626]
+  _cancelMpa(card){ const e = card && this._w5E(card); return Math.max(0, ...((e && e.modes) || []).map(mo => (mo.fx && mo.fx.cancelMasterMpa) | 0), 0); }   // V5C: Wash -- 'That Methuselah gets +1 master phase action immediately'
+  _asPlayedCancelled(name, by, card){      // my master was cancelled as it was played: it goes to my ash heap and is replaced; nothing paid, no effect, no trifle action (the master phase action is spent at the call site) [LSJ 20090626]
     const j = this.hand.indexOf(name); if(j >= 0){ this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; }
     this._toAsh(name);
     this._emit('sr-cancelled', { card: name, by });
-    this.o.log('master-play: ' + name + ' is cancelled by ' + by + '\u2019s Sudden Reversal (nothing paid)');   // the duplicate rule: the canceller's line says it at the table
+    this.o.log('master-play: ' + name + ' is cancelled by ' + by + '\u2019s ' + (card || 'Sudden Reversal') + ' (nothing paid)' + (this._cancelMpa(card) ? '; I have my master phase action back' : ''));   // the duplicate rule: the canceller's line says it at the table
     this.push();
   }
-  _srCard(){ return this.hand.find(n => { const e = this._w5E(n); return !!(e && e.oot && (e.modes || []).some(mo => mo.fx && mo.fx.cancelMaster)); }) || null; }   // fx.cancelMaster -- a literal read
+  _srCards(seat){ const by = n => { const e = this._w5E(n), mo = e && e.oot && (e.modes || []).find(m => m.fx && m.fx.cancelMaster && !m.no); return mo && (mo.fx.cancelMaster !== 'beside' || seat === this.preySeat() || seat === this.prevLive(this.seat)) ? { name: n, e, mo } : null; }; return [...new Set(this.hand)].map(by).filter(Boolean); }   // fx.cancelMaster -- a literal read: true (Sudden Reversal) or 'beside' (Wash: a master of my predator or prey)
   _srFor(seat, card, tgt){           // cancel another Methuselah's master as it is played? { name, owner, card, gain, price, why } or null -- out of turn only, one out-of-turn master before my next master phase (R-42)
     if(this.out || !this.started || !seat || seat === this.seat || this.turnSeat === this.seat || (this._ootDebt | 0) > 0 || !this.live(seat)) return null;
-    const sr = this._srCard(); if(!sr) return null;
+    const mine = this._srCards(seat); if(!mine.length) return null;
     const e = this._w5E(card); if(!e || !(e.t || []).includes('master') || e.oot) return null;   // v1: masters played in their master phase (an out-of-turn one gets no window, a rider)
     const g = this._srGain(seat, card, e, tgt);
-    let price; this._quietHold = true; try { price = this._bestMasterFor(new Set()).length ? 1.0 : 0.3; } finally { this._quietHold = false; }   // my next master phase's action: another master I would play, else the card's own option value (thresholds: Claude's, spec \u00a712.2) -- read out of turn, so no hold row (_w5HoldNote)
-    const row = { owner: this.seatName(seat), card, gain: +g.gain.toFixed(2), price, why: g.why };
-    if(!(g.gain > price)){ this.o.log('sudden reversal: ' + card + ' (' + row.owner + ') not cancelled -- ' + g.why + ', gain ' + row.gain + ' against ' + price); this._emit('sr-decline', row); return null; }   // the decision's other side, a row (D-93; 5b's egress review)
-    return Object.assign({ name: sr }, row);
+    let next; this._quietHold = true; try { next = this._bestMasterFor(new Set()).length ? 1.0 : 0.3; } finally { this._quietHold = false; }   // my next master phase's action: another master I would play, else the card's own option value (thresholds: Claude's, spec \u00a712.2) -- read out of turn, so no hold row (_w5HoldNote)
+    /* A trifle gives the action back in my next master phase: only its own option value. The action it gives them (Wash) is worth a card's option value to them: 0.3 (Claude's) */
+    const best = mine.map(c => ({ name: c.name, price: c.e.trifle ? 0.3 : next, gain: g.gain - 0.3 * ((c.mo.fx.cancelMasterMpa) | 0) })).sort((a, b) => (b.gain - b.price) - (a.gain - a.price))[0], price = best.price;
+    const row = { owner: this.seatName(seat), card, gain: +best.gain.toFixed(2), price, why: g.why };
+    if(!(best.gain > price)){ this.o.log((best.name === 'Sudden Reversal' ? 'sudden reversal' : best.name.toLowerCase()) + ': ' + card + ' (' + row.owner + ') not cancelled -- ' + g.why + ', gain ' + row.gain + ' against ' + price); this._emit('sr-decline', row); return null; }   // the decision's other side, a row (D-93; 5b's egress review)
+    return Object.assign({ name: best.name }, row);
   }
   _srGain(seat, card, e, tgt){       // what the master would be worth to me if it resolved, sign turned, with the cost its owner keeps (a cancelled master is not paid for)
     const saved = this._seatW(seat) * ((e.cost && e.cost.pool) || 0);
@@ -8948,14 +8951,16 @@ class Bot {
   _playSr(seat, owner, card, d, human){   // my Sudden Reversal: to my ash heap (replaced after the window), my next master phase's action (R-42), the frozen line; a human owner is told in chat
     const i = this.hand.indexOf(d.name); if(i < 0) return false;
     this.hand.splice(i, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(d.name);
-    if(!human){ (this._replHold || (this._replHold = [])).push({ until: 'srWindow', card: d.name }); this._emit('replace-held', { card: d.name, until: 'srWindow' }); }   // v0.6.239 (the egress review, finding 1): [LSJ 20061207] 'Cards are not replaced during the "as played" window.' -- held until the window closes (_srWindowClosed: the owner's next master or phase line, or the turn change) or my cancel comes too late (_onSrLate takes the hold back with the card; after the close, one owed draw fewer, or a discard down when the replacement was drawn); _replaceLate drew it at the end of this very dispatch, inside the window, and a late cancel then left 8 cards. A human's master has no window (the cancel stands at once)
+    const own = this._w5E(d.name) || {}, mpa = this._cancelMpa(d.name);
+    if(!human && !own.noReplace){ (this._replHold || (this._replHold = [])).push({ until: 'srWindow', card: d.name }); this._emit('replace-held', { card: d.name, until: 'srWindow' }); }   // v0.6.239 (the egress review, finding 1): [LSJ 20061207] 'Cards are not replaced during the "as played" window.' -- held until the window closes (_srWindowClosed: the owner's next master or phase line, or the turn change) or my cancel comes too late (_onSrLate takes the hold back with the card; after the close, one owed draw fewer, or a discard down when the replacement was drawn); _replaceLate drew it at the end of this very dispatch, inside the window, and a late cancel then left 8 cards. A human's master has no window (the cancel stands at once)
     this._ootDebt = (this._ootDebt | 0) + 1;
+    if(own.trifle) this._ootTrifle = true;   // V5C: Wash is a trifle -- its action comes in my next master phase, one from trifles a phase
     this._srSent = { owner, card, name: d.name, at: Date.now(), hold: !human };
     this._emitPlay(d.name, 'sudden-reversal', null);
     this._emit('sr-cancel', { owner, card, gain: d.gain, price: d.price, why: d.why, human: !!human });
     this.fxClone({ name: d.name, kind: 'lib' }, 'cancels ' + card);
     this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> plays <b>' + esc(d.name) + '</b> \u2014 cancels <b>' + esc(owner) + "</b>'s <b>" + esc(card) + '</b> (its cost is not paid).' });   // L12.srCancel
-    if(human) this.chat(owner + ': your ' + card + ' is cancelled by my Sudden Reversal \u2014 put it in your ash heap; its cost is not paid.');
+    if(human) this.chat(owner + ': your ' + card + ' is cancelled by my ' + d.name + ' \u2014 put it in your ash heap; its cost is not paid' + (mpa ? ', and you have ' + mpa + ' more master phase action' + (mpa > 1 ? 's' : '') : '') + '.');
     this.push();
     return true;
   }
@@ -9010,12 +9015,12 @@ class Bot {
     { const pc = this._cancelPayFor(seat, card, owner, vamp); if(pc){ this._payCancel(pc); return; } }   // v0.6.233: a minion's card at my blocker (True Love's Face)
     const d = this._srFor(seat, card, vamp ? { owner, name: vamp } : null); if(d) this._playSr(seat, who, card, d, false);
   }
-  _onSrCancel(by, card){             // the player's side: a cancel read in my open window is a candidate (the window's close takes the first in turn order); after it, too late
+  _onSrCancel(by, card, sr){             // the player's side: a cancel read in my open window is a candidate (the window's close takes the first in turn order); after it, too late
     const asp = this._asp;
-    if(asp && asp.open && !asp.minion && FX_NORM(asp.card) === FX_NORM(card)){ if(!asp.cands.some(c => c.by === by)) asp.cands.push({ by, seat: this._seatOfName(by), human: false }); return; }
+    if(asp && asp.open && !asp.minion && FX_NORM(asp.card) === FX_NORM(card)){ if(!asp.cands.some(c => c.by === by)) asp.cands.push({ by, seat: this._seatOfName(by), human: false, card: sr }); return; }
     this._emit('sr-late', { by, card, human: this._isHumanName(by), first: null });
-    if(this._isHumanName(by)) return this.chat(by + ': too late \u2014 my ' + card + ' has resolved; take your Sudden Reversal back.');
-    this.send({ t: 'log', html: '<b>' + esc(by) + "</b>'s Sudden Reversal comes too late for <b>" + esc(this.o.name) + "</b>'s <b>" + esc(card) + '</b>.' });   // L12.srLate
+    if(this._isHumanName(by)) return this.chat(by + ': too late \u2014 my ' + card + ' has resolved; take your ' + (sr || 'Sudden Reversal') + ' back.');
+    this.send({ t: 'log', html: '<b>' + esc(by) + "</b>'s " + esc(sr || 'Sudden Reversal') + ' comes too late for <b>' + esc(this.o.name) + "</b>'s <b>" + esc(card) + '</b>.' });   // L12.srLate
   }
   _srWindowClosed(why, drawNow){     // v0.6.239 (the egress review, finding 1): my Sudden Reversal's window has closed and my cancel stood. The owner arbitrates at the window's close and answers every other cancel with L12.srLate before it moves on; what shows it moved on is its next master's line (L12.asPlayed), its next phase's line or the turn change -- not any line of its own (pass 2, finding 1: an archetype note can come inside its window). The record stays, marked closed, until the turn change: a 'too late' that still comes (a cancel that reached the owner after its window, the register's 14.7) is honoured (_onSrLate)
     const s = this._srSent; if(!s || s.closed) return;
@@ -9036,20 +9041,22 @@ class Bot {
     }
     { const H = this._replHold || []; if(H.length > (this._drawOwed | 0)) H.length = this._drawOwed | 0; }   // no hold outlives the draw it held
     if((this._ootDebt | 0) > 0) this._ootDebt--;
+    if((this._w5E(s.name) || {}).trifle) this._ootTrifle = false;
     this._emit('sr-taken-back', { owner, card });
     this.push();
   }
   _srOnHumanFx(m){                   // a HUMAN's card play (the client's fx clone): their Sudden Reversal in my open window, or their master for mine
     const who = this._humanAt(m.seat | 0), name = m.card && m.card.name; if(!who || !name) return;
-    const e = this._w5E(name); if(!e) return;
-    if(e.oot && (e.modes || []).some(mo => mo.fx && mo.fx.cancelMaster)){   // their Sudden Reversal
+    const h = this.fxLookup(name), e = this._w5E(name); if(!e || !h) return;
+    if(e.oot && (e.modes || []).some(mo => mo.fx && mo.fx.cancelMaster)){   // their Sudden Reversal, their Wash
       if(this.turnSeat !== this.seat) return;
       const asp = this._asp, last = this._aspLast;
-      if(asp && asp.open && asp.minion) return this.chat(who + ': Sudden Reversal cancels a master card \u2014 my ' + asp.card + ' is not one; take it back.');   // v0.6.233: a minion's card in its window (True Love's Face) -- no candidate, no 'too late' about an older master
-      if(asp && asp.open && !asp.minion){ if(!asp.cands.some(c => c.by === who)) asp.cands.push({ by: who, seat: m.seat | 0, human: true }); return; }   // a candidate, as a bot's line (the close takes the first in turn order). v0.6.233 (the egress review, finding 6): a master's window only
+      if(asp && asp.open && asp.minion) return this.chat(who + ': ' + h.name + ' cancels a master card \u2014 my ' + asp.card + ' is not one; take it back.');   // v0.6.233: a minion's card in its window (True Love's Face) -- no candidate, no 'too late' about an older master
+      if(asp && asp.open && !asp.minion && h.e.modes.some(mo => mo.fx && mo.fx.cancelMaster === 'beside') && ![this.preySeat(), this.prevLive(this.seat)].includes(m.seat | 0)) return this.chat(who + ': ' + h.name + ' cancels only a master of your predator or prey \u2014 take it back.');
+      if(asp && asp.open && !asp.minion){ if(!asp.cands.some(c => c.by === who)) asp.cands.push({ by: who, seat: m.seat | 0, human: true, card: h.name }); return; }   // a candidate, as a bot's line (the close takes the first in turn order). v0.6.233 (the egress review, finding 6): a master's window only
       if(last && Date.now() - last.at < 20000){
-        if(!last.cancelled) this.chat(who + ': too late \u2014 my ' + last.card + ' has resolved; take your Sudden Reversal back.');
-        else if(last.cancelled !== who) this.chat(who + ': ' + last.cancelled + '\u2019s Sudden Reversal came first \u2014 take yours back.');
+        if(!last.cancelled) this.chat(who + ': too late \u2014 my ' + last.card + ' has resolved; take your ' + h.name + ' back.');
+        else if(last.cancelled !== who) this.chat(who + ': ' + last.cancelled + '\u2019s ' + (last.by || 'Sudden Reversal') + ' came first \u2014 take yours back.');
       }
       return;
     }
@@ -11763,7 +11770,7 @@ class Bot {
     if((m = t.match(L12.payCancel))){ if(who !== this.o.name) this._onPayCancel(m[1], m[3]); return; }
     if((m = t.match(L12.tyranny))){ const rc = this._refCall; if(rc && !rc.closed && who !== this.o.name && !rc.tyr){ rc.tyr = { notPath: m[3], by: who, vamp: m[1] }; this._emit('vote-cut-in', { by: who, vamp: m[1], card: m[2], path: m[3] }); this.o.log('referendum: ' + who + "'s " + m[2] + ' -- vampires not on the Path of ' + m[3] + ' get -1 vote (my count cuts them)'); if(rc.arm) rc.arm(); } return; }   // v0.6.234 (D-124): another bot's Absolute Tyranny in my referendum   // v0.6.233: my True Love's Face cancelled as it is played
     if((m = t.match(L12.asPlayed))){ if(who !== this.o.name) this._onAsPlayed(who, m[2], m[3] || null, m[4] || null); return; }   // v0.6.232 (D-122): another Methuselah's master as it is played -- my Sudden Reversal
-    if((m = t.match(L12.srCancel))){ if(who !== this.o.name && m[2] === this.o.name) this._onSrCancel(m[1], m[3]); else if(who !== this.o.name && this._isHumanName(m[2])) this._srSeenHuman = { owner: m[2], card: m[3], at: Date.now() }; return; }   // v0.6.232: a cancel of my master -- the window's candidates; another bot's cancel of a human's master -- mine holds
+    if((m = t.match(L12.srCancel))){ if(who !== this.o.name && m[2] === this.o.name) this._onSrCancel(m[1], m[3], (/ plays (.+?) \u2014 cancels /.exec(t) || [])[1]); else if(who !== this.o.name && this._isHumanName(m[2])) this._srSeenHuman = { owner: m[2], card: m[3], at: Date.now() }; return; }   // v0.6.232: a cancel of my master -- the window's candidates; another bot's cancel of a human's master -- mine holds
     if((m = t.match(L12.srLate))){ if(who !== this.o.name && m[1] === this.o.name) this._onSrLate(m[2], m[3]); return; }      // v0.6.232: my cancel came too late -- the card back to my hand
     if((m = t.match(L12.groveCancel))){ if(who !== this.o.name) this._onGroveCancel(who, m[2]); return; }   // v0.6.232: Meditative Grove cancelled my rush as it was played
     if((m = t.match(L12.polSuccess))){ if(who !== this.o.name) this._onPolSuccess(who, m[1]); return; }   // v0.6.232: a successful political action -- my Yawp Court?
@@ -13610,6 +13617,7 @@ class Bot {
       if((this._ootDebt | 0) > 0){ this.phaseUsed.master += this._ootDebt | 0; this._emit('oot-debt', { n: this._ootDebt | 0 }); this._ootDebt = 0; }   // v0.6.215 (V5 wave 3): an out-of-turn master played since my last turn used this master phase's action (the rulebook: it counts against the next master phase)
       this.phaseBonus = { master: 0, influence: 0, discard: 0 };    // TEMPORARY bonuses (Trifle, a future Parthenon-class card) never carry over
       this._trifleBonusUsed = false;                                // Trifle's OWN cap (max +1/turn, independent of any other bonus source)
+      if(this._ootTrifle){ this._ootTrifle = false; this._grantTrifleBonus(); }   // V5C: an out-of-turn trifle (Wash) since my last turn: its action comes in this master phase, the one from trifles it may have
       this._recomputePhaseActs();                                   // refresh the PERMANENT baseline from whatever's in play right now
       this._recomputeHandSizeBaseline();                            // v0.6.33: same "refresh from what's in play" spirit, for permanent handSize sources (Elder Library etc.) that may have entered play since last checked
       await this._checkAshurTableWide();                            // v1.4.3: catch a human's (or another bot's) Ashur Tablets threshold crossed since my last turn -- my own copies get swept as collateral, no benefit, before anything else this turn happens
@@ -13696,7 +13704,7 @@ class Bot {
           const _ap = await this._asPlayed(d.pick.name, { target: _apT ? { owner: this.seatName(_apT.seat), name: _apT.name } : null,
             verb: _lockT ? 'locks ' + _lockT.name : _fmT ? 'on ' + _fmT.name : _hvT ? 'on ' + _hvT.name : _sjM ? 'in play' : _nbT ? 'on ' + _nbT.name : ((_w4 && _w4.grandBall) || d.pick.persistent) ? 'is put in play' : 'resolves' });
           if(this.out || this._gameOver()) break;   // L-89: the flow stops at its await
-          if(_ap.cancelled){ this._asPlayedCancelled(d.pick.name, _ap.cancelled); played.add(FX_NORM(d.pick.name)); this.phaseUsed.master++; continue; }
+          if(_ap.cancelled){ this._asPlayedCancelled(d.pick.name, _ap.cancelled, _ap.card); played.add(FX_NORM(d.pick.name)); this.phaseUsed.master += 1 - this._cancelMpa(_ap.card); continue; }
           const j = this.hand.indexOf(d.pick.name);      // re-anchor by NAME after the window's await (v0.4.2's bounce lesson: idx computed before a pause may no longer hold)
           if(j < 0 || (d.pick.cost && d.pick.cost >= (this.pool | 0))){ played.add(FX_NORM(d.pick.name)); continue; }   // the pool moved under the window: exclude and let the loop try the next candidate (played only grows)
           this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._noteReplHold(d.pick.name);   // v0.6.235: a master's 'Do not replace until ...' (Wash, Liquidation)
@@ -16825,6 +16833,7 @@ function ipLines(lib, doc){    // -> { rec(name), table(rec, i), play(name, i, t
 const IP = {
   _ipOn(){ if(this._ipDocs === undefined || (!this._ipDocs && !IS_NODE)) this._ipDocs = ipDoc(this.o); return !!this._ipDocs && !!this.fx && !!ipRules(); },
   _ipRec(name){                // the record of a card, once for all bots that share the library
+    if(!this._ipDocs && !this._ipOn()) return null;
     const F = this.fx, D = this._ipDocs, K = F._ip && F._ip.doc === D ? F._ip : (F._ip = { doc: D, at: new Map(), n: 0, lib: { ok: true, seen: new Map(), find: (t, nm) => { const r = K.at.get(nm); return r ? r.entry : null; } } }); let r = K.at.get(name); if(r !== undefined) return r;
     const h = this.fxLookup(name), had = h && h.name !== name ? this._ipRec(h.name) : null; r = had || (h ? ipRecord(h, h.e.id !== undefined ? D.cards[h.e.id] || null : null) : null); if(r && !had) r.i = ++K.n; K.at.set(name, r); return r; },
   _ipSig(){                    // two running sums over what an answer can hang on: every card's name, place, lock, blood, counters and bearer, each seat's pool, hand and Edge, the turn. null: no card on the table has a line to read here

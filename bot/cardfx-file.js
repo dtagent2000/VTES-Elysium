@@ -155,7 +155,14 @@ function otherwise(E){
   return E;
 }
 /* ---- a play line -> its modes ---- */
+/* A master that cancels another Methuselah's master as it is played (Sudden Reversal; Wash: 'beside', their predator's or prey's, who has the action back). What Wash says of an out-of-turn master stands in `rest`: the bots cancel none. */
+function cancelsMaster(l, x0){
+  const q = arr(l.if), p = q.length === 1 && q[0].played, E = arr(l.fx); if (l.when !== 'asPlayed' || !same(x0.t, ['master']) || !isObj(p) || !only(p, 'card', 'by') || !same(p.card, { kind: 'card', words: ['master'] }) || !['others', 'beside'].includes(p.by) || l.or || l.price || l.act || l.aim) return null;
+  if (l.rest && !arr(l.rest).every(k => /\bout-of-turn master\b/i.test((x0.said = x0.said || sentences(x0.text))[k] || ''))) return null; const [c, m] = E; if (!c || c.do !== 'cancel' || !c.free || c.if || c.when || E.length > 2 || (m && !(m.do === 'mpa' && num(m.n) && m.to === 'caster' && only(m, 'do', 'n', 'to')))) return null;
+  return [{ at: null, fx: Object.assign({ cancelMaster: p.by === 'beside' ? 'beside' : true }, m ? { cancelMasterMpa: m.n } : null) }];
+}
 function playLine(l, i, x0){
+  { const z = cancelsMaster(l, x0); if (z) return z; }
   { const E = otherwise(arr(l.fx)); if (E !== l.fx && E.length !== undefined && !same(E, arr(l.fx))) l = Object.assign({}, l, { fx: E }); }
   if (arr(l.or).length === 2 && !arr(l.fx).length){ const [p, q] = l.or.map(o => arr(o.fx)).sort((m, n) => m.length - n.length); if (p.length === 1 && p[0].do === 'bleed' && q.length === 2 && q.some(e => e.do === 'stealth') && q.some(e => same(e, p[0]))) return playLine(Object.assign({}, l, { or: undefined, fx: q }), i, x0).map(m => { m.fx.stealthOpt = true; return m; }); }
   if (arr(l.or).length){ const M = l.or.map(o => playLine(Object.assign({}, l, { or: undefined, fx: arr(l.fx).concat(arr(o.fx)) }), i, x0)); return [].concat(...M); }      // 'maneuver or press': a mode for each choice

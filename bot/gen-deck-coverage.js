@@ -196,7 +196,8 @@ const CLASS = {
   piperRecruit: 'play', autoPassRef: 'play', zombieCounter: 'play',   // Piper (CARD_HANDLERS.piper); Día de los Muertos (CARD_HANDLERS.dia, _callReferendum's auto-pass); Cursed Abattoir (_w5ZombieBurned)
   /* v1.1.49 (18 Nov 2026, bot v0.6.232, V5 wave 5b, RULINGS D-122): the 'as played' window's cards. A mode's `frenzy` tag is no fx key (a mode
      property, like `dir`): the Grove reads it through _frenzyOpp. */
-  cancelMaster: 'play',   // Sudden Reversal -- _srFor / _playSr in another seat's as-played window (L12.asPlayed) or at a human's master (_srOnHumanFx)
+  cancelMaster: 'play',   // Sudden Reversal, Wash -- _srFor / _playSr in another seat's as-played window (L12.asPlayed) or at a human's master (_srOnHumanFx)
+  cancelMasterMpa: 'play',   // Wash: the master phase action that its Methuselah has back (_cancelMpa)
   cancelFrenzy: 'play',   // Meditative Grove's lock -- _groveFor / _groveCancel (a rush at my Salubri, a human's frenzy card in our combat)
   yawpCombat: 'play',   // Yawp Court -- _yawpFor / _onPolSuccess (the owner), _yawpVisible / _yawpWindow (the caller)
   wonCounters: 'play', wonBleed: 'play', wonStrength: 'play', wonStealHunt: 'play',   // Week of Nightmares -- _wonUnlock / _wonEnd, _wonPlus (bleed, strength, the opposing strike), _wonHunt
