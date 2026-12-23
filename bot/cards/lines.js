@@ -66,7 +66,7 @@ function facts(line){   // { field: canonical JSON } ; an effect's facts under `
   const l = canon(line), o = {};
   for (const k of FIELDS) if (l[k] !== undefined) o[k] = J(l[k]);
   const all = [].concat(l.fx || [], ...(l.or || []).map(x => x.fx)); for (const e of all){ const k = 'fx:' + e.do, { do: _d, ...r } = e; (o[k] = o[k] || []).push(J(r)); }
-  for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].sort().join(' + ');
+  for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].length === 1 ? o[k][0] : '[' + o[k].sort().join(',') + ']';
   return o;
 }
 

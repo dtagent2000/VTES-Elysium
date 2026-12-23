@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+'use strict';
+/* cards/readings.js -- THE READINGS SIDE BY SIDE (the shared plan, step 2a; planning/SPEC-E-joint-pass.md, section 10, round 1). Three witnesses are asked the same of every
+   printed line, and what they say stands in one table, a row a fact (card, line, field):
+     text   KRCG's text through the client half's engine        cards/text.js
+     defs   zero-vtes's definitions through our word tables      cards/defs.js
+     hand   the library the bots run on                          cards/hand.js
+   A row is `agree` (every witness that speaks says the same), `differ`, or `one` (a single witness speaks). A witness that cannot speak of a field is silent, and that is not a "no";
+   one that can, and says nothing, says none. Verdicts (cards/verdicts.json) settle the rows that differ; a row that nobody has settled stands in the list.
+
+   Usage (from bot/): node cards/readings.js [--wave N | --only N] [--part library|crypt] [--card NAME] [--field F] [--on play|use|then|holds] [--state differ|one|agree] [--out FILE.md] [--json FILE]
+                      node cards/readings.js --self-test                 [--zero DIR] [--rules FILE] */
+const fs = require('fs'), path = require('path'), os = require('os');
+const L = require('./lines.js'), T = require('./text.js'), D = require('./defs.js'), H = require('./hand.js');
+const { J, normName, facts, align, FIELDS } = L;
+
+/* what a witness can speak of. On a line it has read whole, an absent value is "none"; on one it has read in part (`_more`, `more`) an absent value is silence */
+const PLAY = { text: ['at', 'any', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'dir', 'st', 'early'], defs: ['at', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'st', 'early', 'when', 'if', 'lim'] };
+const INPLAY = ['at', 'who', 'price', 'aim', 'act', 'st', 'when', 'whose', 'early', 'if', 'lim'];
+function speaks(w, line, field){
+  if (line._silent && line._silent.includes(field)) return false;
+  if (line.on === 'play'){ if (w === 'hand') return false; return PLAY[w].includes(field) && !(w === 'defs' && line._more && /^(who|req|there|aim|if|price|goes|lim)$/.test(field)); }
+  if (w === 'text') return !line.more && (INPLAY.includes(field) || field === 'dir'); if (w === 'defs') return !line._more && INPLAY.includes(field); return false;
+}
+/* fields that do not lie side by side in the two formats, taken to one before they are compared. Each rule says why */
+function level(l, w, card){
+  const q = Object.assign({}, l);
+  if (q.on === 'play'){
+    if (q.act && q.act !== 'card' && q.act !== 'bleed') delete q.if;                                            // the action's kind says it
+    if (w === 'defs' && q.aim && (q.aim.kind === 'seat')) delete q.aim;                                       // whom a bleed is sent on to, a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
+    if (w === 'defs' && q.goes && /^(retain|equip)$/.test(card.t0)) q.goes = { to: 'self' };
+    if (w === 'defs' && q.act === 'recruit') q.goes = { to: 'play' };
+    if (q.price && q.price.xIs) { q.price = Object.assign({}, q.price); delete q.price.xIs; }
+    if (q.later && q.later.raw) q.later = { when: q.later.when };
+    if (q.aim){ q.aim = Object.assign({}, q.aim); delete q.aim.for; delete q.aim.may; }                          // for whom it is good, and whether it may be left out: the text's own judgement
+    if (q.goes && q.goes.if) { q.goes = Object.assign({}, q.goes); delete q.goes.if; }                          // where a condition stands beside the place, its words differ and its fact does not
+  } else { if (q.aim){ q.aim = Object.assign({}, q.aim); delete q.aim.for; delete q.aim.may; } if (q.price && q.price.late){ q.price = Object.assign({}, q.price); delete q.price.late; } }
+  return q;
+}
+function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...} } -> rows
+  const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); if (!who.length) return; const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
+    out.push({ id: card.id, name: card.name, on, line: i, field, state: who.length === 1 ? 'one' : vals.size === 1 ? 'agree' : 'differ', ...Object.fromEntries(who.map(w => [w, v[w] === undefined ? null : JSON.parse(v[w])])) }); };
+  if (W.text && W.defs && W.text.card && W.defs.card) for (const k of ['unique', 'trifle', 'outOfTurn', 'burnOption', 'body', 'words']) add('card', null, k, { text: W.text.card[k] === undefined ? undefined : J(W.text.card[k]), defs: W.defs.card[k] === undefined ? undefined : J(W.defs.card[k]), ...(W.hand && /unique|trifle|outOfTurn/.test(k) ? { hand: W.hand.flags[k] ? 'true' : undefined } : {}) }, { text: true, defs: true, hand: !!W.hand && !(k === 'unique' && !W.hand.flags.unique) });
+  for (const on of ['play', 'use', 'then', 'holds']){
+    const A = ((W.text && W.text.lines) || []).filter(l => l.on === on).map(l => level(l, 'text', card)), B = ((W.defs && W.defs.lines) || []).filter(l => l.on === on).map(l => level(l, 'defs', card)), C = on === 'play' && W.hand ? W.hand.lines : [];
+    const sameTags = on === 'play' && A.length === B.length && A.every((a, i) => J((a.at || []).slice().sort()) === J((B[i].at || []).slice().sort()));
+    const pairs = sameTags ? A.map((_, i) => [i, i]) : on === 'play' ? pairPlay(A, B) : align(A, B);
+    for (const [i, j] of pairs){ const a = i === null ? null : A[i], b = j === null ? null : B[j], fa = a ? facts(a) : {}, fb = b ? facts(b) : {}, at = i !== null ? i : 'd' + j; let c = null;
+      if (on === 'play' && a && C.length){ const key = J((a.at || []).slice().sort()); c = C.find(x => J((x.at || []).slice().sort()) === key) || (C.length === 1 && !C[0].at ? C[0] : null); }
+      const fc = c ? facts(c) : {};
+      if (!a || !b){ if (W.text && W.defs && !(on !== 'play' && W.noInPlay)) out.push({ id: card.id, name: card.name, on, line: at, field: 'line', state: 'one', [a ? 'text' : 'defs']: strip(a || b) }); continue; }
+      const keys = new Set(FIELDS.concat(Object.keys(fa), Object.keys(fb), Object.keys(fc)));
+      for (const f of keys){ const say = { text: fa[f] !== undefined || speaks('text', a, f), defs: fb[f] !== undefined || speaks('defs', b, f), hand: c ? fc[f] !== undefined || (H.speaks(W.hand, f) && !/^fx:|^(at|any|req)$/.test(f)) : false }; if (/^fx:/.test(f)) say.hand = fc[f] !== undefined;
+        const v = { text: fa[f], defs: fb[f], hand: fc[f] }; if (f === 'price' && say.hand){ const cut = x => { if (x === undefined) return x; const p = JSON.parse(x); delete p.late; delete p.x; return Object.keys(p).length ? J(p) : undefined; }; if (cut(v.text) === cut(v.hand) || cut(v.defs) === cut(v.hand)) v.hand = cut(v.text) === cut(v.hand) ? v.text : v.defs; }
+        if (/^fx:/.test(f)){ const n = x => x === undefined ? undefined : x; v.text = n(v.text); } add(on, at, f, v, say); } }
+  }
+  return out;
+}
+const strip = l => { const q = {}; for (const k of Object.keys(l)) if (k[0] !== '_') q[k] = l[k]; return q; };
+function pairPlay(A, B){   // by level, in printed order; a line of theirs that no line of ours has stands alone
+  const used = new Set(), out = A.map((a, i) => { const k = J((a.at || []).slice().sort()), j = B.findIndex((b, x) => !used.has(x) && J((b.at || []).slice().sort()) === k); if (j >= 0) used.add(j); return [i, j >= 0 ? j : null]; }); B.forEach((_, j) => { if (!used.has(j)) out.push([null, j]); }); return out;
+}
+function readAll(o){
+  const V = require(o.vtes || '../vtes.json'), R = require(path.resolve(o.rules)), defs = D.readDefs(o.zero), hand = H.readHand(require('../elysium-cardfx.json').lib), w = JSON.parse(fs.readFileSync(path.join(__dirname, 'waves.json'), 'utf8')), wave = new Map(); for (const p of ['library', 'crypt']) for (const k of Object.keys(w[p])) for (const i of w[p][k]) wave.set(i, +k);
+  const T0 = { Retainer: 'retain', Equipment: 'equip', Ally: 'ally' }, all = [];
+  for (const c of V){ const crypt = c.types.some(t => /Vampire|Imbued/.test(t)), wv = wave.get(c.id) || 5; if (o.part && (o.part === 'crypt') !== crypt) continue; if (o.only ? wv !== o.only : wv > (o.wave || 5)) continue; if (o.card && normName(c.name) !== normName(o.card) && normName(c.printed_name) !== normName(o.card)) continue;
+    const W = { text: T.readText(R, c), defs: defs.byId.get(c.id) || null, hand: crypt ? null : hand.get(normName(c.name)) || hand.get(normName(c._name)) || null, noInPlay: !R.inPlay }; if (!R.inPlay && W.defs) W.defs = Object.assign({}, W.defs, { lines: W.defs.lines.filter(l => l.on === 'play') });
+    all.push({ card: { id: c.id, name: c.printed_name, types: c.types, t0: T0[c.types[0]] || '', text: c.card_text, rulings: c.rulings }, wave: wv, crypt, W, rows: rowsOf({ id: c.id, name: c.printed_name, t0: T0[c.types[0]] || '' }, W), unread: W.text.unread, miss: W.defs ? W.defs.miss : [] }); }
+  return { all, commit: defs.commit, reader: R.VERSION };
+}
+function table(rows){ const m = new Map(); for (const r of rows){ const k = r.on + ' ' + r.field; const e = m.get(k) || { agree: 0, differ: 0, one: 0, alone: {} }; e[r.state]++; if (r.state === 'one'){ const w = ['text', 'defs', 'hand'].find(x => r[x] !== undefined); e.alone[w] = (e.alone[w] || 0) + 1; } m.set(k, e); } return m; }
+function selfTest(o){   // a fault planted in each witness must be found, and nothing else must move
+  let n = 0, f = 0; const ok = (c, m) => { n++; if (!c){ f++; console.log('FAIL ' + m); } };
+  const mk = () => ({ text: { card: {}, lines: [{ on: 'play', at: ['dom'], act: 'bleed', st: 0, dir: true, price: { blood: 1, late: true }, fx: [{ do: 'bleed', n: 2 }] }, { on: 'play', at: ['DOM'], act: 'card', st: 1, dir: false, price: { blood: 1, late: true }, aim: { kind: 'vampire', younger: true, side: 'mine', where: 'uncontrolled' } }] },
+    defs: { card: {}, lines: [{ on: 'play', at: ['dom'], act: 'bleed', st: 0, price: { blood: 1, late: true }, fx: [{ do: 'bleed', n: 2 }] }, { on: 'play', at: ['DOM'], act: 'card', st: 1, price: { blood: 1, late: true }, aim: { kind: 'vampire', younger: true, side: 'mine', where: 'uncontrolled' }, fx: [{ do: 'blood', n: 3, to: 'aim' }] }] },
+    hand: H.readEntry('X', { t: ['action'], cost: { blood: 1 }, req: { disc: ['dom'] }, modes: [{ at: 'dom', dir: true, fx: { bleed: 2 } }, { at: 'DOM', fx: { actStealth: 1 } }] }) }), card = { id: 1, name: 'X', t0: '' };
+  const differ = W => rowsOf(card, W).filter(r => r.state === 'differ').map(r => r.line + ':' + r.field);
+  ok(differ(mk()).length === 0, 'three readings that say the same differ nowhere: ' + differ(mk()));
+  let W = mk(); W.text.lines[0].fx[0].n = 3; ok(differ(W).join() === '0:fx:bleed', 'a wrong bleed in the text\'s reading: ' + differ(W));
+  W = mk(); W.defs.lines[1].aim.side = 'others'; ok(differ(W).join() === '1:aim', 'a wrong target in the definitions\': ' + differ(W));
+  W = mk(); W.hand.lines[1].st = 0; ok(differ(W).join() === '1:st', 'a wrong stealth in the bots\': ' + differ(W));
+  W = mk(); delete W.defs.lines[0].price; ok(differ(W).join() === '0:price', 'a price that one of them has and the other not: ' + differ(W));
+  W = mk(); W.defs.lines[0]._more = true; delete W.defs.lines[0].price; ok(differ(W).length === 0, 'a line read in part is silent on what it lacks: ' + differ(W));
+  const u = { on: 'use', who: { is: 'you' }, price: { lock: true }, when: 'attempt', fx: [{ do: 'intercept', n: 1, to: 'aim' }] }, v = { on: 'use', who: { is: 'minion' }, act: 'card', st: 0, fx: [{ do: 'burn', to: 'card' }] };
+  W = { text: { card: {}, lines: [u, v] }, defs: { card: {}, lines: [v, Object.assign({}, u, { price: { lock: true, pool: 1 } })] } }; ok(differ(W).join() === '0:price', 'the uses of a card are paired by what they are, not by their order: ' + differ(W));
+  ok(L.hash('') === '811c9dc5' && L.hash('Ⓓ') === L.hash('Ⓓ') && L.hash('a') === 'e40c292c', 'the check number is FNV-1a over UTF-8');
+  if (o.zero && fs.existsSync(path.join(o.zero, 'data', 'defs.json')) && fs.existsSync(path.join(__dirname, '..', 'vtes.json'))){ const g = readAll(Object.assign({}, o, { card: 'Govern the Unaligned' })).all[0]; ok(g && g.rows.length > 8 && !g.rows.some(r => r.state === 'differ'), 'Govern the Unaligned: ' + (g ? g.rows.filter(r => r.state === 'differ').map(r => r.line + ':' + r.field) : 'not found')); }
+  console.log('cards/readings --self-test: ' + (n - f) + ' of ' + n + ' checks passed'); return f === 0;
+}
+module.exports = { readAll, rowsOf, table, level };
+if (require.main === module){
+  const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
+  const o = { zero: opt('--zero', path.join(os.homedir(), 'zero-vtes')), rules: opt('--rules', path.join(__dirname, '..', '..', 'client', 'elysium-rules.js')), wave: +opt('--wave', 5), only: +opt('--only', 0), part: opt('--part'), card: opt('--card') };
+  if (a.includes('--self-test')) process.exit(selfTest(o) ? 0 : 1);
+  const { all, commit, reader } = readAll(o); let rows = [].concat(...all.map(c => c.rows)); if (opt('--field')) rows = rows.filter(r => r.field === opt('--field')); if (opt('--on')) rows = rows.filter(r => r.on === opt('--on')); if (opt('--state')) rows = rows.filter(r => r.state === opt('--state'));
+  const show = v => v === undefined ? '·' : v === null ? 'none' : JSON.stringify(v);
+  if (o.card || opt('--field') || opt('--state')) for (const r of rows.slice(0, +opt('--max', 400))) console.log(r.name + ' ' + r.on + ' ' + r.line + ' ' + r.field + '  [' + r.state + ']  text ' + show(r.text) + '  defs ' + show(r.defs) + (r.hand !== undefined ? '  hand ' + show(r.hand) : ''));
+  const t = [...table(rows)].sort((x, y) => y[1].differ - x[1].differ || y[1].one - x[1].one); console.log('\n' + all.length + ' cards; the texts by elysium-rules.js ' + reader + ', the definitions at ' + commit + '\n' + 'fact'.padEnd(20) + 'agree'.padStart(8) + 'differ'.padStart(8) + 'one'.padStart(8) + '   who speaks alone');
+  for (const [k, e] of t) console.log(k.padEnd(20) + String(e.agree).padStart(8) + String(e.differ).padStart(8) + String(e.one).padStart(8) + '   ' + Object.entries(e.alone).map(x => x.join(' ')).join(', ')); const s = st => rows.filter(r => r.state === st).length; console.log('all'.padEnd(20) + String(s('agree')).padStart(8) + String(s('differ')).padStart(8) + String(s('one')).padStart(8) + '   cards with a difference: ' + new Set(rows.filter(r => r.state === 'differ').map(r => r.id)).size);
+  if (opt('--json')) fs.writeFileSync(opt('--json'), JSON.stringify(rows)); if (opt('--out')) fs.writeFileSync(opt('--out'), all.filter(c => c.rows.some(r => r.state === 'differ')).map(c => '## ' + c.card.name + ' (' + c.card.id + ', wave ' + c.wave + ')\n\n> ' + c.card.text.replace(/\n/g, '\n> ') + '\n\n' + c.rows.filter(r => r.state === 'differ').map(r => '- ' + r.on + ' ' + r.line + ', **' + r.field + '**: text ' + show(r.text) + ' · defs ' + show(r.defs) + (r.hand !== undefined ? ' · hand ' + show(r.hand) : '')).join('\n') + '\n').join('\n'));
+}
