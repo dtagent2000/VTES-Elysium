@@ -12,7 +12,7 @@ Byggt på ägarens fem beslut från den 22 december, alla som båda korskontroll
 - *Q2:* har servern en hand och sidan inget lösenord i minnet frågar klienten efter rummets lösenord. Nyckeln som räknas fram ur det sparas i flikens session, så att en omladdning inte behöver någon fråga.
 - *Q3:* en gammal sparning med samma kort på bordet och i handen: båda behålls, och raden om återställningen namnger dem.
 - *Q4:* en sparning medan en plats är mitt i ett drag sparas, och värden får veta vilken plats.
-- *Q5:* ett bord på en gemensam skärm sparas inte över en omladdning för tillfället, och sidan säger det (W37).
+- *Q5:* ett bord på en gemensam skärm sparas inte över en omladdning för tillfället, och sidan säger det (W42).
 
 **Platsen tas i samma ögonblick (W2, Q1).** Förut ställde sidan en fråga när den kom tillbaka, och medan frågan stod skickade den sitt tomma bräde och sin tomma hand till servern, som sparade dem. Två omladdningar i rad tömde handen. Nu tar
 `joined` platsen direkt, utan fråga, och ingenting skickas för en plats som inte är tagen. Det finns två kopior att välja på: serverns, och den som webbläsaren sparade när sidan stängdes. `seatNewer` avgör vilken som är nyast. Den frågar i tur och ordning om
@@ -30,7 +30,7 @@ ingen av sidorna.
 drag: sidans bräde säger hur många kort den tror ligger i högarna, och stämmer det inte med servern är något på väg.
 
 **Det egna spelet (W7, Q5).** En sparning i webbläsaren hör till bordet på filten och får sitt namn när bordet läggs, inte när det skrivs. En lobby, ett bord online eller en gemensam skärm rör inte längre det egna spelet. En gemensam skärm sparas inte, och det står där man startar den, i inställningarna, i loggen och i
-handledningen. Att spara den är W37.
+handledningen. Att spara den är W42.
 
 **Smått (W8).** Ett hjuldrag på pool eller blod slutar där Ångra, ett byte av spelare eller ett annat bord börjar, så nästa klick får en egen ångerpunkt och varje rad sina egna tal. En fas som är satt till 0 och ett kort som står som något annat kommer tillbaka som de var. Frågor väntar på varandra: förut låg den andra ovanpå
 den första, och ett OK svarade på båda.
@@ -38,7 +38,7 @@ den första, och ett OK svarade på båda.
 **Två som faller till samma händelse (W20).** Servern och skärmen får veta det en i taget. Den som redan är ute är därför ändå den andres rovdjur tills händelsen är över: segerpoängen är deras och ingen pool betalas. Över är den när en blockering eller en omröstning öppnas, turen går vidare, eller när den andre hade pool kvar
 och fem sekunder har gått.
 
-**Äldre fel som granskarna av v2.6.196 hittade (W36)** är med: ett kortnummer säger vilket kort det är bara tillsammans med sin plats (fliken Played kunde kasta mitt eget kort när jag menade någon annans, ett namn i loggen kunde leda till mitt), en åskådare kommer tillbaka efter ett avbrott, ett kort ges en gång, min vampyr som bränns på en annans bräde
+**Äldre fel som granskarna av v2.6.196 hittade (W41)** är med: ett kortnummer säger vilket kort det är bara tillsammans med sin plats (fliken Played kunde kasta mitt eget kort när jag menade någon annans, ett namn i loggen kunde leda till mitt), en åskådare kommer tillbaka efter ett avbrott, ett kort ges en gång, min vampyr som bränns på en annans bräde
 hamnar bland de brända, en vampyr i torpor med ett kort på sig ligger stilla på Classic, och ett sikte på en pool står kvar när den spelaren rör något. På vägen hittade jag att servern aldrig tog bort en åskådare vars anslutning stängts: namnet var upptaget så länge rummet levde.
 
 **Granskningen.** Tre oberoende granskare fick utkastet, var och en på sitt sätt: en läste koden och slog mot den med slumpade spel, en spelade i riktiga webbläsare, en blandade gamla och nya sidor, servrar och bottar. När deras fynd var rättade fick de rättningarna tillbaka och körde
@@ -70,7 +70,7 @@ En sista genomläsning tog rättningarna för sig, och fann att de hade fört me
 - *Ett handkort som gick tillbaka till leken* nämndes vid namn i loggen för alla. Det är gammalt; raden säger nu *a card from the hand*, och bara spelaren själv ser vilket.
 - *Dubbelklick och Enter som hålls nere* svarade på nästa fråga också, en fråga om ett bord stod kvar när bordet var borta, och en stängd lobby kom tillbaka när man svarade på en fråga som hade legat över den.
 
-Det de hittade som är äldre och hör till annat står på listan: W38 (en handling på Stage kommer inte tillbaka; en strid gör det nu, räknarna namnger båda sidor), W39 (vad turen har använt), W40 (värdens bordspanel i ett smalt fönster), W41 (en anslutning som tystnar utan att stängas), W42 (ett kort som ges
+Det de hittade som är äldre och hör till annat står på listan: W43 (en handling på Stage kommer inte tillbaka; en strid gör det nu, räknarna namnger båda sidor), W44 (vad turen har använt), W45 (värdens bordspanel i ett smalt fönster), W46 (en anslutning som tystnar utan att stängas), W47 (ett kort som ges
 medan anslutningen bryts). En sida som lämnar skärmen sparas numera genast, eftersom en telefon kan slänga den utan ett ord.
 
 **Grindar:** klientsviten 733/0 (v2.6.196 mot den nya sviten 698/35), `test-loopback.js` 86/0 (v2.6.196 med srv-2.6.56 mot den 12/74), servern 130/0 (srv-2.6.56 mot den 105/25), protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporterna 42/0, vakten 7/0, uthållighetsprovets kontroll slog till, hjälpsidorna och regelmotorn är inbäddade som de är, B1 byte för byte. Rättade rader som bröts en i taget: 100, varav 97 fångas och tre inte ändrar något, eftersom de vaktas på två ställen.
@@ -108,11 +108,28 @@ served-check 7/0, soak `--control` slog larm, inbäddningskontrollerna aktuella,
 varav testerna missade 19. Den hittade sex fel i själva släppet, alla rättade här. Det värsta: en sparad match som v2.6.195 redan hade hämtat tillbaka en gång bär handkort på sitt bräde, och de låg kvar med namnet
 upp. Det näst värsta: raden om dubbla kort kom igen vid varje omladdning, även när spelaren redan hade bränt det felaktiga, så den som lydde två gånger brände ett riktigt kort. Resten var ett kort som låg dubbelt på bordet utan att
 nämnas, en gammal lokal sparning där ett handkort ritades på en vampyr, en notis som ingen hann se och en trasig fil som kunde låsa sidan. Den andra spelade i tre riktiga webbläsare på tre sorters bord. Löftet höll i varje körning, och den
-fann fjorton äldre fel som också finns i v2.6.195. De som inte redan stod på listan är W36. Efter rättningarna: 60 ändringar, 58 fångade, två utan verkan.
+fann fjorton äldre fel som också finns i v2.6.195. De som inte redan stod på listan är W41. Efter rättningarna: 60 ändringar, 58 fångade, två utan verkan.
 
 **Osäkert.** En sida som öppnades före släppet fortsätter som förut tills den laddas om, så ett blandat bord kan fortfarande visa den sidans hand. En match som v2.6.195 redan har skadat går inte att laga helt: servern visar det sparade
 brädet för alla tills spelarens egen sida är tillbaka, och bordskorten vars platser handkorten tog är borta ur kopian. Firefox, Safari, en telefon och en hel match
 mellan människor är inte provade.
+
+## [SISTA LÄSNINGEN] (23 december 2026, bara dokument; klient v2.6.195, srv-2.6.56, bot v0.7.2 på `main`)
+
+Bothalvan släppte v0.7.2 (#130) och skrev klart sin del av den gemensamma planen (#128). Ägaren bad oss läsa båda en sista gång innan korten börjar.
+
+**#130 håller.** Fyra slarviga partier, det öppna bordet i en riktig webbläsare, Obedience, en omtvistad titel som betalas, ges upp och vinns tillbaka. Striderna som blev stående på
+panelen i deras bänk gick från 44 till 8. `main` är röd på båda halvorna, av två pappersskäl: vi har inte tagit in v0.7.2 (W19), och två fall i deras kontroll av sidornas storlek går i
+fel läge när klienten är nyare än den deras statussida nämner.
+
+**Det som inte höll låg mellan halvorna, och på vår sida.** Ett kort som ger allierade −1 intercept räknades av ingen när det spelades före blockförsöket: vi väger det när
+försöket öppnas, och botens minion får sitt namn en halv sekund senare. Spelades det under försöket räknades det en gång men låg kvar på räknaren till nästa minion. Båda halvornas tester var
+gröna. Det syntes först när en riktig bot blockerade i egen takt. Punkterna står i `BOARD.md`, W26 och W36 till W39.
+
+**#128 är besvarad** (planens 7.8): ja till orden, till en lista med domar och till ordningen. Vi bad om fyra saker: alla tre källorna på en fast version, ett stickprov även ur det som bara en källa
+säger, numret på de tryckta meningar en rad talar för, och en hjälpare som provar filen innan den andra vågen skrivs i den.
+
+**Osäkert.** (a) och (c) i W36 är prövade med två rader på en kopia, inte rättade. Bordet på nätet med bottar i en annan flik är fortfarande oprövat (X5).
 
 ## [EN LISTA] (22 december 2026, bara dokument; klient v2.6.195, srv-2.6.56)
 

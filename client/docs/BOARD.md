@@ -1,16 +1,16 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W36 since v2.6.197). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
 ## 1. The order
-The owner, 22 December: the three reviews (#123, #124, #125) first, in a session of their own; then this list; then UI and UX, and the bots. #127 is merged before
-any of it, and #130 after #127.
+The owner, 22 December: the three reviews (#123, #124, #125) first, in a session of their own; then this list; then UI and UX, and the bots. #127 and #130 are on `main` since
+23 December. (The client's gates were red on `main` from #130 until v2.6.196, which took its guide and its four new lines in.)
 
-**Beside it the bot half can take the cards and lead the shared plan (#128).** The two do not meet: 3.1 to 3.4 are in `client/` and in the server, and the plan is the bot half's files
-and `planning/`. To begin it needs #127 on `main` (our reader of the texts is one of the witnesses) and answers when it asks about our four parts of the spec. Two things of ours stand before
-the pass over the whole library, W27 and W28; 3.1, which they waited for, is done. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
+**Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.4 are in `client/` and in the server, and the plan is the bot half's files
+and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Two things of ours stand before its second wave of cards, W27 and W28; 3.1, which they waited for, is done.
+What else we have promised it is W40. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
@@ -58,12 +58,12 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 
 | | |
 |---|---|
-| W37 | **A table shared on one screen is not saved** over a reload (Q5), and the page says so in four places. To save it, every seat goes into the entry, the bots' too, and the page asks who sits down first |
-| W38 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers a block: what was said meanwhile is not told, and both wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). For the rest the engine's state goes into the save, and the page is told the lines it missed |
-| W39 | **What the turn has used** (transfers, the master action) is only in the browser's own copy, so after a crash, in another browser and after a loaded match it is there in full again. It belongs in the published board |
-| W40 | The host's Table panel in a window 1366 px wide: its buttons push the other players' names out and cut the ✕. And Enter in a field of the Join dialog does nothing |
-| W41 | **A line that falls silent without closing** (a proxy that stops passing anything on) is not noticed by the page. More than three minutes later it still says nothing, while the table has long read that its player is gone, and what they do meanwhile reaches nobody. The page would have to hear from the server now and then |
-| W42 | A card that is given while the giver's line drops, or their page is reloaded, before the server has answered lies on both boards, and nobody is told. The window is one round trip |
+| W42 | **A table shared on one screen is not saved** over a reload (Q5), and the page says so in four places. To save it, every seat goes into the entry, the bots' too, and the page asks who sits down first |
+| W43 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers a block: what was said meanwhile is not told, and both wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). For the rest the engine's state goes into the save, and the page is told the lines it missed |
+| W44 | **What the turn has used** (transfers, the master action) is only in the browser's own copy, so after a crash, in another browser and after a loaded match it is there in full again. It belongs in the published board |
+| W45 | The host's Table panel in a window 1366 px wide: its buttons push the other players' names out and cut the ✕. And Enter in a field of the Join dialog does nothing |
+| W46 | **A line that falls silent without closing** (a proxy that stops passing anything on) is not noticed by the page. More than three minutes later it still says nothing, while the table has long read that its player is gone, and what they do meanwhile reaches nobody. The page would have to hear from the server now and then |
+| W47 | A card that is given while the giver's line drops, or their page is reloaded, before the server has answered lies on both boards, and nobody is told. The window is one round trip |
 
 ### 3.2 What the page promises (#124)
 
@@ -84,11 +84,18 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 | W17 | How files reach the box is written in one place: the runbook copies by hand, our deploy notes speak of an automated deploy |
 | W18 | *The owner, at the accounts and the box:* T2 to T5 and section 8 of the runbook, in one sitting. The answers stay with the owner; what the documents say wrongly is corrected afterwards |
 
-### 3.4 Bot v0.7.1 and v0.7.2 (#130)
+### 3.4 Bot v0.7.2 (#130, on `main` since 23 December)
+Tried beside v2.6.195 on 23 December: four careless games, the open table in a browser, a contested title, a rescue and a person's intercept term against a real bot, and the wire of their
+new bench. What was found stands here; W26, W36 and W38 were seen at the table with a real bot, W39 in the bench's wire.
 
 | | |
 |---|---|
-| W19 | What is left of consuming them (the guide and the canary's examples went with client v2.6.196). *v0.7.1:* the Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up. *v0.7.2:* a contested title counts for a bot as for a person (the exceptions in `stgRivals` and in the reminder go); the detour for an action that is called off can go (`No`, `+0 bleed` with `It resolves`, `combat ends`); a rescue from another Methuselah's torpor is ready when it resolves, not when it is announced; a retainer brought into play may be written as `employs CARD (WHY …)`; an exception for a bot where a person is asked 1 pool for a contested card |
+| W19 | **What is left of consuming it** (the guide and the canary's examples went with client v2.6.196). The Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up (today it goes on showing the attempt). The detour after a person's Obedience (`No`, `+0 bleed` with `It resolves`, `combat ends`) can go: the bots read `VAMP's action ends unsuccessfully.` A rescue from another Methuselah's torpor is ready when it resolves, not when it is announced (and see W38); a retainer brought into play may be written as `employs CARD (WHY …)` |
+| W26 | **A title contested with a bot.** The bots follow the rule since v0.7.2, with our two marks on the card. We still leave them out (`stgRivals`, and the condition in the reminder), so the bot says at the table that none of the two has the title and gives its own up for a round, while the person goes on voting with theirs. Without the exception both sides pay, yield and win back (tried on a copy). Our mark goes on as the contest begins and not with the first payment, for a bot reads nothing else |
+| W36 | **Who blocks is learnt too late, or not at all.** A bot says *Block!* first and names its minion half a second later. *(a)* A term a person has told *before* the attempt is counted by nobody: with Safe Passage [for] against a War Ghoul, or Perfect Paragon [PRE] against a younger vampire, it stands 0 to 0 and the block holds. `stgSeedBlock` asks `stgUnread` as the attempt opens, when there is no name yet. *(b)* One told *during* the attempt counts, and then stays on the counter: the bot's next minion sees a stealth that is not there for it, and does not try. *(c)* When the name comes with the card (`VAMP plays CARD: +N intercept.`, which PROTOCOL §12 calls its carrier) it is never learnt, and the Stage says that *a blocker* blocks you. On a copy (a) and (c) went away with two lines: weigh again when the name comes, and take the name from that line (`case 'boost'` in the rules file) |
+| W37 | **A contested card with a bot as rival:** the page asks the person for 1 pool a turn, and the bot neither pays nor yields. An exception until both have the rule (#128, part B, row 16) |
+| W38 | **A bot rescues a person's vampire from torpor:** the page takes it out as the action resolves, but not the blood it pays. That stands in the line (`NAME pays N`), and the bot's chat asks the player to do it |
+| W39 | `CARD has no effect: WHY. Its cost is not paid.` (a bot's rush at a minion that has unlocked): the Stage stands in the fight until the turn is over. Frozen since 23 December, and with it a second line that the Stage does not know either, `The KIND has no target: NAME was ousted in its window.`: both say that nobody blocked, the action is over, and it was successful without effect (`bot/docs/handoffs/HANDOFF-to-main-2026-12-23-no-effect.md`) |
 
 ### 3.5 Cards and the Stage
 
@@ -117,13 +124,13 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
   Faces, Empowering the Puppet King [DOM], Edge of the World, Nest of Eagles. Gratiano's second ballot.
 - **W25 Smaller:** 53 of 642 targets have words the engine does not know, and the player is asked. The window after an action is open for 30 seconds, which is a guess. A discount
   one locks or burns something for is not taken off. A card that is replaced when its vampire is a liaison waits for the player's word. Eyes of the Wild's later intercept for 1 blood is *By hand*.
-- **W26 Titles are contested between people only**, because a bot neither pays nor yields. It ends when the bots do (asked, section 5).
 
 ### 3.6 The shared plan (#128), the client's steps
 
 | | |
 |---|---|
 | W27 | **The relay as one table of messages, with the play event on it** (step 1b; `SPEC-D-relay.md`, `SPEC-C-play.md`). After 3.1: it is the same code. The pass over the library needs the event for action cards |
+| W40 | **What we have promised the card work** (plan, 7.8). Before its round 3: `sentences(text)` in the rules file, one count of a card's printed sentences for both halves; `elysium-cards.json` and `.js` in the server's list of files (`BOT_STATICS`), in `check-versions.js`, `sha256sums.js` and the lists for playing offline. In round 3: thirty cards read against their text. After it: one helper tries the first file on a scratch copy. Before the second wave's first lot: the script that counts the questions, beside `play-pool.js` |
 | W28 | **Rows of the rulebook into the file** (`SPEC-B-rules.md`): `oust` first, then 4 to 7, then 1 to 3. The pass needs 4 to 7. Later steps: what a card in play lets one do (8, W21), the deal and the draws (7), results against people (9) |
 
 ### 3.7 Small, and the rest of the security plan
@@ -146,14 +153,14 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 | X2 | Firefox and Safari |
 | X3 | A real phone and a touch screen |
 | X4 | A real mouse and touchpad: Shift + scroll in Chrome on Windows, the right button's events on Windows, a trackpad and Ctrl-click on macOS (with Ctrl as the key, a pinch over a card moves blood) |
-| X5 | An online table with bots and the bot ring |
+| X5 | An online table with bots and the bot ring. The bot half wants the log if a strike that is pressed before a bot in another tab has opened its round is lost there |
 | X6 | The tutorial from its first chapter to its last |
 | X7 | A saved match taken up again by people, each at their own device: a reload in the middle of a turn, a second browser, a line that drops. So far scripts in Chrome and the loopback table |
 
 ## 5. Between the halves
-- **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7. What shows in play: a contested title, Hard Case, a person's directed card action that opens no
-  block window, and the line for an action that is called off.
-- **Theirs to us:** the handoff of v0.7.1 (W19), the play event (W27).
+- **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7; seven of the ten points were mended in v0.7.2. Hard Case and a person's directed card action that
+  opens no block window wait for the play event. What was asked in #128 on 23 December is answered (#132): their page check holds when a client goes out before them, and the line of W39 is frozen.
+- **Theirs to us:** the handoffs of v0.7.1 and v0.7.2 (3.4) and of the two lines without effect (W39), the play event (W27), and what the cards need of us (W40).
 - **Their questions that wait for the owner** (`bot/docs/RULINGS.md`): O-51 every chat line, O-36 the wait at a contested block, O-52 a master's pool cost, O-15 diablerie by bots, O-28 the history comments,
   O-32 the abstract table's later layers. O-36 and O-52 stand there with a proposal and only want a yes.
 
