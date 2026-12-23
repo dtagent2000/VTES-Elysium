@@ -10,11 +10,14 @@
    first, name the source ([rulebook:…], [advanced:…], [LSJ …]) in the comment and the test. What the player reads and presses, and how an operation is carried out: the section *USING A CARD IN PLAY* of the page, with its case in the suite
    (`useTable()`, invented cards and lines in `USE_CARDS` and `USE_LINES`).
 3. **A no has a reason, and nobody guesses.** Every answer is yes, no with words, or null with a question. What the table cannot know is asked, never taken for granted; `open` and `rest` of a line are such questions. A new word of the format
-   that this reader does not know is a question too.
+   that this reader does not know is a question too: the words it knows stand in the tables of section 16 (`KNOWN`, `REFS`, `PLACES`, `MOMENTS`, `DOES`, and by effect `MINDS`: the keys it minds and how long it can keep them). Put a word there in the
+   same change as the code that minds it, never before; the test *a word this reader does not know is never taken as done* has a case for each kind of word.
 4. **Say it in the table's words.** If PROTOCOL §12 has a line for what happens, write that one: every bot answers it. A line of your own only where no bot has to read it.
 5. **One use is one step back** (`useDo`, `useAct`): `pushUndo` once, everything inside `_undoHold`, and what went to another board is asked back in `useBack`. A card that a bot has burned cannot come back; say so.
 6. **The numbers that hold** go through `useKnown(c, seat, kind)`: true only when the file has the whole of that kind for the card. Half from the file and half from the text counts something twice.
-7. **Run it over everything:** `node playtest/inplay-pool.js <vtes.json> --out /tmp/uses.txt` (`--card regex`, `--deck name`), then sit down at the table: the pool finds what throws, the table finds what nobody would press.
+7. **What happens by itself** (`then` lines) needs somebody to see it happen. A phase: `useDue`. A state of the table and what an action, a referendum or a combat has come to: `befalls(W, { k:'now' })`, `isNow` says which moment has come. Somebody who comes, goes
+   or is ousted: `useWatch` compares the table with the one before, 90 ms after each change, and asks that earlier table, on which a burned card still speaks. `useFallsOn` leaves out what falls on a bot: the bots mind that themselves, and a second line would make them pay twice.
+8. **Run it over everything:** `node playtest/inplay-pool.js <vtes.json> --out /tmp/uses.txt` (`--card regex`, `--deck name`), then sit down at the table: the pool finds what throws, the table finds what nobody would press.
 
 ## Write a play event, read one, or move a verb into the core — v2.7.0 (THE PLAY EVENT)
 
@@ -97,7 +100,7 @@ there (695 tests, and the hand in the open). `test-loopback.js` runs real pages 
    and in the test's name. Never from memory.
    **Is it one of the rows (section 15, `RULES.ROWS`)?** Then the case comes first: a line in `rules-cases.json`, `{ row, what, args, answer, src }`, with the answer worked out from the source and not from the code. See it fail, change
    the row, see it pass, and set the row's version in `ROWS`. A new clause needs its case, and a case has to be seen failing on a copy with that clause bent (`node test-rules.js <copy>`). The bots' suite runs the same file.
-3. **Edit `elysium-rules.js`, then `node embed-rules.js`.** Never the copy between `@@RULES-BEGIN@@` and `@@RULES-END@@`. Then
+3. **Edit `elysium-rules.js`, then `node embed-rules.js`.** Never the copy between `@@RULES-BEGIN@@` and `@@RULES-END@@`. What only the generator of the card file uses (`plays()`) stands between `/*@@GENERATOR-BEGIN@@` and `/*@@GENERATOR-END@@*/`, each on a line of its own, and is left out of the page: nothing the page needs may move in there. Then
    `node test-rules.js`, and `node rules-audit.js <vtes.json>` when the reading of a card changed.
 4. **A new line in §12** goes into the grammar `G` (the first shape that matches wins: put the narrow one above the wide one), into
    `step()` as an event, into the PROTOCOL, and into the canary when a bot must read it.

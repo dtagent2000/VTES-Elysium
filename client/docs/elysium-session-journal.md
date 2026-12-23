@@ -15,6 +15,13 @@ kortet förbjuder erbjuds inte. Ett kort som blir en vampyr är en: The Embrace 
 
 **Vad bordet visade som ingen svit såg.** Hundens intercept gick till en annan vampyr än den hunden hör till. Kontraktets strid var med ingen. Ett kort som en bot redan hade bränt för handlingens skull kallades *no longer in play*. Ett förbud mot block som sades under en handling följde med till nästa. En fråga kom utan ord. Alla fem är rättade och har sitt prov.
 
+**Det som händer av sig självt.** Faserna hade redan sina påminnelser. Nu sägs också det som inte hör till en fas: ett kort som har fått sin sista räknare, en vampyr som går i torpor med Fame på sig, ett byte som mister en minion när Frontal Assault ligger framme, en retainer som gör skada varje runda, ett kort som ska bränna något när det kommer i spel. Det står under Scenen med ett tryck. Det som faller
+på en bot säger sidan inget om, för bottarna betalar redan själva.
+
+**Ett ord som ingen känner.** Kortfilen får nya ord medan den byggs. Läsaren har tabeller över de ord den förstår, och varje annat ord gör raden till en fråga med kortets egen mening. Då kan en senare fil inte få sidan att göra halva saker.
+
+**Sidans storlek.** Läsaren av vad ett kort gör när det spelas behövs bara när kortfilen byggs. Den står mellan två märken i regelfilen, och inbäddningen utelämnar den: 52 kB mindre, 17 kB packat. Sidan är ändå 0,56 MB större än förut (0,18 MB packat), och nästan allt är läsaren av kort i spel, reserven för kort som filen inte har.
+
 @@JOURNAL@@
 
 ## [DET SOM SPELAS SÄGS SOM FAKTA] (23 december 2026, klient v2.7.0, server srv-2.7.0)
