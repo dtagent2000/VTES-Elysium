@@ -28,7 +28,8 @@ Now `VAMP plays Eagle's Sight [AUS]: attempts to block the action of VAMP, whate
 - **When a person acts**, a bot's attempt can therefore still come *after* the target's word: at once, which is up to a second at a table's pace. If your Stage lets the bleed
   resolve in the same moment as that word, leave it a moment.
 - **When a bot acts** it takes such an attempt up until the bleed resolves, between its windows too. It knows it by the line above. If your client writes that line for a person who plays
-  the card, our bots let that attempt stand as well. (A person has 150 ms for it unless they say "Hold on…" while the target thinks; our register 11.23, for the play event.)
+  the card, our bots let that attempt stand as well. (A person has 0.8 s for it at a bleed that would oust and 150 ms at others, unless they say "Hold on…" while the target thinks; our
+  register 11.23, for the play event.)
 
 ## 3. The bots' console (your security plan, item 6; W13)
 Outside debug no line of a bot's console names a library card: `[card]` stands in its place, whether the bot holds the card or not (a name hidden only while it is held would tell as much).
@@ -36,8 +37,10 @@ The reasons are still there. A debug bot's console is as it was. A host who open
 If your playtest rig reads card names in the console, run the bot in debug.
 
 ## 4. What an ally has, and a stealth below 0
-- Theft of Vitae [THA] at an ally with 1 life takes 1 [rulebook:steal-blood]. The line keeps the card's number, `strikes: steals 2 blood.`; what a person moves from their own ally is what is there.
+- Theft of Vitae [THA] at an ally with 1 life takes 1 [rulebook:steal-blood], and what a victim pays for its own strike is gone before the steal. The line keeps the card's number, `strikes: steals 2 blood.`; what a person moves from their own ally is what is there.
 - A bleed at a stealth below 0 (Codex of the Edenic Groundskeepers) is blocked by whichever minion is up. The bots read 0 since v0.7.1.
+
+- **Who fights:** with two of one name at a seat our bots now read `duel[seat].cid` on the combat's counter. Your client writes it already; keep it to the card that fights.
 
 ## 5. The guide
 `START-HERE-BOTS.html` has 📌 *Pin their hand* (client v2.6.166) where debug mode is described, and *Do the bookkeeping for me* (v2.6.193) under *Resolve*: with it on the client does the

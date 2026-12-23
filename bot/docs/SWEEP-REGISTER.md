@@ -453,11 +453,11 @@ Who may answer an action or a card, and in which window; a line read after its w
   has never been asked (`_askTimeout`). [v0.7.2, counting who answers] · human · the end of the clock is the prey's decline: a word the
   predator reads, and a time of its own. {event}
 - **11.22 A line that means one of two** — a seat can hold two ready minions of one name (Childe of the Revolution, most allies). Since v0.7.3 the
-  state says which one a line means: who is locked, which one bears the card. Where it does not, the bots agree or count one: a rush at NAME is a rush at
-  the first ready one that fits, on both sides; "NAME cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and
-  the forecasts know a name and not a body. [v0.7.3] · reachable (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
+  state says which one a line means: who is locked, which one bears the card, whose id stands on the combat's counter. Where it does not, the bots agree or
+  count one: a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat
+  begins; "NAME cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body. [v0.7.3] · reachable (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
 - **11.23 A person whose card lets them block another's action has no time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
-  150 ms after the target's word. "Hold on…" during the target's window keeps that window open for whoever said it. [v0.7.3, reading 11.20] ·
+  150 ms after the target's word, 0.8 s where the bleed would oust. "Hold on…" during the target's window keeps that window open for whoever said it. [v0.7.3, reading 11.20] ·
   human · the word that the acting seat waits for says who may still block, and by what right (part C). {event}
 
 ## 12. Combat's steps
