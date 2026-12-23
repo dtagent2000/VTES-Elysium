@@ -1,6 +1,6 @@
 'use strict';
 /* The V5 card bench: the second halves the text audit of 22 Dec 2026 found missing or misread (five readers, 308 cards). */
-const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, loves, crypt, DEATH, CAINE, CATHARI } = require('../test-v5-cards.js');
+const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, loves, crypt, mute, DEATH, CAINE, CATHARI } = require('../test-v5-cards.js');
 const lib = (name, blood, o) => Object.assign({ name, blood }, o || {}), V = (name, blood, o) => Object.assign({ name, blood }, o || {});
 const has = (e, d) => d === d.toUpperCase() ? (e.disc.sup || []).includes(d.toLowerCase()) : (e.disc.all || []).includes(d);
 const plain = e => !(e.fx && Object.keys(e.fx).length), poolOf = (r, st) => r.seats[st - 1].pool, q = n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -84,7 +84,7 @@ let r0 = null;   // the acting bot, for a case that asks what no board shows
   add('Rolling with the Punches', '[FOR] 1 blood prevents all of the round', act(V(F, 5), { hand: ['Rolling with the Punches'] }, seat('Viktor', 1, ['Undead Strength'], [V(P, 6)]), { setup: mustBlock(2) }), [[1, /Rolling with the Punches/]], { check: r => bloodOf(r, 1, F) === 4 || 'blood ' + bloodOf(r, 1, F) }); }
 { const Rg = crypt(e => has(e, 'pot') && e.path === CAINE && e.cap >= 5 && plain(e));
   add('Rage of Apedemak', '+1 hand size until the combat ends', act(V(Rg, 5), { hand: ['Rage of Apedemak'] }, seat('Viktor', 1, [], [V(sn, 4)]), { setup: bots => { mustBlock(2)(bots); const b = bots[0], f = b._v5CombatHand.bind(b); b._v5CombatHand = n => { (b.t_hand = b.t_hand || []).push(n); f(n); }; b.libN = 40; r0 = b; } }), [[1, /gets \+2 damage on its hand strikes this combat — Rage of Apedemak/]], { check: () => (r0.t_hand && r0.t_hand[0] === 1) || 'hand size steps ' + JSON.stringify(r0.t_hand) }); }
-{ const Y = crypt(e => has(e, 'OBF') && plain(e) && e.cap >= 5), W = crypt(e => !has(e, 'obf') && !has(e, 'dom') && plain(e) && e.cap >= 4);
+{ const Y = crypt(e => has(e, 'OBF') && plain(e) && mute(e) && e.cap >= 5), W = crypt(e => !has(e, 'obf') && !has(e, 'dom') && plain(e) && mute(e) && e.cap >= 4);
   add('Veil the Legions', 'another unlocked vampire gives it, [OBF] X blood for the next actions', act(V(W, 4), { hand: ['Veil the Legions'], more: [V(Y, 5)] }, seat('Viktor', 1, [], [V(D, 4)]), { setup: both(mustBlock(2), bots => { const b = bots[0], k = b._keepBlocker.bind(b); b._keepBlocker = () => null; }) }), [[1, new RegExp('^' + q(Y) + ' plays Veil the Legions: \\+1 stealth\\.$')]], { not: [[1, new RegExp('^' + q(W) + ' plays Veil the Legions')]] });
   add('Veil the Legions', 'the acting vampire does not play it on itself', act(V(Y, 5), { hand: ['Veil the Legions'] }, seat('Viktor', 1, [], [V(D, 4)]), { setup: mustBlock(2) }), [], { not: [[1, /plays Veil the Legions/]] }); }
 { const Z = crypt(e => has(e, 'OBF') && has(e, 'PRE') && plain(e) && e.cap >= 5);

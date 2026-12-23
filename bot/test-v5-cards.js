@@ -60,9 +60,10 @@ async function secondGame(c, bots, r){
   if(a.join('\n') !== z.join('\n')) return 'the same bots play it differently in a second game: ' + (z[i < 0 ? a.length : i] || '(silence)') + ' -- first: ' + (a[i < 0 ? a.length : i] || '(silence)');
   const L = carried(bots); return L.length ? 'a second game still carries: ' + L.join('; ') : null;
 }
-module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
+const mute = e => !T.hasLines(e.id);   // a vampire with no text of its own, in the card file either
+module.exports = { loves, esc, crypt, mute, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules', 'v5-cases-file']) require(path.join(__dirname, 'tests', f + '.js'));
 
 /* a bot's console is its host's to read: outside debug no line of it names a card the bot holds, nor opens with one's name in small letters */
 const named = (b, m) => b && !b._debugHand ? b.hand.find(n => m.includes(n) || new RegExp('^' + esc(n) + '\\s*[:(]', 'i').test(m.replace(/\u2019/g, "'"))) : null;
@@ -70,7 +71,7 @@ async function main(){
   const only = arg('--card'), key = argv.includes('--key'), again = argv.includes('--newgame'), verbose = argv.includes('--verbose'), mine = c => !(only && !c.card.startsWith(only)) && !(key && !c.key); let ok = 0, bad = 0;
   if(argv.includes('--without')){ const N = T.bot().FX_NORM, still = [], skipped = []; let n = 0;
     for(const c of CASES.filter(mine)){ let had = 0; const drop = L => Array.isArray(L) ? L.filter(x => { const own = N(String((x && x.name) || x || '')) === N(c.card); if(own) had++; return !own; }) : L;
-      const seats = c.spec.seats.map(s => Object.assign({}, s, { hand: drop(s.hand), board: drop(s.board), lib: drop(s.lib) })), vamp = had ? null : FX.crypt[Object.keys(FX.crypt).find(k => FX.crypt[k].fx && (k === c.card || k.replace(/ \(G\d.*\)$/, '') === c.card || k.startsWith(c.card + ',')))], own = vamp && vamp.fx; if(!had && !own){ skipped.push(c.card + ' \u2014 ' + c.what); continue; } n++; if(own) delete vamp.fx;
+      const seats = c.spec.seats.map(s => Object.assign({}, s, { hand: drop(s.hand), board: drop(s.board), lib: drop(s.lib) })), vamp = had ? null : FX.crypt[Object.keys(FX.crypt).find(k => FX.crypt[k].fx && (k === c.card || k.replace(/ \(G\d.*\)$/, '') === c.card || k.startsWith(c.card + ',')))], own = vamp && vamp.fx; if(c.file){ n++; try { const r = await T.runWindow(Object.assign({}, c.spec, { seats: c.spec.seats.map(s => Object.assign({}, s, { knobs: Object.assign({}, s.knobs || {}, { cards: false }) })), log: () => {} })); if(c.want.every(([st, re]) => T.linesOf(r, st, re).length) && !(c.not || []).some(([st, re]) => T.linesOf(r, st, re).length) && (!c.check || c.check(r) === true)) still.push(c.card + ' \u2014 ' + c.what); } catch(e){} continue; } if(!had && !own){ skipped.push(c.card + ' \u2014 ' + c.what); continue; } n++; if(own) delete vamp.fx;
       try { const r = await T.runWindow(Object.assign({}, c.spec, { seats, log: () => {} })); if(c.want.every(([st, re]) => T.linesOf(r, st, re).length) && !(c.not || []).some(([st, re]) => T.linesOf(r, st, re).length) && (!c.check || c.check(r) === true)) still.push(c.card + ' \u2014 ' + c.what); } catch(e){} if(own) vamp.fx = own; }
     still.forEach(x => console.log('  ' + x)); if(skipped.length) console.log('not played without their card, which the case sets up another way: ' + skipped.length); skipped.forEach(x => console.log('  ' + x)); console.log('without their card: ' + still.length + ' of ' + n + ' cases still green, each to say that nothing happens'); process.exit(0); }
   for(const c of CASES){
