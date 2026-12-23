@@ -91,9 +91,11 @@ function row(table, group, v, c){   // the patch of one word, or null and the wo
 /* requirements on the line itself; filters on the target. A patch of a filter speaks of the target: its `aim`, or `by` for the acting minion */
 const need = (v, c) => merge(c.L, row('who', 'Requirement', v, c), c), filt = (v, c) => merge(c.L, row('who', 'Filter', v, c), c);
 /* a requirement inside a wrapper as conditions: for `If`, `printed.requires`, a rider's `requires` */
-function conds(list, c, on){ const tmp = { on: 'cond' }, was = c.L; c.L = tmp; [].concat(list || []).forEach(v => need(v, c)); c.L = was; if (tmp._more) c.L._more = true;
+function conds(list, c, on, whole){ const tmp = { on: 'cond' }, was = c.L; c.L = tmp; [].concat(list || []).forEach(v => need(v, c)); c.L = was; if (tmp._more) c.L._more = true; if (whole) for (const k of ['when', 'whose', 'lim', '_fx']) if (tmp[k] !== undefined) was[k] = tmp[k];      // a rider or a printed number stands under them as a whole: 'during their unlock phase', 'once each turn'
   const out = [].concat(tmp.if || []), who = Object.assign({}, tmp.who || {}, tmp.req || {}); delete who.is; for (const k of ['locked', 'torpor']) if (typeof who[k] === 'string') who[k] = true; if (who.open){ delete who.open; who.locked = false; } if (Object.keys(who).length) out.push({ is: { who: on || 'self', a: who } }); return out; }
 function effect(v, c){ const p = row('fx', 'Effect', v, c); merge(c.L, p, c); return p; }
+/* what a requirement says of an effect ("only usable to get to close range", "non-aggravated"): its row leaves it in `_fx`, word by word, and it is laid on the line's effects of that word once they are read. With no such effect on the line it stays unsaid, and the line is marked */
+function says(L){ if (!L._fx) return L; const lay = e => L._fx[e.do] ? Object.assign({}, e, L._fx[e.do]) : e, all = [].concat(L.fx || [], ...(L.or || []).map(x => x.fx)); if (Object.keys(L._fx).some(k => !all.some(e => e.do === k))) L._more = true; if (L.fx) L.fx = L.fx.map(lay); if (L.or) L.or = L.or.map(x => ({ fx: x.fx.map(lay) })); return L; }
 
 function hookOf(v, scope, c){ const w = head(v), h = HOOK[w], out = {}; if (!h){ c.miss.push('Hook.' + w); c.L._more = true; return { when: 'any', if: [{ text: w.replace(/([A-Z])/g, ' $1').trim().toLowerCase() }] }; }
   out.when = h.when; if (h.if) out.if = [].concat(h.if); if (h.phase) out.whose = SCOPE[typeof scope === 'string' ? scope : head(scope)] || 'any'; return out; }
@@ -106,10 +108,10 @@ function lineOf(on, m, c, extra){
   if (m.target){ const k = m.target.kind; merge(L, { aim: k === 'Seat' ? { kind: 'seat' } : k === 'Card' ? { kind: 'card' } : k === 'Uncontrolled' ? { kind: 'vampire', where: 'uncontrolled', side: 'mine' } : { kind: 'minion' } }, c); (m.target.filter || []).forEach(f => filt(f, c)); }
   (m.requires || []).forEach(r => need(r, c));
   if (m.terms) merge(L, row('who', 'Terms', m.terms, c), c);
-  if (m.limit){ const l = LIMIT[head(m.limit)]; if (l) L.lim = Object.assign({ n: 1 }, l); else miss(c, 'Limit.' + head(m.limit)); }
+  if (m.limit){ const l = LIMIT[head(m.limit)]; if (l) L.lim = L.lim && L.lim.by ? L.lim : Object.assign({ n: 1 }, l); else miss(c, 'Limit.' + head(m.limit)); }
   if (m.waives_needed) L.early = true;
   (m.effects || []).forEach(e => effect(e, c));
-  return L;
+  return says(L);
 }
 function readCard(x){
   const card = x.card || {}, crypt = card.capacity !== undefined, types = card.types || [], out = { id: card.id, name: card.name, lines: [], miss: [], crypt };
@@ -120,8 +122,8 @@ function readCard(x){
     (d.modes || []).forEach((m, i) => { const tags = tagsOf(i), L = lineOf('play', m, c, { at: tags.filter(t => /^[a-z]{3}$|^[A-Z]{3}$/.test(t)), _i: i }), P = tags.filter(t => !/^[a-z]{3}$|^[A-Z]{3}$/.test(t)); if (P.length) L._tag = P;
       if (d.delayed_replacement) L.later = { when: LATER[head(d.delayed_replacement)] || 'told' }; add(L); c.extra.splice(0).forEach(e => add(Object.assign(e, nm > 1 ? { at: L.at, _i: i } : {}))); });
     (d.abilities || []).forEach((m, i) => { const L = lineOf('use', m, c, { _a: i }); add(L); c.extra.splice(0).forEach(add); });
-    (d.riders || []).forEach((r, i) => { const L = { on: 'then', _r: i }; c.L = L; c.on = 'then'; Object.assign(L, hookOf(r.hook, r.scope, c)); L.if = (L.if || []).concat(conds(r.requires, c, c.host)); if (!L.if.length) delete L.if; (r.effects || []).forEach(e => effect(e, c)); delete L.who; add(L); c.extra.splice(0).forEach(add); });
-    (d.printed || []).forEach((p, i) => { const L = { on: 'holds', _p: i }; c.L = L; c.on = 'holds'; merge(L, row('holds', 'Stat', p.stat, Object.assign(c, { n: p.n, per: p.per, toWhom: p.to })), c); const q = conds(p.requires, c, 'card'); if (q.length) L.if = (L.if || []).concat(q); if (p.per && p.per !== 'One') (L.fx || []).forEach(e => { if (typeof e.n === 'number') e.n = { per: perOf(p.per), n: e.n }; }); add(L); c.extra.splice(0).forEach(add); });
+    (d.riders || []).forEach((r, i) => { const L = { on: 'then', _r: i }; c.L = L; c.on = 'then'; Object.assign(L, hookOf(r.hook, r.scope, c)); L.if = (L.if || []).concat(conds(r.requires, c, c.host, true)); if (!L.if.length) delete L.if; (r.effects || []).forEach(e => effect(e, c)); delete L.who; add(says(L)); c.extra.splice(0).forEach(add); });
+    (d.printed || []).forEach((p, i) => { const L = { on: 'holds', _p: i }; c.L = L; c.on = 'holds'; merge(L, row('holds', 'Stat', p.stat, Object.assign(c, { n: p.n, per: p.per, toWhom: p.to, stat: p.stat })), c); const q = whom(L, conds(p.requires, c, 'card', true)); if (q.length) L.if = (L.if || []).concat(q); if (p.per && p.per !== 'One') (L.fx || []).forEach(e => { if (typeof e.n === 'number') e.n = { per: perOf(p.per), n: e.n }; }); add(says(L)); c.extra.splice(0).forEach(add); });
   }
   if (!crypt){ const cost = {}; for (const [k, w] of [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conv']]){ const v = card[k]; if (v === 'X') cost.x = w; else if (v && v.Fixed) cost[w] = v.Fixed; }
     if (Object.keys(cost).length) for (const l of out.lines) if (l.on === 'play') l.price = Object.assign({}, l.price, sum(l.price, cost), l.act ? { late: true } : {});
@@ -129,6 +131,8 @@ function readCard(x){
     const words = lab.filter(l => !/^(Unique|Trifle|OutOfTurn|RequiresAnarch|MultiDiscipline|MakesAnarch|Infernal|Flight)$/.test(l)).map(l => l.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()); if (words.length) F.words = [...new Set(words)].sort(); out.card = F; }
   out.lines = out.lines.map(tidy); return out;
 }
+/* 'Nosferatu get +1 bleed' on somebody else's card: a condition on `each` one the number is for is a filter on them */
+function whom(L, q){ const mine = x => x.is && x.is.who === 'each' && isObj(x.is.a), F = q.filter(mine).map(x => x.is.a); if (!F.length || !(L.fx || []).length || L.fx.some(e => !isObj(e.to))) return q; L.fx = L.fx.map(e => Object.assign({}, e, { to: F.reduce((t, a) => Object.assign({}, t, join(t, a)), e.to) })); return q.filter(x => !mine(x)); }
 const perOf = v => head(v).replace(/([A-Z])/g, ' $1').trim().toLowerCase();
 const LATER = { MethuselahOusted: 'oust', Diablerie: 'diablerie', TitledToTorpor: 'titledTorpor', SuccessfulHunt: 'hunt', LeavesTorpor: 'untorpor', Liaison: 'liaison', PreyOusted: 'preyOust', NextUnlockPhase: 'unlock', NextDiscardPhase: 'discard', EndOfAction: 'action', AfterCombat: 'combat', LeavesPlay: 'inPlay', EndOfTurn: 'turn', InfluencePhase: 'influence' };
 /* an action is in the minion phase, so its line has no `when`; `who.is` alone on a play line says nothing */
@@ -162,8 +166,8 @@ function schema(zero, wave){ const { byId } = readDefs(zero), W = WAVES(), chk =
 
 function selfTest(){   // invented words: the tables are read through the same functions
   let n = 0, f = 0; const eq = (a, b, m) => { n++; if (J(a) !== J(b)){ f++; console.log('FAIL ' + m + ': got ' + J(a) + ', want ' + J(b)); } };
-  const was = TABLES; TABLES = { who: { Requirement: { IsHit: { if: { act: 'bleed' } }, Clannish: v => ({ by: { clans: [v] } }), Ready2: { none: true } }, Filter: { Yng: { aim: { younger: true, kind: 'vampire' } } }, Terms: {} },
-    fx: { Effect: { DeclareAction: v => KIND[v], Hide: v => ({ st: v, stAdd: true }), Plus: v => ({ fx: { do: 'bleed', n: v } }), Stay: { goes: { to: 'play' } }, PayB: v => ({ price: { blood: v } }), Aura: v => ({ holds: { fx: [{ do: 'strength', n: v, to: 'bearer' }] } }) } }, holds: { Stat: { Str: (v, c) => ({ fx: { do: 'strength', n: c.n, to: 'card' } }) } } };
+  const was = TABLES; TABLES = { who: { Requirement: { IsHit: { if: { act: 'bleed' } }, Clannish: v => ({ by: { clans: [v] } }), Ready2: { none: true }, Close: { _fx: { maneuver: { range: 'close' } } }, Theirs: { whose: 'bearer', lim: { n: 1, per: 'turn' } }, ForVen: { if: { is: { who: 'each', a: { clans: ['Ven'] } } } } }, Filter: { Yng: { aim: { younger: true, kind: 'vampire' } } }, Terms: {} },
+    fx: { Effect: { DeclareAction: v => KIND[v], Hide: v => ({ st: v, stAdd: true }), Plus: v => ({ fx: { do: 'bleed', n: v } }), Stay: { goes: { to: 'play' } }, PayB: v => ({ price: { blood: v } }), Man: { fx: { do: 'maneuver', n: 1 } }, Aura: v => ({ holds: { fx: [{ do: 'strength', n: v, to: 'bearer' }] } }) } }, holds: { Stat: { Str: (v, c) => ({ fx: { do: 'strength', n: c.n, to: 'card' } }), All: (v, c) => ({ fx: { do: 'bleed', n: c.n, to: { kind: 'vampire' } } }) } } };
   const x = { card: { id: 1, name: 'Alpha', types: ['Action'], modes: [{ tags: ['dom'] }, { tags: ['DOM'] }] }, def: { modes: [
       { windows: ['ActionDeclare'], actor: 'ActingCandidate', requires: ['IsHit', { Clannish: 'Ven' }], effects: [{ DeclareAction: 'Bleed' }, { Plus: 2 }], limit: null, target: null, terms: null },
       { windows: ['ActionDeclare'], actor: 'ActingCandidate', requires: ['Ready2'], effects: [{ DeclareAction: 'Card' }, { Hide: 1 }, 'Stay', { Aura: 1 }, 'Strange'], limit: 'PerCombat', target: { kind: 'Minion', filter: ['Yng'] }, terms: null }],
@@ -175,9 +179,12 @@ function selfTest(){   // invented words: the tables are read through the same f
   eq(d.miss, ['Effect.Strange'], 'and is counted'); eq([L[2].at, L[2].fx], [['DOM'], [{ do: 'strength', n: 1, to: 'bearer' }]], 'what holds has the level it came in at');
   eq([L[3].who, L[3].when, L[3].whose, L[3].price], [{ is: 'bearer' }, 'unlock', 'any', { blood: 2 }], 'a use, its price summed'); eq([L[4].when, L[4].whose, L[4].if], ['unlock', 'others', [{ is: { who: 'bearer', a: { clans: ['Ven'] } } }]], 'a rider, whose phase, a condition on the bearer');
   const y = readCard({ card: { id: 2, name: 'Beta', capacity: 5 }, def: { abilities: [], riders: [], printed: [{ stat: 'Str', n: 2, to: 'Itself', per: 'One', requires: [] }] } }); eq(y.lines, [{ on: 'holds', _p: 0, fx: [{ do: 'strength', n: 2, to: 'card' }] }], 'a vampire\'s printed number');
+  const z = readCard({ card: { id: 3, name: 'Gamma', types: ['Combat'], modes: [{ tags: [] }, { tags: [] }] }, def: { modes: [{ windows: [], actor: null, requires: ['Close'], effects: ['Man'], limit: null, target: null, terms: null }, { windows: [], actor: null, requires: ['Close'], effects: [{ Plus: 1 }], limit: null, target: null, terms: null }], abilities: [], riders: [{ hook: 'UnlockPhase', scope: 'Every', requires: ['Theirs'], effects: [{ Plus: 1 }] }], printed: [{ stat: 'All', n: 1, to: 'Itself', per: 'One', requires: ['ForVen'] }] } }).lines;
+  eq([z[0].fx, z[0]._more], [[{ do: 'maneuver', n: 1, range: 'close' }], undefined], 'what a requirement says of an effect is laid on that effect'); eq(z[1]._more, true, 'and marks the line that has none');
+  eq([z[2].when, z[2].whose, z[2].lim], ['unlock', 'bearer', { n: 1, per: 'turn' }], 'a rider keeps whose phase and how often'); eq([z[3].fx, z[3].if], [[{ do: 'bleed', n: 1, to: { kind: 'vampire', clans: ['Ven'] } }], undefined], 'whom a printed number is for is a filter, no condition on the card');
   TABLES = was; console.log('cards/defs --self-test: ' + (n - f) + ' of ' + n + ' checks passed'); return f === 0;
 }
-module.exports = { readDefs, readCard, conds, KIND, WINDOW, ACTOR, LIMIT, HOOK, head, load, isWord, perOf, row };
+module.exports = { readDefs, readCard, conds, KIND, WINDOW, ACTOR, LIMIT, HOOK, head, load, isWord, perOf, row, says };
 if (require.main === module){
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, zero = opt('--zero', path.join(os.homedir(), 'zero-vtes'));
   if (a.includes('--self-test')) process.exit(selfTest() ? 0 : 1);
