@@ -4658,7 +4658,10 @@ const RULES=(function(){
     [/^(.+?): become Anarch\.$/, m=>({ k:'intent', kind:'anarch', name:m[1] })],                    // what the undirected action announced next is for (the action line itself stays the one every bot reads)
     [/^(.+?) diablerises (.+?)'s (.+?)\.$/, m=>({ k:'diablerie', name:m[1], to:m[2], obj:m[3] })],
     [/^(.+?) attempts to rescue a vampire from torpor\.(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'rescueO', name:m[1], tref:m[2]||null })],
-    [/^(.+?) rescues (.+?)['\u2019]s (.+?) from torpor \(/, m=>({ k:'act', kind:'rescueO', name:m[1], to:m[2], obj:m[3] })],
+    [/^(.+?) rescues (.+?)['\u2019]s (.+?) from torpor \((?:.+? pays (\d+), .+? pays \d+\)\.$)?/, m=>Object.assign({ k:'act', kind:'rescueO', name:m[1], to:m[2], obj:m[3] }, +m[4] ? { tpay:+m[4] } : {})],      // tpay: the part of the price that the rescued one pays
+    [/^(.+?)['\u2019]s queued combat (is over|does not take place) \(([^()]+)\)\.$/, m=>({ k:'queue', name:m[1], card:m[3], end:true })],
+    [/^(.+?)['\u2019]s strike cannot be dodged \(([^()]+)\)\.$/, m=>({ k:'undodge', name:m[1], card:m[2] })],
+    [/^(.+?) resigns the attempt to block \(([^()]+)\)\.$/, m=>({ k:'withdraw', name:m[1], card:m[2] })],                          // its own choice: a toll it does not pay (bot v0.7.1's four)
     [/^(.+?) commits diablerie!(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'diabO', name:m[1], tref:m[2]||null })],
     [/^(.+?) takes an undirected action\./, m=>({ k:'act', kind:'cardU', name:m[1] })],
     [/^(.+?) takes a card action\.(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'card', name:m[1], tref:m[2]||null })],
@@ -4718,10 +4721,13 @@ const RULES=(function(){
     [/^(.+?) burns (.+?): the action at (.+) fails\.$/, m=>({ k:'cut', name:null, card:m[2], of:null })],                    // ... and the target's Methuselah's
     [/^(.+?) plays ([^\u2014]+?) \u2014 (.+?) is burned \(the bleed of (\d+) is not successful\)\.$/, m=>({ k:'cut', name:null, card:m[2], of:m[3], burn:true, n:+m[4] })],   // ... who burns the acting minion with it (Archon Investigation)
     [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?: the referendum is cancelled\.$/, m=>({ k:'cut', name:m[1], card:m[2], lvl:m[3]||null, of:null, ref:true })],
+    [/^(.+) has no effect: (.+)\. Its cost is not paid\.$/, m=>({ k:'noEffect', card:m[1], txt:m[2] })],                                       // right after 'It resolves': nobody blocked, and what the card was aimed at is no longer what it asks for
+    [/^The (.+?) has no target: (.+) was ousted in its window\.$/, m=>({ k:'noEffect', card:null, txt:m[2]+' has left the game' })],             // ... or its Methuselah has left the game. Both frozen since 23 December (bot v0.7.2)
     [/^(.+?) burns \d+ blood \((.+?)\): the action continues with \+(\d+) stealth, as if unblocked\.$/, m=>({ k:'goesOn', name:m[1], card:m[2], n:+m[3] })],
     [/^(.+?) \(([^()]+)\): (.+?)['\u2019]s (.+) is stunned\.$/, m=>({ k:'stun', name:m[1], card:m[2], to:m[3], obj:m[4] })],   // what a strike's card does once the combat is over
     // a combat outside an action, a poll that only one sect votes in
     [/^(.+?) fights (.+?)['\u2019]s (.+) \(([^()]+)\) \u2014 combat begins\.$/, m=>({ k:'fights', name:m[1], to:m[2], obj:m[3], card:m[4] })],
+    [/^(.+?) \u2014 a combat with (.+?)['\u2019]s (.+) is queued \(([^()]+)\)\.$/, m=>({ k:'queue', name:m[1], to:m[2], obj:m[3], card:m[4] })],   // it follows the action's own combat (bot v0.7.1)
     [/^(.+?) \u2014 only (.+?) vampires cast votes in this referendum\.$/, m=>({ k:'only', card:m[1], sect:m[2] })],
     [/^(.+?) strikes with (.+?) \[([A-Za-z+\]\[ ]+)\]: (.+)\.$/, m=>({ k:'cmb', what:'strike', name:m[1], lab:m[2] })],
     // 'plays CARD [LVL]: WHAT IT DOES.': the card's name ends at the colon. A name that has a colon of its own goes on with a capital ('Second Tradition: Domain'); cardNamed() settles the rest. A number of stealth or intercept has its own row above
@@ -4817,7 +4823,7 @@ const RULES=(function(){
       tg, base:int(f.n), amt:int(f.n), st:f.st!=null ? int(f.st) : B.st, order:dir ? blockOrder(T, by, tg) : (B.dir ? after(T, by) : blockOrder(T, by, null)),
       first:f.first||null, at:0, no:{}, hush:{}, att:null, tries:0, bar:(st.bar && st.bar.by===by) ? st.bar : null, word:false, step:'block', out:null, why:null,
       ref:B.ref ? { card:(st.terms && st.terms.by===by) ? st.terms.card : null, txt:(st.terms && st.terms.by===by) ? st.terms.txt : null, votes:[], heard:{}, open:false, done:null } : null, fight:null, log:[] };
-    act.terms=(st.said||[]).filter(x=>x.by===by && x.ph===st.phase); act.lvl=f.lvl||null; act.uses=!!f.uses; act.does=f.txt||null; if(f.noFight) act.noFight=true; if(f.most) act.most=int(f.most);   // terms: what the action asks of those who answer it; does: what a bot's own line says the card does
+    if(f.tpay) act.tpay=int(f.tpay); act.terms=(st.said||[]).filter(x=>x.by===by && x.ph===st.phase); act.lvl=f.lvl||null; act.uses=!!f.uses; act.does=f.txt||null; if(f.noFight) act.noFight=true; if(f.most) act.most=int(f.most);   // terms: what the action asks of those who answer it; does: what a bot's own line says the card does
     if(!act.order.length) act.step='open';
     return act;
   }
@@ -4853,6 +4859,10 @@ const RULES=(function(){
         x.ph=st.phase; if(now) a.terms=L.concat([x]); else st.said=L.concat([x]); return st; }
       case 'terms': st.terms={ by, card:f.card, txt:f.txt }; if(live && mine && a.ref){ a.ref.card=f.card; a.ref.txt=f.txt; if(a.step==='open') land(a); } return st;
       case 'act': {
+        if(f.same && a && by===a.by){                                                             // the play event says it is the same action (its id): at somebody else now, or going on after its block. A second announcement of a bleed is told apart from a second bleed by nothing else
+          if(a.blocker && (a.step==='fight' || a.out==='blocked')) return step(step(st, by, { k:'goesOn', name:f.name, card:null, n:0 }, T), by, f, T);
+          if(live && a.step!=='fight'){ const s=f.to ? seatNamed(T, f.to) : int(f.tseat); a.cont=false; if(f.n!=null) a.amt=int(f.n); if(s && s!==a.tg[0]){ a.tg=[s]; a.dir=true; a.obj=f.obj||null; a.order=blockOrder(T, a.by, [s]); a.at=0; a.no={}; a.hush={}; a.att=null; a.bounced=int(a.bounced)+1; settle(a); } return st; }
+        }
         if(mine && a.cont && a.kind===f.kind && (!a.name || !f.name || a.name===f.name)){ a.cont=false; if(f.kind==='bleed') a.amt=int(f.n); st.bar=null; st.said=null; return st; }   // the blocked action that goes on is announced again: the same action, and nobody who declined to block it is asked again [ANK 20190116]
         if(f.kind==='bleed' && live && a.kind==='bleed' && a.name===f.name && f.to){             // the same minion's bleed at a new target: a bounce re-announced; the new target may block [rulebook:who-may-attempt-to-block]
           const s=seatNamed(T, f.to);
@@ -4866,7 +4876,7 @@ const RULES=(function(){
       case 'reduce': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? f.total : Math.max(0, a.amt-f.n); note({ what:'reduce', n:f.n, name:f.name, card:f.card }); } return st;
       case 'bounce': note({ what:'bounce', to:f.to, name:f.name }); return st;                    // the re-announce that follows moves the target
       case 'fizzle': if(live && mine){ a.amt=0; over(a,'success',f.card); } return st;             // the bleed is not successful, the action is [LSJ 19980105]
-      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card }); return st;
+      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card }); if(live && a.att && a.att.by===by && !a.att.name && f.what==='intercept'){ a.att.name=f.name||null; a.att.cid=f.cid||null; } return st;       // a bot that has shouted may give its blocker a card before the line that names it: the card's line is then the one that does
       case 'play': if(a) a.log.push({ by, what:'play', name:f.name, cid:f.cid||null, card:f.card, lvl:f.lvl }); return st;                    // one played after the resolution is still part of the action [advanced:2.3.1]
       case 'attempt': {
         if(live && a.step==='fight' && f.name && a.blocker && a.blocker.by===by && !a.blocker.name){ a.blocker=Object.assign({}, a.blocker, { name:f.name, cid:f.cid||null }); a.fight=Object.assign({}, a.fight, { b:Object.assign({}, a.fight.b, { name:f.name, cid:f.cid||null }) }); return st; }   // the minion's name came after the verdict (a paced line)
@@ -4898,6 +4908,12 @@ const RULES=(function(){
       case 'succeeds': if(live && mine && a.ref && a.step!=='vote' && a.step!=='fight'){ a.att=null; a.word=true; land(a); } return st;
       case 'inner': if(live && a.ref && !a.fight){ a.back=a.step==='vote' ? 'vote' : a.step; a.att=null; a.step='fight'; a.fight={ a:{ seat:by, name:f.name, cid:null }, b:{ seat:a.by, name:a.name, cid:a.cid }, via:'inner' }; } return st;
       case 'void': if(live){ if(f.never){ a.never=true; st.did=unmade(st.did, a); } over(a,'ended','void'); } return st;                                    // one screen's own correction: this action is no longer under way. never: its card was canceled as it was played
+      case 'queue': if(live) a.queue=f.end ? null : { seat:by, name:f.name, to:seatNamed(T, f.to), obj:f.obj, card:f.card }; return st;                                           // a combat that waits for the one under way
+      case 'undodge': if(live && a.step==='fight') a.fight=Object.assign({}, a.fight, { sure:{ seat:by, name:f.name, card:f.card } }); return st;
+      case 'noEffect': if(a && by===a.by && (live || a.out==='success')){ a.amt=0; a.dud='fizzled'; a.dudTxt=f.txt||null; a.fight=null; over(a, 'success', 'fizzled'); } return st;                    // successful, without effect: no combat, no pool, no price [ANK 20210124]
+      case 'over': if(live && mine && a.step!=='fight'){                                          // the play event: the acting side says in one word what became of its action (planning/SPEC-B-rules.md, 6.5). 'blocked' is read off the verdict and the combat, as ever
+          const h=f.how; if(h==='short' || h==='fizzled'){ a.dud=h; a.amt=0; over(a, 'success', h); } else if(h==='resolved') over(a, 'success', a.kind==='bleed' && a.amt<=0 ? 'zero' : null);
+          else if(h==='never' || h==='cancelled' || h==='ended' || h==='failed'){ if(h==='never') a.never=true; if(h==='never' || h==='cancelled') st.did=unmade(st.did, a); over(a, 'ended', h); } } return st;
       case 'abstain': if(live && a.step==='vote') a.ref.heard[by]=true; return st;
       case 'vote': if(live && a.ref){ if(a.step!=='vote'){ a.step='vote'; a.ref.open=true; } a.ref.votes.push({ seat:by, name:f.name, n:f.n, side:f.side }); if(T.bot && T.bot[by]) a.ref.heard[by]=true; } return st;   // a bot casts everything at once; a player may still add a card's vote or the Edge's, and says when they are done
       case 'count': if(live && a.ref){ a.ref.done={ f:f.f, a:f.a, ok:f.ok }; a.step='vote'; if(by===a.by || !a.ref.txt) a.ref.counted=true; } return st;
@@ -5856,7 +5872,7 @@ const RULES=(function(){
         case 'act': { if(!a) return not('there is no action'); const L=arr(v), nm=L.map(z=>IS_ACT[z]||z).join(' or '); if([].concat(...L.map(z=>TWINS[z]||[z])).indexOf(a.kind)>=0) return yes(); return /^cardU?$/.test(a.kind) && !a.card && !L.every(z=>/^(?:bleed|hunt|political)$/.test(z)) ? open('Is it '+nm+'?') : not('the action is not '+nm); }   // an action nobody has described may be any but these three: they have lines of their own
         case 'dir': return !a ? not('there is no action') : a.open ? open('Is the action '+(v ? 'directed' : 'undirected')+'?') : !!a.dir===!!v ? yes() : not('the action is '+(a.dir ? 'a directed one' : 'not a directed one'));
         case 'atMe': return !a ? not('there is no action') : (a.tg||[]).indexOf(q.me)>=0 ? yes() : a.open ? open('Is the action directed at you, or at a card you control?') : not('the action is not directed at you');
-        case 'success': return !a ? not('there is no action') : live ? open(v ? 'Is the action successful?' : 'Is the action unsuccessful?') : (a.out==='success')===!!v ? yes() : not('the action was '+(a.out==='success' ? '' : 'not ')+'successful');
+        case 'success': return !a ? not('there is no action') : live ? open(v ? 'Is the action successful?' : 'Is the action unsuccessful?') : (a.out==='success' && !(v==='bleed' && (a.kind!=='bleed' || int(a.amt)<1)) && !(v==='hunt' && a.kind!=='hunt'))===!!v ? yes() : not(a.out==='success' && typeof v==='string' ? 'it was no successful '+v : 'the action was '+(a.out==='success' ? '' : 'not ')+'successful');
         case 'passed': return !a || !a.ref ? not('there is no referendum') : !a.ref.done && live ? open(v ? 'Does the referendum pass?' : 'Does the referendum fail?') : carried(a)===!!v ? yes() : not('the referendum '+(carried(a) ? 'passed' : 'did not pass'));
         case 'blocked': return !a ? not('there is no action') : (a.out==='blocked' || (a.step==='fight' && !!a.fight && a.fight.via==='block'))===!!v ? yes() : not('the action is '+(v ? 'not blocked' : 'blocked'));
         case 'blockedBy': { const b=blocker(W), who=q.by||hostOf(W, q.c)||q.c; return !a || !(a.att || a.blocker) ? not('nobody blocks') : !b ? open('Is it '+who.name+' that blocks?') : same(b, who) ? yes() : not(who.name+' is not the one that blocks'); }
@@ -5869,6 +5885,7 @@ const RULES=(function(){
         case 'count': { const z=v.of && v.of.side; if(z==='target' && a && !a.open && !(a.tg||[]).length) return not('the action is directed at nobody'); if((z==='foe' && !F) || (z==='target' && !a)) return not(z==='foe' ? 'there is no combat' : 'there is no action'); const n=v.of && typeof v.of==='object' ? countOf(W, v.of, q) : null; return n===null ? open('Is the number as the card asks?') : within(n, v) ? yes() : not('there '+(n===1 ? 'is 1' : 'are '+(n||'none'))+' of them'); }
         case 'is': { const t=refOf(W, v.who, q), nm=t && t.c ? t.c.name : 'that Methuselah'; if(t===null) return not(WHO_NO[v.who]||'there is nobody it speaks of'); if(t===undefined || t.all) return open('Is it so for '+(WHO_IS[v.who]||'the one it speaks of')+(v.a && v.a.raw ? ': '+v.a.raw : '')+'?'); const r=fits(W, v.a, t, Object.assign({}, q, { base:q.me }));
           return r.no.length ? not(nm+' '+r.no[0]) : r.ask.length ? open('Is it so for '+nm+': '+(v.a.raw||r.ask.join(', '))+'?') : yes(); }
+        case 'any': { const L=arr(v).map(z=>allOf(W, arr(z), q, null)); return L.some(r=>r.is===true) ? yes() : L.every(r=>r.is===false) ? not(L[0].no[0]||'that is not so') : open((L.find(r=>r.is===null).ask[0])||'Is it as the card asks?'); }
         case 'not': { const r=allOf(W, v, q, null); return r.is===true ? not('that is so') : r.is===false ? yes() : open('Is it not so: '+r.ask.map(z=>z.replace(/\?$/,'')).join(', ')+'?'); }
         case 'involves': { if(!F) return not('there is no combat'); if(typeof v==='string'){ const t=refOf(W, v, q); return t && t.c ? (fights(W, t.c) ? yes() : not(t.c.name+' is not in the combat')) : open('Is it such a combat?'); } const L=[F.a, F.b].map(z=>whoIs(W, z)).filter(Boolean).map(k=>fits(W, v, { seat:k.seat, c:k }, Object.assign({}, q, { base:q.me }))), n=v.n||1; return L.filter(r=>!r.no.length && !r.ask.length).length>=n ? yes() : L.length<2 || L.some(r=>!r.no.length) ? open('Does the combat involve '+(v.raw||'such a minion')+'?') : not('the combat does not involve '+(v.raw||'such a minion')); }
         case 'at': { if(!a) return not('there is no action'); if(typeof v==='string'){ const t=refOf(W, v, q); if(t===undefined) return open('Is the action directed at '+(WHO_IS[v]||'it')+'?'); if(!t || !t.c) return not('there is no such target'); const at0=(a.tg||[])[0]===t.c.seat || (!a.dir && a.by===t.c.seat); if(!at0 || (!a.obj && (a.pool || a.kind==='bleed'))) return not('the action is not directed at '+t.c.name); return !a.obj ? open('Is the action directed at '+t.c.name+'?') : a.obj===t.c.name ? yes() : not('the action is not directed at '+t.c.name); }
@@ -6262,7 +6279,7 @@ const CORE=(function(){
   return { VERSION, VERBS, relay, cleanPlay, cleanAs, cleanStep, cleanId, cleanCard, sanHtml };
 })();
 /*@@CORE-END@@*/
-const PLAY_READS=0;   // the last step of the play event (planning/SPEC-C-play.md, section 8) that this page reads: it says so as it joins (`play`), and the roster tells the table
+const PLAY_READS=6;   // the last step of the play event (planning/SPEC-C-play.md, section 8) that this page reads: it says so as it joins (`play`), and the roster tells the table
 /* ---------- Touch capability & UI mode (v2.5.39 · T0) ----------
    Two distinct gates, never conflated: body.touchui / touchUI() drives PRESENTATION
    (bigger targets, extra menu rows - consumed from T2 on); e.pointerType==='touch'
@@ -6275,7 +6292,7 @@ const $  = s => document.querySelector(s);
 const CW = 84, CH = 118;
 let dockS = 1;   // current peek-dock card scale, recalculated by updateDockScale() -- declared early (TDZ discipline) since qrCard() reads it on every hand render
 let localTable=false;                                    // local practice table (demo opponents) — no server. v2.6.198: declared up here, because a report that goes out while the page is still being built asks it (errNameList), and stopped at it without a word
-const net={ ws:null, status:'off', addr:'', sec:false, room:null, token:null, you:null, roster:[], saves:[], retry:null, reconnects:0, lastMsgAt:0, botcfg:null, srvV:'' };   // v2.6.139: botcfg = the table's bot tempo as the server last told us (srv-2.6.43), srvV = the server's version from `joined` (the gear needs srv-2.6.43 to relay)  // B-63: reconnects counts auto-reconnect attempts, lastMsgAt stamps every inbound ws message -- both feed dump.env.ws. declared early: the load-time phase-bar build calls applyHelper()→hx(), which reads net.helperPolicy
+const net={ ws:null, status:'off', addr:'', sec:false, room:null, token:null, you:null, roster:[], saves:[], retry:null, reconnects:0, lastMsgAt:0, botcfg:null, srvV:'', relay:null };   // v2.6.139: botcfg = the table's bot tempo as the server last told us (srv-2.6.43), srvV = the server's version from `joined` (the gear needs srv-2.6.43 to relay)  // B-63: reconnects counts auto-reconnect attempts, lastMsgAt stamps every inbound ws message -- both feed dump.env.ws. declared early: the load-time phase-bar build calls applyHelper()→hx(), which reads net.helperPolicy
 /* Convenience helpers — opt-in and off by default, except auto-lock
    which preserves the original behavior and defaults to on */
 const CONV_KEY='elysium.convenience';
@@ -8367,12 +8384,12 @@ function stgMore(c, F, D, was){                                                 
     if(M.rouse && (A.step==='block' || !M.gives)) stgRouse(c, F, M.rouse, who, A, give, to); else if(give) give();
     if(M.bounce && A.kind==='bleed' && A.tg[0]===me && !(M.free && A.step==='block')){ stg.bounce={ n:A.n, card:F.name }; const s=M.to ? RULES.predatorOf(T, RULES.predatorOf(T, me)) : 0; if(s && s!==me && s!==A.by) soon(()=>{ const b=stg.bounce; if(!b || b.n!==A.n) return; stg.bounce=null; if(!bleedBounce(T.name[s])) stg.bounce=b; }); }   // the text says to whom: nothing to ask
   }
-  if(p==='modifier' && mine && M.ends && M.blocked && (A.step==='fight' ? !stgBegun(A) : A.why===F.name)){ if(M.unlocks && who.locked){ setLocked(who, false); stgNote(who.name+' unlocks', true); } if(A.step==='fight'){ log((A.name ? cardRefCap({ name:A.name })+'\u2019s' : 'The')+' action ends unsuccessfully.'); if(avr.mode) avrClear(); } }   // 'Unlock this vampire, and the action ends': no combat, and the blocker does not lock [advanced:3.3.4]
+  if(p==='modifier' && mine && M.ends && M.blocked && (A.step==='fight' ? !stgBegun(A) : A.why===F.name)){ if(M.unlocks && who.locked){ setLocked(who, false); stgNote(who.name+' unlocks', true); } if(A.step==='fight'){ log((A.name ? cardRefCap({ name:A.name })+'\u2019s' : 'The')+' action ends unsuccessfully.', false, false, { play:evCut(F.name, who, 'action', M.unlocks) }); if(avr.mode) avrClear(); } }   // 'Unlock this vampire, and the action ends': no combat, and the blocker does not lock [advanced:3.3.4]
   if(p==='modifier' && mine && A.step==='attempt' && A.att){
-    if(stgFails(M, A, who)){ if(avr.mode==='block') stgKeepSt(avr.a|0); log(cardRefCap(who)+' plays <b>'+esc(F.name)+'</b>: cancels the block attempt by <b>'+esc(T.name[A.att.by]||'')+'</b> \u2014 that minion cannot try again.'); if(avr.mode==='block') avrClear(); }      // the bots' own line for it (PROTOCOL section 12)
+    if(stgFails(M, A, who)){ if(avr.mode==='block') stgKeepSt(avr.a|0); log(cardRefCap(who)+' plays <b>'+esc(F.name)+'</b>: cancels the block attempt by <b>'+esc(T.name[A.att.by]||'')+'</b> \u2014 that minion cannot try again.', false, false, { play:evCannot(A, A.att, evTryId(A)) }); if(avr.mode==='block') avrClear(); }      // the bots' own line for it (PROTOCOL section 12)
     else if(M.minus && avr.mode==='block'){ avrAdjust('a', M.minus); stgMods().less=(stgMods().less|0)+M.minus; stgNote('\u2212'+M.minus+' intercept: '+F.name); }                         // counted on the acting side, as the bots count it
   }
-  if(M.noRef && A.ref && A.step==='vote' && !A.loose && !A.ref.done){ log(cardRefCap(who)+' plays <b>'+esc(F.name)+'</b>: the referendum is cancelled.'); if(mine) stgFeed(me, { k:'endAction', card:F.name }); setTimeout(()=>{ if(!stgAct() && avr.mode) avrClear(); }, 0); }      // in the bots' own line: their caller stops the vote on it, and so does every screen
+  if(M.noRef && A.ref && A.step==='vote' && !A.loose && !A.ref.done){ log(cardRefCap(who)+' plays <b>'+esc(F.name)+'</b>: the referendum is cancelled.', false, false, { play:evCut(F.name, who, 'action') }); if(mine) stgFeed(me, { k:'endAction', card:F.name }); setTimeout(()=>{ if(!stgAct() && avr.mode) avrClear(); }, 0); }      // in the bots' own line: their caller stops the vote on it, and so does every screen
   if(M.cast && A.ref && A.step==='vote' && !A.loose && !A.ref.done){ stg.cv={ n:A.n, seat:me, v:M.cast, card:F.name }; if(mine || M.against) stgCastGiven(M.against ? 'against' : 'for'); }      // the caller's votes go for it, as those of the titles do; anybody else is asked
   stgKick();
 }
@@ -8391,26 +8408,27 @@ function playOut(c, F, D, o){
   if(D.p==='reaction' && who) D.plus=(stgTermsOn(who)||{}).reactCost|0;             // read before the play is told: 'the next reaction card' is this one, and its line uses that up
   const tg=D.tg && !D.tg.all ? D.tg : null, far=tg && tg.seat!==me, own=D.p && RULES.byMinion(D.p), told=!D.plain && !!o.tg && D.tg!==o.tg, drop=!!o.seat && o.seat!==me && !told, gives=drop && (D.plain || !own) || (far && !D.plain && !own && U && !U.when && ((U.to==='chosen' && tg.cid) || U.to==='seat'));   // told: it was dropped on one that does not fit, and the player has named another, or nobody: that counts, and not the spot where it was let go
   if(gives){                                                                       // a master (or whatever the table decides) that goes onto somebody else's board: it stays its player's [rulebook:master-cards-in-library-cards]
-    const seat=drop ? o.seat : tg.seat, name=c.name; if(mpOfflineRefuse('give a card')) return false; const g0=c.green, b0=c.blood; if(!o.faceDown && F && stgAuto()) stgCounters(c, D);   /* it brings its counters along ('put X+1 counters on this card') */ const sent=giveCard(c, seat, drop ? o.cid||null : tg.cid, told || o.rx==null ? .5 : o.rx, told || o.ry==null ? .5 : o.ry, D.plain && RULES.byMinion(D.p||'') ? who : null, ()=>{   // what it costs is asked for when it lies there: a give that is refused costs nothing, and Undo takes all of it back at once
+    const seat=drop ? o.seat : tg.seat, name=c.name; if(mpOfflineRefuse('give a card')) return false; const g0=c.green, b0=c.blood; if(!o.faceDown && F && stgAuto()) stgCounters(c, D); c._ev=o.faceDown ? undefined : evPlay(c, D, F, tg||{ seat }); c.as=evAs(c._ev);   /* it brings its counters along ('put X+1 counters on this card') */ const sent=giveCard(c, seat, drop ? o.cid||null : tg.cid, told || o.rx==null ? .5 : o.rx, told || o.ry==null ? .5 : o.ry, D.plain && RULES.byMinion(D.p||'') ? who : null, ()=>{   // what it costs is asked for when it lies there: a give that is refused costs nothing, and Undo takes all of it back at once
       masterUse(c); if(!o.faceDown && F) try{ stgPlayed({ id:null, name }, D, F, U); }catch(_e){ dbg('stgPlayed', _e); } if(tg && tg.set) setRTarget(null, true); }); if(!sent && (c.green!==g0 || c.blood!==b0)){ c.green=g0; c.blood=b0; renderCounters(c); } return sent;
   }
   masterUse(c); _undoHold++; try{
+  c.as=undefined; const ev=o.faceDown ? undefined : evPlay(c, D, F, D.special ? null : tg); c.as=evAs(ev);
   const host=D.special && F.types.indexOf('Ally')<0 ? who : !D.plain && tg && !far && tg.cid && U && U.to==='chosen' && !U.when && !own ? state.cards.get(tg.cid) : o.on && !told && (D.plain || (U && !isMinion(o.on))) ? o.on : null;   // a card that goes on a location or another card of mine lies on it
   const aims=!D.plain && !host && (D.p==='action' || !own); if(aims) playAimAt(tg);                                                       // a modifier or a reaction names whom it is for in a line of its own (stgFor): the bots read an aim as the action's
   if(host && attach(c, host)){                                                     // onto a card of mine
-    if(o.faceDown){ c.faceDown=true; layout(); log('A card was played face down on '+cardRef(host)+'.'); } else log(cardRef(c)+(D.special ? ' is put on ' : ' played on ')+cardRef(host)+'.');
+    if(o.faceDown){ c.faceDown=true; layout(); log('A card was played face down on '+cardRef(host)+'.'); } else log(c._bring && who ? playLineHtml(c, D.who) : cardRef(c)+(D.special ? ' is put on ' : ' played on ')+cardRef(host)+'.', false, false, { play:ev });
     qrPhasePlayed.add(c.id); sfxPlayCard(); cardFx(c, 'play', { target:host });
   } else {
     const r=zoneRect('ready'), q=o.x!==undefined ? { x:o.x, y:o.y } : nudgeFree(r.x+r.w/2-CW/2, r.y+r.h/2-CH/2); move(c, 'ready', { x:q.x, y:q.y, faceDown:!!o.faceDown, disp:o.x!==undefined }); updateBadges(c);
     if(who && isMinion(who) && !D.plain && who.zone==='ready') selectOnly(who); tagPlayed(c, who||null);
-    log(o.faceDown ? (who ? cardRefCap(who)+' plays a card face down.' : 'A card was played face down.') : playLineHtml(c, who));
+    log(o.faceDown ? (who ? cardRefCap(who)+' plays a card face down.' : 'A card was played face down.') : playLineHtml(c, who), false, false, { play:ev });
   }
   if(!o.faceDown && F) try{ stgPlayed(c, D, F, U); }catch(_e){ dbg('stgPlayed', _e); }   // its cost, what it adds to the counters, the action it begins, where it ends up
   } finally { _undoHold--; }
   return true;
 }
 function playLineHtml(c, a){                                                       // THE play line of a card that goes from the hand to the table: 'X plays Y [LVL].' for a card a minion plays, 'Y was played.' for its Methuselah's own cards, and the aim
-  const lv=c._modeTxt ? ' <b>'+c._modeTxt+'</b>' : ''; if(c._bring && a) return cardRefCap(a)+(stgTypes(c.name).includes('Ally') ? ' recruits '+cardRef(c)+(lv||' []') : ' brings '+cardRef(c)+lv+' into play')+' (<b>'+esc(c._bring)+'</b>: not an action, cannot be blocked).';   /* the bots' own line for an ally [PROTOCOL section 12]; 'employs ...' a bot takes for the action, and asks itself for a block */ return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();
+  const lv=c._modeTxt ? ' <b>'+c._modeTxt+'</b>' : ''; if(c._bring && a) return cardRefCap(a)+(stgTypes(c.name).includes('Ally') ? ' recruits '+cardRef(c)+(lv||' []') : stgTypes(c.name).includes('Retainer') ? ' employs '+cardRef(c)+lv : ' brings '+cardRef(c)+lv+' into play')+' (<b>'+esc(c._bring)+'</b>: not an action, cannot be blocked).';   /* the bots' own line [PROTOCOL section 12]: they read the brackets (v0.7.2) */ return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();
 }
 /* A master has let one of mine recruit or employ without an action (RULES.brings): the next ally or retainer from my hand is that one. It holds until the card is played, or the turn ends; Undo of either gives it back */
 function playBringing(F){ const b=stg.bring, z=id=>(state.cards.get(id)||{}).zone, who=b && b.seat===stgMe() && b.turn===replTurn() && z(b.from)!=='hand' && !(b.used && z(b.used)!=='hand') ? state.cards.get(b.who) : null; return who && who.zone==='ready' && F.types.some(t=>b.kinds.indexOf(t)>=0) ? b : null; }
@@ -8646,9 +8664,9 @@ function useDo(u, p, x, D){                                                     
   } finally { _undoHold--; _useW=null; if(avr.mode==='combat') undoNote('avr', Object.assign({}, avr)); }
   layout(); schedulePush(); scheduleSave(); R.after.forEach(f=>f()); stgKick(); return true;
 }
-function useWith(R, f){ const v=R.told ? undefined : R.ev; R.told=true; if(v && typeof evWith==='function') evWith(v, f); else f(); }                                              // the first line that f writes carries the use's event
+function useWith(R, f){ const v=R.told ? undefined : R.ev; R.told=true; if(v) evWith(v, f); else f(); }                                              // the first line that f writes carries the use's event
 function useEvent(u, p, D){                                                                  // the use as facts (planning/SPEC-C-play.md, section 4): the minion that uses it, the card, its line in the card file, whom it was for, what was paid
-  if(typeof evTold!=='function' || !evTold()) return undefined; const b=useWhoBy(u, p), k=stgCard(u.seat, u.cid), t=useAimOf(u, p), c={ b:0, p:0, c:0 }; D.pay.concat(D.cost).forEach(o=>{ if(o.op==='blood' || o.op==='life') c.b-=o.n; else if(o.op==='pool') c.p-=o.n; else if(o.op==='conviction') c.c-=o.n; });
+  if(!evTold()) return undefined; const b=useWhoBy(u, p), k=stgCard(u.seat, u.cid), t=useAimOf(u, p), c={ b:0, p:0, c:0 }; D.pay.concat(D.cost).forEach(o=>{ if(o.op==='blood' || o.op==='life') c.b-=o.n; else if(o.op==='pool') c.p-=o.n; else if(o.op==='conviction') c.c-=o.n; });
   return { id:evId(), on:evOn(), p:'use', by:b ? evWho(b) : undefined, card:k && !(b && b.id===k.id) ? evWho(k) : undefined, m:u.m!==null && u.m<=9 ? u.m : undefined, o:p.o, tg:t ? evAt(t) : undefined, x:typeof p.x==='number' ? p.x : undefined, cost:c.b || c.p || c.c ? { b:c.b||undefined, p:c.p||undefined, c:c.c||undefined } : undefined };
 }
 function useVerb(u, p, D, x){                                                                 // 'locks CARD', 'burns CARD', 'burns 1 blood (CARD)', 'uses CARD', and what else it costs in brackets
@@ -8785,7 +8803,7 @@ function useUnborn(c){ c.born=undefined; useKind(c, 'lib'); }
 function useAct(u, p, D){
   const me=stgMe(), A=D.act, c=stgCard(me, (A.by||{}).cid||u.cid), t=A.tg, k=stgCard(u.seat, u.cid), far=!!t && t.seat!==me, obj=t && t.cid ? stgCard(t.seat, t.cid) : null, src=stgSrc({ name:u.name, kind:(k||{}).kind }); if(!c || !isMinion(c)) return false; const auto=stgAuto(), paid=D.cost.find(o=>(o.op==='blood' || o.op==='life') && o.seat===me && o.cid===c.id), R={ said:[], owe:[], after:[], back:[], left:false };
   pushUndo(); _undoHold++; try{ useSpend(u, p, D); D.pay.forEach(o=>{ if(auto || o.op==='lock') useOp(o, R, u, {}); }); stgTurnChange();
-    const deed={ ability:true, name:src, who:c.id, cost:paid ? -paid.n : 0, pay:paid ? (paid.op==='life' ? 'life' : 'blood') : null, tg:obj ? { seat:t.seat, cid:obj.id, name:obj.name } : null, n:0, src:u.cid, m:u.m, use:{ u, p, cost:D.cost.filter(o=>o!==paid), ops:D.ops, nums:D.nums, left:D.left } };
+    const deed={ ability:true, name:src, who:c.id, cost:paid ? -paid.n : 0, pay:paid ? (paid.op==='life' ? 'life' : 'blood') : null, tg:obj ? { seat:t.seat, cid:obj.id, name:obj.name } : null, n:0, src:u.cid, srcAt:u.seat, m:u.m, use:{ u, p, cost:D.cost.filter(o=>o!==paid), ops:D.ops, nums:D.nums, left:D.left } };
     if(A.kind==='rush' && far && obj){ stgRushGo(c, t.seat, obj, { src, st:A.st, cost:deed.cost, pay:deed.pay, ask:'' }); if(stg.deed) stg.deed=Object.assign(deed, { n:stg.deed.n }); }
     else { const E=u.l.fx||[], card=e=>e.to==='card' || e.of==='card' || e.to==='aim' || e.of==='aim', it=far && obj && !isMinionPub(obj) ? (E.length===1 && E[0].do==='burn' && card(E[0]) ? 'burn' : E.length===1 && E[0].do==='control' && card(E[0]) ? 'steal' : '') : '', what=useWhat(u, p), own=t ? useRef(t.seat, null) : '';
       stg.deed=deed; stg.pend={ by:me, name:c.name, card:src, lvl:null, to:far ? stgName(t.seat) : null, tseat:0, obj:far && obj ? obj.name : null, at:Date.now(), st:A.st, kind:null };
@@ -8902,9 +8920,9 @@ function pileSub(c){
 function minionAct(c, verb, fxv, resolve=true, undir=false){ const n0=stgS().n; if(resolve) pushUndo(); dfxCancel(); if(resolve) actStart(c);   // v2.6.115: Block and friends end the Reaction window. The lock clone carries it to the other screens; this line is for the case where autoLock is off or the minion is already locked, so no clone is emitted
              if(resolve){ resolvePlayedActions(); _actUndir=!!undir; }   // v2.6.138: the undirected flag is set AFTER the batch-close (which ends the previous action and clears it). True actions close the current card-play batch; Block (reaction) passes resolve=false -- and the batch-close MUST stay ahead of targetSuffix() (pool-aim used-flag semantics, see resolvePlayedActions)
              const _tn=targetShortRef();                          // v2.6.55 (Johan): the lock-clone verb was the ONE surface hiding the target ("X rescues" with no victim) -- ride the short ref on the same free-text channel Bleed X uses
-             if(conv.autoLock && !c.locked && !(fxv==='blocks' && stgAuto()) && !(resolve && stgFreeAct(c))){ setLocked(c, true, fxv+(_tn?' \u2192 '+_tn:'')); } else if(fxv==='blocks') cardFx(c, 'lock', { verb:'blocks' }); log(cardRefCap(c)+' '+verb+targetSuffix());   /* v2.6.193: [rulebook:3-minion-phase] a blocker locks when its block succeeds, and only then */ tutNotify('minion-action', fxv); if(fxv==='blocks'){ _cmbLastBlock=c.id; const a=_undoHold && stgAct(); if(a) undoNote('blk', a.n+':'+a.tries); } else if(resolve){ _cmbLastAct=c.id; stgBegan(n0); } }
+             if(conv.autoLock && !c.locked && !(fxv==='blocks' && stgAuto()) && !(resolve && stgFreeAct(c))){ setLocked(c, true, fxv+(_tn?' \u2192 '+_tn:'')); } else if(fxv==='blocks') cardFx(c, 'lock', { verb:'blocks' }); log(cardRefCap(c)+' '+verb+targetSuffix(), false, false, { play:()=>fxv==='blocks' ? evTry(c) : evAct(c) });   /* v2.6.193: [rulebook:3-minion-phase] a blocker locks when its block succeeds, and only then */ tutNotify('minion-action', fxv); if(fxv==='blocks'){ _cmbLastBlock=c.id; const a=_undoHold && stgAct(); if(a) undoNote('blk', a.n+':'+a.tries); } else if(resolve){ _cmbLastAct=c.id; stgBegan(n0); } }
 function minionBleed(c, n){ const n0=stgS().n; pushUndo(); dfxCancel(); actStart(c); resolvePlayedActions();   // v2.6.16 Bleed X: act()'s batch-close + autoLock semantics, but the amount rides BOTH the log line and the lock-clone's verb string -- fx `verb` is free text (<=40 chars server-side), so remote clones show the number with zero fx-protocol changes
-             const _tn=bleedTargetShortRef(); if(conv.autoLock && !c.locked){ setLocked(c, true, 'bleeds for '+n+(_tn?' \u2192 '+_tn:'')); } log(cardRefCap(c)+' bleeds for '+n+'.'+bleedTargetSuffix()); tutNotify('minion-action', 'bleeds'); _avrLastBleed=n; _cmbLastAct=c.id; _avrBleedCid=c.id; stgBegan(n0); }   // v2.6.187: + which minion bled (the ring's +Bleed)
+             const _tn=bleedTargetShortRef(); if(conv.autoLock && !c.locked){ setLocked(c, true, 'bleeds for '+n+(_tn?' \u2192 '+_tn:'')); } evWith(()=>evAct(c), ()=>{ log(cardRefCap(c)+' bleeds for '+n+'.'+bleedTargetSuffix()); }); tutNotify('minion-action', 'bleeds'); _avrLastBleed=n; _cmbLastAct=c.id; _avrBleedCid=c.id; stgBegan(n0); }   // v2.6.187: + which minion bled (the ring's +Bleed)
 function stgBegan(n0){ const a=stgAct(); if(a && a.n!==n0 && a.by===stgMe()){ undoNote('act', a.n); undoNote('did', { turn:stgS().turn, L:(stgS().did||[]).slice(0,-1) }); } }   // v2.6.195: my action began in this step: Undo ends it (stgUndone)
 function minionBleedAdd(c, x){ pushUndo(); const t=Math.min(99,(_avrLastBleed|0)+x); _avrLastBleed=t; undoNote('add', x);   // v2.6.18: announce a bleed INCREMENT (Conditioning & co land after the base announce) -- running total is batch-scoped
              const vb='adds +'+x+' bleed (= '+t+')'; cardFx(c, 'lock', { verb: vb });   // presentational clone only (cardFx is state-free and broadcasts itself); the minion is already locked from the base bleed, no batch close, no autoLock
@@ -8942,7 +8960,7 @@ function cardMenu(c,x,y){
              const v=await uiDialog({kind:'prompt', title:'Cast votes', message:'How many votes '+dir+'?', def:'1'});
              if(v==null) return; const n=Math.max(1, Math.min(99, parseInt(v,10)||0)); if(!n) return;
              cardFx(c, 'lock', { verb:'votes '+n+' '+dir });                       // presentational clone only (cardFx is state-free and broadcasts itself)
-             log(cardRefCap(c)+' casts '+n+' vote'+(n===1?'':'s')+' '+dir+'.'); tutNotify('minion-action', 'votes'); };
+             log(cardRefCap(c)+' casts '+n+' vote'+(n===1?'':'s')+' '+dir+'.', false, false, { play:()=>evVote(dir, n, c) }); tutNotify('minion-action', 'votes'); };
       items.push({label:'Actions', sub:[
         {label:'Bleed', sub:[
           {label:'Bleed 1', fn:actBleed(1)},
@@ -8977,7 +8995,7 @@ function cardMenu(c,x,y){
       items.push({label:'Card action', fn:()=>{
         dfxCancel();   // v2.6.115: a counter-zone card action is an action like any other
         if(conv.autoLock && !c.locked){ setLocked(c, true, 'acts'); }
-        log(cardRefCap(c)+"'s card action is used."+targetSuffix());
+        const at=evAt(playAimSet()); log(cardRefCap(c)+"'s card action is used."+targetSuffix(), false, false, { play:()=>({ id:evId(), on:evOn(), p:'use', by:evWho(c.host && state.cards.get(c.host)), card:evWho(c), tg:at }) });
       }});
     }
     if(COUNTER_ZONES.includes(c.zone)){
@@ -9240,7 +9258,7 @@ function snapshot(){
       blood:c.blood, blue:c.blue, green:c.green, counters:[...c.counters],
       host:c.host, attached:[...c.attached], z:c.z, controller:c.controller, owner:c.owner, actSt:c.actSt,
       _avSeq:c._avSeq||undefined,
-      path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined
+      path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined, as:c.as||undefined
     }))
   });
 }
@@ -9249,12 +9267,13 @@ let _undoOne=0;                    // 1: inside undoGroup, nothing done yet; 2: 
 function undoGroup(f){             // v2.6.194: what f does is ONE step back, however many things it changes (what an action did to my board: the price, the pool, the Edge). Nothing done, no step
   if(_undoOne || _undoHold) return f(); _undoOne=1; try{ return f(); } finally { if(_undoOne===2 && stg.over) (stg.over.e=stg.over.e||{})[stgMe()]=undoTop(); _undoOne=0; }   // the outcome line's own Undo is this step
 }
+let _undoTick=null;                // v2.7.0: the step that began in this same tick: an event that goes out in it is taken back with it (evOut)
 function pushUndo(){
   if(_undoHold || _undoOne===2) return; if(_undoOne) _undoOne=2; const snap=snapshot();
-  const prev=undoStack[undoStack.length-1], dup=!!prev && prev.s===snap && !prev.j && !prev.gives && !prev.auto, entry=dup ? prev : { s:snap };   // dedupe identical consecutive snapshots -- but not a step that has said something to the table
+  const prev=undoStack[undoStack.length-1], dup=!!prev && prev.s===snap && !prev.j && !prev.gives && !prev.auto && !prev.ev, entry=dup ? prev : { s:snap };   // dedupe identical consecutive snapshots -- but not a step that has said something to the table
   Object.assign(entry, { label:'', at:Date.now(), m:stgMemo() }); if(!dup) undoStack.push(entry);
   if(undoStack.length>60) undoStack.shift();
-  _undoCap=entry; Promise.resolve().then(()=>{ if(_undoCap===entry) _undoCap=null; });   // capture the action's own next log line (same sync tick) as this entry's label; drop it otherwise
+  _undoCap=_undoTick=entry; Promise.resolve().then(()=>{ if(_undoCap===entry) _undoCap=null; if(_undoTick===entry) _undoTick=null; });   // capture the action's own next log line (same sync tick) as this entry's label; drop it otherwise
   updateUndoBtn();
 }
 function undoTop(){ for(let i=undoStack.length-1;i>=0;i--) if(!undoStack[i].auto) return undoStack[i]; return null; }   // the last step the player took: a card drawn by itself (auto) is no step, it goes back with the play below it
@@ -9287,7 +9306,7 @@ function restoreSnap(s){
     if(!c) return;
     c.zone=sc.zone; if(sc.kind){ c.kind=sc.kind; c.converted=sc.converted||undefined; c.born=sc.born||undefined; c.el.classList.toggle('kcrypt',c.kind==='crypt'); c.el.classList.toggle('klib',c.kind!=='crypt'); } c.x=sc.x; c.y=sc.y; c.locked=sc.locked; c.faceDown=sc.faceDown;
     c.blood=sc.blood; c.blue=sc.blue; c.green=sc.green;
-    c.host=sc.host; c.z=sc.z; c.controller=sc.controller; c.owner=sc.owner; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null;
+    c.host=sc.host; c.z=sc.z; c.controller=sc.controller; c.owner=sc.owner; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null; c.as=sc.as||null;
     c.counters=[...sc.counters]; const late=c.attached.filter(id=>!known.has(id) && state.cards.has(id)), up=COUNTER_ZONES.includes(sc.zone); if(!up) late.forEach(id=>{ state.cards.get(id).host=null; }); c.attached=sc.attached.filter(id=>state.cards.has(id)).concat(up ? late : []); if(c.host && !state.cards.has(c.host)) c.host=null;   // a card on it that has left this board leaves no hole there either, and one another player has put on it since stays on it
     renderCounters(c);
     c.el.title=cardTitle(c);
@@ -9328,7 +9347,7 @@ function undoTo(s, drawn){          // the table as it was when the step began
   schedulePush();                     // v2.5.95: restoreSnap never pushed! Online, opponents kept the un-undone board until the NEXT unrelated action, which then mixed both deltas into one unmarked batch -- undo now syncs immediately (schedulePush self-gates outside rooms)
   const t=targetCard();
   if(t && !COUNTER_ZONES.includes(t.zone)) setTarget(null,true);
-  log('<b>Undo.</b>' + (s.label ? ' <span style="opacity:.68">('+s.label+')</span>' : ''));   // name what was reversed (the action's own log line, auto-captured at pushUndo)
+  { const B=evBack(s), say=(t, play)=>log('<b>Undo.</b>' + (t ? ' <span style="opacity:.68">('+t+')</span>' : ''), false, false, play ? { play } : undefined); if(B.length>1) B.forEach(x=>say(x.html, x.play)); else say(s.label, B.length ? B[0].play : undefined); }   // name what was reversed (the action's own log line, auto-captured at pushUndo). v2.7.0: a step in which several plays went out -- the card, and the action it begins -- takes them back one by one, the last one first
   updateUndoBtn(); const back=state.zones.hand.filter(id=>!had.has(id)); stgUndone(s, back); if(back.length || drawn) replSoon();   // a play was taken back: its action with it, and whatever else is still to be replaced is
 }
 function updateUndoBtn(){ $('#btnUndo').disabled=!undoTop(); }
@@ -11016,7 +11035,7 @@ async function buildDump(){                                        // the full p
     lang:String(navigator.language||''),
     uptimeMs:Math.round((typeof performance!=='undefined' && performance.now) ? performance.now() : 0),
     ws:{ connected:!!(net.ws && net.ws.readyState===1), status:String(net.status||''),
-         reconnects:net.reconnects|0, lastMsgAgoMs: net.lastMsgAt ? Math.max(0, Date.now()-net.lastMsgAt) : null },
+         reconnects:net.reconnects|0, core:(net.relay||{}).core||undefined, lastMsgAgoMs: net.lastMsgAt ? Math.max(0, Date.now()-net.lastMsgAt) : null },
     db:{ loaded:!!cardTypes, cards:cardTypes?cardTypes.size:0, source:cardDBSrc||null },
     storage: await storageEstimate(),
     decks: deckCensus(),
@@ -13824,9 +13843,11 @@ function cleanAddr(a, sec){
   return s;
 }
 function mpRelay(html, play){
+  if(_evNext!==undefined && play===undefined){ play=_evNext; _evNext=undefined; } _evIn++;   // v2.7.0: this line's own event, before what it sets off writes lines of its own
   try{ bleedInTrack(net.you||state.playerName||'You', html); }catch(_e){}   // v2.6.187: the bot ring reads a bleed aimed at a human here -- my own lines too (a bounce re-announce, a reduction)
   try{ stgLine(stgMyName(), html); }catch(_e){ dbg('stgLine', _e); }                       // v2.6.193: and the Stage reads every public line, mine first
   try{ stgSeenLine(stgMyName(), html); }catch(_e){ dbg('stgSeen', _e); }                   // ...and the tray keeps the plays of the turn
+  play=evOut(play, html, !--_evIn);
   if(net.status==='in' && !net.spect && net.ws && net.ws.readyState===1){   // v2.6.148: a spectator's log lines are its own -- the server refuses them like the board. cli-2.6.165: a log line is NOT queued while reconnecting -- the line an offline path writes then ('The library is empty.') is not this table's
     try{ net.ws.send(JSON.stringify({t:'log', html, play})); }catch(err){}
   }
@@ -13881,7 +13902,7 @@ function hotGivenToHuman(seat, given){                        // a bot's `give` 
   const W=1004-CW, H=616-CH;
   const x=Math.round(Math.max(4, Math.min((given.rx!=null?given.rx:0.5)*W, W-4))), y=Math.round(Math.max(40, Math.min((given.ry!=null?given.ry:0.4)*H, H-4)));
   const id=given.gid||('g'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36));
-  if(!hotInjectCard(seat, { id, name:given.name, kind:given.kind, x, y, locked:given.locked, faceDown:given.faceDown, blood:given.blood, blue:given.blue, green:given.green, counters:given.counters, owner:given.owner }, given.attachTo)) return;
+  if(!hotInjectCard(seat, { id, name:given.name, kind:given.kind, x, y, locked:given.locked, faceDown:given.faceDown, blood:given.blood, blue:given.blue, green:given.green, counters:given.counters, owner:given.owner, as:given.faceDown ? undefined : given.as }, given.attachTo)) return;
   const who=((net.roster||[]).find(q=>q.seat===seat)||{}).name||('seat '+seat);
   log('<b>'+esc(given.from)+'</b> plays <b>'+esc(given.name)+'</b> on <b>'+esc(who)+'</b>\u2019s board.', true);
   if(typeof net.view==='number') renderRemote(net.view); else if(net.view==='ov') renderL3(); else if(net.view==='l2') renderL2(); else if(net.view==='l4') updateL4Opponents();
@@ -14262,7 +14283,7 @@ function mpLeave(){
   net.helperPolicy=null; applyHelper();
   _lastPubSent=''; _openHandSent={}; _ohSeen=null;     // cli-2.6.165 (C-12/13): what was sent belongs to the room we left
   net.outbox=[]; net.retryN=0; net.srvPass=''; net.srvPassAt=null;   // cli-2.6.165 (C-14/15): so does the queue, the back-off and the remembered server password
-  net.botcfg=null; net.srvV=''; net._passPending=0; passBusyReset();   // v2.6.139: the tempo belongs to the room we just left; cli-2.6.164: so does a pass in flight
+  net.botcfg=null; net.srvV=''; net.relay=null; net._passPending=0; passBusyReset();   // v2.6.139: the tempo belongs to the room we just left; cli-2.6.164: so does a pass in flight
   endYourTurn();
   clearTimeout(net.retry);
   try{ if(net.ws){ const old=net.ws; net.ws=null; old.close(); } }catch(err){}
@@ -14284,7 +14305,7 @@ const MP_HANDLERS = {
     const was=net.status, wasRoom=net.room, wasSalt=net.escrowSalt, down=net.downAt||0, wasLine=+net.line||0, held=was==='re' && wasRoom===m.room && !net.moved; net.line=+m.line||0;   // v2.6.197: held -- the page has been in this seat all along, and only its line was gone
     const since=held && !m.spect && (m.myPubLine && wasLine ? m.myPubLine>wasLine : !!down && typeof m.myPubAge==='number' && Date.now()-down > m.myPubAge+3000), live=held && !since; net.moved=0; net.downAt=0; net.trayOld=live;   // since: the server's copy came by a later line than mine was, from another tab or device with this seat. The older table went over the newer one
     _lastPubSent=''; lastHandSig=''; _openHandSent={}; _ohSeen=ohSeenOf(m.players); // cli-2.6.165 (C-12/13): a fresh view of the table (a reconnect included) -- the server may hold an older board than our last send (it can die in flight with the socket), so the schedulePush() at the end of this handler sends ours whatever was sent before
-    net.botcfg=null; net.srvV=String(m.srv||''); net._passPending=0;   // v2.6.139: a fresh view of the table -- the server replays the stored tempo right after this message (srv-2.6.43); cli-2.6.164: no pass in flight on a fresh view (a rejoin's `joined` carries the turn)
+    net.botcfg=null; net.srvV=String(m.srv||''); net.relay={ core:String(m.core||''), play:m.play===true }; net._passPending=0; if(!held) net.evMid=!m.lobby;   // v2.6.139: a fresh view of the table -- the server replays the stored tempo right after this message (srv-2.6.43); cli-2.6.164: no pass in flight on a fresh view (a rejoin's `joined` carries the turn)
     net.status='in'; net.room=m.room; net.token=m.token; net.you=m.you; net.roster=m.players||[];
     net.giving=null; net.undoing=0; for(const k in net.recalling||{}) undoAgain(net.recalling[k]); net.recalling={}; if(_replOut.some(x=>x.auto) && was==='re' && wasRoom===m.room) replSoon(1200); _replOut=[];   // an answer that was on its way when the line went down does not come: the card is where it was, and Undo can ask again; a card that was to be replaced is
     net.retryN=0;                                                   // cli-2.6.165 (C-15): in again -- the next drop starts the back-off from 2.5 s
@@ -14593,7 +14614,7 @@ const MP_HANDLERS = {
     if(Date.now()-(net._loadedAt||0)<2000) log('<span class="sysline">'+says+', as in the match that was loaded.</span>', true); else toast(says);   // v2.6.197: right after a load it was read over what had come back
   },
   turn(m){
-    net.turnSeat=m.seat||null; net.tnSync=false; net._passPending=0;   // v2.6.149: the count is ours from here; cli-2.6.164: a pass in flight has landed
+    net.turnSeat=m.seat||null; net.tnSync=false; net._passPending=0; net.evMid=false;   // v2.6.149: the count is ours from here; cli-2.6.164: a pass in flight has landed
     tallyStaleClose('turn', !net.spect && !!net.turnSeat && net.turnSeat===mySeat());   // v2.6.137: nothing in the resolver outlives a turn -- every screen clears, the NEW turn's client says so on the wire
     advanceTurnCounter(net.turnSeat);
     renderStats();
@@ -14610,7 +14631,7 @@ const MP_HANDLERS = {
     c.blood=Math.max(0,m.blood|0); c.blue=Math.max(0,m.blue|0); c.green=Math.max(0,m.green|0);
     c.counters=(Array.isArray(m.counters)?m.counters:[]).slice(0,12).map(String);
     if(m.born && typeof m.born==='object'){ c.born=m.born; if(c.kind==='crypt') c.converted=true; }   // v2.7.1: a library card that has become a minion
-    c.locked=!!m.locked;
+    c.locked=!!m.locked; c.as=m.faceDown ? null : evAsIn(m.as);
     c.owner=String(m.owner||m.from||'').slice(0,24)||null;
     move(c,'ready',{ faceDown:!!m.faceDown });                         // v2.6.149: the face goes IN with the move, so the free board's face rule (K1) sees it -- it was set after
     const hostC=m.attachTo?state.cards.get(String(m.attachTo)):null;
@@ -14635,7 +14656,7 @@ const MP_HANDLERS = {
       const nm=c.faceDown?'a face-down card':'<b>'+esc(c.name)+'</b>';
       const _t=undoTop(), _e=_t && _t===pend.step ? _t : undoStep(); (_e.gives=_e.gives||[]).push({ seat:pend.seat, cid:pend.gid, id:c.id, name:c.name, kind:c.kind }); undoNote('play', c.name); if(!_e.label) _undoCap=_e;   // part of the step it was given in, unless something else has been done since
       _playBy=pend.by||null; try{ destroyLocal(c, {keepUndo:true}); } finally { _playBy=null; } updateUndoBtn();
-      log('Plays '+nm+" on <b>"+esc(m.to)+"</b>'s "+(pend.att?'<b>'+esc(pend.att)+'</b>':'board')+'.'); giveDone(pend.then);
+      _undoTick=_e; Promise.resolve().then(()=>{ if(_undoTick===_e) _undoTick=null; }); log('Plays '+nm+" on <b>"+esc(m.to)+"</b>'s "+(pend.att?'<b>'+esc(pend.att)+'</b>':'board')+'.', false, false, { play:evGiven(c, pend.gid) }); giveDone(pend.then);
     }
     renderAltIfOpen();
   },
@@ -14675,7 +14696,7 @@ const MP_HANDLERS = {
     else return;
     renderCounters(c); c.el.title=cardTitle(c); pushNow();   // v2.5.59: same immediate push as recall - the owner's optimistic copy heals fastest this way
   },
-  say(m){ showSay(m.i, m.who||'?', m.seat|0); hotHoldMark(m.who||'?', m.i|0); if(SAY[m.i|0]==='It resolves'){ resolvePlayedActions(); bleedIn=null; } try{ stgSay(m.who, m.i|0); }catch(_e){ dbg('stgSay', _e); } },   // v2.6.187: It resolves ends the bleed in flight too   // v2.6.101: another player's hold is visible too, so a frozen online table explains itself   // v2.6.17: the verbal resolve closes the batch for EVERYONE, not just the speaker — the sender-side check in saySend() never reached remote clients, despite the help text's promise
+  say(m){ showSay(m.i, m.who||'?', m.seat|0); hotHoldMark(m.who||'?', m.i|0); if(SAY[m.i|0]==='It resolves'){ resolvePlayedActions(); bleedIn=null; } try{ stgSay(m.who, m.i|0, m.who===net.you ? null : m.play); }catch(_e){ dbg('stgSay', _e); } },   // v2.6.187: It resolves ends the bleed in flight too   // v2.6.101: another player's hold is visible too, so a frozen online table explains itself   // v2.6.17: the verbal resolve closes the batch for EVERYONE, not just the speaker — the sender-side check in saySend() never reached remote clients, despite the help text's promise
   decide(m){ runDecide(m.secs||5, m.who||null); },
   fx(m){ try{ stgSeenFx(m); }catch(_e){ dbg('stgSeenFx', _e); } cardFx(m.card||null, m.kind, { remote:true, seat:m.seat|0, who:m.who||'', target:m.target||null, actor:m.actor||null, onto:m.onto||null, verb:m.verb||'', reveal:m.reveal, toName:m.toName||'' }); },
   botcfg(m){ const c=botCfgMerge(m.tempo, m.waitSecs, net.botcfg); if(!c) return; net.botcfg=c; try{ botPanelRender(); }catch(_e){} },   // v2.6.139 / srv-2.6.43: the table's bot tempo -- the server sends the WHOLE state (its echo of our own change too); merged tolerantly all the same. The change's log line is the SENDER's own; this only updates what the panel shows
@@ -14829,7 +14850,7 @@ const MP_HANDLERS = {
   },
   log(m){ log('<span class="rwho">['+esc(m.who)+']</span> '+clogAt(sanRemote(m.html), seatOfName(m.who)), true);
     try{ bleedInTrack(m.who, m.html); }catch(_e){}
-    try{ stgLine(m.who, m.html); }catch(_e){ dbg('stgLine', _e); }   // v2.6.187: ...and every other seat's, a bot's included (the hotseat bridge delivers here too)
+    try{ stgLine(m.who, m.html, m.play); }catch(_e){ dbg('stgLine', _e); }   // v2.6.187: ...and every other seat's, a bot's included (the hotseat bridge delivers here too). v2.7.0: and the event beside it
     try{ stgSeenLine(m.who, m.html); }catch(_e){ dbg('stgSeen', _e); }
     maybeVerdictPulse(String(m.html||''), m.who, (net.roster.find(q=>q.name===m.who)||{}).seat); },   // v2.6.30/31: the frozen verdict lines double as presentation (the say-style pulse)
   edgeTake(m){   // someone took the Edge (via their button) → I lose it if I had it
@@ -15147,7 +15168,7 @@ function hotPushBoardNow(){
   if(!Object.keys(hotBridge.seats||{}).length) return;
   const seat=(typeof mySeat==='function')?mySeat():0; if(!seat) return;
   let pub=null; try{ pub=buildPub(); }catch(_e){ return; }
-  const _out=hotBridge.pubPublic(pub), _js=JSON.stringify(_out);
+  const _out=hotBridge.pubPublic(pub, seat), _js=JSON.stringify(_out);
   hotBridge.zeroNote(seat, _out);
   if(_hotPubSent[seat]!==_js){ _hotPubSent[seat]=_js; hotFanOut({ t:'board', seat, who:(net.you||state.playerName||'You'), pub:_out }, seat); }   // cli-2.6.164 (B-11): sanitised as the server would. The ACTIVE seat's board: at a two-human hotseat each human's pub lands while they hold the device, exactly as each client pushes its own online
   refreshOpenHands();                                         // v2.6.159: an open hand toward the bots follows every board change, as schedulePush does online
@@ -15270,7 +15291,7 @@ function seatSays(r){ return r.cards+' card'+(r.cards===1?'':'s')+' on the table
 function restoreSeat(pub, blob){       // the server's copy of a seat, board and sealed hand -> the felt, for `joined` and for `took`. It is put in the shape of a save and opened by the one reader of saves, so nothing that a board carries is lost on the way. -> { cards, hand: how many, null when no key opens it, twice: { hand, table }: names that are there twice }
   pub=pub && typeof pub==='object' ? pub : {}; const hand=blob ? handOpen(blob) : [], P=(Array.isArray(pub.cards) ? pub.cards : []).filter(c=>c && typeof c==='object'), num=(v, d)=>Number.isFinite(v) ? v : d;
   const at=new Map(); P.forEach(c=>{ const id=String(c.id||''); if(!at.has(id)) at.set(id, c); }); const up=c=>COUNTER_ZONES.includes(c.zone), host=c=>{ const h=c.host ? at.get(String(c.host)) : null; return h && h!==c && !h.host && up(h) ? h : null; }, cards=[], zones=Object.fromEntries(Object.keys(state.zones).map(z=>[z,[]])), tok=(pub.tokens||[]).filter(t=>t && Number.isFinite(t.x) && Number.isFinite(t.y));
-  const put=(c, zone, o)=>{ const id=String(c.id||''); cards.push(Object.assign({ id, name:String(c.name||'Card'), kind:c.kind==='crypt'?'crypt':'lib', zone, x:0, y:0, z:0, blood:Math.max(0,c.blood|0), blue:Math.max(0,c.blue|0), green:Math.max(0,c.green|0), counters:(Array.isArray(c.counters)?c.counters:[]).slice(0,12).map(String), attached:[], owner:c.owner||null, controller:c.controller||null, path:c.path||null, sup:c.sup||null }, o)); zones[zone].push(id); };
+  const put=(c, zone, o)=>{ const id=String(c.id||''); cards.push(Object.assign({ id, name:String(c.name||'Card'), kind:c.kind==='crypt'?'crypt':'lib', zone, x:0, y:0, z:0, blood:Math.max(0,c.blood|0), blue:Math.max(0,c.blue|0), green:Math.max(0,c.green|0), counters:(Array.isArray(c.counters)?c.counters:[]).slice(0,12).map(String), attached:[], owner:c.owner||null, controller:c.controller||null, path:c.path||null, sup:c.sup||null, as:c.as||null }, o)); zones[zone].push(id); };
   const nm=c=>String(c.name||'Card'), both=new Set((hand||[]).filter(c=>{ const k=at.get(String(c.id||'')); return k && nm(k)===nm(c); }).map(c=>String(c.id||''))), down=c=>!!c.faceDown || (up(c) && both.has(String(c.id||'')));   // v2.6.196: one id and one name in both. Both stay: an old copy holds two kinds of such pairs, and nothing in it says which one it is (restoreTwice). The table does not read a name that may be a hand card's: that copy lies face down until its player has decided
   P.forEach((c, i)=>{ const h=host(c), z=h ? 'ready' : freeFaceZone({ kind:c.kind, faceDown:down(c) }, PUBZ.includes(c.zone)?c.zone:'ready'), mine=P.filter(k=>host(k)===c).map(k=>String(k.id)), was=(Array.isArray(c.attached)?c.attached:[]).map(String).filter(id=>mine.includes(id));
     put(c, z, { x:num(c.x,0), y:num(c.y,0), z:101+i, locked:!!c.locked, faceDown:down(c), host:h ? String(h.id) : null, attached:was.concat(mine.filter(id=>!was.includes(id))), actSt:c.actSt, _avSeq:c._avSeq||0 }); });   // the coordinates are the canonical felt's, as every board has them: nothing is scaled
@@ -15536,7 +15557,7 @@ function mpAbandonReconnect(quiet){                              // cli-2.6.165:
   try{ netBotsTeardown(); }catch(_e){}
   net.status='off'; net.room=null; net.token=null; net.you=null; net.roster=[]; net.boards={}; net.openHandFrom={}; net.turnSeat=null; ohUnpin(); _ohInspect=null;
   net.deckUp=false; net.libN=0; net.cryptN=0; net.lobby=false; net.lobbyData=null; net.isHost=false; net.isRef=false; net.muted=false; net.spect=false;
-  net.botcfg=null; net.srvV=''; net._passPending=0; net._undoPush=false; net.giving=null; net.recalling={}; net.sealed=null; net.moved=0;
+  net.botcfg=null; net.srvV=''; net.relay=null; net._passPending=0; net._undoPush=false; net.giving=null; net.recalling={}; net.sealed=null; net.moved=0;
   net.helperPolicy=null; try{ applyHelper(); }catch(_e){}          // the online room's helper lock must not rule the local table
   net.rtarget=null; try{ updateTargetBtn(); }catch(_e){}           // nor its cross-board target ride the local boards
   net.matchEnd=null; try{ startMatchClock(); }catch(_e){}          // nor its match clock keep counting
@@ -17121,7 +17142,7 @@ function bleedBounce(to){                                           // the bled 
   if(botRingBounceTargets().indexOf(to)<0) return false;
   dfxCancel(); pushUndo(); undoNote('to', to);
   log(BLEED_LINE.bounce('<b>'+esc(b.target)+'</b>', '<b>'+esc(to)+'</b>'));
-  log(BLEED_LINE.bounced('<b>'+esc(b.vamp)+'</b>', b.n|0, '<b>'+esc(to)+'</b>'));
+  log(BLEED_LINE.bounced('<b>'+esc(b.vamp)+'</b>', b.n|0, '<b>'+esc(to)+'</b>'), false, false, { play:()=>evMove(((net.roster||[]).find(q=>q.name===to)||{}).seat|0) });
   saySend(SAY.indexOf('Pass'));
   return true;
 }
@@ -17219,11 +17240,11 @@ const hotBridge = {
     this.botSeats().forEach(k => this.toBot(k, out));
     return out;
   },
-  pubPublic(pub){            // cli-2.6.164 (B-11) = srv sanitizePub's hidden-information half: an opponent never receives a deck name, a face-down card's name or a card outside the public zones. The bridge relayed both raw (a human's to the bots, a bot's to the human and the others)
+  pubPublic(pub, seat){            // cli-2.6.164 (B-11) = srv sanitizePub's hidden-information half: an opponent never receives a deck name, a face-down card's name or a card outside the public zones. The bridge relayed both raw (a human's to the bots, a bot's to the human and the others)
     if (!pub || typeof pub !== 'object') return pub;
     const Z = ['ready', 'torpor', 'uncontrolled', 'ash', 'burned'];
     const out = Object.assign({}, pub, { deckName: '' });
-    out.cards = (Array.isArray(pub.cards) ? pub.cards : []).filter(c => c && Z.indexOf(c.zone) >= 0).map(c => (c.faceDown ? Object.assign({}, c, { name: undefined }) : c));
+    out.cards = (Array.isArray(pub.cards) ? pub.cards : []).filter(c => c && Z.indexOf(c.zone) >= 0).map(c => (c.faceDown ? Object.assign({}, c, { name: undefined, as: undefined }) : c.as === undefined ? c : Object.assign({}, c, { as: CORE.cleanAs(this.room(), seat | 0, c.as) })));   // v2.7.0: how the card was played goes the way of its name
     return out;
   },
   botcfgIn(who, m){          // v2.6.139: GAME_HANDLERS.botcfg (srv-2.6.43), field for field -- tempo one of standard / adaptive / turn, waitSecs 1-8 (tenths); an ABSENT or invalid field keeps the stored value (Standard / 3 s at a table that has none); nothing valid = nothing stored, nothing sent. To EVERY bot seat. Self-contained on purpose (no client function behind it). Returns the broadcast, or null when ignored
@@ -17338,7 +17359,7 @@ const hotBridge = {
         if (typeof B.onPass === 'function') B.onPass(seat);
         break;
       case 'board': {
-        const pub = B.pubPublic(m.pub);   // cli-2.6.164 (B-11): what the server would relay
+        const pub = B.pubPublic(m.pub, seat);   // cli-2.6.164 (B-11): what the server would relay
         B.zeroNote(seat, pub);
         try { MP_HANDLERS.board({ t: 'board', seat, who, pub }); }
         catch (e) { net.boards[seat] = { who, pub }; }
@@ -17393,7 +17414,7 @@ const hotBridge = {
           name: String(card.name || '').slice(0, 64), kind: card.kind === 'crypt' ? 'crypt' : 'lib',
           faceDown: !!card.faceDown, locked: !!card.locked, blood: ci(card.blood), blue: ci(card.blue), green: ci(card.green),
           counters: Array.isArray(card.counters) ? card.counters.slice(0, 12).map(x => String(x).slice(0, 64)).filter(Boolean) : [],
-          owner: String(card.owner || '').slice(0, 64) || who,
+          owner: String(card.owner || '').slice(0, 64) || who, as: card.faceDown ? undefined : CORE.cleanAs(B.room(), seat, card.as),
           attachTo: m.attachTo ? String(m.attachTo).slice(0, 64) : null,
           rx: typeof m.rx === 'number' ? Math.max(0, Math.min(1, m.rx)) : null,
           ry: typeof m.ry === 'number' ? Math.max(0, Math.min(1, m.ry)) : null };
@@ -17712,7 +17733,7 @@ function avrResolve(){ if(!avr.mode) return;
   const _tot=avr.mode==='combat' ? cmbTotals() : null;   // v2.6.135: the combat line sums EVERY round's damage dealt (normal + aggravated + each-round), not the last round's
   const _vline=_tot ? AVR_DEFS.combat.line(_tot.a, _tot.b) : AVR_DEFS[avr.mode].line(avr.a|0, avr.b|0);
   if(avr.mode==='combat') cmbWatch(Object.assign({}, avr), avrFresh(null), true);   // v2.6.129: resolving straight out of Strike / Damage logs what my side takes (Johan: automatic, no extra buttons)
-  log(_vline);               // one fixed-format line to the whole table (mpRelay) -- the Trainbot's structured diet
+  log(_vline, false, false, { play:wasBlock ? evVerdict() : avr.mode==='combat' ? evFightEnd(stgAct()) : undefined });               // one fixed-format line to the whole table (mpRelay) -- the Trainbot's structured diet
   maybeVerdictPulse(_vline, net.you||state.playerName||'You', mySeat());   // v2.6.30: the resolver sees the pulse too
   avrSendCancel();                                               // a resolve is discrete -- never let a stale debounced adjust fire after it
   if(wasBlock || wasFree){
@@ -18025,7 +18046,7 @@ function avrDuelResolve(entry, seat){
   bindAdj('avrAm','a',-1); bindAdj('avrAp','a',1); bindAdj('avrBm','b',-1); bindAdj('avrBp','b',1);
   const pa=$('#avrPass'); if(pa) pa.addEventListener('click', ()=>saySend(SAY.indexOf('Pass')));   // v2.6.17: rides the quick-phrase machinery -- spect-guard, hotseat path, say identity all come free; string lookup survives SAY reordering
   const r=$('#avrResolve'); if(r) r.addEventListener('click', avrResolve);
-  const x=$('#avrCancel'); if(x) x.addEventListener('click', ()=>{ if(avr.mode==='block' && inRoom() && !net.spect) log('withdraws the block.'); avrClear(); });   // v2.6.30 (Johan): a misclicked Block is taken back OUT LOUD — the tally-null in avrClear un-contests the Trainbot's window, the line tells the humans
+  const x=$('#avrCancel'); if(x) x.addEventListener('click', ()=>{ if(avr.mode==='block' && evTold()) log('withdraws the block.', false, false, { play:evResign() }); avrClear(); });   // v2.6.30 (the owner): a misclicked Block is taken back OUT LOUD — the tally-null in avrClear un-contests the Trainbot's window, the line tells the humans
   avrRender();
 })();
 
@@ -18104,7 +18125,7 @@ const _read=new Map();
 function stgRead(f, t, x){ const k=f+'|'+(x||'')+'|'+t; let r=_read.get(k); if(r===undefined){ if(_read.size>4000) _read.clear(); r=f==='levels' ? RULES.modes(t).map(m=>m.at||[]).filter(a=>a.length) : f==='said' ? RULES.said(t, x) : RULES[f](t); _read.set(k, r); } return r; }   // what RULES reads out of a text, read once
 function stgLines(k){                                                             // what a card in play says, at the level it was played: the lines for every level, and its own with the ones it builds on
   const t=(stgInfo(k)||{}).text||'', M=stgRead('levels', t); if(!M.length) return stgRead('said', t, null);
-  const lv=String(k._modeTxt||'').replace(/^\[|\]$/g,'').split('][').filter(Boolean), up=k.sup ? String(k.sup).toUpperCase() : '', at=(M.some(a=>a.join()===lv.join()) && (up ? lv.indexOf(up)>=0 : !/^[A-Z]{3}$/.test(lv.join())) ? lv : null) || (up && M.find(a=>a.indexOf(up)>=0)) || M[0];   // the mark on the card (k.sup) is what every screen sees, and it can be changed by hand; without one it is the first level
+  const lv=k._modeTxt ? String(k._modeTxt).replace(/^\[|\]$/g,'').split('][').filter(Boolean) : (k.as && k.as.at)||[], up=k.sup ? String(k.sup).toUpperCase() : '', at=(M.some(a=>a.join()===lv.join()) && (up ? lv.indexOf(up)>=0 : !/^[A-Z]{3}$/.test(lv.join())) ? lv : null) || (up && M.find(a=>a.indexOf(up)>=0)) || M[0];   // the mark on the card (k.sup) is what every screen sees, and it can be changed by hand; without one it is the first level
   return stgRead('said', t, at);
 }
 function stgPerm(c, s){                                                           // what a minion always has: its own '+1 bleed.', what a card on it gives ('The employer gets +1 intercept.'), what a card in play gives all of its kind ('Gangrel you control get +1 strength.'). Only what no condition hangs on (RULES.gives); votes among them, title or not [rulebook:titled-vampires]
@@ -18168,12 +18189,12 @@ function stgFeed(by, f){
   try{ stgAfter(was, st.act, by, f, T); stgFightHeard(by, f); }catch(e){ dbg('stgAfter', e); }
   stgKick();
 }
-function stgLine(who, html){                                                      // every public line, mine and everybody else's (beside bleedInTrack)
+function stgLine(who, html, play){                                                // every public line, mine and everybody else's (beside bleedInTrack). play: the event that came with it (evFacts)
   const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); cmbTold(seat, bleedInPlain(html)); useHeard(seat, bleedInPlain(html));
-  const f=RULES.read(bleedInPlain(html)); if(!f) return; if(f.k==='phase' && inRoom()) f.keep=true;
-  const m=/data-cid="([^"]+)"/.exec(String(html||'')), c=(f.name || m) ? stgCard(seat, m && m[1], f.name) : null; if(c && c.name===f.name) f.cid=c.id;
-  RULES.cardNamed(f, stgIsCard); if(f.k==='act' && !m && c && stgCards(seat).filter(k=>k && k.name===f.name && k.zone==='ready' && !k.faceDown && !k.host).length>1) f.twin=true;   // two ready cards of one name, and the line does not say which: this is nobody's second bleed
-  if(f.tref){                                                                    // 'Bob's Nana' names its Methuselah; a bare card name is the author's own card, or found on the table
+  let f=RULES.read(bleedInPlain(html)); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null; if(ev) f=evFacts(seat, ev, f); if(!f){ if(ev) evAfter(seat, ev); return; } if(f.k==='phase' && inRoom()) f.keep=true;
+  const m=/data-cid="([^"]+)"/.exec(String(html||'')), c=(f.name || m) ? stgCard(seat, m && m[1], f.name) : null; if(c && c.name===f.name && !f.cid) f.cid=c.id;
+  if(f.k==='act' && !m && !(ev && ev.by && ev.by.cid) && c && stgCards(seat).filter(k=>k && k.name===f.name && k.zone==='ready' && !k.faceDown && !k.host).length>1) f.twin=true;   // two ready cards of one name, and the line does not say which: this is nobody's second bleed
+  if(f.tref && !f.aimed){                                                        // 'Bob's Nana' names its Methuselah; a bare card name is the author's own card, or found on the table
     const x=/^(.+?)['\u2019]s (.+)$/.exec(f.tref), s=x ? RULES.seatNamed(T, x[1]) : 0;
     if(s){ f.to=x[1]; f.obj=x[2]==='pool' ? null : x[2]; } else { f.obj=f.tref; f.tseat=stgCard(seat, null, f.tref) ? seat : stgOwnerOf(f.tref); }
   }
@@ -18191,7 +18212,7 @@ function stgLine(who, html){                                                    
     const md=stgModeOf(f.card, f.lvl); stg.pend={ by:seat, name:f.name, card:f.card, lvl:f.lvl, to:f.to, tseat:f.tseat, obj:f.obj, at:Date.now(), st:stgActStealth(f.card, md), kind:f.types.includes('Equipment') ? 'equip' : f.types.includes('Retainer') ? 'employ' : f.types.includes('Ally') ? 'recruit' : null };
   }
   if(stg.kept && (f.k==='act' || f.k==='passTurn')) stgKeptGo();                    // the table goes on: a combat whose counters were kept open for my question ends now
-  stgFeed(seat, f);
+  stgFeed(seat, f); if(ev) evAfter(seat, ev);
 }
 function stgIsCard(n){ return !!(cardInfo && cardInfo.get(norm(n))); }                // is there a card of this name? (RULES.cardNamed asks where one ends)
 /* What an action asks of those who answer it ('Some Card \u2014 minions burn 1 blood to attempt to block this action.', PROTOCOL section 12): said before the announcement or while the action is under way, kept with it in a.terms */
@@ -18216,8 +18237,8 @@ function stgTermsOn(c){                                                         
 function stgTermSay(F, md, tg, who){                                               // I have played a card that asks something of those who answer my action ('Choose a younger vampire. The chosen vampire cannot block this action.'): it is said in the line the bots say it in, and they hold to it. How many lines were written
   const a=stgAct(), me=stgMe(); if(!F || !a || a.by!==me || net.spect || (!md && RULES.modes(F.text).some(m=>(m.at||[]).length))) return 0; let n=0; const own=tg && tg.cid && tg.name && tg.seat!==me ? '<b>'+esc(stgName(tg.seat))+"</b>'s <b>"+esc(tg.name)+'</b>' : '';
   const T=stgT(), cap=who ? stgCap(who)|0 : 0;
-  RULES.demands(F.text, md && md.of ? md : md && md.at).forEach(x=>{ if(x.aim && !own) return; if(x.younger){ if(cap<2) return; x=Object.assign({}, x, x.k==='capMax' ? { n:cap-1 } : { who:'vampires with capacity '+(cap-1)+' or less' }); } log('<b>'+esc(F.name)+'</b> \u2014 '+RULES.termSays(x, own)+'.'); n++;
-    if(x.k==='bars') a.order.filter(s=>T.bot[s]).forEach(s=>stgCards(s).filter(k=>k && k.zone==='ready' && !k.faceDown && !k.host && isMinionPub(k) && RULES.folk(x.who, playMinion(k, s))).forEach(k=>log('<b>'+esc(F.name)+'</b> \u2014 <b>'+esc(stgName(s))+"</b>'s <b>"+esc(k.name)+'</b> cannot block this action.'))); }); return n;   // a bot has no line for 'titled vampires' or 'minions without Celerity': those of its minions are named, in the line it has
+  RULES.demands(F.text, md && md.of ? md : md && md.at).forEach(x=>{ if(x.aim && !own) return; if(x.younger){ if(cap<2) return; x=Object.assign({}, x, x.k==='capMax' ? { n:cap-1 } : { who:'vampires with capacity '+(cap-1)+' or less' }); } evWith(()=>evTerm(F, x, tg), ()=>log('<b>'+esc(F.name)+'</b> \u2014 '+RULES.termSays(x, own)+'.')); n++;
+    if(x.k==='bars') a.order.filter(s=>T.bot[s]).forEach(s=>stgCards(s).filter(k=>k && k.zone==='ready' && !k.faceDown && !k.host && isMinionPub(k) && RULES.folk(x.who, playMinion(k, s))).forEach(k=>log('<b>'+esc(F.name)+'</b> \u2014 <b>'+esc(stgName(s))+"</b>'s <b>"+esc(k.name)+'</b> cannot block this action.', false, false, { play:()=>evTerm(F, { k:'noBlock', aim:true }, { seat:s, cid:k.id }) }))); }); return n;   // a bot has no line for 'titled vampires' or 'minions without Celerity': those of its minions are named, in the line it has
 }
 function stgTermCap(a, me, T){                                                     // ... and in a few words under the action's sentence, after what the bot's own line says the card does
   const W=(a.terms||[]).filter((x, i, L)=>!(x.k==='noBlock' && L.some(y=>y.k==='bars' && y.src===x.src))).map(x=>{ const own=x.name ? (x.seat===me ? 'your ' : esc(stgCall(x.seat,T))+'\u2019s ')+esc(x.name) : '', b=x.n+(x.life ? ' blood or life' : ' blood'), w=x.who && x.who!=='minions' ? esc(x.who)+' ' : '';
@@ -18227,10 +18248,157 @@ function stgTermCap(a, me, T){                                                  
 }
 function stgWord(seat){ stg.word=stg.word||{}; stg.word[seat]=((stg.word[seat]|0)+1)%1e6; }   // a seat said or wrote something (stgIdleBot counts the quiet from its last word)
 function stgChatIn(who, msg){ try{ stgSeenLine(who, msg, 'c'); }catch(_e){ dbg('stgSeen', _e); } const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); const f=RULES.hear(msg); if(!f) return; if(f.k==='asks'){ const c=stgCard(seat, null, f.name); if(c) f.cid=c.id; if(stg.pend && stg.pend.by===seat) stg.pend=null; } stgFeed(seat, f); }   // 'No votes from me.' is an answer, and a bot gives it in chat
-function stgSay(who, i){ const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(seat){ stgWord(seat); stgFeed(seat, { k:'say', p:SAY[i|0] }); } }
+function stgSay(who, i, play){ const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); const ev=play && evFits(play, null) ? play : null; if(ev && evStale(ev)) return; stgFeed(seat, { k:'say', p:SAY[i|0] }); if(ev) evAfter(seat, ev); }
+/* ---- 1b. THE PLAY EVENT (v2.7.0; planning/SPEC-C-play.md, PROTOCOL section 12.3): what was played, as facts beside the line people read ----
+   Every play goes out as a line, as ever, and on the same message as one field more, `play`: who played what, at which level, at whom, in which
+   action, for how much, each play under an id of its own. Whoever does not know the field reads the line. It is written here because the page
+   knows what was pressed: nothing is read back out of a sentence. A card that is dragged to the table with the helper off, a card moved by hand
+   and a counter somebody adjusts have none, and their lines keep their words. No hidden card is ever in it: a play face down has no event, and
+   a card that lies face down or uncontrolled goes without its name (the server and the bridge look at that again, CORE.cleanPlay).
+   Read here too (evFits, evFacts, evAfter): what the field says goes before what the line says, and the line is used for what the field lacks.
+   The memory is evS(): act and fight, the ids by the Stage's own number of the action; seen, the plays of the last actions; due, what has
+   happened and waits for a line of mine to go out with; told, what has gone out already. */
+const EV_PLAYS='action act modifier reaction combat master event use block no term vote end over fight refuse undo'.split(' ');
+let _evIn=0, _evNext;                                                              // _evIn: how many lines are being read right now, one inside the other; _evNext: the event of the line that comes next (evWith)
+function evS(){ return stg.ev||(stg.ev={ act:{}, fight:{}, cost:{}, told:{}, seen:[], due:[], next:null, att:null, odd:{} }); }
+function evTold(){ return !net.spect && (inRoom() ? !!(net.relay||{}).play : hotBotsSeated()); }               // is there anybody who reads it? A server from before v2.7.0 drops the field
+function evId(){                                                                    // <seat>-<turn>-<serial>: the serial counts all of my plays in the turn, and none is ever used twice, not even one that was taken back
+  const s=stgMe()||1, t=replTurn(), M=net.evN||(net.evN={}); let e=M[s]; if(!e || e.t!==t) e=M[s]={ t, n:net.evMid ? 50 : 0 }; return s+'-'+t+'-'+(++e.n);      // evMid: this page came into a turn that had begun, and does not know what its seat has numbered in it
+}
+function evWho(c){ return !c ? undefined : c.faceDown || c.zone==='uncontrolled' ? { cid:c.id } : { cid:c.id, name:c.name }; }
+function evAt(t){                                                                   // whom or what: t as the play code has it, { seat, cid, name }. A card that no board shows (one in a hand that was opened to me) is its Methuselah, and no more
+  if(!t || t.all || !t.seat) return undefined; const k=t.cid && t.cid!=='pool' ? stgCard(t.seat, t.cid) : null, z=k && k.zone; if(!k || z==='hand' || z==='library' || z==='crypt') return [{ k:'seat', seat:t.seat }];
+  return [Object.assign({ k:z==='uncontrolled' ? 'slot' : z==='ash' || z==='burned' ? 'ash' : isMinionPub(k) && !k.host ? 'minion' : 'card', seat:t.seat }, evWho(k))];
+}
+function evOn(){ const a=stgAct(), L=a||stgS().act, X=evS(); return L ? (a && a.step==='fight' && X.fight[a.n]) || X.act[L.n] : undefined; }                       // the action, or the fight, that a play belongs to; unknown when its own side writes no events
+function evSeen(v, seat){ const X=evS(); if(!v || !v.id || X.seen.some(x=>x.id===v.id)) return; X.seen=X.seen.concat([{ id:v.id, seat, p:v.p, on:v.on, re:v.re, card:v.card && v.card.name || null, n:(stgS().act||{}).n|0 }]).slice(-160); }
+function evLast(f){ const L=evS().seen.filter(f); return L.length ? L[L.length-1] : null; }
+
+/* out */
+function evWith(v, f){ const w=_evNext; _evNext=v; try{ f(); } finally { _evNext=w; } }                          // the next line that f writes carries it
+function evOut(v, html, top){                                                       // what goes out with this line of mine: its own event, or one that has waited for a line. A function is asked after the Stage has read the line
+  if(!evTold()) return undefined; try{ if(typeof v==='function') v=v(); if(!v && top) v=evDue(); }catch(e){ v=null; dbg('evOut', e); } if(!v) return undefined;
+  const e=_undoHold || _undoOne===2 ? undoTop() : _undoTick; if(e && v.p!=='undo' && !evS().seen.some(x=>x.id===v.id)) (e.ev=e.ev||[]).push({ id:v.id, on:v.on, p:v.p, html:String(html||'') }); evSeen(v, stgMe()); return v;
+}
+function evDue(){ const X=evS(), me=stgMe(); for(let i=0;i<X.due.length;){ if(X.due[i].by!==me){ i++; continue; } const v=X.due.splice(i,1)[0].v(); if(v) return v; } return null; }
+function evWait(v){ if(evTold()) evS().due.push({ by:stgMe(), v }); }
+function evAct(c){                                                                   // my announcement. The line has just been read, so the engine knows what it makes of it: the kind, whom it is at, its stealth. The same action, announced again, keeps its id
+  const a=stgAct(), X=evS(), N=X.next; if(!a || a.by!==stgMe() || !c || (a.cid ? a.cid!==c.id : a.name!==c.name)) return; const id=X.act[a.n]||(N && N.turn===replTurn() && (!N.who || N.who===c.id) ? N.id : evId()), d=stgDeed(a), s0=d && d.ability && (d.src ? stgCard(d.srcAt||stgMe(), d.src) : [...state.cards.values()].find(x=>x!==c && x.name===d.name && (x.zone==='ready' || x.zone==='torpor'))), k=s0 && s0!==c ? s0 : null;
+  X.next=null; X.due=X.due.filter(x=>x.by!==stgMe()); X.act[a.n]=id; return { id, p:'act', kind:a.kind, by:evWho(c), card:k ? evWho(k) : undefined, m:d && d.ability && d.m!==null && d.m!==undefined && d.m<=9 ? d.m : undefined, tg:evAim(a, d), n:a.kind==='bleed' ? a.amt : undefined, st:stgStealth0(a) };
+}
+function evAim(a, d){                                                                // whom the action is at, with the id where the table knows it
+  const me=stgMe(), s=a.tg[0]||(a.obj ? me : 0), r=net.rtarget; if(!s) return undefined; if(!a.obj) return [{ k:'seat', seat:s }];
+  const L=[d && d.tg, r, state.target ? { seat:me, cid:state.target } : null].filter(t=>t && t.cid && t.seat===s).map(t=>stgCard(s, t.cid)).filter(k=>k && k.name===a.obj), k=L[0]||stgCard(s, null, a.obj); return evAt({ seat:s, cid:k ? k.id : null });
+}
+function evPlay(c, D, F, tg){                                                        // a card of mine that leaves the hand. An action card names the act that follows: both ids are made before the first of the two lines goes out
+  if(!evTold() || !F || !D.p || D.plain) return undefined; const X=evS(), me=stgMe(), A=stgAct(), who=D.who && isMinion(D.who) ? D.who : null, act=D.p==='action' && !D.special, lv=(D.md && D.md.at)||[], md=(!D.special && playSaid(F, D, who))||{}, M=RULES.moment(F.text, D.md||null)||{}, v={ id:evId(), p:act ? 'action' : D.special ? 'use' : D.p };
+  if(D.two) v.tg=(evAt({ seat:me, cid:D.two.lock.id })||[]).concat(evAt({ seat:me, cid:D.two.free.id })||[]);                                                   // a pair: who is locked, then who acts unblocked
+  if(D.special) v.kind='bring'; if(act){ X.next={ id:evId(), who:who && who.id, turn:replTurn() }; v.on=X.next.id; } else if(D.p==='master' || D.p==='event') v.on=A ? X.act[A.n] : undefined; else v.on=evOn();
+  if((D.md && D.md.reflex) || M.cancel){ const j=evLast(x=>x.seat!==me && x.card); if(j){ v.re=j.id; v.tg=[{ k:'play', cid:j.id }]; } }                              // it cancels a card as that is played
+  if(who) v.by=evWho(who); v.card={ cid:c.id, name:c.name }; if(lv.length) v.at=lv.slice(0,3); if(D.md && D.md.i!==undefined && RULES.modes(F.text, F.types).filter(x=>(x.at||[]).join()===lv.join()).length>1) v.m=D.md.i; if(typeof D.x==='number') v.x=D.x;
+  if(!v.tg && tg && !(who && tg.cid===who.id && tg.seat===me)) v.tg=evAt(tg); if(!act) v.cost=evBill(F, D, c, who, md);
+  if(D.p==='modifier'){ v.n=md.bl||md.votes||undefined; const s=(md.st && !(md.stOpt && !(A && A.step==='attempt' && avr.mode==='block' && (avr.b|0)>=(avr.a|0))) ? md.st : 0)+(M.minus|0); v.st=s||undefined; }
+  else if(D.p==='reaction'){ v.n=md.ic||(md.red ? -md.red : md.zero==='bl' && A ? -(A.amt|0) : 0)||undefined; if(md.zero==='st' && avr.mode==='block') v.st=-(avr.a|0)||undefined; } else if(D.p==='combat') v.rd=Math.max(1, avr.rd|0); return v;                                            // n on a reaction: the intercept it gives, or, below 0, what it takes off the bleed; st, below 0, what it takes from the action's stealth
+}
+function evBill(F, D, c, who, md){                                                    // what is paid for it as it is played, by the page's own bookkeeping; nothing is said when the player pays by hand
+  const k=stgAuto() ? stgBill(F, who, D.x, { p:D.p, md, tg:D.tg, self:c.id, plus:D.plus }) : null; if(!k) return undefined; let b=k.b, p=k.p; const w=who && !D.special ? (RULES.moment(F.text, md)||{}) : {}, W=w.pays, left=who ? Math.max(0, (who.blood|0)-b) : 0;
+  if(W){ if(D.p==='reaction' && w.unlocks){ if(who.locked && !w.after && !w.blocked) b+=Math.min(W.blood|0, left); } else { const due=y=>(W[y]|0)+(W.x===y ? D.n|0 : 0); if(RULES.bleeds(F, playMinion(who), D.p, md)) b+=Math.min(due('blood'), left); p+=due('pool'); } }
+  const o={}; if(who || b) o.b=b; if(p || !who) o.p=p; if(k.c) o.c=k.c; return o;
+}
+function evTry(c){ const a=stgAct(), X=evS(); if(!a || !a.att || a.att.by!==stgMe()) return undefined; const id=evId(); X.att={ k:a.n+':'+a.tries, id }; return { id, on:X.act[a.n], p:'block', kind:'try', by:evWho(c) }; }
+function evTryId(a){ const t=evS().att; return t && a && t.k===a.n+':'+a.tries ? t.id : undefined; }
+function evResign(){ const a=stgAct(), t=a && a.att; return !evTold() || !t || t.by!==stgMe() ? undefined : { id:evId(), on:evS().act[a.n], re:evTryId(a), p:'block', kind:'resign', by:evWho(stgCard(t.by, t.cid, t.name)) }; }
+function evCannot(a, t, re){ const me=stgMe(), k=t && stgCard(t.by, t.cid, t.name); return { id:evId(), on:evS().act[a.n], re, p:'block', kind:'cannot', by:t && t.by===me ? evWho(k) : undefined, tg:t && t.by!==me ? evAt({ seat:t.by, cid:k && k.id }) : undefined }; }       // that minion may not try again. It is named by its own side in `by`, by anybody else in `tg`
+function evVerdict(){                                                                 // the verdict's line: the attempt has failed, or it holds, and then the action is over -- which its own side says
+  const a=stgAct(), t=a && a.att, re=evTryId(a); return !a || !evTold() ? undefined : ()=>{ const b=stgS().act; return !b || b.n!==a.n ? undefined : b.step!=='fight' && b.out!=='blocked' ? evCannot(a, t, re) : b.by===stgMe() ? evEnd(b, 'blocked') : undefined; };
+}
+function evMine(card){ const me=stgMe(), j=evLast(x=>x.seat===me && x.card===card); return j ? j.id : undefined; }               // my last play of this card
+function evOf(who, no){                                                               // whom a term reaches, when it names nobody: the words of its line as a filter in part A's words
+  const w=String(who||''), D=n=>Object.keys(RULES.DISC).find(k=>RULES.DISC[k]===n), o={}; let m; if((m=/^([A-Z][a-z]+)s$/.exec(w))) o.sects=[m[1]]; else if((m=/^([A-Z][a-z]+) vampires$/.exec(w))) Object.assign(o, { kind:'vampire', sects:[m[1]] }); else if(w==='allies') o.kind='ally';
+  else if((m=/^(?:(titled|non-[a-z]+) )?vampires(?: with capacity (\d+) or less)?$/.exec(w))){ o.kind='vampire'; if(m[1]) o.words=[m[1]]; if(m[2]) o.max=+m[2]; } else if((m=/^minions without (superior )?(\w+)$/.exec(w)) && D(m[2])) o.noDisc=m[1] ? D(m[2]).toUpperCase() : D(m[2]); else if(w && w!=='minions') o.words=[w];
+  if(no && D(no)) o.noDisc=D(no); return Object.keys(o).length ? o : undefined;
+}
+function evOfSays(o){                                                                  // ... and back, in the words folk() knows
+  if(!o) return 'minions'; const S=(o.sects||[])[0], w=(o.words||[])[0]; if(o.kind==='ally') return 'allies'; if(o.kind==='vampire') return (S ? S+' ' : w ? w+' ' : '')+'vampires'+(o.max!=null ? ' with capacity '+o.max+' or less' : ''); if(S) return S+'s'; if(o.noDisc){ const d=RULES.DISC[o.noDisc.toLowerCase()]; if(d) return 'minions without '+(o.noDisc===o.noDisc.toUpperCase() ? 'superior ' : '')+d; } return w||'minions';
+}
+function evTerm(F, x, tg){                                                            // what a card of mine asks of those who answer the action: x as RULES.demands reads it
+  const bar=x.k==='bar' || x.k==='bars'; return { id:evId(), on:evOn(), re:evMine(F.name), p:'term', kind:bar ? 'noBlock' : x.k, tg:x.aim ? evAt(tg) : undefined, of:x.aim ? undefined : evOf(x.who, x.no), n:x.n||undefined };
+}
+function evCut(card, who, kind, free){ return { id:evId(), on:evOn(), re:evMine(card), p:'end', kind, by:evWho(who), free:free ? true : undefined }; }                       // a card of mine ends the action, or cancels the combat that follows
+function evVote(side, n, who, card){ const a=stgAct(); return { id:evId(), on:a ? evS().act[a.n] : undefined, p:'vote', kind:side, n, by:evWho(who), card }; }
+function evMove(s){                                                                   // the same bleed at somebody else, whoever sends it there: the old id, and the new target
+  const a=stgAct(), id=a && evS().act[a.n]; return id ? { id, p:'act', kind:a.kind, by:a.by===stgMe() ? evWho(stgCard(a.by, a.cid, a.name)) : a.name ? { name:a.name } : undefined, tg:[{ k:'seat', seat:s }], n:a.amt|0, st:a.sv!=null ? a.sv : stgStealth0(a) } : undefined;
+}
+function evFightEnd(a){                                                                // a combat in my action is over: with the line of the result, if I write it, else with my next one
+  const X=evS(), k=a && a.by===stgMe() ? 'f'+a.n+':'+(a.tries|0) : ''; if(!k || !X.told[k+'!'] || X.told[k+'.']) return undefined; X.told[k+'.']=1; return { id:evId(), on:X.fight[a.n], p:'over', how:'resolved' };
+}
+function evAsIn(v){ return (v && CORE.cleanAs({ players:Array.from({ length:8 }, ()=>({})) }, 1, v))||null; }                 // ... and as it comes in, from another page or out of a save
+function evGiven(c, cid){ const v=c && c._ev; if(!v) return undefined; delete c._ev; if(v.card && cid) v.card.cid=String(cid); return v; }                               // a card of mine that goes onto somebody else's board: its line comes when it lies there, under the id it has there
+function evAs(v){ if(!v) return undefined; const t=(v.tg||[]).filter(x=>x.k!=='play'), o={}; ['at','m','o','x'].forEach(k=>{ if(v[k]!==undefined) o[k]=v[k]; }); if(t.length) o.tg=t; return Object.keys(o).length ? o : undefined; }      // how a card on the table was played: it stays with the card (`as` in the board and in a give)
+function evEnd(a, how, k){                                                             // what became of my action, once, in one of the eight words of SPEC-B 6.5 -- and once more when a card ends an action whose block has been told already, before the block is resolved (Obedience) [RTR 20180719]
+  const X=evS(), key='o'+a.n, t=X.told[key]; if(!X.act[a.n] || (t && !(t==='blocked' && /^(?:ended|cancelled|failed)$/.test(how)))) return undefined; X.told[key]=how; return { id:evId(), on:X.act[a.n], p:'over', how, cost:k ? { b:k.b|0, p:k.p|0, c:k.c||undefined } : undefined };
+}
+function evHow(a, k){ return a.never ? 'never' : a.out==='blocked' ? 'blocked' : a.out==='success' ? a.dud||(k && !k.full ? 'short' : 'resolved') : a.card && a.why===a.card ? 'cancelled' : 'ended'; }
+function evClose(a){                                                                    // my action is over: it goes out with the line that says so, or with the first one I write after that. The price is the one that is paid now
+  if(!evTold()) return; const k=a.out==='success' && !a.dud && stgAuto() ? evS().cost[a.n]||stgDeedBill(a) : null, how=evHow(a, k); evWait(()=>evEnd(a, how, k));
+}
+function evFightId(a){ const X=evS(), key='f'+a.n+':'+(a.tries|0); if(!X.told[key]){ X.told[key]=1; X.fight[a.n]=evId(); } return X.fight[a.n]; }                          // a combat in my action has its id from its first moment: what is played in it names that one. An action may have two
+function evFight(a){                                                                    // it begins, by a block or as what the action is
+  const X=evS(), key='f'+a.n+':'+(a.tries|0)+'!', f=a.fight; if(!X.act[a.n] || !f || X.told[key]) return undefined; const id=evFightId(a), b=f.b.seat ? stgCard(f.b.seat, f.b.cid, f.b.name) : null; X.told[key]=1; return { id, on:X.act[a.n], p:'fight', by:evWho(stgCard(f.a.seat, f.a.cid, f.a.name)), tg:f.b.seat ? evAt({ seat:f.b.seat, cid:b && b.id }) : undefined };
+}
+function evStep(a, was, opened, f){                                                       // my own action has moved on: what became of it, and the combat that begins, go out with the line that says so, or with the next one I write
+  if(!evTold()) return; const from=opened || !was ? null : was.step; if(f.k==='goesOn') delete evS().told['o'+a.n];                                                 // blocked, and it goes on all the same: there will be another end
+  if(a.step==='fight' && from!=='fight'){ const on=()=>{ const b=stgS().act; return b && b.n===a.n ? b : {}; }; if(a.fight.via==='block') evWait(()=>on().step==='fight' || on().out==='blocked' ? evEnd(a, 'blocked') : null); evFightId(a); evWait(()=>on().step==='fight' ? evFight(a) : null); } else if(a.step==='over' && from!=='over'){ if(from==='fight') evWait(()=>evFightEnd(a)); evClose(a); }
+}
+function evSay(i){                                                                      // what a phrase of mine means: a No and the play it answers, or -- 'It resolves' -- what becomes of my action
+  if(!evTold()) return undefined; const p=SAY[i|0], a=stgAct(), me=stgMe(), X=evS(); if(!a) return undefined; const no=(kind, re, more)=>Object.assign({ id:evId(), on:evOn(), re, p:'no', kind }, more);
+  if(p==='It resolves'){ if(a.by!==me) return undefined; const n=RULES.step(stgS(), me, { k:'say', p }, stgT()).act; if(n.step==='fight' && a.step!=='fight') return evFight(n); if(n.step!=='over' || a.step==='over') return undefined; const k=stgAuto() ? X.cost[a.n]||stgDeedBill(a) : null; return evEnd(n, evHow(n, k), k); }
+  if(a.step==='fight') return p==='Pass' ? no({ range:'maneuver', strike:'strike', press:'press' }[stgFightStep(a, me)]||'react', X.fight[a.n], { rd:Math.max(1, avr.rd|0) }) : undefined;
+  if(a.step==='vote') return p==='Pass' ? no('vote', X.act[a.n]) : undefined; if(p==='No block') return a.by!==me ? no('block', X.act[a.n]) : undefined; if(p!=='Pass' && p!=='No reaction') return undefined;
+  const j=evLast(x=>x.seat!==me && x.on===X.act[a.n] && x.card && x.p!=='action' && !X.seen.some(y=>y.re===x.id && y.card)); return no(p==='Pass' && a.by!==me && a.step==='block' && a.order.indexOf(me)>=0 ? 'block' : 'react', a.step==='attempt' ? evTryId(a)||X.act[a.n] : j ? j.id : X.act[a.n]);                     // a Pass is a word on whatever stands: the block I am asked for, the attempt, the last card, or the action itself
+}
+function evBack(s){                                                                     // Undo: one event for each play of the step, the last one first. What a card asked of the others (its terms) goes with the card
+  const X=evS(), me=stgMe(), L=evTold() ? (s.ev||[]).filter(x=>x.p!=='term').reverse() : []; X.due=X.due.filter(x=>x.by!==me); L.forEach(x=>{ if(x.p==='act') Object.keys(X.act).forEach(n=>{ if(X.act[n]===x.id) X.told['o'+n]=1; }); X.seen=X.seen.filter(y=>y.id!==x.id); });
+  return L.map(x=>({ html:x.html, play:()=>({ id:evId(), on:x.on, re:x.id, p:'undo' }) }));
+}
+
+/* in */
+function evOdd(what, p){ const O=evS().odd; O[what]=(O[what]|0)+1; dbg(what, new Error(String(p))); if(what==='play-mismatch' && !_evOdd){ _evOdd=true; onClientError(what+': '+p, 'evFits', 0, 0, ''); } }     // seen in the ring (elysiumDbg), and the first one of a page is reported like any other error: a kind of play, no names
+let _evOdd=false;
+function evFits(v, f){                                                                   // may this event stand beside this line? A kind of play nobody here knows is said so and passed over. One that contradicts the line in the card's or the minion's name is a fault in a writer: it is dropped, and the line alone counts. That is asked of a play, which is what its own line is about; an end or a fight goes with whatever line comes next, and a vote's line names the Methuselah
+  if(!v || typeof v!=='object' || typeof v.p!=='string') return false; if(EV_PLAYS.indexOf(v.p)<0){ evOdd('play-unknown', v.p); return false; }
+  const no=(a, b)=>!!a && !!b && norm(a)!==norm(b); if(f && /^(?:action|act|modifier|reaction|combat|master|event|use|block)$/.test(v.p) && (no(v.by && v.by.name, f.name) || no(v.card && v.card.name, f.card))){ evOdd('play-mismatch', v.p); return false; } return true;
+}
+function evStale(v){                                                                      // a No that answers another action than the one under way: pressed late, it counts for nothing here
+  const a=stgAct(), X=evS(), has=(M, k)=>M[k]===v.on, n=v.p==='no' && v.on && a ? Object.keys(Object.assign({}, X.act, X.fight)).find(k=>has(X.act, k) || has(X.fight, k)) : undefined; return n!==undefined && +n!==a.n;
+}
+function evFacts(seat, v, f){                                                             // the facts of the line, with those of the event over them
+  const g=Object.assign({}, f), T=stgT(), t=(v.tg||[]).find(x=>x && x.k!=='play')||null, put=(k, x)=>{ if(x!==undefined && x!==null) g[k]=x; }, card=()=>{ put('card', v.card && v.card.name); put('lvl', v.at && v.at.join('][')); if(g.lvl===undefined) g.lvl=null; };
+  if(v.by && (!f || !/^(?:term|vote)$/.test(f.k))){ put('name', v.by.name); put('cid', v.by.cid); }
+  if(/^(?:action|modifier|reaction|combat|master|event)$/.test(v.p)){ if(!g.k) g.k='play'; card(); }
+  else if(v.p==='use'){ if(g.k && !g.card) put('card', v.card && v.card.name); }                                                          // what a card in play lets one do is no card that is played [advanced:1.5]: its line alone says what came of it
+  else if(v.p==='act'){ g.k='act'; { const L=stgS().act, X=evS(); if(L && L.by===seat && X.act[L.n] && X.act[L.n]===v.id) g.same=true; } g.kind=RULES.ACTS[v.kind] ? v.kind : g.kind||(t && t.seat!==seat ? 'card' : 'cardU'); card(); put('n', v.n); put('st', v.st); }
+  else if(v.p==='block'){ if(v.kind==='try') g.k='attempt'; else if(v.kind==='resign') g.k='withdraw'; }
+  else if(v.p==='term' && !f){ const j=evLast(x=>x.id===v.re), bar=v.kind==='noBlock' && !t; Object.assign(g, { k:'term', t:bar ? 'bars' : v.kind, card:j && j.card || '', to:t ? T.name[t.seat] : null, obj:t ? t.name||null : null, who:t ? null : evOfSays(v.of), n:v.n||0 }); }                      // the line has it, as a rule, with words the field has no room for
+  else if(v.p==='end' && !f && v.kind){ const j=evLast(x=>x.id===v.re); Object.assign(g, { k:'cut', name:v.by && v.by.name || null, card:j && j.card || '', of:v.kind==='action' ? (stgS().act||{}).name||null : null, unlock:!!v.free }); }
+  else if(v.p==='vote'){ if(v.kind==='for' || v.kind==='against'){ g.k='vote'; g.side=v.kind; put('n', v.n); if(!g.name) g.name=T.name[seat]; } }
+  if(t && (v.p==='act' || v.p==='action')){ g.tref=null; g.aimed=true; g.to=t.seat!==seat ? T.name[t.seat]||null : null; g.tseat=t.seat; g.obj=t.name||null; }
+  return g.k ? g : null;
+}
+function evAfter(seat, v){                                                                 // ... and what the Stage remembers of it, once the line has been read
+  const X=evS(), a=stgAct(), L=stgS().act; evSeen(v, seat); if(v.p==='act' && a && a.by===seat) X.act[a.n]=v.id;
+  if(v.p==='block' && v.kind==='try' && a && a.att && a.att.by===seat) X.att={ k:a.n+':'+a.tries, id:v.id };
+  if(v.p==='fight' && a && (a.step==='fight' || v.queued)){ if(v.queued){ const t=(v.tg||[])[0]; a.queue={ seat, name:v.by && v.by.name, to:t ? t.seat : 0, obj:t && t.name||null, card:'' }; } else X.fight[a.n]=v.id; }
+  if(v.p==='over' && L && L.by===seat && (!X.act[L.n] || X.act[L.n]===v.on)) stgFeed(seat, { k:'over', how:v.how });
+  if(v.p==='refuse' && String(v.re||'').split('-')[0]===String(stgMe())){ stg.refused={ me:stgMe(), seat, why:v.why||'', n:a ? a.n : 0, at:Date.now() }; stgKick(); }
+  if(v.p==='undo'){ const j=X.seen.find(x=>x.id===v.re); X.seen=X.seen.filter(x=>x!==j); if(j && j.p==='act' && a && a.by===seat && X.act[a.n]===j.id) stgFeed(seat, { k:'over', how:'never' });
+    else if(j && j.card && L && j.n===L.n){ const i=(L.log||[]).map(x=>x.what==='play' && x.by===seat && x.card===j.card).lastIndexOf(true); if(i>=0) stg.st=Object.assign({}, stgS(), { act:Object.assign({}, L, { log:L.log.filter((x, k)=>k!==i) }) }); if(stg.plays){ const q=stg.plays.map(x=>x.by===seat && x.card===j.card).lastIndexOf(true); if(q>=0) stg.plays=stg.plays.filter((x, k)=>k!==q); } stgKick(); } }      // somebody else has taken a play back: it was not played in this action after all
+}
+const EV_WHY={ 'one-attempt':'one attempt to block at a time', 'one-block':'one attempt to block at a time', 'too-late':'too late: the moment is past', late:'too late: the moment is past', unknown:'it does not know that card' };
+function evWhy(w){ return EV_WHY[w]||String(w||'').replace(/[-_]+/g,' ').trim()||'it cannot take that'; }
 function stgTally(who, res){                                                      // the shared counters opened, closed or changed kind (avrRender calls it: every way a counter moves ends there)
   const m=(avr.mode==='block'||avr.mode==='vote'||avr.mode==='combat') ? avr.mode : null;
-  if(m!==stg.tm){ const from=stg.tm; stg.tm=m; const T=stgT(), by=(who && RULES.seatNamed(T, who)) || stgMe() || stgTurn(); stgFeed(by, { k:'tally', mode:m, from, res:!!res }); const L=stgS().act; if(m && !stgAct() && L && L.why==='void' && L.by===stgMe() && T.bot && T.bot[by]) setTimeout(()=>{ if(avr.mode!==m || stgAct()) return; if(m==='combat') stgLetGo(L, true); avrShut(); }, 60); }   // a bot answers an action that is off: closed again, and it waits for nothing
+  if(m!==stg.tm){ const from=stg.tm; stg.tm=m; const T=stgT(), by=(who && RULES.seatNamed(T, who)) || stgMe() || stgTurn(); stgFeed(by, { k:'tally', mode:m, from, res:!!res }); const L=stgS().act; if(m && !stgAct() && L && L.why==='void' && L.by===stgMe() && T.bot && T.bot[by]) setTimeout(()=>{ if(avr.mode!==m || stgAct()) return; avrShut(); }, 60); }   // a bot answers an action that is off: closed again, and it waits for nothing
   if(stg.again && m==='combat') stgFightAgain();
   stgKick();
 }
@@ -18240,7 +18408,7 @@ function stgFightAgain(){                                                       
   const k=stgFightKey(); stg.fp={ k, s:stg.fp && stg.fp.k===k ? stg.fp.s : {}, un:true };   // un: what the other side has said in this step was said while the page was away, or its line, so its player is not told to wait for the first word
 }
 function stgTurnChange(){ const s=stgTurn(); if(s!==stg.turn){ stg.turn=s; stg.pend=null; stgFeed(s, { k:'turn', seat:s }); } }
-function stgReset(){ stg.st=RULES.fresh(); stg.later={}; stg.seat=0; stg.at=null; stg.turn=0; stg.tm=null; stg.pend=null; stg.over=null; stg.done={}; stg.deed=null; stg.used=[]; stg.wait=[]; stg.left=stg.bring=stg.nev=null; stg.mods=stg.due=stg.hit=stg.nonagg=stg.nonaggBy=stg.told=stg.dues=null; stgKick(); }
+function stgReset(){ stg.st=RULES.fresh(); stg.later={}; stg.seat=0; stg.at=null; stg.turn=0; stg.tm=null; stg.pend=null; stg.over=null; stg.done={}; stg.deed=null; stg.used=[]; stg.wait=[]; stg.left=stg.bring=stg.nev=stg.aim=null; stg.mods=stg.due=stg.hit=stg.nonagg=stg.nonaggBy=stg.told=stg.ev=stg.dues=null; stg.lefts=[]; stg.bars=[]; stgKick(); }
 
 function stgRushStealth(name, who, tg){ const t=((cardInfo && cardInfo.get(norm(name)))||{}).text, his=who && /Vampire/.test(stgTypes(name).join()) && !stgSame({ name }, { name:who }), r=t && ((his && RULES.rushedBy(t, name)) || RULES.rushes(t, true) || RULES.rushedBy(t, name) || RULES.rushAll(t)); return r ? stgRushSt(r, tg && stgCard(tg.seat, null, tg.name), tg && tg.seat) : 0; }   // a rush a card in play allows: 'as a +1 stealth (D) action'. who: the minion that rushes -- by another vampire's text it does what that one lets others do, not what it does itself
 function stgActStealth(name, md){                                                  // the stealth an action card's action starts with: what it prints, else the action's own default (null: a card whose level nobody named)
@@ -18320,11 +18488,19 @@ function stgPay(F, c, x, o){                                                    
   if(!full) stgNote('The price of '+(F.name||'the action')+' could not be paid in full'+(o.act ? ': the action has no effect' : '')); return full;
 }
 function stgDeed(a){ const d=stg.deed; return d && a && a.by===stgMe() && (d.name===a.card || (!a.card && d.n===a.n)) ? d : null; }   // what my action under way was taken with: the card from my hand, or a minion's own ability
-function stgPayDeed(a, c){                                                         // the action succeeded: now its price is paid, and what others charge for taking it ('Bleed actions cost the attached minion 1 additional blood.') [advanced:1.7.1]. false: it could not be paid in full, and the action has no effect [advanced:1.7.5]
-  const d=stgDeed(a), t=d && d.tg || (a.obj && a.tg[0] ? (k=>k ? { seat:a.tg[0], cid:k.id } : null)(stgCard(a.tg[0], null, a.obj)) : null), o={ p:'action', act:true, dir:!!a.dir, bleed:a.kind==='bleed', tg:t }; let ok=true;
-  if(d && d.ability){ if(d.cost && c){ if((c.blood|0)<d.cost){ ok=false; stgNote(c.name+' cannot pay for it: the action has no effect'); } stgBloodBy(c, -d.cost, d.name); stgNote('\u2212'+d.cost+' '+(stgIsVamp(c) ? 'blood' : 'life'), true); if(!stgIsVamp(c) && !(c.blood|0)) stgFalls(c); } return stgPay(PLAY_DEED, c, null, o) && ok; }
-  const k=d ? null : a.card && a.kind!=='rush' ? stgLoose(a.card) : null, F=d ? playFace(d.name) : k ? playFace(a.card) : null; return F ? stgPay(F, c, d ? d.x : null, Object.assign(o, { md:d ? d.md : stgModeOf(a.card, a.lvl), self:d ? d.cid : k.id })) : stgPay(PLAY_DEED, c, null, o);
+function stgDeedOf(a){                                                              // what my action is paid with: { d: what it was taken with, F: the card, or PLAY_DEED for one without a card, x, o: stgPay's options }
+  const d=stgDeed(a), t=d && d.tg || (a.obj && a.tg[0] ? (k=>k ? { seat:a.tg[0], cid:k.id } : null)(stgCard(a.tg[0], null, a.obj)) : null), o={ p:'action', act:true, dir:!!a.dir, bleed:a.kind==='bleed', tg:t }; if(d && d.ability) return { d, F:PLAY_DEED, x:null, o };
+  const k=d ? null : a.card && a.kind!=='rush' ? stgLoose(a.card) : null, F=d ? playFace(d.name) : k ? playFace(a.card) : null; return F ? { d, F, x:d ? d.x : null, o:Object.assign(o, { md:d ? d.md : stgModeOf(a.card, a.lvl), self:d ? d.cid : k.id }) } : { d, F:PLAY_DEED, x:null, o };
 }
+function stgPayDeed(a, c){                                                         // the action succeeded: now its price is paid, and what others charge for taking it ('Bleed actions cost the attached minion 1 additional blood.') [advanced:1.7.1]. false: it could not be paid in full, and the action has no effect [advanced:1.7.5]
+  const B=stgDeedOf(a), d=B.d, b0=c ? c.blood|0 : 0, p0=state.pool|0; let ok=true;
+  if(d && d.ability && d.cost && c){ if((c.blood|0)<d.cost){ ok=false; stgNote(c.name+' cannot pay for it: the action has no effect'); } stgBloodBy(c, -d.cost, d.name); stgNote('\u2212'+d.cost+' '+(stgIsVamp(c) ? 'blood' : 'life'), true); if(!stgIsVamp(c) && !(c.blood|0)) stgFalls(c); }
+  ok=stgPay(B.F, c, B.x, B.o) && ok; evS().cost[a.n]={ b:b0-(c ? c.blood|0 : 0), p:p0-(state.pool|0), full:ok }; return ok;
+}
+function stgBill(F, c, x, o){                                                       // what stgPay would take now, without taking it: { b, p, c, full: is that all of it? }; null: it is the player's to pay (an X nobody has named). For the play event, which goes out before the price is paid
+  const k=playBill(F, o.p||null, o.md||null, c, x, o), m=c && playMinion(c); if(k.x && (x===null || x===undefined)) return null; const p=Math.min(k.pool|0, state.pool|0), b=m && k.blood ? Math.min(RULES.bleeds(F, m, o.p, o.md) ? k.blood : o.plus|0, k.blood, c.blood|0) : 0; return { b, p, c:(k.x==='conv' ? x|0 : k.conv|0), full:p>=(k.pool|0) && b>=(k.blood|0) };
+}
+function stgDeedBill(a){ const c=stgCard(stgMe(), a.cid, a.name), B=stgDeedOf(a), d=B.d, due=d && d.ability ? d.cost|0 : 0, e=c ? Math.min(due, c.blood|0) : 0, k=stgBill(B.F, c, B.x, B.o); return k && { b:e+Math.min(k.b, (c ? c.blood|0 : 0)-e), p:k.p, c:k.c, full:k.full && e>=due }; }   // ... and what stgPayDeed would
 function stgPutDeed(a, c, key){ const d=stgDeed(a), k=stgDeedCard(a); if(d && k && d.put && stgOnce(key+'put')) stgSettle(k, d.put, { who:c, md:d.md, tg:d.tg }, 'action'); }   // the card of a successful action goes where it says; for a rush that is before the combat it leads to
 function stgMemo(){ const cp=x=>x ? JSON.parse(JSON.stringify(x)) : null; return { n:(stgS().act||{}).n|0, mods:cp(stg.mods), icp:cp(stg.icp), woke:cp(stg.woke), cv:cp(stg.cv), at:cp(stg.at), bounce:stg.bounce||null, used:(stg.used||[]).slice(), avr:avr.mode==='combat' ? Object.assign({}, avr) : null }; }   // what only this screen knows of the action under way, kept with every step of Undo
 function stgTry(){ const a=stgAct(); return a ? a.n+':'+a.tries+':'+avr.mode : ''; }
@@ -18336,21 +18512,33 @@ function stgUndone(e, back){                                                    
   stg.st=Object.assign({}, stgS(), { act:Object.assign({}, L, { log:log1 }) }); if(j.did && j.did.turn===stgS().turn) stg.st.did=j.did.L;   // the minion has not acted [advanced:3.5.1]
   if(m.n===L.n){ if(L.by===me) stg.mods=m.mods; if(stg.bounce && !m.bounce) stg.bounce=null; stg.icp=m.icp; stg.woke=m.woke; stg.cv=m.cv; if(m.at && stg.at && stg.at.n===m.at.n && m.at.s[me]) stg.at.s[me]=m.at.s[me]; }
   const a=stgAct(); if(!a) return; if(j.act===a.n){ stg.deed=null; stg.pend=null; stgCallOff(a); stg.over=null; return; } if(m.n!==a.n) return;
-  if(j.to && a.kind==='bleed' && a.step!=='fight' && stgT().name[a.tg[0]]===j.to){ stg.bounce=m.bounce; log(BLEED_LINE.bounced('<b>'+esc(a.name)+'</b>', a.amt|0, '<b>'+esc(stgMyName())+'</b>')); return; }   // the bleed is aimed at me again
+  if(j.to && a.kind==='bleed' && a.step!=='fight' && stgT().name[a.tg[0]]===j.to){ stg.bounce=m.bounce; log(BLEED_LINE.bounced('<b>'+esc(a.name)+'</b>', a.amt|0, '<b>'+esc(stgMyName())+'</b>'), false, false, { play:()=>evMove(me) }); return; }   // the bleed is aimed at me again
   if((j.add || j.red) && a.kind==='bleed'){ const t=Math.max(0, a.amt-(j.add|0)+(j.red|0)); if(a.by===me) _avrLastBleed=t; log(cardRefCap({ name:a.name })+' adds +0 bleed (= '+t+').'); }                  // the shape every bot reads the total from [PROTOCOL section 12]
   if(j.blk===a.n+':'+a.tries && a.step==='attempt' && a.att && a.att.by===me){ log('withdraws the block.'); avrShut(); return; }   // the card made its minion attempt to block: that attempt is withdrawn, as the Stage's menu does it
   if((j.a || j.b) && j.try===stgTry()) ['a','b'].forEach(k=>{ if(j[k]) avrAdjust(k, -j[k]); });
   if(j.avr && m.avr && avr.mode==='combat' && avr.rd===j.avr.rd && avr.ph===j.avr.ph){ const f={}; AVR_CMB_KEYS.concat(['a','b','ph']).forEach(k=>{ if(m.avr[k]!==j.avr[k] && avr[k]===j.avr[k]) f[k]=m.avr[k]; }); if(Object.keys(f).length){ Object.assign(avr, f); avrRender(); cmbSend(f); } }   // the counters it moved go back, unless the combat has gone on
 }
 function stgCallOff(a, never){                                                     // this action is off: the table hears it, its counters close, and it is no longer under way. never: its card was canceled as it was played, so it never was -- the minion is unlocked and may try again [advanced:3.5.1] ('lock': the card that canceled it locks the minion)
-  if(a.by!==stgMe()){ stgFeed(a.by, { k:'void' }); if(avr.mode) avrClear(); return; } const fight=a.step==='fight', asked=stgBots().some(b=>b.what==='pool' || b.what==='poolN'); if(never) stgFeed(a.by, { k:'void', never:true, stay:never==='lock' });
-  log((a.name ? cardRefCap({ name:a.name })+'\u2019s' : 'The')+' action ends unsuccessfully.'); if((stgAct()||{}).n===a.n) stgFeed(a.by, { k:'void' }); if(avr.mode && avr.mode!=='free') avrShut(); stgLetGo(a, fight, asked);
+  if(a.by!==stgMe()){ stgFeed(a.by, { k:'void' }); if(avr.mode) avrClear(); return; } if(never) stgFeed(a.by, { k:'void', never:true, stay:never==='lock' });
+  log((a.name ? cardRefCap({ name:a.name })+'\u2019s' : 'The')+' action ends unsuccessfully.', false, false, { play:evEnd(a, never ? 'never' : stgOffHow(a)) }); if((stgAct()||{}).n===a.n) stgFeed(a.by, { k:'void' }); if(avr.mode && avr.mode!=='free') avrShut();
 }
-function stgLetGo(a, fight, asked){                                                       // the bots do not read that line, and one that still weighs the action or fights in it would go on. In words they do read [PROTOCOL section 12]: the combat ends; or no pool is lost (asked), the bleed is 0 now, and it resolves. Not that of a rush or an action at a card: it would succeed. At this table they are told alone
-  const T=stgT(), me=stgMe(), n=stgMyName(), who=a.name ? cardRefCap({ name:a.name }) : '', room=inRoom(); if(!who || !T.live.some(s=>T.bot && T.bot[s]) || (!fight && (a.kind==='rush' || a.kind==='theft'))) return;
-  const say=p=>{ if(room) stgSpeak(p); else hotFanOut({ t:'say', who:n, seat:me, i:SAY.indexOf(p) }, me); }; if(asked && !fight) say('No');
-  const html=fight ? who+' strikes: combat ends.' : a.kind==='bleed' || (!room && (a.ref || a.step==='attempt' || /^card/.test(a.kind))) ? who+' adds +0 bleed (= 0).' : ''; if(html){ if(room) log(html); else hotFanOut({ t:'log', who:n, html }, me); }
-  if(!fight) say('It resolves');
+function stgOffHow(a){                                                                // an action that is called off by hand: which of the eight words it is (SPEC-B 6.5), by the last card in it that says so. 'The action fails.' [LSJ 20070219], 'Cancel the action', else a card has ended it
+  const t=(a.log||[]).filter(x=>x.what==='play' && x.card).map(x=>{ const F=playFace(x.card); return F ? RULES.said(F.text, x.lvl ? x.lvl.split('][') : null).join('\n') : ''; }).reverse().find(t=>/\bthe action (?:fails|is unsuccessful)\b|\bcancel the action\b/i.test(t)); return !t ? 'ended' : /\bcancel the action\b/i.test(t) ? 'cancelled' : 'failed';
+}
+/* What my action is at may be gone, or no longer what it asks for, when it comes to be resolved: then it is successful and does nothing, and it costs
+   nothing [ANK 20210124] [LSJ 20090224]. The Stage says so and offers both; the line is the bots' own [PROTOCOL section 12]. stg.aim: what it is at, as it stood when the action was announced */
+function stgAimWhy(a, s, k, z0){                                                     // why this card is not what my action asks for, or ''
+  const z=k ? k.zone : '', out='is no longer in play'; if(z0==='uncontrolled') return z===z0 ? '' : 'is no longer uncontrolled'; if(z!=='ready' && z!=='torpor') return out; if(/^(?:rescue|diab)O?$/.test(a.kind)) return z==='torpor' ? '' : 'is no longer in torpor'; if(a.kind==='rush' && z!=='ready') return 'is in torpor';
+  const d=stgDeed(a), F=d && !d.ability ? playFace(d.name) : null, W=F && RULES.aim(F.text, d.md, 'action', F.types); if(!W || W.kind==='seat' || W.kind==='off') return ''; const r=playMisfit(F, { p:'action', md:d.md, who:stgCard(a.by, a.cid, a.name) }, W, s, k); return !r ? 'is no longer what the card asks for' : r[0]||'';
+}
+function stgAimed(a){ const s=a.tg[0], d=stgDeed(a), k=s && a.obj ? stgCard(s, d && d.tg && d.tg.seat===s ? d.tg.cid : null, a.obj) : null; return k ? { n:a.n, s, id:k.id, nm:k.faceDown || k.zone==='uncontrolled' ? 'Its target' : k.name, z:k.zone, why:stgAimWhy(a, s, k, k.zone) } : null; }
+function stgGone(a){                                                                   // { why, out: its Methuselah has left the game }, or null: it stands, or nobody can say
+  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgT().live.indexOf(s)<0) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || (s!==me && !(stgPub(s)||{}).cards)) return null;
+  const w=stgAimWhy(a, s, stgCard(s, x.id), x.z); return w && w!==x.why ? { why:x.nm+' '+w } : null;
+}
+function stgFizzles(a){                                                               // its player says so: the line, and the action is over
+  const g=stgGone(a); if(!g) return; const w='The '+({ bleed:'bleed', rush:'rush', rescue:'rescue', rescueO:'rescue', diab:'diablerie', diabO:'diablerie' }[a.kind]||'action');
+  log(g.out ? w+' has no target: <b>'+esc(stgName(a.tg[0]))+'</b> was ousted in its window.' : (a.card ? '<b>'+esc(a.card)+'</b>' : w)+' has no effect: '+esc(g.why)+'. Its cost is not paid.', false, false, { play:()=>evEnd(stgS().act, 'fizzled') }); if(avr.mode && avr.mode!=='free') avrShut();
 }
 function stgDeedCard(a){ const d=stgDeed(a); if(d) return d.cid ? state.cards.get(d.cid)||null : null; return a.card && a.kind!=='rush' ? stgLoose(a.card) : null; }   // the card itself, on my table
 function stgActCard(name){ const a=stgS().act; return !!(a && a.card===name); }   // the card of the action itself: its line names it already
@@ -18361,13 +18549,14 @@ function stgNoStealth(a, card){                                                 
   const on=a.step==='attempt' && avr.mode==='block', m=stgMods(), s=on ? (avr.a|0)-(m.less|0) : stgStealth0(a); if(s<=0) return; if(on) avrAdjust('a', -s); else m.a=0; stgNote('No stealth: '+card);
 }
 function stgIn(w, m){ return RULES.folk ? RULES.folk(w, m) : !w || w==='minions' || (w==='vampires' ? !!m.vampire : w==='allies' ? !m.vampire : m.sect===String(w).slice(0,-1)); }      // is this minion one of the group a term names?
+function stgCounts(s){ const p=(net.roster||[]).find(q=>q && q.seat===s); return !p || !p.bot || (p.play|0)>=3; }          // whose count is a term on? The blocker's side's: it knows who blocks. A bot that does not read the play event that far (its step stands in the roster) is counted for, on the acting side, as before
 function stgLess(a, f){                                                             // '... get \u22121 intercept this action.' while somebody attempts to block: the attempt under way has it too [LSJ 20020612]. On the blocker's own count; for a bot, whose count is written, on mine
   const me=stgMe(), T=stgT(), s=a.att.by, k=stgCard(s, a.att.cid, a.att.name), mine=a.by===me; if(!k || k.faceDown || !stgIn(f.who, playMinion(k, s))) return;
-  if(mine && T.bot[s]){ avrAdjust('a', f.n); stgMods().less=(stgMods().less|0)+f.n; stgNote('\u2212'+f.n+' intercept: '+f.card); } else if(s===me || (mine && stgHere(s))){ avrAdjust('b', -f.n); stgNote('\u2212'+f.n+' intercept: '+f.card); }
+  if(mine && !stgCounts(s)){ avrAdjust('a', f.n); stgMods().less=(stgMods().less|0)+f.n; stgNote('\u2212'+f.n+' intercept: '+f.card); } else if(s===me || (mine && stgHere(s))){ avrAdjust('b', -f.n); stgNote('\u2212'+f.n+' intercept: '+f.card); }
 }
 function stgTakes(F, md, a){ const k=a.att && stgCard(a.att.by, a.att.cid, a.att.name), m=k && !k.faceDown ? playMinion(k, a.att.by) : null, A=stgCard(a.by, a.cid, a.name), top=A ? stgCap(A, a.by) : 0; return !m ? 0 : RULES.demands(F.text, md && md.at).reduce((n, x)=>n+(x.k==='malus' && stgIn(x.who, m) && !(x.younger && top && m.cap>=top) ? x.n : 0), 0); }      // how much intercept such a level would take from the minion that attempts now
 function stgUnread(a){                                                              // ... and in the attempts that come after it: a bot knows the line for 'minions' and for 'Anarchs'. What the line says of others is on my count when one of them blocks
-  const T=stgT(), s=a.att && a.att.by, k=s && T.bot[s] ? stgCard(s, a.att.cid, a.att.name) : null; return !k || k.faceDown ? 0 : (a.terms||[]).reduce((n, x)=>n+(x.k==='malus' && !/^(?:minions|Anarchs)$/.test(x.who||'minions') && stgIn(x.who, playMinion(k, s)) ? x.n : 0), 0);
+  const T=stgT(), s=a.att && a.att.by, k=s && !stgCounts(s) ? stgCard(s, a.att.cid, a.att.name) : null; return !k || k.faceDown ? 0 : (a.terms||[]).reduce((n, x)=>n+(x.k==='malus' && !/^(?:minions|Anarchs)$/.test(x.who||'minions') && stgIn(x.who, playMinion(k, s)) ? x.n : 0), 0);
 }
 function stgSigned(n){ return n<0 ? '\u2212'+(-n) : '+'+n; }
 function stgStealth0(a){                                                          // the stealth my action starts an attempt with: its default, what the minion always has, what I already added
@@ -18377,7 +18566,7 @@ function stgAfter(was, a, by, f, T){
   const me=stgMe(); if(!a){ if(f.k==='turn') stgNewTurn(); return; }
   const opened=!was || was.n!==a.n, mine=a.by===me; if(opened){ if(was && was.step==='fight' && stgAuto()) stgBlockLock(was, me); if(a.n===1) stg.woke=stg.cv=null; stg.left=null; stg.lefts=[]; stg.bars=[]; stg.notes=[]; stg.sticky=null; stg.done={}; stg.at={ n:a.n, s:{} }; if(was && was.step!=='over') stgSweep(); }
   stgAtNow(a); useSteps(was, a, f, by);
-  if(mine && f.k==='verdict' && !f.ok && was && was.step==='attempt' && f.s!=null) stgKeepSt(f.s|0); if((mine || stgHere(a.by)) && f.k==='play' && /['\u2019]s stealth is 0$/.test(f.txt||'') && by!==a.by && a.step!=='over') stgNoStealth(a, f.card);
+  if(mine && f.k==='verdict' && !f.ok && was && was.step==='attempt' && f.s!=null){ const d=stgMods().less|0; stgKeepSt(f.s|0); if(d && avr.mode==='block') stgCountA((avr.a|0)-d); } if((mine || stgHere(a.by)) && f.k==='play' && /['\u2019]s stealth is 0$/.test(f.txt||'') && by!==a.by && a.step!=='over') stgNoStealth(a, f.card);
   if(f.k==='term' && f.t==='malus' && by===a.by && a.step==='attempt' && a.att && avr.mode==='block' && was && (a.terms||[]).length>(was.terms||[]).length && !net.spect) stgLess(a, f);
   if(f.k==='cut' && a.step==='over' && was && was.step!=='over' && avr.mode && (mine || (a.blocker && a.blocker.by===me))) setTimeout(()=>{ if(!stgAct() && avr.mode) avrClear(); }, 0);   // the other side's card ended the action: no combat, so its counters close
   if((f.lock || f.unlock || (a.never && !f.stay && (f.k==='cancelCard' || f.never))) && stgAuto()) stgToldOf(f, a, mine, me);
@@ -18385,15 +18574,16 @@ function stgAfter(was, a, by, f, T){
   if(f.k==='cut' && f.ref && mine && stgAuto() && stgOnce('a'+a.n+':'+me+':refoff')) undoGroup(()=>{ pushUndo(); stgRefOff(f.card, a, me); });
   if(f.blk && stgAuto() && (B=>B && B.by===me)(a.blocker||a.att) && stgOnce('a'+a.n+':'+me+':blk')){ const B=a.blocker||a.att, c=stgCard(me, B.cid, B.name); if(c && !c.locked) undoGroup(()=>{ pushUndo(); setLocked(c, true); stgNote(c.name+' locks: '+f.card, true); }); }   // locked by the card, whatever lets it block unlocked [ANK 20191204]
   /* an attempt to block opens: the counters start from what both minions always have */
-  if(a.step==='attempt' && (opened || was.step!=='attempt') && !net.spect && hx('resBlock')) stgSeedBlock(a, me);
+  if(a.step==='attempt' && (opened || was.step!=='attempt') && !net.spect && hx('resBlock')) stgSeedBlock(a, me); else if(a.step==='attempt' && !opened && a.att && a.att.name && was.att && !was.att.name && hx('resBlock')) stgWeigh(a);
+  if(mine && (opened || was.tg[0]!==a.tg[0] || was.obj!==a.obj)) stg.aim=stgAimed(a); if(mine) evStep(a, was, opened, f);
   if(a.step==='over' && !(!opened && was.step==='over')){ stg.over={ n:a.n, at:Date.now(), ph:stgS().phase }; clearTimeout(stg.overT); stg.overT=setTimeout(()=>{ stgKick(); stg.overT=setTimeout(stgKick, STG_AFTER_MS-STG_OVER_MS); }, STG_OVER_MS+50); }
   if(!stgAuto()) return;
   const begins=a.step==='fight' && (opened || was.step!=='fight'), here=mine || stgHere(a.by);                                                   // the acting side opens a combat's counters, unless a bot was quicker
   const stop=begins && mine ? stgStopAt(a) : null; if(stop && stgOnce('a'+a.n+':fight')) setTimeout(()=>{ const n=stgAct(); if(n && n.n===a.n && n.step==='fight' && !stgBegun(n)) stgStopNow(n, stop); }, 0);
   if(begins && here && hx('resCombat') && (f.k==='verdict' || f.k==='say') && !(mine && stgBefore(a, me).length) && stgOnce('a'+a.n+':fight')) setTimeout(()=>{ const n=stgAct(); if(n && n.n===a.n && n.step==='fight' && avr.mode!=='combat') stgOpenFight(n); }, f.k==='verdict' ? 350 : 120);
-  if(f.k==='play' && by!==a.by && a.step==='fight' && !stgBegun(a) && (M=>M.ends && M.blocked==='before')(stgMoment(f))){ if(by===me){ stgOnce('a'+a.n+':'+me+':lock'+a.tries); const fr=!!stgMoment(f).frees; setTimeout(()=>{ const n=stgAct(); if(n && n.n===a.n && n.step==='fight') log(cardRefCap({ name:f.name })+' plays <b>'+esc(f.card)+'</b>'+(f.lvl ? ' ['+esc(String(f.lvl).replace(/\]\[/g,'+').replace(/[\[\]]/g,''))+']' : '')+': the action of <b>'+esc(a.name||'the acting minion')+'</b> ends'+(fr ? ' and they unlock' : '')+'; no combat.'); }, 0); }      // 'Lock this vampire and end the action', played by the one who blocks: no combat, and the blocker does not lock for the block. Every screen reads it from the card's text; a bot reads no texts, and gets the line its own kind writes for it [PROTOCOL section 12]
+  if(f.k==='play' && by!==a.by && a.step==='fight' && !stgBegun(a) && (M=>M.ends && M.blocked==='before')(stgMoment(f))){ if(by===me){ stgOnce('a'+a.n+':'+me+':lock'+a.tries); const fr=!!stgMoment(f).frees; setTimeout(()=>{ const n=stgAct(); if(n && n.n===a.n && n.step==='fight') log(cardRefCap({ name:f.name })+' plays <b>'+esc(f.card)+'</b>'+(f.lvl ? ' ['+esc(String(f.lvl).replace(/\]\[/g,'+').replace(/[\[\]]/g,''))+']' : '')+': the action of <b>'+esc(a.name||'the acting minion')+'</b> ends'+(fr ? ' and they unlock' : '')+'; no combat.', false, false, { play:()=>evCut(f.card, stgCard(me, f.cid, f.name), 'action', fr) }); }, 0); }      // 'Lock this vampire and end the action', played by the one who blocks: no combat, and the blocker does not lock for the block. Every screen reads it from the card's text; a bot reads no texts, and gets the line its own kind writes for it [PROTOCOL section 12]
     if(!T.bot[a.by]) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; stgFeed(a.by, { k:'void' }); if(by===stgMe() && avr.mode) avrClear(); }, 0); }
-  if(f.k==='play' && by!==a.by && a.step==='fight' && !stgBegun(a) && stgMoment(f).noFight){ if(!T.bot[a.by]) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; stgFeed(by, { k:'cut', name:f.name, card:f.card }); if(avr.mode && (mine || by===stgMe())) avrClear(); }, 0); else if(by===me) stg.left={ seat:me, card:f.card, txt:T.name[a.by]+' does not know this card and begins the combat. Choose \u2018Combat ends\u2019 as your strike.', o:null, n:a.n }; }      // 'Cancel the resulting combat.': the block stands and locks the blocker, and nobody fights [ANK 20190708]
+  if(f.k==='play' && by!==a.by && a.step==='fight' && !stgBegun(a) && stgMoment(f).noFight){ if(!T.bot[a.by]) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; stgFeed(by, { k:'cut', name:f.name, card:f.card }); if(by===stgMe()) evWait(()=>evCut(f.card, stgCard(by, f.cid, f.name), 'combat')); if(avr.mode && (mine || by===stgMe())) avrClear(); }, 0); else if(by===me && stgCounts(a.by)) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; log(cardRefCap({ name:f.name })+' plays <b>'+esc(f.card)+'</b>: the combat is cancelled.', false, false, { play:()=>evCut(f.card, stgCard(me, f.cid, f.name), 'combat') }); stgFeed(me, { k:'cut', name:f.name, card:f.card }); if(avr.mode) avrClear(); }, 0); else if(by===me) stg.left={ seat:me, card:f.card, txt:T.name[a.by]+' does not know this card and begins the combat. Choose \u2018Combat ends\u2019 as your strike.', o:null, n:a.n }; }      // 'Cancel the resulting combat.': the block stands and locks the blocker, and nobody fights [ANK 20190708]
   undoGroup(()=>stgBooks(was, a, f, T)); stgLater({ was, a, f });
 }
 function stgLow(md, s){ return !!md && !!md.low && !!s && stgPool(s)>md.low; }         // '+3 bleed if the target Methuselah has 9 or fewer pool', and this one has more: it does nothing yet, but stays on the action [PIB 20110817]
@@ -18405,7 +18595,7 @@ function stgBlAgain(a, was, me){                                                
 }
 function stgStopAt(a){ const x=(a.log||[]).filter(x=>x.what==='play' && x.by===a.by).reverse().find(x=>stgMoment(x).stop==='lock'); return x ? { card:x.card, lvl:x.lvl||'' } : null; }   // Mirror Walk [THA], played on this action
 function stgStopNow(a, x){                                                         // 'if this action is blocked, lock the blocking minion and end the action before block resolution': in the bots' own line (PROTOCOL section 12), which the blocking bot reads: no combat, and its minion locks
-  const B=a.blocker||a.att||{}; if(avr.mode) avrClear(); log('<b>'+esc(a.name||'The acting minion')+'</b> is blocked \u2014 <b>'+esc(x.card)+'</b>'+(x.lvl ? ' ['+esc(x.lvl)+']' : '')+': '+(B.by ? '<b>'+esc(stgName(B.by))+"</b>'s " : '')+'<b>'+esc(B.name||'the blocker')+'</b> is locked; the action ends unsuccessfully.');
+  const B=a.blocker||a.att||{}; if(avr.mode) avrClear(); log('<b>'+esc(a.name||'The acting minion')+'</b> is blocked \u2014 <b>'+esc(x.card)+'</b>'+(x.lvl ? ' ['+esc(x.lvl)+']' : '')+': '+(B.by ? '<b>'+esc(stgName(B.by))+"</b>'s " : '')+'<b>'+esc(B.name||'the blocker')+'</b> is locked; the action ends unsuccessfully.', false, false, { play:()=>evCut(x.card, stgCard(a.by, a.cid, a.name), 'action') });
 }
 function stgRefOff(card, a, me){                                                   // a referendum of mine is cancelled: what the card that did it gives back -- 'Unlock the acting vampire.', the card to its owner's hand -- and what nobody of mine may do again this turn
   const t=stgInfoText(card), c=stgCard(me, a.cid, a.name), k=stgDeedCard(a), pol=stgPollCard(a); if(/\bUnlock the acting (?:vampire|minion)\b/.test(t) && c && c.locked){ setLocked(c, false); stgNote(c.name+' unlocks', true); }
@@ -18458,6 +18648,10 @@ function stgSeedBlock(a, me){                                                   
     if(f.a===undefined && f.b===undefined) return; if(f.a!==undefined) avr.a=f.a; if(f.b!==undefined) avr.b=f.b; if(f.a!==undefined) stgWrote('a', 0); if(f.b!==undefined) stgWrote('b', 0); avrRender(); avrSendCancel(); const m=Object.assign({ t:'tally', mode:'block' }, f); if(inRoom()) mpSend(m); else if(hotBotsSeated()) hotTallySend(m); };
   put(); setTimeout(put, 60);
 }
+function stgWeigh(a){                                                               // who blocks has a name now -- a bot shouts first, and names its minion half a second later --, so what the action takes from that one counts
+  const m=stgMods(), d=stgUnread(a)-(m.less|0); if(!d || avr.mode!=='block' || net.spect || !(a.by===stgMe() || stgHere(a.by))) return; m.less=(m.less|0)+d; stgCountA((avr.a|0)+d); if(d>0) stgNote('\u2212'+d+' intercept: '+[...new Set((a.terms||[]).filter(x=>x.k==='malus').map(x=>x.src))].join(', '));
+}
+function stgCountA(n){ avr.a=tallyClamp('block', n); avrRender(); avrSendCancel(); const m={ t:'tally', mode:'block', a:avr.a }; if(inRoom()) mpSend(m); else if(hotBotsSeated()) hotTallySend(m); }      // the acting side's number, at once and alone: the other one is theirs
 function stgKept(c, a){                                                             // the intercept cards gave before the attempt: this minion's own, and what a card gives to any of mine that blocks
   const x=stg.icp; if(!c || !x || x.n!==a.n) return 0; return (x.m[c.id]|0)+(x.any||[]).reduce((n, e)=>n+(!(e.want.other && e.by===c.id) && RULES.suits(Object.assign({}, e.want, { other:false, locked:undefined }), playMinion(c), 'mine', null) ? e.n : 0), 0);
 }
@@ -18465,7 +18659,7 @@ function stgHunts(a, c){                                                        
   const m=(stgDeed(a)||{}).md||{}; return a.kind==='hunt' ? (m.hunt && m.hb===undefined ? 0 : 1+stgPerm(c).hunt+(m.hb|0)) : m.hunt && m.hb!==undefined ? 1+stgPerm(c).hunt+m.hb : 0;
 }
 function stgOutcome(a, me, mine, key, T){                                         // the action is over: what it does to MY board
-  const held=!a.ref || RULES.carried(a), won=a.out==='success' && held, c=mine ? stgCard(me, a.cid, a.name) : null, at=(stg.at && stg.at.s[me])||{ blood:{} };
+  const held=!a.ref || RULES.carried(a), won=a.out==='success' && held && !a.dud, c=mine ? stgCard(me, a.cid, a.name) : null, at=(stg.at && stg.at.s[me])||{ blood:{} };
   if(won && a.ref && stgOnce(key+'terms')) stgApplyTerms(a, me, mine);
   if(won && mine && stgOnce(key+'paid') && !stgPayDeed(a, c)) stg.done[key+'short']=1; const short=!!stg.done[key+'short'];                          // a price that cannot be paid in full: the action is still successful, but it has no effect [advanced:1.7.5]
   if(a.kind==='bleed'){
@@ -18483,10 +18677,10 @@ function stgOutcome(a, me, mine, key, T){                                       
     if(a.kind==='recruit' && a.card && !short && stgOnce(key+'eq')) stgPlace(a, c, 'ally');
   }
   if(won && !mine && a.card && a.obj && a.tg[0]===me && stgOnce(key+'stun') && RULES.stuns((playFace(a.card)||{}).text, a.lvl ? a.lvl.split('][') : null)){ const t=stgCard(me, null, a.obj); if(t && t.zone==='ready' && !t.locked) stgStun(t, a.card); }   // somebody else's 'Stun an unlocked vampire.': one that is locked by now is no target any more
-  if(won && !mine && a.kind==='rescueO' && a.tg[0]===me && stgOnce(key+'rescued')){ const t=stgTorpid(me, a.obj); if(t){ stgReady(t); stgNote(t.name+' leaves torpor', true); } }
+  if(won && !mine && a.kind==='rescueO' && a.tg[0]===me && stgOnce(key+'rescued')){ const t=stgTorpid(me, a.obj); if(t){ pushUndo(); stgReady(t); const n=a.tpay ? -stgBloodBy(t, -a.tpay, 'the rescue') : 0; stgNote(t.name+' leaves torpor'+(n ? ' and pays '+n+' blood' : ''), true); } }
   if(won && mine && c && !short && !/^(?:equip|employ|recruit)$/.test(a.kind)) stgPutDeed(a, c, key); if(won && mine && c && !short) useBooked(a, c, key); if(won && !mine && a.kind==='theft' && a.tg[0]===me && a.obj && stgOnce(key+'theft')) useTaken(a);   // v2.7.1
   if(a.never && mine && a.card && a.why===a.card && stgOnce(key+'paid')){ const d=stgDeed(a); if(d && !d.ability) stgPay(playFace(d.name), c, d.x, { p:'action', md:d.md, tg:d.tg, self:d.cid }); }                                                         // '... is cancelled (its cost is still paid)': the card's own price, not what others charge for an action that never was
-  if((short || a.out==='blocked' || !held || a.never) && mine && a.card && stgOnce(key+'ash')){ const k=stgDeedCard(a); if(k && !k.host) stgUse(k.id, stgEndsIn()); }    // [rulebook:3-resolve-the-action]: a blocked action's card is burned and its cost is not paid
+  if((short || a.out==='blocked' || !held || a.never || a.dud) && mine && a.card && stgOnce(key+'ash')){ const k=stgDeedCard(a); if(k && !k.host) stgUse(k.id, stgEndsIn()); }    // [rulebook:3-resolve-the-action]: a blocked action's card is burned and its cost is not paid
   { const d=stgDeed(a); if(d) d.over=a.out||true; }
   if(won && mine && !short && a.card && !/^(?:political|equip|employ|recruit)$/.test(a.kind)){ const d=stgDeed(a), f=a.kind==='rush'; if(!(d && d.ability) && !(f && !d)) stgLeft(playFace(a.card), (d && d.md)||stgModeOf(a.card, a.lvl), 'action', null, f ? { fought:true, me:a.cid, seat:a.tg[0], foe:(d.tg||{}).cid, name:a.obj } : null); }   // of a rush: what comes behind its combat
   if(won && (a.kind==='hunt' || ((stgDeed(a)||{}).md||{}).hunt)) replSeen('hunt'); if(won && /^(?:leave|rescue|rescueO)$/.test(a.kind)) replSeen('untorpor'); if(won && /^diabO?$/.test(a.kind)) replSeen('diablerie');
@@ -18541,7 +18735,11 @@ function stgLeftNow(txt, F){                                                    
     { const m=/^If this (?:acting )?(?:vampire|minion) is (?:an? )?([A-Z]\w+(?: antitribu)?)(?:,| and )/.exec(s), W=m && RULES.want(m[1]); if(W && !W.left && who && !RULES.suits(W, playMinion(who), 'mine', null)) return false; }
     { const m=/<([^>]+)>/.exec(s); if(m && !S.some(q=>stgCards(q).some(k=>k && !k.faceDown && (k.zone==='ready' || k.zone==='torpor') && stgSame({ name:m[1] }, k)))) return false; } return true; }).map(s=>s.replace(/^((?:Unl|L)ock) them\.$/, (x, v)=>on ? v+' '+on+'.' : x)).join(' ');
 }
-function stgLeftHtml(){ const more=useLefts().map((x,i)=>stgLeftOne(x, i)).join(''); return stgLeftOne(stg.left, '')+more; }
+function stgRefusedHtml(){                                                         // a bot could not take what I pressed: it says why, here, under the buttons. Nothing is forbidden by it, and it goes with the action or after a while
+  const r=stg.refused, a=stgAct(); return !r || net.spect || r.me!==stgMe() || (a ? a.n : 0)!==r.n || Date.now()-r.at>20000 ? '' : '<div class="stgLeft"><b>'+esc(stgName(r.seat))+'</b><span>could not take that: '+esc(evWhy(r.why))+'.</span>'+stgBtn({ do:'refused', label:'OK', txt:true })+'</div>';
+}
+function stgLeftHtml(){ return stgRefusedHtml()+stgLeftNote(); }
+function stgLeftNote(){ const more=useLefts().map((x,i)=>stgLeftOne(x, i)).join(''); return stgLeftOne(stg.left, '')+more; }
 function stgLeftOne(t, i){ const up=c=>!!c && c.zone==='ready'; if(t && t.n && (a=>!a || a.n!==t.n || a.step!=='fight')(stgAct())) return '';   /* n: it is about the combat of that action, and stands under it */ if(t && t.o && RULES.stillSo(t.txt, { me:up(state.cards.get(t.o.me)), foe:up(stgCard(t.o.seat, t.o.foe, t.o.name)) })===false) return '';   /* 'if only one combatant is ready': both of them are. A bot's board comes a moment after its words, so this is looked at each time */ return !t || net.spect || t.seat!==stgMe() ? '' : '<div class="stgLeft"><b data-card-name="'+esc(t.card)+'">'+esc(t.card)+'</b><span title="'+esc(t.txt)+'">'+esc(t.txt)+'</span>'+stgBtn({ do:'left', arg:String(i), label:'Done', txt:true, title:'I have done what the card says' })+'</div>'; }
 function stgPlace(a, c, how){                                                     // equipment and retainers go on the acting minion, or on the one their text names; an ally stands on its own and cannot act this turn [rulebook:equip] [rulebook:employ-retainer] [rulebook:recruit-ally]
   const k=stgDeedCard(a), d=stgDeed(a); if(!k) return; const md=(d && d.md)||stgModeOf(a.card, a.lvl), life=how ? stgLifeOf(a.card, md) : 0, h=d && d.put && d.put.to==='chosen' && d.tg && d.tg.cid && d.tg.seat===stgMe() ? state.cards.get(d.tg.cid)||c : c; pushUndo();
@@ -18576,7 +18774,7 @@ function stgOf(c, s){                                                           
   const o=stgFrom(c, s); return o!==s && ((c.host && c.kind!=='crypt' && !stgTypes(c.name).some(t=>/^(?:Equipment|Retainer)$/.test(t))) || /\byou still controls? this card\b/i.test((stgInfo(c)||{}).text||'')) ? o : s;
 }
 function stgSaid(k){                                                              // what a card in play says at the level it was played at (_modeTxt, or the published 'sup'). A level nobody knows: the first one that leaves the card in play
-  const i=stgInfo(k)||{}, t=i.text||'', at=String(k._modeTxt||'').replace(/^\[|\]$/g,'').split('][').filter(Boolean); if(k.kind==='crypt' || !/^\[[a-z]{3}\]/im.test(t)) return t; if(at.length) return RULES.said(t, at).join('\n'); if(k.sup) return stgLines(k).join('\n');
+  const i=stgInfo(k)||{}, t=i.text||'', at=k._modeTxt ? String(k._modeTxt).replace(/^\[|\]$/g,'').split('][').filter(Boolean) : (k.as && k.as.at)||[]; if(k.kind==='crypt' || !/^\[[a-z]{3}\]/im.test(t)) return t; if(at.length) return RULES.said(t, at).join('\n'); if(k.sup) return stgLines(k).join('\n');
   const L=RULES.modes(t).filter(m=>(m.at||[]).length), ty=stgTypes(k.name), p=L.find(m=>RULES.puts(t, m.at, 'action', ty)); return p ? RULES.said(t, p.at).join('\n') : stgLines(k).join('\n');
 }
 function stgUnique(c){                                                            // a crypt card, unless its text says otherwise [rulebook:advanced-rules-contested-cards]; a library card whose text begins a sentence with it, or makes it one ('it becomes a unique ...'). A text that only mentions unique cards, or a unique title, does not make its own card one
@@ -18586,13 +18784,16 @@ function stgUnique(c){                                                          
 function stgOwnCopy(c, any){ const me=stgMe(); return [...new Set([me].concat(stgT().live))].some(s=>stgCards(s).some(k=>k && k!==c && (k.zone==='ready' || k.zone==='torpor') && !k.faceDown && !stgHalf(k, s) && stgSame(k, c) && (any || stgUnique(k)) && stgOf(k, s)===me)); }   // [rulebook:deck-construction-caution] [advanced:1.13.1]: nobody contests a card with themselves, so a second copy of a unique one stays out, also when the first lies on somebody else's vampire: I control it there [rulebook:control]. any: one that need not be unique -- also another version of the same vampire, which merges with the first or waits
 function stgContests(){                                                           // [rulebook:advanced-rules-contested-cards]: my unique cards that somebody else has in play too, whichever version it is; and two of a kind of my own
   const me=stgMe(), T=stgT(), out=[], had=[], on=(k,s)=>k && !k.faceDown && (k.zone==='ready' || k.zone==='torpor') && !stgHalf(k, s);
-  state.cards.forEach(c=>{ if(!on(c, me) || had.some(k=>stgSame(k, c)) || !stgUnique(c)) return; const W=T.live.filter(s=>s!==me && stgCards(s).some(k=>on(k, s) && stgSame(k, c) && stgUnique(k))); if(W.length || stgOwnCopy(c)) had.push(c);
+  state.cards.forEach(c=>{ if(!on(c, me) || had.some(k=>stgSame(k, c)) || !stgUnique(c)) return; const W=T.live.filter(s=>s!==me && !T.bot[s] && stgCards(s).some(k=>on(k, s) && stgSame(k, c) && stgUnique(k))); if(W.length || stgOwnCopy(c)) had.push(c);      // !T.bot: a bot neither pays for a contested card nor yields it, so nobody is asked to pay beside one until both have the rule (planning/SPEC-B-rules.md, row 16)
     if(W.length) out.push({ name:c.name, txt:'Contested with '+W.map(s=>T.name[s]).join(' and ')+': every copy lies face down, out of play. 1 pool in each of your unlock phases keeps the contest up; or yield it, and it is burned.' }); else if(stgOwnCopy(c)) out.push({ name:c.name, txt:'You control two of them, and nobody contests a card with themselves: the one that came last is burned.' }); });
   stgTitleFights().forEach(x=>{ const W=[...new Set(x.R.filter(r=>r.s!==me).map(r=>T.name[r.s]))], nm=k=>String(k.name).replace(/ \((?:(?:G\d+|ANY)(?: ADV)?|ADV)\)$/,''), N=[nm(x.c)].concat(x.R.map(r=>nm(r.c))); out.push({ name:x.by ? x.by.name : x.c.name, txt:'The title is contested'+(W.length ? ' with '+W.join(' and ') : '')+': '+(N.length===2 ? 'neither '+N.join(' nor ')+' has it' : 'none of '+N.slice(0,-1).join(', ')+' and '+N[N.length-1]+' has it')+(x.by ? ', and its card lies face down' : '')+'. '+
     (x.paid ? 'The blood for this turn is paid.' : x.must ? nm(x.c)+(x.c.zone==='torpor' ? ' is in torpor' : ' has no blood')+' and must yield it in your unlock phase: '+(x.by ? 'the card is burned.' : 'no title for the rest of the game.') : '1 blood from the vampire in each of your unlock phases keeps the contest up; or it yields'+(x.by ? ', and the card is burned.' : ', and has no title for the rest of the game.')) }); }); return out;
 }
 function stgTitleFights(){                                                        // my vampires whose title is contested [rulebook:advanced-rules-contested-titles] [rulebook:title]: { c, by: the card that gives the title, R: the others, must: it can only yield (in torpor, or without blood), paid: it has paid in this unlock phase }
   const L=[]; state.cards.forEach(c=>{ if(!c || c.faceDown || c.kind!=='crypt' || (c.zone!=='ready' && c.zone!=='torpor') || stgHalf(c)) return; const x=stgClaim(c), R=x.k ? stgRivals(c, stgMe(), x.k) : [], p=(stg.tp||{})[c.id]; if(R.length) L.push({ c, by:x.by||null, R, paid:!!p && p.turn===replTurn() && undoStack.indexOf(p.e)>=0, must:c.zone==='torpor' || !(c.blood|0) }); }); return L;
+}
+function stgTitleMark(){                                                           // a contest begins as the second claim comes into play, not with the first payment: from then on the word stands on my vampire, for every screen to see. A bot reads nothing else
+  if(net.spect || !stgAuto() || !stgMe()) return; let n=0; stgTitleFights().forEach(x=>{ if(stgTold(x.c, 'title contested')) return; x.c.counters=(x.c.counters||[]).concat(['Title contested']); renderCounters(x.c); n++; }); if(n) schedulePush();
 }
 function stgContend(c, pay){                                                      // 1 blood from the vampire keeps the contest up, or it yields: then its card says so, for everybody to see, for as long as it is there (stgClaim reads it) -- and a card that gave the title is burned
   const x=stgClaim(c), e=undoStep(); if(pay){ stg.tp=Object.assign({}, stg.tp, { [c.id]:{ turn:replTurn(), e } }); stgBloodBy(c, -1, 'contests the title'); if(!stgTold(c, 'title contested')){ c.counters=(c.counters||[]).concat(['Title contested']); renderCounters(c); schedulePush(); } stgKick(); return; }
@@ -18662,7 +18863,7 @@ function stgPlayed(c, D, F, U){                                                 
 }
 function stgSlays(F, md, a){                                                        // 'Burn the acting minion. (The action is not successful.)': my card ends somebody else's bleed from outside. It is said in the bots' own line for it (PROTOCOL section 12), and every client reads it: the minion's own side burns it, no pool is taken. An acting bot looks at the line when its window is answered, so the pass follows. true: it has been said
   const M=RULES.moment(F.text, md), n=a.amt|0, bot=stgT().bot[a.by]; if(!M.slays || !M.ends || !a.name || a.kind!=='bleed' || a.by===stgMe()) return false; if(M.least && n<M.least){ stgNote(F.name+' takes a bleed of '+M.least+' or more, and this one is '+n); return false; }
-  log('<b>'+esc(stgMyName())+'</b> plays <b>'+esc(F.name)+'</b> \u2014 <b>'+esc(a.name)+'</b> is burned (the bleed of '+n+' is not successful).');
+  log('<b>'+esc(stgMyName())+'</b> plays <b>'+esc(F.name)+'</b> \u2014 <b>'+esc(a.name)+'</b> is burned (the bleed of '+n+' is not successful).', false, false, { play:()=>evCut(F.name, null, 'action') });
   const pass=k=>setTimeout(()=>{ if(!stgLocalBot(a.by) || stgBotAsks('block')) stgSpeak('Pass'); else if(k) pass(k-1); }, 120); if(bot) pass(30); return true;
 }
 function stgPayText(F, md, who, p, D){                                             // 'Burn 1 blood to prevent all damage ...': what this level asks beside the card's own price, taken as it is played. No discount reaches it [ANK 20210226]. The one that unlocks to block pays in stgMore; an X in a combat is named, and paid, in stgAskX
@@ -18820,11 +19021,11 @@ function stgNudge(a){                                                           
 function stgVerdict(){                                                            // the side that is behind adds nothing more: the attempt is resolved from the counters, in the frozen line everybody reads
   const a=stgAct(); if(!a || a.step!=='attempt') return;
   if(avr.mode==='block'){ avrResolve(); return; }
-  log(AVR_DEFS.block.line(stgStealth0(a), 0));                                     // no counters open (an older client, helpers off on the other side): the default numbers
+  log(AVR_DEFS.block.line(stgStealth0(a), 0), false, false, { play:evVerdict() });                                     // no counters open (an older client, helpers off on the other side): the default numbers
 }
 function stgPlayCard(id, actor, md){ const c=state.cards.get(id); return c ? playCard(c, { actor:actor||undefined, md:md||undefined }) : null; }   // one press plays the card: the minion and the level are known
 async function stgDo(verb, arg, e){
-  if(verb==='left'){ useDoneLeft(arg); stgKick(); return; }
+  if(verb==='left' || verb==='refused'){ if(verb==='left') useDoneLeft(arg); else stg.refused=null; stgKick(); return; }
   if(net.spect) return; const a=stgAct(), me=stgMe(), T=stgT();
   switch(verb){
     case 'story': togglePlayed(); return;
@@ -18846,6 +19047,7 @@ async function stgDo(verb, arg, e){
     case 'adj': { const [side,d]=String(arg).split(','); if(avr.mode==='block' || avr.mode==='vote') avrAdjust(side, +d*(e && e.shiftKey ? 5 : 1)); return; }
     case 'play': { const [id,cid]=String(arg).split(','), k=stg.hand && stg.hand[String(arg)]; return stgPlayCard(id, state.cards.get(cid)||null, k||null); }
     case 'word': if(a && a.by===me && a.kind==='bleed' && stgTake(a)<a.amt && T.bot[a.tg[0]]) log(cardRefCap({ name:a.name })+' adds +0 bleed (= '+stgTake(a)+').'); stgSpeak('It resolves'); return;   // the excess is ignored: a bot takes the total it last read [PROTOCOL section 12]
+    case 'gone': if(a) stgFizzles(a); return;
     case 'never': if(a) stgCallOff(a, arg==='lock' ? 'lock' : true); return;
     case 'neverNo': stg.nev=a ? a.n+':'+(a.log||[]).length : null; stgKick(); return;
     case 'addBleed': askBleedAdd().then(x=>{ const c=a && stgCard(me, a.cid, a.name); if(x && c) minionBleedAdd(c, x); }); return;
@@ -18889,7 +19091,7 @@ function stgMoreMenu(){                                                         
   const a=stgAct(), it=[];
   if(a && a.step==='fight' && avr.mode==='combat'){ const X=stgFightSide(a, stgMe()), row=k=>({ label:'Damage to '+(X[k==='a' ? 'b' : 'a'].name||'the other side'), sub:[1,-1].map(d=>({ label:(d>0 ? '+' : '\u2212')+'1', noUndo:true, fn:()=>avrAdjust(k, d) })) }); it.push({ label:'Additional strike', title:'From a card in play or an ability: one more strike this round', noUndo:true, disabled:!X.me, fn:()=>cmbExtra() }, row('a'), row('b'), { label:'Change my minion', noUndo:true, fn:()=>cmbPick({ clientX:innerWidth/2, clientY:120 }) }, '-'); }
   if(a && a.step==='fight') it.push({ label:'Previous step', noUndo:true, fn:()=>{ stg.fmax=null; avrPhase(-1); } }, { label:'Next step', noUndo:true, fn:()=>avrPhase(1) }, '-');
-  if(a){ if(a.by===stgMe() && a.card && !a.tries && (a.step==='block' || a.step==='open')) it.push({ label:a.card+' is cancelled as it is played', title:'The action never was: the minion unlocks and may try again', noUndo:true, fn:()=>stgCallOff(a, true) }); it.push({ label:'The action ends here (no effect)', noUndo:true, fn:()=>stgCallOff(a) }); if(avr.mode==='block' || a.step==='attempt') it.push({ label:'Withdraw the block', noUndo:true, fn:()=>{ log('withdraws the block.'); avrClear(); } }); it.push('-'); }
+  if(a){ if(a.by===stgMe() && a.card && !a.tries && (a.step==='block' || a.step==='open')) it.push({ label:a.card+' is cancelled as it is played', title:'The action never was: the minion unlocks and may try again', noUndo:true, fn:()=>stgCallOff(a, true) }); it.push({ label:'The action ends here (no effect)', noUndo:true, fn:()=>stgCallOff(a) }); if(avr.mode==='block' || a.step==='attempt') it.push({ label:'Withdraw the block', noUndo:true, fn:()=>{ log('withdraws the block.', false, false, { play:evResign() }); avrClear(); } }); it.push('-'); }
   if(!a && stgMe()){ const V=stgMine().filter(stgIsVamp); it.push({ label:'Count votes', title:'A referendum outside a political action', noUndo:true, fn:()=>avrOpen('vote') }, { label:'Blood hunt', noUndo:true, disabled:!V.length, sub:V.map(c=>({ label:c.name, noUndo:true, fn:()=>stgBloodHunt(c) })) }, { label:'Combat', title:'A combat outside an action', noUndo:true, fn:()=>avrOpen('combat') }, '-'); }
   it.push({ label:'Played cards', noUndo:true, fn:togglePlayed }, { label:'Say\u2026', sub:SAY.map((p,i)=>({ label:p, noUndo:true, fn:()=>saySend(i) })) });
   return it;
@@ -18924,7 +19126,7 @@ function stgGiven(a){ const v=stg.cv; return v && a && v.n===a.n && v.seat===stg
 function stgRefStops(a){ return !a || a.loose || !a.ref || a.ref.done || a.by===stgMe() ? [] : stgCan('reaction', M=>M.noRef ? 1 : 0); }      // ... and the ones that cancel it, before, between or after the votes [LSJ 19980130]
 function stgPollCards(a){ if(!a || a.loose || !a.ref || a.ref.done) return []; const V=stgVoteCards(a).map(x=>x.c.id); return stgCan(a.by===stgMe() ? 'modifier' : 'reaction', M=>M.polling && !(M.cast|0) && !M.noRef ? 1 : 0).filter(x=>V.indexOf(x.c.id)<0); }   // ... and what else is for the polls: somebody is locked and abstains, only one sect may vote
 function stgCastGiven(side){                                                        // ... in the line and on the counter that every vote uses
-  const a=stgAct(), v=stgGiven(a), k=side==='for' ? 'a' : 'b'; if(!v || !a.ref) return; stg.cv=null; if(avr.mode!=='vote') avrOpen('vote'); avrAdjust(k, v.v); stgWrote(k, (avr[k]|0)-v.v); log('<b>'+esc(stgMyName())+'</b> casts <b>'+v.v+'</b> vote'+(v.v===1 ? '' : 's')+' <b>'+side+'</b>.'); stgKick();
+  const a=stgAct(), v=stgGiven(a), k=side==='for' ? 'a' : 'b'; if(!v || !a.ref) return; stg.cv=null; if(avr.mode!=='vote') avrOpen('vote'); avrAdjust(k, v.v); stgWrote(k, (avr[k]|0)-v.v); log('<b>'+esc(stgMyName())+'</b> casts <b>'+v.v+'</b> vote'+(v.v===1 ? '' : 's')+' <b>'+side+'</b>.', false, false, { play:()=>evVote(side, v.v) }); stgKick();
 }
 function stgVoteCards(a){ return !a || a.loose || !a.ref || a.ref.done ? [] : stgCan(a.by===stgMe() ? 'modifier' : 'reaction', M=>M.cast|0); }   // the cards of my hand that give votes now. A blood hunt has none: it is no action [rulebook:the-blood-hunt]
 function stgBallots(a){                                                           // whose the 3 votes of the prisci are when ready prisci stand on both sides: what is said of it until they are cast, for the caller of the referendum as for everybody else [rulebook:the-prisci-block]
@@ -18941,7 +19143,7 @@ function stgClaim(c, s){                                                        
   if(g) return g.t==='-' || (x!==(a.sect||'') && !fits(g.t)) ? no : g; if(stgTold(c, 'title yielded')) return no; const m=stgMerged(c, s), b=(m && stgInfo(stgTop(c, s)===c ? m : c))||{}, l=stgMergedLine(c, s), h=RULES.titleHead(l), t=h||a.title||b.title||''; return t && fits(t) ? { t, k:RULES.titleSeat(h ? l : a.title ? a.text : b.text, t, clan) } : no;   // a title of another sect gives nothing [advanced:5.8.2]. A card that gives one is taken at its word, unless the table shows that the vampire has changed sect since
 }
 function stgRivals(c, s, k){                                                      // who else in play claims this unique title: [{ c, s }]. Two vampires of one Methuselah contest it with each other too [advanced:5.8.1]; two versions of one vampire contest themselves (stgContests)
-  const me=s===undefined ? stgMe() : s, w=k.replace(/^city |(?<=^(?:justicar|inner circle|kholo)) .*$/g,''), out=[], T=stgT(); T.live.forEach(q=>{ if(T.bot[q] || T.bot[me]) return; const L=stgCards(q), had={};   /* a bot neither pays for a contest nor yields, and goes on using its title: with a bot in it nobody loses theirs */ L.forEach(y=>{ if(!y || y.faceDown || (y.zone!=='ready' && y.zone!=='torpor' && !y.host) || String((stgInfo(y)||{}).text||'').toLowerCase().indexOf(w)<0) return; const o=y.host ? L.find(z=>z && z.id===y.host) : y;
+  const me=s===undefined ? stgMe() : s, w=k.replace(/^city |(?<=^(?:justicar|inner circle|kholo)) .*$/g,''), out=[], T=stgT(); T.live.forEach(q=>{ const L=stgCards(q), had={}; L.forEach(y=>{ if(!y || y.faceDown || (y.zone!=='ready' && y.zone!=='torpor' && !y.host) || String((stgInfo(y)||{}).text||'').toLowerCase().indexOf(w)<0) return; const o=y.host ? L.find(z=>z && z.id===y.host) : y;
     if(!o || had[o.id] || o===c || (q===me && o.id===c.id)) return; had[o.id]=1; if((o.zone==='ready' || o.zone==='torpor') && !o.faceDown && stgIsVamp(o) && !stgHalf(o, q) && !stgSame(o, c) && stgClaim(o, q).k===k) out.push({ c:o, s:q }); }); }); return out;
 }
 function stgTold(c, w){ return (c.counters||[]).some(z=>String(z).toLowerCase()===w); }     // a word on a card, which every screen sees and every save keeps: 'Title contested', 'Title yielded'
@@ -18959,15 +19161,15 @@ function stgOpenVote(){                                                         
   const a=stgAct(); if(!a || !a.ref) return; const txt=stgTermsTxt(a), card=a.card||a.ref.card||'Referendum';
   log('Referendum terms \u2014 <b>'+esc(card)+'</b>: '+esc(txt)+'.');
   if(avr.mode!=='vote') avrOpen('vote'); const own=stgVotes('for').reduce((x,v)=>x+v.n,0)+stgPrisci(stgMe()).n+(a.card && stgTypes(a.card).includes('Political Action') ? 1 : 0);
-  if(own){ avrAdjust('a', own); log('<b>'+esc(stgMyName())+'</b> casts <b>'+own+'</b> vote'+(own===1 ? '' : 's')+' <b>for</b>.'); }   // the caller's own votes and the card's one go for it: a caller who votes against changes it with the counter
+  if(own){ avrAdjust('a', own); log('<b>'+esc(stgMyName())+'</b> casts <b>'+own+'</b> vote'+(own===1 ? '' : 's')+' <b>for</b>.', false, false, { play:()=>evVote('for', own) }); }   // the caller's own votes and the card's one go for it: a caller who votes against changes it with the counter
   if(own) stg.cast={ n:a.n };
 }
 function stgCast(arg){                                                            // 'for,3' / 'against,3' / 'edge,for' / 'card,for'
   const a=stgAct(); if(!a || !a.ref) return; const [x,y]=String(arg).split(','), ex=x==='edge'||x==='card'||x==='prisci', side=ex ? y : x, k=side==='for' ? 'a' : 'b'; let n=+y||0; if(x==='prisci'){ n=3; stg.prisci=a.n; }
   if(x==='edge'){ if(!state.edge) return; n=stgBurnVotes('edge'); burnEdge(); }
-  if(x==='card'){ const c=state.cards.get(arg.split(',')[2]); if(!c || !move(c,'ash')) return; n=stgBurnVotes('card'); log('<b>'+esc(c.name)+'</b> is burned for '+n+' vote'+(n===1 ? '' : 's')+'.'); stg.polCard=a.n; }
-  if(!n) return; if(avr.mode!=='vote') avrOpen('vote'); avrAdjust(k, n); stgWrote(k, (avr[k]|0)-n); stg.cast=Object.assign(stg.cast && stg.cast.n===a.n ? stg.cast : { n:a.n }, ex ? {} : { titles:true });
-  log('<b>'+esc(stgMyName())+'</b> casts <b>'+n+'</b> vote'+(n===1 ? '' : 's')+' <b>'+side+'</b>.');
+  let burnt; if(x==='card'){ const c=state.cards.get(arg.split(',')[2]); if(!c || !move(c,'ash')) return; burnt=evWho(c); n=stgBurnVotes('card'); log('<b>'+esc(c.name)+'</b> is burned for '+n+' vote'+(n===1 ? '' : 's')+'.'); stg.polCard=a.n; }
+  if(!n) return; if(avr.mode!=='vote') avrOpen('vote'); avrAdjust(k, n); stgWrote(k, (avr[k]|0)-n); stg.cast=Object.assign(stg.cast && stg.cast.n===a.n ? stg.cast : { n:a.n }, ex ? {} : { titles:true }); const L=ex ? [] : stgVotes(side), one=L.length===1 && L[0].n===n ? L[0].c : null;                    // one minion's votes: the event names it
+  log('<b>'+esc(stgMyName())+'</b> casts <b>'+n+'</b> vote'+(n===1 ? '' : 's')+' <b>'+side+'</b>.', false, false, { play:()=>evVote(side, n, one, burnt) });
   const me=stgMe(); if((a.by!==me || a.loose) && !stgExtraVotes(a).length && !stgVoteCards(a).length && !stgRefStops(a).length && (stg.cast.titles || !(stgVotes().length || stgPrisci(me).n))){ stg.cast.all=true; setTimeout(()=>{ const q=stgAct(); if(q && q.n===a.n && q.step==='vote' && stgMe()===me && !q.ref.heard[me]) stgSpeak('Pass'); }, 420); }   // nothing left to add: say so, once the votes are read
 }
 function stgCount(){                                                              // the polls close: the count, the result with its terms (every seat applies its own), and the action is over
@@ -19242,7 +19444,7 @@ function stgTitleBack(){                                                        
   state.cards.forEach(c=>{ if(!stgTold(c, 'title contested')) return; const x=stgClaim(c); if(x.k && stgRivals(c, stgMe(), x.k).length) return; c.counters=c.counters.filter(z=>String(z).toLowerCase()!=='title contested'); renderCounters(c); schedulePush(); if(x.t) log(cardRefCap(c)+' has the title now.'); });
 }
 async function stgLeaveOK(from, to){                                                  // leaving a phase: the one thing the rulebook does not allow is worth a question
-  if(from===0){ const T=stgT(), L=stgTitleFights().filter(x=>!x.paid && x.R.some(r=>!T.bot[r.s])).map(x=>x.c.name); if(L.length && !(await uiConfirm('The title of '+L.join(' and ')+' is contested: 1 blood from the vampire in this phase, or it yields the title. Go on anyway?'))) return false; }                                                    // not for a contest with bots alone: they neither pay nor yield, and the reminder stands in the phase
+  if(from===0){ const L=stgTitleFights().filter(x=>!x.paid).map(x=>x.c.name); if(L.length && !(await uiConfirm('The title of '+L.join(' and ')+' is contested: 1 blood from the vampire in this phase, or it yields the title. Go on anyway?'))) return false; }
   if(from<=2 && to>2){ const P=RULES.minionPhase(stgMine().map(c=>Object.assign(stgRules(c),{ c }))); const H=P.must.filter(m=>!m.forced).map(m=>m.c.name), E=P.must.filter(m=>m.forced).map(m=>m.c.name); if(P.must.length) return await uiConfirm((H.length ? H.join(' and ')+(H.length===1 ? ' has' : ' have')+' no blood and must hunt before the minion phase ends. ' : '')+(E.length ? E.join(' and ')+' must bleed before the minion phase ends: you control a locked minion. ' : '')+'Go on anyway?'); }
   return true;
 }
@@ -19349,6 +19551,7 @@ function stgAskView(a, T, me, tl){                                              
   const bnc=!!(stg.bounce && stg.bounce.n===a.n && a.kind==='bleed' && tgt===me && T.live.some(s=>s!==me && s!==a.by));   // my bounce is on the table: it is aimed before anything else happens
   if(ask==='word' && !bnc){
     if(a.by!==me) return stgWaitFor([a.by], T, 'resolves the action');
+    const gone=stgGone(a); if(gone) return { q:esc(gone.why)+'.', B:[{ do:'gone', label:'It has no effect', pri:true, title:'What it was at is no longer what it asks for: it is successful, does nothing, and its cost is not paid' }, { do:'word', label:'Resolve it anyway', txt:true }] };
     const B=[]; if(a.kind==='bleed') B.push(...stgCanBtns(stgCan('modifier', (M,md)=>md.bl|0), stgPlus, A), ...useBtns('bleed'), ...stgByHand(['bleed']));
     if(a.ref) return { q:a.order.length ? 'Nobody blocks.' : '', B:[{ do:'toVote', label:'To the vote', pri:true }] };
     if(a.kind==='rescue'){ const t=stgTorpid(me, a.obj), ab=A ? A.blood|0 : 0, tb=t ? t.blood|0 : 0, n=A && t ? stgRise(A, t, me) : 2, hb=Math.floor(n/2), P=[]; if(n && ab>=n) P.push({ do:'pay', arg:'me', label:a.name+' pays '+n }); if(n && tb>=n) P.push({ do:'pay', arg:'them', label:(a.obj||'It')+' pays '+n }); if(hb && ab>=n-hb && tb>=hb) P.push({ do:'pay', arg:'each', label:n===2*hb ? hb+' each' : (n-hb)+' and '+hb }); if(P.length){ P[0].pri=true; return { q:'Nobody blocks. Who pays the '+n+' blood?', B:P }; } }
@@ -19447,6 +19650,7 @@ function stgOutcomeText(a, T, me){                                              
   if(a.never) return (a.card ? '<b>'+esc(a.card)+'</b>' : 'The card')+' is cancelled: '+M+' has not acted.';
   if(a.slain) return M+' is burned'+(a.why ? ' by <b>'+esc(a.why)+'</b>' : '')+': the bleed comes to nothing.';
   if(a.out==='ended') return M+'\u2019s action ends.';
+  if(a.dud) return (a.card ? '<b>'+esc(a.card)+'</b>' : M+'\u2019s action')+(a.dud==='short' ? ' has no effect: its price could not be paid in full.' : ' has no effect'+(a.dudTxt ? ': '+esc(a.dudTxt) : a.obj ? ': <b>'+esc(a.obj)+'</b> is no longer what it asks for' : a.tg[0] && stgOut(a.tg[0]) ? ': <b>'+esc(stgCall(a.tg[0],T))+'</b> has left the game' : '')+'. Nothing is paid.');
   if(a.ref) return 'The referendum '+(RULES.carried(a) ? 'passes' : 'fails')+(a.ref.done && a.ref.done.f!=null ? ', '+a.ref.done.f+' to '+a.ref.done.a : '')+'.'+(RULES.carried(a) && a.ref.txt && a.ref.txt!=='no pool changes' ? ' '+stgTermsLine(a.ref.txt, T, me)+'.' : '');
   if(a.kind==='bleed' && a.out==='success' && tg && stgOut(tg)) return (tg===me ? 'You are' : '<b>'+esc(stgCall(tg,T))+'</b> is')+' ousted.';
   if(a.kind==='bleed') return a.amt>0 ? t+' <b>'+a.amt+'</b> pool.' : a.why==='zero' ? 'The bleed is reduced to nothing.' : 'The bleed does not land.';
@@ -19485,14 +19689,17 @@ function stgActView(a, T, me){
     const X=stgFightSide(a, me), on=avr.mode==='combat', g=stgGroup(), one=k=>{ const x=X[k], o=k==='a' ? 'b' : 'a', lab=on ? stgLabel(k, x.seat) : '', dd=on && g!=='range' && x.c ? cmbSideDamage(avr, k) : null; const took=g==='press' || g==='end';
       return stgMinionSide(x.seat, x.c, x.name||'A minion', { pips:true, lose:dd && !took && !dd.told ? dd.burn+(dd.lost|0) : 0, bad:!!(dd && (dd.wounded||dd.burned)), sub:(x.seat===me ? 'You' : esc(stgCall(x.seat,T)))+(lab ? ' \u00b7 <b>'+esc(lab)+'</b>' : '')+(dd && (dd.wounded||dd.burned) ? (dd.burned ? ' \u00b7 burned' : ' \u00b7 torpor') : ''), cards:stgPlayedCards(a, x.seat) }); };
     L=one('a'); R=one('b'); sb=X.b.seat; const mine=!!X.me && on && !avr.rl && !net.spect && g==='range';
-    M='<div class="stgCap" style="margin:0 0 5px"'+stgPast()+'>Round '+(on ? avr.rd|0 : 1)+((avr.sp|0)>1 ? ' \u00b7 strike '+(avr.sp|0) : '')+'</div><span class="stgRange"><button type="button" class="'+(avr.rng!=='long' ? 'on' : '')+'"'+(mine ? ' data-do="fRange" data-arg="close"' : ' disabled')+'>Close</button><button type="button" class="'+(avr.rng==='long' ? 'on' : '')+'"'+(mine ? ' data-do="fRange" data-arg="long"' : ' disabled')+'>Long</button></span>'+(on && ((avr.ea|0)||(avr.eb|0)) ? '<div class="stgCap">Each round: '+(avr.ea|0)+' and '+(avr.eb|0)+' more</div>' : '');
+    M='<div class="stgCap" style="margin:0 0 5px"'+stgPast()+'>Round '+(on ? avr.rd|0 : 1)+((avr.sp|0)>1 ? ' \u00b7 strike '+(avr.sp|0) : '')+'</div><span class="stgRange"><button type="button" class="'+(avr.rng!=='long' ? 'on' : '')+'"'+(mine ? ' data-do="fRange" data-arg="close"' : ' disabled')+'>Close</button><button type="button" class="'+(avr.rng==='long' ? 'on' : '')+'"'+(mine ? ' data-do="fRange" data-arg="long"' : ' disabled')+'>Long</button></span>'+(on && ((avr.ea|0)||(avr.eb|0)) ? '<div class="stgCap">Each round: '+(avr.ea|0)+' and '+(avr.eb|0)+' more</div>' : '')+stgFightCap(a, T, me);
   } else {
     const st=a.by!==me && a.sv!=null ? a.sv : stgStealth0(a), cap=[st ? stgSigned(st)+' stealth' : 'no stealth']; if(a.card && (a.kind==='bleed' || a.kind==='hunt')) cap.unshift(esc(a.card)+(a.lvl ? ' ['+esc(a.lvl)+']' : '')); if(a.most && a.kind==='bleed') cap.push('no more than '+a.most+' pool'); if(a.bar) cap.push(a.bar.who+' cannot block'); if(a.again) cap.push(a.again==='bleed' ? 'its second bleed this turn' : a.again==='political' ? 'its second referendum this turn' : 'the same card twice this turn');
     M='<div class="stgLine">'+stgVerb(a,T,me)+'</div>'+(a.step==='block' || a.step==='open' ? '<div class="stgCap">'+cap.join(' \u00b7 ')+'</div>' : '');
     { const W=a.step==='block' || a.step==='open' || a.step==='react' ? stgTermCap(a, me, T) : []; if(W.length) M+='<div class="stgCap">'+W.join(' \u00b7 ')+'</div>'; }
     if(a.kind==='bleed' || a.pool) R=a.tg[0] ? stgPoolSide(a.tg[0], stgTake(a)) : ''; else if(a.dir){ const o=a.obj && stgCard(a.tg[0], null, a.obj); R=o ? stgMinionSide(a.tg[0], o, a.obj, { pips:true }) : stgPoolSide(a.tg[0], 0); } else R=stgOrderSide(a, T, me);
   }
-  return { sa:a.by, sb, html:stgTrailHtml(RULES.trail(a, tl))+stgTools(a,T)+'<div class="stgScene'+(cls ? ' '+cls : '')+'"><div class="stgSide a">'+L+'</div><div class="stgMid" aria-live="polite">'+M+'</div>'+(cls==='wide' ? '' : '<div class="stgSide b">'+R+'</div>')+'</div>'+stgAskHtml(v, a.step==='block' && !a.dir)+(stg.left && (stg.left.n===a.n || (stg.left.on && stg.left.on===a.n)) ? stgLeftHtml() : '') };
+  return { sa:a.by, sb, html:stgTrailHtml(RULES.trail(a, tl))+stgTools(a,T)+'<div class="stgScene'+(cls ? ' '+cls : '')+'"><div class="stgSide a">'+L+'</div><div class="stgMid" aria-live="polite">'+M+'</div>'+(cls==='wide' ? '' : '<div class="stgSide b">'+R+'</div>')+'</div>'+stgAskHtml(v, a.step==='block' && !a.dir)+(stg.left && (stg.left.n===a.n || (stg.left.on && stg.left.on===a.n)) ? stgLeftHtml() : stgRefusedHtml()) };
+}
+function stgFightCap(a, T, me){                                                    // what a card has said of this combat, or of the one that comes after it
+  const s=a.fight && a.fight.sure, q=a.queue, L=[s && '<span title="'+esc(s.card)+'">'+esc(s.name)+'\u2019s strike cannot be dodged</span>', q && '<span title="'+esc(q.card)+'">next: '+esc(q.name)+' and '+(q.to===me ? 'your ' : esc(stgCall(q.to,T))+'\u2019s ')+esc(q.obj||'minion')+'</span>'].filter(Boolean); return L.length ? '<div class="stgCap">'+L.join(' \u00b7 ')+'</div>' : '';
 }
 function stgTermsHtml(a, T, me){                                                  // the caller's terms: what each Methuselah loses or gains -- or words, for a title or a card
   const D=stgTermsNow(a), W=stg.terms && stg.terms.n===a.n && stg.terms.txt, i=a.card && cardInfo && cardInfo.get(norm(a.card)), tx=i ? String(i.text||'').split('\n').filter(l=>!/^(?:Worth \d+ vote|Requires )/.test(l)).join(' ') : '';
@@ -19511,7 +19718,7 @@ function stgModel(){
 }
 function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } }); }
 function stgRender(){
-  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); replCheck(); stgPace(); stgBotVerdict(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
+  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgTitleMark(); replCheck(); stgPace(); stgBotVerdict(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
   const busy=document.body && (document.body.classList.contains('idle')), m=busy ? null : stgModel();
   document.body.classList.toggle('stgon', !!m); { const k=stgTurn()+':'+replTurn(); if(stg.deckK!==k){ stg.deckK=k; renderPlayed(); } }   // a new turn empties the tray
   if(!m){ if(!el.hidden) el.hidden=true; stg.html=''; if(playedIsOpen() || stg.low){ stg.low=playedIsOpen(); placePlayed(); } stgMark(); useMarks(); return; }
@@ -19764,7 +19971,7 @@ function qrGiveToTarget(c){                                 // play a hand card 
   mpSend({ t:'give', seat:rt.seat, attachTo: rt.cid||null, rx:0.5, ry:0.5, gid:_gid,
            card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
-                  counters:[...c.counters], owner:c.owner||'' } });
+                  counters:[...c.counters], owner:c.owner||'', as:c.as||undefined } });
   const _rn=(net.roster.find(p=>p.seat===rt.seat)||{}).name||('Seat '+rt.seat);
   const _ga=activeAnchor();
   cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { actor:_ga?fxCardInfo(_ga):null, target: rt.cid?rtTargetInfo(rt):null, onto:{seat:rt.seat, who:_rn} });
@@ -19818,7 +20025,7 @@ function makeCard(name, kind, fid){
   else keepIds([id]);
   const c={ id, name, kind, zone:null, x:0, y:0, locked:false, faceDown:true,
             blood:0, blue:0, green:0, controller:null, owner:null,
-            counters:[], host:null, attached:[], z:0, zc:0, loaded:false, lastTap:0, wlast:0, path:null, sup:null, noPath:false };
+            counters:[], host:null, attached:[], z:0, zc:0, loaded:false, lastTap:0, wlast:0, path:null, sup:null, noPath:false, as:null };
   state.cards.set(id,c);
 
   const el=document.createElement('div');
@@ -19924,8 +20131,8 @@ function move(c, zone, opts={}){
   if(opts.bottom) state.zones[zone].unshift(c.id); else state.zones[zone].push(c.id);
   if(zone==='hand') state.zones.hand.sort((a,b)=>handSortCmp(state.cards.get(a)||{name:'',kind:'lib'},state.cards.get(b)||{name:'',kind:'lib'}));   // keep hand sorted by type+alpha at all times
 
-  if(zone==='library'||zone==='crypt'){ c.faceDown=true; c.locked=false; c.blood=0; c.blue=0; c.green=0; c.counters=[]; renderCounters(c); c.controller=null; c.owner=null; c.sup=null; updateBadges(c); c.el.title=c.name; }
-  else if(zone==='ash'||zone==='hand'||zone==='burned'){ c.faceDown=false; c.locked=false; c.blood=0; c.blue=0; c.green=0; c.counters=[]; renderCounters(c); c.controller=null; c.owner=null; c.sup=null; updateBadges(c); c.el.title=c.name; }
+  if(zone==='library'||zone==='crypt'){ c.faceDown=true; c.locked=false; c.blood=0; c.blue=0; c.green=0; c.counters=[]; renderCounters(c); c.controller=null; c.owner=null; c.sup=null; c.as=null; updateBadges(c); c.el.title=c.name; }
+  else if(zone==='ash'||zone==='hand'||zone==='burned'){ c.faceDown=false; c.locked=false; c.blood=0; c.blue=0; c.green=0; c.counters=[]; renderCounters(c); c.controller=null; c.owner=null; c.sup=null; c.as=null; updateBadges(c); c.el.title=c.name; }
   else if(zone==='uncontrolled'){ c.faceDown = opts.faceDown!==undefined ? opts.faceDown : (from==='uncontrolled'?c.faceDown:true); }
   else { c.faceDown = opts.faceDown!==undefined ? opts.faceDown : (from==='hand'?false:c.faceDown); }
   { const fz=freeFaceZone(c, zone);                                 // v2.6.149 (K1): on the free board a crypt card's FACE says which of ready / uncontrolled it is in -- the felt has no boxes to say it
@@ -19978,7 +20185,7 @@ function serializeGame(maxTurnLogs){   // cli-2.6.165 (C-16): maxTurnLogs (optio
     myPath:state.myPath||undefined,
     turn:state.turn, turnLogs:_tl, curLines:curLines,
     drawHistory:[...state.drawHistory], cryptDrawHistory:[...state.cryptDrawHistory], discardHistory:[...state.discardHistory], owed:(state.owed||[]).map(e=>({ ...e })), uses:(state.uses||[]).length ? state.uses : undefined, replHold:state.replHold||undefined, replN:state.replN||undefined, masterBonus:state.masterBonus||0, due:state.due ? { ...state.due } : undefined,
-    seq:state.seq, topZ:state.topZ,
+    seq:state.seq, topZ:state.topZ, evn:(net.evN||{})[stgMe()]||undefined,   // evn: how many plays this seat has numbered in this turn (evId), so that a page that is loaded again uses no number twice
     target:state.target||null, targetUsed:state.targetUsed||undefined,   // v2.6.175: the aim's used-flag travels with the aim (per seat)
     rtarget:net.rtarget||null,   // cross-board target (targeting another seat's card). Like state.target above, this is per-seat: saved here so a hotseat priority hand-off carries each seat's OWN target instead of leaking the previous active player's net.rtarget (a global) onto the next one. Online needs nothing here — each client holds its own net.rtarget.
     zones:Object.fromEntries(Object.keys(state.zones).map(z=>[z,[...state.zones[z]]])),
@@ -19988,7 +20195,7 @@ function serializeGame(maxTurnLogs){   // cli-2.6.165 (C-16): maxTurnLogs (optio
       blood:c.blood, blue:c.blue, green:c.green,
       counters:[...c.counters], host:c.host, attached:[...c.attached],
       controller:c.controller, owner:c.owner, actSt:c.actSt, _avSeq:c._avSeq||undefined, converted:c.converted||undefined, born:c.born||undefined,
-      path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined
+      path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined, as:c.as||undefined
     }))
   });
 }
@@ -20012,6 +20219,7 @@ function restoreGameNow(json, opts){
   }
   logSettle();
   if(!opts.handoff) resolvePlayedActions();                         // the table that lies here is over
+  { const s=stgMe(), e=d.evn; if(!opts.handoff && s && e && e.t>0 && !(net.evN||{})[s]) (net.evN=net.evN||{})[s]={ t:e.t|0, n:Math.max(0, e.n|0) }; }   // the plays this seat has numbered in the turn (evId)
   const has=new Map(); d.cards.forEach(k=>{ if(!has.has(String(k.id))) has.set(String(k.id), k.host||null); }); clearTable({keepLog:opts.keepLog, restore:!!opts.handoff});   // cli-2.6.164 (B-7)
   board.classList.add('no-anim');   // suppress the .42s card transition so newly-created cards don't fly in from (0,0); removed after the current call stack (rAF fires after any caller's own layout() calls too)
   state.deckName=d.deckName||'';
@@ -20026,7 +20234,7 @@ function restoreGameNow(json, opts){
     c.counters=Array.isArray(sc.counters)?[...sc.counters]:[];
     c.host=has.has(sc.host) ? sc.host : null;                       // a save made while a card on another one had left the table (v2.6.194) opens again
     c.attached=Array.isArray(sc.attached)?sc.attached.filter(id=>has.get(id)===sc.id):[];
-    c.controller=sc.controller||null; c.owner=sc.owner||null; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null; c.converted=sc.converted||undefined; c.born=sc.born && typeof sc.born==='object' ? sc.born : undefined;   // v2.6.197: a card that stands as something else (Revert to library card)
+    c.controller=sc.controller||null; c.owner=sc.owner||null; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null; c.as=evAsIn(sc.as); c.converted=sc.converted||undefined; c.born=sc.born && typeof sc.born==='object' ? sc.born : undefined;   // v2.6.197: a card that stands as something else (Revert to library card)
     renderCounters(c); c.el.title=cardTitle(c);
   });
   state.cards.forEach(c=>{ const h=c.host && state.cards.get(c.host); if(c.host && !(h && h.attached.includes(c.id))) c.host=null; });   // v2.6.196: a card lies on another one only if both say so. A save an older version made after a restore has a hand card where the bearer, or the card it bore, used to be
@@ -20102,7 +20310,7 @@ function buildPub(){
                host:c.host||undefined,
                actSt:c.actSt||undefined, _avSeq:c._avSeq||undefined,
                attached:c.attached.length?[...c.attached]:undefined,
-               path:c.path||undefined, sup:c.sup||undefined, born:c.born && !c.faceDown ? c.born : undefined };
+               path:c.path||undefined, sup:c.sup||undefined, born:c.born && !c.faceDown ? c.born : undefined, as:(!c.faceDown && COUNTER_ZONES.includes(z) && c.as)||undefined };   // as (v2.7.0): how the card on the table was played, in the play event's words (evAs)
     }).filter(Boolean))
   };
 }
@@ -22174,7 +22382,7 @@ function giveCard(c, seat, cid, rx, ry, actor, then){       // v2.6.194: the giv
            rx, ry,
            card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
-                  counters:[...c.counters], owner:c.owner||'' } });
+                  counters:[...c.counters], owner:c.owner||'', as:c.as||undefined } });
   const _rn=(net.roster.find(p=>p.seat===seat)||{}).name||('Seat '+seat);   // cross-table play animation: clone + recipient arrow, like any normal play
   const _ga=actor||null;
   cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { actor:_ga?fxCardInfo(_ga):null, target:_tc?{name:_tc.name,kind:_tc.kind,faceDown:_tc.faceDown}:null, onto:{seat, who:_rn} }); return true;
@@ -22194,7 +22402,7 @@ function giveBack(c){   // v2.5.62 (backlog 2.4.a, Johan's design): BOTH parties
   mpSend({ t:'give', seat:pp.seat, gid:_gid, attachTo:null, rx:0.5, ry:0.55,
            card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
-                  counters:[...c.counters], owner:ow } });   // owner preserved: on their client the card self-describes as fully theirs again
+                  counters:[...c.counters], owner:ow, as:c.as||undefined } });   // owner preserved: on their client the card self-describes as fully theirs again
   log('Gives '+cardRef(c)+' back to <b>'+esc(ow)+'</b>.');
   cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { onto:{seat:pp.seat, who:ow} });
 }
@@ -22219,7 +22427,7 @@ function hotInjectCard(seat, cd, hostCid){
     if(host){ x=host.x|0; y=host.y|0; attached=true; host.attached=Array.isArray(host.attached)?host.attached:[]; if(host.attached.indexOf(cd.id)<0) host.attached.push(cd.id); tgtInfo={name:host.name, kind:host.kind, faceDown:!!host.faceDown}; }
     o.cards.push({ id:cd.id, name:cd.name, kind:cd.kind, zone:'ready', x, y, z:o.topZ,
                    locked:!!cd.locked, faceDown:!!cd.faceDown, blood:cd.blood|0, blue:cd.blue|0, green:cd.green|0,
-                   counters:Array.isArray(cd.counters)?[...cd.counters]:[], born:cd.born||undefined, converted:cd.born && cd.kind==='crypt' ? true : undefined, host:attached?hostCid:null, attached:[], controller:null, owner:cd.owner||undefined, actSt:null });
+                   counters:Array.isArray(cd.counters)?[...cd.counters]:[], born:cd.born||undefined, converted:cd.born && cd.kind==='crypt' ? true : undefined, host:attached?hostCid:null, attached:[], controller:null, owner:cd.owner||undefined, actSt:null, as:cd.as||undefined });
     o.zones=o.zones||{}; o.zones.ready=(o.zones.ready||[]).concat(cd.id);
     net.hot.boards[seat]=JSON.stringify(o);
   }catch(e){ return null; }
@@ -22228,7 +22436,7 @@ function hotInjectCard(seat, cd, hostCid){
     if(attached){ const hp=(info.pub.cards||[]).find(k=>k.id===hostCid); if(hp){ hp.attached=Array.isArray(hp.attached)?hp.attached:[]; if(hp.attached.indexOf(cd.id)<0) hp.attached.push(cd.id); } }
     info.pub.cards=(info.pub.cards||[]).concat({ id:cd.id, name:cd.name, kind:cd.kind, zone:'ready', x, y,
       locked:cd.locked||undefined, blood:cd.blood||undefined, blue:cd.blue||undefined, green:cd.green||undefined,
-      counters:(cd.counters&&cd.counters.length)?[...cd.counters]:undefined, owner:cd.owner||undefined, host:attached?hostCid:undefined });
+      counters:(cd.counters&&cd.counters.length)?[...cd.counters]:undefined, owner:cd.owner||undefined, host:attached?hostCid:undefined, as:(!cd.faceDown && cd.as)||undefined });
     info.ts=Date.now();
   }
   return { attached, x, y, tgtInfo };
@@ -22249,7 +22457,7 @@ function hotPullCard(seat, cid, requireOwner){
     if(requireOwner!=null && (k.owner||null)!==requireOwner) return null;
     data={ name:k.name, kind:k.kind, born:k.born||undefined, blood:k.blood|0, blue:k.blue|0, green:k.green|0,
            counters:Array.isArray(k.counters)?[...k.counters]:[], locked:!!k.locked, faceDown:!!k.faceDown,
-           owner:k.owner||null, host:k.host||null, x:k.x|0, y:k.y|0 };
+           owner:k.owner||null, host:k.host||null, x:k.x|0, y:k.y|0, as:k.as||undefined };
     if(k.host){ const h=arr.find(z=>z.id===k.host); if(h && Array.isArray(h.attached)){ const hi=h.attached.indexOf(cid); if(hi>-1) h.attached.splice(hi,1); } }   // detach from host on the private board
     arr.splice(i,1);
     if(o.zones && Array.isArray(o.zones.ready)){ const zi=o.zones.ready.indexOf(cid); if(zi>-1) o.zones.ready.splice(zi,1); }
@@ -22317,7 +22525,7 @@ function takeBackHot(seat, cid, dest){
   const c=(dest==='ash') ? spawnAshCard(data.name, data.kind) : spawnHandCard(data.name, data.kind);
   undoStack.push({ t:'regive', seat, hostCid:data.host, handId:c.id,
                    data:{ id:cid, name:data.name, kind:data.kind, x:data.x, y:data.y, locked:data.locked, faceDown:data.faceDown,
-                          blood:data.blood, blue:data.blue, green:data.green, counters:data.counters, owner:data.owner } });
+                          blood:data.blood, blue:data.blue, green:data.green, counters:data.counters, owner:data.owner, as:data.as } });
   if(undoStack.length>60) undoStack.shift(); updateUndoBtn();
   hotReRender();
   const who=(net.roster.find(p=>p.seat===seat)||{}).name||('seat '+seat);
@@ -22397,7 +22605,7 @@ function giveHot(seat, hostCid, rx, ry, c, actor){           // hotseat give: no
   let attached=false, tgtInfo=null;
   const _actorC=actor||null;                          // v2.6.194: the minion that plays it, when a minion does
   const _actor=_actorC ? fxCardInfo(_actorC) : null;
-  const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, born:c.born||undefined, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
+  const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, born:c.born||undefined, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner, as:c.as||undefined }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
   if(!_inj) return false;                              // unreadable board JSON -> abort; nothing changed
   attached=_inj.attached; tgtInfo=_inj.tgtInfo; x=_inj.x; y=_inj.y;
   const _step=undoStep(); (_step.gives=_step.gives||[]).push({ seat, cid:id, id:c.id, name:c.name, kind:c.kind });   // reversed by pulling the card back off the opponent's board (undoGiven)
@@ -22411,7 +22619,7 @@ function giveHot(seat, hostCid, rx, ry, c, actor){           // hotseat give: no
   cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { actor:_actor, target:tgtInfo, onto:{seat, who} });   // same clone animation as a normal play, now including the acting vampire
   const _aN=(_actor && !_actor.faceDown && _actor.name)?_actor.name:null;
   const _tN=(tgtInfo && !tgtInfo.faceDown && tgtInfo.name)?tgtInfo.name:null;
-  log((_aN?('<b>'+esc(_aN)+'</b> plays '):'Plays ')+'<b>'+esc(c.name)+'</b> on '+(_tN?('<b>'+esc(who)+'</b>\u2019s <b>'+esc(_tN)+'</b>'):('<b>'+esc(who)+'</b>\u2019s board'))+'.');
+  log((_aN?('<b>'+esc(_aN)+'</b> plays '):'Plays ')+'<b>'+esc(c.name)+'</b> on '+(_tN?('<b>'+esc(who)+'</b>\u2019s <b>'+esc(_tN)+'</b>'):('<b>'+esc(who)+'</b>\u2019s board'))+'.', false, false, { play:evGiven(c, id) });
   toast('Played a card on '+who+'\u2019s board'); return true;
 }
 function giveHotToBot(seat, hostCid, rx, ry, c, actor){
@@ -22422,7 +22630,7 @@ function giveHotToBot(seat, hostCid, rx, ry, c, actor){
   const ci=v=>Math.max(0,Math.min(99,parseInt(v,10)||0));
   const gid=mintGid(); try{ hotBridge.toBot(seat, { t:'given', from:(net.you||state.playerName||'You'), gid,
     name:c.name, kind:c.kind==='crypt'?'crypt':'lib', faceDown:false, locked:!!c.locked, blood:ci(c.blood), blue:ci(c.blue), green:ci(c.green),
-    counters:[...c.counters].slice(0,12), owner:c.owner||net.you||'', attachTo:hostCid||null,
+    counters:[...c.counters].slice(0,12), owner:c.owner||net.you||'', as:c.as||undefined, attachTo:hostCid||null,
     rx:Math.max(0,Math.min(1,rx)), ry:Math.max(0,Math.min(1,ry)) }); }catch(_e){ return false; }
   const info={ name:c.name, kind:c.kind }, step=undoStep(); (step.gives=step.gives||[]).push({ seat, cid:gid, id:c.id, name:c.name, kind:c.kind });
   destroyLocal(c, {keepUndo:true}); updateUndoBtn();
@@ -22430,7 +22638,7 @@ function giveHotToBot(seat, hostCid, rx, ry, c, actor){
   const tgtInfo=tc?{name:tc.name, kind:tc.kind, faceDown:!!tc.faceDown}:null;
   cardFx({name:info.name, kind:info.kind, faceDown:false}, 'play', { actor:_actor, target:tgtInfo, onto:{seat, who} });
   const _aN=(_actor && !_actor.faceDown && _actor.name)?_actor.name:null, _tN=(tgtInfo && !tgtInfo.faceDown && tgtInfo.name)?tgtInfo.name:null;
-  log((_aN?('<b>'+esc(_aN)+'</b> plays '):'Plays ')+'<b>'+esc(info.name)+'</b> on '+(_tN?('<b>'+esc(who)+'</b>\u2019s <b>'+esc(_tN)+'</b>'):('<b>'+esc(who)+'</b>\u2019s board'))+'.');
+  log((_aN?('<b>'+esc(_aN)+'</b> plays '):'Plays ')+'<b>'+esc(info.name)+'</b> on '+(_tN?('<b>'+esc(who)+'</b>\u2019s <b>'+esc(_tN)+'</b>'):('<b>'+esc(who)+'</b>\u2019s board'))+'.', false, false, { play:evGiven(c, gid) });
   toast('Played a card on '+who+'\u2019s board'); return true;
 }
 function startGiveDrag(c,e){
@@ -23224,11 +23432,12 @@ function showSay(i, who, seat){
   log('💬 <b>'+esc(who)+'</b>'+(role!==who?' ('+esc(role.toLowerCase())+')':'')+': “'+esc(phrase)+'”', true);
 }
 function saySend(i, play){                                                              // play: what the phrase says as facts (a No, and what it answers), v2.7.0
-  if(net.spect){ toast('Spectators can only chat'); return; }
+  if(net.spect){ toast('Spectators can only chat'); return; } if(play===undefined) try{ play=evSay(i); }catch(_e){ dbg('evSay', _e); }
   if(inRoom()) mpSend({t:'say', i, play});
   else hotSays({ t:'say', i, play });                                                   // v2.6.71: the wire before the picture -- a bubble/DOM miss in the bot's camera view must never eat the Hold on that pauses it
   hotHoldNote(i);                                                                    // v2.6.96: the badge follows the local human's own hold/release
   if(!inRoom()){ try{ showSay(i, net.you||state.playerName||'You', typeof mySeat==='function'?mySeat():0); }catch(_e){ dbg('showSay', _e); } }   // v2.5.77: net.you tracks the ACTIVE hotseat seat's name (net.roster is populated in hotseat too -- see startHotseat) and is what sayIdentity's roster lookup needs to find a match; state.playerName is the SOLO-mode name and was wrongly used unconditionally here, which silently showed no colour/clan medallion whenever a hotseat game sent a quick phrase
+  if(play) evSeen(play, stgMe());
   if(!inRoom()){ try{ stgSay(stgMyName(), i|0); }catch(_e){ dbg('stgSay', _e); } }   // v2.6.193: online the server's echo feeds the Stage (MP_HANDLERS.say)
   if(SAY[i|0]==='It resolves'){ resolvePlayedActions(); bleedIn=null; }   // verbal resolve signal closes the card-play batch just like a basic action; string-checked so it survives SAY reordering. v2.6.187: and ends the bleed in flight
   tut._lastSaidIdx=i;  // tutorial breadcrumb: which quick-phrase was sent

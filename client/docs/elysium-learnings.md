@@ -4,6 +4,15 @@
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
+**23 Dec 2026 (THE PLAY EVENT — v2.7.0 / srv-2.7.0):**
+- **Say it where it is known.** The page knew who played what at whom, wrote a sentence, and everybody else guessed it back out of the sentence. The facts go out from the code that has them; the sentence is for people.
+- **A fact has its moment.** What an action *is* (its kind, its stealth, whom it is at) is known once the engine has read the line that announces it, and what it *costs* before it is paid. A value that is passed too early is a guess, so the line takes a function and asks it when the time has come.
+- **Two copies of a rule are two rules.** Four of the differences between the server and the hotseat's bridge had never been a decision. One function called by both cannot differ, and three answers side by side on the same messages showed where they did.
+- **An example that is tested is the documentation.** The examples in the protocol come from a real page, and the canary holds each to the relay and to its own line. It found on its first run that our reader threw away every vote that names its minion: the line names the Methuselah.
+- **In 21,000 lines a name is taken.** A second `function stgOff` took the place of the first without a word, and a test of something else turned red. The suite counts the names now.
+- **Record everything once.** A run of the whole suite with a recorder on what goes out showed every kind of line with and without its event in one table: quicker than thinking of the cases, and it found those nobody had thought of.
+- **What goes on by itself must come off by itself.** The mark of a contested title is put on when the contest begins; when that was a slip which its player takes back, the mark has to go too, or somebody else's vampire loses its title for a round.
+
 **23 Dec 2026, after the releases (THE WATCHDOG SAYS HOW FAR):**
 - **A green light answers the question it was built for, and is read as the answer to another.** The watchdog asked *are these bytes ours?* and everybody read *is the site up to date?* It said OK while the site stood 25 days behind. Let the first line say what was found, with its age, and not only whether it is well.
 - **A check that sometimes does not run cannot be required.** With a path filter on the workflow, a pull request that touches none of the paths waits for ever for a check that never comes. Let the job always run, and let it decide by itself what there is to do.

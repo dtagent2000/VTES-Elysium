@@ -805,6 +805,7 @@ function sendDrew(p, zone, kind, name, extra){
 /* Defense in depth: re-filter the public board server-side so hidden
    info can never be relayed even if a client "forgets" to strip it. */
 const PUB_ZONES = ['ready','torpor','uncontrolled','ash','burned'];
+const AS_ROOM = { players: Array.from({ length: MAX_PLAYERS }, () => ({})) };   // a board is cleaned without its table: the seats a card may have been put at are the ones there can be
 function sanitizePub(pub, keepHidden){
   if(!pub || typeof pub !== 'object') return null;
   const out = {
@@ -863,7 +864,8 @@ function sanitizePub(pub, keepHidden){
       _avSeq: (Number.isFinite(+c._avSeq) && +c._avSeq > 0) ? Math.round(+c._avSeq) : undefined, // v2.5.62: wall-clock play order — the cross-seat Played-tab interleave was broken online without it
       path: c.path ? (cleanSym(String(c.path)).slice(0, 40) || undefined) : undefined,          // v2.5.62: chosen-path badge on remote cards (crypt-only + chosen-only enforced client-side per the v2.5.72 merge decision)
       born: (c.faceDown && !keepHidden) ? undefined : cleanBorn(c.born),                         // srv-2.7.1: a library card that has become a minion (The Embrace): what it counts as
-      sup: (typeof c.sup === 'string' && /^[a-z]{3}$/i.test(c.sup)) ? c.sup.toLowerCase() : undefined // v2.5.62: superior-discipline trigram badge on remote library cards
+      sup: (typeof c.sup === 'string' && /^[a-z]{3}$/i.test(c.sup)) ? c.sup.toLowerCase() : undefined, // v2.5.62: superior-discipline trigram badge on remote library cards
+      as: (c.as === undefined || (c.faceDown && !keepHidden)) ? undefined : CORE.cleanAs(AS_ROOM, 1, c.as)   // srv-2.7.0: how the card on the table was played, in the play event's words; it goes the way of the name
     });
   }
   return out;
@@ -1294,6 +1296,7 @@ const GAME_HANDLERS = {
       faceDown: !!card.faceDown, locked: !!card.locked,
       blood: ci(card.blood), blue: ci(card.blue), green: ci(card.green),
       counters: Array.isArray(card.counters) ? card.counters.slice(0, 12).map(cleanCard).filter(Boolean) : [],
+      as: card.faceDown ? undefined : CORE.cleanAs(coreRoom(room), room.players.indexOf(p) + 1, card.as),   // srv-2.7.0: how it was played
       owner: cleanName(card.owner) || p.name,                       // auto-stamp the giver (srv-2.6.47: a name, cleaned like one)
       born: cleanBorn(card.born),                                   // srv-2.7.1
       attachTo: m.attachTo ? (cleanId(String(m.attachTo)) || null) : null,   // srv-2.6.47: a card id
@@ -2105,7 +2108,7 @@ function dumpRecord(d){                      // B-63, pure: parsed dump -> white
     ee.dpr=Number.isFinite(+e.dpr)?Math.round(+e.dpr*100)/100:1;
     ee.lang=errScrub(e.lang,16); ee.uptimeMs=dInt(e.uptimeMs);
     if(e.ws && typeof e.ws==='object') ee.ws={ connected:!!e.ws.connected, status:errScrub(e.ws.status,8),
-      reconnects:dInt(e.ws.reconnects), lastMsgAgoMs:(e.ws.lastMsgAgoMs==null)?null:dInt(e.ws.lastMsgAgoMs) };
+      reconnects:dInt(e.ws.reconnects), core:e.ws.core ? errScrub(e.ws.core,12) : undefined, lastMsgAgoMs:(e.ws.lastMsgAgoMs==null)?null:dInt(e.ws.lastMsgAgoMs) };
     if(e.db && typeof e.db==='object') ee.db={ loaded:!!e.db.loaded, cards:dInt(e.db.cards),
       source:(e.db.source==null)?null:errScrub(e.db.source,20) };
     if(e.storage && typeof e.storage==='object') ee.storage={ usedKB:(e.storage.usedKB==null)?null:dInt(e.storage.usedKB),
