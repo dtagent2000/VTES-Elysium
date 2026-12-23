@@ -603,5 +603,19 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   });
 }
 
+/* ---- 12) the two lines of an action that comes to nothing, frozen for main's Stage on 23 Dec 2026 (docs/handoffs/HANDOFF-to-main-2026-12-23-no-effect.md):
+   the engine's own functions write them here, each after the phrase 'It resolves', so a word or an order that changes turns red ---- */
+{
+  const { Bot, sayIdx } = require('./elysium-bot.js');
+  const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }), sent = [];
+  u.send = o => sent.push(o); u.push = () => {}; u.seat = 2; u.players = [{ seat: 1, name: 'Viktor', out: true }, { seat: 2, name: 'Bot' }];
+  const wrote = f => { sent.length = 0; f(); return sent.filter(o => o.t === 'say' || o.t === 'log'); }, resolves = sayIdx('It resolves');
+  const lines = [['has no effect', wrote(() => u._v5Fizz({ name: 'Nana Buruku (G1)' }, 'Fleetness', 'Lauren Daly (G6) is not locked as it resolves (no combat)', { kind: 'rush' })), /^(.+?) has no effect: (.+)\. Its cost is not paid\.$/, 'Fleetness'],
+    ['has no target', wrote(() => u._fizzleIfOusted({ name: 'Nana Buruku (G1)' }, 1, 2, 'bleed')), /^The (.+?) has no target: (.+) was ousted in its window\.$/, 'bleed']];
+  lines.forEach(([k, w, shape, first]) => { const m = w.length === 2 && w[1].t === 'log' ? shape.exec(w[1].html) : null;
+    ok(resolves >= 0 && w.length === 2 && w[0].t === 'say' && w[0].i === resolves && !!m && m[1] === first, 'the line \'' + k + '\' stands as it was handed over, after \'It resolves\': ' + (w[1] && w[1].html)); });
+  ok(Object.keys(L12).filter(k => L12[k] instanceof RegExp && k !== 'actObs').every(k => lines.every(([, w]) => !L12[k].test(w[1].html))), 'and no frozen section 12 reader takes either of them for an action');
+}
+
 console.log('\n' + passN + '/' + failN + (failN ? ' \u2014 FAIL' : ' \u2014 all green'));
 process.exit(failN ? 1 : 0);

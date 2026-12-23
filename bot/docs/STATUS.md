@@ -5,7 +5,7 @@
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 23 Dec): `main` `e48cc94` carries bot v0.7.2 at the root, with client v2.6.195 / srv-2.6.56. Open pull requests: #132 `cards-next` (draft), #128 `shared-plan` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #16 `words-cards-2026-12-23`.
+**Deploy state** (read at the round's end, 23 Dec): `main` `e48cc94` carries bot v0.7.2 at the root, with client v2.6.195 / srv-2.6.56. Open pull requests: #133 `client-takes-bot-v0.7.2`, #132 `cards-next` (draft), #128 `shared-plan` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #16 `words-cards-2026-12-23`.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
@@ -14,7 +14,7 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-154)
-1. **The shared plan** (#128): main's last reading of the additions of 23 December, then merged on the owner's word.
+1. **The shared plan** (#128): read through by both halves (main on 23 December: begin); merged on the owner's word.
 2. **The cards** (D-154): round 1 of BOARD's first section, in a session of its own, from the merged plan; the joint pass (D-153) grows out of it.
 3. **The next bot release**: the four small rules and the console (BOARD's second section); it may ride with a card round.
 4. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).

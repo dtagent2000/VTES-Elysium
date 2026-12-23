@@ -3,11 +3,11 @@
 # against a base and the round record's check, RULINGS D-145). Each case breaks ONE thing in a fresh copy of the repo's docs + bot/
 # and expects doc-budget to print its FAIL line and exit 1; the baseline copy and the allowed moves must PASS. ~1 min.
 # Two cases run outside a pull request (DOC_BUDGET_ROOT_DRIFT=warn): main's newer release only warns, an impossible one still fails.
-# The baseline runs in the caller's mode (CI warns outside pull requests, so main's next release cannot turn it red there).
+# The baseline and the allowed moves run in the caller's mode (CI warns outside pull requests, so main's next release cannot turn them red there).
 # Run from anywhere: bash bot/tools/test-doc-budget.sh   -- exit 0 = every case red, the baseline and the allowed moves green.
 set -u
-MODE=${DOC_BUDGET_ROOT_DRIFT:-fail}   # the caller's mode: the baseline runs in it
-unset DOC_BUDGET_ROOT_DRIFT   # the strict default (a pull request's) for every case below; the warn cases set it themselves
+MODE=${DOC_BUDGET_ROOT_DRIFT:-fail}   # the caller's mode: the baseline and the allowed moves run in it
+unset DOC_BUDGET_ROOT_DRIFT   # the strict default (a pull request's) for every case that must turn red; the warn cases set it themselves
 SRC=$(cd "$(dirname "$0")/../.." && pwd); W=$(mktemp -d "${TMPDIR:-/tmp}/dbtest-XXXX"); T="$W/repo"; bad=0
 BUD="$T/bot/tools/doc-budgets.txt"
 fresh(){
@@ -35,8 +35,8 @@ run(){   # $1 the case, $2 the text its own FAIL line carries: any FAIL is no pr
   fl=$(printf '%s\n' "$out" | grep '^FAIL' | grep -F -- "$2" | head -1)
   if [ "$ec" = 1 ] && [ -n "$fl" ]; then echo "red   $1 :: ${fl#FAIL  }"; else echo "GREEN $1 :: exit $ec, no FAIL line with '$2'  <-- the check missed it"; bad=1; fi
 }
-green(){   # $1 the case: an allowed move, doc-budget must pass
-  out=$(bash "$T/bot/tools/doc-budget.sh" ${BASEARG:-} 2>&1); ec=$?
+green(){   # $1 the case: an allowed move, doc-budget must pass, in the caller's mode as the baseline does: strict, it turned red on `main` with every newer root client
+  out=$(DOC_BUDGET_ROOT_DRIFT=$MODE bash "$T/bot/tools/doc-budget.sh" ${BASEARG:-} 2>&1); ec=$?
   if [ "$ec" = 0 ]; then echo "green $1"; else echo "RED   $1 :: $(printf '%s\n' "$out" | grep '^FAIL' | head -1)  <-- an allowed move failed"; bad=1; fi
 }
 fresh; if DOC_BUDGET_ROOT_DRIFT=$MODE bash "$T/bot/tools/doc-budget.sh" > /dev/null; then echo "green baseline ($MODE)"; else echo "RED baseline ($MODE) <-- fix the docs first"; bad=1; fi

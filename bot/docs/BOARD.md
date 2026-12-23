@@ -6,15 +6,17 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 
 ## The cards (D-154: next, in a session of its own beside main's #123–#125; the rounds in full: the shared plan, #128, part E §10)
 - **Round 1, the readings side by side**: one tool sets main's reader of the texts, zero-vtes's definitions and our library beside each other,
-  fact by fact, for the 308 cards and 186 vampires of the V5 decks (840 printed lines), the price and the condition too (C1c). *Done when*
-  the differences stand in one list, counted by field and witness, and a fault planted in each witness is found.
-- **Round 2, the verdicts**: each difference read by somebody who wrote none of the readings, and 120 lines on which all agree. *Done when*
-  each has a verdict or is listed as open, main has its reader's faults as cases, and ours are mended in a release.
+  fact by fact, for the 308 cards and 186 vampires of the V5 decks (840 printed lines), the price and the condition too (C1c); first what a
+  card in play lets one do, for main's helpers. *Done when* the differences stand in one list, counted by field and witness, and a fault
+  planted in each witness is found.
+- **Round 2, the verdicts**: each difference read by somebody who wrote none of the readings; then 120 lines on which all agree, and 120 where
+  one witness speaks alone. *Done when* each has a verdict or is listed as open, main has its reader's faults as cases, and ours are mended in
+  a release.
 - **Round 3, the file**: the generator writes part A's format, and today's cardfx out of it. *Done when* the two are equal, key by key, for
   those cards and `--check` runs in CI.
 - **Round 4, our readers move over**, a word at a time (part A §8). *Done when* the last old key is gone.
 - **Round 5 on, the second wave** in lots of 20 to 30, first the 64 cards that need no new effect; C's riders with them (the title family, the
-  ledger's grade column). Needs main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
+  ledger's grade column). The other 61 need main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
 
 ## With the next bot release (small, each with its test)
 - **Four rules** (register 11.21, 12.11, 11.20, 8.11): a block without a combat when two vampires share a name, a steal that takes more than
@@ -25,8 +27,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The guide**: 📌 Pin their hand (client v2.6.166).
 
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
-- **W19**, our four lines read: `tests/lines-ahead.json` emptied, `uCa` and `caAt` named in `L12` once its canary has their examples, the handoffs
-  of v0.7.0–v0.7.2 to history.
+- **W19**, our four lines read, and the two of an action that comes to nothing (handoff of 23 Dec): `tests/lines-ahead.json` emptied, `uCa` and
+  `caAt` named in `L12` once its canary has their examples, the handoffs of v0.7.0–v0.7.2 and of 23 Dec to history.
 - **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
   equal), then a row a request, our copy deleted with it.
 - **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A
