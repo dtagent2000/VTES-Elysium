@@ -2,6 +2,162 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [VAKTEN SÄGER HUR LÅNGT EFTER] (23 december 2026, verktyg, arbetsflöden och driftsboken, inget släpp)
+
+#125, det som går att bygga (T1 och T6; W14, W16, W17). Resten är ägarens, vid kontona och servern (W18).
+
+**Vakten (W14)** jämförde det webbplatsen skickar ut med alla versioner som någonsin legat på `main`, och sade OK till vilken som helst av dem. Den 22 december var den grön medan webbplatsen låg 25 dagar efter. Nu är svaret ett av fyra: aktuell, efter sedan N dagar, blandad sedan N dagar, okänd. En fil som skickas vidare till en annan adress är okänd, och en webbplats som hänger sig är också ett svar: varje fråga har en tidsgräns. Efter och
+blandad är gröna i fyra dagar, eftersom ett släpp får vänta på en lugn kväll. Den frågar också servern om dess version, så att en ny sida bredvid en server som inte har startats om syns. Provad på det som webbplatsen skickade ut i går: *BEHIND for 25 days*, röd.
+
+**Grindarna (W16)** går att kräva på `main` nu. Kontrollen `client-gates` rapporterar på varje pull request; rör den ingenting av vårt är den grön direkt. Vad som är vårt är allt som inte är den andra halvans eller gemensamt, så en ny katalog hamnar inte mellan stolarna. Att kräva den är ett kryss i GitHub, och det är ägarens.
+
+**Hur filerna kommer till servern (W17)** står på ett ställe, driftsboken §1b: för hand, från en klon av `main`. Våra noteringar har sagt *the automated deploy* sedan den 15 november. I repot finns inget som gör det, och webbplatsen har inte följt någon merge sedan den 27 november.
+
+**Ägarens lista (W18)** är omskriven så att den går att bocka av på en timme, driftsboken §8. Svaren stannar hos ägaren.
+
+**Granskningen.** En oberoende granskare prövade utkastet på alla 122 merges som har gjorts, på 75 kombinationer av utfall och med 61 ändringar i vakten. Vakten kunde säga *aktuell* fast en av bottens filer var omdirigerad eller saknades, och en webbplats som hängde sig hade tystat den. Driftsboken bad den som följde den att
+kopiera över en okänd fil, alltså det enda beviset. Allt är rättat och har prov där det går.
+
+**Grindar:** vaktens egna prov 42/0; den förra vakten kommer inte igenom dem, för den väntar för alltid på ett svar som inte tar slut. Beslutet i arbetsflödet, så som det står där, på alla 124 merges: grindarna körs för samma 47 som förut och hoppas över för samma 69; åtta av bothalvans, som bara rörde en delad fil, får de två kontroller som läser den i stället för hela körningen. Och rätt på tretton påhittade ändringar. Det sista jobbet är grönt i precis två av 60 kombinationer av utfall. Versionskontrollen, protokollet och genomsökningen för ett publikt repo gröna.
+
+**Osäkert.** Arbetsflödena är prövade i delar: skripten i dem kördes här mot alla tidigare merges och alla kombinationer av utfall, men GitHub har bara kört dem på den här grenens pull request. Vaktens första schemalagda körning efter mergen blir röd om webbplatsen fortfarande ligger efter, och det är meningen.
+
+## [DET SOM STÅR DÄR ÄR SÅ] (23 december 2026, klient v2.6.198, srv-2.6.58, bot v0.7.2)
+
+#124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett var redan stängt (S4), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
+
+**En rapport som går av sig själv nämner ingen (W9, Q6).** Inställningen och meddelandet efter en krasch sade *anonymous*, och med rapporten gick de tio senaste raderna ur loggen, fulla av namn. Nu byts varje namn som sidan har mött: en spelares mot platsen, någon annans mot *Somebody*, rummets och en
+sparad match mot just det. Ett namn räknas bara när det är ett eget ord, det längsta först, och raden klipps efter bytet. En adress slutar där frågetecknet eller # börjar, eftersom en länk till ett rum kan bära både namn och rum. Texten säger vart rapporten går, och att den inte har några namn.
+
+**En rapport som spelaren själv skickar** har namnen kvar, och det står i frågan före den, tillsammans med vem som får den: servern som sidan kom från, vilket bord man än spelar vid.
+
+**About och säkerhetsmanifestet (W10)** beskrev lagringen som den var före den 24 november, och den officiella servern på varje värds sida. Nu står där vad som sparas, var och hur länge, också kopiorna i den egna webbläsaren, och att den som kommer med en tom plats namn och rummets lösenord får handen som hör till den.
+Det som gäller elysium.cards visas bara på en sida därifrån. Manifestets korta text var en kopia av About och hade blivit gammal; nu finns den på ett ställe. Där står nu också att den förseglade handen inte är hemlig för den som driver servern: i samma filer ligger leken som den laddades, det som är kvar av den och brädet, och det som fattas är handen.
+
+**Felloggen får en högsta ålder (W11):** 60 dagar, vid starten och en gång om dygnet. **Dagens sammanställning (Q7)** skickar antal, inte vad någon har skrivit. Allt finns kvar på servern själv, med `--dry-run --details`. Den säger också till när webbplatsens vakt har slutat gå (#125): GitHub stänger av ett schema i ett tyst repo och meddelar ingen.
+
+**Bottarna (W13):** lobbyn märker dem för alla, och där de läggs till står att den som lägger till en bot kan se dess kort. Deras konsol är den andra halvans, och står på deras lista.
+
+**Granskningen.** En oberoende granskare höll utkastet mot dess egna meningar. Det tyngsta: en rapport som kom medan sidan ännu byggdes upp försvann utan ett ord, eftersom listan över namn frågade efter något som stod längre ner i filen. Den vecka utan rapporter som ska avgöra om säkerhetspolicyn får börja blockera hade
+blivit tyst av den anledningen. Tre vägar till där ett namn gick ut: *Resume*, verktyget som lottar platser, och en sparad match i en gästs logg. Och meningen om att serverns filer inte visar handen var sann bara om man läser en rad i taget. Allt är rättat och har prov.
+
+**Grindar:** klientsviten 746/0 (v2.6.197 mot den nya sviten 732/14), `test-loopback.js` 87/0, servern 130/0, protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporterna och sammanställningen 64/0 (srv-2.6.57 och den förra sammanställningen mot dem 44/20), vakten 7/0, uthållighetsprovets kontroll slog till, hjälpsidorna och regelmotorn är inbäddade som de är, B1 byte för byte. Rader som bröts en i taget: 74, varav 72 fångas och två inte ändrar något. 132 automatiska rapporter från fem sidor vid ett bord: inget namn; samma skript på v2.6.197 ger 78 rader med namn.
+
+**Osäkert.** Sammanställningen är prövad mot en låtsaskanal och ett låtsas-GitHub, inte mot de riktiga. Den kopieras till servern för hand, och tills det är gjort skickar den gamla som förut. Ett namn som sidan aldrig har mött kan inte bytas ut. Det som redan ligger i serverns fellogg har namnen kvar tills det är 60 dagar gammalt.
+Och Q6 och Q7 är byggda på rekommendationerna: säger ägaren något annat är det två små ändringar.
+
+## [PLATSEN KOMMER TILLBAKA] (23 december 2026, klient v2.6.197, srv-2.6.57, bot v0.7.2)
+
+Resten av #123 (W2–W8) i ett släpp, med W15 (en länk med frågetecken) och W20 (två Methuselaher som faller till samma händelse) eftersom de rör samma server.
+
+Byggt på ägarens fem beslut från den 22 december, alla som båda korskontrollerna rekommenderade:
+
+- *Q1:* en plats som kommer tillbaka får sitt bord utan fråga.
+- *Q2:* har servern en hand och sidan inget lösenord i minnet frågar klienten efter rummets lösenord. Nyckeln som räknas fram ur det sparas i flikens session, så att en omladdning inte behöver någon fråga.
+- *Q3:* en gammal sparning med samma kort på bordet och i handen: båda behålls, och raden om återställningen namnger dem.
+- *Q4:* en sparning medan en plats är mitt i ett drag sparas, och värden får veta vilken plats.
+- *Q5:* ett bord på en gemensam skärm sparas inte över en omladdning för tillfället, och sidan säger det (W42).
+
+**Platsen tas i samma ögonblick (W2, Q1).** Förut ställde sidan en fråga när den kom tillbaka, och medan frågan stod skickade den sitt tomma bräde och sin tomma hand till servern, som sparade dem. Två omladdningar i rad tömde handen. Nu tar
+`joined` platsen direkt, utan fråga, och ingenting skickas för en plats som inte är tagen. Det finns två kopior att välja på: serverns, och den som webbläsaren sparade när sidan stängdes. `seatNewer` avgör vilken som är nyast. Den frågar i tur och ordning om
+det är samma match (rummets salt), om högarna stämmer med serverns, och hur gammal kopian är. Servern svarar med sin egen ålder i millisekunder (`myPubAge`), så två klockor jämförs aldrig med varandra.
+
+**Brädet läses av samma läsare som en sparning (W6).** `restoreSeat` lägger serverns kopia i formen av en sparning och ger den till `restoreGame`. Den gamla vägen läste brädet fält för fält och tappade det den inte kände till: fas, den pågående
+handlingen, väg, överlägsen disciplin, sikte, Edge-brickan, och ett bräde utan kort alls. Den räknade också om korten från det publicerade måttet till fönstrets, så att de flyttade sig åt höger och nedåt vid varje återställning, i ett stort fönster ut ur bild.
+
+**Handen går tillsammans med sitt bräde (W4).** Den hade en egen timer som varje rad från bordet startade om, och vid ett pratsamt bord gick den aldrig iväg. Nu går den i samma steg, strax före brädet: de två är en bild av platsen, och en sida som försvinner mitt emellan lämnar aldrig ett kort på båda eller
+ingen av sidorna.
+
+**Lösenordet (Q2).** Nyckeln till handen, inte lösenordet, ligger i flikens sessionslagring och försvinner med platsen. Saknas den frågar sidan efter rummets lösenord tills det stämmer. Den som går vidare utan sin hand skriver inte över serverns kopia förrän det finns ett nytt kort att spara.
+
+**Sparade matcher (W3, W5, Q4).** En sparning höll de levande högarna, så varje kort som drogs efteråt försvann ur den också. Nu är den en kopia. När en match laddas får alla som väntar i lobbyn sin plats på samma anslutning, och den som inte har någon tittar på. Värden får veta vem sparningen fångade mitt i ett
+drag: sidans bräde säger hur många kort den tror ligger i högarna, och stämmer det inte med servern är något på väg.
+
+**Det egna spelet (W7, Q5).** En sparning i webbläsaren hör till bordet på filten och får sitt namn när bordet läggs, inte när det skrivs. En lobby, ett bord online eller en gemensam skärm rör inte längre det egna spelet. En gemensam skärm sparas inte, och det står där man startar den, i inställningarna, i loggen och i
+handledningen. Att spara den är W42.
+
+**Smått (W8).** Ett hjuldrag på pool eller blod slutar där Ångra, ett byte av spelare eller ett annat bord börjar, så nästa klick får en egen ångerpunkt och varje rad sina egna tal. En fas som är satt till 0 och ett kort som står som något annat kommer tillbaka som de var. Frågor väntar på varandra: förut låg den andra ovanpå
+den första, och ett OK svarade på båda.
+
+**Två som faller till samma händelse (W20).** Servern och skärmen får veta det en i taget. Den som redan är ute är därför ändå den andres rovdjur tills händelsen är över: segerpoängen är deras och ingen pool betalas. Över är den när en blockering eller en omröstning öppnas, turen går vidare, eller när den andre hade pool kvar
+och fem sekunder har gått.
+
+**Äldre fel som granskarna av v2.6.196 hittade (W41)** är med: ett kortnummer säger vilket kort det är bara tillsammans med sin plats (fliken Played kunde kasta mitt eget kort när jag menade någon annans, ett namn i loggen kunde leda till mitt), en åskådare kommer tillbaka efter ett avbrott, ett kort ges en gång, min vampyr som bränns på en annans bräde
+hamnar bland de brända, en vampyr i torpor med ett kort på sig ligger stilla på Classic, och ett sikte på en pool står kvar när den spelaren rör något. På vägen hittade jag att servern aldrig tog bort en åskådare vars anslutning stängts: namnet var upptaget så länge rummet levde.
+
+**Granskningen.** Tre oberoende granskare fick utkastet, var och en på sitt sätt: en läste koden och slog mot den med slumpade spel, en spelade i riktiga webbläsare, en blandade gamla och nya sidor, servrar och bottar. När deras fynd var rättade fick de rättningarna tillbaka och körde
+sina egna skript igen. Den andra omgången gav lika mycket som den första, och nästan allt i det som den första hade lett till. Det tyngsta:
+
+- *En duplicerad flik* (den har platsens nyckel) och den gamla kastade ut varandra varannan sekund, för alltid, och kort försvann. Den som blir av med platsen släpper den nu, skriver ingenting och frågar.
+- *En kortlek som laddades mitt i en match* tömde platsen innan servern hade svarat, och servern sade nej. Nu töms ingenting före svaret, och sidan frågar först.
+- *En kortlek som laddades i en lobby* fick nästa anslutning att ta det tomma bordet för det som sidan hade spelat, och skicka det.
+- *Värden kunde inte ta bort en åskådare:* den nya återanslutningen hämtade in dem igen efter tre sekunder.
+- *En anslutning som blinkade i lobbyn* sade inte sin version när den kom tillbaka. När värden sedan laddade en match togs sidan för en gammal och skickades bort.
+- *Två tomma stolar* som värden röjde inom fem sekunder räknades som en händelse, och den levande gick miste om en segerpoäng och sex pool.
+- *En hand som aldrig nådde servern* från en gammal sida gick förlorad vid omladdningen in i den nya, fast den låg i webbläsaren. Den känns nu igen på sina kort.
+- *Platsen togs tillbaka i den första fliken* medan den andra hade spelat vidare. Serverns bräde var nyast och lades, och i ett rum utan lösenord har servern ingen hand: den enda kopian kastades. Nu ser sidan också efter vad den andra fliken sparade, och har ingen annan handen tas den från det webbläsaren sist visste.
+- *Ett felskrivet lösenord* i en flik som släpps in på sin nyckel förseglade handen så att det rätta inte öppnade den. Ordet prövas nu på den hand som servern redan har.
+- *Ett kort som spelades strax efter en omladdning* togs tillbaka om sidan sedan dog: sparningen från stängningen var märkt som sista ordet, och märket satt kvar. Nu jämförs kopiorna i stället.
+- *Spelade man vidare på en annan enhet* medan den första sidan stod kvar med en bruten anslutning kunde det gamla bordet vinna när man kom tillbaka: sidan sparade det med klockslaget för sparningen, och märkte en död anslutning sent. Servern numrerar nu platsens anslutningar, och en kopia från en tidigare
+  anslutning än serverns är inaktuell vad klockorna än säger.
+- *En strid på Stage* stod still när den enas anslutning blinkade medan den andra sade sitt. Den som kommer tillbaka får tala genast, och räknare som har stängts under tiden stängs där också.
+- *Sparade matcher* gick inte att nå med musen sedan v2.6.56: knappen låg under lobbyn. Nu finns den i lobbyn.
+
+En sista genomläsning tog rättningarna för sig, och fann att de hade fört med sig nya fel. Alla är rättade och har sitt prov:
+
+- *En titt från en annan enhet* i ett rum utan lösenord skickade ett bräde utan hand, och sedan räknades webbläsarens kopia, den enda med handen i, som inaktuell. Handen tas nu ur den ändå. Och när platsen har tagits över med namn på en annan enhet sade sidan att bordet var borta och slängde sin kopia:
+  servern säger nu vilket det är (`seatGone`).
+- *En omstart av servern mitt i en strid* avslutade den på alla skärmar, för den som kommer tillbaka får veta när räknarna är stängda, och efter en omstart visste servern inte. Räknarna ligger nu i serverns fil, och att en strid är över skrivs genast, annars börjar den om när servern dör i det ögonblicket.
+- *En sida som inte kan öppna handen* skickar bräden, och räknades därför som den som hade handen senast. Webbläsarens kopia säger nu vilken förseglad hand den gjordes bredvid, och ligger just den kvar på servern är det den handen.
+- *Den som valde att gå vidare utan kopia* hade ändå en: den gamla låg kvar på servern, och en sparad match gav nästa vecka tillbaka handen från före svaret. Den tas nu bort med den första ändringen av handen, och då får värden också veta det. Går det ordet förlorat med anslutningen sägs det igen.
+- *Ett kort som lades ut efter Resume, före Join,* låg på ett bord som ingen annan hade. När serverns bräde var nyare fanns kortet ingenstans; nu är det i handen igen.
+- *Ett handkort som gick tillbaka till leken* nämndes vid namn i loggen för alla. Det är gammalt; raden säger nu *a card from the hand*, och bara spelaren själv ser vilket.
+- *Dubbelklick och Enter som hålls nere* svarade på nästa fråga också, en fråga om ett bord stod kvar när bordet var borta, och en stängd lobby kom tillbaka när man svarade på en fråga som hade legat över den.
+
+Det de hittade som är äldre och hör till annat står på listan: W43 (en handling på Stage kommer inte tillbaka; en strid gör det nu, räknarna namnger båda sidor), W44 (vad turen har använt), W45 (värdens bordspanel i ett smalt fönster), W46 (en anslutning som tystnar utan att stängas), W47 (ett kort som ges
+medan anslutningen bryts). En sida som lämnar skärmen sparas numera genast, eftersom en telefon kan slänga den utan ett ord.
+
+**Grindar:** klientsviten 733/0 (v2.6.196 mot den nya sviten 698/35), `test-loopback.js` 86/0 (v2.6.196 med srv-2.6.56 mot den 12/74), servern 130/0 (srv-2.6.56 mot den 105/25), protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporterna 42/0, vakten 7/0, uthållighetsprovets kontroll slog till, hjälpsidorna och regelmotorn är inbäddade som de är, B1 byte för byte. Rättade rader som bröts en i taget: 100, varav 97 fångas och tre inte ändrar något, eftersom de vaktas på två ställen.
+
+**Osäkert.** Ingen människa har prövat det här. Allt är kört av skript, i Chrome och i provbordet: Firefox, Safari och en riktig telefon återstår (X2, X3, X7 på listan), och telefonen är den som oftast slänger en sida. Webbläsarens eget *duplicera flik* är efterliknat, inte kört. Ett kort som dras inom ungefär en halv sekund innan
+sidan dödas, inte stängs, finns i ingen kopia. En sida från v2.6.196 eller äldre gör som förut tills den laddas om, också mot den nya servern. Det som sparades på en äldre server och spelades vidare saknar de kort som drogs efteråt: spara om. Och varje omgång har hittat fel i den förra omgångens rättningar; den sista omgångens
+rättningar har sina prov, men ingen utom jag har läst dem.
+
+## [HANDEN STANNAR DOLD] (23 december 2026, klient v2.6.196, srv-2.6.56 oförändrad, bot v0.7.2)
+
+Första fyndet i #123 (W1), i ett eget släpp som planerat. När ett bord kom tillbaka från servern gick en del av handen ut med brädet till alla: vid en laddad
+match, en återanslutning och en övertagen plats, på båda sorternas bräde. Fyra av sju kort i en nygiven hand, alla med åskådare som mottagare.
+
+**Varför.** Brädet numrerades om från c1 när det kom tillbaka, medan handen behöll sina egna nummer, som också börjar på c1. `makeCard` lät det andra kortet ta det förstas
+plats i registret medan zonerna fortfarande listade numret, så där en vampyr hade legat i det okontrollerade området låg nu ett handkort, och `buildPub` publicerade det med namn.
+
+**Rättningen har ett lås per ställe.** Ett id hör till ett kort: `makeCard` tar ett begärt id bara om det är ledigt. Brädet kommer tillbaka under de id det publicerades med, och räknaren
+ställs förbi alla id som finns i kopian innan det första kortet skapas. `buildPub` publicerar bara det som zonen både listar och har. Det sista är ett lås till, som ingen körning har behövt.
+
+**Ett kort som finns dubbelt.** En kopia kan hålla samma kort på bordet och i handen, för handen skickas senare än brädet. Som ägaren beslutat (Q3) behålls båda, och en rad som bara
+spelaren själv ser namnger dem. Kortet på bordet ligger med baksidan upp tills spelaren har bestämt sig, för namnet kan vara ett handkorts.
+
+**Varför ingen såg det.** 695 gröna tester matar var sin sida med meddelanden skrivna för hand, och där möttes numren aldrig. `test-loopback.js` kör därför riktiga sidor mot den riktiga
+servern i en och samma process, med en egen klocka så att en halvminut går på ett ögonblick. Domaren är testets egen lista över vilka namn som har lagts upp öppet. Alla andra
+namn som når någon annans sida är en läcka, i vilket meddelande de än står. Ett test som i stället hade läst det publicerade brädet hade gått igenom, för den felande sidan
+hade själv lagt dit handen.
+
+**Botguiden** (W19) är inbäddad, så kontrollen är grön igen, och de fyra nya botraderna har varsitt exempel i kanariefågeln. Vår egen not ovanför guiden är nere på det guiden saknar:
+scenen, andra frågan efter No block, och att bokföringshjälpen faktiskt ändrar pool, blod och Edge. Resten av W19 står kvar på listan.
+
+**Grindar:** klientsviten 704/0 (v2.6.195 mot den nya sviten 695/9), `test-loopback.js` 9/0 (v2.6.195: 0/9), servern 106/0, protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporten 40/0,
+served-check 7/0, soak `--control` slog larm, inbäddningskontrollerna aktuella, B1 byte för byte. I Chrome med värd, gäst och åskådare visar v2.6.195 fyra av sju handkort för de andra två, v2.6.196 inget.
+
+**Två oberoende granskare tog det första utkastet.** Den ena läste koden, lät 380 slumpade nätpartier och 90 vid en skärm söka efter ett dolt namn hos fel spelare utan att hitta något, och gjorde 50 ändringar i koden,
+varav testerna missade 19. Den hittade sex fel i själva släppet, alla rättade här. Det värsta: en sparad match som v2.6.195 redan hade hämtat tillbaka en gång bär handkort på sitt bräde, och de låg kvar med namnet
+upp. Det näst värsta: raden om dubbla kort kom igen vid varje omladdning, även när spelaren redan hade bränt det felaktiga, så den som lydde två gånger brände ett riktigt kort. Resten var ett kort som låg dubbelt på bordet utan att
+nämnas, en gammal lokal sparning där ett handkort ritades på en vampyr, en notis som ingen hann se och en trasig fil som kunde låsa sidan. Den andra spelade i tre riktiga webbläsare på tre sorters bord. Löftet höll i varje körning, och den
+fann fjorton äldre fel som också finns i v2.6.195. De som inte redan stod på listan är W41. Efter rättningarna: 60 ändringar, 58 fångade, två utan verkan.
+
+**Osäkert.** En sida som öppnades före släppet fortsätter som förut tills den laddas om, så ett blandat bord kan fortfarande visa den sidans hand. En match som v2.6.195 redan har skadat går inte att laga helt: servern visar det sparade
+brädet för alla tills spelarens egen sida är tillbaka, och bordskorten vars platser handkorten tog är borta ur kopian. Firefox, Safari, en telefon och en hel match
+mellan människor är inte provade.
+
 ## [SISTA LÄSNINGEN] (23 december 2026, bara dokument; klient v2.6.195, srv-2.6.56, bot v0.7.2 på `main`)
 
 Bothalvan släppte v0.7.2 (#130) och skrev klart sin del av den gemensamma planen (#128). Ägaren bad oss läsa båda en sista gång innan korten börjar.

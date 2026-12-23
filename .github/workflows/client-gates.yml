@@ -1,22 +1,18 @@
-# The client/server project's gates (client/CLAUDE.md, "Verification commands"), on every pull request and
-# every push to main that touches the client half or the files it releases to the root. The bot project's
-# own files (bot/ and the bot bundle at the root) do not trigger it; that project may add its own workflow
-# beside this one. Added with client v2.6.165 (17 Oct 2026, the code review's group C).
+# The client/server project's gates (client/CLAUDE.md, "Verification commands"). It sits beside the bot project's bot-gates.yml
+# and keeps its conventions: read-only, every step runs even after a failure, one run per ref. Every pull request reports the
+# check `client-gates` (23 Dec 2026, #125 T1; until then the workflow ran on our own paths alone, and a check that some pull
+# requests never report cannot be required on main). It is the last job, green only when the decision and the gates are green; a
+# decision that failed or was cancelled, or a run cancelled while the gates ran, leaves it red, never a pass. The gates run for every
+# path that is not the bot project's or shared, so a new file that nobody has thought of runs them. The bot project's own files
+# (bot/, .claude/, the bot bundle at the root) do not: our embedded-guide check is red by design until we embed their new guide. So a
+# pull request of theirs that also changes something both halves share (README.md, LICENSE, CLAUDE.md, planning/) gets the two checks
+# that read those, in the first job, and not the gates. A push to main that touches a path of ours runs them; a push of a shared file
+# alone does not, for the same reason. A run that somebody starts by hand, or a push, reports under another name: it may not answer
+# for a pull request's check. Added with client v2.6.165 (17 Oct 2026).
 name: client gates
 
 on:
   pull_request:
-    paths:
-      - 'client/**'
-      - 'elysium-vtes-bord.html'
-      - 'elysium-server.js'
-      - 'START-HERE.html'
-      - 'Elysium_-_Host_Guide.docx'
-      - 'start-*'
-      - 'LICENSE'
-      - 'README.md'
-      - 'CLAUDE.md'
-      - '.github/workflows/client-gates.yml'
   push:
     branches: [main]
     paths:
@@ -26,10 +22,8 @@ on:
       - 'START-HERE.html'
       - 'Elysium_-_Host_Guide.docx'
       - 'start-*'
-      - 'LICENSE'
-      - 'README.md'
-      - 'CLAUDE.md'
       - '.github/workflows/client-gates.yml'
+      - '.github/workflows/served-check.yml'
   workflow_dispatch:
 
 permissions:
@@ -40,7 +34,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: client-changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      client: ${{ steps.diff.outputs.client }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # the scan reads the message of every commit of the pull request, not the last one's alone
+      - name: Does the change touch a path of ours? (a pull request's merge commit against its base; every other event runs the gates)
+        id: diff
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "client=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
+          printf '%s\n' "$files"
+          # what is not the bot half's and not shared is ours: a path that nobody has thought of runs the gates
+          if grep -qvE '^(bot/|\.claude/|elysium-bot\.js$|elysium-cardfx\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|\.github/workflows/bot-gates\.yml$|README\.md$|LICENSE$|CLAUDE\.md$|\.gitignore$|planning/|$)' <<< "$files"; then
+            echo "client=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "client=false" >> "$GITHUB_OUTPUT"; echo "::notice::no path of the client half changed: the gates are skipped and client-gates succeeds"
+            if grep -qE '^(README\.md$|LICENSE$|CLAUDE\.md$|planning/)' <<< "$files"; then echo "shared=true" >> "$GITHUB_OUTPUT"; fi
+          fi
+      - name: A file both halves share at the root has changed, and nothing else of ours (the name and quote scan, the licence and the root copy)
+        if: ${{ steps.diff.outputs.shared == 'true' }}
+        shell: bash
+        working-directory: client
+        run: |
+          python3 tools/public-scan.py --diff HEAD^1..HEAD
+          node check-versions.js
+
   gates:
+    needs: changes
+    if: ${{ needs.changes.outputs.client == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -49,7 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0       # the scan reads the message of every commit of the pull request, not the last one's alone
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -70,6 +98,9 @@ jobs:
       - name: Client suite (with the released bot beside it)
         if: ${{ !cancelled() }}
         run: node test-client-logic.js
+      - name: Real pages on the real server, through a rejoin, a loaded match and a seat takeover (client v2.6.196)
+        if: ${{ !cancelled() }}
+        run: node test-loopback.js
       - name: The rules engine, and the client's embedded copy of it (client v2.6.193)
         if: ${{ !cancelled() }}
         run: |
@@ -100,3 +131,20 @@ jobs:
           ln -sfn "$RUNNER_TEMP/elysium-src" elysium-src
           node elysium-build.js "$RUNNER_TEMP/rebuilt.html"
           cmp elysium-vtes-bord.html "$RUNNER_TEMP/rebuilt.html"
+
+  client-gates:
+    name: ${{ github.event_name == 'pull_request' && 'client-gates' || 'client-gates (not a pull request)' }}      # a hand run on a pull request's branch tests another tree, without the scan: it may not answer for the required check
+    needs: [changes, gates]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The decision and the gates
+        env:
+          DECIDED: ${{ needs.changes.result }}
+          CLIENT: ${{ needs.changes.outputs.client }}
+          GATES: ${{ needs.gates.result }}
+        run: |
+          echo "decision: $DECIDED, client paths: ${CLIENT:-?}, gates: $GATES"
+          if [ "$DECIDED" = success ] && [ "$CLIENT" = false ] && [ "$GATES" = skipped ]; then exit 0; fi
+          [ "$DECIDED" = success ] && [ "$CLIENT" = true ] && [ "$GATES" = success ]

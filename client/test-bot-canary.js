@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================================
-   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.10.0
+   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.11.0
    ----------------------------------------------------------------------------
    PROTOCOL.md §12 is the authoritative, "frozen" bot contract. Three things
    must agree at all times: (1) what §12 DOCUMENTS, (2) what the CLIENT
@@ -60,6 +60,8 @@
    lines the client writes for a human's card that asks something of the blockers, which are the bots' own; a live bot that holds
    to them in the middle of the human's action. Section 13 has the examples of uCa and caAt ready, the names the bot project
    means to give the two announce lines in L12.
+   v1.11.0 (23 Dec 2026, client v2.6.196): section 15 has an example of bot v0.7.1's four new lines too (the handoff of 22 Dec,
+   section 2). The client's engine makes nothing of them yet; when the Stage says them, their `null` becomes a fact.
    ========================================================================== */
 
 const fs = require('fs');
@@ -766,6 +768,10 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     // two forms of these that the handoff's table does not name; the bots' readers do
     ['TERM_toll', 'Where the Veil Thins ' + D + ' minions without Auspex burn 1 blood to attempt to block this action.', { k: 'term', t: 'toll', n: 1, life: false, no: 'Auspex' }], ['TERM_malus', 'Fiendish Tongue ' + D + ' Anarchs get \u22121 intercept this action.', { k: 'term', t: 'malus', n: 1, who: 'Anarchs' }]
   ];
+  const V71 = [   // bot v0.7.1 (HANDOFF-to-main-2026-12-22-v0.7.1.md, section 2): a combat that follows the action's own, a strike no dodge helps against, an attempt given up
+    ['QUEUED', 'Glissando (G6) ' + D + ' a combat with ' + V + ' is queued (Hedonism).', null], ['QUEUEOVER', "Glissando (G6)'s queued combat is over (Hedonism).", null], ['QUEUEOVER', "Glissando (G6)'s queued combat does not take place (Hedonism).", null], ['UNDODGE', "Brunhilde (G3 ADV)'s strike cannot be dodged (Dust Up).", null], ['RESIGN', 'Adrianne (G1) resigns the attempt to block (Where the Veil Thins).', null]
+  ];
+  V71.forEach(x => { if (!V5_GRAMMAR || V5_GRAMMAR[x[0]]) V5.push(x); else console.log('  \u25cb bot older than v0.7.1: it does not write ' + x[0]); });
   if (!V5_GRAMMAR) console.log('  \u25cb bot older than v0.7.0: it has none of the 43 lines of section 15, so only the client\'s reading of them is checked');
   else ok(Object.keys(V5_GRAMMAR).every(k => V5.some(x => x[0] === k)), 'every line of the bots\' V5 grammar has its example here (new: ' + Object.keys(V5_GRAMMAR).filter(k => !V5.some(x => x[0] === k)).join(', ') + ')');
   V5.forEach(([k, line, want]) => { if (V5_GRAMMAR) ok(V5_GRAMMAR[k] && V5_GRAMMAR[k].test(line), 'the bots still write ' + k + ' so: "' + line + '"'); const f = RULES ? RULES.read(line) : undefined;

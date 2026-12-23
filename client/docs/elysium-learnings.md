@@ -1,8 +1,69 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.195 / server v2.6.56 / bot v0.7.0 tested beside the suite, last updated 22 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.198 / server v2.6.58 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, after the releases (THE WATCHDOG SAYS HOW FAR):**
+- **A green light answers the question it was built for, and is read as the answer to another.** The watchdog asked *are these bytes ours?* and everybody read *is the site up to date?* It said OK while the site stood 25 days behind. Let the first line say what was found, with its age, and not only whether it is well.
+- **A check that sometimes does not run cannot be required.** With a path filter on the workflow, a pull request that touches none of the paths waits for ever for a check that never comes. Let the job always run, and let it decide by itself what there is to do.
+- **What we have written ourselves is no evidence.** *The automated deploy* stood in twelve notes, each copied from the one before; nobody had seen it. The repository could be searched for it in a minute, and the site's own bytes say when it last followed a merge.
+- **An alarm is tried with the worst answer, which is none.** Each request waited as long as the site liked, and at the job's own limit GitHub cancels the job together with the step that sends the line. The one case the alarm was for would have been silent. Give every wait a limit of its own, well inside the outer one.
+- **List what is somebody else's, not what is yours.** The gates ran for the paths on a list, so a new directory that both halves write was on nobody's. Turned round, what nobody has thought of is checked.
+
+**23 Dec 2026, last (WHAT THE PAGE SAYS IS SO — v2.6.198 / srv-2.6.58):**
+- **A promise in the interface is part of the program, and nothing tests it.** *Anonymous* was true when it was written; the ten last lines of the log came to the report later, and with them every name at the table. A sentence about data now has a test that builds
+  the record and reads it, and the record's author has the sentence in view (the manifest and About name each other).
+- **Take the names out before anything is cut.** A line of 200 characters ended in half a name, and half a name is no name to the one who replaces them.
+- **A name is a word.** Somebody called Al is in *Alastor*, and *Ann* is in *Ann Marie*: whole words, the longest first, and all in one pass, or the second round reads what the first one wrote.
+- **A limit of size is no limit of age.** The error log was cut at a size it reaches only on a busy host; on a quiet one a report stayed for ever. And what is to be done once a day is done at the start as well: a server that is restarted every day never gets a day old.
+- **One text said on every copy of the page is true for one of them.** What is so of the official server stands on a page that came from it, and on no other.
+- **What must work when everything else has failed may read nothing that comes later.** The list of names asked a `let` that stood seven thousand lines further down. A report that was due while the page was still being built stopped there, inside its own `try`, and the week without policy reports that is to decide whether the
+  policy may block would have been quiet for that reason. A test now lets the page start with a report already waiting.
+- **"Encrypted" is a word about one file, not about the room it lies in.** The hand is sealed, and beside it lie the deck as it was loaded, what is left of it and the board: what is missing is the hand. Before a sentence says who cannot read something, take everything that person has and try to work it out.
+
+**23 Dec 2026, later (THE SEAT COMES BACK — v2.6.197 / srv-2.6.57):**
+- **An open question is time in which everything else goes on.** While *Restore your board?* stood on the screen, the timers sent the empty board and the empty hand, and the server kept them. Take what is there first; ask, if at all, about what
+  can still be changed. The same dialog could be answered by a press that was meant for another one.
+- **Two readers of one thing drift apart.** The server's copy of a board had a reader of its own, and it had missed nine fields over a year, one release at a time. It is now put into the shape of a save and read by the reader of saves,
+  and a test sends a board with an unusual value in every field out and back.
+- **Two messages that are one picture go in one step.** The hand and the board belong together: a page that closed between them left a card on both sides or on neither. In one step the worst copy is an old one, never an impossible one.
+- **Never compare two clocks.** Which copy is newer is asked as *how long ago*: the server says its age in milliseconds by its clock, the page its own by its own. And ask first whether the copies are of the same match, then whether they
+  fit the piles, and only then how old they are.
+- **A name that is worked out when something is written belongs to whoever is there then.** The autosave took its name from the room at each write, so a lobby and a hotseat deleted the solo game. A record gets its name when the thing is made.
+- **Who is next, asked at the moment of telling, is wrong when two things happen at once.** Two ousts of one event are told one after the other; the first one is out when the second is told. Keep since when, and what has begun since.
+- **What comes back by itself must say everything it said the first time.** The page's own rejoin left out its version, so the server took it for an old page at the next loaded match and sent it away. The same rejoin brought a watcher back three seconds after the host
+  had removed them: a page needs to hear *you were sent away* apart from *the line is gone*.
+- **A guard belongs to every writer of the thing, not to the one that was found.** The autosave rested while the seat was open in another tab; the save at closing did not, and the tab that closed last won. Both now ask one function.
+- **A time window alone is no event.** Two ousts within five seconds were one event, until the host cleared two empty chairs, or two players gave up at the end of an evening. A window needs a second condition that says what the two have in common (here: both out of pool).
+- **A mark that says *this is the last word* outlives the moment it was true.** The save that a closing page wrote was marked as its last, so that it won over a server's copy that arrived a blink later. Ten seconds after the reload the mark still stood, and took back a card that had been played since. What the
+  mark was for can be asked of the two copies themselves: do they tell the same?
+- **An order beats a clock.** Which of two copies is newer was asked of the time since: when the line went, when the board came. But a page notices a dead line late, and saves an old table with the time of the saving. The server now numbers the lines of a seat, and a copy that came by an earlier line than the
+  server's is out of date. Where one side can count, let it count.
+- **Ask who else has it before you throw a copy away.** Two copies of a seat, the newer one counts -- and in a room without a password the newer one has no hand. The rule was right for the board and lost the hand.
+- **A mend is new code.** The second look at the mended draft found as much as the first look at the draft, and all of it in what the first one had led to. Give the mends to the same readers, with their own scripts, before anything is counted as done.
+- **"There is none" and "I do not know" are two answers.** A page that comes back is told when the shared counters are closed. After a restart the server had none to tell of and said *closed*, and that ended the combat on every screen. Whoever has just started, or could not open something, does not know: it says so, or nothing.
+- **Is it the same one? Ask for a mark, not for a time.** Board and hand are one copy, and one number said how old both were. A page that cannot open the hand sends boards; the number moved on, and the browser that did have the hand was told that its copy was old. The first mend gave the hand a number too, and a test for
+  something else showed the next hole: within one line the browser's copy can be the older one. Now the copy says *which* sealed hand it was made beside, and the server either still holds that one or it does not.
+- **Before you delete, ask whose word it was that made it worthless.** *The table is gone* and *your seat is somebody else's* both came as "you cannot rejoin", and the page threw its copy away in both cases. In the second one it can be the only copy there is.
+- **A test table that copies a rule of the server copies its fault.** The loopback table closed a line the way the server did, seat only, and so nobody saw that a watcher was never taken off the list. The table now calls the server's own function.
+
+**23 Dec 2026 (THE HAND STAYS HIDDEN — v2.6.196 / srv-2.6.56):**
+- **An id that two lists count up from one is two ids.** The board was numbered anew when it came back, the hand kept its numbers, and both began at c1. Whoever recreates things from a copy
+  uses the copy's ids, and moves the counter past all of them before the first one is made.
+- **A Map that is written with a taken key loses a card without a word.** `makeCard` overwrote; the zones still listed the id, so everything looked whole and named the wrong card. The place where
+  a thing gets its id is the place to refuse a taken one.
+- **Publishing asks two things: is it listed here, and does it say that it lies here.** One of them alone published the hand. The second question costs nothing and stops the next fault of this kind, too.
+- **695 green tests and a hand in the open.** Each side was tested with messages written by hand for it, and in those the ids never met. A sequence between client and server is tested with both of them running
+  (`test-loopback.js`); a virtual clock makes thirty seconds of it cost nothing.
+- **The judge must not get its facts from the accused.** A check that no hand card is on the published board passes when the faulty page has already put it there. The loopback table keeps its own list of
+  the names it has laid face up, and every other name that reaches another page is a leak.
+- **What the faulty version wrote is still there after the mending.** The new page read its own copies right and a copy that v2.6.195 had made after the fault wrong: the hand's names were on that board already. A fix
+  of what is written needs a test that reads what the old version wrote (deal, restore and save on the old client; load on the new one).
+- **A question that a player answers by acting must see that they acted.** "Burn the one that is wrong" came back at every reload, because the server never got the hand's new id. Follow a message to the state it asks for.
+- **A toast that another toast follows in the same step is never read.** The test collected all of them and passed; in the browser only the last one stood. Assert on the one that stays.
+- **A stub that stands in front of a global hides it from the tests that swap it.** The harness first passed the clock and the socket to every client, and a test that replaces `global.WebSocket` no longer
+  reached it. Shadow only what the test hands over.
 
 **22 Dec 2026, night (ONE LIST — documents only):**
 - **A pull request's answer may stand in its comments.** Three reviews were read as files, and START-HERE said that three of their findings and two of the reports were not tried. Both

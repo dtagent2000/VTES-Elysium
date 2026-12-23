@@ -29,6 +29,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').filter(Boolean); } catch (e) { return []; } }
 
 (async () => {
+  const rowAt = (d, m) => JSON.stringify({ ts: new Date(Date.now() - d * 86400000).toISOString(), kind: 'crash', ver: '2.6.1', msg: m }) + '\n';   /* srv-2.6.58: what an earlier start left behind */
+  fs.writeFileSync(LOG, rowAt(90, 'three months old')); fs.writeFileSync(LOG + '.1', rowAt(61, 'too old') + rowAt(59, 'young enough') + '{"ts":"20', { mode: 0o600 });   /* and half a line, of a server that was killed while it wrote */
   console.log('\nElysium - error endpoint live smoke (port ' + PORT + ', data ' + DATA + ')\n');
   const child = spawn(process.execPath, [SRV, String(PORT), '--data-dir', DATA], { stdio: ['ignore', 'pipe', 'pipe'] });
   let up = false;
@@ -37,6 +39,10 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
   const t0 = Date.now();
   while (!up && Date.now() - t0 < 8000) await sleep(100);
   ok(up, 'server boots on a random port with an isolated tmp --data-dir');
+  ok(!fs.existsSync(LOG) && fs.readFileSync(LOG + '.1', 'utf8').split('\n').filter(Boolean).length === 1 && /young enough/.test(fs.readFileSync(LOG + '.1', 'utf8')) && !fs.readdirSync(DATA).some(f => /errors.*tmp/.test(f)),
+     'srv-2.6.58: records older than sixty days are gone after the start, on the disk as well, and nothing else is but half a line');
+  ok(fs.readFileSync(LOG + '.1', 'utf8').endsWith('\n') && (process.platform === 'win32' || (fs.statSync(LOG + '.1').mode & 0o777) === 0o600), 'srv-2.6.58: the next record begins a line of its own, and who may read the file is as it was');
+  for (const f of [LOG, LOG + '.1']) try { fs.unlinkSync(f); } catch (e) {}   /* the rest begins with an empty log, on an older server too */
 
   /* 1) a valid post answers 204 and lands exactly one whitelisted JSONL row -- B-63: WITH a dump that round-trips */
   const r1 = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -89,6 +95,12 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
 
   /* HB2c (srv-2.6.28): the two bot-loader statics */
   const B = 'http://127.0.0.1:' + PORT;
+  /* srv-2.6.57 (#125, 02): the page is the page with a query too -- a join link (PROTOCOL §9), or a link that something has added its own marks to */
+  { const at = async u => { const r = await fetch('http://127.0.0.1:' + PORT + u); return { s: r.status, n: (await r.text()).length, h: r.headers.get('content-type') + r.headers.get('cache-control') + !!r.headers.get('x-content-type-options') }; }, page = await at('/');
+    let same = page.s === 200 && page.n > 1e5; for (const u of ['/index.html', '/?server=x&room=R&name=N', '/?utm_source=chat', '/?', '/index.html?mode=lite']) { const r = await at(u); same = same && r.s === 200 && r.n === page.n && r.h === page.h; }
+    ok(same, 'the page is served with or without a query, the same bytes and headers (srv-2.6.56 answered 404 to every address with one)');
+    let none = true; for (const u of ['/index.htmlx', '/index.html/', '/x?server=x', '//?x', '/elysium-saves.json?x']) none = none && (await at(u)).s === 404; ok(none, 'and no other address becomes the page'); }
+
   const g1 = await fetch(B + '/elysium-bot.js');
   ok(g1.status === 200 && /^application\/javascript/.test(g1.headers.get('content-type') || '')
        && g1.headers.get('x-content-type-options') === 'nosniff'
@@ -274,6 +286,32 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
     const end = new Promise(r => c52.on('exit', r)); c52.kill('SIGTERM'); await Promise.race([end, sleep(2000)]); try { c52.kill('SIGKILL'); } catch (e) {}
     try { fs.rmSync(DATA52, { recursive: true, force: true }); } catch (e) {}
   } else console.log('  (the srv-2.6.52 crash checks need Node 22\'s WebSocket -- skipped here)');
+  /* 9) v2.6.198 (#124, the owner's decision on Q7): the digest tells the channel how many and of which versions, never what anybody wrote; #125: and when the watchdog last ran */
+  {
+    const cp = require('child_process'), http = require('http'), D = fs.mkdtempSync(path.join(os.tmpdir(), 'ely-digest-')), DIG = process.env.ELY_DIGEST || path.resolve(__dirname, 'elysium-error-digest.js');
+    const now = Date.now(), row = (o, i) => JSON.stringify(Object.assign({ ts: new Date(now - 3600000 + i * 1000).toISOString() }, o)), W = 'elysium-errors.log';
+    fs.writeFileSync(path.join(D, W), [{ kind: 'crash', ver: '2.6.198', msg: 'SECRET message' }, { kind: 'crash', ver: '2.6.198', msg: 'SECRET other' }, { kind: 'crash', ver: '2.6.197', msg: 'Script error.' }, { kind: 'report', ver: '2.6.198', note: 'SECRET note', summary: { deckName: 'SECRET deck' }, ring: [{ t: 1, m: 'SECRET line' }], dump: { game: {} } },
+      { kind: 'csp', ver: '@everyone SECRET', msg: 'SECRET policy' }, { kind: '__proto__', ver: '2.6.198' }, { kind: 'csp', ver: '070.1234.5678', msg: 'SECRET number' }, { kind: 'server', ver: 'srv-2.6.58', msg: 'SECRET server' }].map(row).join('\n') + '\n');
+    const seen = [], ago = h => ({ workflow_runs: [{ created_at: new Date(Date.now() - h * 3600000).toISOString(), conclusion: 'success' }] }); let watch = ago(3), code = 200, hook = 204;
+    const web = http.createServer((q, a) => { let b = ''; q.on('data', d => { b += d; }); q.on('end', () => { seen.push({ m: q.method, u: q.url, b }); if (q.method === 'POST') { a.writeHead(hook); return a.end(); } if (code === 'drip') { a.writeHead(200); const t = setInterval(() => { try { a.write(' '); } catch (e) {} }, 200); a.on('close', () => clearInterval(t)); return; } a.writeHead(code); a.end(JSON.stringify(watch)); }); });
+    await new Promise(r => web.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + web.address().port, posts = () => seen.filter(s => s.m === 'POST').map(s => JSON.parse(s.b));
+    const run = (...a) => new Promise(r => cp.execFile(process.execPath, [DIG, '--data-dir', D, '--webhook', base + '/hook', '--watch-api', base, ...a], { timeout: 40000 }, (e, so, se) => r({ code: e ? e.code : 0, out: String(so), err: String(se) })));
+    const dry = await run('--dry-run'); ok(/crash ×2 — 2\.6\.198 ×2/.test(dry.out) && /not Elysium's ×1/.test(dry.out) && /report sent by a player ×1 — 2\.6\.198 ×1 \(1 with a snapshot\)/.test(dry.out) && /policy report[^\n]*×2 — other ×2/.test(dry.out) && !/070/.test(dry.out) && /· other ×1/.test(dry.out) && /the server itself ×1 — srv-2\.6\.58/.test(dry.out), 'the digest counts each kind and its versions');
+    ok(!/SECRET|@everyone/.test(dry.out), 'and prints nothing that a player, a page or a stranger wrote'); const det = await run('--dry-run', '--details'); ok(/SECRET message/.test(det.out) && /SECRET note/.test(det.out) && /SECRET line/.test(det.out), 'on the server itself --details shows it'); eqDigest(seen.length, 0, 'a dry run asks nobody and posts nothing');
+    const real = await run('--details'); const p = posts(); ok(real.code === 0 && p.length === 1 && /crash ×2/.test(p[0].content) && !/SECRET|@everyone/.test(JSON.stringify(p[0])) && JSON.stringify(p[0].allowed_mentions) === '{"parse":[]}', 'what is posted holds counts only, with --details too, and can call on nobody');
+    await run(); ok(posts().length === 1, 'nothing new, nothing posted');
+    await run('--watch', 'some/repo'); ok(posts().length === 1 && seen.some(s => s.u === '/repos/some/repo/actions/workflows/served-check.yml/runs?event=schedule&per_page=1'), 'a watchdog that ran today says nothing by itself');
+    watch = ago(100); await run('--watch', 'some/repo'); ok(posts().length === 2 && /no daily run for 4 days/.test(posts()[1].content), 'one that has stopped does'); await run('--watch', 'some/repo', '--min', '10'); ok(posts().length === 2, 'the storm alarm does not ask');
+    code = 403; const no = await run('--watch', 'some/repo', '--heartbeat'); ok(no.code === 0 && posts().length === 3 && /GitHub did not say \(HTTP 403\)/.test(posts()[2].content), 'no answer is said, and stops nothing');
+    const last = () => posts().slice(-1)[0].content, n = () => posts().length; let k = n();
+    for (const c of [404, 301, 410]) { code = c; await run('--watch', 'some/repo'); ok(n() === ++k && last().includes('GitHub knows no served-check.yml in some/repo** (HTTP ' + c + ')'), 'a repository or a workflow that is not there (' + c + ') is told, also on a day without records'); }
+    code = 200; watch = { workflow_runs: [] }; await run('--watch', 'some/repo'); ok(n() === ++k && /no daily run is on record/.test(last()), 'so is a schedule that has never run'); watch = ago(5); watch.workflow_runs[0].conclusion = 'failure'; await run('--watch', 'some/repo', '--heartbeat'); ok(n() === ++k && /ran 5 h ago, RED/.test(last()), 'and a red one is called red');
+    const typo = await run('--watch', 'https://github.com/some/repo'); ok(n() === k && /--watch wants ACCOUNT\/REPOSITORY/.test(typo.err), 'a repository in another form is said to whoever runs it'); code = 'drip'; const t1 = Date.now(), dr = await run('--watch', 'some/repo', '--heartbeat'); ok(n() === ++k && /GitHub did not say \(no whole answer in 20 s\)/.test(last()) && Date.now() - t1 < 30000, 'an answer that drips does not hold the digest (' + (Date.now() - t1) + ' ms' + dr.err.slice(0, 80) + ')'); code = 200; watch = ago(3);
+    fs.appendFileSync(path.join(D, W), row({ ts: new Date(Date.now() - 2000).toISOString(), kind: 'crash', ver: '2.6.198', msg: 'late' }, 0) + '\n'); hook = 500; const bad = await run(); ok(bad.code === 1 && n() === ++k, 'a post that fails'); hook = 204; await run(); ok(n() === ++k && /1 new record/.test(last()), '... is tried again the next time');
+    fs.appendFileSync(path.join(D, W), row({ ts: new Date(Date.now() - 1000).toISOString(), kind: 'crash', ver: '2.6.198', msg: 'before the mark' }, 0) + '\n'); const st = path.join(D, 'elysium-digest-state.json'); fs.writeFileSync(st, '{"lastTs":""}'); await run('--mark-only'); await run(); ok(n() === k && JSON.parse(fs.readFileSync(st, 'utf8')).lastTs > new Date(Date.now() - 60000).toISOString(), '--mark-only: what lies there is taken as read');
+    web.close(); if (web.closeAllConnections) web.closeAllConnections(); try { fs.rmSync(D, { recursive: true, force: true }); } catch (e) {}
+  }
+  function eqDigest(a, b, name) { ok(a === b, name + (a === b ? '' : ' (' + a + ')')); }
   try { fs.rmSync(DATA3, { recursive: true, force: true }); } catch (e) {}
   try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {}
   try { fs.rmSync(DATA2, { recursive: true, force: true }); } catch (e) {}

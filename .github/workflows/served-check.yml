@@ -1,19 +1,29 @@
 # The served-bytes watchdog (client v2.6.173, 11 Nov 2026, THE WATCHED DOOR -- the bot project's security handoff,
-# item 4). Once a day, from outside the box, it fetches what elysium.cards hands out -- the client page and the four
-# bot files -- and checks that each one is, byte for byte, a version of that root file committed to main
-# (client/served-check.js; client/test-served-check.js proves it can fail). A server that is taken over and serves
-# something else turns this run red, whoever wrote what it serves.
+# item 4; four answers since 23 Dec 2026, #125 T1). Once a day, from outside the box, it fetches what elysium.cards
+# hands out -- the client page and the four bot files -- and compares each one, byte for byte, with the versions that
+# root file has had on main (client/served-check.js; client/test-served-check.js proves it can fail). Its first line says
+#   CURRENT    the site serves what main holds
+#   BEHIND     an earlier release, and for how long        green for four days, then red: somebody forgot a deploy
+#   MIXED      files of different releases, the same        (a purge that did not reach, one half's release alone)
+#   UNKNOWN    bytes that no version on main has           red at once: a server that is taken over looks like this
+#   COULD NOT CHECK   the site did not answer this runner (Cloudflare may challenge it)
 #
 # Who hears of it: GitHub's own notice of a failed scheduled run, and -- when the repository secret
-# SERVED_CHECK_WEBHOOK holds a Discord webhook URL -- one line in that channel. A red run that says COULD NOT CHECK
-# means the site did not answer this runner (Cloudflare may challenge it), not that it served something wrong.
-# Deploy what is merged: a file deployed from a branch before its merge reads as a mismatch until the merge.
+# SERVED_CHECK_WEBHOOK holds a Discord webhook URL -- one line in that channel. Run it by hand with "Send a test line"
+# ticked to see that the line arrives. GitHub stops the schedule of a repository that has been quiet for 60 days and
+# says so to nobody here: the box's own daily digest watches this watchdog (client/docs/elysium-ops-runbook.md, 9 and 10).
+# Deploy what is merged: a file deployed from a branch reads as UNKNOWN until the merge.
 name: served check
 
 on:
   schedule:
-    - cron: '17 5 * * *'      # daily, 05:17 UTC (06:17 in Stockholm in winter)
+    - cron: '17 5 * * *'      # daily, 05:17 UTC (06:17 in Stockholm in winter); GitHub may start it hours later
   workflow_dispatch:
+    inputs:
+      test_line:
+        description: 'Send a test line to the alert channel'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,21 +38,39 @@ jobs:
     timeout-minutes: 10
     env:
       HOOK: ${{ secrets.SERVED_CHECK_WEBHOOK }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      - name: Send the test line that was asked for
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.test_line }}
+        shell: bash
+        run: |
+          if [ -z "$HOOK" ]; then echo "::error::SERVED_CHECK_WEBHOOK is not set (Settings, Secrets and variables, Actions): a red run is told to nobody but GitHub's own notice"; exit 1; fi
+          node -e 'process.stdout.write(JSON.stringify({content:"Elysium served check: a test line. A red run is told here.\n"+process.env.RUN_URL,allowed_mentions:{parse:[]}}))' > payload.json
+          curl -fsS -H 'Content-Type: application/json' --data @payload.json "$HOOK" && echo "sent"
       - uses: actions/checkout@v4
+        if: ${{ !cancelled() }}
         with:
           fetch-depth: 0       # every committed version of the root files, not only the tip
       - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
         with:
           node-version: '22'
-      - name: What elysium.cards serves is a version committed to main
+      - name: What elysium.cards serves, beside main
+        id: look
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6     # a step that runs out of time has failed, and the lines below are sent; a job that does is cancelled, and they are not
         shell: bash            # bash -eo pipefail: the check's own exit code, not tee's
         run: node client/served-check.js --base https://elysium.cards --repo . --ref origin/main | tee served-check.txt
-      - name: Tell Discord (only when SERVED_CHECK_WEBHOOK is set)
-        if: ${{ failure() && env.HOOK != '' }}
+      - name: The answer on the run's page
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
+          { echo '```'; cat served-check.txt 2>/dev/null || echo 'the check failed to run'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tell Discord (only when SERVED_CHECK_WEBHOOK is set)
+        if: ${{ !cancelled() && steps.look.outcome == 'failure' }}
+        shell: bash
+        run: |
+          if [ -z "$HOOK" ]; then echo "::warning::SERVED_CHECK_WEBHOOK is not set: this red run is told to nobody but GitHub's own notice"; exit 0; fi
           head="$(head -1 served-check.txt 2>/dev/null || true)"
-          url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          node -e 'const [h,u]=process.argv.slice(1); process.stdout.write(JSON.stringify({content:"⚠️ Elysium served check: "+(h||"the check failed to run")+"\n"+u}))' "$head" "$url" > payload.json
-          curl -sS -H 'Content-Type: application/json' --data @payload.json "$HOOK"
+          node -e 'process.stdout.write(JSON.stringify({content:"⚠️ Elysium served check: "+(process.argv[1]||"the check failed to run")+"\n"+process.env.RUN_URL,allowed_mentions:{parse:[]}}))' -- "$head" > payload.json
+          curl -fsS -H 'Content-Type: application/json' --data @payload.json "$HOOK"
