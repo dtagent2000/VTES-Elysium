@@ -1081,11 +1081,11 @@ const RULES=(function(){
     [/^(?:(.+?) )?withdraws the block\.$/, ()=>({ k:'withdraw' })],
     [/^(.+?) plays (.+?): cancels the block attempt by (.+?) \u2014 that minion cannot try again\.$/, m=>({ k:'cancelBlock', name:m[1], card:m[2], to:m[3] })],
     [/^(.+?) \u2014 (vampires|allies|minions) cannot block this action\.$/, m=>({ k:'bar', card:m[1], who:m[2] })],
-    [/^(.+?) plays Change of Target\b/, m=>({ k:'endAction', name:m[1], card:'Change of Target' })],
-    [/^(.+?) is blocked \u2014 (.+?)(?: \[[^\]]*\])?: (?:(.+?)['\u2019]s )?(.+?) is locked; the action ends unsuccessfully\.$/, m=>({ k:'endAction', name:m[1], card:m[2], to:m[3]||null, obj:m[4], blk:true })],   // Mirror Walk [THA]: the blocker is locked by the card [ANK 20191204]
-    [/^(.+?) is blocked \u2014 (.+?)(?: \[[^\]]*\])?: .+; the action ends unsuccessfully\.$/, m=>({ k:'endAction', name:m[1], card:m[2] })],
+    [/^(.+?) plays Change of Target\b/, m=>({ k:'endAction', name:m[1], card:'Change of Target', how:'ended' })],
+    [/^(.+?) is blocked \u2014 (.+?)(?: \[[^\]]*\])?: (?:(.+?)['\u2019]s )?(.+?) is locked; the action ends unsuccessfully\.$/, m=>({ k:'endAction', name:m[1], card:m[2], to:m[3]||null, obj:m[4], blk:true, how:'ended' })],   // Mirror Walk [THA]: the blocker is locked by the card [ANK 20191204]
+    [/^(.+?) is blocked \u2014 (.+?)(?: \[[^\]]*\])?: .+; the action ends unsuccessfully\.$/, m=>({ k:'endAction', name:m[1], card:m[2], how:'ended' })],
     [/^(.+?)['\u2019]s action ends unsuccessfully\.$/, m=>({ k:'endAction', name:m[1], card:null })],
-    [/^(.+?) fails \(([^()]+)\)\.$/, m=>({ k:'endAction', name:m[1], card:m[2] })],
+    [/^(.+?) fails \(([^()]+)\)\.$/, m=>({ k:'endAction', name:m[1], card:m[2], how:'failed' })],
     [/^(.+?) locks (.+?) \u2014 (.+?)(?: \[([A-Za-z+\]\[ ]*)\])? is cancelled \(its cost is still paid\)\.$/, m=>({ k:'cancelCard', name:m[1], by:m[2], card:m[3], lvl:m[4]||null })],   // a cancelled action card: the action is not performed. A bot names the card with its level ('Some Song [ANI]')
     // politics
     [/^(.+?)['\u2019]s political action succeeds \u2014 the referendum follows\.$/, m=>({ k:'succeeds', name:m[1] })],
@@ -1162,8 +1162,8 @@ const RULES=(function(){
     [/^(.+?) \u2014 minions cannot unlock this action\.$/, m=>({ k:'term', t:'noUnlock', card:m[1] })],
     // what ends an attempt or the action, or takes it up again
     [/^(.+?) plays (.+?): cancels the block attempt by (.+?) \u2014 (.+?) is locked and cannot try again\.$/, m=>({ k:'cancelBlock', name:m[1], card:m[2], to:m[3], obj:m[4], lock:true })],
-    [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?: the action of (.+?) ends( and they unlock)?; no combat\.$/, m=>({ k:'cut', name:m[1], card:m[2], lvl:m[3]||null, of:m[4], unlock:!!m[5] })],   // the blocker's own word (Obedience)
-    [/^(.+?) burns (.+?): the action at (.+) fails\.$/, m=>({ k:'cut', name:null, card:m[2], of:null })],                    // ... and the target's Methuselah's
+    [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?: the action of (.+?) ends( and they unlock)?; no combat\.$/, m=>({ k:'cut', name:m[1], card:m[2], lvl:m[3]||null, of:m[4], unlock:!!m[5], how:'ended' })],   // the blocker's own word (Obedience)
+    [/^(.+?) burns (.+?): the action at (.+) fails\.$/, m=>({ k:'cut', name:null, card:m[2], of:null, how:'failed' })],                    // ... and the target's Methuselah's
     [/^(.+?) plays ([^\u2014]+?) \u2014 (.+?) is burned \(the bleed of (\d+) is not successful\)\.$/, m=>({ k:'cut', name:null, card:m[2], of:m[3], burn:true, n:+m[4] })],   // ... who burns the acting minion with it (Archon Investigation)
     [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?: the referendum is cancelled\.$/, m=>({ k:'cut', name:m[1], card:m[2], lvl:m[3]||null, of:null, ref:true })],
     [/^(.+) has no effect: (.+)\. Its cost is not paid\.$/, m=>({ k:'noEffect', card:m[1], txt:m[2] })],                                       // right after 'It resolves': nobody blocked, and what the card was aimed at is no longer what it asks for
@@ -1246,7 +1246,7 @@ const RULES=(function(){
        react      the word is given on a bleed: its target may still reduce or bounce it
        vote       the political action succeeded: terms, votes, the count
        fight      a combat, from a block or an 'enter combat' action
-       over       out = success (nobody blocked it) | blocked | ended. A success may still come to nothing: why = 'zero' (the bleed was reduced to 0), or carried() is false
+       over       out = success (nobody blocked it) | blocked | ended (how: 'ended' or 'failed', when the line that ended it says which: what may still follow hangs on that, row 5). A success may still come to nothing: why = 'zero' (the bleed was reduced to 0), or carried() is false
      The state is a plain object; step() returns a new one and never touches the old. */
   function fresh(){ return { turn:0, phase:null, n:0, act:null, bar:null, said:null, terms:null, did:[] }; }
   function did(st, by, m, what){                                                                 // has this minion spent this action this turn? One bleed, one political action, and one action with the same card, even after it unlocks [rulebook:who-can-bleed] [rulebook:who-can-take-a-political-action] [rulebook:who-can-perform-an-action-by-default]
@@ -1346,9 +1346,9 @@ const RULES=(function(){
         if(!live && T.bot && T.bot[by] && by===(st.turn||by) && !(a && a.by===by && a.out==='ended' && a.why && a.name && a.name.indexOf(f.name)===0)){ st.act=begin(st, by, { kind:'cardU', name:f.name, cid:f.cid, card:f.card, st:f.st!=null ? f.st : null }, T); st.n=st.act.n; st.act.txt=f.txt; } return st;   // a bot asks 'Block?' about an action no line of ours described: its own words describe it
       case 'lands': if(live && mine && a.step==='react') land(a); return st;                       // 'The bleed goes through: WHO, -N pool': the actor's word that the bled Methuselah has taken it, in other words than ours or by hand (their Stage can be off, their page older). A bot writes it of its own bleed, before it says that it resolves (1.2.1)
       case 'undone': if(live && mine && (f.card ? f.card===a.card || f.card===a.from : a.name===f.name)) a.undone=true; return st;                // its player has taken the announcement back; the word that it is over follows
-      case 'endAction': if(live && mine){ if(a.undone && !f.card) st.did=unmade(st.did, a); over(a,'ended',f.card||'void'); } return st;
+      case 'endAction': if(live && mine){ if(f.how) a.how=f.how; if(a.undone && !f.card) st.did=unmade(st.did, a); over(a,'ended',f.card||'void'); } return st;
       case 'first': if(live) a.first=f.name; return st;                                          // the target of the action is the acting minion of its combat
-      case 'cut': if(live && !mine && (!f.of || !a.name || f.of===a.name) && (!f.ref || a.ref)){ if(f.name) note({ what:'cut', name:f.name, card:f.card, lvl:f.lvl }); a.cut=true; if(f.burn) a.slain=true; over(a, a.fight && a.fight.via==='block' && !f.of ? 'blocked' : 'ended', f.card); } return st;   // somebody else's card ends the action (of: before the block was resolved, and nothing more can be played on it [RTR 20180719] [ANK 20200207]). One that cancels the combat leaves the block as it is: blocked
+      case 'cut': if(live && !mine && (!f.of || !a.name || f.of===a.name) && (!f.ref || a.ref)){ if(f.name) note({ what:'cut', name:f.name, card:f.card, lvl:f.lvl }); a.cut=true; if(f.how) a.how=f.how; if(f.burn) a.slain=true; over(a, a.fight && a.fight.via==='block' && !f.of ? 'blocked' : 'ended', f.card); } return st;   // somebody else's card ends the action (of: before the block was resolved, and nothing more can be played on it [RTR 20180719] [ANK 20200207]). One that cancels the combat leaves the block as it is: blocked
       case 'goesOn': if(a && a.by===by && a.blocker && (!a.name || a.name===f.name) && (live || a.out==='blocked')){                                             // 'continue the action as if unblocked': who declined to block does not get another chance, everybody else does, the minion that blocked too [ANK 20190116]: onward(), of row 6
           Object.assign(a, onward(a, f.n)); a.log.push({ by, what:'play', name:f.name, card:f.card }); } return st;
       case 'fights': st.act=begin(st, by, { kind:'rush', name:f.name, cid:f.cid, to:f.to, obj:f.obj, card:f.card }, T); st.n=st.act.n; st.act.step='fight'; st.act.fight={ a:{ seat:by, name:f.name, cid:f.cid||null }, b:{ seat:seatNamed(T, f.to), name:f.obj, cid:null }, via:'action' }; return st;   // a card's own combat, after an action: nobody blocks it
