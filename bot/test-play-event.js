@@ -2,8 +2,9 @@
 /* test-play-event.js v1.0.0 -- THE PLAY EVENT AT THE BOTS (planning/SPEC-C-play.md; PROTOCOL section 12.3; docs/ARCHITECTURE.md, "The play event")
    A person plays, and a line comes with `play` beside it: what the bot under test then does is asked of the real bot, its real handlers and the relay's own cleaning (CORE, out of
    the read-only copy of the client: a field that the relay would cut is cut here too). Hanna and Viktor are people unless a case says otherwise; Claude is the bot at seat 1.
-     node test-play-event.js [--bot FILE] [--only WORDS] [--verbose]
-   --bot runs the cases on another bot: every case of the register is red on the bytes before the event was read, which is how it earned its place. */
+   Then our own lines (wire(), below): the bots play every position of the V5 card bench, and each event they write is held to the relay, to its line and to the others.
+     node test-play-event.js [--bot FILE] [--only WORDS] [--no-wire] [--kinds] [--verbose]
+   --bot runs the cases on another bot: every case of the register is red on the bytes before the event was read, which is how it earned its place. --kinds prints one example of each kind of event. */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const T = require('./elysium-bot-abstract.js'); if(arg('--bot')) T.useBot(arg('--bot'));
@@ -36,9 +37,32 @@ const CASES = [], add = (reg, what, want, run) => CASES.push({ reg, what, want, 
 module.exports = { table, hear, by, at, seatAt, act, add, lines, says, chats, row, vamp, card, V, FX, T, Bot, SAY, SI, sleep, CORE, stripTags, FX_NORM, html };
 for(const f of ['event-cases.js']) require(path.join(__dirname, 'tests', f));
 
+/* ---- our own lines ----
+   What the relay leaves of an event is the event; a bot and the page find it beside the line it belongs to; one id is one play; what an event hangs on or answers was said (or comes from the same
+   seat: a card's line names the action before the action's own does); every action has one end; no card of ours goes unsaid, and nothing is left waiting for a line. */
+const HEARD = ('act:bleed act:hunt act:political act:rush act:recruit act:employ act:equip act:card act:cardU act:leave act:rescue act:rescueO block:try block:cannot block:resign no:block no:react modifier reaction combat master event use vote:for '
+  + 'vote:against term:noBlock term:toll term:malus term:nextCost term:capMax term:mill end:action end:combat over:resolved over:blocked over:ended over:cancelled over:fizzled fight refuse').split(' ');
+const PAGE = new Set(['Shadow Sentinel']);   // 'VAMP plays CARD: NAME may block as though unlocked.': the page's reader takes all of it for the card's name (docs/handoffs)
+async function wire(){
+  const argv0 = process.argv; process.argv = argv0.slice(0, 2); const B = require('./test-v5-cards.js'); process.argv = argv0; const RULES = require('./elysium-rules.js'), ABOUT = /^(?:action|act|modifier|reaction|combat|master|event|use|block)$/, faults = {}, kinds = {}, ex = {}; let plays = 0, n = 0;
+  const bad = (k, x) => { const f = faults[k] = faults[k] || { n: 0, ex: [] }; f.n++; if(f.ex.length < 6) f.ex.push(x); }, sorted = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((z, y) => (z[y] = v[y], z), {}) : v), differ = (a, b) => !!a && !!b && FX_NORM(a) !== FX_NORM(b);
+  for(const c of B.CASES){ n++; let bots = null, r; const at = ' @ ' + c.card + ' \u2014 ' + c.what, seats = c.spec.seats.map(s => Object.assign({}, s, { knobs: Object.assign({}, s.knobs, { onEvent: (t, d) => { if(/play-(?:unsaid|mismatch|unknown)/.test(t)) bad(t.slice(4), JSON.stringify(d) + at); if(s.knobs && s.knobs.onEvent) s.knobs.onEvent(t, d); } }) }));
+    try { r = await T.runWindow(Object.assign({}, c.spec, { seats, tailMs: 3000, log: () => {}, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); } })); } catch(e){ bad('threw', e.message + at); continue; }
+    const R = { started: true, players: r.seats.map(x => ({ name: x.name })) }, ids = {}, all = new Set(r.wire.map(x => (x.m.play || {}).id).filter(Boolean)), acts = {};
+    for(const { seat, m } of r.wire){ if(m.t === 'board' && m.pub){ R.players[seat - 1].pub = m.pub; R.players[seat - 1].own = m.own || m.pub; } const p = m.play; if(!p || (m.t !== 'log' && m.t !== 'say')) continue; plays++;
+      const text = m.t === 'say' ? 'say ' + SAY[m.i] : stripTags(m.html), what = text + '  ' + JSON.stringify(p) + at, q = CORE.cleanPlay(R, seat, JSON.parse(JSON.stringify(p))), k = p.p + (p.p === 'over' ? ':' + p.how : p.kind ? ':' + p.kind : ''); kinds[k] = (kinds[k] | 0) + 1; if(!ex[k]) ex[k] = text + '\n    ' + JSON.stringify(p);
+      if(q){ delete q.v; delete q.seat; } if(!q || sorted(q) !== sorted(p)) bad('the relay leaves something else of it', what);
+      if(m.t === 'log' && ABOUT.test(p.p)){ if(!bots[0]._evFits(p, r.seats[seat - 1].name, text)) bad('its line is about something else (a bot)', what); const f = RULES.read(text); if(f && (differ(p.by && p.by.name, f.name) || differ(p.card && p.card.name, f.card)) && !PAGE.has(p.card && p.card.name)) bad('its line is about something else (the page)', what); }
+      if(ids[p.id] && ids[p.id].p !== p.p) bad('one id, two plays', what); ids[p.id] = p; ['on', 're'].forEach(x => { if(p[x] && !all.has(p[x])) bad('it hangs on nothing', what); }); if(p.on && ids[p.on] && !/^(?:act|fight|master|event)$/.test(ids[p.on].p)) bad('it hangs on no action', what);
+      if(p.p === 'act') (acts[p.id] = acts[p.id] || { said: 0, over: [], seat, what }).said++; if(p.p === 'over' && acts[p.on]) acts[p.on].over.push(p.how); }
+    bots.forEach(b => { (b._evDue || []).forEach(x => bad('no line names the card', x.k + ' (' + x.window + ')' + at)); (b._evRide || []).filter(f => !f.only).forEach(f => bad('still waiting for a line', b.o.name + ' ' + f + at)); });
+    const L = Object.values(acts); L.forEach((a, i) => { if(!a.over.length && !L.slice(i + 1).some(z => z.seat === a.seat)) bad('an action without its end', a.what); if(a.over.length > a.said && !(a.over.length === a.said + 1 && a.over.includes('blocked'))) bad('an action ends twice', a.over.join() + ' ' + a.what); }); }
+  HEARD.filter(k => !kinds[k]).forEach(k => bad('never written', k)); if(argv.includes('--kinds')) Object.keys(ex).sort().forEach(k => console.log(k + ' \u00d7' + kinds[k] + '\n    ' + ex[k]));
+  Object.keys(faults).forEach(k => { console.log('  \u2717 ' + k + ' \u00d7' + faults[k].n); faults[k].ex.forEach(x => console.log('      ' + x.slice(0, 460))); }); console.log('our own lines: ' + plays + ' events of ' + Object.keys(kinds).length + ' kinds over ' + n + ' positions, ' + (Object.keys(faults).length ? 'NOT in order' : 'all in order')); return !Object.keys(faults).length; }
+
 async function main(){
   let ok = 0, bad = 0; const only = arg('--only');
   for(const c of CASES){ if(only && !(c.reg + ' ' + c.what).includes(only)) continue; let got; try { got = await Promise.race([Promise.resolve(c.run()), sleep(20000).then(() => 'no answer in 20 s')]); } catch(e){ got = 'threw: ' + (e && e.message) + (argv.includes('--verbose') ? '\n' + e.stack : ''); }
     const g = typeof got === 'string' ? got : JSON.stringify(got), w = typeof c.want === 'string' ? c.want : JSON.stringify(c.want), y = g === w; y ? ok++ : bad++; console.log((y ? '  \u2713 ' : '  \u2717 ') + (c.reg ? c.reg + ' ' : '') + c.what + (y ? '' : '\n      got  ' + g + '\n      want ' + w)); }
-  console.log('\nplay event: ' + ok + '/' + (ok + bad)); process.exit(bad ? 1 : 0); }
+  console.log('\nplay event: ' + ok + '/' + (ok + bad)); if(!only && !arg('--bot') && !argv.includes('--no-wire') && !(await wire())) bad++; process.exit(bad ? 1 : 0); }
 if(require.main === module) main().catch(e => { console.error(e); process.exit(2); });
