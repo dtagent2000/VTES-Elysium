@@ -591,6 +591,7 @@ const personaKey = n => { const k = String(n == null ? '' : n).trim().toLowerCas
    does and the client's NORM_LETTERS does, so both halves key a card the same way. */
 const FX_NORM_LETTERS = { '\u0142': 'l', '\u0141': 'l', '\u00f8': 'o', '\u00d8': 'o', '\u0153': 'oe', '\u0152': 'oe', '\u00e6': 'ae', '\u00c6': 'ae',
                           '\u00df': 'ss', '\u0111': 'd', '\u0110': 'd', '\u00f0': 'd', '\u00d0': 'd', '\u00fe': 'th', '\u00de': 'th', '\u0131': 'i' };
+const recOf = (o, k, mk) => { if(k === '__proto__') k = ' ' + k; return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : (o[k] = mk()); };   // the record under a name off the wire: '__proto__' and 'constructor' are names like any other, and none of them may write into every object there is
 const FX_NORM = n => String(n || '').replace(/\u2122/g, 'tm')
   .replace(/[\u0142\u0141\u00f8\u00d8\u0153\u0152\u00e6\u00c6\u00df\u0111\u0110\u00f0\u00d0\u00fe\u00de\u0131]/g, ch => FX_NORM_LETTERS[ch])
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -1330,7 +1331,7 @@ class Bot {
     if((m.t === 'chat' || m.t === 'say' || m.t === 'log') && m.who && m.who !== this.o.name){ this._floorSeen(m); this._refHeardOf(m); }   // v0.6.240 (D-137): another seat's bubble holds the floor -- stamped before any handler queues my answer; the vote round hears its voters
     if(BEAT_VERBS.has(m.t) && m.who && m.who !== this.o.name) this._lastTableAt = Date.now();   // v0.6.152 (the project owner found that the bot answered quick phrases and blocks in the same instant): a visible act by SOMEBODY ELSE re-anchors my beat -- _pace waits paceMs from the latest of my own act and the table's, so a human's 'No block' / Block! / tally is always followed by a breath before I move. Server ledger lines carry no who and never re-anchor (they echo MY acts).
     try{ const ev = m.play ? this._evTake(m) : null;   // the play event beside the line (EVC)
-      if(!ev) h(m); else { const was = this._evCur, to = this._evTo; this._evCur = ev; this._evTo = this._evMineOf(ev); try { if(!this._evRead(m, ev)) h(m); this._evAfter(m, ev); } finally { this._evCur = was || null; this._evTo = to || null; } } }                       // one bad message must never kill the process --
+      if(ev === EV_TWICE) this.o.log('said already, and read then: ' + m.play.p + ' ' + m.play.id + ' from ' + m.who); else if(!ev) h(m); else { const was = this._evCur, to = this._evTo; this._evCur = ev; this._evTo = this._evMineOf(ev); try { if(!this._evRead(m, ev)) h(m); this._evAfter(m, ev); } finally { this._evCur = was || null; this._evTo = to || null; } } }                       // one bad message must never kill the process --
     catch(e){ this.o.log('handler error (' + m.t + '):', e.message); }   // the launcher seats a whole table in ONE process
     try{ this._replaceLate(); }        // v0.6.239 (the sweep register 14.1): a card played in another seat's turn is replaced once my part in its action is over
     catch(e){ this.o.log('replace error:', e.message); }
@@ -1575,7 +1576,7 @@ class Bot {
         if(m.mode === 'block' && this._oppLastAct && (m.a | 0) > (this._oppLastAct.a | 0)) this._oppLastAct.a = m.a | 0;   // v0.6.118: announced stealth, remembered per action (the max the window reached)
         if(m.mode === 'vote' && !wasVote && !this.out){ this._refHeard = new Set(); this._onVoteOpen(m).catch(e => this.o.log('vote-open error:', e.message)); }   // P0: the polling window IS this edge; v0.6.68: .catch (fire-and-forget hardening); v0.6.240: the voters heard in this poll (_refHeardOf)
         if(this._refCall && !this._refCall.closed){ const rc = this._refCall;   // v0.6.122: my referendum is polling -- a counter moved by hand (+/- or the client's Votes menu) is a vote too; the counter CLOSING under me is a human's Resolve
-          if(m.mode === 'vote'){ if((m.a | 0) !== (rc.lastA | 0) || (m.b | 0) !== (rc.lastB | 0)){ if(m.who && this._isHumanName(m.who)){ const d = (rc.ctr = rc.ctr || {})[m.who] || (rc.ctr[m.who] = { for: 0, against: 0 }); d.for += (m.a | 0) - ((rc.seenA === undefined ? rc.lastA : rc.seenA) | 0); d.against += (m.b | 0) - ((rc.seenB === undefined ? rc.lastB : rc.seenB) | 0); }   // what each person moved the counter by (_refUntold)
+          if(m.mode === 'vote'){ if((m.a | 0) !== (rc.lastA | 0) || (m.b | 0) !== (rc.lastB | 0)){ if(m.who && this._isHumanName(m.who)){ const d = recOf(rc.ctr = rc.ctr || {}, m.who, () => ({ for: 0, against: 0 })); d.for += (m.a | 0) - ((rc.seenA === undefined ? rc.lastA : rc.seenA) | 0); d.against += (m.b | 0) - ((rc.seenB === undefined ? rc.lastB : rc.seenB) | 0); }   // what each person moved the counter by (_refUntold)
             rc.lastA = m.a | 0; rc.lastB = m.b | 0; rc.arm(); } rc.seenA = m.a | 0; rc.seenB = m.b | 0; }
           else if(wasVote) rc.done('the counter was closed'); }
         if(m.mode !== 'vote' && wasVote) this._onVoteClose();                  // P0: the referendum closed -- the once-guard re-arms   // M2 (spec §7.5-D): the table never waits on a bot with no titles; v0.4.2: the ousted stay quiet
@@ -2624,7 +2625,7 @@ class Bot {
     if(pub){ if(typeof pub.pool === 'number') o.pool = pub.pool; if(pub.counts && typeof pub.counts.hand === 'number') o.handN = pub.counts.hand; if(typeof pub.edge === 'boolean') o.edge = pub.edge; }
     o.ash = cards.filter(c => c && c.kind !== 'crypt' && c.zone === 'ash').length;
   }
-  _minionRec(seat, vamp){ const o = this._opp(seat); return o.minions[vamp] = o.minions[vamp] || { actions: 0, offensive: 0, economy: 0, utility: 0, bleeds: 0, bleedSum: 0, blocked: 0, hitMax: 0 }; }
+  _minionRec(seat, vamp){ return recOf(this._opp(seat).minions, String(vamp), () => ({ actions: 0, offensive: 0, economy: 0, utility: 0, bleeds: 0, bleedSum: 0, blocked: 0, hitMax: 0 })); }
   _actionClass(verb, cardName){   // v0.6.118d (the project owner, 18 Sep): offensive (bleed / political / rush / pool damage) · economy (hunt, blood or pool gain) · utility (the rest) -- the hit rate divides blocked by OFFENSIVE actions only, so a minion that hunts three times does not look unblockable
     if(/^bleeds for|^calls a political action|^commits diablerie/.test(verb)) return 'offensive';
     if(/^hunts/.test(verb)) return 'economy';
@@ -7072,7 +7073,7 @@ class Bot {
   _canTakeGive(seat){ const q = (this.players || []).find(x => x && x.seat === seat); return !!(q && !q.out && !q.vacant && q.online !== false); }   // v0.6.237: a seat the server hands a `give` to (it refuses an offline one: 'the card stays with you')
   _rtNote(who, ms){                                                         // Adaptive's measurement: a human's answer time, kept per human over the last tempoHist answers
     if(!who || !this._isHumanName(who) || !(ms >= 0)) return;
-    const r = this._rt[who] = this._rt[who] || []; r.push(ms); const n = this.o.tempoHist || 7; while(r.length > n) r.shift();
+    const r = recOf(this._rt, who, () => []); r.push(ms); const n = this.o.tempoHist || 7; while(r.length > n) r.shift();
   }
   _rtMedian(who){ const r = this._rt[who]; if(!r || !r.length) return null; const s = r.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; }
   _waitPlan(kind, who, step){                                               // kind: block | react | pq | vote | phase | damage | verdict (v0.6.204); who: the human(s) waited on (a name or an array of names; none = a bot-only wait); step: a combat step's number (phase)
@@ -11569,9 +11570,9 @@ class Bot {
       }
     }
     if((m = t.match(L12.bleed))){
-      const vampName = m[1], amount = parseInt(m[2], 10), evB = this._evBleed(who), target = m[3] || (evB && evB.to) || null;   // evB: whom the event aims at, where the line does not say it, and whether it is the same bleed at somebody else
+      const vampName = m[1], evB = this._evBleed(who, m), amount = evB && evB.n !== null ? evB.n : parseInt(m[2], 10), target = (evB && evB.to) || m[3] || null;   // evB: what the event says of a person's bleed
       const poolT = target && poolTargetName(target);
-      const bAnn = this._bleedAnn, bIn = evB ? evB.again && !!poolT : !!(bAnn && poolT && bAnn.vamp === vampName && bAnn.turn === (this._turnSerial | 0) && (bAnn.poolT !== poolT || bAnn.bIn)); this._bleedAnn = { vamp: vampName, poolT, at: Date.now(), bIn, turn: this._turnSerial | 0, who: poolT && this.turnSeat ? this.seatName(this.turnSeat) : who, n: amount }; this._bleedAnn.pool0 = this._seatPool(this._annTarget());   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn, so whatever is said between the two lines)
+      const bAnn = this._bleedAnn, bIn = evB && evB.again !== null ? evB.again && !!poolT : !!(bAnn && poolT && bAnn.vamp === vampName && bAnn.turn === (this._turnSerial | 0) && (bAnn.poolT !== poolT || bAnn.bIn)); this._bleedAnn = { vamp: vampName, poolT, at: Date.now(), bIn, turn: this._turnSerial | 0, who: poolT && this.turnSeat ? this.seatName(this.turnSeat) : who, n: amount }; this._bleedAnn.pool0 = this._seatPool(this._annTarget());   // V5C (the sweep register 4.6): the same bleed at another Methuselah = it was bounced (a minion bleeds once a turn, so whatever is said between the two lines)
       /* steg 2 (15 July): if THIS is MY OWN acting vampire being re-announced with
          a Target: suffix, my own action was just bounced -- update the tracked
          target so the eventual "It resolves"/late-block bookkeeping (and the
@@ -11921,8 +11922,8 @@ class Bot {
       return;
     }
     if((m = t.match(L12.votes))){
-      const vn = parseInt(m[2], 10) | 0, dir = m[3];
-      { const rc = this._refCall; if(rc && !rc.closed && who !== this.o.name){ rc[dir] += vn; { const T = (rc.told = rc.told || {})[who] || (rc.told[who] = { for: 0, against: 0 }); T[dir] += vn; } rc.by[who] = (rc.by[who] | 0) + vn; if(dir === 'against'){ rc.agBy = rc.agBy || {}; rc.agBy[who] = (rc.agBy[who] | 0) + vn; }   /* v0.6.217: the voters against, by Methuselah (the abstain's target) */ const sp = (this.players || []).find(q => q && q.name === who); if(sp && sp.bot) rc.heard.add(who); rc.paused.delete(who); rc.arm(); } }   // v0.6.122: the caller counts the frozen LINES -- bots' absolute tally writes race each other, log lines do not
+      const evV = this._evCur && this._evCur.p === 'vote' && !this._isBotName(who) ? this._evCur : null, vn = evV && typeof evV.n === 'number' ? Math.max(0, evV.n) : parseInt(m[2], 10) | 0, dir = evV && (evV.kind === 'for' || evV.kind === 'against') ? evV.kind : m[3]; if(vn !== (parseInt(m[2], 10) | 0) || dir !== m[3]) this._evOdd('play-differs', 'vote', who);
+      { const rc = this._refCall; if(rc && !rc.closed && who !== this.o.name){ rc[dir] += vn; recOf(rc.told = rc.told || {}, who, () => ({ for: 0, against: 0 }))[dir] += vn; rc.by[who] = (rc.by[who] | 0) + vn; if(dir === 'against'){ rc.agBy = rc.agBy || {}; rc.agBy[who] = (rc.agBy[who] | 0) + vn; }   /* v0.6.217: the voters against, by Methuselah (the abstain's target) */ const sp = (this.players || []).find(q => q && q.name === who); if(sp && sp.bot) rc.heard.add(who); rc.paused.delete(who); rc.arm(); } }   // v0.6.122: the caller counts the frozen LINES -- bots' absolute tally writes race each other, log lines do not
       this._refVotes = this._refVotes || { for: 0, against: 0, by: {} };
       this._refVotes[dir] += vn; this._refVotes.by[who] = (this._refVotes.by[who] | 0) + vn;
       { const k = dir === 'for' ? 'forBy' : 'agBy'; this._refVotes[k] = this._refVotes[k] || {}; this._refVotes[k][who] = (this._refVotes[k][who] | 0) + vn; }   // v0.6.234: by seat and direction (Absolute Tyranny's cut, the voter's half)
@@ -17457,6 +17458,7 @@ for(const k of Object.keys(IP)) Object.defineProperty(Bot.prototype, k, { value:
    The line then tells what the field lacks. A line without the field (an older client, a card played by hand) is read as it always was, and that stays. Of a BOT's event the ids
    are taken (which of two of one name it is); its line says the rest, and bots alone play as before.
    OUT. Below (_evMake). */
+const EV_TWICE = { twice: true };   // _evTake: this very message has been read
 const EV_STEP = 6;   // the last step of SPEC-C's section 8 that a bot reads: said as it joins
 const EV_KNOWN = new Set('action act modifier reaction combat master event use block no term vote end over fight refuse undo'.split(' '));
 const EV_ABOUT = new Set('action act modifier reaction combat master event use block'.split(' '));   // the kinds whose line is about them: a name is compared there (section 7 of the spec)
@@ -17469,7 +17471,11 @@ const EVC = {
     if(!EV_KNOWN.has(v.p)){ this._evOdd('play-unknown', v.p, m.who); return null; }
     if(m.t === 'log' && EV_ABOUT.has(v.p) && !this._evFits(v, m.who, stripTags(String(m.html || '')).trim())){ this._evOdd('play-mismatch', v.p, m.who); return null; }
     const seat = (v.seat | 0) || this._seatOfName(m.who); if(!seat) return null;
-    const ev = Object.assign({}, v, { seat }); this._evNote(ev, m.who); return ev; },
+    const w = m.t === 'say' ? 'say ' + m.i : stripTags(String(m.html || '')).trim(), old = this._evP && this._evP.get(seat + '|' + v.id);
+    if(old && !this._evAgain(v, old)){ this._evOdd('play-twice', v.p, m.who); return old.w === w ? EV_TWICE : null; }   // an id is one play (PROTOCOL 12.3): the same message once more is not read at all, another line under an old id is read as a line without the field
+    const ev = Object.assign({}, v, { seat, w }); this._evNote(ev, m.who); return ev; },
+  _evAgain(v, old){                  // the two that come again under their id: an action that goes on, for as long as it is under way, and a combat that was queued, when it begins
+    const A = this._evA; return v.p === 'act' && old.p === 'act' ? this._evMine(v.id) || (!!A && A.id === v.id && (!A.over || A.over === 'blocked')) : v.p === 'fight' && old.p === 'fight' && !!old.queued && !v.queued; },
   _evOdd(what, p, who){ const n = this._evOdds = this._evOdds || {}; n[what] = (n[what] | 0) + 1; this.o.log(what + ': ' + p + ' from ' + who); this._emit(what, { p, by: who }); },   // a fault in a writer, or a kind of play that is newer than this bot: counted, never dropped in silence
   _evFits(v, who, t){                // does the line name another minion or another card than its event? Then the event is dropped and the line alone counts
     t = t.replace(/^.{1,60}? combat \u2014 /, '');   // a bot's line in a combat begins with its own name
@@ -17478,11 +17484,11 @@ const EVC = {
     return !(card && /\b(?:plays?|played|uses|used|recruits|employs|equips|brings)\b/i.test(t) && !N(t).includes(card)); },
   _evNote(v, who){                   // the plays by their id and their seat's, and the action under way: its card's line, its row and what is played in it are one record
     const P = this._evP = this._evP || new Map(); P.set(v.seat + '|' + v.id, v); if(P.size > 400) P.delete(P.keys().next().value);
-    const A = this._evA, fresh = id => this._evA = { id, seat: v.seat, who, turn: this._turnSerial | 0, at: Date.now(), by: null, card: null, cardId: null, lv: null, tg: null, kind: null, st: null, n: null, told: 0, was: null, over: null, back: null, done: false, mods: [] };
+    const A = this._evA, fresh = id => this._evA = { id, seat: v.seat, who, turn: this._turnSerial | 0, at: Date.now(), by: null, card: null, cardId: null, lv: null, tg: null, kind: null, st: null, n: null, told: 0, over: null, back: null, sent: false, done: false, mods: [] };
     const card = (B, c) => { if(c.card) B.card = c.card.name || B.card; if(c.card) B.cardId = v.id; if(c.at) B.lv = c.at; ['m', 'o', 'x'].forEach(k => { if(c[k] !== undefined) B[k] = c[k]; }); };
     if(v.p === 'action'){ const B = v.on ? fresh(v.on) : null; if(B){ B.by = v.by || null; B.tg = v.tg || null; card(B, v); } }
     else if(v.p === 'act'){ if(this._evMine(v.id)) return;   // my own action, sent on by somebody else
-      const B = A && A.id === v.id ? A : fresh(v.id); if(B.told){ B.was = B.tg; B.back = B.over; } B.over = null; B.done = B.off = false; B.told++; B.kind = v.kind || B.kind; if(v.by) B.by = v.by; if(v.tg) B.tg = v.tg; if(v.st !== undefined) B.st = v.st; if(v.n !== undefined) B.n = v.n; if(v.card) B.used = true; card(B, v); }   // a person's `act` that names a card (client v2.7.1): the card lies in play and gives the action, it is not played
+      const B = A && A.id === v.id ? A : fresh(v.id); if(B.told){ const a0 = this._evAim(B), a1 = this._evAim(v); if(a0 && a1 && (a0.seat | 0) !== (a1.seat | 0)) B.sent = true; B.back = B.over; } B.over = null; B.done = B.off = false; B.told++; B.kind = v.kind || B.kind; if(v.by) B.by = v.by; if(v.tg) B.tg = v.tg; if(v.st !== undefined) B.st = v.st; if(v.n !== undefined) B.n = v.n; if(v.card) B.used = true; card(B, v); }   // a person's `act` that names a card (client v2.7.1): the card lies in play and gives the action, it is not played
     else if(A && v.on === A.id){ if(v.p === 'over') A.over = v.how || 'resolved'; else if(v.p === 'fight') A.fight = v.id; else if(v.card || v.p === 'block') A.mods.push(v); } },
   _evMineOf(v){ const x = (v.tg || []).find(y => y && y.cid && y.k !== 'play' && (!y.seat || y.seat === this.seat)); return x ? (this.board || []).find(c => c && c.id === x.cid) || null : null; },   // the card of mine that it is at, by its id
   _asOf(c){                          // how a card of mine on the table was played, for whoever joins late or is given it: its level, and at whom it was put (register 1.5, 4.3)
@@ -17492,8 +17498,10 @@ const EVC = {
       const L = Array.isArray(v.tg) ? v.tg.filter(x => x && x.k === 'minion' && x.seat) : []; if(L.length < 2 || !c.name || !((this._evMode(c.name, null, undefined, 'rushGrant') || { fx: {} }).fx.rushBy === 'chosen')) return;
       const host = this._evName(L[0]), chosen = this._evName(L[1]), S = this._contractSeen = this._contractSeen || {}, k = host && this._contractKey(c.name, host); if(host && chosen && !S[k]) S[k] = { card: c.name, host, owner: this.seatName(L[0].seat), seat: L[0].seat, by: c.owner || this.seatName(seat), bySeat: this._seatOfName(c.owner) || seat, cardId: null, chosen }; }); },
   _evNamed(name){ const c = this._evTo; return c && c.name === name ? c : null; },   // ... for a reader of the line, which knows its name alone
-  _evBleed(who){                     // a person's bleed: whom it is at (their line says so only when it is not their prey), and whether it is the same bleed at somebody else (its old id)
-    const v = this._evCur, A = this._evA, x = v && v.p === 'act' && A && A.id === v.id && !this._isBotName(who) ? this._evAim(A) : null; return x && x.k === 'seat' && x.seat ? { to: this.seatName(x.seat) + "'s pool", again: A.told > 1 } : null; },
+  _evBleed(who, m){                  // a person's bleed (m: its line, L12.bleed): whom it is at (the line says so only when it is not their prey), for how much, and whether it is the same bleed at somebody else (its old id). Where the two differ the field is believed (SPEC-C, section 7), and that is counted
+    const v = this._evCur, A = this._evA; if(!v || v.p !== 'act' || this._isBotName(who)) return null; const mine = this._evMine(v.id), x = mine ? this._evAim(v) : A && A.id === v.id ? this._evAim(A) : null; if(!mine && !(A && A.id === v.id)) return null;
+    const to = x && x.k === 'seat' && x.seat ? this.seatName(x.seat) : null, n = typeof v.n === 'number' ? Math.max(0, v.n) : null; if((to && m[3] && poolTargetName(m[3]) !== to) || (n !== null && n !== parseInt(m[2], 10))) this._evOdd('play-differs', 'bleed', who);
+    return { to: to && to + "'s pool", n, again: mine ? null : !!A.sent }; },
   _evKnown(o){ return !!(o && o.evId && o.kind && o.kind !== 'political' && !o.ask); },   // "Any blocks?" about an action that its event has told: nothing is left to ask
   _obsStealth(o){                    // the stealth an action was announced with: the event says it; a line alone leaves the rulebook's default -- +1 for a basic undirected action, what it prints for a card (RULINGS R-14; register 11.13)
     if(typeof o.st === 'number') return o.st; const mm = /^(.+?)((?: ?\[[A-Za-z]+\])*)$/.exec(String(o.card || o.of || '')), h = mm && mm[1] ? this.fxLookup(mm[1]) : null, e = h && h.kind === 'lib' ? h.e : null, basic = o.directed === false ? 1 : 0;
@@ -17711,7 +17719,7 @@ const EVC = {
   _evStale(){ const o = this._evOpen; if(!o || o === this._actingVamp) return; this._evOpen = null; if(!o.evOver && this.started){ o.evOver = 'ended'; const id = o.ev; this._evLater(() => this._evMake('over', { on: id, how: 'ended' }), true); } },   // an action of mine that nothing has said the end of (its minion was burned, the game moved on): it is over all the same
   _evPut(m){                         // send(): the event that this line carries
     if(!this.started) return; this._evStale(); if(m.play) return; const D = this._evDue, R = this._evRide; if(D && D.length){ const t = FX_NORM(stripTags(String(m.html || ''))), i = D.findIndex(x => t.includes(x.k) || (x.who && t.startsWith(x.who + 'strikes')) || (x.who && x.window === 'combat-extra' && t === x.who + 'getsanadditionalstrike')); if(i >= 0){ const d = D.splice(i, 1)[0]; m.play = d.ev; if(d.who && !t.includes(d.k)) for(let k = D.length - 1; k >= 0; k--) if(D[k].who === d.who){ const ev = D.splice(k, 1)[0].ev; this._evLater(() => ev); } return; } }   /* one strike line for two cards (Claws of the Dead, Undead Strength): the other goes with the next */ if(R && R.length && !(D && D.length)) m.play = this._evTakeRide(); },
-  _evTakeRide(){ this._evStale(); const D = this._evDue, R = this._evRide; while(R && R.length && (typeof R[0] !== 'function' || (R[0].only && R[0].only !== this._evOnNow()))) R.shift();   /* a bot that a page has frozen and thawed has lost the ones that waited (no function goes into JSON) */ return R && R.length && !(D && D.length) ? R.shift()() : undefined; },
+  _evTakeRide(){ this._evStale(); const D = this._evDue, R = this._evRide; while(R && R.length && (typeof R[0] !== 'function' || (R[0].only && R[0].only !== this._evOnNow()))) R.shift();   /* a bot that a page has frozen and thawed has lost the ones that waited (no function goes into JSON) */ while(R && R.length && !(D && D.length)){ const ev = R.shift()(); if(ev) return ev; } return undefined; },   // one that came to nothing (a queued combat that has begun by now) leaves its place to the next
   _evEnd(how, cost){                 // what became of my action: once, and once more when a card ends an action whose block has been told already [RTR 20180719]
     const av = this._actingVamp; if(!av || !av.ev || !av.evSaid || (av.evOver && !(av.evOver === 'blocked' && how === 'ended'))) return undefined; av.evOver = how; return { on: av.ev, how, cost: how === 'resolved' ? cost || av.parked || null : null }; },
   _evSay(phrase){                    // a phrase of mine: what becomes of my action, or a No and the play it answers
@@ -17742,7 +17750,7 @@ const EVC = {
     const h = this.fxLookup(name), e = h && h.kind === 'lib' ? h.e : null, ev = this._evMake((e && (e.t || []).includes('event')) ? 'event' : 'master', { on: null, card: name, tg: target && target.name ? this._evTg({ seat: target.seat || this._seatOfName(target.owner), name: target.name }) : null, cost: (e && e.cost) || { pool: 0 } }); (this._evDue = this._evDue || []).push({ k: FX_NORM(name), ev, window: 'master' }); this._evLast = ev.id; },
   _evVote(dir, n){ const L = (this.board || []).filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && (this._titleOf(c).votes | 0) > 0); return this._evMake('vote', { kind: dir, n: n | 0, by: L.length === 1 && (this._titleOf(L[0]).votes | 0) === (n | 0) ? L[0] : null }); },   // whose votes they are, when they are one vampire's
   _evQueued(f, now){                 // a combat that a card of mine has queued, and the same one as it begins
-    if(!f) return undefined; const st = this._seatOfName(f.owner), c = st ? this._ofName(this._seatCards(st), f.name) : null; if(!f.ev) f.ev = this._evId(); if(now) this._evFightNext = f.ev; const ev = this._evMake('fight', { id: f.ev, on: this._actingVamp ? this._actingVamp.ev : undefined, by: f.mine, tg: this._evAt(st, c), queued: !now }), D = this._evDue, i = !now && D ? D.findIndex(x => x.window === 'combat-queue') : -1; if(i < 0) return ev; this._evLater(() => ev); return D.splice(i, 1)[0].ev; },   // the card that queues it has this line; the fight goes with the next
+    if(!f) return undefined; const st = this._seatOfName(f.owner), c = st ? this._ofName(this._seatCards(st), f.name) : null; if(!f.ev) f.ev = this._evId(); if(now){ this._evFightNext = f.ev; f.on = true; } const ev = this._evMake('fight', { id: f.ev, on: this._actingVamp ? this._actingVamp.ev : undefined, by: f.mine, tg: this._evAt(st, c), queued: !now }), D = this._evDue, i = !now && D ? D.findIndex(x => x.window === 'combat-queue') : -1; if(i < 0) return ev; this._evLater(() => f.on ? undefined : ev); return D.splice(i, 1)[0].ev; },   // the card that queues it has this line; the fight goes with the next
   _evRefuse(v, why, text){ this.send({ t: 'log', html: esc(text), play: this._evMake('refuse', { on: v.on || null, re: v.id, why }) }); },   // what a person did that I cannot take: said at the button they pressed. It forbids nothing
   _tellAdd(v, k, n){ this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> adds +' + Math.max(0, k) + ' bleed (= ' + n + ').' }); },   // L12.add
   _evFightOn(myVamp, opp){           // a combat begins. Its id is the `on` of what is played in it: mine when the action is mine, or a card of mine queued it; else the acting side's, which may come a line later (_evOnNow)
