@@ -9,7 +9,7 @@
 2. **Is it a rule, or the page?** Whether a use may be had, by whom, at whom, what it costs and what comes of it: section 16 of `elysium-rules.js` (`RULES.inplay`), pure, with its case in `test-rules.js` on an invented card. See it fail
    first, name the source ([rulebook:…], [advanced:…], [LSJ …]) in the comment and the test. What the player reads and presses, and how an operation is carried out: the section *USING A CARD IN PLAY* of the page, with its case in the suite
    (`useTable()`, invented cards and lines in `USE_CARDS` and `USE_LINES`).
-3. **A no has a reason, and nobody guesses.** Every answer is yes, no with words, or null with a question. What the table cannot know is asked, never taken for granted; `open` and `rest` of a line are such questions. A new word of the format
+3. **A no has a reason, and nobody guesses.** Every answer is yes, no with words, or null with a question. What the table cannot know is asked, never taken for granted; `open` and `rest` of a line are such questions. *Whose word it is* counts in the middle of an action for every use, one of a phase too; at the polls it is everybody's. A new word of the format
    that this reader does not know is a question too: the words it knows stand in the tables of section 16 (`KNOWN`, `REFS`, `PLACES`, `MOMENTS`, `DOES`, and by effect `MINDS`: the keys it minds and how long it can keep them). Put a word there in the
    same change as the code that minds it, never before; the test *a word this reader does not know is never taken as done* has a case for each kind of word.
 4. **Say it in the table's words.** If PROTOCOL §12 has a line for what happens, write that one: every bot answers it. A line of your own only where no bot has to read it.
