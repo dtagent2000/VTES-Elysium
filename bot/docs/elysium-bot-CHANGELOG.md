@@ -19,8 +19,8 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   Eagle's Sight [AUS] waits for the target's decline and is one attempt. A silent person's time that runs out is a decline: the acting bot says
   so, and the predator has its turn. A refused attempt is told to its seat. "It resolves" ends an action from the acting seat alone. The
   console names no library card outside debug. `ana-gates.py` 1.4.0: `fought`.
-  *Gates:* `tools/gates.sh --sim --smokes` on `bot-v0.7.3` `bbe126c` + the working tree (23 Dec; bytes `55086894` / `2f2df9b7` / cardfx `c86b6fa8`): PASS 25 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 2f2df9b7 c86b6fa8). CI's suite ×3: not read. doc-budget: two lines pending then; CI's suite on bbe126c: 3019/0 ×3
-  *Egress:* (pending)
+  *Gates:* `tools/gates.sh --sim --smokes` on `bot-v0.7.3` `bbe126c` + the working tree (23 Dec; bytes `55086894` / `2f2df9b7` / cardfx `c86b6fa8`): PASS 25 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 2f2df9b7 c86b6fa8). CI's suite ×3: not read. doc-budget: two lines pending then
+  *Egress:* 15 findings in 4 passes (Opus 11, Fable 3, 1, 0), 15 fixed
   *Report:* `reports/REPORT-v0.7.3-2026-12-23.md`.
 - **v0.7.2, who heard it (22 Dec 2026, bot v0.7.2; PR #130)** — D-153, R-49, main's ten points, seven mended. Rules: nobody could block a
   recruit that needs no Discipline (nine V5 allies); a contested title counts for nobody and is paid for or yielded, a gained one takes
