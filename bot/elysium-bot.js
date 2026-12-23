@@ -1575,7 +1575,8 @@ class Bot {
         if(m.mode === 'block' && this._oppLastAct && (m.a | 0) > (this._oppLastAct.a | 0)) this._oppLastAct.a = m.a | 0;   // v0.6.118: announced stealth, remembered per action (the max the window reached)
         if(m.mode === 'vote' && !wasVote && !this.out){ this._refHeard = new Set(); this._onVoteOpen(m).catch(e => this.o.log('vote-open error:', e.message)); }   // P0: the polling window IS this edge; v0.6.68: .catch (fire-and-forget hardening); v0.6.240: the voters heard in this poll (_refHeardOf)
         if(this._refCall && !this._refCall.closed){ const rc = this._refCall;   // v0.6.122: my referendum is polling -- a counter moved by hand (+/- or the client's Votes menu) is a vote too; the counter CLOSING under me is a human's Resolve
-          if(m.mode === 'vote'){ if((m.a | 0) !== (rc.lastA | 0) || (m.b | 0) !== (rc.lastB | 0)){ rc.lastA = m.a | 0; rc.lastB = m.b | 0; rc.arm(); } }
+          if(m.mode === 'vote'){ if((m.a | 0) !== (rc.lastA | 0) || (m.b | 0) !== (rc.lastB | 0)){ if(m.who && this._isHumanName(m.who)){ const d = (rc.ctr = rc.ctr || {})[m.who] || (rc.ctr[m.who] = { for: 0, against: 0 }); d.for += (m.a | 0) - (rc.lastA | 0); d.against += (m.b | 0) - (rc.lastB | 0); }   // what each person moved the counter by (_refUntold)
+            rc.lastA = m.a | 0; rc.lastB = m.b | 0; rc.arm(); } }
           else if(wasVote) rc.done('the counter was closed'); }
         if(m.mode !== 'vote' && wasVote) this._onVoteClose();                  // P0: the referendum closed -- the once-guard re-arms   // M2 (spec §7.5-D): the table never waits on a bot with no titles; v0.4.2: the ousted stay quiet
         if(m.mode === null && this._ask && this._ask.contested){   // v0.3.9 (the project owner): a null tally with no verdict line = the block was WITHDRAWN (the × cancel) — reopen the window fresh
@@ -4604,7 +4605,7 @@ class Bot {
   _bestAbstainFor(v, rc, need){      // v0.6.217 (V5 wave 4, D-106): the polling-step abstain on MY referendum (the caller's) -- Scalpel Tongue played by the acting vampire (an action modifier, 1 blood; [CEL] / [PRE] also burns 1 of the target's blood), or an unlocked Saulot's Guiding Wisdom bearer of mine locking; the target is the opposing voter whose cancelled votes turn the count (a seat that cast votes against: its titled ready vampire with the most votes, capped by what the seat cast). null unless it turns the count
     const ag = (rc && rc.agBy) || {}; let tgt = null;
     for(const who in ag){ const n0 = ag[who] | 0; if(n0 <= 0) continue; const st = this._seatOfName(who); if(!st || st === this.seat) continue;
-      this._votedBy(st, n0).forEach(x => { if(!tgt || x.n > tgt.n) tgt = { seat: st, owner: who, vamp: x.c.name, n: x.n }; }); }   /* v0.6.229: the reading is _votedBy's (v0.6.217, the graded readings: 'Choose a vampire who has cast votes' -- a vampire's votes go together; a count its titles cannot name is no target) */
+      (this._evVoters(st, 'against') || this._votedBy(st, n0)).forEach(x => { if(!tgt || x.n > tgt.n) tgt = { seat: st, owner: who, vamp: x.c.name, n: x.n }; }); }   /* v0.6.229: the reading is _votedBy's (v0.6.217, the graded readings: 'Choose a vampire who has cast votes' -- a vampire's votes go together; a count its titles cannot name is no target) */
     if(!tgt || tgt.n < need) return null;
     { const card = this._scalpelTongueFor(v, 0); if(card) return { src: 'card', name: card.name, at: card.at, burn: card.burn, costBlood: card.cB, target: tgt }; }   // v0.6.229: the card is _scalpelTongueFor's (fx.abstainVoter, the superior mode when the vampire can play it), shared with the lock
     if(rc.sgwUsed) return null;
@@ -4751,7 +4752,7 @@ class Bot {
       this.chat(mine > 0 ? 'I vote ' + mine + ' for.' : 'No votes from me.');   // v0.6.230: a burn referendum's caller with no title has no card's vote
       await this._refPoll(rc);
       if(rc.cancel) return this._v5RefCancelled(v, act, rc);   // V5C: Delaying Tactics
-      const tot = () => { const f0 = Math.max(mine + rc.for, rc.lastA | 0, rc.line ? rc.line.a : 0), a0 = Math.max(rc.against, rc.lastB | 0, rc.line ? rc.line.b : 0);
+      const tot = () => { const more = this._refUntold(rc), f0 = Math.max(mine + rc.for + more.for, rc.lastA | 0, rc.line ? rc.line.a : 0), a0 = Math.max(rc.against + more.against, rc.lastB | 0, rc.line ? rc.line.b : 0);
         if((rc.cutF || rc.cutA) && !rc.line && !rc.tyr) return { f: Math.max(0, Math.max(mine + rc.for, rc.lastA | 0) - (rc.cutF | 0)), a: Math.max(0, Math.max(rc.against, rc.lastB | 0) - (rc.cutA | 0)) };   // V5C
         if(!rc.tyr || rc.line) return { f: f0, a: a0 };   // a human's Resolve: its numbers stand
         const c = this._tyrannyCut(rc); return { f: Math.max(0, f0 - c.for), a: Math.max(0, a0 - c.against), cut: c }; };   // v0.6.234 (D-124): Absolute Tyranny -- one vote off each voting vampire off the Path (recomputed: a later vote is cut too)
@@ -4775,7 +4776,7 @@ class Bot {
           if(add > 0 || !cutN){ this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> casts <b>' + add + '</b> vote' + (add === 1 ? '' : 's') + ' <b>for</b>.' });   // (no casts line when the cut was the whole boost; else as v0.6.233)
             this.chat('I add ' + add + ' votes for.'); }
           this._writeTally({ mode: 'vote', a: mine + rc.for });   // uncut while the poll is open: tot() takes the counter's echo beside the casts, so a cut value written here would be cut again (the egress review, finding 2); the verdict's write is the cut one
-          if(!rc.line){ rc.closed = null; await this._refPoll(rc); }               // the table may answer the boost
+          if(!rc.line){ rc.closed = null; [...rc.heard].forEach(n => { if(this._isHumanName(n)) rc.heard.delete(n); }); await this._refPoll(rc); }               // the table may answer the boost: a person who had no more to say had not heard of it (register 11.9)
           if(rc.cancel) return this._v5RefCancelled(v, act, rc);   // V5C
           t = tot();
         }
@@ -5580,14 +5581,17 @@ class Bot {
       const card = r.card || 'Haven Uncovered';
       const bySeat = r.bySeat || this._seatOfName(r.by), ownSeat = r.seat || this._seatOfName(r.owner);
       if(!ownSeat || ownSeat === this.seat) return;   // a Haven on my own vampire is the others' business
+      const cs = this._seatCards(ownSeat), at = r.cid && cs.find(c => c && c.id === r.cid), hc = at ? (at.zone === 'ready' ? at : null) : this._rushedOf(cs, host, card);   // the event says which of two it is on; else v0.7.3: of two of one name the one that a rush through it means
       const cardIn = bySeat === this.seat ? this.board.some(c => c && c.id === r.cardId && c.zone === 'ready' && !this._outOfPlay(c))
-        : (((this.table[bySeat] || {}).pub || {}).cards || []).some(c => c && c.kind === 'lib' && c.name === card && c.zone === 'ready');
+        : !!hc && this._v5OnIt(hc, card, cs).length > 0 || this._cardOf(bySeat, r, card);   // a person's lies on the host, a bot's on its placer's board: the card of this record, not another of its name (register 6.1)
       if(!cardIn) return;
-      const hc = this._rushedOf(((this.table[ownSeat] || {}).pub || {}).cards, host, card);   // v0.7.3: of two of one name the one that a rush through it means
       if(!hc || hc.kind !== 'crypt') return;
       const p = (this.players || []).find(q => q && q.seat === ownSeat);
       out.push({ name: host, owner: (p && p.name) || r.owner || this.seatName(ownSeat), seat: ownSeat, blood: hc.blood | 0, by: r.by, card }); });
     return out;
+  }
+  _cardOf(seat, r, card){            // is the card of this record still in play on its placer's board? The first look takes the id that no other record holds, and keeps it
+    const L = this._seatCards(seat).filter(c => c && c.kind === 'lib' && c.name === card && c.zone === 'ready' && !this._outOfPlay(c)); if(r.cid2) return L.some(c => c.id === r.cid2); const had = new Set(Object.values(this._havenSeen || {}).filter(x => x && x !== r).map(x => x.cid2)), c = L.filter(x => !had.has(x.id)).pop(); if(c && c.id) r.cid2 = c.id; return !!c;
   }
   _contractKey(card, host){ return FX_NORM(card) + '|' + host; }
   _contractForget(who, card){        // v0.6.236 (the pilot's review, P2): drop another placer's records of this card (a placement line naming a new host, the burn line) -- by the placer's name or seat
@@ -5597,7 +5601,7 @@ class Bot {
   _contractLive(r){                  // v0.6.236: a chosen-rush card's record (_contractSeen) still in play on its placer's board -- mine by id, another seat's by name on its pub
     const bySeat = r && (r.bySeat || this._seatOfName(r.by)); if(!bySeat) return false;
     return bySeat === this.seat ? this.board.some(c => c && c.id === r.cardId && c.kind === 'lib' && c.zone === 'ready' && !this._outOfPlay(c))
-      : (((this.table[bySeat] || {}).pub || {}).cards || []).some(c => c && c.kind === 'lib' && c.name === r.card && c.zone === 'ready' && !this._outOfPlay(c));
+      : (((this.table[bySeat] || {}).pub || {}).cards || []).some(c => c && c.kind === 'lib' && c.name === r.card && c.zone === 'ready' && !this._outOfPlay(c)) || !!(r.seat && ((h, cs) => h && this._v5OnIt(h, r.card, cs).length)(this._ofName(this._seatCards(r.seat), r.host), this._seatCards(r.seat)));   // ... or on its host: a person's lies there
   }
   _contractHosts(vamp){              // v0.6.236 (the Banu Haqim pilot, §3.2 item 6): the hosts of MY rushBy 'chosen' cards in play (Priority Contract: 'The chosen Banu Haqim can enter combat with the attached minion as a +1 stealth (D) action') whose chosen vampire is vamp -- the card still on my board, the host READY on its owner's. Another Methuselah's contract grants me nothing (its chosen is theirs)
     const out = [], seen = this._contractSeen || {};
@@ -11767,7 +11771,7 @@ class Bot {
          the host as a +1 stealth (D) action (_bestHavenRushFor). The record lives while the card is on its placer's board and
          the host is ready (_havenHosts reads both on every look). My own placement is recorded where I play it. */
       if(who !== this.o.name){ this._havenSeen = this._havenSeen || {};
-        this._havenSeen[m[3]] = { owner: m[2], seat: this._seatOfName(m[2]) || null, by: who, bySeat: this._seatOfName(who) || null, cardId: null }; }   // no note: the play line says it (the v0.6.117 duplicate rule)
+        this._havenSeen[m[3]] = { owner: m[2], seat: this._seatOfName(m[2]) || null, by: who, bySeat: this._seatOfName(who) || null, cardId: null, cid: this._evOnCid || undefined }; }   // no note: the play line says it (the v0.6.117 duplicate rule)
       return;
     }
     if((m = t.match(L12.contractM))){
@@ -11910,7 +11914,7 @@ class Bot {
     }
     if((m = t.match(L12.votes))){
       const vn = parseInt(m[2], 10) | 0, dir = m[3];
-      { const rc = this._refCall; if(rc && !rc.closed && who !== this.o.name){ rc[dir] += vn; rc.by[who] = (rc.by[who] | 0) + vn; if(dir === 'against'){ rc.agBy = rc.agBy || {}; rc.agBy[who] = (rc.agBy[who] | 0) + vn; }   /* v0.6.217: the voters against, by Methuselah (the abstain's target) */ const sp = (this.players || []).find(q => q && q.name === who); if(sp && sp.bot) rc.heard.add(who); rc.paused.delete(who); rc.arm(); } }   // v0.6.122: the caller counts the frozen LINES -- bots' absolute tally writes race each other, log lines do not
+      { const rc = this._refCall; if(rc && !rc.closed && who !== this.o.name){ rc[dir] += vn; { const T = (rc.told = rc.told || {})[who] || (rc.told[who] = { for: 0, against: 0 }); T[dir] += vn; } rc.by[who] = (rc.by[who] | 0) + vn; if(dir === 'against'){ rc.agBy = rc.agBy || {}; rc.agBy[who] = (rc.agBy[who] | 0) + vn; }   /* v0.6.217: the voters against, by Methuselah (the abstain's target) */ const sp = (this.players || []).find(q => q && q.name === who); if(sp && sp.bot) rc.heard.add(who); rc.paused.delete(who); rc.arm(); } }   // v0.6.122: the caller counts the frozen LINES -- bots' absolute tally writes race each other, log lines do not
       this._refVotes = this._refVotes || { for: 0, against: 0, by: {} };
       this._refVotes[dir] += vn; this._refVotes.by[who] = (this._refVotes.by[who] | 0) + vn;
       { const k = dir === 'for' ? 'forBy' : 'agBy'; this._refVotes[k] = this._refVotes[k] || {}; this._refVotes[k][who] = (this._refVotes[k][who] | 0) + vn; }   // v0.6.234: by seat and direction (Absolute Tyranny's cut, the voter's half)
@@ -17517,6 +17521,8 @@ const EVC = {
     if(!dir){ const sub = { hunt: 'hunt', equip: 'equip', employ: 'equip', recruit: 'recruit', leave: 'leave', rescue: 'rescue' }[A.kind] || this._evSub(A); return this._undWindow(who, sub, { vamp, card: A.card, verb: { employ: 'employs', equip: 'equips' }[A.kind], lvl: A.lv ? A.lv.join('+') : null, host: aim ? aim.name || null : null, n: 0 }, A); }
     if(aim.seat !== this.seat){ if(this.pending && this.pending.who === who) this._clearPending('their next action is at somebody else'); return true; }
     const mine = aim.cid ? this.board.find(c => c && c.id === aim.cid) : null, nm = (mine && mine.name) || aim.name || null;
+    { const cl = mine && mine.kind === 'crypt' && mine.zone === 'ready' ? this._cloakOn(mine) : null, a0 = cl && this._actorCard(A.seat, vamp), k = vamp + '|' + aim.cid, W = this._evTold = this._evTold && this._evTold.turn === A.turn ? this._evTold : { turn: A.turn, L: new Set() }; if(cl && a0 && !this._piercesCloak(a0, cl) && !W.L.has(k)){ W.L.add(k);   // said once; the table may know of a card that allows it, and when it says the same again it is taken
+      const cn = ((mine.attached || []).map(id => this.board.find(x => x && x.id === id)).find(c => c && this._evMode(c.name, null, undefined, 'cloak')) || {}).name || 'a cloak'; this._evRefuse(v, 'barred', cn + ' \u2014 ' + vamp + ' cannot act at ' + nm + '.'); this.chat('Trainbot: ' + cn + ' is on ' + nm + ': ' + vamp + ' cannot perform actions directed at them. Take it back, or say it again if a card allows it.'); A.off = true; return true; } }
     if(A.kind === 'rush'){ if(!nm) return false; this._evTo = mine; try { if(L12.havenRush.test(t) || L12.rush.test(t)) return false; return this._evHear(who, vamp + ' enters combat with ' + me + "'s " + nm + ' (' + (A.card ? A.card + (A.lv ? ' ' + this._evLv(A.lv).trim() : '') : vamp.replace(/ \((?:G\d+(?: ADV)?|ANY)\)$/, '')) + ').'); } finally { if(!(L12.havenRush.test(t) || L12.rush.test(t))) this._evTo = null; } }
     if(A.kind === 'rescueO') return this._rescueAtMe(who, vamp, nm, mine, 2);
     if(A.kind === 'diabO'){ if(mine) this._caAsk({ op: 'diab', f: { op: 'diab' }, card: 'the diablerie', at: null, cardId: mine.id, name: nm, who, seat: A.seat, vamp }, mine); return true; }
@@ -17549,7 +17555,7 @@ const EVC = {
       if(f.envDmgPerRound > 0 && /^carrion crows$/i.test(nm)) this._evHear(who, by + ' plays Carrion Crows: opposing minion takes ' + (f.envDmgPerRound | 0) + ' environmental damage each round.');   // 4.21
       if(f.restrictHandStrike) this._evHear(who, by + ' plays Immortal Grapple: strikes that are not hand strikes cannot be used this round.'); return false; }
     if((v.p === 'master' || v.p === 'use') && tn && on && aim.seat !== v.seat){
-      if(f.rushGrant && f.rushBy !== 'chosen') return this._evHear(who, who + ' plays ' + nm + ' \u2014 on ' + tn + "'s " + on + '.');   // Haven Uncovered (4.2)
+      if(f.rushGrant && f.rushBy !== 'chosen'){ this._evOnCid = aim.cid; try { return this._evHear(who, who + ' plays ' + nm + ' \u2014 on ' + tn + "'s " + on + '.'); } finally { this._evOnCid = null; } }   // Haven Uncovered (4.2)
       if(f.rushGrant && f.rushBy === 'chosen') return this._evHear(who, who + ' plays ' + nm + ' \u2014 on ' + tn + "'s " + on + ', chosen: ' + (this._evName((v.tg || []).filter(x => x && x.k !== 'play')[1]) || 'somebody') + '.');   // Priority Contract (4.3)
       if(f.fameOnTarget && aim.seat !== this.seat) return this._evHear(who, who + ' plays Fame \u2014 on ' + tn + "'s " + on + '.');
       if(f.lockMinion) return this._evHear(who, who + ' plays ' + nm + ' \u2014 locks ' + tn + "'s " + on + '.');
@@ -17593,7 +17599,7 @@ const EVC = {
     if(x.p === 'reaction' && (x.n | 0) < 0 && av && av.ev === x.on && av.reducedTo != null){ av.n = (av.n | 0) - x.n; av.reducedTo = av.n; }
     if(x.p === 'block' && x.kind === 'try') this._onResign(who, (x.by && x.by.name) || who, 'withdrawn'); },
   _evOver(who, v){                   // the acting side says what became of its action, whatever line that rides on
-    const A = this._evA; if(!A || A.id !== v.on || A.seat !== v.seat || A.done) return; const how = v.how || 'resolved'; if(how === 'blocked') return; A.done = true;
+    const A = this._evA; if(!A || A.id !== v.on || A.seat !== v.seat || A.done || A.off) return; const how = v.how || 'resolved'; if(how === 'blocked') return; A.done = true;
     if(EV_LOST.has(how)) this._onVoid(who, (A.by && A.by.name) || null); else this._onSay({ t: 'say', who, seat: v.seat, i: sayIdx('It resolves') }); this._evDone(); },
   _evDone(){ if(this.turnSeat !== this.seat && !this._inCombat) this._releaseHolds('action'); },   // another seat's action is over: 'do not replace until after this action' (register 14.6)
   _evPhrase(m, v){                   // a phrase with its event; true: it counts for nothing here, or it has been read
@@ -17612,6 +17618,10 @@ const EVC = {
   _evEarly(a){                       // a question of mine opens: a No that named it before it was on the screen is its answer
     const av = this._actingVamp, L = av && av.evNo; if(!L || !L.length || !a) return; av.evNo = null; const kind = a.reactionsOnly ? 'react' : 'block', ok = L.filter(x => x.kind === kind && (kind === 'block' || !x.re || !a.evRe || x.re === a.evRe)); if(!ok.length) return;
     setTimeout(() => { if(this._ask === a && !this.out) ok.forEach(x => { if(this._ask === a) this._onSay({ t: 'say', who: x.who, seat: this._seatOfName(x.who), i: x.i }); }); }, 0); },
+  _evVoters(seat, dir){              // the vampires of that seat that are known to have voted so in this referendum, as _votedBy gives them; null when no event said so (register 4.12)
+    const R = this._evVotes, av = this._actingVamp; if(!R || !av || R.on !== av.ev) return null; const L = R.L.filter(x => x.seat === seat && x.dir === dir && x.vamp && !x.card), cs = this._seatCards(seat); if(!L.length) return null; const by = new Map(); L.forEach(x => { const c = (x.cid && cs.find(y => y && y.id === x.cid)) || this._ofName(cs, x.vamp); if(c) by.set(c, (by.get(c) | 0) + x.n); }); return [...by].map(([c, n]) => ({ c, n })); },
+  _refUntold(rc){                    // votes that a person put on the counter and in no line, each person for themselves: of a line and a counter the same votes stand on both (register 4.36)
+    const out = { for: 0, against: 0 }; Object.keys(rc.ctr || {}).forEach(who => { const T = (rc.told || {})[who] || { for: 0, against: 0 }; ['for', 'against'].forEach(d => { out[d] += Math.max(0, rc.ctr[who][d] - T[d]); }); }); return out; },
   _evFist(seat, name){               // what the bare hands of another seat's minion deal at close range: its strength (the default strike is a hand strike)
     const cs = this._seatCards(seat), c = this._ofName(cs, name); if(!c) return 1; if(c.kind !== 'crypt') return Math.max(0, this._v5Body(c).str | 0);
     const fx = this._cryptFxOf(c.name) || {}, own = fx.strengthMod ? (typeof fx.strengthMod === 'number' ? fx.strengthMod : fx.strengthMod.when == null ? fx.strengthMod.n | 0 : 0) : 0; return Math.max(0, 1 + own + this._attachedFx(c, 'strengthBonus', cs).reduce((n, x) => n + (typeof x === 'number' ? x : 0), 0)); },
