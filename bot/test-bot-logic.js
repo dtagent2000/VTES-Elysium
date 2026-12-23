@@ -13979,10 +13979,10 @@ async function connectWithRetry(client, tries = 30){
       // s) Día de los Muertos: one per game (a copy in any ash heap holds it, the discard phase cycles mine); its turn's first referendum of a
       //    SABBAT vampire of mine only, once
       { const u = mk175(1); const sab = V5('s1', 'Algirdas, The Solar Prophet'), cam = V5('c1', 'Abraham DuSable'); u.board = [sab, cam]; u.table = { 2: pub5(20, []), 3: pub5(20, []) };
-        const r = { once0: IF5(u, '_w5Once') ? u._w5Once('Día de los Muertos') : null };
+        const r = { once0: IF5(u, '_playedInGame') ? u._playedInGame('Día de los Muertos') : null };
         if(CH5.dia) await CH5.dia(u);
         r.s = IF5(u, '_w5DiaFor') && u._w5DiaFor(sab); r.c = IF5(u, '_w5DiaFor') && u._w5DiaFor(cam); if(u._w5Dia) u._w5Dia.used = true; r.used = IF5(u, '_w5DiaFor') && u._w5DiaFor(sab);
-        u.table[2].pub.cards.push(M5('dd', 'Día de los Muertos', { zone: 'ash' })); r.once1 = IF5(u, '_w5Once') && u._w5Once('Día de los Muertos');
+        u.table[2].pub.cards.push(M5('dd', 'Día de los Muertos', { zone: 'ash' })); r.once1 = IF5(u, '_playedInGame') && u._playedInGame('Día de los Muertos');
         const e = IF5(u, '_w5E') ? u._w5E('Día de los Muertos') : null; r.dead = IF5(u, '_w5DeadMaster') && e ? u._w5DeadMaster({ name: 'Día de los Muertos', e }) : null;
         const ahead = other => { u._w5Dia = null; u._aheadPick = () => ({ pick: u._w5Dia ? { kind: 'political', name: 'Empires Fall', value: 3 } : other }); const p = IF5(u, '_w5DiaPlan') ? u._w5DiaPlan() : null; return p ? +p.gain.toFixed(2) : null; };
         r.gain = [ahead({ kind: 'political', name: 'Empires Fall', value: 3, pass: 0.5 }), ahead({ name: 'Govern the Unaligned', n: 3 }), ahead({ kind: 'equip', name: 'Ivory Bow' }), ahead({ name: 'a plain bleed', n: 1 })];   // what the certain referendum gains over a vote at even odds, a bleed for 3 (0.7 of them land), an equipment
