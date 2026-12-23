@@ -49,7 +49,7 @@ bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-cards.json/.js`, `
   `node gen-reader-gate.js` (a corrected or played value no code reads), `node test-card-scenarios.js` (each row its windows
   take played on the table: level, numbers, cost), `node test-v5-cards.js --grammar --newgame` (the V5 cards' sentences, the bots'
   lines, a second game, D-150) and `node test-lines.js` (each line the bots count as carried out is seen to act, or listed in
-  `tests/lines-unseen.json`); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
+  `tests/lines-unseen.json`); the play event, read and written: `node test-play-event.js`; a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
 - `node diag-hb1-smoke.js` when the bot's browser surface changed (needs `elysium-bot-diag.html` beside it).
 - `node test-bot-hotseat.js` when anything near the hotseat bridge changed.
 - When the wire or the timing changed: main's client suite beside the release bytes (its LIVE tests drive the real bot; HOWTO

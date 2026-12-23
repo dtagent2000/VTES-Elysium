@@ -16,12 +16,12 @@
 ## Next (the owner's order: D-144, D-145, D-147 – D-155)
 1. **The cards** (D-154, D-155): the card file is made, every card read (v0.7.4). Next the bots read it (BOARD's first section), and the owner plays them (D-140).
 2. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
-3. **What main's releases unlock** (BOARD, "When main has shipped"); a person's cards are read when its play event is there (D-151).
+3. **What main's releases unlock** (BOARD, "When main has shipped"); the play event is read and written (D-151): what is left of it, in the register.
 4. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
 
 ## Not yet consumed from main
 - **Client v2.6.193–198** (#127, #134–#136: the Stage, bots at the open table, `client/elysium-rules.js`, a seat that comes back): its replies are
-  answered in the v0.7.0–v0.7.3 handoffs, what they ask of us is on BOARD. The rest waits for its play event, but for `askHumansTotal` as our default
-  (BOARD C5) and the parity test.
+  answered in the v0.7.0–v0.7.3 handoffs, what they ask of us is on BOARD. Left: `askHumansTotal` as our default (BOARD C5) and the rest of the parity test.
+- **v2.7.0** (the play event): consumed, copies refreshed; answered in `docs/handoffs/HANDOFF-to-main-2026-12-23-play-event.md`.
 - **v2.6.187–v2.6.192** (#102, #104, #115–#118): v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight
   handoffs: build or decline its items, handoffs to history, refresh the copies, point `bot/README.md` at the root `LICENSE`.

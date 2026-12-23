@@ -284,7 +284,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     ok(!!m && m[1] === 'Toreador Grand Ball' && m[2] === 'minions', 'bot L12.blockBar reads the Grand Ball\'s bar (minions)'); }
   { const m = 'Combat ends — Saulot’s Guiding Wisdom.'.match(L12.combatEnds || /$^/);
     ok(!!m && m[1] === 'Saulot’s Guiding Wisdom', 'bot L12.combatEnds reads a combat ended before range'); }
-  ok(CLIENT.includes("cardRefCap(a)+' plays '+cardRef(c)+_mt+'.'"), 'client source still names the selected vampire (the anchor) in its card-play line (the fragment a human\'s Change of Target rides on)');
+  ok(CLIENT.includes("return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();"), 'client source names the minion that plays a card in its card-play line (the fragment a human\'s Change of Target rides on; one place since v2.6.194)');
 
   const { Bot, sayIdx } = require('./elysium-bot.js');
   const B = s => '<b>' + s + '</b>', CL = (id, s) => '<b class="clog" data-cid="' + id + '">' + s + '</b>';
@@ -537,8 +537,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(sec12.includes('the bridge delivers after the sender\'s code has returned, as the server does') && sec12.includes('a microtask') && sec12.includes('one hop at a time'), 'section 12.2 documents the queued bridge (v2.6.177): after the send returns, a microtask, one hop at a time');
   ok(sec12.includes('since v2.6.177, a drag') && sec12.includes('`VAMP plays CARD.` / `CARD was played.`'), 'section 12 documents the card-play line and that a drag writes it (v2.6.177)');
   ok(CLIENT.includes('this._q.push({ seat, r, txt: JSON.stringify(msg) }); this._arm(); },') && CLIENT.includes('else Promise.resolve().then(() => B.drain());'), 'client source: the bridge queues a message at the send and delivers it in a drain after the sender\'s code (v2.6.177)');
-  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){')), pf = CLIENT.slice(CLIENT.indexOf('async function playFromHand(c,faceDown){'), CLIENT.indexOf('async function playOnActive(c,faceDown){'));
-  ok(dc.includes('log(playLineHtml(c, a));') && dc.includes('await modeChooseGate(c, false)') && pf.includes('log(playLineHtml(c, a));'), 'client source: a drag and the menu\'s Play write one play line, the level asked on both (v2.6.177)');
+  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){'));
+  ok(dc.includes("await playCard(c, { on:target, x:X, y:Y })") && dc.includes("await playCard(c, { x:X, y:Y })") && CLIENT.includes("function playFromHand(c, faceDown){ return playCard(c, { faceDown:!!faceDown }); }") && CLIENT.split('playLineHtml(c, who)').length === 2, 'client source: a drag and the menu\'s Play go the same way (playCard) and write one play line (v2.6.177, v2.6.194)');
 }
 
 /* ---- 11) v0.7.0 (RULINGS D-150): the lines the bots' card engine reads from each other, one example of each as a bot wrote it in

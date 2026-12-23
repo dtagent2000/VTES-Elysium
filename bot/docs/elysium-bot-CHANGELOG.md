@@ -14,6 +14,14 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **The play event (23 Dec 2026, bot v0.7.4; PR #NNN)** — D-151; the shared plan's part C, W27; the register's entries under it (28 whole, seven in part), 4.4, 6.1 and 11.24.
+  With client v2.7.0 a person's play comes as facts beside its line. The bots take it from there: an action is one record, a card does what the library says, a No
+  answers what it names, a block that a card forbids is refused with the reason; a card that is cancelled and a play that is taken back are undone. Every
+  play of ours carries its event, and a card in play says how it was played (`as`). Without the field everything is as it was. Rules mended: a lost bonus that comes back, a bleed below 0, a contest after the last yield, an ally's last
+  life, a rush at a vampire in torpor, a second attempt of the same minion. New gate: `test-play-event.js`.
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `handoffs/HANDOFF-to-main-2026-12-23-play-event.md`.
 - **v0.7.4, the card file (23 Dec 2026, bot v0.7.4, no change of play; PR #NNN)** — D-153 to D-155; the shared plan's part A, rounds 1 to 3.
   `elysium-cards.json` / `.js`: every card of the library and the crypt line by line, how it is played and what it does in play, for the client's
   helpers and for us. Made by `cards/build.js` from `cards/settled.json`, where each of the 4,212 cards stands as somebody left it who had read it against

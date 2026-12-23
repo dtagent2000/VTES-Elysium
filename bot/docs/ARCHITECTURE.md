@@ -37,8 +37,7 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   other bots' L12 parsers read: check it against `L12.actObs` (`^(.+?) (hunts|plays (.+?))[.!]`) and the frozen §12 shapes; never end
   a note with `plays X.` or `hunts.`.
 - **The duplicate rule.** [D-64] Online the server's ledger (`ledgerLive`; not a helper, and never offline) narrates every
-  pool / blood / zone / lock / face change — the bot
-  writes no note for an event the play line, the fx clone or the ledger already shows; a note survives only where it explains a
+  pool / blood / zone / lock / face change: no note for what the play line, the fx clone or the ledger shows, only for a
   WHY the table cannot see (Jack ticks). What a human says aloud is one chat
   bubble in table words (`_influenceSentence`, `I vote N against.`). A line another
   bot must parse is never a duplicate (the combat handshake rule below).
@@ -52,8 +51,12 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   `docs/specs/elysium-bot-helper-gate-decision.md`.
 - **Lines are the contract, fields the accelerator (main).** [D-27, D-94, L-57] Every combat decision taken from a tally field has a line
   fallback (range from `maneuvers to` / `sets range to`, press from `presses to`, strikes from the strike lines, damage from
-  `takes N (…)`); prefer a HUMAN's field when it disagrees with the last line; never require the field. `combatPhases` is not
-  built on `ph`.
+  `takes N (…)`); prefer a HUMAN's field when it disagrees with the last line; never require the field.
+- **The play event** (the block `EVC`; PROTOCOL §12.3; the plan's part C). A person's play is read from `play` beside its line, once, and believed over
+  it: one record an action (`_evA`); a card's effect out of the library; a No for what it names (`_evNo`); a reader of ours gets the facts
+  (`_evHear`). What it changes is kept (`_evMarks`) for an Undo or a cancel. Without the field the line is read, for good. Of a bot's event: the
+  ids, whose votes. Every play of ours has its event, made from what the bot does, not out of its sentence: a card's in `_emitPlay`
+  (`_evNow`: its line goes first), an end's in `_evEnd`; one without a line rides on the next (`_evLater`). The bench: `test-play-event.js`.
 ### Combat
 - **The combat handshake rule.** [R-28, R-29; L-34, L-35, L-55] Every combat EVENT the opposing bot must know (a maneuver, a press, Immortal Grapple,
   Carrion Crows, my strike, my taken line) is a frozen LINE on the log tier (`note()`), and `_parseCombatNarration` reads it from
@@ -92,8 +95,8 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 - **One attempt at a time.** [D-149, R-50] My window waits while another seat's attempt stands (`_standingFor`); the acting bot takes
   up one (`_attemptStands`), and tells a refused seat, and a silent one's decline (`_seatResigns`, `_onResign`). A predator weighs
   after its prey's decline (`_preyDeclined`), a card holder after the target's (`_v5EagleAt`).
-- **Two of one name** can stand at one seat (allies, Childes): a line's minion is `_actorCard`, `_blockerCard`,
-  `_oppAt`, `_rushedOf` or `_ofName` with what fits the event, never a `.find` by name.
+- **Two of one name** can stand at one seat (allies, Childes): a line's minion is its event's `cid`, else `_actorCard`, `_blockerCard`,
+  `_oppAt`, `_rushedOf` or `_ofName`, never a `.find` by name.
 - **The settled contest.** [O-36] A bot's standing attempt gets its verdict once the actor adds nothing (`_contestArm`); a blocker with
   nothing more ends it (`_contestPass`, `_attemptPass`); a blocker's name counts for its own attempt only.
 ### Timing
@@ -167,8 +170,7 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 
 ## Files
 `bot/README.md` maps every file. Inside `elysium-bot.js`: `BOT_VERSION`; the decks (`*_DECK`, `ARCHETYPES`), `DECK_STRATEGY`,
-`PERSONAS`, `L12` (the frozen-line grammar), `FX_NORM`, `prepCardfx`, `class Bot`, `BOT_EXPORTS`. The READ-ONLY copies of main's
-releases beside it: "Shared with main" below.
+`PERSONAS`, `L12` (the frozen-line grammar), `FX_NORM`, `prepCardfx`, `class Bot`, `BOT_EXPORTS`.
 
 ## Shared with main (who owns what, and where the release lives)
 | Artefact | Owner | Release lives at | In `bot/` |
@@ -185,12 +187,11 @@ releases beside it: "Shared with main" below.
 ## The three environments
 - **Online** (the server, which the arena spawns): the ledger narrates every resource change; `tally` and `bounty` are relayed.
 - **Hotseat** (the client's `hotBridge`, no server): the bot seat is a remote player inside one HTML file; the bridge fans
-  `log` / `say` / `chat` / `board` / `fx` / `tally` / `bounty` (after the send since client v2.6.177); the no-server net (`joined.srv`
-  starts `hotseat-bridge`) handles ousts and bounties, and the tally net rebuilds a missing foreign tally from the frozen lines
-  (a belt timer of 60 % of askSecs, min 1.2 s). A bot spawned without `deckName` infers its deck (explicit wins). The browser load: `o.transport` injects the dial, `o.cardfxData` the
-  parsed fx; suite section 75 is the browser gate (a vm sandbox with zero Node globals). The sim and the hotseat gate drive this
-  bridge headless. Known (70g): with *Pool to predator* OFF a bot predator marks the human out
-  and takes the 6 pool by itself offline (`joined.srv`).
+  `log` / `say` / `chat` / `board` / `fx` / `tally` / `bounty`; the no-server net (`joined.srv`
+  starts `hotseat-bridge`) handles ousts and bounties, and the tally net rebuilds a missing foreign tally from the frozen lines.
+  The browser load: `o.transport` injects the dial, `o.cardfxData` the
+  parsed fx; suite section 75 is the browser gate. The sim and the hotseat gate drive this
+  bridge headless. With *Pool to predator* OFF a bot predator marks the human out and takes the 6 pool by itself offline (70g).
 - **Human tables**: the tempo (Standard / Adaptive / Turn-based), the hold, the chat beat, the floor (D-137: a bubble waits until
   another seat's has left the screen; `_floorOn`: a 1.5 s pace, a 10 s ask clock, no clocked tempo with a human), one spokesbot, the debug hand. The arena never sees them
   (paceMs 0 zeroes every beat; bots never operate the hold); the sim's client profile (paceMs 3100) has the beats and the floor.
@@ -198,9 +199,9 @@ releases beside it: "Shared with main" below.
 ## Words a new session meets
 **kör** — the owner's go-ahead word. **§12** — the protocol's section of frozen bot lines (main's). **L12** — the bot's table of parsers
 for those lines. **HB1** — the browser battery (`elysium-bot-diag.html`). **R1–R4** — the rounds of the 14 Oct play-test review.
-**CL n / 64a / 65f** — a debt number of the old bootstrap (the private data repo's `bot-history/CLAUDE-v2-2026-10-20.md`). **The stable** — the four V5
-starters. **240 last-standing** — the sim's 240-match client design (every seating × 10 deals) all played to one survivor.
-**Pinned** — a bench arm whose variant sits on one deck only. **Negative control** — A vs A, the bench's noise floor.
+**CL n / 64a** — an old debt number (the private data repo). **The stable** — the four V5
+starters. **240 last-standing** — the sim's 240-match design (every seating × 10 deals), each to one survivor.
+**Negative control** — A vs A, the bench's noise floor.
 **Egress review** — a fresh-context agent's review of a round's diff (HARNESS). **Footprint** — the matches a change DIVERGED.
 
 ## Design canon (the standing specs in `docs/specs/`; a delivered round spec is in `docs/history/specs/`)
@@ -208,7 +209,6 @@ starters. **240 last-standing** — the sim's 240-match client design (every sea
 `elysium-bot-block-doctrine.md` · `elysium-bot-persona-spec.md` · `elysium-bot-politics-theory.md` + `spec-referendum-terms-2026-09-18.md` ·
 `elysium-bot-combat-v2-plan.md` + `spec-client-combat-controls-2026-09-23.md` · `spec-bot-tempo-2026-09-27.md` ·
 `spec-hotseat-bridge-relays-2026-09-11.md` · `elysium-cardfx-design.md` + `cardfx-sweep-audit.md` · `spec-knowledge-layer.md` ·
-`spec-card-sweep-2026-11-18.md` (the V5 sweep: the active plan) · `spec-cardfx-sweep-sources-2026-09-25.md` (the sources mapped
-onto the cardfx fields) · `spec-event-log-design-2026-09-25.md` · `spec-cleanup-2026-10-20.md` (the abstract model's place) ·
-`spec-v5-wave1-2026-10-29.md` (the additional-strike protocol) · `spec-block-bar-2026-09-18.md` · the helper gate, the feedback
-loop, the observability, influence and phase-income plans by their names.
+`spec-card-sweep-2026-11-18.md` · `spec-cardfx-sweep-sources-2026-09-25.md` · `spec-event-log-design-2026-09-25.md` ·
+`spec-cleanup-2026-10-20.md` · `spec-v5-wave1-2026-10-29.md` (the additional-strike protocol) · `spec-block-bar-2026-09-18.md` · the helper gate,
+feedback loop, observability, influence and phase-income plans.

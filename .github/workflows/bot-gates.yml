@@ -165,6 +165,12 @@ jobs:
       - name: "The proof of the count (test-lines.js: its self-test, then every line of the card file that the bots say they carry out word for word, seen to act on a table made for it)"
         if: ${{ !cancelled() }}
         run: node test-lines.js --self-test && node test-lines.js
+      - name: "The play event (test-play-event.js: a person's plays read from it, and every event of ours held to the relay, its line and the others; planning/SPEC-C-play.md)"
+        if: ${{ !cancelled() }}
+        run: node test-play-event.js
+      - name: "Our readings of a rule beside the rows of the rules file (test-rules-parity.js; the shared plan, part B, section 5)"
+        if: ${{ !cancelled() }}
+        run: node test-rules-parity.js
       - name: The TWDA reader's self-test (twda.py --self-test)
         if: ${{ !cancelled() }}
         run: python3 twda.py --self-test

@@ -18,17 +18,18 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 ## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`, and one of ours)
 - **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process
   dials again, five times. *Done when* a case holds it.
-- **A reduction between a modifier's two lines** (register 11.24): the one fault that v0.7.3's series left. *Done when* its case is green.
 - **Four points for `bot-gates.yml`** (*the gates*): a run started by hand answers for the pull request's own, the scan reads the last commit's
   message only, a changed base starts no run, the shared folder. *Done when* each is mended or ruled out.
 
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
 - **W39**, the two lines of an action that comes to nothing (handoff of 23 Dec): `uCa` and `caAt` named in `L12` once its canary has their examples; with
   **W19**, the rest of v0.7.0–v0.7.3 on its side, those handoffs to history.
-- **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
-  equal), then a row a request, our copy deleted with it.
-- **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A
-  person's intercept term moves to our side of the counter in the same release as on theirs.
+- **W28** and the rows after it (`{rule n}`): `test-rules-parity.js` holds five; next `oust`, the seats, the titles' votes, `damage`; then a row a
+  request, our copy deleted with it.
+- **What is left of the play event** (`{event}`, ten entries): the strike with its `pair`, a No that the page says for a silent seat, a price that
+  somebody else pays. *Done when* main's event has them and the entries their cases.
+- **Client v2.7.1**: a person's `use` at a card of ours (War Ghoul burns a location) and `born` on a card (a vampire that a card made). *Done when*
+  each has its case.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
 - **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that

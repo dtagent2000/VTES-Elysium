@@ -4,7 +4,7 @@
 # The arena smoke, a new section's destructive check and main's client suite stay by hand (CLAUDE.md "Gates"):
 #   always     node --check on every bot/ script · the correctness lint (as CI) · the canary twice (bot/'s copies; the root's release
 #              with client/ELYSIUM-PROTOCOL.md) · test-cardfx · the card file made again (cards/) · gen-precon --check · the self-tests (card
-#              ledger, ana-gates, public-scan, round.py) · the reader gate, the scenario bench, the V5 card bench · HB1 · doc-budget (against the base: a budget's rise needs a
+#              ledger, ana-gates, public-scan, round.py) · the reader gate, the scenario bench, the V5 card bench, the play event's, the rows of the rules file beside our readings · HB1 · doc-budget (against the base: a budget's rise needs a
 #              ruling; it runs round.py check, D-145) · public-scan (the name and quote scan on the lines the change adds, D-142)
 #   when hit   test-bot-hotseat.js (~1 min) when the bot, the hotseat tool or a read-only copy changed; test-lines.js (~2 min) when the
 #              bot, the rules copy, the card file or its translator changed; test-doc-budget.sh when the doc check changed
@@ -160,6 +160,8 @@ gate reader 0 g_selfrun gen-reader-gate.js 'reader gate'
 gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'
 gate v5-cards 0 node test-v5-cards.js --grammar --newgame
 hit '^bot/(elysium-bot|elysium-rules|cardfx-file|cardfx-compile|gen-line-count|test-lines)\.js$|^bot/(elysium-cards|elysium-cardfx|cardfx-curated|tests/lines-unseen)\.json$' && gate lines 0 g_selfrun test-lines.js 'test-lines'
+gate play-event 0 node test-play-event.js
+gate rules-parity 0 node test-rules-parity.js
 gate ana-gates-self 0 python3 ana-gates.py --self-test
 gate ana-req-self 0 python3 ana-req.py --self-test
 gate ana-hindsight-self 0 python3 ana-hindsight.py --self-test

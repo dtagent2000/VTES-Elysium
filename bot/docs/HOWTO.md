@@ -147,7 +147,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   on the abstract table; a question no bot answers and a counter left open fail it too. `--missing` names the V5 cards with no case, `--without`
   the cases still green without their card (each must say that nothing happens), `--key` runs zero-vtes's positions alone
   (`tests/answer-key.json`), `--newgame` plays each case twice with the same bots (the same lines, no field carried over: `GAME_MARKS`, the bench's
-  `SESSION`). A new card gets its case with its entry, a new line its example in the canary's section 11.
+  `SESSION`). A new card gets its case with its entry, a new line its example in the canary's section 11 and its event (`node test-play-event.js [--only WORDS] [--kinds]`).
 - **The precons in the bot** — a changed or new `deck-*.json`: `node gen-precon.js --embed` (writes the V5_DECKS block), then `--check`.
 - **The card chain** (D-147) — `node gen-reader-gate.js --list` and `node test-card-scenarios.js [--card NAME] [--list] [--bot F]`
   (on `elysium-bot-abstract.js`: `runWindow(spec)` plays one turn on a built state); a new family adds its READERS and its windows
