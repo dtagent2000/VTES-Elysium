@@ -121,7 +121,25 @@ function stop(s){ try { s.c.kill('SIGKILL'); } catch (e) {} try { fs.rmSync(s.da
     say(await see({ page: 5, bot: 2, fx: 2, prof: 1, arch: 1, srv: '1.0.5' }), 0, /^MIXED for less than a day /, 'a server that only the merged branch had: known, as a page is');
     fs.rmSync(path.join(repo, F.arch)); g(0.2, 'add', '-A'); g(0.2, 'commit', '-q', '-m', 'a file less');
     say(await see({ page: 5, bot: 2, fx: 2, prof: 1, arch: 1, srv: '1.0.6' }), 0, /^BEHIND for less than a day /, 'main has dropped a file that the site still serves: BEHIND'); say(await see({ page: 5, bot: 2, fx: 2, prof: 1, srv: '1.0.6' }), 0, /^CURRENT: /, 'and without it: CURRENT');
+    /* srv-2.6.60: a server of one's own writes its own address into the page's og:image; that one address is read as the released one, and nothing else is */
+    const tag = at => 'content="' + at + '/share.jpg"', served = at => a => { a.writeHead(200); a.end('page ' + tag(at) + '\n'); }, here = '127.0.0.1:' + web.address().port, last = { bot: 2, fx: 2, prof: 1, srv: '1.0.7' };
+    commit(0.1, { page: tag('https://elysium.cards'), srv: '1.0.7' }, 'a page with the picture'); const O = o => see(Object.assign({}, last, o));
+    say(await O({ page: tag('https://elysium.cards') }), 0, /^CURRENT: /, 'the page as it was released: CURRENT'); say(await O({ page: served('http://' + here) }), 0, /^CURRENT: /, 'with the server\'s own address in the picture\'s tag: CURRENT'); say(await O({ page: served('https://' + here) }), 0, /^CURRENT: /, 'behind a proxy that says https: CURRENT');
+    say(await O({ page: served('https://evil.example') }), 1, /^UNKNOWN: /, 'somebody else\'s address there: UNKNOWN'); say(await O({ page: a => { a.writeHead(200); a.end('page ' + tag('http://' + here) + ' and more\n'); } }), 1, /^UNKNOWN: /, 'its own address and one word more: UNKNOWN');
     web.close(); try { fs.rmSync(repo, { recursive: true, force: true }); } catch (e) {}
+  }
+
+  /* 6) the picture of a shared link (srv-2.6.60), asked of the server in this folder as a browser, a forum and a link reader ask */
+  {
+    const port = 20000 + Math.floor(Math.random() * 20000), data = fs.mkdtempSync(path.join(os.tmpdir(), 'ely-share-')), file = path.join(__dirname, 'elysium-vtes-bord.html'), P = fs.readFileSync(file), c = spawn(process.execPath, [path.join(__dirname, 'elysium-server.js'), String(port), file, '--data-dir', data], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let up = false; c.stdout.on('data', d => { if (/Data:/.test(String(d))) up = true; }); c.stderr.on('data', () => {}); const t0 = Date.now(); while (!up && Date.now() - t0 < 8000) await sleep(100);
+    const ask = (url, headers, method) => new Promise((z, no) => { const q = http.request({ host: '127.0.0.1', port, path: url, method: method || 'GET', headers: headers || {} }, a => { const b = []; a.on('data', d => b.push(d)); a.on('end', () => z({ code: a.statusCode, h: a.headers, b: Buffer.concat(b) })); }); q.on('error', no); q.end(); });
+    try {
+      const j = await ask('/share.jpg'); ok(j.code === 200 && j.h['content-type'] === 'image/jpeg' && +j.h['content-length'] === j.b.length && /max-age=86400/.test(j.h['cache-control']) && j.h['x-content-type-options'] === 'nosniff', '/share.jpg: a picture, its length, a day\'s cache, nosniff'); ok(j.b[0] === 0xFF && j.b[1] === 0xD8 && j.b.length < 120000, 'a JPEG of ' + j.b.length + ' bytes');
+      const hd = await ask('/share.jpg', {}, 'HEAD'), hp = await ask('/', {}, 'HEAD'); ok(hd.code === 200 && hd.b.length === 0 && +hd.h['content-length'] === j.b.length && hp.code === 200 && hp.b.length === 0 && /text\/html/.test(hp.h['content-type']), 'HEAD: the picture and the page are there (a forum asks so first, and heard 404)'); ok((await ask('/share.jpg?x=1')).code === 404 && (await ask('/share.jpg/..')).code === 404 && (await ask('/share.jpg', {}, 'POST')).code === 404, 'and nothing near it');
+      ok((await ask('/', { Host: 'elysium.cards', 'X-Forwarded-Proto': 'https' })).b.equals(P), 'from elysium.cards: the released page, byte for byte'); const T = await ask('/', { Host: 'blue-cat.trycloudflare.com', 'X-Forwarded-Proto': 'https' }); ok(T.b.includes('content="https://blue-cat.trycloudflare.com/share.jpg"') && !T.b.includes('content="https://elysium.cards'), 'through a tunnel: the tunnel\'s own address'); ok(/'sha256-/.test(T.h['content-security-policy-report-only'] || '') && T.h['cache-control'] === 'no-store', 'with the page\'s own headers');
+      const own = await ask('/', { Host: 'my.example' }), room = await ask('/?room=Friday%20night&name=Anna&server=x', { Host: 'my.example' }); ok(room.code === 200 && room.b.equals(own.b) && !/Friday|Anna/.test(own.b.toString('utf8', 0, 9000)), 'a link to a room: the same page as without it, and no word of the room');
+    } finally { try { c.kill('SIGKILL'); } catch (e) {} try { fs.rmSync(data, { recursive: true, force: true }); } catch (e) {} }
   }
   try { fs.rmSync(site, { recursive: true, force: true }); } catch (e) {}
   console.log('\n' + pass + ' passed, ' + fail + ' failed' + (fail ? '  - ' + failed.join(', ') : ''));

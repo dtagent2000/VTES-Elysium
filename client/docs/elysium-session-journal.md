@@ -2,6 +2,29 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [VARJE DÖRR PROVAD] (23 december 2026, klient v2.6.200, srv-2.6.60, bot v0.7.2)
+
+Säkerhetsplanens punkter 2 till 4 (W29) och sju småpunkter (W30 till W35, W45), byggda i två paket och lagda ihop i ett släpp. Det är det första av sex som står på varandra: tavlans öppna W-punkter och ägarens åtta UI-frågor, byggda på rekommendationerna. Under dem ligger v2.6.199 från den andra klientchatten.
+
+**Varje verb provas i CI (W29).** `test-fuzz-verbs.js` spelar hela bord på serverns egen `handle()`, med varje verb som finns i koden och med något trasigt i, och en domare frågar efter varje meddelande: gick ett dolt kort, ett lösenord eller en adress till någon som inte ska ha det, försvann eller tillkom ett kort, ändrades något av ett meddelande som nekades? En andra halva kör en riktig server över riktiga uttag. Den hittade
+sexton fel i servern. De som märks vid ett bord: en värd som domaren flyttade till åskådarna tog rollen med sig, och ingen kunde starta eller spara; ett `board` utan bräde raderade platsens egen kopia; turen blev stående hos ingen när alla var ute och någon kom tillbaka; ett namn som klipptes vid ett blanksteg var ett annat namn andra gången, så rummet gick inte att komma in i från listan.
+
+**Det som kommer utifrån blir aldrig HTML.** `html-gate.js` följer varje sträng som slutar i sidan tillbaka till där den kom ifrån. På klienten som den var pekade den ut nära två hundra ställen. De flesta var tal som ingen sade var tal, men 33 fält i serverns meddelanden kunde bära ett skript in i sidan om man anslöt till en elak server, och en sparad match som någon annan skrivit likaså.
+
+**En flod av fel lösenord stoppar ingen.** Många gissningar på en gång fick alla bord att stå stilla i flera sekunder. Nu minns servern det rätta ordets snabba hash per rum, i minnet och ingen annanstans, så en gissning där kostar inget. Det som ändå kräver en långsam hash görs ett i taget med lika lång paus efter, och den som kommer emellan står i kö på servern och får svar när det är dags. Sidan säger det.
+
+**Kartan** (`docs/elysium-security-map.md`) är till för den som ska läsa koden utifrån (Q24). Att skriva den visade att två meningar av våra inte stämde: bakom tunneln räknades inga anslutningar alls per adress, och en IPv6-rad har 2^64 adresser. Båda är rättade; det första kräver `--trust-proxy` på servern.
+
+**De sju små.** Pekaren går igenom ett kort som visas mitt på bordet, och ett klick på det tar bort bilden och gör inget annat (W31). På det öppna bordet följer Edge-märket sin ägares glob, och försvinner när ingen har Edge (W32). Enter i ett fält trycker på dialogens knapp, och det som sägs om en spelare i Table-panelen står bredvid namnet och klipps aldrig (W45; att namnen fick plats bredvid värdens knappar kom med v2.6.199). En delad länk har en bild (W33). Bottarnas lekar blandas med sidans egen slump (W35). Host Guide är omskriven, med varje inställning för ett rum, och orden bor i generatorn (W34). Rundturen: varje kapitel börjar vid ett bord som orden stämmer på, den nämner bottar, sparade matcher och Help, och Esc gör där vad det gör vid vilket bord som helst (W30). Den frågar innan den tar ett bord som någon spelar vid.
+
+**Tre gamla fel** kom fram på vägen: stealth som spelades mellan en bots *Block!* och dess räknare, ungefär en sekund, räknades inte, och blocket lyckades; *Undo* kunde ge tillbaka en Edge som någon annan hade tagit; och en sida utan internet hittade ibland inte korttexterna som låg hos dess egen server.
+
+**Granskningen.** Tre som inte hade byggt något av det gick igenom det innan det gick ut. En försökte ha sönder servern: tomma lobbyer som någon lämnat efter sig kunde hindra andra från att öppna ett bord. En tog isär småpunkterna: ett klick på ett visat kort var också ett klick på kortet under, och Edge-märket blev kvar i varje fönster utom det som det hade provats i. En spelade hela partier i en webbläsare. Allt är lagat, och lagningarna lästes en gång till. Den andra genomläsningen hittade fyra fel i lagningarna, den tredje inga.
+
+**Grindar:** klient 832/0, loopback 91/0, dispatch 160/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och dess nio planterade fel, `html-gate` och dess 29 planterade slarv, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt, mot v2.6.199 / srv-2.6.59: 58 av de 63 nya klienttesterna och 27 av dispatch-testerna är röda.
+
+**Osäkert.** En delad länk är inte inklistrad i Discord sedan bilden kom till. Host Guide är sedd i LibreOffice, inte i Word. Safaris Enter är provat med en påhittad händelse. Ingen har provat med en riktig telefon.
+
 ## [EN HEL KVÄLL] (23 december 2026, klient v2.6.199, srv-2.6.59, regelmotorn 1.2.1, bot v0.7.2)
 
 Arbetet med #123 till #125 var klart och mergat när två oberoende granskare gick igenom helheten: den ena tog driftsättningen så som den kommer att ske, från det webbplatsen har i dag, den andra spelade hela kvällar med riktiga sidor. Suiterna var gröna hela tiden. Det här är vad de hittade och vad som är rättat.

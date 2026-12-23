@@ -1,8 +1,28 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.199 / server v2.6.59 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.200 / server v2.6.60 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later still (EVERY DOOR TRIED — v2.6.200 / srv-2.6.60):**
+- **A fuzz is worth what its judge knows and what its opening contains.** It had never loaded a match in which a hand was sealed, because its opening saved the match before anybody had sealed one: a server that hands somebody else's hand to whoever loads would have passed 200,000 messages. Plant faults you did not think of
+  yourself, and ask of each class of fault: does the situation it needs ever arise?
+- **A judge that asks the program for the rules is blind to the rule that falls out.** Who may pass a turn, chat or see a save stands in the fuzz in its own words now, not read from the server.
+- **Compare what comes back with what was there, and also what each page is told.** Disk against disk, a field that the snapshot never held was missing on both sides, and nobody noticed that a restart forgot the host's view of the table.
+- **Writing down what we believe finds what is not so.** The map for a reader from outside was to be a description. Two of its sentences could not be written: nobody behind the tunnel was counted, and one IPv6 line had as many addresses as it liked.
+- **"Try again" is an answer that a program does not understand.** An `err` in the middle of a rejoin tears an older page's seat down, and a bot does not ask twice. What cannot be done now is kept and answered in its turn; the page is only told how long.
+- **A number is data too.** Every word from outside was escaped, and thirty-three numbers were not, because they were numbers. `x|0` where it is put in; a gate that follows the string finds the next one.
+- **An excuse by line number is wrong after the next merge.** The gate's exceptions go by function and expression, and one that no longer matches anything is an error as well.
+- **Clean twice and compare.** `.trim().slice(0, 24)` can leave a blank at the end, and the second cleaning makes another name of it: the room stood in the list and could not be joined.
+- **`test()` does not wait.** An async function given to it passes on anything, on the old client too. It refuses one now. Run every new test against the version before.
+- **A document that is patched by hand has left its generator.** The Host Guide's generator said v1.8, the file was at 1.9, and half of it was no longer true. Its words are data now, and a test compares the two.
+- **What a stranger's program reads of the page is written for strangers.** `og:url` led every link to a room to the front page. A shared link says what Elysium is, and nothing of the room.
+- **Two packages that each teach a dialog the same thing merge without a conflict and act twice.** One Enter joined the table two times, and the second time read "That name is taken". After a merge, look for two handlers on one element.
+- **What happens at once in a test has a gap at a table.** A bot says *Block!* and opens its counter a second later, and a stealth card that was played in that second was counted by nobody. Play the gap: at 0, at 500 and at 1000 ms.
+- **What everybody has to see is kept inside what everybody's window shows**, not inside mine: the Edge's token went out to the rim of a wide window and was gone in a narrower one. And a table is tried in more than one shape: 1366 × 768 happens to be the table's own.
+- **The tests that touch a change are chosen by the one who made it.** The mend for a lost stealth let the stealth of a closed action into the next block. An old test under another name knew that fault by heart, and only the whole suite ran it. And the mend of the mend lost the point again in two ways that a second reader found. Look at a mend with the suspicion one had
+  for the fault.
+- **A recipe is tried by following it.** "Unpack the archive into the folder" was right, but for the folder that the archive has inside: 270 MB, and no picture on the evening without internet for which it was written.
 
 **23 Dec 2026, the last look (AN EVENING PLAYED THROUGH — v2.6.199 / srv-2.6.59):**
 - **A suite tries what its author thought of; an evening tries the rest.** 746 tests were green, and nobody had been ousted at an online table and stayed to watch. Play a match to its end, with somebody leaving, somebody out and a line that drops, before a stack is called finished.
