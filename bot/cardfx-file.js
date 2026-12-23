@@ -16,6 +16,7 @@
    node cardfx-file.js --compare [KEY]   the file held against the hand entries (compare, below)                                                                                                                                             */
 
 const { sentences } = require('./elysium-rules.js');
+const CHEAP = /^that costs less than 3 pool and inflicts neither aggravated nor 4 or more damage with a regular strike$/;
 const IDLE = /\breplace this card,? (?:instead )?you (?:can|may)\b/i;      // a sentence of `rest` that offers its player something and asks nothing: what may become of the card where it would be replaced
 const TYPE = { master: 'master', event: 'event', action: 'action', political: 'political', equip: 'equip', retain: 'retainer', ally: 'ally', mod: 'mod', react: 'react', combat: 'combat', power: 'power', conviction: 'conviction' };
 const FACE = { modifier: 'mod', reaction: 'react', combat: 'combat', action: 'action', master: 'master' };
@@ -38,7 +39,7 @@ const judged = c => JUDGED.has(Object.keys(c)[0]) && !wordy(c), later = (x, c, w
 function lineConds(l, x){
   const f = arr(l.fx), just = (...ds) => f.length > 0 && f.every(e => ds.includes(e.do)), bled = f.some(e => (e.do === 'bleed' && !e.if) || e.do === 'retarget'), acts = arr(l.if);
   const isBleed = acts.some(c => c.act === 'bleed'), atMe = acts.some(c => c.atMe);
-  for (const c of acts){ const k = Object.keys(c)[0], v = c[k];
+  for (const c of acts){ const k = Object.keys(c)[0], v = c[k]; if (f.some(e => e.do === 'fight' && e.queued) && ((k === 'is' && v.who === 'foe' && only(v.a, 'ready')) || (k === 'text' && v === 'no combat is queued already'))) continue;      // both asked where it is played (_ipPsyche)
     if (k === 'act'){ if (v === 'bleed'){ if (x.face !== 'react' || !(bled || (atMe && x.unlocks))) x.mo.onlyBleed = true; continue; } if (same(arr(v).slice().sort(), NOBLEED)){ x.mo.notBleed = true; continue; }
       if (v === 'political' && (arr(l.when).includes('polling') || just('votes'))) continue; if (v === 'political' && x.isAct) continue; later(x, c, 'if act ' + arr(v).join('/')); continue; }
     if (k === 'atMe'){ if (!(isBleed && (bled || x.unlocks))) x.mo.onlyDirected = true; continue; }
@@ -159,7 +160,9 @@ function playLine(l, i, x0){
       if (k === 'edge'){ x.edge = true; continue; } if (k === 'lockSelf'){ mo.lock = true; continue; } x.shut('price ' + k); } }
   /* what comes of it */
   const E = arr(l.fx), ride = (k, v) => { const w = fx[k] || {}; fx[k] = Object.assign({}, w, v); return true; }; 
-  for (const e of E){ if (e.do === 'control' && e.of === 'card' && e.to === 'me') continue;      /* 'you still control this card': whose it is where it lies */ const c = x.dirIf !== undefined && !e.if && ['stealth', 'bleed'].includes(e.do) && num(e.n) && self(e) ? { k: 'plus', if: x.dirIf ? { actDirected: true } : { actUndirected: true } } : fxCond(e.if, x), one = e.if ? Object.assign({}, e, { if: undefined }) : e; if (e.if) delete one.if; let ok = false;
+  for (const e of E){ if (e.do === 'fight' && e.queued && e.to === 'foe' && face === 'combat'){ put('fightAgain', true); continue; }      // 'Queue a combat with the opposing minion' (Psyche! [CEL])
+    if (e.do === 'put' && e.from === 'hand' && e.of === 'aim' && e.paid && self(e) && face === 'combat' && arr(l.when).includes('beforeRange') && only(l.aim, 'kind', 'words', 'where', 'side', 'unique', 'left') && l.aim.kind === 'equipment' && arr(l.aim.words).includes('weapon') && (l.aim.left === undefined || CHEAP.test(l.aim.left))){ put('before', Object.assign({ op: 'conceal' }, l.aim.left ? { pool: 2, dmg: 3, noAggr: true } : null, l.aim.unique === false ? { nonUnique: true } : null)); if (mo.req){ delete mo.req.beforeRange; if (!Object.keys(mo.req).length) delete mo.req; } continue; }      // Concealed Weapon, Disguised Weapon
+    if (e.do === 'control' && e.of === 'card' && e.to === 'me') continue;      /* 'you still control this card': whose it is where it lies */ const c = x.dirIf !== undefined && !e.if && ['stealth', 'bleed'].includes(e.do) && num(e.n) && self(e) ? { k: 'plus', if: x.dirIf ? { actDirected: true } : { actUndirected: true } } : fxCond(e.if, x), one = e.if ? Object.assign({}, e, { if: undefined }) : e; if (e.if) delete one.if; let ok = false;
     if (x.rush && e.do === 'cannot' && e.of === 'end' && e.to === 'foe' && (!e.if || (arr(e.if).length === 1 && e.if[0].round === 1))){ put('ceBan', e.if ? 'r1' : e.for === 'round' ? 'round' : 'combat'); continue; }
     if (e.do === 'cannot' && e.of === 'strike' && !e.but && e.to === 'each' && x.unlocks && c && c.k === 'blocks' && c.r1){ put('noStrikeFirstRound', true); continue; }
     if (e.do === 'cannot' && e.of === 'lock' && face === 'react' && self(e) && e.when === 'blocked' && !e.if){ ride('blockGrant', { noLock: true }); continue; }      // 'this vampire does not lock for blocking this action'
@@ -302,7 +305,7 @@ function fromFile(c, rec){
     const sup = b => b && num(b.life) && c.body && b.life !== c.body.life; for (const [l] of P){ if (t.includes('ally')) for (const m of modes) if (m.l === undefined && levelsOf(l).includes(m.at) && !m.fx.ab) m.fx.ab = allyOf(L, m.at, l.body, x0); if (t.includes('retainer') && sup(l.body)) for (const k of levelsOf(l)){ const m = modes.find(q => q.at === k && q.l !== undefined && !q.lock && !q.dir) || modes.find(q => q.at === k && q.l === undefined); if (m) m.fx.life = l.body.life; } } if (worn) for (let i = modes.length - 1; i >= 0; i--) if (modes[i].l === undefined && !Object.keys(modes[i].fx).length && !modes[i].dir && modes.some(q => q.l !== undefined && q.at === modes[i].at)) modes.splice(i, 1); }
   /* what every mode says is the card's: the range and round of a combat card, the conditions of a header */
   const all = k => modes.length > 0 && modes.every(m => m.req && m.req[k]); for (const k of ['rangeClose', 'rangeLong', 'notFirstRound']) if (all(k)){ req[k] = true; modes.forEach(m => { delete m.req[k]; if (!Object.keys(m.req).length) delete m.req; }); }
-  if (t.includes('combat')){ const C = P.filter(([l]) => !l.as || l.as === 'combat'); if (C.length && C.every(([l]) => l.when === 'beforeRange')){ req.beforeRangeDetermined = true; modes.forEach(m => { if (m.req && m.req.beforeRange){ delete m.req.beforeRange; if (!Object.keys(m.req).length) delete m.req; } }); } }
+  if (t.includes('combat')){ const C = P.filter(([l]) => !l.as || l.as === 'combat'); if (C.length && C.every(([l]) => l.when === 'beforeRange') && !modes.some(m => m.fx.before)){ req.beforeRangeDetermined = true; modes.forEach(m => { if (m.req && m.req.beforeRange){ delete m.req.beforeRange; if (!Object.keys(m.req).length) delete m.req; } }); } }
   for (const k of ['onlyBleed', 'notBleed', 'onlyPredatorActs', 'onlyDirected', 'notActorDisc', 'pressDir']) if (modes.length && modes.every(m => m[k] !== undefined && same(m[k], modes[0][k])) && (modes.length > 1 ? true : modes[0].at === null)){ e[k] = modes[0][k]; modes.forEach(m => delete m[k]); }
   if (Object.keys(req).length) e.req = req;
   /* the card itself */
