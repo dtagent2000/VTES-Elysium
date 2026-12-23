@@ -22,7 +22,7 @@
    What nobody can say yet is a `wanted(...)`: the line is marked, and the row shows what the word would be. */
 const D = () => require('./defs.js');                                              // asked late: defs.js reads this file
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v), flat = v => [].concat(...[].concat(v === undefined || v === null ? [] : v)).filter(x => x !== undefined && x !== null);
-const T = t => ({ text: t }), is = (who, a) => ({ is: { who, a } }), foe = a => is('foe', a), actor = a => is('actor', a), blocker = a => is('blocker', a), aim = a => is('aim', a), target = a => is('target', a);
+const T = t => ({ text: t }), is = (who, a) => ({ is: { who, a } }), foe = a => is('foe', a), actor = a => is('actor', a), blocker = a => is('blocker', a), aim = a => is('aim', a), target = a => is('target', { kind: 'seat', ...a });
 
 /* ---- the makers ---- */
 const user = to => to === 'chosen' ? { is: 'minion', left: 'chosen for this card' } : to === 'foe' ? { is: 'minion', foe: true } : to === 'me' ? { is: 'you' } : typeof to === 'string' ? { is: to } : Object.assign({ is: 'minion' }, to);
@@ -85,7 +85,7 @@ function without(l){ const q = { kind: 'equipment' }, w = l.filter(x => x !== 'U
 const PLAYED = { PlayedCard: v => (D().row('holds', 'CardFilter', v, { miss: [], L: {} }) || {}).aim, PlayedCardType: v => typed(v), PlayedNotCardType: v => of({ notwords: [spaced(v)] }), PlayedRequiresDiscipline: v => needs(v), PlayedAsCombat: () => of({ words: ['combat'] }), PlayedNotAsCombat: () => of({ notwords: ['combat'] }), PlayedAsReaction: () => of({ words: ['reaction'] }), PlayedInStrikeMode: () => of({ words: ['strike'] }),
   PlayedRequiresNone: v => of({ noDisc: [].concat(v).join(' ') }), PlayedPutsVampireInPlay: () => of({ words: ['action'], left: 'that puts a vampire in play' }) };
 const narrow = (a, b) => { if (a.any && b.any){ const { any: x, ...p } = a, { any: y, ...r } = b; return Object.assign({}, p, r, { any: [].concat(...x.map(i => y.map(j => narrow(i, j)))) }); } const q = Object.assign({}, a); for (const k of Object.keys(b)) q[k] = k === 'kind' && q.kind && b.kind === 'card' ? q.kind : k === 'left' && q.left ? q.left + ', ' + b.left : k !== 'any' && Array.isArray(q[k]) && Array.isArray(b[k]) ? [...new Set(q[k].concat(b[k]))] : b[k]; if (q.any && q.kind === 'card') delete q.kind; return q; };
-const alts = v => { const g = v.map(cardsIn); return g.every(x => x && !x.rest.length && x.a) ? { any: g.map(x => x.a) } : undefined; };
+const alts = v => { const g = v.map(cardsIn); if (!g.every(x => x && !x.rest.length && x.a)) return undefined; const one = g.map(x => x.a); return one.every(a => Object.keys(a).sort().join() === 'disc,kind' && a.kind === 'card') ? needs([].concat(...one.map(a => a.disc))) : { any: one }; };      // Auspex or Dominate: one list
 function cardsIn(list){ let a = null; const rest = []; for (const r of [].concat(list || [])){ const w = D().head(r), v = D().load(r), q = PLAYED[w] ? PLAYED[w](v) : w === 'AnyOf' ? alts(v) : undefined; if (q) a = a ? narrow(a, q) : q; else rest.push(r); } return { a, rest }; }
 /* a printed number about cards ("Cards requiring Necromancy cost ..."): which cards; the frame is told which requirements are read (`_read`) */
 const cardsOf = c => { const p = (c.def.printed || [])[c.L._p] || { requires: [] }, q = cardsIn(p.requires), odd = p.requires.some(r => D().head(r) === 'AnyOf' && !q.rest.includes(r)); return { a: q.a || of({}), _read: { test: w => /^Played/.test(w) || (odd && w === 'AnyOf') } }; };
@@ -141,7 +141,7 @@ const texts = {
   VotesCastWithIt: () => MORE,
   // what it pays more or less for
   BloodCostOff: cheaper('blood'), CostOff: cheaper(null), PoolCostOff: cheaper('pool'),
-  BloodCostMore: onCards((a, c) => hold(cost(c.n, a, 'blood', toWhom(c)))),
+  BloodCostMore: onCards((a, c) => hold(cost(c.n, a, 'blood', c.toWhom === 'Others' && !asks(c).some(w => /^Actor/.test(w)) ? 'each' : toWhom(c)))),
   BloodCostMoreIfAny: (v, c) => hold(cost(c.n, of({ left: 'that costs blood' }), 'blood', toWhom(c))),
   ActionCost: paid('blood'), ActionPoolCost: paid('pool'),
   ActionRecruitCostOff: onCards((a, c) => hold([cost(-c.n, 'recruit', null, toWhom(c), { if: [T('the action recruits a mage')] }), cost(-c.n, 'employ', null, toWhom(c), { if: [T('the action employs a mage')] })])),
@@ -246,11 +246,11 @@ const texts = {
   StrikeSteal: (v, c) => also(hold(E('damage', { n: c.n, of: 'blood stolen by a strike that requires ' + said('tha'), from: toWhom(c), to: 'foe' })), { _read: /^Played/ }),
   StrikeDamage: (v, c) => { const k = cardsOf(c); return also(hold(E('damage', { n: c.n, of: k.a.disc ? 'strikes that require ' + said(k.a.disc) : 'strikes', from: toWhom(c), to: 'foe' })), { _read: k._read }); },
   StrikeDamageLessAtLong: (v, c) => hold(E('damage', { n: -c.n, of: 'strikes', from: toWhom(c), to: 'foe' }), { range: 'long' }),
-  AggravatedDamage: (v, c) => hold(toWhom(c) === 'foe' ? E('damage', { aggr: true, from: 'foe', to: 'card' }) : E('damage', { aggr: true, from: toWhom(c), to: 'foe' })),
+  AggravatedDamage: (v, c) => toWhom(c) === 'foe' ? also(hold(E('damage', { aggr: true, from: { kind: 'minion' }, to: 'card' })), { _for: 'foe', _in: 'from' }) : also(hold(E('damage', { aggr: true, from: toWhom(c), to: { kind: 'minion' } })), { _for: 'foe' }),
   AggravatedAsNormal: (v, c) => hold(E('damage', { of: 'aggravated', aggr: false, to: toWhom(c) })),
   AggravatedAsNormalInCombat: (v, c) => hold(E('damage', { of: 'aggravated', aggr: false, to: toWhom(c) }), fights(one(c))),
-  DamageImmuneFromOpponent: (v, c) => hold(E('damage', { set: 0, from: 'foe', to: toWhom(c) })),
-  NoDamageFromOpponent: (v, c) => hold(E('damage', { set: 0, from: 'foe', to: toWhom(c) })),
+  DamageImmuneFromOpponent: (v, c) => also(hold(E('damage', { set: 0, from: { kind: 'minion' }, to: toWhom(c) })), { _for: 'foe', _in: 'from' }),
+  NoDamageFromOpponent: (v, c) => also(hold(E('damage', { set: 0, from: { kind: 'minion' }, to: toWhom(c) })), { _for: 'foe', _in: 'from' }),
   NoRetainerDamage: (v, c) => hold(E('damage', { set: 0, from: STAFF, to: toWhom(c) })),
   WeaponDamageImmune: (v, c) => hold(E('damage', { set: 0, of: 'weapons', to: toWhom(c) })),
   EnvironmentalClose: (v, c) => also(then('strike', E('damage', { n: c.n, env: true, to: 'foe' }), { range: 'close' }), { lim: ROUND }),
@@ -439,7 +439,7 @@ const rows = {
   AlliesCannotBlockBearer: on(h => hold(cannot('block', { kind: 'ally' }), acts(h))), ClanCannotBlockBearer: on((h, v) => hold(cannot('block', clan(v)), acts(h))), BigVampiresCannotBlockBearer: on((h, v) => hold(cannot('block', vamp({ min: v })), acts(h))),
   ChosenCannotBlockBearer: on(h => hold(cannot('block', 'chosen'), acts(h))), ChosenClanCannotBlockBearer: on(h => hold(cannot('block', vamp({ left: 'of the chosen clan' })), acts(h))),
   OnlySubtypeBlocksUndirectedHunts: on((h, v) => hold(cannot('block', { kind: 'minion', none: [{ breeds: [spaced(v)] }] }), acts(h), { act: 'hunt' }, { dir: false })),
-  InfernalCannotBlockOrStrikeBearer: on(h => [hold(cannot('block', { kind: 'minion', words: ['infernal'] }), acts(h)), hold(cannot('strike', 'foe'), foe({ words: ['infernal'] }))]),
+  InfernalCannotBlockOrStrikeBearer: on(h => [hold(cannot('block', { kind: 'minion', words: ['infernal'] }), acts(h)), hold(cannot('strike', { kind: 'minion', words: ['infernal'] }), fights(h))]),
   // what others get for or against it
   YoungerInterceptAgainstBearer: on((h, v) => { const w = whoIf(v.who, h); return w && hold(E('intercept', { n: v.n, to: { any: TARGETED } }), acts(h), w); }),
   VampiresInterceptVsBearer: on((h, v) => { const a = bearerOf(v.who); return a === undefined ? undefined : hold(E('intercept', { n: v.n, to: vamp(a) }), acts(h)); }),
@@ -479,7 +479,7 @@ const rows = {
   // damage: more, less, none, of another kind
   BearerImmuneNonAggravated: on(h => hold(E('damage', { set: 0, aggr: false, to: h }))), RetainerImmuneNonAggravated: hold(E('damage', { set: 0, aggr: false, to: 'card' })), MeleeWeaponDamageImmune: on(h => hold(E('damage', { set: 0, of: 'melee weapons', to: h }))),
   BearerInflictsNoCombatDamage: on(h => hold(E('damage', { set: 0, from: h, to: 'foe' }), fights(h))), OpposingDamageLess: on((h, v) => hold(E('damage', { n: -v, from: 'foe', to: h }))), DamageLessFromEach: on((h, v) => hold(E('damage', { n: -v, to: h }))), DamageCapPerEffect: { more: true },
-  BearerDamageAggravatedOnInfernal: on(h => hold(E('damage', { aggr: true, from: h, to: 'foe' }), foe({ words: ['infernal'] }))), BearerAggravatedVsClan: on((h, v) => hold(E('damage', { aggr: true, from: h, to: 'foe' }), foe({ clans: [v] }))),
+  BearerDamageAggravatedOnInfernal: on(h => hold(E('damage', { aggr: true, from: h, to: { kind: 'minion', words: ['infernal'] } }), fights(h))), BearerAggravatedVsClan: on((h, v) => hold(E('damage', { aggr: true, from: h, to: 'foe' }), foe({ clans: [v] }))),
   WeaponDamage: v => hold(E('damage', { n: v, of: 'the weapon this card is on', to: 'foe' })), EquipmentPreventsMore: v => hold(E('prevent', { n: v, of: 'the equipment this card is on', opt: true, to: 'bearer' }), T('the equipment prevents damage in combat')),
   ControllersWeaponStrikeDamage: v => hold(E('damage', { n: v, of: 'weapons', from: { kind: 'minion', side: 'mine' }, to: 'foe' })),
   MendingCost: { more: true }, HostHealsPerBlood: { more: true },
@@ -539,7 +539,7 @@ const rows = {
   SmallVampireBlockersOfHostBurn: on((h, v) => hold(cost(v.n, 'attempt', 'blood', vamp({ max: v.below - 1 })), acts(h))), VampireBlockersOfHostToll: on((h, v) => hold(cost(v.n, 'attempt', 'blood', vamp()), acts(h), v.black_hand ? is(h, { words: ['Black Hand'] }) : [])),
   SmallBlockersOfHostBurn: on((h, v) => { const w = whoIf(v.who, h); return w && smaller(v.n, 'attempt', acts(h), w); }), SmallTargetersCost: on((h, v) => { const w = whoIf(v.who, h); return w && smaller(v.n, 'act', { dir: true }, w, AT_IT); }),
   DirectedAtBearerCostsPool: on((h, v) => { const w = whoIf(v.who, h); return w && hold(cost(v.n, 'act', 'pool', theirs), { dir: true }, w, AT_IT); }), DirectedAtBearerCostsBloodOrLife: on((h, v) => hold(toll(v, 'act', theirs), { dir: true }, AT_IT)),
-  TargetedCostsBlood: on((h, v) => hold(cost(v, 'act', 'blood', theirs), T('the action targets this vampire'))), TargetedCostsMonsters: on((h, v) => hold(toll(v, 'act', theirs), T('the action targets this minion and the acting minion is a monster'))),
+  TargetedCostsBlood: on((h, v) => hold(cost(v, 'act', 'blood', theirs), T('the action targets this vampire'))), TargetedCostsMonsters: on((h, v) => hold(toll(v, 'act', { ...theirs, left: 'that is a monster' }), T('the action targets this minion'))),
   BearerActingReactionSurcharge: on((h, v) => { const w = whoIf(v.who, h); return w && hold(cost(v.n, Object.assign(needs(v.disciplines), { words: ['reaction'] }), 'blood', 'each'), acts(h), w); }), OpposingVampireDisciplineCardsCost: on((h, v) => hold(cost(v, DISCIPLINE, 'blood', 'foe'), foe({ kind: 'vampire' }))),
   DisciplineSurchargeAround: on((h, v) => hold(cost(v[1], needs(v[0]), 'blood', { kind: 'minion', other: true }), T('while this minion is acting, attempting to block or in combat'))), DisciplineSurchargeActingOrFighting: on((h, v) => hold(cost(v[1], needs(v[0]), 'blood', vamp({ other: true })), is(h, { any: [{ acting: true }, { fight: true }] }))),
   DisciplineBarAround: on((h, v) => hold(cannot(needs(v), theirs), is(h, { any: [{ acting: true }, { fight: true }] }))),
@@ -574,7 +574,7 @@ const rows = {
   NoGehennaEvents: hold(cannot(of({ words: ['event'], gehenna: true }), 'each')), NoBoons: hold(cannot(of({ words: ['boon'] }), 'each')),
   NoCombatEndsFirstBlockCombat: hold(cannot('end', 'each'), { blocked: true }, { round: 1 }, T('it is the first combat between an acting and a blocking vampire this turn')),
   // hands, draws, looks
-  HandSize: v => hold(E('hand', { n: v, to: 'me' })), HandSizePerCounter: hold(E('hand', { n: per('counter'), to: 'me' })), HandSizePerCounterWhileBearerReady: on(h => hold(E('hand', { n: per('counter'), to: 'me' }), ready(h))), HandSizeForChosen: v => hold(E('hand', { n: v, to: 'chosen' })), HandSizePerVp: v => hold(E('hand', { n: per('victory point they have', v), to: 'each' })),
+  HandSize: (v, c) => hold(E('hand', { n: v, to: c.card.name === 'Trophy: Library' ? 'bearerSeat' : 'me' })), HandSizePerCounter: hold(E('hand', { n: per('counter'), to: 'me' })), HandSizePerCounterWhileBearerReady: on(h => hold(E('hand', { n: per('counter'), to: 'me' }), ready(h))), HandSizeForChosen: v => hold(E('hand', { n: v, to: 'chosen' })), HandSizePerVp: v => hold(E('hand', { n: per('victory point they have', v), to: 'each' })),
   HandSizeWhileBearer: on((h, v) => { const w = whoIf(v.who, h); return w && hold(E('hand', { n: v.n, to: 'me' }), ready(h), w); }), HandSizeInCombat: on((h, v) => hold(E('hand', { n: v, to: 'me' }), fights(h))), PreyOpenHand: hold(E('show', { of: 'hand', from: 'prey', to: 'each' })),
   ExtraDrawOnReplace: on(h => may('me', 'asPlayed', null, E('draw', { n: 1 }), acts(h), T('you draw to replace a card this minion played'))), DrawEachPressStep: (v, c) => fleeting(c) ? X(E('draw', { n: 1, to: 'me', when: 'press', for: 'combat' })) : also(then('press', E('draw', { n: 1, to: 'me' })), { lim: ROUND }),
   HostPlaysHeldUntil: on((h, v) => hold(cannot('replace', 'bearerSeat', v === 'EndOfAction' ? { for: 'action' } : {}), T('it is a card this minion played' + (v === 'EndOfAction' ? '' : ', until the discard phase of that turn')))), NoReplaceInMinionPhaseForChosen: hold(cannot('replace', 'chosen'), T("during any Methuselah's minion phase")),
@@ -590,7 +590,7 @@ const rows = {
   // cards that stand in for something
   BearerMayCancelBlockCombat: on(h => also(may(h, 'blocked', null, [E('cancel', { of: 'combat' }), E('unlock')], { blocked: true }, acts(h)), { price: { burn: true } })), LocksInsteadOfBlockerOfCamarilla: also(may('me', 'blocked', null, cannot('lock', 'blocker'), { blocked: true }, blocker({ kind: 'vampire', side: 'mine' }), actor({ kind: 'vampire', sects: ['Camarilla'] })), { price: { lock: true } }),
   TakesCombatOfOwnMinion: also(may('me', 'beforeRange', null, [E('cancel', { of: 'combat' }), E('fight', { to: 'actor' })], T('a minion you control would enter combat with an acting minion')), { price: { lock: true } }),
-  FirstChosenDoesNotUnlock: hold(cannot('unlock', { kind: 'vampire', left: 'the one of the two chosen Toreador that was locked' })), SecondChosenUnblockable: hold(cannot('block', { kind: 'minion' }), actor({ left: 'the other one of the two chosen Toreador' }), but('bleed')),
+  FirstChosenDoesNotUnlock: hold(cannot('unlock', { kind: 'vampire', left: 'the one of the two chosen Toreador that was locked' })), SecondChosenUnblockable: hold(cannot('block', 'each'), actor({ left: 'the other one of the two chosen Toreador' }), but('bleed')),
   // what it counts as, what it may play as: no word yet
   PlaysAsVampire: v => wanted({ do: 'plays', of: { kind: 'card', disc: v.disciplines }, as: { kind: 'vampire', cap: v.capacity } }), ActingPlaysAsVampire: v => wanted({ do: 'plays', of: { kind: 'card', disc: v.disciplines }, as: { kind: 'vampire', cap: v.capacity } }), PlaysAsVampireOfCardOn: () => wanted({ do: 'plays', as: { kind: 'vampire' } }),
   BearerPaysToPlayAsBasic: v => wanted({ do: 'plays', of: needs(v.discipline), pay: { blood: v.blood } }), BearerPlaysMissingAsBasic: () => wanted({ do: 'plays' }), BearerPlaysStoredNamesAsIf: () => wanted({ do: 'plays' }), BearerPlaysChosenAsSuperior: () => wanted({ do: 'plays' }), BurnToPlayAsPrince: () => wanted({ do: 'plays', as: { titles: ['prince'] } }),

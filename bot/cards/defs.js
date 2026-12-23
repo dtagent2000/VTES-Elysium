@@ -20,7 +20,7 @@
 
    readDefs(zeroDir) -> { byId: Map(id -> { id, name, lines, miss }), commit }        node cards/defs.js --card NAME [--raw] | --todo who|fx|holds|rest [--wave N] [--min N] [--text N] | --count [--wave N] | --schema [--wave N] | --self-test   [--zero DIR] */
 const fs = require('fs'), path = require('path'), os = require('os');
-const { J, isObj, normName } = require('./lines.js');
+const { J, isObj, normName, canon } = require('./lines.js');
 
 const isWord = o => typeof o === 'string' ? /^[A-Z]/.test(o) : isObj(o) && Object.keys(o).length === 1 && /^[A-Z]/.test(Object.keys(o)[0]);
 const head = v => typeof v === 'string' ? v : Object.keys(v)[0], load = v => typeof v === 'string' ? undefined : v[Object.keys(v)[0]];
@@ -38,9 +38,10 @@ const WINDOW = {
 
 /* ---- who: 31 of theirs ---- `c.on` tells a play line from a use line; `host` is `card` for a minion's own text and `bearer` for a card on a minion */
 const HOST = c => ({ who: { is: c.host } });
+const helps = c => c.actor === 'ForOwnCombatant' && !c.m.target;      // "give a Brujah antitribu you control 1 maneuver": that combatant is the line's aim, and what the definition asks of "the actor" is asked of that one
 const ACTOR = {
   ActingCandidate: c => c.on === 'use' ? { who: { is: 'minion' } } : {}, ActingMinion: c => c.on === 'use' ? { who: { is: 'minion', acting: true } } : {}, ReactingMinion: () => ({}), Combatant: c => c.on === 'use' ? { who: { is: 'minion', fight: true } } : {}, Methuselah: c => c.on === 'use' ? { who: { is: 'you' } } : {},
-  Host: HOST, HostOutOfCombat: c => ({ who: { is: c.host, out: 'only' } }), HostAnyCombat: c => ({ who: { is: c.host, out: 'too' } }), ForOwnCombatant: c => ({ who: { is: c.host, out: 'only' } }), Controller: () => ({ who: { is: 'you' } }),
+  Host: HOST, HostOutOfCombat: c => ({ who: { is: c.host, out: 'only' } }), HostAnyCombat: c => ({ who: { is: c.host, out: 'too' } }), ForOwnCombatant: c => Object.assign({ who: c.crypt || c.card.imbued || (c.types || []).some(t => /^(Ally|Power)$/.test(t)) || (c.m.requires || []).some(r => /^Host/.test(head(r))) ? { is: c.host, out: 'too' } : { is: 'you' } }, helps(c) ? { aim: { kind: 'minion', side: 'mine', fight: true } } : {}), Controller: () => ({ who: { is: 'you' } }),
   OtherOwnMinion: () => ({ who: { other: 'only' } }), ActingOrReactingMinion: () => ({}), AnyReadyVampire: c => c.on === 'use' ? { who: { is: 'minion', kind: 'vampire' } } : { by: { kind: 'vampire' } }, AnyMethuselahsMinion: () => ({ who: { is: 'minion' } }), AnyMethuselahsVampire: () => ({ who: { is: 'minion', kind: 'vampire' } }),
   OtherMethuselahsMinion: () => ({ who: { is: 'minion', side: 'others' } }), OtherMethuselahsVampire: () => ({ who: { is: 'minion', side: 'others', kind: 'vampire' } }), OwnOutOfCombat: () => ({ who: { out: 'only' } }), UnlockedOutOfCombat: () => ({ who: { out: 'only', open: true } }), OutOfCombatVampire: () => ({ who: { out: 'only', torpor: 'too' }, by: { kind: 'vampire' } }), OutOfCombatMinion: () => ({ who: { out: 'only', torpor: 'too' } }),
   BurningVampire: () => ({ by: { kind: 'vampire' } }), HuntedVampire: () => ({ by: { kind: 'vampire' } }), MasterForMinion: () => ({}), OpposingCombatant: () => ({ who: { is: 'minion', foe: true } }),
@@ -72,7 +73,7 @@ const HOOK = {
 function merge(L, p, c){
   if (!p) return; const cat = (k, v) => { L[k] = (L[k] || []).concat(v); };
   for (const k of Object.keys(p)){ const v = p[k]; if (v === undefined || v === null) continue;
-    if (k === 'by'){ if (L.on === 'play') L.req = Object.assign(L.req || {}, join(L.req, v)); else L.who = Object.assign(L.who || {}, join(L.who, v)); }
+    if (k === 'by'){ if (L.on === 'play') L.req = Object.assign(L.req || {}, join(L.req, v)); else if (L.on === 'use' && helps(c)) L.aim = Object.assign(L.aim || {}, join(L.aim, v)); else L.who = Object.assign(L.who || {}, join(L.who, v)); }
     else if (k === 'who' || k === 'aim' || k === 'price' || k === 'goes') L[k] = Object.assign(L[k] || {}, k === 'price' ? sum(L[k], v) : join(L[k], v));
     else if (k === 'if') cat('if', v); else if (k === 'there') cat('there', v); else if (k === 'fx') cat('fx', v); else if (k === 'terms') L.terms = Object.assign(L.terms || {}, v);
     else if (k === 'then' || k === 'holds' || k === 'use') [].concat(v).forEach(x => c.extra.push(Object.assign({ on: k }, x)));
@@ -101,7 +102,7 @@ function hookOf(v, scope, c){ const w = head(v), h = HOOK[w], out = {}; if (!h){
   out.when = h.when; if (h.if) out.if = [].concat(h.if); if (h.phase) out.whose = SCOPE[typeof scope === 'string' ? scope : head(scope)] || 'any'; return out; }
 
 function lineOf(on, m, c, extra){
-  const L = Object.assign({ on }, extra || {}); c.L = L; c.on = on; c.actor = m.actor ? head(m.actor) : '';
+  const L = Object.assign({ on }, extra || {}); c.L = L; c.on = on; c.m = m; c.actor = m.actor ? head(m.actor) : '';
   const ws = (m.windows || []).map(w => { if (WINDOW[w] === undefined) miss(c, 'Window.' + w); return WINDOW[w] || {}; });
   if (ws.length){ const whens = [...new Set(ws.map(w => w.when).filter(Boolean))]; if (whens.length === 1) L.when = whens[0]; else if (whens.length) L.when = whens; ws.forEach(w => { if (w.whose) L.whose = w.whose; if (w.act) L.act = w.act; if (w.price) merge(L, { price: w.price }, c); }); }
   if (m.actor){ const a = ACTOR[head(m.actor)]; if (a) merge(L, a(c), c); else miss(c, 'Actor.' + head(m.actor)); }
@@ -131,8 +132,13 @@ function readCard(x){
     if (Object.keys(cost).length) for (const l of out.lines) if (l.on === 'play') l.price = Object.assign({}, l.price, sum(l.price, cost), l.act ? { late: true } : {});
     const lab = card.labels || [], F = {}, icon = Object.assign({}, (card.clans || []).length ? { clans: card.clans } : {}, card.path ? { path: card.path } : {}); if (Object.keys(icon).length) for (const l of out.lines) if (l.on === 'play') l.req = Object.assign({}, join(l.req, icon), l.req && !icon.clans && l.req.clans ? { clans: l.req.clans } : {}, l.req || {}, icon); if (lab.includes('Unique')) F.unique = true; if (x.def && x.def.trifle) F.trifle = true; if (x.def && x.def.out_of_turn) F.outOfTurn = true; if (card.burn_option) F.burnOption = true; if (card.body) F.body = types.includes('Ally') ? { life: card.body.life, str: card.body.strength, bleed: card.body.bleed } : { life: card.body.life };
     const words = lab.filter(l => !/^(Unique|Trifle|OutOfTurn|RequiresAnarch|MultiDiscipline|MakesAnarch|Infernal|Flight)$/.test(l)).map(l => l.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()); if (words.length) F.words = [...new Set(words)].sort(); out.card = F; }
-  out.lines = joined(out.lines.map(tidy)); return out;
+  const all = out.lines.map(tidy); out.lines = joined(all.filter(l => !l.merged)).concat(all.filter(l => l.merged)); return out;
 }
+/* a merged pair: theirs writes the whole text of both once more, on the base card. What neither card says by itself is the [MERGED] line, and that is printed on the advanced one; a number both have is there as their sum */
+function parted(base, adv){ const bare = l => { const q = {}; for (const k of Object.keys(l)) if (k[0] !== '_' && k !== 'merged') q[k] = l[k]; return J(canon(q)); }, num = l => l.on === 'holds' && (l.fx || []).length === 1 && typeof l.fx[0].n === 'number', at = (l, n) => bare(Object.assign({}, l, { fx: [Object.assign({}, l.fx[0], { n })] }));
+  const own = base.own || base.lines.filter(l => !l.merged), left = own.concat(adv.own || adv.lines), sum = new Map(), plain = left.filter(l => !num(l)).map(bare), rest = []; for (const l of left.filter(num)) sum.set(at(l, 0), (sum.get(at(l, 0)) || 0) + l.fx[0].n);
+  for (const l of base.lines.filter(x => x.merged)){ if (num(l)){ const k = at(l, 0), n = l.fx[0].n - (sum.get(k) || 0); sum.set(k, n < 0 ? -n : 0); if (n > 0 || (n < 0 && !left.some(x => num(x) && at(x, 0) === k))) rest.push(Object.assign({}, l, { fx: [Object.assign({}, l.fx[0], { n })] })); } else { const i = plain.indexOf(bare(l)); if (i >= 0) plain.splice(i, 1); else rest.push(l); } }
+  base.lines = base.lines.filter(l => !l.merged); adv.lines = adv.lines.concat(joined(rest)); }
 /* 'Toreador and Toreador antitribu', 'allies and vampires with capacity 3 or less': one printed line, and two of theirs. Two that hold and differ only in whom they are for, or in one condition on the same minion, are one:
    the clans (sects, titles, breeds) in one list; else `any`, where nobody can be both (an ally, a vampire) or where twice is no more than once (a ban) */
 const ONE_OF = ['clans', 'sects', 'titles', 'breeds'];
@@ -140,26 +146,29 @@ function either(a, b, twice){ if (!isObj(a) || !isObj(b)) return null; const K =
   const list = [].concat(a.any && Object.keys(a).length === 1 ? a.any : a, b.any && Object.keys(b).length === 1 ? b.any : b), kinds = list.map(x => x.kind); return K.length && (twice || (new Set(kinds).size === kinds.length && kinds.every(k => k === 'ally' || k === 'vampire'))) ? { any: list } : null; }
 function joined(lines){ const out = [], bare = (l, ...ks) => { const q = {}; for (const k of Object.keys(l)) if (k[0] !== '_' && !ks.includes(k)) q[k] = l[k]; return J(q); };
   for (const l of lines){ const at = l.on !== 'holds' || l._more ? -1 : out.findIndex(o => o.on === 'holds' && !o._more && bare(o, 'fx', 'if') === bare(l, 'fx', 'if')); let m = null;
-    for (let i = at; i >= 0 && i < out.length && !m; i++){ const o = out[i]; if (o.on !== 'holds' || o._more || bare(o, 'fx', 'if') !== bare(l, 'fx', 'if') || (o.fx || []).length !== (l.fx || []).length || !(l.fx || []).length) continue; const twice = l.fx.every(e => e.do === 'cannot'), p = o.if || [], q = l.if || [];
+    for (let i = at; i >= 0 && i < out.length && !m; i++){ const o = out[i]; if (o.on !== 'holds' || o._more || bare(o, 'fx', 'if') !== bare(l, 'fx', 'if') || (o.fx || []).length !== (l.fx || []).length || !(l.fx || []).length) continue; const twice = l.fx.every(e => e.do === 'cannot' || e.n === undefined), p = o.if || [], q = l.if || [];
       if (bare(o, 'if') === bare(l, 'if') && p.length === q.length){ const d = p.map((c, j) => j).filter(j => J(p[j]) !== J(q[j])), x = d.length === 1 && p[d[0]].is, y = x && q[d[0]].is, a = y && x.who === y.who ? either(x.a, y.a, twice) : null; if (a) m = Object.assign({}, o, { if: p.map((c, j) => j === d[0] ? { is: { who: x.who, a } } : c) }); }
-      else if (J(p) === J(q) && l.fx.length === 1 && bare(o.fx[0], 'to') === bare(l.fx[0], 'to')){ const to = either(o.fx[0].to, l.fx[0].to, twice); if (to) m = Object.assign({}, o, { fx: [Object.assign({}, o.fx[0], { to })] }); }
+      else if (J(p) === J(q) && l.fx.length === 1) for (const k of ['to', 'from']) if (!m && bare(o.fx[0], k) === bare(l.fx[0], k)){ const t = either(o.fx[0][k], l.fx[0][k], twice); if (t) m = Object.assign({}, o, { fx: [Object.assign({}, o.fx[0], { [k]: t })] }); }
       if (m) out[i] = m; }
     if (!m) out.push(l); }
   return out; }
-/* 'Nosferatu get +1 bleed' on somebody else's card, 'younger vampires cannot block her': a condition on the one the number is for (`each`, or whom the row names in `_for`: `blocker`) is a filter on them */
-function whom(L, q){ const w = L._for || 'each', mine = x => x.is && x.is.who === w && isObj(x.is.a), F = q.filter(mine).map(x => x.is.a); if (!F.length || !(L.fx || []).length || L.fx.some(e => !isObj(e.to))) return q;
-  L.fx = L.fx.map(e => { const t = F.reduce((s, a) => Object.assign({}, s, join(s, a)), e.to); if (t.kind === 'minion'){ if (t.any) delete t.kind; else if (['clans', 'sects', 'titles', 'titled', 'younger', 'older', 'min', 'max'].some(k => t[k] !== undefined)) t.kind = 'vampire'; } return Object.assign({}, e, { to: t }); }); return q.filter(x => !mine(x)); }
+/* 'Nosferatu get +1 bleed' on somebody else's card, 'younger vampires cannot block her': a condition on the one the number is for (`each`, or whom the row names in `_for`: `blocker`) is a filter on them; `_in: 'from'` when it is their damage */
+function whom(L, q){ const w = L._for || 'each', at = L._in || 'to', mine = x => x.is && x.is.who === w && isObj(x.is.a), F = q.filter(mine).map(x => x.is.a); if (!F.length || !(L.fx || []).length || L.fx.some(e => !isObj(e[at]))) return q;
+  L.fx = L.fx.map(e => { const t = F.reduce((s, a) => Object.assign({}, s, join(s, a)), e[at]); if (t.kind === 'minion'){ if (t.any) delete t.kind; else if (['clans', 'sects', 'titles', 'titled', 'younger', 'older', 'min', 'max'].some(k => t[k] !== undefined)) t.kind = 'vampire'; } return Object.assign({}, e, { [at]: t }); }); return q.filter(x => !mine(x)); }
 const perOf = (v, c) => { const r = (tables().holds.Per || {})[head(v)]; if (r === undefined) miss(c, 'Per.' + head(v)); return typeof r === 'function' ? r(load(v)) : r || head(v).replace(/([A-Z])/g, ' $1').trim().toLowerCase(); };      // the words a printed number is counted by
 const LATER = { MethuselahOusted: 'oust', Diablerie: 'diablerie', TitledToTorpor: 'titledTorpor', SuccessfulHunt: 'hunt', LeavesTorpor: 'untorpor', Liaison: 'liaison', PreyOusted: 'preyOust', NextUnlockPhase: 'unlock', NextDiscardPhase: 'discard', EndOfAction: 'action', AfterCombat: 'combat', LeavesPlay: 'inPlay', EndOfTurn: 'turn', InfluencePhase: 'influence' };
 /* an action is in the minion phase, so its line has no `when`; `who.is` alone on a play line says nothing */
 function tidy(L){ const l = Object.assign({}, L); if (l.on === 'play'){ if (l.who){ l.who = Object.assign({}, l.who); delete l.who.is; if (!Object.keys(l.who).length) delete l.who; } if (l.when === 'master' && l.at && !l.act) delete l.when; } if (l.act && l.when === undefined) delete l.whose;
-  if (l.st === undefined && l.act) l.st = 0; for (const k of ['if', 'fx', 'there']) if (l[k] && !l[k].length) delete l[k]; return l; }
+  if (l.st === undefined && l.act) l.st = 0; for (const k of ['if', 'fx', 'there']) if (l[k] && !l[k].length) delete l[k]; if (l.if) l.if = once(l.if); return l; }
+/* two conditions on the same minion are one, as long as they do not speak of the same thing: 'a vampire' and 'capacity 4 or less' */
+function once(list){ const out = []; for (const c of list){ const a = c.is && c.is.a, o = isObj(a) && !a.any && !a.none && out.find(x => x.is && x.is.who === c.is.who && isObj(x.is.a) && !x.is.a.any && !x.is.a.none && Object.keys(a).every(k => x.is.a[k] === undefined || J(x.is.a[k]) === J(a[k]))); if (o) o.is = { who: o.is.who, a: Object.assign({}, o.is.a, a) }; else out.push(c.is ? { is: Object.assign({}, c.is) } : c); } return out; }
 
 function fileOf(zero){ return path.join(zero, 'data', 'defs.json'); }
 function readDefs(zero){
   const doc = JSON.parse(fs.readFileSync(fileOf(zero), 'utf8')); if (doc.schema_version !== 1) throw new Error('cards/defs.js: data/defs.json has schema ' + doc.schema_version + ', this reader knows 1');
   const pin = JSON.parse(fs.readFileSync(path.join(__dirname, 'pins.json'), 'utf8')).zero, sum = require('crypto').createHash('sha256').update(fs.readFileSync(fileOf(zero))).digest('hex'), commit = sum === pin.sha256 ? pin.commit.slice(0, 7) : 'another than the pin';
-  const byId = new Map(); for (const x of doc.library.concat(doc.crypt)) byId.set(x.card.id, readCard(x)); return { byId, commit, doc };
+  const byId = new Map(); for (const x of doc.library.concat(doc.crypt)) byId.set(x.card.id, readCard(x));
+  for (const x of doc.crypt) if (x.merged_def){ const a = doc.crypt.find(y => y.card.adv && y.card.name === x.card.name && y.card.group === x.card.group); if (a) parted(byId.get(x.card.id), byId.get(a.card.id)); } return { byId, commit, doc };
 }
 
 /* ---- the words nobody has written yet, by how many lines wait for them ---- */
@@ -200,9 +209,11 @@ function selfTest(){   // invented words: the tables are read through the same f
   eq([z[2].when, z[2].whose, z[2].lim], ['unlock', 'bearer', { n: 1, per: 'turn' }], 'a rider keeps whose phase and how often'); eq([z[3].fx, z[3].if], [[{ do: 'bleed', n: 1, to: { kind: 'vampire', clans: ['Ven'] } }], undefined], 'whom a printed number is for is a filter, no condition on the card');
   eq([z[4].fx, z[4].if], [[{ do: 'cannot', of: 'block', to: { kind: 'vampire', clans: ['Ven'] } }], [{ is: { who: 'each', a: { clans: ['Ven'] } } }]], 'and so is who cannot block: the row says whom its filter is about'); eq(z[5].fx, [{ do: 'strength', n: { per: 'tome in play', n: 1 }, to: 'card' }], 'a number counted by something');
   const H = (to, a) => ({ on: 'holds', fx: [Object.assign({ do: 'bleed', n: 1 }, to ? { to } : {})], ...(a ? { if: [{ is: { who: 'actor', a } }] } : {}) }), V = o => Object.assign({ kind: 'vampire' }, o);
+  eq(once([{ is: { who: 'actor', a: { kind: 'vampire' } } }, { act: 'bleed' }, { is: { who: 'actor', a: { max: 4 } } }, { is: { who: 'foe', a: { max: 4 } } }]), [{ is: { who: 'actor', a: { kind: 'vampire', max: 4 } } }, { act: 'bleed' }, { is: { who: 'foe', a: { max: 4 } } }], 'two conditions on the acting minion are one');
   eq(joined([H('card', V({ clans: ['Ven'] })), H('card', V({ clans: ['Tru'] }))]), [H('card', V({ clans: ['Ven', 'Tru'] }))], 'two clans, one line'); eq(joined([H(V({ clans: ['Ven'] })), H({ kind: 'ally' })]).length, 1, 'an ally or a vampire: nobody is both'); eq(joined([H('card', V({ clans: ['Ven'] })), H('card', V({ sects: ['Sab'] }))]).length, 2, 'a clan and a sect: he may be of both, and gets both');
   eq(readCard({ card: { id: 4, name: 'Delta', capacity: 5 }, def: { printed: [{ stat: 'All', n: 1, to: 'Itself', per: 'One', requires: ['ForVen'] }, { stat: 'All', n: 1, to: 'Others', per: 'One', requires: ['ForVen'] }] } }).lines.length, 1, 'for himself and for the others: one printed line');
   eq(readCard({ card: { id: 4, name: 'Delta', types: ['ActionModifier'], modes: [{ tags: [] }] }, def: { modes: [{ windows: [], actor: null, requires: [], effects: [{ FightsBlockerAsAlly: {} }], limit: null, target: null, terms: null }], abilities: [{ windows: [], actor: 'Host', requires: [], effects: [{ Plus: 1 }], limit: null, target: null, terms: null }], riders: [] } }).lines[1].who, { is: 'card' }, 'a card that is an ally once it lies in play speaks of itself, not of a bearer');
+  eq((l => [l.who, l.aim])(readCard({ card: { id: 5, name: 'Epsilon', types: ['Master'], modes: [] }, def: { modes: [], abilities: [{ windows: [], actor: 'ForOwnCombatant', requires: [{ Clannish: 'Ven' }], effects: ['Man'], limit: null, target: null, terms: null }], riders: [] } }).lines[0]), [{ is: 'you' }, { kind: 'minion', side: 'mine', fight: true, clans: ['Ven'] }], 'a combatant that is helped from outside is the aim, and the filters are about it');
   TABLES = was; console.log('cards/defs --self-test: ' + (n - f) + ' of ' + n + ' checks passed'); return f === 0;
 }
 module.exports = { readDefs, readCard, conds, KIND, WINDOW, ACTOR, LIMIT, HOOK, head, load, isWord, perOf, row, says };

@@ -17,6 +17,7 @@
 const { KIND } = require('./defs.js');
 const defs = () => require('./defs.js');                                           // asked for as a row is read: the two files need each other
 const F = (word, ...o) => ({ fx: Object.assign({ do: word }, ...o) });
+const RANDOM = { kind: 'card', left: 'at random' };
 const lim = v => typeof v === 'object' ? v : { n: v };
 const inner = (group, v, c) => defs().row('holds', group, v, c);
 const fxOf = (v, c) => defs().row('fx', 'Effect', v, c);
@@ -39,18 +40,22 @@ const mate = c => auto(c) ? { to: c.host } : OUT.test(c.actor) ? { to: c.L.aim ?
 const phase = c => ({ mine: 'me', prey: 'prey', predator: 'predator' })[c.L.whose || 'mine'] || 'whose';   // "that Methuselah": the one whose phase it is
 /* blood, life, or whichever the minion has: `own` for the minion the card is or lies on, `theirs` for the one that is chosen; laid over an effect that says `blood` */
 const own = c => c.card.imbued || (c.card.types || []).some(t => /^(Ally|Power|Conviction)$/.test(t)) ? { do: 'life' } : is(c, 'Phantasmagoria', 'Sculpt the Flesh', 'Haunting, The', "Scorpion's Touch") ? { life: true } : {};
-const theirs = c => { const a = c.L.aim || {}, f = JSON.stringify((raw(c).target || {}).filter || []); return /^(ally|retainer)$/.test(a.kind || '') || /"Target(Ally|OtherCopy)/.test(f) ? { do: 'life' } : a.kind === 'vampire' || a.clans || /"Target(Vampire|Clan)/.test(f) ? {} : { life: true }; };
+const theirs = c => { const a = c.L.aim || {}, f = JSON.stringify((raw(c).target || {}).filter || []); return /^(ally|retainer)$/.test(a.kind || '') || /"Target(Ally|OtherCopy)/.test(f) ? { do: 'life' } : a.kind === 'vampire' || a.clans || a.titles || a.titled || a.sects || /"Target(Vampire|Clan)/.test(f) ? {} : { life: true }; };
 const SEAT = { actor: { kind: 'seat', side: 'actor' }, aim: { kind: 'seat', side: 'chosen' }, blocker: { kind: 'seat', side: 'blocker' }, foe: { kind: 'seat', side: 'foe' }, that: { kind: 'seat', left: "that minion's controller" } };   // who controls a minion
 const voters = (v, all) => { const w = typeof v === 'string' ? v : Object.keys(v)[0], x = typeof v === 'string' ? null : v[w], q = { kind: 'vampire', ...(all ? {} : { side: 'mine' }), n: 'all' }; return w === 'Seraph' ? { ...q, words: ['Seraph'] } : w === 'Clan' ? { ...q, clans: [x] } : w === 'TitledSect' ? { ...q, titled: true, sects: [x] } : w === 'ClanSect' ? { ...q, clans: [x[0]], sects: [x[1]] } : w === 'Title' ? (x === 'Any' ? { ...q, titled: true } : { ...q, titles: [words(typeof x === 'string' ? x : Object.keys(x)[0])] }) : { ...q, left: words(w) }; };
 const BLOODY = /^(Twilight Camp|Acquired Ventrue Assets|Blood Puppy|Cooler|Secret Horde|Retain the Quick Blood|Swiss Cut|Slave Auction|Ventrue Investment|Jungle Hunting Ground|Threestar Cab Company|Protracted Investment|Short-Term Investment|Heartblood of the Clan|Illusory Resources|Powerbase: (Barranquilla|Chicago|Mexico City|Berlin|New York|Washington, D\.C\.))$/;
 const unit = c => is(c, '419 Operation') ? 'pool' : BLOODY.test(c.card.name) ? 'blood' : 'counter';   // what lies on the card: counters, unless it prints "1 blood from this card"
+const upTo = (w, v, c) => { const N = [...new Set((c.def.abilities || []).flatMap(m => (m.effects || []).filter(e => e && typeof e === 'object' && e[w] !== undefined).map(e => e[w])))]; return N.length > 1 ? { n: Math.max(...N), opt: true } : { n: v }; };   // "move up to 3 blood": an ability of theirs for each number, one line of ours
 const among = (list, c, base) => [].concat(list || []).reduce((q, f) => Object.assign(q, (defs().row('who', 'Filter', f, c) || {}).aim), Object.assign({}, base));   // "each ready Sabbat vampire you control": their target filters as the filters of a `to`
-const from = c => auto(c) ? c.host : 'self';                                       // whose blood it is, where the user gives his own
+const hosted = c => auto(c) || c.on === 'use' && byHost(c);
+const from = c => hosted(c) ? c.host : 'self';                                     // whose blood it is, where the user gives his own
+const got = c => hosted(c) ? { to: c.host } : {};                                  // who has it afterwards: a `move` on a card in play names both ends
 const NEXT = o => ({ do: 'cannot', of: 'unlock', when: 'unlock', ...o });          // "does not unlock as normal during their next unlock phase"
 const ACTS = ['bleed', 'hunt', 'equip', 'employ', 'recruit', 'political', 'rescue', 'diab', 'anarch', 'rush', 'theft', 'card'];   // part A 2.1; "a non-bleed action" is all the others
 const range = c => { const t = raw(c).terms, v = t && typeof t === 'object' ? Object.values(t)[0] : null; return v && typeof v === 'object' && v.max !== undefined ? v : null; };   // "2 to 5 blood", "up to 3 cards": how many the play may pick
 
-const steal = (v, c) => Object.assign(F('control', { of: 'aim', to: 'me' }), c.L.act === 'card' ? { act: 'theft' } : {});
+const it = c => (c.L.aim || {}).bearer ? c.host : 'aim';                           // "any Laibon can steal Olga": what is chosen is this very card
+const steal = (v, c) => Object.assign(F('control', { of: it(c), to: 'me' }), c.L.act === 'card' ? { act: 'theft' } : {});
 
 /* ---- a price where somebody uses the line, an effect where it happens by itself ---- */
 const pays = (price, word, o) => (v, c) => auto(c) ? F(word, typeof o === 'function' ? o(v, c) : o) : { price: Object.assign({}, typeof price === 'function' ? price(v, c) : price, c.L.act ? { late: true } : {}) };
@@ -64,6 +69,13 @@ const LAST = x => ({ EndOfTurn: 'turn', DiscardPhase: 'turn', UnlockPhase: 'unlo
 const onto = (to, p) => p.fx ? Object.assign({}, p, { fx: p.fx.map(e => e.to === undefined || e.to === 'self' ? Object.assign({}, e, { to }) : e) }) : p;   // the same effects, for somebody else than the one who plays the card
 /* "Maneuver or press": one line with two moments, and a choice between them */
 const either = (p, c) => { const w = c.L.when, m = (c.L.fx || []).filter(e => e.do === 'maneuver'); if (c.wrapped || !Array.isArray(w) || !w.includes('range') || !w.includes('press') || !m.length) return p; const rest = c.L.fx.filter(e => e.do !== 'maneuver'); if (rest.length) c.L.fx = rest; else delete c.L.fx; return { or: (c.L.or || []).concat({ fx: m }, { fx: [].concat(p.fx) }) }; };
+/* which card is cancelled: what the definition asks of the card that is being played, as a filter of cards; who plays it and at whom stays in the line's `if` */
+const PLAYED = { PlayedCardIsMaster: () => ({ words: ['master'] }), PlayedCardIsMinionCard: () => ({ notwords: ['master', 'event'] }), PlayedCardType: v => ({ words: [words(v)] }), PlayedNotCardType: v => ({ notwords: [words(v)] }), PlayedRequiresDiscipline: v => ({ disc: v }), PlayedCard: (v, c) => v === 'Any' ? {} : cards(v, c),
+  PlayedStrikeByOpponent: () => ({ words: ['strike'] }), PlayedCombatByOpponent: () => ({ words: ['combat'] }), PlayedStrikeOrGrappleByOpponent: () => ({ any: [{ words: ['strike'] }, { words: ['grapple'] }] }), PlayedAimFrenzyGrappleByOpponent: () => ({ any: [{ words: ['aim'] }, { words: ['frenzy'] }, { words: ['grapple'] }] }),
+  PlayedLabeledByOpponent: v => v.length > 1 ? { any: v.map(x => ({ words: [words(x)] })) } : { words: [words(v[0])] }, PlayedRequiresAnyDiscipline: () => ({ left: 'that requires a Discipline' }), PlayedActionCardAtYour: () => ({ words: ['action'] }) };
+function cancelled(c){ let q = { kind: 'card' }, n = 0; const one = r => { const w = typeof r === 'string' ? r : Object.keys(r)[0], x = typeof r === 'string' ? undefined : r[w]; return /^PlayedFrenzy/.test(w) ? { words: ['frenzy'] } : PLAYED[w] ? PLAYED[w](x, c) : null; };
+  for (const r of raw(c).requires || []){ let p; if (r && r.AnyOf){ const L = r.AnyOf.map(g => g.length === 1 ? one(g[0]) : null); if (L.some(x => !x)) continue; p = L.every(x => typeof x.disc === 'string') ? { disc: L.map(x => x.disc) } : { any: L }; } else p = one(r); if (p && Object.keys(p).length){ n++; q = Object.assign({}, q, p, q.words && p.words ? { words: [...new Set(q.words.concat(p.words))] } : {}); } }
+  return n ? q : 'card'; }
 const inside = (c, f) => { const was = c.wrapped; c.wrapped = true; try { return f(); } finally { c.wrapped = was; } };   // a row that would change the line itself must not do so from within a wrapper
 const each = (v, c) => inside(c, () => [].concat(v).map(e => fxOf(e, c)));
 
@@ -158,7 +170,7 @@ const Effect = {
   SpendDiscardPhaseAction: (v, c) => (raw(c).windows || []).includes('DiscardPhaseAction') ? { none: true } : { price: { dpa: 1 } },   // that window says it already
   RemoveCountersX: { price: { counter: 'X' } },
   SpendTransfers: v => ({ price: { transfers: v } }),
-  DiscardAtRandom: pays(v => ({ discard: v, discardOf: { raw: 'at random' } }), 'discard', v => ({ n: v, of: 'at random', to: 'me' })),
+  DiscardAtRandom: pays(v => ({ discard: v, discardOf: RANDOM }), 'discard', v => ({ n: v, of: RANDOM, to: 'me' })),
   DiscardStoredCopy: { price: { discard: 1, discardOf: { left: 'a copy of the card on this card' } } },
   RemoveOwnAshCards: pays(v => ({ ash: v }), 'put', v => ({ n: v, of: { kind: 'card' }, from: 'ash', to: 'game' })),
   OwnClanBurnsBlood: v => F('blood', { n: -1, to: { kind: 'vampire', side: 'mine', ready: true, clans: [v] } }),   // "burn 1 blood from a ready Tremere you control to …": another minion pays, so it is no price of the user's
@@ -209,16 +221,16 @@ const Effect = {
   ActorGainsBlood: (v, c) => F('blood', { n: v }, auto(c) ? { to: c.host } : {}),
   BloodToOwnVampires: (v, c) => F('blood', { n: v.n, to: among(v.filter, c, { kind: 'vampire', ...(v.every_methuselah ? {} : { side: 'mine' }), n: 'all' }) }),
   BloodToOwnUncontrolled: (v, c) => F('blood', { n: v.n, to: among(v.filter, c, { kind: 'vampire', side: 'mine', where: 'uncontrolled', n: 'all' }) }),
-  TargetBloodToHost: (v, c) => F('move', { of: 'blood', n: v, from: 'aim' }, Object.keys(theirs(c)).length ? { life: true } : {}, auto(c) ? { to: c.host } : {}),
+  TargetBloodToHost: (v, c) => F('move', { of: 'blood', n: v, from: 'aim' }, got(c), Object.keys(theirs(c)).length ? { life: true } : {}),
   BloodToTarget: (v, c) => F('blood', { n: v, to: 'aim' }, theirs(c).do ? { do: 'life' } : {}),
   BloodToTargetToStart: (v, c) => Object.assign(F('blood', { n: v === 255 ? { per: 'life it lacks to its starting life', n: 1 } : v, to: 'aim' }, theirs(c)), v === 255 ? {} : { more: true }),   // "not to exceed starting life"
   BloodToActing: (v, c) => F('blood', { n: v }, c.actor === 'Combatant' ? {} : actor(c)),
   BloodToUncontrolledTarget: v => ({ aim: { kind: 'vampire', side: 'mine', where: 'uncontrolled' }, fx: { do: 'blood', n: v, to: 'aim' } }),
   HuntingGroundBlood: v => F('blood', { n: v, to: 'aim' }),
-  StealBloodFromTarget: (v, c) => F('move', { of: 'blood', n: v, from: 'aim' }, theirs(c).life ? { life: true } : {}),
-  StealBloodUpTo: v => F('move', { of: 'blood', n: v, from: 'aim', opt: true }),    // "up to 2"
-  ActorBloodToSourceCard: v => F('move', { of: 'blood', n: v, from: 'self', to: 'card' }),
-  ActorBloodToSourceCardUpTo: v => Object.assign(F('move', { of: 'blood', n: v.max, from: 'self', to: 'card', opt: true }), v.burn_at ? { then: { when: 'any', if: [{ counters: { min: v.burn_at } }], fx: [{ do: 'burn', to: 'card' }] } } : {}),   // "up to 4"
+  StealBloodFromTarget: (v, c) => F('move', { of: 'blood', n: v, from: 'aim' }, got(c), theirs(c).life ? { life: true } : {}),
+  StealBloodUpTo: (v, c) => F('move', { of: 'blood', n: v, from: 'aim', opt: true }, got(c)),    // "up to 2"
+  ActorBloodToSourceCard: (v, c) => F('move', { of: 'blood', n: v, from: from(c), to: 'card' }),
+  ActorBloodToSourceCardUpTo: (v, c) => Object.assign(F('move', { of: 'blood', n: v.max, from: from(c), to: 'card', opt: true }), v.burn_at ? { then: { when: 'any', if: [{ counters: { min: v.burn_at } }], fx: [{ do: 'burn', to: 'card' }] } } : {}),   // "up to 4"
   CircleBloodMoves: v => { const w = { kind: 'vampire', side: 'mine', left: 'the Blood Brothers of this circle' }; return F('move', { of: v.equipment ? 'any amount of blood and equipment' : 'any amount of blood', from: w, to: w, opt: true }); },
   StealPoolFromTarget: v => F('move', { of: 'pool', n: v, from: 'aim', to: 'me' }),
   TargetBloodToPool: v => F('move', { of: 'blood', n: v, from: 'aim', to: 'me' }),
@@ -243,7 +255,7 @@ const Effect = {
   ActorBloodToCapacity: (v, c) => F('blood', { n: { per: 'blood it lacks to its capacity', n: 1 } }, auto(c) ? { to: c.host } : {}),
   TargetLifeIfNone: v => Object.assign(F('life', { n: v.n, to: 'aim', if: [{ text: 'they have no life' }] }), v.to_start ? { more: true } : {}),   // more: "not to exceed starting life"
   HostBloodToTarget: (v, c) => F('move', { of: 'blood', n: v, from: from(c), to: 'aim' }, Object.keys(theirs(c)).length ? { life: true } : {}),
-  HostBloodToUncontrolledTarget: (v, c) => F('move', { of: 'blood', n: v, from: from(c), to: 'aim' }),
+  HostBloodToUncontrolledTarget: (v, c) => F('move', { of: 'blood', ...upTo('HostBloodToUncontrolledTarget', v, c), from: from(c), to: 'aim' }),
   DistributeToUncontrolled: (v, c) => F('move', { of: 'blood', n: v.n, from: from(c), to: { kind: 'vampire', side: 'mine', where: 'uncontrolled', clans: [v.clan], ...(v.n > 1 ? { left: 'shared out as you like' } : {}) }, opt: true }),
   UncontrolledSourceBloodToTarget: (v, c) => F('move', { of: 'blood', n: v, from: { kind: 'vampire', where: 'uncontrolled', ...(raw(c).terms === 'PreySlot' ? { side: 'prey' } : {}) }, to: 'aim' }),
   PreyUncontrolledBloodToPool: v => F('move', { of: 'blood', n: v, from: { kind: 'vampire', side: 'prey', where: 'uncontrolled' }, to: 'prey' }),
@@ -355,7 +367,7 @@ const Effect = {
   PredatorTakesControl: () => F('control', { of: 'card', to: 'predator' }),
   GiveToPrey: () => F('control', { of: 'card', to: 'prey' }),
   TakeControlOfHost: (v, c) => ({ fx: [{ do: 'unlock', to: c.host }, { do: 'control', of: c.host, to: 'me', for: 'turn' }] }),
-  TakeControlOfTargetUntilEndOfTurn: () => F('control', { of: 'aim', to: 'me', for: 'turn' }),
+  TakeControlOfTargetUntilEndOfTurn: (v, c) => F('control', { of: it(c), to: 'me', for: 'turn' }),
 
   // ---- cards from the library, the hand, the ash heap ----
   SearchToHand: (v, c) => F('put', { of: cards(v.filter, c), from: 'library', to: 'hand' }),
@@ -394,8 +406,8 @@ const Effect = {
   DiscardHand: (v, c) => F('discard', { n: 'all', to: c.actor === 'HostControllersPredator' ? { kind: 'seat', left: "this vampire's controller" } : 'me' }),
   DiscardChosenX: (v, c) => F('discard', { n: 'X' }, v === 'Any' ? {} : { of: cards(v, c) }),
   DiscardOfElseLockHost: (v, c) => ({ or: [{ fx: [{ do: 'discard', n: 1, of: cards(v, c), to: 'me' }] }, { fx: [{ do: 'lock', to: c.host }] }] }),
-  DiscardUpTo: v => F('discard', v === 255 ? { of: 'any number of cards', opt: true } : { n: v, opt: true }),
-  TargetSeatDiscardsAtRandom: (v, c) => F('discard', { n: v, of: 'at random', to: c.L.aim ? 'aim' : 'target' }),
+  DiscardUpTo: v => F('discard', { n: v === 255 ? 'all' : v, opt: true }),           // "any number of cards"
+  TargetSeatDiscardsAtRandom: (v, c) => F('discard', { n: v, of: RANDOM, to: c.L.aim ? 'aim' : 'target' }),
   TargetDiscardsAllOf: (v, c) => ({ fx: [{ do: 'show', of: 'hand', from: 'aim' }, { do: 'discard', n: 'all', of: cards(v.filter, c), to: 'aim' }].concat(v.blood_each ? [{ do: 'blood', n: { per: 'card discarded this way', n: v.blood_each } }] : [], v.put_on_actor ? [{ do: 'put', n: 1, of: { kind: 'equipment', left: 'one of the non-location cards discarded this way' }, from: 'ash', to: 'self', opt: true }] : []) }),
   AshMinionCardToPlay: (v, c) => { const t = raw(c).terms, k = t && t.AnyAshPick ? words(t.AnyAshPick.BurnedSinceYourLastTurnOf) : ''; return F('put', { n: 1, of: { ...(k ? { kind: k } : { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine' }), where: 'ash', left: 'burned from play since your last turn' }, from: 'ash', ...(k === 'retainer' ? {} : { to: k ? 'ready' : 'play' }) }); },   // an ally to the ready region, a retainer to the acting minion
   AshMinionCardToHand: () => F('put', { n: 1, of: { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine', where: 'ash', left: 'burned from play since your last turn' }, from: 'ash', to: 'hand' }),
@@ -434,7 +446,7 @@ const Effect = {
   TargetNoReactions: () => F('cannot', { of: 'react', to: 'aim', for: 'action' }),
   VampireBlockToll: v => F('cost', { n: v, of: 'attempt', pay: { blood: v }, to: { kind: 'vampire' }, for: 'action' }),
   VeilThins: v => F('cost', { n: 1, of: 'attempt', pay: { blood: 1 }, to: { kind: 'minion', noDisc: v }, for: 'action' }),   // "(allies cannot burn blood)": a price in blood alone says it
-  CancelPlayed: v => F('cancel', { of: 'card' }, v && v.refund ? { free: true } : {}),   // "and its cost is not paid"
+  CancelPlayed: (v, c) => F('cancel', { of: cancelled(c) }, v && v.refund ? { free: true } : {}),   // "and its cost is not paid"
   ActionFails: () => F('cancel', { of: 'action' }),
   CancelAction: () => F('cancel', { of: 'action' }),
   Unblockable: () => F('cannot', { of: 'block', to: { kind: 'minion' }, for: 'action' }),
@@ -534,7 +546,7 @@ const Effect = {
   BearerDamageOncePerCombat: v => F('damage', { n: v, env: true, if: [{ text: 'only once each combat' }] }),
   OpponentToTorporOrBurned: (v, c) => { const T = { do: 'torpor', to: 'foe' }, B = { do: 'burn', to: 'foe' }; return { fx: asks(c, 'OpponentVampire') ? [T] : asks(c, 'OpponentAlly') ? [B] : [{ ...T, if: [{ is: { who: 'foe', a: { kind: 'vampire' } } }] }, { ...B, if: [{ is: { who: 'foe', a: { kind: 'ally' } } }] }] }; },
   BurnOpponentInsteadOfTorpor: (v, c) => F('burn', { to: 'foe' }, c.L.when === 'leave' ? {} : { if: [{ text: 'they would go to torpor during the resolution of this strike' }] }),
-  ImmuneNonAggravated: { holds: { fx: [{ do: 'damage', set: 0, of: 'non-aggravated', to: 'card' }] } },
+  ImmuneNonAggravated: { holds: { fx: [{ do: 'damage', set: 0, aggr: false, to: 'card' }] } },
   DawnOperation: v => Object.assign(F('damage', { aggr: true, to: { kind: 'vampire', fight: true }, for: 'combat', if: [{ blocked: true }] }), v.cancel ? { more: true } : {}),   // "all damage inflicted on vampires during the resulting combat is aggravated"; more: the blocker may take his attempt back
   ActorTakesAggravated: v => F('damage', { n: v.damage, aggr: true, env: true, unpreventable: true }, v.avoid_for ? { if: [{ text: 'unless they burn ' + v.avoid_for + ' blood' }] } : {}),
   AimExtraDamage: v => ({ fx: [{ do: 'damage', n: v.n, to: 'foe', if: [{ landed: true }] }].concat(v.no_press ? [{ do: 'cannot', of: 'press', to: 'foe', for: 'round', if: [{ landed: true }] }] : []) }),   // of the strike's own kind
@@ -595,11 +607,11 @@ const Effect = {
   IfBlocks: (v, c) => several([inner('BlockRider', v, c)], { if: [/ActingMinion|OtherOwnMinion|ActingCandidate/.test(c.actor) ? { blocked: true } : { blockedBy: 'self' }] }),      // 'If this action is blocked, …' of a modifier; 'If this vampire blocks, …' of a reaction
   BlockedCombatRider: (v, c) => { const p = several([inner('BlockRider', v, c)], { for: 'combat' }); if (p.fx) p.fx = p.fx.map(e => e.to ? e : Object.assign({}, e, { to: c.host })); return p; },   // a rider on the minion's own blocks: nobody uses it, so it names him
   InResultingCombat: (v, c) => several([inner('BlockRider', v, c)], { for: 'combat' }),                                                                                             // the combat this action begins
-  ActorLasting: (v, c) => lasting([inner('Lasting', v[0], c)], { for: LAST(v[1]) }),
+  ActorLasting: (v, c) => { const p = lasting([inner('Lasting', v[0], c)], { for: LAST(v[1]) }); return c.actor === 'ForOwnCombatant' && c.L.aim ? onto('aim', p) : p; },
   TargetLasting: (v, c) => onto('aim', lasting([inner('Lasting', v[0], c)], { for: LAST(v[1]) })),
   CallReferendum: (v, c) => { const T = [].concat(v.terms || []).map(x => inner('Term', x, c)), E = v.effect == null ? {} : inner('RefEffect', v.effect, c), out = several([E], { when: 'counted', if: [{ passed: true }] }), terms = Object.assign({}, ...T.filter(Boolean).map(x => x.terms || {})); if (Object.keys(terms).length) out.terms = terms;
     if (E && E.goes) out.goes = E.goes; if (T.some(x => !x || x.more) || (v.grants || []).length || v.non_anarch_titles_minus || v.titled_minus || v.edge_bonus || v.only_sect) out.more = true; return out; },
 };
 /* the words that one card alone has: words-fx-one.js, the same rows, written with the same helpers */
-const TOOLS = { F, NEXT, ACTS, discs, from, lim, inner, raw, asks, beside, is, unit, auto, byHost, host, among, isActor, actor, MATE, mate, phase, own, theirs, SEAT, voters, range, pays, several, lasting, LAST, onto, each, onStrike, words, cards };
+const TOOLS = { F, RANDOM, NEXT, ACTS, discs, from, got, it, upTo, lim, inner, raw, asks, beside, is, unit, auto, byHost, host, among, isActor, actor, MATE, mate, phase, own, theirs, SEAT, voters, range, pays, several, lasting, LAST, onto, each, onStrike, words, cards };
 module.exports = { Effect: Object.assign({}, require('./words-fx-one.js')(TOOLS), Effect) };

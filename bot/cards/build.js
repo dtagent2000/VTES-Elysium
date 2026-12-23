@@ -34,6 +34,7 @@ const ordered = l => { const q = {}; for (const k of ORDER) if (l[k] !== undefin
 
 /* ---- what the witnesses say, as raw lines: [{ line, solo, ones: [fields with one witness] }] and the card's head ---- */
 const said = r => { const m = new Map(); for (const w of ['text', 'defs', 'hand']) if (r[w] !== undefined) m.set(J(r[w]), r[w]); return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]); };
+const placed = (list, sent) => [...new Set([].concat(list || []).map(u => typeof u === 'number' ? u : sent.indexOf(u && u.txt !== undefined ? u.txt : u)).filter(i => i >= 0))];
 function rawOf(c, R){
   const { card, W } = c, head = {}, lines = [], ones = [], sent = R.sentences ? R.sentences(card.text) : null;
   for (const r of c.rows) if (r.on === 'card'){ const v = said(r); if (v.length > 1) head[r.field] = { '?': v }; else if (v[0] !== null){ head[r.field] = v[0]; if (r.state === 'one') ones.push(r.field); } }
@@ -50,6 +51,7 @@ function rawOf(c, R){
         if ((ta && ta.merged) || (tb && tb.merged)) line.merged = true; if (ta && ta.s) line.s = ta.s; part = ta && ta._part; more = !tb ? !!(ta && ta.more) : !!tb._more && !(ta && ta.s && !ta.more); }
       if (part && card.types.length > 1 && /^(modifier|reaction|combat|action|master)$/.test(part)) line.as = part; if (sent && on === 'play' && !line.s){ const s = T.placesOf(R, card, Object.assign({ _part: part }, line), sent); if (s.length) line.s = s; } if (more) line.rest = line.s || [];
       lines.push({ line: ordered(line), solo: !!solo, ones: one }); } }
+  const mute = lines.filter(x => x.line.on !== 'play' && !x.line.s), free = sent && mute.length && R.inPlayUnread ? placed(R.inPlayUnread(card.text, card.types, card.name), sent) : []; if (free.length === 1) for (const x of mute){ x.line = ordered(Object.assign({}, x.line, { s: free }, Array.isArray(x.line.rest) ? { rest: free } : {})); }      // the text's reader has one sentence left, and the definitions have a line from it
   const taken = new Set([].concat(...lines.filter(x => x.line.on !== 'play').map(x => x.line.s || [])));      // a sentence of the card in play is none of its play
   for (const x of lines) if (x.line.on === 'play' && x.line.s && taken.size){ const s = x.line.s.filter(i => !taken.has(i)); if (s.length && s.length < x.line.s.length){ if (Array.isArray(x.line.rest)) x.line.rest = x.line.rest.filter(i => !taken.has(i)); x.line.s = s; } }
   return { head, headOnes: ones, lines, sentences: sent };
@@ -90,7 +92,7 @@ function buildAll(o){
   const { all, commit, reader } = RD.readAll(o), V = o.verdicts || load('verdicts.json', []), OPEN = o.loose ? null : new Set(load('open.json', [])), R = require(path.resolve(o.rules)), by = new Map(), cards = [], stops = [], raws = new Map(), sum = { lines: 0, one: 0, solo: 0, verdict: 0, fulfilled: 0, open: 0, rest: 0, forgotten: [], none: [], kept: [] };
   for (const v of V) by.set(v.card, (by.get(v.card) || []).concat(v)); const was = !o.texts && !o.loose && fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')).cards : {};
   for (const c of all){ const old = was[c.card.id]; if (old && old.h !== hash(c.card.text)){ sum.kept.push(c.card.name); cards.push(old); continue; }
-    const x = assemble(c, by.get(c.card.id) || [], OPEN, R); cards.push(x.entry); stops.push(...x.stops); raws.set(c.card.id, x.raw); for (const k of ['lines', 'one', 'solo', 'verdict', 'fulfilled', 'open', 'rest']) sum[k] += x.stats[k]; if (x.forgotten.length) sum.forgotten.push([c.card.name, x.forgotten]); if (!x.entry.lines.length && !c.crypt) sum.none.push(c.card.name); }
+    const x = assemble(c, by.get(c.card.id) || [], OPEN, R); cards.push(x.entry); stops.push(...x.stops); raws.set(c.card.id, x.raw); for (const k of ['lines', 'one', 'solo', 'verdict', 'fulfilled', 'open', 'rest']) sum[k] += x.stats[k]; if (x.forgotten.length) sum.forgotten.push([c.card.id, x.forgotten]); if (!x.entry.lines.length && !c.crypt) sum.none.push(c.card.name); }
   if (!o.card && !o.part && (o.wave || 5) >= 5) for (const id of Object.keys(was)) if (!all.some(c => String(c.card.id) === id)) cards.push(was[id]);      // a card KRCG no longer lists keeps its entry
   return { all, cards, stops, sum, commit, reader, raws, V };
 }
