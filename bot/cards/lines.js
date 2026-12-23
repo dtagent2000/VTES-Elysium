@@ -5,6 +5,8 @@
 const fs = require('fs'), path = require('path');
 
 /* ---- the check number of a card's text (part A, 2.7 and 3.9): FNV-1a, 32 bits, over its UTF-8 bytes ---- */
+/* what an entry takes from KRCG beside the card's text: its name, its types and its printed costs, in one number (`k` in cards/settled.json) */
+const printed = c => hash(JSON.stringify([c.printed_name || c.name, c.types, c.blood_cost, c.pool_cost, c.conviction_cost].map(x => x === undefined ? null : x)));
 function hash(text){
   let h = 0x811c9dc5; for (const b of Buffer.from(String(text == null ? '' : text), 'utf8')){ h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
   return ('0000000' + h.toString(16)).slice(-8);
@@ -269,4 +271,4 @@ function schemaCheck(){
   return card => { const out = []; chk(card, S, card && card.name || '?', out); return out; };
 }
 
-module.exports = { hash, normName, sortKeys, J, tidy, ruled, given, once, directed, whoseAim, inWords, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
+module.exports = { hash, printed, normName, sortKeys, J, tidy, ruled, given, once, directed, whoseAim, inWords, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
