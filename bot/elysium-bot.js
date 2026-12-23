@@ -17476,7 +17476,7 @@ const EVC = {
     const card = (B, c) => { if(c.card) B.card = c.card.name || B.card; if(c.card) B.cardId = v.id; if(c.at) B.lv = c.at; ['m', 'o', 'x'].forEach(k => { if(c[k] !== undefined) B[k] = c[k]; }); };
     if(v.p === 'action'){ const B = v.on ? fresh(v.on) : null; if(B){ B.by = v.by || null; B.tg = v.tg || null; card(B, v); } }
     else if(v.p === 'act'){ if(this._evMine(v.id)) return;   // my own action, sent on by somebody else
-      const B = A && A.id === v.id ? A : fresh(v.id); if(B.told){ B.was = B.tg; B.back = B.over; } B.over = null; B.done = false; B.told++; B.kind = v.kind || B.kind; if(v.by) B.by = v.by; if(v.tg) B.tg = v.tg; if(v.st !== undefined) B.st = v.st; if(v.n !== undefined) B.n = v.n; card(B, v); }
+      const B = A && A.id === v.id ? A : fresh(v.id); if(B.told){ B.was = B.tg; B.back = B.over; } B.over = null; B.done = false; B.told++; B.kind = v.kind || B.kind; if(v.by) B.by = v.by; if(v.tg) B.tg = v.tg; if(v.st !== undefined) B.st = v.st; if(v.n !== undefined) B.n = v.n; if(v.card) B.used = true; card(B, v); }   // a person's `act` that names a card (client v2.7.1): the card lies in play and gives the action, it is not played
     else if(A && v.on === A.id){ if(v.p === 'over') A.over = v.how || 'resolved'; else if(v.p === 'fight') A.fight = v.id; else if(v.card || v.p === 'block') A.mods.push(v); } },
   _evMineOf(v){ const x = (v.tg || []).find(y => y && y.cid && y.k !== 'play' && (!y.seat || y.seat === this.seat)); return x ? (this.board || []).find(c => c && c.id === x.cid) || null : null; },   // the card of mine that it is at, by its id
   _asOf(c){                          // how a card of mine on the table was played, for whoever joins late or is given it: its level, and at whom it was put (register 1.5, 4.3)
@@ -17556,10 +17556,10 @@ const EVC = {
     if(A.kind === 'diabO'){ if(mine) this._caAsk({ op: 'diab', f: { op: 'diab' }, card: 'the diablerie', at: null, cardId: mine.id, name: nm, who, seat: A.seat, vamp }, mine); return true; }
     return this._evAtMe(who, A, mine, nm, vamp); },
   _evSub(A){                         // an undirected action with a card, in the words of _threatClassOf
-    const h = this.fxLookup(A.card), e = h && h.kind === 'lib' ? h.e : null, mo = e && this._evMode(A.card, A.lv, A.m), f = (mo && mo.fx) || {}; if(!e) return 'card';
+    const h = this.fxLookup(A.card), e = h && h.kind === 'lib' ? h.e : null, mo = e && this._evMode(A.card, A.lv, A.m), f = (mo && mo.fx) || {}; if(!e || A.used) return 'card';
     if((e.t || []).includes('equip') || (e.t || []).includes('retainer')) return 'equip'; if((e.t || []).includes('ally')) return 'recruit'; if(f.ca || f.caIn) return 'ca'; if(f.bloodAdd) return 'stock'; if(f.strengthBonus && !this._evAim(A)) return 'strength'; if(this._evAim(A) && this._evAim(A).k === 'minion') return 'attach'; return 'tabling'; },
   _evAtMe(who, A, mine, nm, vamp){   // a directed card action at me, or at a card of mine: what it does stands in the library (register 4.15, 4.26)
-    const me = this.seatName(this.seat), mo = A.card ? this._evMode(A.card, A.lv, A.m) : null, f = (mo && mo.fx) || {};
+    const me = this.seatName(this.seat), mo = A.card && !A.used ? this._evMode(A.card, A.lv, A.m) : null, f = (mo && mo.fx) || {};
     if((!A.card || A.kind === 'theft') && mine){ const own = this._evMode(mine.name, null, undefined, 'stealCardAction'), burn = this._evMode(mine.name, null, undefined, 'burnCardAction'); if(own || burn) return this._evHear(who, vamp + ' takes an action to ' + (own ? 'steal ' : 'burn ') + me + "'s " + mine.name + '.'); }   // the card's own text lets a minion take it, or burn it (4.9)
     if(f.poolDmg){ this._armPending(who, f.poolDmg | 0, vamp, null, 'pool'); return true; }
     if(f.ca || f.caIn){ this._evTo = mine; try { return this._onCaLine(who, vamp + ' plays ' + A.card + (A.lv ? ' [' + A.lv.join('][') + ']' : '') + ' \u2014 at ' + (nm ? me + "'s " + nm : me) + ': as printed.'); } finally { this._evTo = null; } }
