@@ -12,7 +12,10 @@ printed, so that a helper or a bot asks instead of guessing.
 { id, name, h, t: [types], words: [labels printed on it], unique, trifle, outOfTurn, body: { life, str, bleed }, lines: [ … ], ask: [ … ] }
 ```
 `id` is KRCG's. `h` is a check number of the text the card was read from (3.9). `words` are the labels a card prints about itself (animal, zombie, gun, melee, location, hunting ground, frenzy, grapple, aim).
-`body` is an ally's or a retainer's. The crypt stands in the same file with the same lines: `t: ['vampire']`, its printed numbers from KRCG.
+`body` is an ally's or a retainer's. The crypt stands in the same file with the same lines: `t: ['vampire']` or `['imbued']`; its clan, Disciplines, capacity and group come from KRCG. What its text says it *is* stands on the card *(23 December)*:
+`sect`, `title: { name, of, votes }` (`of` the city, or the clan of a justicar or of a member of the Inner Circle: what is contested; `votes` where the card prints them), `words` for its traits (Black Hand, Seraph, Red List,
+infernal, scarce, sterile, slave, blood cursed, flight), `serves` for the clan of a slave, `circle`, `unique: false`, and `merged: { sect, title }` for what it is instead while it is merged. **What a trait does is the rulebook's**
+(an infernal minion does not unlock as normal, one that is blood cursed cannot commit diablerie), so no line says it: the rules file does.
 
 **There are four kinds of line, and `on` says which.** This is where 98 of our levels went wrong: what a card in play lets somebody do was taken
 for what playing it does. The counts are zero-vtes's, over its 2,372 library cards.
@@ -47,7 +50,7 @@ On a `play` line without `when` the moment is the type's own: an action card in 
 | | moments |
 |---|---|
 | the turn | `unlock` `master` `minion` `influence` `discard`; `whose` says in whose turn: `mine` (when nothing is said), `bearer`, `any`, `others`, `prey`, `predator` |
-| an action | `announce`: as it is announced, before anybody is asked · `action`: any time until it resolves · `attempt`: while a minion attempts to block · `blocked`: the block has succeeded, before the combat · `declined`: after blocks are declined · `resolve`: as it succeeds · `after`: after resolution, and after every combat of the action |
+| an action | `announce`: as it is announced, before anybody is asked · `action`: any time until it resolves · `attempt`: while a minion attempts to block · `blocked`: the block has succeeded, before the combat · `declined`: after blocks are declined · `resolve`: as it succeeds · `after`: after resolution, and after every combat of the action ("after combat ends"; what is played "at the end of combat" is `combatEnd`). Beside `combatEnd` and `after` the words `foe` and `fight` speak of the combat that has just ended |
 | a referendum | `terms` `polling` `counted` |
 | a combat | `beforeRange` `range` `beforeStrikes` `strike` `more` (additional strikes) `prevent` `press` `roundEnd` `combatEnd`, and `combat` for any time in it |
 | the table | `asPlayed`: as somebody's card is played · `enter` · `leave`: a minion or a card is about to leave · `oust` · `turnEnd`: at the end of the turn, after the discard phase |
@@ -63,7 +66,7 @@ bleed is sent on. (Our bots had that wrong until this week.)
 
 | | keys |
 |---|---|
-| the action | `act: 'bleed'` · `dir` · `atMe` (at me or a card I control) · `at`: `'card'`, `'bearer'`, `'aim'`, `'chosen'` or filters: what it is directed at · `success` · `blocked` · `blockedBy: 'self'` · `passed` (the referendum) · `played: 'a word or a card'` |
+| the action | `act: 'bleed'` · `dir` · `atMe` (at me or a card I control) · `at`: `'card'`, `'bearer'`, `'aim'`, `'chosen'` or filters: what it is directed at · `success`: `true` the action succeeded, `'bleed'` the bleed did, which takes an amount of 1 or more as well [rulebook:effect], `'hunt'` the hunt did · `bleed: { min }`: its amount · `blocked` · `blockedBy: 'self'` · `passed` (the referendum) · `played: 'a word or a card'` |
 | a Methuselah | `pool: { of: 'me' \| 'target' \| 'prey' …, min, max }` · `edge: 'me' \| 'others' \| 'nobody'` |
 | a minion | `is: { who: 'self' \| 'actor' \| 'blocker' \| 'foe' \| 'bearer' \| 'aim', a: filters }`, with the filters of `aim` (section 3) |
 | the combat | `range` · `round: 1 \| 'later'` · `inCombat` · `landed` (some of this strike's damage was inflicted) |
@@ -82,12 +85,16 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
 - `to`: whom or what it reaches. `self` (the minion that plays or uses it), `bearer`, `card` (this card), `actor`, `blocker`,
   `foe` (the opposing minion), `aim` (what the line's `aim` named), `target` (the Methuselah the action is directed at), `me`, `prey`, `predator`,
   `owner`, `each`, or filters. For a card in play also `bearerSeat` and `whose` (section 4), `chosen` (what was chosen when the card was played, and the table remembers: Baleful Doll) and `player` (the minion that played it:
-  Bloodstone). When nothing is said it is `self`, **but not on a modifier or a reaction whose text names somebody**: there `to` has to be written, and the
+  Bloodstone); `aim2` (3.6) and `diablerist`. When nothing is said it is `self`, **but not on a modifier or a reaction whose text names somebody**: there `to` has to be written, and the
   build stops without it. That is where a table books a card on the wrong minion most easily (the client half's 7.5).
 - `for`: how long. `strike`, `round`, `combat`, `action`, `turn`, `unlock` (until its controller's next unlock phase), `play` (as long as the card is in play), `game`. When
   nothing is said, stealth, intercept and bleed last the action, strength the combat, votes the referendum, and everything else happens once.
 - `when`: only where it differs from the line's own moment.
 - `pay`: a price for this effect alone ("they can burn 1 blood to …"). `opt: true`: "can". `lim`: how often this effect alone.
+- `by`: who decides on it and pays for it, when that is not the one who uses the line ("the opposing minion's controller can discard two combat cards to cancel this card": `by: 'foe'`, with `opt` and `pay`).
+- `normal: true` on `cannot`: "does not unlock as normal", "cannot hunt as normal". It takes what the rulebook gives and nothing else: an effect may still unlock them [advanced:5.2.2].
+- On what moves cards: `paid: true`, "requirements and cost apply as normal" (without it neither is asked); `place`: `'top'`, `'bottom'` or `'shuffled'`; `random: true`. On `cancel` of an action `how`: `ended`, `failed` or `cancelled` (part B, 6.5).
+  `max: 'start'`: not above its starting life.
 - `life: true` beside `blood`: "1 blood or life". Without it an ally neither loses nor gains anything, for it has no blood [LSJ 20040605]. `free: true` beside `cancel`: "and its cost is not paid". `aggr: false`: damage that is
   printed as not aggravated.
 - **An effect on the action lasts until the action ends**, also when it goes on after a block, and what a block gives comes again at a second block
@@ -95,7 +102,7 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
 - `or: [ { fx }, { fx } ]` on the line: "+1 stealth or +1 bleed", "maneuver or press". The play event names which was taken.
 
 ### 2.6 The words
-*Forty from the twelve starters' keys; eight more since the whole library was read (23 December), each of them on three cards or more.*
+*Forty from the twelve starters' keys; nine more since the whole library was read (23 December), each of them on three cards or more.*
 
 237 of today's 264 keys go into one of these; 5 become fields of a line; 14 hold several effects at once and are split; 8 are code of their
 own. The last column says how many keys a word takes over, and the commonest of them.
@@ -109,6 +116,7 @@ own. The last column says how many keys a word takes over, and the commonest of 
 | `strength` | strength | 9: `strengthBonus`, `handBonusCombat`, `allyPump`, `strengthCombat` … |
 | `votes` | votes cast by the one it names | 6: `votes`, `votesEach`, `titleVotes`, `votesBonus` … |
 | `hand` | hand size | 4: `handSize`, `handSizePermanent`, `handSizeCombat`, `handSizePerCounter` |
+| `hunt` | the amount of blood a hunt gives | new: Aaron's Feeding Razor, Abactor |
 | `capacity` | capacity | 1: `capBonus` |
 | `level` | one more level of a Discipline | 1: `discUp` |
 | `cost` | what somebody pays more or less for something (`of`: a card, an attempt to block, a recruit, a transfer ...) | 3: `transferCost`, `recruitDiscount`, `hostCopyCost` |
@@ -246,8 +254,11 @@ Yours, and these that we meet in the texts and your schema lacks:
 
 ### 3.6 `aim` and `goes`
 - `aim` is who or what the play is *at* or *for*, and it is asked before the card leaves the hand. For a referendum it is what the terms choose, and must exist when it is called [advanced:3.7.5.2].
-  **An uncontrolled vampire is an `aim` like any other** (`where: 'uncontrolled'`), from the first file on, though our helper does not ask for the slot yet. That holds where the play is for it (Govern the
-  Unaligned [DOM], Fourth Tradition). Where the vampire is chosen only if something succeeds (Break the Bonds, Public Trust), it is the `to` of that effect.
+  **An uncontrolled vampire is an `aim` like any other** (`where: 'uncontrolled'`), from the first file on, though our helper does not ask for the slot yet. *Corrected on 23 December:* also where it gets its blood only if the bleed
+  succeeds (Break the Bonds, Public Trust): it must be there and is chosen when the action is declared [ANK 20240706]. What is chosen as something succeeds (the minion that Break the Bonds [obf] locks) is the `to` of that effect.
+- **An `aim` without `ready` takes a vampire in torpor as well**: "vampires in the torpor region are eligible targets by default" [rulebook:target]. `ready: true` stands where the card prints it. Only a fight asks for a ready one by itself.
+- **A card in an ash heap that an action takes out is named as the action is announced** [advanced:1.14.1]: an `aim` with `where: 'ash'`. What a search finds is not.
+- `aim2`: a second one that is chosen at the same moment (Blind Spot: a vampire you control, and a minion of your prey), and `to: 'aim2'` for what comes to it.
 - **`for: true` when it does its target good** ("Give another ready minion +1 intercept", a title, a second Discipline). A table lists one's own first then, and others' first when it harms. It cannot be
   seen from `side`: a card that may go on any vampire says nothing of whose. We read it from the words (`helps`); it is a judgement of the text and not of the play, so it belongs in the file.
 - `goes` is where the card is afterwards: `{ to: 'self' | 'actor' | 'foe' | 'aim' | 'play' | 'seat' | 'actorSeat' | 'uncontrolled' | 'gone', locked, even, if }`. No `goes`: it is used once and goes to the ash
@@ -330,32 +341,28 @@ that becomes a weapon.
 |---|---|---|
 | `text` | level, player, requirement, price, target, where the card goes, when it is replaced, direction, stealth, the plain numbers | `elysium-rules.js` reading KRCG's text |
 | `defs` | nearly everything, as far as our table of its words goes (section 7) | zero-vtes's exported definitions at a pinned version |
-| `hand` | whatever somebody has read and written down | today's 365 library cards and 90 vampires, and every verdict |
+| `hand` | what somebody had read and written down for the bots | today's 365 library cards |
 
-**For each fact (card, line, field):**
-1. The witnesses that speak agree: the value is written.
-2. They differ, and a verdict holds for them (below): the verdict's value is written.
-3. They differ, and the difference is listed as *open*: the fact is left out and `ask` names it.
-4. They differ and nobody has listed it: **the build stops** and prints the card's text, the values and the rulings that name the card.
-5. Only one witness speaks: the value is written, and the build's report counts it. That number has to fall from wave to wave, and these facts have a sample of their own (part E, section 5).
+**What the witnesses are worth was measured on the V5 decks** (494 cards, read whole by five readers on 23 December). Of 2,730 facts that two of them had alike, about ten were wrong (0.4 %), nearly all by two rules both readers had misunderstood. Of 1,125
+facts that only one of them had, 224 were (20 %). Two readings that agree can be trusted and sampled; one alone has to be read.
 
-**A verdict** *(on a line since 23 December, and no longer on a single fact: whoever reads a card reads the line whole)* is `{ card, was, is, why, by, on }`. `was` is the line as the witnesses made it, where a fact on which they
-differ stands as `{ "?": [every value, once] }`; `is` the line as it has to be, `null` when there is no such line; `was: null` a line that no witness had. `why` is the sentence of the card or the id of the ruling, never a
-witness's name: the sheet a reader gets does not say who said what. A witness may move later:
-- *Every fact of the line is what it was, or what the verdict says:* the verdict holds. When all of them have come round to it, it is **fulfilled**, and stays as the record of why.
-- *One says a third thing:* the verdict is **void**, and the build stops until somebody has read the card again.
+**So an entry is one of two things** *(changed on 23 December: the plan spoke of a verdict for each fact)*:
+- **A card that has been read.** Somebody who wrote none of the readings has held every line of it against KRCG's text, the rulings and the rulebook. It stands in `bot/cards/settled.json` as he left it: `{ h, by, on, raw, lines, why, ask }`, with the sentence of the
+  card or the id of the ruling (`why`) for each line he changed, and never a witness's name: the sheet does not tell him who said what. No witness changes it any more. When both have moved since and now agree on something else, the
+  generator names the fact (`--moved`), and somebody looks again.
+- **A card that nobody has read.** Where the witnesses that speak agree, or only one speaks, the value is written; where they differ, the fact is left out and the card's `ask` names it. The generator's report counts these cards by wave, and the facts on them
+  that have one witness.
 
-**Where they are kept** *(changed on 23 December, when the bot half took on the cards).* In one list, `bot/cards/verdicts.json`. The client half overrules a verdict with a sentence of the card
-or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
+**When KRCG corrects a text**, the entry keeps the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone, and the generator names it for the next reading.
+
+**Where it is kept:** in one list, the bot half's. The client half overrules an entry with a sentence of the card or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
 ## 7. The generator
-- **Reads, all of it at pins:** *KRCG's texts*, by the `h` of each card, for KRCG numbers no versions; *the reader of them*, `elysium-rules.js`, as the copy that the bots carry (part B, section 5), so that one pin
-  serves the reader and the rows; *zero-vtes's `defs.json`* at a commit. The hand-written entries and the list of verdicts lie in `bot/` and move with a commit. The pins stand in one file, `bot/cards/pins.json`, and
-  move with a lot, in that lot's request, never by themselves; the definitions' only with the first lot of a wave (part E, 5). The texts and the definitions are fetched as KRCG's files are today and are never committed.
-- **A text that KRCG has changed since the pin** no longer has its `h`. The build names the card, carries its entry over as it stands and compares nothing; the next lot reads it anew. So neither a release of the
-  client half's nor a correction at KRCG turns a request red that has nothing to do with it.
-- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `hand.js`, `readings.js` (the table of what they say), `build.js` (the generator), `read.js` (the sheets for a reader, and the
-  way of the answers into the list), `waves.json`.
+- **Reads:** `bot/cards/settled.json` for the cards that have been read, and for the others, *all of it at pins*, KRCG's texts, the reader of them (`elysium-rules.js`, as the copy that the bots carry; part B, section 5) and zero-vtes's `defs.json` at a commit. The
+  pins stand in `bot/cards/pins.json` and move with a lot, in that lot's request, never by themselves. The texts and the definitions are fetched as KRCG's files are today and are never committed. When every card has been read, the file hangs on nothing but
+  the list, and the witnesses only read what is printed next.
+- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `hand.js`, `readings.js` (the table of what they say), `build.js` (the generator; `--against` holds one witness against the cards that
+  have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
 - **`--check`** writes them again from the pins and compares, in CI. A run on the same inputs gives the same bytes.

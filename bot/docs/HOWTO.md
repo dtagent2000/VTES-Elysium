@@ -130,15 +130,15 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   cardfx-sharing.js` reports on the compiled library (compile first); `test-cardfx.js` is the gate; its header lists what it does
   not guard.
 - **The card file** (`cards/`; planning/SPEC-A-cards.md, sections 6 and 7) — `elysium-cards.json` / `.js` is MADE, never edited: `node
-  cards/build.js` sets three readings of each card side by side (`cards/text.js`: the rules file's functions on KRCG's text;
-  `cards/defs.js` with the tables beside it: zero-vtes's exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE
-  the repository that `tools/setup.sh` makes; `cards/hand.js`: our own library) and settles them with the list `cards/verdicts.json`. `--card NAME` prints one card (text, lines,
-  what is open), `--todo` what stops the build, `--check` is the gate (the same bytes from the same pins; CI). A wrong fact: when a
-  pattern is at fault, mend the reader (the rules file is main's: a case that fails, as a handoff), else a verdict. `node cards/read.js
-  --sheet --out DIR --only NAMES|--wave N` writes lots for a reader who wrote none of the readings (`bot-card-reader`, HARNESS),
-  `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A verdict gives the card's sentence or a ruling as its reason,
-  never a witness. After a change in a reader: `--todo`, then `read.js --sheet --what moved`: the entries that are no longer as
-  their reader left them. A new pin is a request of its own.
+  cards/build.js`. A card that has been read stands in `cards/settled.json` as its reader left it, with his reasons; any other is made of
+  three readings (`cards/text.js`: the rules file's functions on KRCG's text; `cards/defs.js` with the tables beside it: zero-vtes's
+  exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE the repository that `tools/setup.sh` makes;
+  `cards/hand.js`: our own library). `--card NAME` prints one card, `--check` is the gate (the same bytes; CI), `--moved` what both
+  readings now say otherwise about a card that was read, `--against text|defs` one reading against the cards that were (the measure
+  of a changed pattern; the rules file's patterns are main's: a case that fails, as a handoff). To read cards: `node cards/read.js --sheet
+  --out DIR [--only WAVE] [--what unread|open|moved|sample]` writes lots for a reader who wrote none of the readings (`bot-card-reader`,
+  HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A wrong card is corrected the same way, with the
+  card's sentence or a ruling as the reason. A new pin is a request of its own.
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:

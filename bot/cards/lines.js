@@ -22,7 +22,7 @@ function normName(s){
    substance is left. What it does is listed here and nowhere else:
    - `raw` is the text and no fact; an empty key, `false` for "not said", 0 stealth of an undirected ... stay as they are printed.
    - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path) is `vampire`;
-     `ready:true` is dropped in an aim (whoever may be chosen is ready unless the text says otherwise; torpor and `where` are kept).
+     `ready` in an aim is a fact: without it a vampire in torpor will do [rulebook:target]. Only a rush asks for a ready one by itself.
      every sect but one is `notsects` with that one.
    - requirements: `ready:true` is dropped (who plays a card, or is asked for by one, is ready unless the text says torpor); a blocker is not said to be locked as well;
      `kind:'vampire'` alone is dropped where the line has a Discipline (only a vampire has one, or an ally that plays such cards as a vampire).
@@ -48,7 +48,6 @@ function canonFilter(f, o){
   if (q.any && !q.any.some(x => x.any || x.on)){ const beside = Object.keys(q).filter(k => !/^(any|none|left|n|named)$/.test(k)); if (beside.length && q.any.every(x => beside.every(k => x[k] === undefined || J(x[k]) === J(q[k])))){ q.any = q.any.map(x => canonFilter(Object.assign({}, x, Object.fromEntries(beside.map(k => [k, q[k]]))), o)).sort((a, b) => J(a) < J(b) ? -1 : 1); beside.forEach(k => { delete q[k]; }); } }      // what stands beside `any` goes for each of them: 'an animal ally or retainer'
   if (Array.isArray(q.disc) && q.disc.length === 1) q.disc = q.disc[0]; if (q.kind === 'other') q.kind = 'card'; if (Array.isArray(q.breeds) && q.breeds.length === 1 && q.breeds[0] === 'imbued'){ delete q.breeds; q.kind = 'imbued'; }
   if (q.gehenna){ if (q.kind === 'card') delete q.kind; if (q.where === 'play') delete q.where; }
-  if (o && o.aim && q.ready === true) delete q.ready;
   for (const [k, n] of [['sects', 'notsects'], ['notsects', 'sects']]) if (q[k] && q[k].length === SECTS.length - 1 && !q[n]){ const r = SECTS.filter(s => !q[k].includes(s)); if (r.length === 1 && k === 'sects'){ delete q[k]; q[n] = r; } }
   if (q.other === false) delete q.other;
   return q;
@@ -64,7 +63,7 @@ function canon(line){
   if (l.who){ l.who = canonFilter(l.who); if (!Object.keys(l.who).length) delete l.who; }
   if (l.who && l.who.blocker === 'only' && l.who.locked === 'too') delete l.who.locked;
   if (l.req){ l.req = canonFilter(l.req); if (l.req.ready === true){ delete l.req.ready; if (l.who && l.who.torpor === 'too'){ delete l.who.torpor; if (!Object.keys(l.who).length) delete l.who; } } if (l.at && l.req.kind === 'vampire' && Object.keys(l.req).length === 1) delete l.req; else if (!Object.keys(l.req).length) delete l.req; }
-  if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r, { aim: true }); if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
+  if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r); if (l.act === 'rush' && l.aim.ready === true) delete l.aim.ready; if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
   if (l.if){ l.if = canonIf(l.if); if (!l.if.length) delete l.if; }
   if (l.fx) l.fx = canonFx(l.fx);
   if (l.if && l.on === 'holds' && (l.fx || []).length && l.fx.every(e => e.do === 'bleed')) l.if = l.if.filter(c => c.act !== 'bleed'); if (l.if && l.if.some(c => c.is && c.is.who === 'foe')) l.if = l.if.filter(c => c.inCombat !== true); if (l.if && !l.if.length) delete l.if;

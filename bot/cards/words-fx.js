@@ -138,7 +138,7 @@ const Effect = {
   PutOnOpponentAfterCombat: v => { const near = v.close_only ? { if: [{ range: 'close' }] } : {}; return { goes: { to: 'foe', ...near }, ...(v.only_one ? { there: { one: { kind: 'minion' }, of: 'card' } } : {}), fx: [].concat(v.blood ? [{ do: 'blood', n: -v.blood, when: 'combatEnd', ...near }] : [], v.lock ? [{ do: 'lock', to: 'foe', when: 'combatEnd', ...near }] : []) }; },
   PutOnRecruitedIfSuccessful: v => { const ally = { kind: 'ally', left: 'the one this action recruits' }, q = { when: 'after', if: [{ success: true }] }; return { fx: [{ do: 'put', of: 'card', to: ally, ...q }].concat(v.life ? [{ do: 'life', n: v.life, to: ally, ...q }] : [], v.lock ? [{ do: 'lock', to: ally, ...q }] : []) }; },
   MoveSourceToTarget: () => F('put', { of: 'card', to: 'aim' }),
-  TargetCardToChosen: v => F('put', { of: 'aim', to: { ReadyMinion: { kind: 'minion', side: 'mine', ready: true }, Vampire: { kind: 'vampire', side: 'mine' }, OwnVampire: { kind: 'vampire', side: 'mine' }, Ally: { kind: 'ally', other: true }, WherePlayable: { kind: 'minion', other: true, left: 'on whom the card could be played' } }[v] }),
+  TargetCardToChosen: (v, c) => Object.assign(F('put', { of: 'aim', to: { ReadyMinion: { kind: 'minion', side: 'mine', ready: true }, Vampire: { kind: 'vampire', side: 'mine' }, OwnVampire: { kind: 'vampire', side: 'mine' }, Ally: { kind: 'ally', other: true }, WherePlayable: { kind: 'minion', other: true, left: 'on whom the card could be played' } }[v] }), c.L.act === 'card' && /"NotControlled"/.test(JSON.stringify(raw(c).target)) ? { act: 'theft' } : {}),
   MovesToOldestUntitled: v => ({ then: { when: 'any', if: [{ text: 'this vampire is not a ready ' + v.sect + ' ' + v.clan + ', or there is an older ready untitled one' }], fx: [{ do: 'put', of: 'card', to: { kind: 'vampire', ready: true, titled: false, sects: [v.sect], clans: [v.clan], left: 'the oldest' } }] } }),
   GiveHold: v => ({ goes: { to: v.to === 'ActingController' ? 'actorSeat' : 'seat' }, fx: [{ do: 'put', n: 1, of: { kind: 'card', words: [words(v.of)], ...({ ActingController: { side: 'actor' }, Target: { side: 'chosen' } }[v.to] || {}), where: 'ash' }, from: 'ash', to: 'card' }] }),   // from the ash heap of the one who gets the card
   PutOnTarget: (v, c) => ({ goes: { to: is(c, "Massassi's Honor") ? 'play' : (c.L.aim || {}).acting ? 'actor' : 'aim' } }),   // Massassi's Honor: the Osebo is chosen, and the card is put in play
@@ -244,7 +244,7 @@ const Effect = {
   BloodToTarget: (v, c) => F('blood', { n: v, to: 'aim' }, theirs(c).do ? { do: 'life' } : {}),
   BloodToTargetToStart: (v, c) => Object.assign(F('blood', { n: v === 255 ? { per: 'life it lacks to its starting life', n: 1 } : v, to: 'aim' }, theirs(c)), v === 255 ? {} : { more: true }),   // "not to exceed starting life"
   BloodToActing: (v, c) => F('blood', { n: v }, c.actor === 'Combatant' ? {} : actor(c)),
-  BloodToUncontrolledTarget: v => ({ aim: { kind: 'vampire', side: 'mine', where: 'uncontrolled' }, fx: { do: 'blood', n: v, to: 'aim' } }),
+  BloodToUncontrolledTarget: v => F('blood', { n: v, to: 'aim' }),
   HuntingGroundBlood: v => F('blood', { n: v, to: 'aim' }),
   StealBloodFromTarget: (v, c) => F('move', { of: 'blood', n: v, from: 'aim' }, got(c), theirs(c).life ? { life: true } : {}),
   StealBloodUpTo: (v, c) => F('move', { of: 'blood', n: { upTo: v }, from: 'aim' }, got(c)),
@@ -275,7 +275,7 @@ const Effect = {
   TargetLifeIfNone: v => Object.assign(F('life', { n: v.n, to: 'aim', if: [{ text: 'they have no life' }] }), v.to_start ? { more: true } : {}),   // more: "not to exceed starting life"
   HostBloodToTarget: (v, c) => F('move', { of: 'blood', n: v, from: from(c), to: 'aim' }, Object.keys(theirs(c)).length ? { life: true } : {}),
   HostBloodToUncontrolledTarget: (v, c) => F('move', { of: 'blood', ...upTo('HostBloodToUncontrolledTarget', v, c), from: from(c), to: 'aim' }),
-  DistributeToUncontrolled: (v, c) => F('move', { of: 'blood', n: v.n, from: from(c), to: { kind: 'vampire', side: 'mine', where: 'uncontrolled', clans: [v.clan], ...(v.n > 1 ? { left: 'shared out as you like' } : {}) }, opt: true }),
+  DistributeToUncontrolled: (v, c) => F('move', { of: 'blood', from: from(c), to: { kind: 'vampire', side: 'mine', where: 'uncontrolled', clans: [v.clan], ...(v.n > 1 ? { left: 'shared out as you like' } : {}) } }, v.n > 1 ? { n: { upTo: v.n } } : { n: v.n, opt: true }),   // "distribute up to 5 blood"; "can move 1 blood"
   UncontrolledSourceBloodToTarget: (v, c) => F('move', { of: 'blood', n: v, from: { kind: 'vampire', where: 'uncontrolled', ...(raw(c).terms === 'PreySlot' ? { side: 'prey' } : {}) }, to: 'aim' }),
   PreyUncontrolledBloodToPool: v => F('move', { of: 'blood', n: v, from: { kind: 'vampire', side: 'prey', where: 'uncontrolled' }, to: 'prey' }),
   GainPool: v => F('pool', { n: v, to: 'me' }),
@@ -376,7 +376,7 @@ const Effect = {
   HostToUncontrolled: (v, c) => F('put', { of: c.host, to: 'uncontrolled' }),
   TargetToControllersUncontrolled: () => F('put', { of: 'aim', to: 'uncontrolled' }),
   MoveBetweenVampires: v => ({ fx: ['blood', { kind: 'equipment' }].concat(v.retainers ? { kind: 'retainer' } : []).map(of => ({ do: 'move', of, n: { upTo: 'any' }, from: 'aim', to: { kind: 'vampire', side: 'mine', ready: true, other: true, ...(v.sect ? { sects: [v.sect] } : {}) } })) }),
-  BurnSource: () => F('burn', { to: 'card' }),
+  BurnSource: (v, c) => is(c, 'Akhenaten, The Sun Pharaoh', 'Masai Blood Milk', 'Zombie') ? { price: { burn: true, late: true } } : F('burn', { to: 'card' }),   // "burn himself to burn a Ministry", "burn this card to get …": what it takes; elsewhere it is what comes of the action
   EntryBurnAllyOrRetainer: { then: { when: 'enter', fx: [{ do: 'burn', to: { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine' } }] } },
   StealTargetVampire: steal,
   StealTargetAlly: steal,
@@ -385,7 +385,7 @@ const Effect = {
   StealLocation: steal,
   PredatorTakesControl: () => F('control', { of: 'card', to: 'predator' }),
   GiveToPrey: () => F('control', { of: 'card', to: 'prey' }),
-  TakeControlOfHost: (v, c) => ({ fx: [{ do: 'unlock', to: c.host }, { do: 'control', of: c.host, to: 'me', for: 'turn' }] }),
+  TakeControlOfHost: (v, c) => ({ ...(c.L.act === 'card' ? { act: 'theft' } : {}), fx: [{ do: 'unlock', to: c.host }, { do: 'control', of: c.host, to: 'me', for: 'turn' }] }),
   TakeControlOfTargetUntilEndOfTurn: (v, c) => Object.assign(F('control', { of: it(c), to: 'me', for: 'turn' }), c.L.act === 'card' ? { act: 'theft' } : {}),
 
   // ---- cards from the library, the hand, the ash heap ----
@@ -431,7 +431,7 @@ const Effect = {
   AshMinionCardToPlay: (v, c) => { const t = raw(c).terms, k = t && t.AnyAshPick ? words(t.AnyAshPick.BurnedSinceYourLastTurnOf) : ''; return F('put', { n: 1, of: pick(c, { ...(k ? { kind: k } : { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine' }), where: 'ash', left: 'burned from play since your last turn' }), from: 'ash', ...(k === 'retainer' ? {} : { to: k ? 'ready' : 'play' }) }); },   // an ally to the ready region, a retainer to the acting minion
   AshMinionCardToHand: (v, c) => F('put', { n: 1, of: pick(c, { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine', where: 'ash', left: 'burned from play since your last turn' }), from: 'ash', to: 'hand' }),
   AshVampireToReady: (v, c) => { const t = (raw(c).terms || {}).OwnAshBurnedVampire || { yours_since_last_turn: true }, that = { kind: 'vampire', left: 'the one that was moved' }; return { fx: [{ do: 'put', n: 1, of: pick(c, { kind: 'vampire', side: 'mine', where: 'ash', left: t.yours_since_last_turn ? 'burned since your last turn' : 'burned from play, with superior Fortitude [FOR] and superior Necromancy [NEC]' }), from: 'ash', to: 'ready' }, { do: 'blood', set: 0, to: pick(c, that) }] }; },
-  AshToLibraryTop: (v, c) => Object.assign(F('put', { n: v.n, of: Object.assign(cards(v.filter, c), { side: 'mine', where: 'ash' }), from: 'ash', to: 'library' }, v.up_to ? { opt: true } : {}), { more: true }),   // on the top or at the bottom of it
+  AshToLibraryTop: (v, c) => Object.assign(F('put', { n: v.up_to ? { upTo: v.n } : v.n, of: Object.assign(cards(v.filter, c), { side: 'mine', where: 'ash' }), from: 'ash', to: 'library' }), { more: true }),   // on the top or at the bottom of it
   BurnBledLibraryTop: v => F('put', { n: v, of: { kind: 'card', side: 'target' }, from: 'library', to: 'ash' }),
   LookAtRandomPreyHandCard: v => ({ fx: [{ do: 'show', of: 'hand', n: 1, from: 'prey' }].concat(v.discard_if ? [{ do: 'discard', n: 1, of: 'that card', to: 'prey', if: [{ text: 'it is a political action card' }] }] : []), more: true }),   // which one: "at random"
   PeekActingControllersHand: () => F('show', { of: 'hand', from: SEAT.actor }),
@@ -533,7 +533,7 @@ const Effect = {
   AimOnHit: v => { const w = typeof v === 'string' ? v : Object.keys(v)[0], hit = [{ landed: true }]; return w === 'NoAdditionalNorPress' ? { fx: [{ do: 'cannot', of: 'strikes', to: 'foe', for: 'round', if: hit }, { do: 'cannot', of: 'press', to: 'foe', for: 'round', if: hit }] } : w === 'StrengthThisAction' ? F('strength', { n: v[w], to: 'foe', for: 'action', if: hit }) : w === 'MayBurnWeapon' ? F('burn', { to: { kind: 'equipment', words: ['weapon'], on: { foe: true } }, opt: true, if: hit }) : w === 'VampireSkipsNextUnlock' ? { fx: NEXT({ to: 'foe', if: [...hit, { is: { who: 'foe', a: { kind: 'vampire' } } }] }) } : { more: true }; },   // more: setting the next range, "may use maneuvers or presses only if they require …"
   FortitudeProofStrike: () => F('cannot', { of: 'prevent with Fortitude', to: 'foe', for: 'strike' }),
   NullifyOpposingWeapons: () => F('damage', { set: 0, of: 'weapons', from: 'foe', for: 'round' }),
-  Prevent: (v, c) => F('prevent', { n: v }, mate(c)),
+  Prevent: (v, c) => F('prevent', { n: v === 255 ? 'all' : v }, mate(c)),
   PreventOnTarget: v => F('prevent', { n: v === 255 ? 'all' : v, to: 'aim' }),
   PreventOnTargetXPlus: v => ({ fx: [{ do: 'prevent', n: 'X', to: 'aim' }].concat(v ? [{ do: 'prevent', n: v, to: 'aim' }] : []) }),
   AggravatedAsNormal: v => Object.assign(F('damage', { of: 'aggravated', aggr: false, to: 'self', for: 'round' }), v && v.lock ? { more: true } : {}),   // "for the remainder of the action if you lock an Aye"
@@ -595,7 +595,7 @@ const Effect = {
 
   // ---- what our words do not say (report-fx.md, "Wanted") ----
   RepresentsTitle: v => { const w = typeof v === 'string' ? v : Object.keys(v)[0], x = typeof v === 'string' ? null : v[w], T = o => ({ fx: [Object.assign({ do: 'is', to: 'bearer' }, o)] });   // the city, the clan, or the title's own name
-    return { holds: w === 'Laibon' ? T({ a: { titles: ['kholo'] }, name: x.name.replace(/ Kholo$/, '') }) : x && x.votes ? [T({ a: { titled: true }, name: x.name }), { fx: [{ do: 'votes', n: x.votes, to: 'bearer' }] }] : T(Object.assign({ a: { titles: [words(w)] } }, x ? { name: x } : {})) }; },
+    return { holds: w === 'Laibon' ? T({ a: { titles: ['kholo'] }, name: x.name.replace(/ Kholo$/, '') }) : x && x.votes ? [T(w === 'Camarilla' ? { a: { titles: [x.name.toLowerCase()] } } : { a: { titled: true }, name: x.name }), { fx: [{ do: 'votes', n: x.votes, to: 'bearer' }] }] : T(Object.assign({ a: { titles: [words(w)] } }, x ? { name: x } : {})) }; },
   ChangeTargetVotes: { more: true },
   CloseEachRoundIfBlocked: () => F('range', { range: 'close', for: 'combat', if: [{ blocked: true }] }),
   CastTargetVotes: { more: true },
@@ -633,5 +633,5 @@ const Effect = {
     if (E && E.goes) out.goes = E.goes; if (T.some(x => !x || x.more) || (v.grants || []).length || v.non_anarch_titles_minus || v.titled_minus || v.edge_bonus || v.only_sect) out.more = true; return out; },
 };
 /* the words that one card alone has: words-fx-one.js, the same rows, written with the same helpers */
-const TOOLS = { F, RANDOM, pick, NEXT, ACTS, discs, from, got, it, upTo, lim, inner, raw, asks, beside, is, unit, auto, byHost, host, among, isActor, actor, MATE, mate, phase, own, theirs, SEAT, voters, range, pays, several, lasting, LAST, onto, each, onStrike, words, cards, turns, places };
+const TOOLS = { F, RANDOM, unit, is, words, pick, NEXT, discs, inner, raw, host, actor, from, mate, phase, SEAT, voters, several, lasting, LAST, onto, each, onStrike, cards, turns, places };
 module.exports = { Effect: Object.assign({}, require('./words-fx-one.js')(TOOLS), Effect) };

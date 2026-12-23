@@ -71,7 +71,7 @@ function playLines(R, card){
         const req = Object.assign({}, filters(R.need(t, lv)) || {}, (card.clans || []).length ? { clans: card.clans } : {}, card.path ? { path: card.path } : {}); if (Object.keys(req).length) l.req = req;      // the clan and the Path stand on the card as icons, not in its text
         if (/^(modifier|reaction|combat|action)$/.test(p) && !(l.req && l.req.kind) && selfIsVampire(R, card, lv, p, types)) l.req = Object.assign({}, l.req || {}, { kind: 'vampire' });
         { const x = alsoAsks(R, card, lv); if (x) l.req = Object.assign({}, x, l.req || {}, l.req && l.req.kind === 'vampire' && !l.req.sects && x.sects ? { sects: x.sects } : {}); }
-        const A = R.aim(t, lv, p, types); if (A){ l.aim = filters(A); if (!R.mustName(t, lv, p, types, A)) l.aim.may = true; if (R.helps(t, lv)) l.aim.for = true; } else if (/\buncontrolled region\b/.test(R.said(t, lv).join(' '))) l._silent = ['aim'];      // the engine does not ask for a slot there yet (part A, section 10, point 2)
+        const A = R.aim(t, lv, p, types); if (A){ l.aim = filters(A); if (!R.mustName(t, lv, p, types, A) && elseToDo(R.said(t, lv), A.raw)) l.aim.may = true; if (R.helps(t, lv)) l.aim.for = true; } else if (/\buncontrolled region\b/.test(R.said(t, lv).join(' '))) l._silent = ['aim'];      // the engine does not ask for a slot there yet (part A, section 10, point 2)
         const th = [].concat((R.onlyOne(t, lv, card.printed_name || card.name) || []).map(oneOf), R.onceAGame(t) || /\bOnly one [^.]*? (?:can|may) be played (?:per|in a|during a) game\b/.test(t) ? [{ once: 'game' }] : [], /\bcannot have or play another ([A-Z][^.]*)\./.test(R.said(t, lv).join(' ')) ? [{ one: { kind: 'vampire' }, of: 'card' }] : [], (R.musters(t, lv) || []).map(thereOf)); if (th.length) l.there = th;
         const U = R.puts(t, lv, p, types); if (U){ l.goes = { to: U.unc ? 'uncontrolled' : U.to === 'chosen' ? 'aim' : U.to }; if (U.locked) l.goes.locked = true; if (U.even) l.goes.even = true; if (R.perhaps(U)) l.goes.if = [{ text: U.when }]; }
         const la = R.replaceWhen(t); if (la) l.later = la.raw ? { when: la.when, raw: la.raw } : la;
@@ -123,10 +123,24 @@ function cardFacts(card){
   if (/\brepresents an? (?:unique )?location\b|\bIn play, this is an? (?:unique )?location\b/.test(text)) words.add('location'); if (/\bthis is a unique location\b/.test(text)) o.unique = true;      // equipment that is a place while in play
   if (words.has('gun') || words.has('melee')) words.add('weapon'); if (words.size) o.words = [...words].sort(); if (card.burn_option) o.burnOption = true; return o;
 }
+/* a vampire's label sentences: what the crypt card says it is. "Camarilla Prince of Berlin:", "Sabbat. Black Hand:", "2 votes (titled)", "Tremere slave.", "[MERGED] Baron of New York." What a trait does stands in the rulebook and is written on no card */
+const TRAIT = { 'black hand': 'Black Hand', seraph: 'Seraph', 'red list': 'Red List', infernal: 'infernal', scarce: 'scarce', sterile: 'sterile', 'blood cursed': 'blood cursed', 'flight [flight]': 'flight', slave: 'slave' };
+function cryptFacts(card){
+  const o = {}, words = new Set(), titleOf = (s, to) => { let m; if ((m = /^(Prince|Baron|Archbishop) of (.+)$/i.exec(s))) to.title = { name: m[1].toLowerCase(), of: m[2].replace(/\bDC$/, 'D.C.') }; else if ((m = /^Imperator \((\d) votes\)$/.exec(s))) to.title = { name: 'imperator', votes: +m[1] }; else if ((m = /^(.+) (Justicar|Inner Circle)$/i.exec(s))) to.title = { name: m[2].toLowerCase(), of: m[1] }; else if (/^(primogen|bishop|priscus|cardinal|magaji|kholo|regent|imperator|liaison)$/i.test(s)) to.title = { name: s.toLowerCase() }; else return false; return true; };
+  const label = (s, to) => { s = s.replace(/^Advanced,? ?/, '').trim(); let m = /^(Camarilla|Sabbat|Independent|Anarch|Laibon)\b ?(.*)$/.exec(s); if (m){ const r = m[2]; if (r && !/^slave$/i.test(r) && !titleOf(r, to)){ const v = /^(.+) slave$/i.exec(r); if (!v) return false; words.add('slave'); to.serves = v[1]; } to.sect = m[1]; return true; } return titleOf(s, to); };
+  for (const line of String(card.card_text || '').split('\n')){ const merged = /^\s*\[MERGED\]/.test(line), to = merged ? (o.merged = o.merged || {}) : o; let s = line.replace(/^\s*\[MERGED\]\s*/, '');
+    for (let first = true; s; first = false){ const m = /^(.*?)(?:([:.])(?=\s|$)|$)\s*/.exec(s); let x = m[1].trim(); s = s.slice(m[0].length); let k;
+      if (!x){ if (!m[0]) break; continue; } if (first && label(x, to)) continue; if ((k = /^(.+) slave$/i.exec(x)) && x.split(' ').length <= 3){ words.add('slave'); o.serves = k[1]; continue; } if ((k = /^(.+) circle$/i.exec(x)) && x.split(' ').length <= 3){ o.circle = k[1]; continue; }
+      if (/^black hand seraph$/i.test(x)){ words.add('Black Hand'); words.add('Seraph'); continue; } if (TRAIT[x.toLowerCase()]){ words.add(TRAIT[x.toLowerCase()]); continue; } if (/^non-unique$| (?:is|are) not unique$/i.test(x)){ o.unique = false; continue; } if ((k = /^(?:\S.* (?:has|gets) )?(\d) votes? \(titled\)$/.exec(x))) to.title = { votes: +k[1] }; } if (merged && !Object.keys(to).length) delete o.merged; }
+  if (words.size) o.words = [...words].sort(); return o;
+}
 const COST = c => { const p = {}, v = k => c[k] === undefined || c[k] === '' || c[k] === null ? null : String(c[k]) === 'X' ? 'X' : +c[k]; for (const [k, w] of [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conv']]){ const x = v(k); if (x === 'X') p.x = w; else if (x) p[w] = x; } return p; };
+/* 'or burn 3 pool from your prey', beside the one it names: something else to do when nobody fits (part A, aim.may) */
+const ELSE = /\bor (?:Ⓓ )?(?:to )?(?:put|move|burn|equip|unlock|lock|steal|send|choose|give|add|do|inflict|take|remove|enter|search|draw|gain|bleed|play|employ|recruit|cancel)\b/;
+function elseToDo(said, raw){ const S = said.join('\n').split(/(?<=\.)\s+|\n/), i = S.findIndex(s => raw && s.includes(raw)); return ELSE.test(S[i < 0 ? 0 : i] || '') || /(?:^|\. |\n)Alternatively\b/.test(said.join('\n')); }
 /* The sentences of a text and the places a play line speaks for: what stands above the levels and its own (part A, 3.9). Needs sentences() of 1.3.0. */
 function readText(R, card){
-  const t = card.card_text || '', crypt = (card.types || []).some(x => /Vampire|Imbued/.test(x)), out = { lines: [], unread: [], errs: [], card: crypt ? {} : cardFacts(card) };
+  const t = card.card_text || '', crypt = (card.types || []).some(x => /Vampire|Imbued/.test(x)), out = { lines: [], unread: [], errs: [], card: crypt ? cryptFacts(card) : cardFacts(card) };
   if (!crypt){ const p = playLines(R, card); out.lines = p.lines; out.errs = p.errs; }
   if (R.inPlay){ try { out.lines = out.lines.concat(R.inPlay(t, card.types || [], card.printed_name || card.name).map(l => normLine(l))); if (R.inPlayUnread) out.unread = R.inPlayUnread(t, card.types || [], card.printed_name || card.name); } catch (e){ out.errs.push('inPlay: ' + e.message); } }
   return out;
@@ -138,7 +152,10 @@ function normLine(l){ const q = Object.assign({}, l); if (q.on === 'then' && !q.
 /* the places (from 0) of the printed sentences a play line speaks for: what stands above the levels, and its own (part A, 3.9) */
 function placesOf(R, card, line, sent){
   const t = card.text || card.card_text || '', bare = s => s.replace(/^(?:\[[^\]]+\]\s*(?:or\s+)?)+/, '').trim(), modes = R.usable(t, line.as || ({ modifier: 'modifier', reaction: 'reaction', combat: 'combat', master: 'master', event: 'event' })[line._part] || 'action', card.types), key = JSON.stringify((line.at || []).slice().sort());
-  const lv = modes.find(m => JSON.stringify((m.at || []).slice().sort()) === key), parts = [].concat(...(lv ? R.said(t, lv) : [t]).map(x => R.sentences(x))).map(bare), out = new Set(); parts.forEach(p => { const i = sent.findIndex((s, k) => !out.has(k) && bare(s) === p); if (i >= 0) out.add(i); }); return [...out].sort((a, b) => a - b);
+  const at = line.at || [], low = at.map(x => x.toLowerCase()), tag = []; for (const p of t.split('\n')){ const m = /^((?:\[[a-zA-Z]{3}\]\s*(?:or\s+)?)+)/.exec(p.replace(/^(?:\[[A-Z]{4,}[^\]]*\]\s*)+/, '')), T = m ? m[1].match(/[a-zA-Z]{3}(?=\])/g) : null; R.sentences(p).forEach(() => tag.push(T)); }      // the level each printed sentence stands under
+  const near = k => { const T = tag[k]; return !T ? 1 : T.length === at.length && T.every(x => at.includes(x)) ? 0 : T.every(x => low.includes(x.toLowerCase())) ? 2 : 9; }, own = tag.length === sent.length;
+  const lv = modes.find(m => JSON.stringify((m.at || []).slice().sort()) === key), parts = [].concat(...(lv ? R.said(t, lv) : [t]).map(x => R.sentences(x))).map(bare), out = new Set();
+  parts.forEach(p => { const K = sent.map((s, k) => k).filter(k => !out.has(k) && bare(sent[k]) === p && !(own && at.length && near(k) === 9)); if (own) K.sort((a, b) => near(a) - near(b) || a - b); if (K.length) out.add(K[0]); }); return [...out].sort((a, b) => a - b);
 }
 module.exports = { readText, filters, cardFacts, placesOf, PART };
 if (require.main === module){

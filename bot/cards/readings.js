@@ -6,7 +6,7 @@
      defs   zero-vtes's definitions through our word tables      cards/defs.js
      hand   the library the bots run on                          cards/hand.js
    A row is `agree` (every witness that speaks says the same), `differ`, or `one` (a single witness speaks). A witness that cannot speak of a field is silent, and that is not a "no";
-   one that can, and says nothing, says none. Verdicts (cards/verdicts.json) settle the rows that differ; a row that nobody has settled stands in the list.
+   one that can, and says nothing, says none. A card that somebody has read stands in cards/settled.json, whatever the rows say; on the others a row that differs is left open.
 
    Usage (from bot/): node cards/readings.js [--wave N | --only N] [--part library|crypt] [--card NAME] [--field F] [--on play|use|then|holds] [--state differ|one|agree] [--out FILE.md] [--json FILE]
                       node cards/readings.js --self-test                 [--zero DIR] [--rules FILE] */
@@ -78,7 +78,7 @@ function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...
   const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); let alone = false; if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ let m = loose(field, v.text, v.defs, on); if (Array.isArray(m)){ alone = true; m = m[0]; } if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
     const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
     out.push({ id: card.id, name: card.name, on, line: i, field, state: who.length === 1 ? 'one' : vals.size === 1 ? alone ? 'one' : 'agree' : 'differ', ...Object.fromEntries(who.map(w => [w, v[w] === undefined ? null : JSON.parse(v[w])])) }); };
-  if (W.text && W.defs && W.text.card && W.defs.card) for (const k of ['unique', 'trifle', 'outOfTurn', 'burnOption', 'body', 'words']) add('card', null, k, { text: W.text.card[k] === undefined ? undefined : J(W.text.card[k]), defs: W.defs.card[k] === undefined ? undefined : J(W.defs.card[k]), ...(W.hand && /unique|trifle|outOfTurn/.test(k) ? { hand: W.hand.flags[k] ? 'true' : undefined } : {}) }, { text: true, defs: true, hand: !!W.hand && !(k === 'unique' && !W.hand.flags.unique) });
+  if (W.text && W.defs && W.text.card && W.defs.card) for (const k of ['unique', 'trifle', 'outOfTurn', 'burnOption', 'body', 'words', 'sect', 'title', 'serves', 'circle', 'merged']) add('card', null, k, { text: W.text.card[k] === undefined ? undefined : J(W.text.card[k]), defs: W.defs.card[k] === undefined ? undefined : J(W.defs.card[k]), ...(W.hand && /unique|trifle|outOfTurn/.test(k) ? { hand: W.hand.flags[k] ? 'true' : undefined } : {}) }, { text: true, defs: true, hand: !!W.hand && !(k === 'unique' && !W.hand.flags.unique) });
   for (const on of ['play', 'use', 'then', 'holds']){
     const A = linesOf(W.text, on).map(l => level(l, 'text', card)), B = linesOf(W.defs, on).map(l => level(l, 'defs', card)), C = on === 'play' && W.hand ? W.hand.lines : [];
     const sameTags = on === 'play' && A.length === B.length && A.every((a, i) => J((a.at || []).slice().sort()) === J((B[i].at || []).slice().sort()));
@@ -88,7 +88,6 @@ function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...
       if (on === 'play' && a && C.length){ const key = J((a.at || []).slice().sort()); c = C.find(x => J((x.at || []).slice().sort()) === key) || (C.length === 1 && !C[0].at ? C[0] : null); }
       const fc = c ? facts(c) : {};
       if (!a || !b){ if (W.text && !(on !== 'play' && W.noInPlay)) out.push({ id: card.id, name: card.name, on, line: at, field: 'line', state: 'one', [a ? 'text' : 'defs']: strip(a || b) }); continue; }
-      if (b._seat && fa.aim === undefined) delete fb.aim;                                                       // a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
       const keys = new Set(FIELDS.concat(Object.keys(fa), Object.keys(fb), Object.keys(fc)));
       const any = f => f === 'when' && on !== 'play' && fa.when !== undefined && fb.when !== undefined && fa.when !== fb.when ? (fa.when === '"any"' ? 'text' : fb.when === '"any"' ? 'defs' : '') : '';      // 'any': no moment is printed, and the other one knows the moment the effect has
       for (const f of keys){ const say = { text: fa[f] !== undefined || speaks('text', a, f), defs: fb[f] !== undefined || speaks('defs', b, f), hand: c ? fc[f] !== undefined || (H.speaks(W.hand, f) && !/^fx:|^(at|any|req)$/.test(f)) : false }; if (/^fx:/.test(f)) say.hand = fc[f] !== undefined; if (any(f)) say[any(f)] = false;
