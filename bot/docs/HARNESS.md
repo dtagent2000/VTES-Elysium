@@ -4,7 +4,7 @@
 | who | does | model |
 |---|---|---|
 | the lead (the chat) | the design, the bot's code, the owner's questions, the docs, the PR; the one writer in the checkout | the chat's |
-| `bot-card-reader` (`.claude/agents/`) | a batch of cards against KRCG's text and the rulings, zero-vtes a witness; verdicts to a file | Sonnet |
+| `bot-card-reader` (`.claude/agents/`) | a lot of the card file against KRCG's text and the rulings; an answer for every entry, to a file | Opus |
 | `bot-egress-reviewer` (`.claude/agents/`) | the egress review below; pass 1 on its own model (on Fable in a round without a bot change), every later pass a new instance on Fable that checks the earlier findings and the fixes | Opus, Fable |
 | Explore (built in) | where a decision lives in `elysium-bot.js`; a search across many files | its own |
 | CI (`.github/workflows/bot-gates.yml`) | the unattended gates and the suite ×3, the release gate (D-139) | — |
@@ -109,11 +109,13 @@ every model.
   if ousted (`deriveWinner`; tiebreak alive → latest-ousted); the ≥ 2-VP GW clause is tournament ranking, not the table rule.
   Winners from pre-arena-v1.2.5 traces are re-derived via `computeVp` / `deriveWinner`.
 
-## Graded rules readings (card waves; the charter)
-Each curated card reading is graded by a fresh read-only agent (`bot-card-reader`) against KRCG's text and vtes-rulings: **green**
-(the reading does all the card prints, in every mode, with its costs and timing), **amber** (a printed mode or rider is missing and
-the entry says so), **red** (the reading contradicts the text or a ruling). The round's report lists the grades; only reds go to the
-owner. A T2 list (a consumer made general, with the cards it reads) is graded card by card the same way; zero-vtes is a third
+## Reading cards (the card file; planning/SPEC-A-cards.md, SPEC-E-joint-pass.md)
+Every entry of `elysium-cards.json` is read whole, line by line, against KRCG's text and the rulings, by a fresh agent that wrote none
+of the readings (`bot-card-reader`): the sheet shows each fact on which they differ and each that only one of them has, never who said
+what. Its answers become verdicts (HOWTO, "The card file"); a mistake it met again and again is mended in the reader, for the whole
+library. A sample drawn from what was read already goes to a second reader, who does not know what the first one answered, and what
+the two disagree on goes to the lead. An entry that a mended reader has changed since is read again (`--what moved`). Only what text,
+rulings and rulebook leave open goes to the owner. The same reading is owed for a hand entry of the bots' own library; zero-vtes is a
 witness, never the judge (spec-card-sweep §3). The five playability layers are the checklist: source region legal · phase / type /
 actor gates · requirements met and costs payable · the timing window allows it · the player holds priority.
 
