@@ -2588,6 +2588,7 @@ const RULES=(function(){
         r.L.forEach(x=>{ if(arr(x.s).length) return; const k=nearest(x.l, free); if(k>=0) x.s=free.splice(k, 1)[0].s; }); }          // a line that does not say which sentences it speaks for has those of the line the reader of the text makes of it
       else r={ from:'text', S, L:T.map(l=>{ const odd=l.on==='play' ? [] : strange(l); return { l, i:null, s:l.s, open:odd.length ? { word:odd } : {}, more:!!l.more || own(l, 'raw') || own(l, 'rest') || odd.length>0, rest:arr(l.rest) }; }) };
       r.L.forEach(x=>{ if(x.l.uses>1) x.l=nthUse(x.l); });
+      r.L.forEach(x=>{ const p=x.l.price; if(p && Object.keys(p).some(k=>p[k] && typeof p[k]==='object' && p[k].per!==undefined)) x.per=true; });
       if(B.seen.size>6000) B.seen.clear(); B.seen.set(key, r); return r;
     }
     function nthUse(l){                                                                            // 'with two +1 stealth actions': what comes of it comes at the second successful one, and only the player knows which this is
@@ -2635,11 +2636,15 @@ const RULES=(function(){
     /* Which lines a card has now. A contested card is out of play and nothing printed on it applies, nor on the cards that lie on a contested minion [advanced:1.13.3]. A card in torpor keeps what it says: torpor bars acting,
        blocking, reaction cards and votes, but no ability, and a locked one keeps it as well [advanced:1.5.2] [advanced:5.3.2]; where the words ask for a ready one, the line does. In a hand, a library or an ash heap a card
        is not in play. A line with a level stands only when the card came in at that one: whoever has a retainer now, it works at the level it was employed at [RTR 19941109] [ANK 20180612]. */
+    function costing(W, c, x){                                                                     // 'an action that costs X blood, where X is the number of counters on this card': a number, as the table stands. One that nobody can count is asked about
+      const p0=x.l.price, p=Object.assign({}, p0), q={ me:ctlOf(c), c, base:ctlOf(c), by:null, aim:null }; let odd=false; Object.keys(p).forEach(k=>{ const v=p[k]; if(!v || typeof v!=='object' || v.per===undefined) return; const n=amount(W, v, q); if(n===null) odd=true; else p[k]=n; });
+      return Object.assign({}, x, { l:Object.assign({}, x.l, { price:p, price0:p0 }) }, odd ? { open:Object.assign({}, x.open, { word:['price'] }), more:true } : null);
+    }
     function standing(W, c){
       const h=hostOf(W, c), out=why=>({ L:[], why:[why], R:null }); if(c.faceDown) return out('lies face down'); if(c.mute) return out('has lost its text'); if(c.contested) return out('is contested, and out of play'); if(h && (h.contested || h.faceDown)) return out('lies on a card that is out of play');
       if(!onTable(c.zone) && !(c.zone==='uncontrolled' && !/Vampire|Imbued/.test(arr(c.types).join()))) return out('is not in play');
       const R=linesOf(W.lib, c), at=arr(c.at), k=at.join('+'), L=[]; R.L.forEach(x=>{ const l=x.l, A=arr(l.at); if(l.merged && !c.merged) return;
-        if(!A.length || (l.any ? A.some(d=>at.indexOf(d)>=0) : A.join('+')===k)) L.push(x); else if(!at.length) L.push(Object.assign({}, x, { open:Object.assign({}, x.open, { at:true }) })); }); return { L, why:[], R };   // nobody knows the level it came in at: then every line of a level is a question
+        if(!A.length || (l.any ? A.some(d=>at.indexOf(d)>=0) : A.join('+')===k)) L.push(x.per ? costing(W, c, x) : x); else if(!at.length) L.push(Object.assign({}, x, { open:Object.assign({}, x.open, { at:true }) })); }); return { L, why:[], R };   // nobody knows the level it came in at: then every line of a level is a question
     }
 
     /* ---- whom a filter means ----
@@ -2830,7 +2835,7 @@ const RULES=(function(){
 
     /* ---- how often (part A, 2.4) ----
        The limit is the card's and not its bearer's, and a second copy has its own [advanced:1.2.1]. Without a word of it a use may come again and again [advanced:1.5.4], but 'during X, ... can ...' is once in each X with each copy, and so is what is used after something [advanced:1.2.1]. */
-    const WORDS=['hunting ground'], wordsOn=c=>WORDS.filter(w=>thing(w, c)), keyOf=l=>JSON.stringify([l.on, l.when, l.act, l.price, l.s]), SAID={ turn:'this turn', unlock:'this turn', play:'this turn', action:'in this action', referendum:'in this referendum', combat:'in this combat', round:'in this round', strike:'in this round', game:'in this game' };
+    const WORDS=['hunting ground'], wordsOn=c=>WORDS.filter(w=>thing(w, c)), keyOf=l=>JSON.stringify([l.on, l.when, l.act, l.price0||l.price, l.s]), SAID={ turn:'this turn', unlock:'this turn', play:'this turn', action:'in this action', referendum:'in this referendum', combat:'in this combat', round:'in this round', strike:'in this round', game:'in this game' };
     function spentOf(W, x, c, q){                                                                  // why this line cannot be used again: '' = it can. q.by, q.aim: whose limit it is, where it is one minion's
       const l=x.l, a=W.a, F=W.fight, mine=u=>u.cid===c.id && u.m===x.i && (!u.key || u.key===keyOf(l)), U=arr(W.used), L=l.lim, W1=L && L.of==='word' ? wordsOn(c) : [];
       if(l.act) return q.by && U.some(u=>mine(u) && u.by===q.by.id && u.turn===W.n) ? 'has taken this action this turn' : '';                                                                    // each action via the same copy of a card in play once a turn, even if the minion unlocks; two copies, and two actions of one card, are not the same [rulebook:allies] [advanced:3.8.1]
