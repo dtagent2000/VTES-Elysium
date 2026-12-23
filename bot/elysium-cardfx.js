@@ -1,6 +1,6 @@
 globalThis.ELYSIUM_CARDFX = {
  "fxv": 1,
- "generated": "2026-12-23T15:08:03.391Z",
+ "generated": "2026-12-23T15:24:28.548Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1445,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -3080,7 +3080,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Millicent Smith, Puritan Vampire Hunter": {"t":["master"],"unique":true,"persistent":true,"src":"file","id":101210},
   "Mind Numb": {"t":["action"],"modes":[{"at":"pre","dir":true,"fx":{"ca":{"op":"stun"}}},{"at":"PRE","dir":true,"fx":{"actStealth":1,"ca":{"op":"stun"}}}],"note":"V5 library (22 Dec 2026, D-150). '[pre] (D) Stun an unlocked vampire. [PRE] As above, and this is a +1 stealth action.' A stun locks the vampire and puts a stun counter on it: it does not unlock as normal in its controller's next unlock phase, where the counter is burned.","src":"hand","cost":{"blood":1},"req":{"disc":["pre"]},"id":101211},
   "Mind of a Child": {"t":["action"],"cost":{"blood":3},"req":{"disc":["dem"]},"persistent":true,"modes":[{"at":"dem","fx":{},"dir":true},{"at":"DEM","fx":{},"dir":true},{"at":null,"dir":true,"fx":{"burnCardAction":true,"burnBy":"vampire","burnStealth":1},"l":3}],"src":"file","id":101212},
-  "Mind of a Killer": {"t":["action"],"req":{"disc":["dem"]},"persistent":true,"modes":[{"at":"dem","fx":{"actStealth":1}},{"at":"DEM","fx":{"actStealth":1},"dir":true}],"src":"file","id":101213},
+  "Mind of a Killer": {"t":["action"],"req":{"disc":["dem"]},"persistent":true,"modes":[{"at":"dem","fx":{"actStealth":1},"dir":true},{"at":"DEM","fx":{"actStealth":1},"dir":true}],"src":"file","id":101213},
   "Mind of the Wilds": {"t":["mod"],"req":{"disc":["ani","aus"]},"modes":[{"at":"ani+aus","fx":{"ifBlockedGrant":{"mv":1}},"no":"fx cannot (blocked)"},{"at":"ANI+AUS","fx":{"stealth":1,"ifBlockedGrant":{"mv":1}},"no":"fx cannot (blocked)"}],"src":"file","id":101214},
   "Mind Tricks": {"t":["mod"],"cost":{"blood":1},"req":{"disc":["dem"]},"modes":[{"at":"dem","fx":{"stealth":1}},{"at":"DEM","fx":{"stealth":1,"ifBlockedGrant":{"mv":1}}},{"at":"DEM","fx":{"stealth":1}}],"src":"file","id":101216},
   "Minion Tap": {"t":["master"],"src":"file","id":101217},
@@ -3712,7 +3712,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Soul Feasting": {"t":["action"],"req":{"disc":["nec"]},"modes":[{"at":"nec","fx":{"actStealth":1},"no":"act hunt"},{"at":"NEC","fx":{"actStealth":1},"no":"act hunt"},{"at":"nec","fx":{"actStealth":1},"dir":true,"no":"act hunt"},{"at":"NEC","fx":{"actStealth":1},"dir":true,"no":"act hunt"}],"src":"file","id":101831},
   "Soul Gem of Etrius": {"t":["equip"],"unique":true,"persistent":true,"src":"file","id":101832},
   "Soul of the Earth": {"t":["action"],"req":{"clan":["Tremere","Tremere antitribu"]},"persistent":true,"modes":[{"at":null,"fx":{"actStealth":1}}],"src":"file","id":101833},
-  "Soul Painting": {"t":["action"],"cost":{"blood":1},"req":{"disc":["aus","pre"]},"persistent":true,"oncePerVampire":true,"modes":[{"at":"aus+pre","fx":{"actStealth":1}},{"at":"AUS+PRE","fx":{"actStealth":1}}],"src":"file","id":101834},
+  "Soul Painting": {"t":["action"],"cost":{"blood":1},"req":{"disc":["aus","pre"]},"persistent":true,"oncePerVampire":true,"modes":[{"at":"aus+pre","fx":{"actStealth":1},"dir":true},{"at":"AUS+PRE","fx":{"actStealth":1},"dir":true}],"src":"file","id":101834},
   "Soul Scan": {"t":["action"],"cost":{"blood":1},"req":{"disc":["aus"]},"modes":[{"at":"aus","fx":{"actStealth":1},"no":"fx put"},{"at":"AUS","fx":{"actStealth":1},"no":"fx put"}],"src":"file","id":101835},
   "Soul Stealing": {"t":["mod","combat"],"req":{"disc":["nec"]},"src":"file","id":101836},
   "Soulgrinder": {"t":["combat"],"req":{"disc":["pot","tha"],"path":"Caine"},"modes":[{"at":"POT","fx":{"handBonus":2,"handStrike":true,"noPreventDisc":"for"}},{"at":"THA","fx":{"handBonus":2,"handStrike":true,"noPreventDisc":"for"}},{"at":"pot","fx":{"handBonus":2,"handStrike":true}},{"at":"tha","fx":{"handBonus":2,"handStrike":true}}],"note":"V5 library, the text audit (22 Dec 2026, D-150). '[pot] or [tha] Strike: hand strike at +2 damage. [POT] or [THA] As above, and damage from this strike cannot be prevented by cards requiring Fortitude [for].' The superior modes first: they win the tie.","src":"hand","id":102340},
