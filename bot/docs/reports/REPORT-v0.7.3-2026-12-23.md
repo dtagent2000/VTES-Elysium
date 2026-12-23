@@ -118,6 +118,8 @@ them on v0.7.2, and in all fifteen now. Three more, with a hold inside the perso
 2. *The guide's row for "It resolves"* still said that it ends a bot's window. It releases a hold and ends a poll; it answers no question about a bot's action.
 3. *A count of this report* (182 cases, 184 when counted again).
 
+**Pass 3** (`2f13e44..fc39fe9`): those three are closed, and every count above was run again. One more, a row further down in the guide: after "Yes" at "Any reaction?" it is "No reaction" or "Pass" that ends the bot's wait, and not "It resolves".
+
 ## Predictions, written before any run in the simulator, and what came
 *The 240 of the four starters (`tools/gates.sh --sim`):*
 - **P1. At most 15 of the 240 part from v0.7.2**, each at a Theft of Vitae that gains one blood less from an Underbridge Stray, or at the Bowl left alone. *Holds:* 2 part (119 and 209), both at a Stray with 1 life, and
