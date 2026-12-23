@@ -22,7 +22,7 @@ function normName(s){
    substance is left. What it does is listed here and nowhere else:
    - `raw` is the text and no fact; an empty key, `false` for "not said", 0 stealth of an undirected ... stay as they are printed.
    - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path) is `vampire`;
-     `ready` in an aim is a fact: without it a vampire in torpor will do [rulebook:target]. Only a rush asks for a ready one by itself.
+     `ready` in an aim is a fact: without it a vampire in torpor will do [rulebook:target]. A fight asks for a ready one of somebody else's by itself [rulebook:combat].
      every sect but one is `notsects` with that one.
    - requirements: `ready:true` is dropped (who plays a card, or is asked for by one, is ready unless the text says torpor); a blocker is not said to be locked as well;
      `kind:'vampire'` alone is dropped where the line has a Discipline (only a vampire has one, or an ally that plays such cards as a vampire).
@@ -63,7 +63,7 @@ function canon(line){
   if (l.who){ l.who = canonFilter(l.who); if (!Object.keys(l.who).length) delete l.who; }
   if (l.who && l.who.blocker === 'only' && l.who.locked === 'too') delete l.who.locked;
   if (l.req){ l.req = canonFilter(l.req); if (l.req.ready === true){ delete l.req.ready; if (l.who && l.who.torpor === 'too'){ delete l.who.torpor; if (!Object.keys(l.who).length) delete l.who; } } if (l.at && l.req.kind === 'vampire' && Object.keys(l.req).length === 1) delete l.req; else if (!Object.keys(l.req).length) delete l.req; }
-  if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r); if (l.act === 'rush' && l.aim.ready === true) delete l.aim.ready; if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
+  if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r); if (l.act === 'rush' || [].concat(l.fx || [], ...(Array.isArray(l.or) ? l.or.map(x => x.fx || []) : [])).some(e => e.do === 'fight' && (e.to === 'aim' || !e.to))){ if (l.aim.ready === true) delete l.aim.ready; if (l.aim.side === 'others') delete l.aim.side; } if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
   if (l.if){ l.if = canonIf(l.if); if (!l.if.length) delete l.if; }
   if (l.fx) l.fx = canonFx(l.fx);
   if (l.if && l.on === 'holds' && (l.fx || []).length && l.fx.every(e => e.do === 'bleed')) l.if = l.if.filter(c => c.act !== 'bleed'); if (l.if && l.if.some(c => c.is && c.is.who === 'foe')) l.if = l.if.filter(c => c.inCombat !== true); if (l.if && !l.if.length) delete l.if;
