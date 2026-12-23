@@ -705,7 +705,7 @@ ok(pat.counts.libLock >= 140,
   const L = res.out.lib;
   const pol = Object.keys(L).filter(k => L[k].t.includes('political'));
   ok(pol.length === 178, 'political cards in the db (' + pol.length + '; 177 + Information Exchange, Secrets of New York, since the v5 dump, compiler v1.9.7)');
-  ok(pol.every(k => (L[k].modes || []).every(mo => Object.keys(mo.fx).every(x => x === 'actStealth' || (k === 'War of Ages' && (x === 'burnByRef' || x === 'burnPool'))))), 'STRUCTURAL GATE: no political card carries an outcome key in modes[].fx (actStealth only; v1.14.0: and War of Ages, a card in play afterwards, what burns it) -- no play finder can see a referendum outcome as a play effect (bot debt 14)');
+  ok(pol.every(k => (L[k].modes || []).every(mo => Object.keys(mo.fx).every(x => x === 'actStealth' || ((mo.l !== undefined || k === 'War of Ages') && ['burnByRef', 'burnPool', 'burnRefBy'].includes(x))))), 'STRUCTURAL GATE: no political card carries an outcome key in modes[].fx (actStealth only; and, of a line of the card as it lies in play afterwards -- a mode with its `l`, and War of Ages by hand --, the referendum that burns it) -- no play finder can see a referendum outcome as a play effect (bot debt 14)');
   const krc = L['Kine Resources Contested'], ae = L['Ancilla Empowerment'], ps = L['Parity Shift'], cb = L['Consanguineous Boon'];
   ok(!krc.modes && JSON.stringify(krc.ref.pool) === JSON.stringify([{ sign: -1, scope: 'alloc', n: 4, min: 2 }]), 'Kine Resources Contested: alloc 4 among >= 2, no modes');
   ok(krc.ref.fx && krc.ref.fx.poolDmg === 1 && krc.ref.tags.join() === 'poolDmg', 'KRC: the old auto key survives as ref.fx.poolDmg, tag poolDmg');
