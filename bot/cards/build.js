@@ -4,7 +4,7 @@
    Two kinds of entry go into it:
      - A CARD THAT SOMEBODY HAS READ (cards/settled.json: held whole against its text by a reader who wrote none of the readings) stands as that reader left it. No witness changes it any more. When both
        witnesses have moved since and now agree on something else, `--moved` names the fact, and somebody looks again.
-     - A CARD NOBODY HAS READ is made of what the three witnesses say (cards/readings.js). For each printed line there is one RAW LINE: a fact on which every witness that speaks agrees, or of which only one speaks,
+     - A CARD NOBODY HAS READ is made of what the two witnesses say (cards/readings.js). For each printed line there is one RAW LINE: a fact on which every witness that speaks agrees, or of which only one speaks,
        stands there as it is; a fact on which they differ stands as `{ "?": [every value, once] }`, without a word of who said which. In the file such a fact is left out, and the card's `ask` names it.
    What the words do not carry is no fact: the line's `rest` holds the places of its sentences, so that a helper shows them and a bot asks. A card whose text KRCG has changed since it was read keeps its entry and its
    check number `h` until it is read again: a page that finds another text under the card falls back on its own reader for it.
@@ -30,7 +30,7 @@ const strip = l => { const q = {}; for (const k of Object.keys(l)) if (k[0] !== 
 const ordered = l => { const q = {}; for (const k of ORDER) if (l[k] !== undefined && l[k] !== null && !(k === 'at' && l.on !== 'play' && !l.at.length)) q[k] = l[k]; return q; };
 
 /* ---- what the witnesses say, as raw lines: [{ line, solo, ones: [fields with one witness] }] and the card's head ---- */
-const said = r => { const m = new Map(); for (const w of ['text', 'defs', 'hand']) if (r[w] !== undefined) m.set(J(r[w]), r[w]); return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]); };
+const said = r => { const m = new Map(); for (const w of ['text', 'defs']) if (r[w] !== undefined) m.set(J(r[w]), r[w]); return [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(x => x[1]); };
 const placed = (list, sent) => [...new Set([].concat(list || []).map(u => typeof u === 'number' ? u : sent.indexOf(u && u.txt !== undefined ? u.txt : u)).filter(i => i >= 0))];
 /* a sentence that the entry says without a word: a label, what is asked for, the stealth of the action, how often the card may be played. It never stands in `rest` */
 const LABELS = /^(?:unique|trifle|title|frenzy|aim|grapple|path|boon|investment|contract|archetype|discipline|trophy|haven|location|gehenna|event|equipment|retainer|ally|weapon|melee|gun|vehicle|electronic|government|watchtower|condemnation|ammo|master|out-of-turn|burn option|[,:. ]|hunting ground)+$/i;

@@ -341,7 +341,8 @@ that becomes a weapon.
 |---|---|---|
 | `text` | level, player, requirement, price, target, where the card goes, when it is replaced, direction, stealth, the plain numbers | `elysium-rules.js` reading KRCG's text |
 | `defs` | nearly everything, as far as our table of its words goes (section 7) | zero-vtes's exported definitions at a pinned version |
-| `hand` | what somebody had read and written down for the bots | today's 365 library cards |
+
+*(A third one, the bots' own library, was asked in the first lot. Wherever it alone said something else, the text and the definitions were right, on every card we looked at; so it is no witness any more, and is held against the file instead.)*
 
 **What the witnesses are worth was measured on the V5 decks** (494 cards, read whole by five readers on 23 December). Of 2,730 facts that two of them had alike, about ten were wrong (0.4 %), nearly all by two rules both readers had misunderstood. Of 1,125
 facts that only one of them had, 224 were (20 %). Two readings that agree can be trusted and sampled; one alone has to be read.
@@ -361,7 +362,7 @@ facts that only one of them had, 224 were (20 %). Two readings that agree can be
 - **Reads:** `bot/cards/settled.json` for the cards that have been read, and for the others, *all of it at pins*, KRCG's texts, the reader of them (`elysium-rules.js`, as the copy that the bots carry; part B, section 5) and zero-vtes's `defs.json` at a commit. The
   pins stand in `bot/cards/pins.json` and move with a lot, in that lot's request, never by themselves. The texts and the definitions are fetched as KRCG's files are today and are never committed. When every card has been read, the file hangs on nothing but
   the list, and the witnesses only read what is printed next.
-- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `hand.js`, `readings.js` (the table of what they say), `build.js` (the generator; `--against` holds one witness against the cards that
+- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `readings.js` (the table of what they say), `build.js` (the generator; `--against` holds one witness against the cards that
   have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
