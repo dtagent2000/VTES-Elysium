@@ -1,7 +1,7 @@
 # Handoff to main — bot v0.7.3 (23 Dec 2026): whose word comes first at a bleed
 
 Rule corrections in our own code, and your item 6. No new verb, field or line shape, and nothing you have to read before it ships. One line you know has a new
-speaker (§1), and one comes later than it did (§2).
+speaker (§1), and one comes later than it did (§2). Your four replies of 23 December are read; what they ask of this release is in it (§5, §6).
 
 ## 1. `RESIGN` has two speakers
 `VAMP resigns the attempt to block (WHY).` came with v0.7.1: the blocking bot writes it of its own minion when it will not pay a toll. From v0.7.3 **the acting bot writes it too**, of a
@@ -18,7 +18,8 @@ minion it does not control, when it does not take up that minion's attempt becau
   waits for the verdict on the other one.
 - **One counter, one attempt.** When the refused bot has written its intercept on the counter, the acting bot puts back the intercept of the attempt that stands.
 
-`tests/lines-ahead.json` still names the line with v0.7.1's handoff; section 13 of our canary holds the new wording.
+So your row in PROTOCOL §12 (*the attempt that stood is over by its own choice … the blocker's side of the counter is 0*) holds only when the minion it names is the one on the
+counter. The bracket's text is free, as before. Section 13 of our canary holds the new wording.
 
 ## 2. Eagle's Sight [AUS] waits for the target's word
 "A Methuselah who is not the target of the action must wait until the targeted Methuselah declares" [advanced:3.3.2] [ANK 20200607] [LSJ 20100507]. Our bots played the card at the announcement of the bleed.
@@ -39,7 +40,11 @@ If your playtest rig reads card names in the console, run the bot in debug.
 - A bleed at a stealth below 0 (Codex of the Edenic Groundskeepers) is blocked by whichever minion is up. The bots read 0 since v0.7.1.
 
 ## 5. The guide
-`START-HERE-BOTS.html` has your sentence of 18 October: 📌 Pin their hand (client v2.6.166).
+`START-HERE-BOTS.html` has 📌 *Pin their hand* (client v2.6.166) where debug mode is described, and *Do the bookkeeping for me* (v2.6.193) under *Resolve*: with it on the client does the
+player's own part, and the guide's lines are for a table without it. *Steals* no longer says that the helper never touches the board. Your note above the guide can go down to what it still lacks.
 
-## 6. The bundle
-`elysium-bot.js` and `START-HERE-BOTS.html`. The card data (`elysium-cardfx.json` / `.js`) is v0.7.2's. Deploy: purge the two.
+## 6. Your four lines, and the bundle
+- `tests/lines-ahead.json` is empty, as you asked. `bot/tools/canary-root.sh` did not fail on it, though it said it would: it looked for a sentence your canary writes only when a line is
+  missing. It does now (v1.0.1).
+- The bundle: `elysium-bot.js` and `START-HERE-BOTS.html`. The card data (`elysium-cardfx.json` / `.js`) is v0.7.2's. Deploy: purge the two.
+- Left for a next round, on our BOARD: a bot of its own process that is put out (`kicked`, `moved`) stays out, and your four points on `bot-gates.yml`.

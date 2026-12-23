@@ -1,11 +1,11 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.7.2** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.15.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.3.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.195 / srv-2.6.56 (the canary's second run).
+**Bot v0.7.3** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.15.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.3.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.198 / srv-2.6.58 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 23 Dec): `main` `e48cc94` carries bot v0.7.2 at the root, with client v2.6.195 / srv-2.6.56. Open pull requests: #133 `client-takes-bot-v0.7.2`, #132 `cards-next` (draft), #128 `shared-plan` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: #16 `words-cards-2026-12-23`.
+**Deploy state** (read at the round's end, 23 Dec): `main` `5a5333c` carries bot v0.7.2 at the root, with client v2.6.198 / srv-2.6.58. Open pull requests: #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: none.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
@@ -21,8 +21,8 @@
 5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
 
 ## Not yet consumed from main
-- **Client v2.6.193–195** (#127, on `main` since 23 Dec: the Stage, bots at the open table, `client/elysium-rules.js`): its replies are answered in the
-  v0.7.0–v0.7.2 handoffs. What is left waits for its play event, but for `askHumansTotal` as our default (BOARD C5) and the parity test. On `main` its
-  `gates` are red on the two things its W19 lists (our guide, examples of our four new lines), as said in advance.
+- **Client v2.6.193–198** (#127, #134–#136: the Stage, bots at the open table, `client/elysium-rules.js`, a seat that comes back): its replies are
+  answered in the v0.7.0–v0.7.3 handoffs, what they ask of us is on BOARD. The rest waits for its play event, but for `askHumansTotal` as our default
+  (BOARD C5) and the parity test.
 - **v2.6.187–v2.6.192** (#102, #104, #115–#118): v2.6.189's reply (`client/docs/handoffs/REPLY-to-bot-2026-11-26-v0.6.241.md`) answers eight
   handoffs: build or decline its items, handoffs to history, refresh the copies, point `bot/README.md` at the root `LICENSE`.

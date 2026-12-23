@@ -18,9 +18,15 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **Round 5 on, the second wave** in lots of 20 to 30, first the 64 cards that need no new effect; C's riders with them (the title family, the
   ledger's grade column). The other 61 need main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
 
+## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`)
+- **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process
+  dials again, five times. *Done when* a case holds it.
+- **Four points for `bot-gates.yml`** (*the gates*): a run started by hand answers for the pull request's own, the scan reads the last commit's
+  message only, a changed base starts no run, the shared folder. *Done when* each is mended or ruled out.
+
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
-- **W19**, our four lines read, and **W39**, the two of an action that comes to nothing (handoff of 23 Dec): `tests/lines-ahead.json` emptied, `uCa` and
-  `caAt` named in `L12` once its canary has their examples, the handoffs of v0.7.0–v0.7.3 and of 23 Dec to history.
+- **W39**, the two lines of an action that comes to nothing (handoff of 23 Dec): `uCa` and `caAt` named in `L12` once its canary has their examples; with
+  **W19**, the rest of v0.7.0–v0.7.3 on its side, those handoffs to history.
 - **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
   equal), then a row a request, our copy deleted with it.
 - **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A
