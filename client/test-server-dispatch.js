@@ -1352,6 +1352,14 @@ test('srv-2.6.47 names and card fields: a name loses its double quote, a card fi
   eq(room.players[0].name, 'Ann x=1', 'the seated name');
 });
 
+test('srv-2.7.1 born: what a library card has become travels on a board and with a card that is given, cleaned key by key; never on a face-down card of a public board, and nothing that is no vampire or ally', () => {
+  const born = { kind: 'vampire', cap: 1.2, clan: 'Ven"tr=ue', sect: 'Cama<rilla', disc: ['dom', 'x y', 7, 'for'], name: 'Secret', x: 1 }, pub = (b, o, keep) => S.sanitizePub({ pool: 30, cards: [Object.assign({ id: 'c1', name: 'The Embrace', kind: 'crypt', zone: 'ready', born: b }, o)] }, !!keep).cards[0].born;
+  eq(JSON.stringify(pub(born)), JSON.stringify({ kind: 'vampire', cap: 1, clan: 'Ventrue', sect: 'Camarilla', disc: ['dom', 'for'] })); eq(pub({ kind: 'dragon', cap: 3 }), undefined); eq(pub('vampire'), undefined); eq(pub([born]), undefined); eq(JSON.stringify(pub({ kind: 'ally', cap: null })), '{"kind":"ally"}');
+  eq(pub(born, { faceDown: true }), undefined, 'face down: nobody is told what it is'); eq((pub(born, { faceDown: true }, true) || {}).cap, 1, 'but its own player\'s copy keeps it');
+  S.rooms.clear(); const a = { ip: '10.9.1.1', sock: recSock() }, b = { ip: '10.9.1.2', sock: recSock() }; S.handle(a, JSON.stringify({ t: 'create', room: 'BORN', name: 'Alice' })); S.handle(b, JSON.stringify({ t: 'join', room: 'BORN', name: 'Bob' }));
+  S.handle(a, JSON.stringify({ t: 'give', seat: 2, gid: 'g1', card: { name: 'The Embrace', kind: 'crypt', blood: 1, born } })); const g = b.sock.msgs.find(m => m.t === 'given'); assert(g, 'the card arrives'); eq(JSON.stringify(g.born), JSON.stringify({ kind: 'vampire', cap: 1, clan: 'Ventrue', sect: 'Camarilla', disc: ['dom', 'for'] }));
+});
+
 test('srv-2.6.47 hello{admin} shares the admin routes\' lockout: ERR_MAX wrong keys, then even the right key waits the window out -- and the server door\'s bucket is untouched', () => {
   const saved = S.CFG.adminPassHash; S.CFG.adminPassHash = S.passHash('right-key');
   try {

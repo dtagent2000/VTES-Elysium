@@ -22,7 +22,12 @@ på en bot säger sidan inget om, för bottarna betalar redan själva.
 
 **Sidans storlek.** Läsaren av vad ett kort gör när det spelas behövs bara när kortfilen byggs. Den står mellan två märken i regelfilen, och inbäddningen utelämnar den: 52 kB mindre, 17 kB packat. Sidan är ändå 0,56 MB större än förut (0,18 MB packat), och nästan allt är läsaren av kort i spel, reserven för kort som filen inte har.
 
-@@JOURNAL@@
+**Kortfilens fjärde ordblock** kom samma förmiddag, när alla 4 212 kort hade lästs en gång: vem som lämnar bordet och vart, vad en handling kräver, vilket kort som spelades. De nya orden stod på 397 av 4 517 rader. Först blev var och en en fråga, som det var tänkt; sedan lärde sig läsaren dem, och 28 rader är kvar som frågar.
+
+**Siffror.** Verktyget `playtest/inplay-pool.js` lägger varje kort på bordet i varje ögonblick: 285 306 erbjudanden, inget kastade. I de 18 V5-lekarna gör 231 av 498 kort något i spel. Av deras 205 användningar går 183 utan fråga, och av 63 rader som händer av sig själva görs 46 med ett tryck. Verktyget hittade också ett fel som ingen svit hade: ett pris som beror på räknarna på kortet räknades som gratis.
+
+**Grindar:** klientsviten 803/0 (v2.7.0 mot de 23 nya 0/23), loopbackbordet 91/0, regelfilen 1 103/0, kärnan 10/0, servern 134/0 (srv-2.7.0 132/2), protokollet 6/0, kanariefågeln 570/0, felmottagningen 64/0, vakten 42/0, hotseatkörningen med sin kontroll, inbäddningarna, B1 byte för byte, allt i en klon som den CI har. 37 böjningar av de nyaste reglerna, en i taget, var och en röd i något prov.
+Bottarnas egna grindar i en kopia: hotseat 12/0, kanariefågel 284/2, samma två som har varit röda sedan v2.6.194. Vid bordet: 23 av V5-lekarnas kort för hand och en slumpspelare med sex lekar på båda borden, utan fel på sidan. Inte gjort: en oberoende granskning, Firefox, Safari, en telefon, ett parti mellan människor.
 
 ## [DET SOM SPELAS SÄGS SOM FAKTA] (23 december 2026, klient v2.7.0, server srv-2.7.0)
 
