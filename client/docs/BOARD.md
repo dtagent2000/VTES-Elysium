@@ -86,6 +86,7 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
   *Read out of the texts still, and not from the file:* what costs more or less (`cost`), most bans (`cannot`), and who may play cards as something else (`play`: the text's reader knows allies that play as a vampire, not *as a prince*). *By hand:* a search of a library, a card taken out of an
   ash heap, what is shown from a hand, whatever changes on another **person's** board (a bot's is changed by the table's word), and a use that changes what a strike does to somebody outside the combat. *By itself, and not said yet:* what comes of a card as somebody plays it (`asPlayed`), and what falls on a
   bot from a card that this bot does not know; a retainer's damage that hangs on the range is said and not counted.
+  *Across two releases:* a use is noted with its line in the card file; a match that is taken up again under another card file does not recognise what was used before (once each game, once while it lies there), and offers it again.
 - **W54 The reader of the texts says a wrong number on seven cards**: Bonecraft [VIC], Disarm [POT], Preternatural Strength [POT], Heroic Might [POT], Jackal [ANI], King's Favor and Stealing Years (what a
   superior level adds *as above*, and a number with a condition). The card file goes first since v2.7.1, so it shows only on a page without the file.
 
