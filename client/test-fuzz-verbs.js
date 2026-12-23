@@ -123,7 +123,7 @@ function breakIt(r, m){                                               // one val
   for(let i = 0; i < n; i++){
     const L = nodes(o, null, []).filter(([a, k]) => !(a === o && k === 't')), bad = r.p(0.02) ? r.of(HUGE) : r.of(unread ? UNREAD : NASTY), k = r();
     if(!L.length || k < 0.05){ o[r.of([...OUTER, 'x'])] = put(bad); continue; }
-    const [a, key] = r.p(unread ? 0.8 : 0.45) ? r.of(L.filter(([x]) => x === o).concat([r.of(L)])) : r.of(L);
+    const [a, key] = r.p(0.45) ? r.of(L.filter(([x]) => x === o).concat([r.of(L)])) : r.of(L);
     if(k < 0.72) a[key] = put(bad);
     else if(k < 0.80) delete a[key];
     else if(k < 0.88 && !Array.isArray(a)) a[MARK + 'K' + r.int(KEYS.length) + '@'] = put(bad);                  // an own key with a name every object knows
@@ -513,7 +513,8 @@ function next(r, w){                                                  // the nex
   if(!c.conn.player && !c.conn.ref && r.p(0.6)) v = r.of(['chat', 'chat', 'leave', 'join', v]);
   return ['msg', c.i, text(r, v, c, w)];
 }
-const READ = VERBS.flatMap(v => [...(FIELDS[v] || [])].map(() => v));         // srv-2.7.0: at a table where what is broken cannot be read, a verb comes up as often as it has fields to break. By the usual weights the control below hung on the seed: one table in twenty found its half-done change
+const CORES = new Set(VERBS.filter(v => /\bCORE\.relay\(/.test(String(H0[v] || ''))));    // whose fields are read in the core: the line, what stands beside it, whom it is for
+const READ = VERBS.flatMap(v => Array((FIELDS[v] || []).size || (CORES.has(v) ? 3 : 0)).fill(v));         // srv-2.7.0: at a table where what is broken cannot be read, more than half of the time a verb by the number of its fields (one that has none has nothing to break). By the usual weights alone the control below hung on the seed: one table in twenty found its half-done change
 const TOTAL = VERBS.reduce((s, v) => s + (WEIGHT[v] || 1.5), 0);
 function pick(r){ let x = r() * TOTAL; for(const v of VERBS){ x -= WEIGHT[v] || 1.5; if(x < 0) return v; } return VERBS[0]; }
 function text(r, v, c, w){ if(r.p(0.02)) return r.of(GARBAGE); const m = make(r, v, c, w); return r.p(0.45) ? J(m) : breakIt(r, m); }
