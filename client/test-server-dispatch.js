@@ -1080,9 +1080,9 @@ test('srv-2.6.43 the twin rule, server side: botcfgMerge -- partial writes, clam
 });
 test('srv-2.6.43 GET statics: the knowledge layer\'s two files ride the SAME exact-match set as the bot and cardfx; nothing near them does', () => {
   const B = S.BOT_STATICS; assert(B instanceof Set, 'BOT_STATICS exposed');
-  for (const u of ['/elysium-bot.js', '/elysium-cardfx.json', '/elysium-twd-profile.json', '/elysium-twd-archetypes.json']) assert(B.has(u), u);
-  for (const u of ['/elysium-twd-profile.json.bak', '/elysium-twd-profile.js', '/elysium-twd-profile.json%2F..', '/ELYSIUM-TWD-PROFILE.JSON', '/elysium-twd-profile.json?x=1']) assert(!B.has(u), u + ' is not served');
-  eq(B.size, 4);
+  for (const u of ['/elysium-bot.js', '/elysium-cardfx.json', '/elysium-twd-profile.json', '/elysium-twd-archetypes.json', '/elysium-cards.json', '/elysium-cards.js']) assert(B.has(u), u);   // srv-2.7.1: and the shared card file, both of its twins
+  for (const u of ['/elysium-twd-profile.json.bak', '/elysium-twd-profile.js', '/elysium-twd-profile.json%2F..', '/ELYSIUM-TWD-PROFILE.JSON', '/elysium-twd-profile.json?x=1', '/elysium-cards.json.bak', '/vtes.json', '/elysium-rules.js']) assert(!B.has(u), u + ' is not served');
+  eq(B.size, 6);
 });
 test('srv-2.6.43 the room snapshot round-trips what it used to drop: boardMode, refHash, matchMins, everPop, botcfg and the bot flag; a legacy record with players counts as populated', () => {
   S.rooms.clear(); S.ipFails.clear();
