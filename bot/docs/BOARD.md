@@ -1,4 +1,4 @@
-# BOARD — the open asks (23 Dec 2026, v0.7.2). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (23 Dec 2026, v0.7.3). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
@@ -18,17 +18,15 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **Round 5 on, the second wave** in lots of 20 to 30, first the 64 cards that need no new effect; C's riders with them (the title family, the
   ledger's grade column). The other 61 need main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
 
-## With the next bot release (small, each with its test)
-- **Four rules** (register 11.21, 12.11, 11.20, 8.11): a block without a combat when two vampires share a name, a steal that takes more than
-  an ally has, two bots' blocks at one bleed, a stealth below 0 that the target reads as 0.
-- **Hand names out of the console outside debug** (main's security plan, item 6, and its W13): an online host can read a bot's console, which
-  names hand cards. *Done when* only debug names them, section-tested.
-- **An equipment that gives its bearer nothing** (1.6), and the needs audit that calls it a broken requirement.
-- **The guide**: 📌 Pin their hand (client v2.6.166).
+## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`)
+- **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process
+  dials again, five times. *Done when* a case holds it.
+- **Four points for `bot-gates.yml`** (*the gates*): a run started by hand answers for the pull request's own, the scan reads the last commit's
+  message only, a changed base starts no run, the shared folder. *Done when* each is mended or ruled out.
 
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
-- **W19**, our four lines read, and **W39**, the two of an action that comes to nothing (handoff of 23 Dec): `tests/lines-ahead.json` emptied, `uCa` and
-  `caAt` named in `L12` once its canary has their examples, the handoffs of v0.7.0–v0.7.2 and of 23 Dec to history.
+- **W39**, the two lines of an action that comes to nothing (handoff of 23 Dec): `uCa` and `caAt` named in `L12` once its canary has their examples; with
+  **W19**, the rest of v0.7.0–v0.7.3 on its side, those handoffs to history.
 - **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
   equal), then a row a request, our copy deleted with it.
 - **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A

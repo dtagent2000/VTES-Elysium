@@ -617,5 +617,16 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(lines.every(([, w]) => !!w[1] && Object.keys(L12).every(k => !(L12[k] instanceof RegExp && L12[k].test(w[1].html)))), 'and no frozen section 12 reader takes either of them for an action');
 }
 
+/* ---- 13) a block attempt the acting bot does not take up, while another stands (docs/handoffs/HANDOFF-to-main-2026-12-23-v0.7.3.md): the shape of RESIGN, said of
+   a minion the speaker does not control -- the engine's own function writes it here, once for a minion, and it names that minion and no other ---- */
+{
+  const { Bot, V5_GRAMMAR } = require('./elysium-bot.js');
+  const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }), sent = [];
+  u.send = o => sent.push(o); u.push = () => {}; u.chat = () => {}; u.seat = 2; u.players = [{ seat: 1, name: 'Viktor' }, { seat: 2, name: 'Bot' }, { seat: 3, name: 'Lisa', bot: true }]; u._lastBlockerName = 'Anson (G1)'; u._lastBlockerSeat = 1;
+  const a = { contested: true, attemptBy: 'Viktor' }; u._refuseAttempt(a, 'Lisa', 'Abiku (G4)'); u._refuseAttempt(a, 'Lisa', 'Abiku (G4)');
+  const w = sent.filter(o => o.t === 'log').map(o => o.html.replace(/<[^>]+>/g, '')), m = w.length === 1 && V5_GRAMMAR.RESIGN.exec(w[0]), ev = w[0] && u._evClassify('Hanna', w[0]);
+  ok(w[0] === 'Abiku (G4) resigns the attempt to block (one block attempt at a time).' && !!m && m[1] === 'Abiku (G4)' && !!ev && ev.kind === 'v5-resign' && Object.keys(L12).every(k => !(L12[k] instanceof RegExp && k !== 'actObs' && L12[k].test(w[0]))), 'an attempt that is not taken up is told in the shape of RESIGN: ' + (w.join(' | ') || 'nothing said'));
+}
+
 console.log('\n' + passN + '/' + failN + (failN ? ' \u2014 FAIL' : ' \u2014 all green'));
 process.exit(failN ? 1 : 0);
