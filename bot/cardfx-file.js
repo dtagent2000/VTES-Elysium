@@ -22,7 +22,6 @@ const TYPE = { master: 'master', event: 'event', action: 'action', political: 'p
 const FACE = { modifier: 'mod', reaction: 'react', combat: 'combat', action: 'action', master: 'master' };
 const NOBLEED = ['anarch', 'card', 'diab', 'employ', 'equip', 'hunt', 'leave', 'political', 'recruit', 'rescue', 'rush', 'theft'];
 const LATER = { combat: 'combat', action: 'action', discard: 'discard', unlock: 'unlock', influence: 'influence' };
-const TITLES = ['prince', 'justicar', 'primogen', 'bishop', 'archbishop', 'cardinal', 'inner circle', 'regent', 'seneschal', 'baron', 'imperator', 'magaji', 'prime minister', 'priscus', 'kholo'];
 const arr = x => (x === undefined || x === null ? [] : Array.isArray(x) ? x : [x]), isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v);
 const only = (o, ...ks) => isObj(o) && Object.keys(o).every(k => k === 'raw' || (k === 'for' && o.for === true) || ks.includes(k));      // an object with no key beside these (raw is the text, no fact; for: true on an aim only says that it does its target good)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), uniq = L => [...new Set(L)];

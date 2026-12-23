@@ -1,8 +1,8 @@
 // The correctness lint for bot/ (round C4; spec-cleanup-2026-10-20 §5.2 and T8): 26 rules that find mistakes, none about style.
 // Run from inside bot/ (CI does, .github/workflows/bot-gates.yml):
 //   npx --yes eslint@10.13.0 -c tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json .
-// Every script in bot/ is linted (a new file is covered by itself) except main's files (the release copy elysium-server.js and
-// main's canary test-bot-canary.js: we cannot fix them in bot/, THE RULE) and the generated data wrappers -- the 27 files we own today.
+// Every script in bot/ is linted (a new file is covered by itself) except main's files (the release copies elysium-server.js and
+// elysium-rules.js, main's canary test-bot-canary.js: we cannot fix them in bot/, THE RULE) and the generated data wrappers -- the 27 files we own today.
 // Every rule is an error, and nothing is suppressed: the lint's first run (C4) found 4 errors and 22 unused assignments, round C2
 // (bot v0.6.218) fixed them and pruned tools/eslint-suppressions.json to {}. The file stays because the command above names it and
 // CI checks that it only shrinks -- so a pull request that adds a suppression fails; never run --suppress-all / --suppress-rule.
@@ -15,7 +15,7 @@ const browser = ['window', 'document', 'navigator', 'location', 'localStorage', 
 const globals = Object.fromEntries([...node, ...browser].map(n => [n, 'readonly']));
 
 export default [
-  { ignores: ['elysium-server.js', 'test-bot-canary.js', 'elysium-cardfx.js', 'elysium-twd-*.js', 'tools/**', 'serie-*/**', 'bench-*/**'] },
+  { ignores: ['elysium-server.js', 'elysium-rules.js', 'test-bot-canary.js', 'elysium-cardfx.js', 'elysium-cards.js', 'elysium-twd-*.js', 'tools/**', 'serie-*/**', 'bench-*/**'] },
   {
     files: ['*.js'],
     languageOptions: { ecmaVersion: 'latest', sourceType: 'commonjs', globals },

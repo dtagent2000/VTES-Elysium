@@ -8,6 +8,7 @@ const fs = require('fs');
 const { compileAll } = require('./cardfx-compile.js');
 
 const cards = JSON.parse(fs.readFileSync('vtes.json', 'utf8'));
+const curated = JSON.parse(fs.readFileSync('cardfx-curated.json', 'utf8'));
 const res = compileAll();
 const lib = res.out.lib;
 const byName = {};
