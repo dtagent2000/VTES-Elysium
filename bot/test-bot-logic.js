@@ -94,7 +94,7 @@ async function connectWithRetry(client, tries = 30){
     const host = mkClient('Jonna');
     await connectWithRetry(host);
     const ROOM = 'bt' + Date.now().toString(36).slice(-6);
-    host.send({ t: 'create', room: ROOM, pass: 'x', name: 'Jonna', lobby: true, v: '2.6.0' });
+    host.send({ t: 'create', room: ROOM, pass: 'x', name: 'Jonna', lobby: true, v: require('./elysium-bot.js').WIRE_V });   // as the bot says it: srv-2.7.0 warns a page of another family, and no bot
     const hj = await host.waitFor(m => m.t === 'joined', 'host joined');
     ok(hj.seat === 1 && hj.lobby === true, 'host created a lobby room as seat 1');
     host.send({ t: 'seat', seat: 1 });
@@ -136,7 +136,7 @@ async function connectWithRetry(client, tries = 30){
       'lobby shows Trainbot seated with a deck');
     ok(true, 'bot auto-picked the free seat and uploaded its playbook');
     ok(!host.sawAny(m => m.t === 'sys' && /Version mismatch/.test(m.msg || '')),
-       'no version-mismatch warning (WIRE_V rides the 2.6 family)');
+       'no version-mismatch warning (WIRE_V is the family of the server copy beside it)');
 
     /* 3) start: dealt + bot baseline push (sanitized: face-down names stripped) */
     host.send({ t: 'start' });
