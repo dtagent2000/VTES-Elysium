@@ -52,11 +52,11 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 - **Lines are the contract, fields the accelerator (main).** [D-27, D-94, L-57] Every combat decision taken from a tally field has a line
   fallback (range from `maneuvers to` / `sets range to`, press from `presses to`, strikes from the strike lines, damage from
   `takes N (…)`); prefer a HUMAN's field when it disagrees with the last line; never require the field.
-- **The play event** (the block `EVC`; PROTOCOL §12.3; the shared plan, part C). A person's play is read from `play` beside its line: one record an
-  action, by its id (`_evA`); a card's effect out of the library; a No for what it names (`_evNo`); where the bots have a line for the same
-  thing, its reader gets the facts (`_evHear`). Without the field the line is read, for good. Of a bot's event only the ids and whose votes count.
-  Every play of ours carries its event, made from what the bot does, never out of its sentence: a card's in `_emitPlay`
-  (`_evNow` where its line goes out first), an end's in `_evEnd`; one without a line rides on the next (`_evLater`). The bench: `test-play-event.js`.
+- **The play event** (the block `EVC`; PROTOCOL §12.3; the plan's part C). A person's play is read from `play` beside its line, once, and believed over
+  it: one record an action (`_evA`); a card's effect out of the library; a No for what it names (`_evNo`); a reader of ours gets the facts
+  (`_evHear`). What it changes is kept (`_evMarks`) for an Undo or a cancel. Without the field the line is read, for good. Of a bot's event: the
+  ids, whose votes. Every play of ours has its event, made from what the bot does, not out of its sentence: a card's in `_emitPlay`
+  (`_evNow`: its line goes first), an end's in `_evEnd`; one without a line rides on the next (`_evLater`). The bench: `test-play-event.js`.
 ### Combat
 - **The combat handshake rule.** [R-28, R-29; L-34, L-35, L-55] Every combat EVENT the opposing bot must know (a maneuver, a press, Immortal Grapple,
   Carrion Crows, my strike, my taken line) is a frozen LINE on the log tier (`note()`), and `_parseCombatNarration` reads it from

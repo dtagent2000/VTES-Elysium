@@ -29,10 +29,10 @@ until then.
 | in braces | it closes with | 23 Dec |
 |---|---|---|
 | `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47, then 16 |
-| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 10 |
+| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 11 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 14, then 12 |
+| `{bot}` | our own code: waits for nobody | 14, then 13 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
@@ -43,8 +43,8 @@ The word names what closes an entry for good.
 it: `test-cardfx.js` "the sweep register's card entries", `tests/v5-cases-register.js`. They were 1.4, 2.1–2.3, 3.1, 3.2, 3.4–3.6, 5.3, 7.4, 7.7–7.9, 8.1, 8.4, 8.5, 8.8, 9.3–9.5,
 9.7, 9.11, 9.12, 9.14, 9.15, 10.4, 10.19, 10.23, 10.27 and 10.28. The 16 left say why they are: the file still asks, a card is by hand, or a place in the engine is missing.
 
-**The play event closed 29 of its 40 entries whole and six in part, and three of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
-4.6–4.8, 4.11, 4.12, 4.15, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 4.4, 6.1 and 11.24. In part 4.9, 4.10, 4.13, 4.14, 11.8 and 11.22:
+**The play event closed 28 of its 40 entries whole and seven in part, and three of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
+4.6–4.8, 4.11, 4.12, 4.15, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 4.4, 6.1 and 11.24. In part 4.9, 4.10, 4.13, 4.14, 4.30, 11.8 and 11.22:
 what is left of each stands in it. The other five wait for a strike in the event (4.27, 4.28, 12.10) or for a word that the page does not say (11.19, 11.23).
 
 **Migrated on 20 Nov** (each entry names its source): the pilot's riders (`history/specs/spec-sweep-pilot-2026-11-20.md` §6: *pilot*);
@@ -112,6 +112,9 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.27 A human's additional strike said before the first pair** counts as the human's strike, and the bot goes on with a default hand
   strike. [main, 22 Dec] · human · the event has no strike in its first version, and no `pair`. {event}
 - **4.28 The label of a human's additional strike** stays on the counter from one pair to the next. [main, 22 Dec] · human · as 4.27. {event}
+- **4.30 A person's Foreshadowing Destruction [DOM], sent on, where their page keeps no accounts** — whose bonus it is weighs it [PIB 20110817]: a bot that bounces the bleed says it as it
+  stands, and the acting side's page takes the +3 off against a Methuselah with 10 pool or more. With its helper off nobody does: the bot says whose it is to take off. [the answer key; the event's
+  review] · human · a word of that page's own, or the person's. {event}
 - **4.31 Two seats ousted by one event** — a bot takes no pool for its prey's prey since v0.7.1 (R-48); the server and the client still give
   that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half. {rule oust}
 - **4.33 A card given to a Methuselah who is away** — the server answers "the card stays with you" (`err`, a text no bot reads), and the bot
@@ -122,6 +125,10 @@ is a handoff first. Bot-to-bot gaps are marked.
   client reminds of the pool). Fifteen unique library cards stand in two or more of the bots' decks (Information Highway, Dreams of the
   Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
   the wire first: a card that lies face down has no name (the shared plan, part B, row 16). {rule 16}
+- **4.37 A card of a bot's that a person cancels once it is carried out** — the event takes back a term, stealth, a bleed and its place under the limit, an intercept card, a wake, an unlock, a reduction,
+  a bounce, a vote card and the price, and an action whose card is cancelled before anybody has answered it. Not a combat card; not what ends or cancels something else (Obedience, Change of Target,
+  Delaying Tactics, an abstain), nor what comes after an action or a referendum; nor the cancelled block of another *bot's* minion. The bot says so (`refuse`, `too-late`, and in the chat). An Undo puts
+  back what the play had changed, not what the bot has done on the strength of it. [the event's review, 23 Dec] · human · the bot waits for a word before it goes on, as at its masters (`_asPlayed`). {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).

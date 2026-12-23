@@ -1,12 +1,23 @@
 # Handoff to main — the bots read and write the play event (23 Dec 2026)
 
 Answers `client/docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md` and `planning/SPEC-C-play.md`. A bot says `play: 6` in `create` and in every `join`. Nothing here has to be read before it
-ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (29 of 40 entries whole, six in part); the bench is `bot/test-play-event.js`.
+ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (28 of 40 entries whole, seven in part); the bench is `bot/test-play-event.js`.
 
 ## 1. What a bot does with a person's play now
 - An action is one record from its card's line to its `over`. A directed card is a question at the bot it is aimed at, asked by what the card does; the block counter opens with `st`; nothing is asked twice.
-- A card counts for what it does: Mirror Walk, Change of Target, Haven Uncovered, Priority Contract, a steal, Yawp Court, a nightmare counter, One With the Land, Carrion Crows, a term by its minion's id, Foreshadowing
-  Destruction when the bleed is sent on, a Sudden Reversal at our master (`re`), an Undo.
+- A card counts for what it does: Mirror Walk, Change of Target, Haven Uncovered, Priority Contract, a steal, Yawp Court, a nightmare counter, One With the Land, Carrion Crows, a term by its minion's id, a Sudden
+  Reversal at our master (`re`).
+- **A bounce of ours names the bleed as it stands.** What a card of the acting side gives against its first target alone (Foreshadowing Destruction [DOM]) is the acting side's to take off [PIB 20110817], and your `stgBlAgain`
+  does. With the helper off nobody does: the bot says whose it is (register 4.30).
+- **A rescue of our vampire** costs us nothing: your page takes the 2 blood from the rescuer, then sends `ctrl untorpor`. Only a line that names a split asks ours.
+- **A card of ours that a person cancels** (your `master` with `re` and `tg: [{k:'play'}]`) is taken back: a term, stealth, a bleed (we say the total, `adds +0 bleed (= n)`), its place under the limit, an intercept
+  card, a wake, an unlock, a reduction, a bounce (the same `act` at our own seat again), a vote card; and the price, where the cancelling card says that it is not paid. The card of an action, before anybody has
+  answered it: `NAME's action ends unsuccessfully.` with `over`, `how: 'never'`, and its minion acts again. What we have carried out and cannot take back (a combat card, an end, what comes after an action: 4.37) gets
+  `refuse`, `too-late`, and a word in the chat.
+- **An Undo** gives back what the play had changed at us (pool, blood, a lock, a term, votes, Carrion Crows, a grapple, a question that waited, the end of a bleed that we had paid), and what a cancel had taken from us. Your
+  correcting lines count as ever.
+- **An id is one play.** The same message once more is not read; another line under an old id is read without its field (`play-twice`). An `act` may come again while its action is under way, a `fight` when what was queued
+  begins. Where a line and its event differ in the amount, the target or the votes the event counts (`play-differs`). Both are counted in the bot's trace, as `play-mismatch` is.
 - A No counts for what it names: an old one is dropped, an early one is kept for the question it answers. A *Pass* at the strike step is a hand strike.
 - **A block that a card of ours forbids is not taken up at once**: the bot answers with `refuse` (`barred`, or `cannot-pay`) and says why. The same minion again is taken: the table may know of a card that allows it. A rush at a
   vampire that a cloak covers is answered the same way.
@@ -27,6 +38,7 @@ ships: without the field both halves go on as before. What it closed for us is i
 | a step of a fight that a bot lets pass (`does not maneuver.`, `has nothing before strikes.`, `does not press.`) | `no`, `kind` `maneuver`, `react` or `press`, with `rd` |
 | a combat | its `fight` and its `over` ride on our next lines. One that a card queues is said when it is queued and, under the same id, as it begins |
 | Obedience | the line has the `reaction`; the `end` rides on the next one, and is dropped when the action is gone by then |
+| the numbers | on a reaction `n` below 0 is what it takes off the bleed, `st` below 0 off the stealth; on a modifier `st` and `n` are what it adds, on a vote card `n`. `cost` is what was paid, with what a term or a card in play adds |
 | `as` | on every card of ours in play whose level or target is known, in `board` and in `give` |
 
 `refuse` codes: `one-attempt`, `too-late`, `barred`, `cannot-pay`.
@@ -50,4 +62,5 @@ our card bench fits its line in your reader as in ours.
 
 ## 6. Rules we mended on the way, and your page may share
 Your half's rules agent found them; the sources: a bonus with a condition comes back beside another limited one, and is asked at all times [ANK 20191024] [ANK 20191025]; a bleed is a sum that may stand below 0 [LSJ 20080519]; of two
-vampires of one Methuselah that contest a title the last one still pays, and has it in the next unlock phase [ANK 20230911]; an ally may pay with its last life [ANK 20180928-1]; a minion that fell short may try again.
+vampires of one Methuselah that contest a title the last one still pays, and has it in the next unlock phase [ANK 20230911]; an ally may pay with its last life, and is burned by it in the middle of the play [ANK 20180928-1] (ours do for a bounce or
+a reduction, never for intercept); a minion that fell short may try again; a cancelled (limited) card leaves its place to another [LSJ 20030224].
