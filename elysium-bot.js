@@ -6869,6 +6869,10 @@ class Bot {
     const at = this._oppAt(), c = at && at.card; if(!c || (c.zone !== 'ready' && c.zone !== 'torpor')) return null;
     const o = this._opp(at.seat), rec = (o.recs || {})[c.id || c.name]; return { seat: at.seat, o, rec: (rec && !rec.ally ? rec : (o.vamps || {})[at.name]) || null, name: at.name, card: c };
   }
+  _oppPaid(past){                    // v0.7.3: the blood that the opposing seat's combat cards have cost since `past` (a test on the event), by their clones: a strike is paid for as it is played, and the board that says so comes after its line
+    const c = this._combatOpp(), L = []; if(!c || !this.ev) return 0;
+    for(let i = this.ev.ev.length - 1; i >= 0 && past(this.ev.ev[i]); i--){ const e = this.ev.ev[i]; if(e.kind === 'card-played' && (e.seat | 0) === c.seat && !L.some(x => x.card === e.card && x.t - e.t < 3000)) L.push(e); }
+    return L.reduce((n, e) => { const h = this.fxLookup(e.card); return n + (h && h.kind === 'lib' && (h.e.t || []).includes('combat') ? (h.e.cost && h.e.cost.blood) | 0 : 0); }, 0); }
   _stealAvail(){                     // v0.6.196 (two-sided ledger, the fix series): what a steal can take -- the rulebook's Steal Blood "moves blood counters ... from the target to the striking minion", so never more than the opposing minion holds (its board's count: a vampire's blood, v0.7.3 an ally's life, or its printed life when its seat shows none); unknown (a human table before any scan) -> the card's own number, as before
     const c = this._combatOpp(); if(!c) return Infinity;
     const k = c.card || { kind: 'crypt' }, r = c.rec || (c.o.recs || {})[k.id || k.name] || null, held = c.rec ? c.rec.blood : k.kind === 'crypt' ? null : (k.blood | 0) || this._v5Body(k).life || null, board = typeof held === 'number' ? Math.max(0, held | 0) : null;
@@ -6879,8 +6883,8 @@ class Bot {
        board agree, so the rule changes nothing between bots. */
     const lt = this._oppLastTaken;
     const fresh = lt && lt.now != null && lt.vamp === c.name && lt.at >= (this._combatAt || 0) && (board == null || lt.at > ((r && r.bloodAt) || 0));
-    if(fresh) return Math.max(0, lt.now | 0);
-    return board == null ? Infinity : board;
+    if(fresh) return Math.max(0, (lt.now | 0) - this._oppPaid(e => e.t > lt.at));
+    const at = Math.max(this._combatAt || 0, (r && r.bloodAt) || 0); return board == null ? Infinity : Math.max(0, board - this._oppPaid(e => e.t > at));
   }
   _oppShown(cat){ const c = this._combatOpp(); return c ? ((c.o.seen || {})[cat] | 0) : 0; }   // combat cards this seat has shown (table model categories: dodge = dodge OR combat ends, strike, stealBlood, press, maneuver, aggr)
   _oppExpectedDmg(){                 // what this seat's minions have dealt me per combat, else the disciplines/weapons prior, else the rulebook fist (1)
@@ -10914,7 +10918,7 @@ class Bot {
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes: steals ' + steal.n + ' blood.' });   // v0.6.172 (main v2.6.138, option 1): the client's ONE-line steal shape -- the human's panel shows "Stolen: N blood -- move it"; bot victims parse it (L12.strikeSteal)
       if(!steal.fromGrant) this._emitPlay(steal.name, 'combat-steal', myVamp.name);
       { const drained = Math.max(0, before + stealTake - (myVamp.cap | 0)); dealt = 0; strikeLine = myVamp.name + ' strikes with ' + steal.name + ' for 0 (steals ' + steal.n + ' blood' + (drained ? '; ' + drained + ' drains off at capacity ' + (myVamp.cap | 0) : '') + ')'; }   // v0.6.200 (point 19): stolen blood over capacity drains at once (it comes before mending) -- the line hid it and the play-test read a lost blood
-      if(this._rnd){ this._rnd.stole = stealTake; this._rnd.stealLabel = 'Steal ' + steal.n; this._rnd.stealBase = before; this._rnd.stealCap = myVamp.cap | 0; this._rnd.stealN = steal.n | 0; this._rnd.stealAvail = this._stealAvail(); }   // v0.6.160: the steal is its own column (blood swing, not damage); v0.6.172: the client's own strike label. v0.6.202 (point 19): what a simultaneous steal from them needs (my blood before mine, my capacity, the card's number, what they held)
+      if(this._rnd){ this._rnd.stole = stealTake; this._rnd.stealLabel = 'Steal ' + steal.n; this._rnd.stealBase = before; this._rnd.stealCap = myVamp.cap | 0; this._rnd.stealN = steal.n | 0; this._rnd.stealAvail = this._stealAvail(); this._rnd.stealSeq = this.ev ? this.ev.seq : 0; }   // v0.6.160: the steal is its own column (blood swing, not damage); v0.6.172: the client's own strike label. v0.6.202 (point 19): what a simultaneous steal from them needs (my blood before mine, my capacity, the card's number, what they held)
     } else if(pick.aggr && (pick.out | 0) > 0){   // v0.6.213 (V5 wave 1): an AGGRAVATED strike -- a card (Sculpt the Flesh [pro]), a weapon (Ivory Bow, Sword of the Archangel) or the hands under Claws of the Dead / Invigorate [pro]. Main's frozen CMB_LINE.agg: the opposing bot's L12.strikeAgg reads it as aggravated (it cannot be mended), a human's client the g field
       if(strike && !strike.fromCommit){   // v0.6.214: a committed strike card was played (and paid) with its maneuver
         if(!strike.fromEquip){ const j = this.hand.indexOf(strike.name); if(j >= 0){ this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; } this._toAsh(strike.name); }   // by name: Claws of the Dead may have left the hand before it
@@ -10966,6 +10970,8 @@ class Bot {
       this.o.log('combat (' + myVamp.name + '): ' + ((opp && opp.vamp) || 'the opponent') + ' ends combat -- it resolves first; my strike never lands');
       return { oppEnded: true };
     }
+    if(steal && this._rnd && this._rnd.stole && isFinite(this._rnd.stealAvail)){ const r = this._rnd, paid = this._oppPaid(e => e.seq > r.stealSeq), take = Math.max(0, Math.min(r.stole, r.stealAvail - paid));   // v0.7.3: they paid for their own strike after I had read what they hold, and only what is left moves [rulebook:steal-blood]
+      if(paid) r.stealAvail -= paid; if(take < r.stole){ myVamp.blood = Math.min(this._v5Cap(myVamp), r.stealBase + take); this._stealGain = Math.max(0, myVamp.blood - r.stealBase); r.stole = take; this.o.log('combat (' + myVamp.name + '): they paid ' + paid + ' blood for their strike -- my steal takes ' + take); } }
     this._stealSettle(myVamp, null);   // v0.6.196: my strike is resolved and it was not a dodge or combat ends -- a steal they declared first lands now
     if(this._rnd && this._rnd.stealNet && steal && strikeLine.includes(steal.name)) strikeLine = myVamp.name + ' strikes with ' + steal.name + ' for 0 (steals ' + (this._rnd.stole | 0) + ' blood; both steals resolve together' + (this._rnd.stealDrain ? ', ' + this._rnd.stealDrain + ' drains off at capacity ' + (myVamp.cap | 0) : ', nothing drains off') + ')';   // v0.6.202 (point 19): the drain my strike line announced was computed before their steal
     if(opp && opp.vamp) this._learnOpp(opp.vamp);   // v0.6.163 (serie-cmb10): the certain hook -- the strike I just received names my opponent (11 of ~340 round-1 rows still had none: the name-keyed stash paths hand over a stashed strike without passing _stashAccept again)
