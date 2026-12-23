@@ -26,22 +26,26 @@ head {"unique":true,"words":["location"]}                            what the ca
 planning/SPEC-A-cards.md, sections 2 to 4, and planning/spec-a.schema.json: read them first, whole. In short:
 - `on`: `play` (played from the hand; one line a level) · `use` (what somebody MAY do while it lies in play) · `then` (what happens by itself) · `holds` (what is true as long as it lies there). A vampire has only the last three.
 - **A line is whole**: "As above" is written out, and what the text says above its levels stands in every level it goes for.
-- What goes without saying is NOT written, and its absence is right: the acting minion plays a modifier, a ready unlocked minion of another Methuselah a reaction, a combatant a combat card; whoever is asked for or aimed at is `ready`;
-  `kind: "vampire"` beside a clan, a sect, a title, a capacity or a Discipline; stealth and intercept count when they are needed; an effect is on the one who plays it when `to` is missing; the rulebook's own limits (one card of a name for
+- What goes without saying is NOT written, and its absence is right: the acting minion plays a modifier, a ready unlocked minion of another Methuselah a reaction, a combatant a combat card; whoever plays a card or is asked for by its
+  requirement is `ready` (NOT whoever is aimed at: an `aim` without `ready` takes a vampire in torpor too [rulebook:target]); `kind: "vampire"` beside a clan, a sect, a title, a capacity or a Discipline; stealth and intercept count when they are needed; an effect is on the one who plays it when `to` is missing; the rulebook's own limits (one card of a name for
   each minion and action, one bleed a turn, one limited bonus).
 - `price`: what is paid so that the line does something at all. What may be left out ("they can burn 1 blood to …") is `pay` on the effect it buys. What the card does to somebody as its effect is `fx`.
-- `aim`: whom or what the player chooses as the card is played or used. Whom an effect reaches without a choice, or who is chosen only later, is the effect's `to`.
-- `if`: conditions; `{ "text": "…" }` in the card's words when no key says it. A condition on ONE effect stands on that effect.
-- `fx`: what comes of it. What no word says is left out, and then the sentence's number stands in **`rest`**. A line without `rest` claims to be the whole of its sentences.
+- `aim`: whom or what the player chooses as the card is played or used, also an uncontrolled vampire, a card in an ash heap that an action takes out, the new target of a bounce; `aim2` a second one chosen at the same moment. Whom an effect
+  reaches without a choice ("your prey", "a combat involving …"), or who is chosen only later, is the effect's `to` (or a condition). `may` only when the card has something else to do.
+- `if`: conditions; `{ "text": "…" }` in the card's words when no key says it. A condition on ONE effect stands on that effect. "If the bleed is successful" is `success: "bleed"`, "if this action is successful" `success: true`.
+- `when: "after"` is after resolution and after every combat of the action ("after combat ends"); `combatEnd` "at the end of combat". Beside both, `foe` and `fight` speak of the combat that has just ended.
+- `fx`: what comes of it. "As normal" on a ban is `normal: true` ("does not unlock as normal"); "requirements and cost apply as normal" is `paid: true`; "not to exceed starting life" `max: "start"`. What no word says is left out, and then the sentence's number stands in **`rest`**. A line without `rest` claims to be the whole of its sentences.
 - `s`: the sentences the line speaks for. Every sentence stands in the `s` of some line, but for pure labels ("Unique location.", "Ghoul with 5 life. 4 strength, 0 bleed.", "Trifle.", a vampire's sect and title).
 
 ## What to do, card by card
-1. Read the text and the rulings. Say to yourself what a player may do with the card, when, at what price, with whom, how often, and what happens by itself.
+1. Read the text and the rulings, WITHOUT looking at the entry first. Say to yourself what a player may do with the card, when, at what price, with whom, how often, and what happens by itself.
 2. Hold each line against it, field by field: is every fact true? Is one missing that the format has a place for? Is a line there twice? Does `at` fit the level? Whose phase? Whose pool? Who pays? Is it "can" (use) or by itself (then)? Does
    a number belong to the bearer, the card, a chosen minion, everybody? `dir`: only where Ⓓ is printed for that action. `st`: the printed stealth of that action (a rulebook action that prints none has 1: hunt, equip, employ, recruit,
    political; a bleed, a rush and a plain "action" 0).
 3. Settle every `?`: one of the values, or a third.
 4. Is a printed option, event or lasting effect without a line? Add the line. Is a sentence only half said? Put its number in `rest`.
+   What went wrong most often on the first 494 cards: two options of one level run together, or one said twice; "the opposing vampire" read as any minion (an ally is not meant); a number that counts always though it is printed for one case; who
+   pays, and who decides; a limit that is not printed; a duration left out; what a card does later booked on its play as well; a choice read as something that happens by itself.
 5. When the text alone does not settle it: the rulings on the sheet, then the KRCG tools (ToolSearch `select:mcp__KRCG__vtes_rules_case,mcp__KRCG__vtes_rules_search,mcp__KRCG__vtes_rulings_archive`). Name the source in `why`. If it stays
    unsettled: `ask`.
 
