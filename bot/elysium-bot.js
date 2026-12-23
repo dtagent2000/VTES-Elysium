@@ -5245,11 +5245,11 @@ class Bot {
     if(j < 0 || this.pending !== p){ this.o.log('reduce reconsidered \u2014 re-evaluating'); return this._reactWindow(); }
     this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1;
     this._toAsh(rd.name);
-    if(rd.all) rd.n = p.amount | 0; if(rd.lock) rd.vamp.locked = true;   // V5C
+    this._dueAdd(p); if(rd.all) rd.n = p.amount | 0; if(rd.lock) rd.vamp.locked = true;   // V5C
     this._emitPlay(rd.name, 'react-reduce', rd.vamp.name);
     if(rd.cost) rd.vamp.blood = Math.max(0, (rd.vamp.blood | 0) - rd.cost);   // v0.6.233 (RED 2): the card's blood (Sentry Signal) -- it was never paid
     if(p.reacted) p.reacted.add(FX_NORM(rd.name));
-    p.amount = Math.max(0, (p.amount | 0) - rd.n);
+    this._cutSum(p, -rd.n);
     p.reducedOnce = true;
     this.fxClone({ name: rd.name, kind: 'lib' }, 'reduces the bleed by ' + rd.n, { actor: rd.vamp });
     this.send({ t: 'log', html: '<b>' + esc(rd.vamp.name) + '</b> plays <b>' + esc(rd.name) + '</b> \u2014 reduces the bleed by ' + rd.n + ' (now ' + p.amount + ').' });
@@ -9498,7 +9498,7 @@ class Bot {
        the CURRENT amount (from p.amount, which may have been modified by +X cards already), with a
        Target: suffix naming the new target's pool -- identical to what a human client sends when
        pool-targeting someone and clicking "Bleed N" (targetSuffix() appends "Target: X's pool."). */
-    if(p.evAdds){ const k = this._evBounced(p, this._seatOfName(newPreyName)); if(k > 0){ p.amount = Math.max(0, (p.amount | 0) - k); this.note('Trainbot: against ' + newPreyName + ' the bleed is ' + p.amount + ' (' + p.evAdds.filter(x => x.max !== null).map(x => x.card).join(', ') + ' asks for a target with less pool).'); } }
+    this._dueAdd(p); if(p.evAdds){ const k = this._evBounced(p, this._seatOfName(newPreyName)); if(k > 0){ p.amount = Math.max(0, (p.amount | 0) - k); this.note('Trainbot: against ' + newPreyName + ' the bleed is ' + p.amount + ' (' + p.evAdds.filter(x => x.max !== null).map(x => x.card).join(', ') + ' asks for a target with less pool).'); } }
     const actVamp = p.actingVampName || 'A minion';   // fallback if the vampire name wasn't captured (a legacy pending, or a human's log line where m[1] wasn't a vampire name we recognize -- belt-and-suspenders, shouldn't happen in practice)
     this.send({ t: 'log', html: '<b>' + esc(actVamp) + '</b> bleeds for ' + p.amount + '. Target: ' + esc(newPreyName) + "'s pool.", play: p.evId ? this._evMake('act', { id: p.evId, on: null, kind: 'bleed', n: p.amount | 0, st: this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : p.st0 | 0, tg: this._evSeat(this._seatOfName(newPreyName)) }) : undefined });
     if(p.lateDue && p._lateWord === 'It resolves' && this._isHumanName(p.who)) this.chat('Trainbot: ' + p.who + ', I bounced it to ' + newPreyName + ' \u2014 say It resolves again once ' + newPreyName + ' has answered.');   // v0.6.237 (the egress review, pass 3): the bounce came on the actor's It resolves -- the new target waits for theirs (it vanished)
@@ -11648,6 +11648,7 @@ class Bot {
       if(this.pending && (this.pending.actingVampName === m[1] || this.pending.who === who)){ this.o.log('bleed nullified by ' + m[1] + ' (Spying Mission [OBF]): ' + this.pending.amount + ' -> 0'); this.pending.amount = 0; this.pending.nullified = true; }
       return;
     }
+    { const q = this.pending; if(q && q.kind === 'bleed' && (m = t.match(/^(.+?) \S+ .+?: (?:burns the Edge for )?\+(\d+) bleed\.$/)) && (q.actingVampName === m[1] || q.who === who)) q.addDue = { n: parseInt(m[2], 10) | 0, at: Date.now() }; }   // the card's line promises what the add line will say (register 11.24)
     if((m = t.match(L12.add))){
       /* v1.4.3: same fix as above — `who` (message sender) may be a bouncer, not the
          original owner; match on pending.who (the real owner) OR on the acting vampire
@@ -11655,7 +11656,7 @@ class Bot {
       { const b7 = this._bleedAnn; if(b7 && b7.vamp === m[1]) b7.n = b7.cut ? (b7.n | 0) + (parseInt(m[2], 10) | 0) : parseInt(m[3], 10) | 0; }   // v0.7.3: after a reduction the +N, as for a bleed at me (below)
       if(this.pending && this._v5Banked && this._v5Banked.vamp === m[1] && Date.now() - this._v5Banked.at < 8000){ this._v5Banked = null; this.pending.amount = parseInt(m[3], 10); return; }   // V5C: a banked Spying Mission burns as the bleed is about to be successful -- no reaction any more [LSJ 19980105]
       if(this.pending && !this.pending.cross && (this.pending.who === who || (this.pending.actingVampName && this.pending.actingVampName === m[1]))){   // v0.7.3: my attempt across the table (Eagle's Sight [AUS]) stands until its verdict -- this line left before the acting seat had heard of it
-        this.pending.amount = this.pending.reducedOnce ? Math.max(0, (this.pending.amount | 0) + parseInt(m[2], 10)) : parseInt(m[3], 10);   // T, the running total. v0.6.200 (point 15): after MY reduction the actor's '(= T)' still counts the bleed before it (a human's client, an older bot) -- the +N on top of the reduced amount is the rules' number; Viktor took 3 after Protected District said 'now 0'
+        { const q = this.pending, k = parseInt(m[2], 10) | 0, d = q.addDue; q.addDue = null; if(!(d && d.taken && d.n === k)) q.amount = q.reducedOnce ? this._cutSum(q, k) : parseInt(m[3], 10); }   // (a reduction of mine between the two lines has counted it) T, the running total. v0.6.200 (point 15): after MY reduction the actor's '(= T)' still counts the bleed before it (a human's client, an older bot) -- the +N on top of the reduced amount is the rules' number; Viktor took 3 after Protected District said 'now 0'
         this.pending.contested = false;
         if(((this.players || []).find(q => q && q.name === this.pending.who) || {}).bot) this.pending.declined = true;   // v0.6.203: a BOT actor plays a modifier only after its block question closed -- blocks are over, the reopened window takes reactions only (a Block! here is refused and used to cost the bleed). A human actor may be out of turn: the block stays mine to offer.
         this.pending._lateWord = null;                               // v0.6.237: a modifier after the actor's word voids the word (they went on)
@@ -16001,6 +16002,8 @@ const V5C = {
     if(!quiet) this.send({ t: 'log', html: '<b>' + esc(av.v.name) + '</b> adds +' + Math.max(0, d) + ' bleed (= ' + av.n + ').' }); this._emit('v5-retarget', { vamp: av.v.name, from: old, to: now, d, n: av.n }); },   // L12.add: the new target reads the total
   _blSum(av, k){                     // the amount of my bleed: what is played is a sum, and it may stand below 0 inside the action (1 - 2 + 3 = 2) [LSJ 20080519]; what it burns is never less than 0
     const n = (av.n | 0) - (av.under | 0) + (k | 0); av.n = Math.max(0, n); av.under = Math.max(0, -n); return av.n; },
+  _cutSum(p, k){ const n = (p.amount | 0) - (p.under | 0) + (k | 0); p.amount = Math.max(0, n); p.under = Math.max(0, -n); return p.amount; },   // the same sum for a bleed at me
+  _dueAdd(p){ const d = p && p.addDue; if(!d || d.taken || Date.now() - d.at > 2000) return; d.taken = true; this._cutSum(p, d.n); },   // a bonus whose card I have heard and whose total is on its way (200 ms apart at a paced table): it is in the bleed that I answer
   _v5Cond(av, old, quiet){           // a bonus that asks something of the target is asked at all times (Foreshadowing Destruction [DOM]: 9 pool or less): it is lost and comes back, whatever else was played since [ANK 20191024] [ANK 20191025]. One that is lost gives its place under the limit back [RTR 20191031] [ANK 20211019-2]: a limited one without a condition keeps its own (av.limitedFlat)
     const L = av.condBleed || []; if(!L.length) return; let d = 0; const tp = (this.table[av.target] || {}).pub, q = tp && typeof tp.pool === 'number' ? tp.pool : 99;
     L.forEach(c => { const on = q <= c.max; if(on === c.on) return; c.on = on; d += on ? c.n : -c.n; this.note('Trainbot: ' + this.seatName(av.target) + ' has ' + q + ' pool \u2014 ' + c.card + (on ? ' gives +' + c.n + ' bleed again.' : ' gives no bleed.')); });
@@ -17568,6 +17571,7 @@ const EVC = {
     if(v.p === 'modifier' && theirs){
       if(f.blockedLockEnd && p && p.who === who) p.riderLock = { vamp: (A.by && A.by.name) || by, card: nm, at: (v.at || []).join('+') };   // Mirror Walk [THA]: my successful block ends the action before it is resolved, and no combat of mine begins (register 4.20)
       if(f.endAction && A.by && A.by.name) this._onCot(who, A.by.name);   // Change of Target: whose action it ends stands in the event, whatever the line names (4.7)
+      if(p && p.who === who && p.kind === 'bleed' && (v.n | 0) > 0) p.addDue = { n: v.n | 0, at: Date.now() };
       if(p && p.who === who && p.kind === 'bleed' && (v.n | 0) > 0) (p.evAdds = p.evAdds || []).push({ card: nm, n: v.n | 0, max: mo && mo.req && mo.req.targetPoolMax !== undefined ? mo.req.targetPoolMax | 0 : null, id: v.id }); return false; }
     if(v.p === 'reaction' && this._evMine(v.on) && f.noStrikeFirstRound && by) this._onNoStrikeR1(by, nm);   // One With the Land [PRO] at my action (4.10)
     if(v.p === 'reaction' && this._evMine(v.on) && f.bounce && av.target === v.seat && !av.resolving){   // a bounce card at my bleed (register 4.6): the page names the new target in a line of its own; where none comes I ask, and nothing resolves meanwhile
