@@ -11,6 +11,10 @@ går att undvika träffar den som undviker. Det regelansvarige har avgjort sedan
 En oberoende granskning hittade tolv saker och inget läckage, och nästan alla handlade om minnet igen. *It goes on* svarade på mer än det som frågades, och ett nytt bord mindes det gamla bordets svar, eftersom handlingarna numreras från 1 igen. Nu är svaret knutet till frågan, återställningen glömmer allt utan att räkna upp det, och ett block som kostar
 något är ett steg i Ångra med sitt pris. Eat the Rich och fyra justicarkort räknas, liksom ett slag som inte går att undvika när det är en person som spelar det. Var och en av granskarens böjda kopior som överlevde testerna fälls nu av ett.
 
+Tre granskningar till, den sista på det som hade lagats. *Kan inte undvikas den här rundan* och *det här slaget* är två saker. Frågan efter ett block som misslyckades sade om det fanns ett kort i den täckta handen som kunde väcka någon; nu är den densamma vad handen än har. Och kontot över vad som har hänt sedan min senaste tur sade att min vampyr hade bränts fast handlingen var utan verkan, för boten säger det först när handlingen är över.
+
+**Grindar:** klientsviten 1253/0 (v2.7.5 mot de 38 nya 5/33; de fem håller det som redan var rätt), loopbackbordet 113/0, regelfilen 1255/0, resten som i v2.7.5. Vid bordet: en slumpspelare med fyra lekar, på båda borden och i telefonens mått, utan fel på sidan.
+
 ## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.5, server srv-2.7.4, regelfilen 1.4.0)
 
 Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
