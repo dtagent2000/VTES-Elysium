@@ -37,7 +37,7 @@ function movedLines(s, m){ const L2 = s.lines.map(l => JSON.parse(JSON.stringify
   for (const x of m){ if (x.n === null){ out.push({ line: val(x.now), solo: true, ones: [] }); continue; } const l = L2[x.n]; if (/^fx:|^or\d:/.test(x.f) || !(x.f in l) && x.is !== undefined){ l._now = Object.assign({}, l._now, { [x.f]: x.now }); continue; } l[x.f] = { '?': [l[x.f] === undefined ? null : l[x.f], val(x.now)] }; }
   return L2.map(l => { const { _now, ...r } = l; return { line: r, solo: false, ones: [], now: _now }; }).concat(out); }
 function sheets(o){
-  const b = B.buildAll(o), V = new Map(require('../vtes.json').map(c => [c.id, c])), ids = o.ids ? new Set(JSON.parse(fs.readFileSync(o.ids, 'utf8'))) : null, moved = new Map(b.sum.moved), what = o.what || 'unread';
+  const ids = o.ids ? new Set(JSON.parse(fs.readFileSync(o.ids, 'utf8')).map(Number)) : null, b = B.buildAll(Object.assign({}, o, { ids })), V = new Map(require('../vtes.json').map(c => [c.id, c])), moved = new Map(b.sum.moved), what = o.what || 'unread';
   let list = b.all.map(c => ({ c, raw: b.raws.get(c.card.id), s: b.S[c.card.id] })).filter(x => (!ids || ids.has(x.c.card.id)) && (!o.only || x.c.wave === o.only) && String(x.c.card.text || '').trim());
   const loose = x => hasAlt(x.raw.head) || x.raw.lines.some(l => l.solo || lone(l).length || hasAlt(l.line)) || b.sum.forgotten.some(f => f[0] === x.c.card.id);
   if (what === 'unread' || what === 'open') list = list.filter(x => !x.s); if (what === 'open') list = list.filter(loose); if (what === 'moved') list = list.filter(x => x.s && moved.has(x.c.card.id)); if (what === 'sample') list = list.filter(x => x.s);
