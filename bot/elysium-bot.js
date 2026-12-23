@@ -17651,7 +17651,7 @@ const EVC = {
   _evReactOff(own, c){               // a reaction of mine is cancelled
     const A = this._evA, w = own.w, p = w === 'react-bounce' ? own.pend : this.pending, t = this.tally;
     if(w === 'react-votes'){ if(!t || t.mode !== 'vote') return false; const b = Math.max(0, (t.b | 0) - own.n); this.send({ t: 'tally', mode: 'vote', b }); this._voteMirror('b', b); return true; }
-    if(!p || (p.evId || (A || {}).id) !== own.on || !A || A.id !== own.on || A.done || (p !== this.pending && this.pending)) return false;
+    if(!p || (p.evId || (A || {}).id) !== own.on || !A || A.id !== own.on || A.done || (A.over && A.over !== 'blocked') || (p !== this.pending && this.pending)) return false;
     const look = () => { const k = p.icLooks | 0, x = setTimeout(() => { if((p.icLooks | 0) === k) this._afterBeat('react', () => this.pending === p && p.contested && !this.out, () => this._interceptSecondLook()); }, 1200); if(x.unref) x.unref(); };   // the echo of my number on the counter brings the look (a second write before it would be undone by it); where none comes, this does
     const again = () => this._afterBeat('react', () => this.pending === p && !this.out, () => this._reactWindow()), total = () => { if(p.actingVampName) this._tellAdd({ name: p.actingVampName }, 0, p.amount | 0); };
     const off = () => { const b = p.blockerVamp || p.routeVamp; if(!p.contested || !c || !b || b.id !== c.id) return; this.send({ t: 'log', html: '<b>' + esc(c.name) + '</b> resigns the attempt to block (<b>' + esc(own.card) + '</b>).', play: this._evMake('block', { kind: 'resign', re: p.evTry, by: c }) }); p.contested = false; p.blockerVamp = null; p.routeVamp = null; this._setTallyB(0); };   // it blocked by grace of this card
