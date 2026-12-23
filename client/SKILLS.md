@@ -23,6 +23,32 @@
 9. **What has happened** (`did`) is judged off `W.past`: the actions that are over and the cards that were played, turn by turn (`useKeep`). What the page did not see whole, and what happened in a combat, is a question.
 10. **Run it over everything:** `node playtest/inplay-pool.js <vtes.json> --out /tmp/uses.txt` (`--card regex`, `--deck name`; it counts by the file's lines what the page answers, says, asks and does not show, with the reasons), then sit down at the table: the pool finds what throws, the table finds what nobody would press.
 
+## A new thing at the table, on the phone too — v2.7.4 (THE TABLE IN THE HAND)
+On a small touch screen the table is a view of its own. It reads the same state and calls the same functions; the big table goes on behind it.
+1. **A new menu row** is on the phone by itself: a sheet draws what `showMenu()` would have drawn. A row that opens a dialog closes its sheet first.
+2. **A new gesture on the felt** (a drag, a hover, a wheel, a double click) has no row, and must get one in `phItems()` that calls the same verb, so that log and Undo are the same.
+3. **A new number or word on the screen** goes into `phModel()` (a number is made one there) and is written in `phView()` (a word is escaped there). A test sends HTML in every field of the server's messages through both.
+4. **Everything that repaints** asks `phTouched()` first: what lies under a finger is not painted anew. A button whose meaning changes gets one press for two quick ones.
+5. **Everything that shows a hand or a face-down card**, or names one in a sentence, asks `handHid()`: a phone goes from person to person.
+6. **A short message** reaches a phone through `phTold()`, which leaves out what the screen says already.
+7. **Look at it** with the rig at 360 × 640, 390 × 844 and 844 × 390, with a finger (`touch: true, mobile: true`), and with a sheet open while a question comes. That is Chrome's emulation; it says nothing of a thumb, a keyboard or an iPhone.
+
+## Add something that a game leaves behind, or that the results tell — v2.7.3 (`again`, `resModel`)
+The same room can play a second game, so nothing of the first may be left in a seat, in the room, on a page or on a watcher's page.
+1. **On the server:** a new field of a seat that belongs to the game is named in `GAME_OF_SEAT`. A dispatch test plays a game, sends the room back and compares each seat with one that has never played, so a forgotten field turns it red. A verb that may only be heard during a game is in `OF_A_GAME`.
+2. **On the page:** what is kept for the length of a match is cleared in `againLobby()`, the one place where a match is forgotten, or is keyed by the room *and* its `escrowSalt`: the salt says which game it is.
+3. **What the results say** is made of plain numbers in `resModel()`, on every page from the roster and the boards, so all pages must be able to know it: a new fact about the end of a seat goes into the roster (as `outBy`, `outRn` do).
+4. **Try it with somebody away:** a line that dies before the table goes back, a laptop that sleeps through the lobby, a watcher, a bot in the host's tab. The loopback's tests named *Q11* are the list.
+5. **A line of the log is parsed by the bots and read by people.** Its words stay as they are; how a page shows it to its own player is `youRead()`'s business.
+
+## Put something on the table that everybody has to find — v2.7.2 (THE TABLE CAN BE READ)
+1. **Where the Stage is:** at the top of the board there is a row of its own (`#stgBand`, `body.stgband`), and the board begins under it. A button for the table goes into `#stgMore` at the row's right end, not over the felt. Whatever stands above the row (the word that the line is down) is counted in `stgPlaceAt()`.
+2. **A word at a player** (whose turn, prey, out) is `seatSigns()` for the globes and `seatHead()` for a mat; **a bubble** or an arrow asks `bubbleAnchor()` / `arrowEnd()` where a seat or a card is on the present view. A new view needs a line in both, and whatever stands beside something asks again when `net.view` changes.
+3. **What depends on the hand being playable** is answered by the card door's own functions, in slices (`handLit`). When the door begins to look at something new, put it into `handSig()`, or the light stays as it was.
+4. **What only its owner may see** (`mineSeen`) is asked where a card is drawn. It is in no state, no message, no log and no save. A new place that draws or names a card asks it too.
+5. **Cost:** nothing may be written while the table stands still (a test counts it): `attrSet` / `varSet` write only what has changed, and a variable that changes with the zoom is written on the few elements that need it, never on `#board`.
+6. **Look at it where it will stand:** 1366 × 768, 1920 × 950 and 1024 × 768, side panel open and closed, on somebody else's board, with a hand of ten, at the moment in which it appears, and with a press 0.1, 0.3 and 0.9 s after pointing.
+
 ## Write a play event, read one, or move a verb into the core — v2.7.0 (THE PLAY EVENT)
 
 *An event* (`play` on `log` and `say`; PROTOCOL §12.3, `planning/SPEC-C-play.md`):

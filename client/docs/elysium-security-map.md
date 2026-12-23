@@ -104,6 +104,7 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 <!-- table: verbs -->
 | Verb | Who | What comes in is cut down to | What goes out | Worth knowing |
 |---|---|---|---|---|
+| `again` | host or referee, after the start | yes or no | `joined` → each seat, `joined` → the watchers, `sys` → all, `roster` → all, `roomList` → who looks for a table | a game that is not over ends only with `end: true`; a new salt, so that no hand and no board of the old game counts in the new one |
 | `board` | any seat | board, yes or no | `ledgerLive` → the others, `board` → the others | the board is the page’s own word (weakness 1) |
 | `botcfg` | any seat | tempo | `botcfg` → all | not a bot |
 | `bounty` | any seat | number, yes or no | `sys` → all, `bounty` → one seat, `roster` → all, `tally` → all, `turn` → all |  |
@@ -124,8 +125,8 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `handEscrow` | any seat | a sealed text, at most 200,000 characters | — | given back to this seat alone, or to whoever takes it over |
 | `hostOust` | host or referee | number | `sys` → all, `bounty` → one seat, `forceOust` → one seat, `roster` → all, `tally` → all, `turn` → all |  |
 | `hostPass` | host or referee, after the start | number | `tally` → all, `turn` → all, `sys` → all |  |
-| `hostSetClock` | host or referee, after the start | number | `clock` → all, `sys` → all, `timeup` → all |  |
-| `hostSetPool` | host or referee | number | `forceSetPool` → one seat, `sys` → all |  |
+| `hostSetClock` | host or referee, after the start | yes or no, number | `clock` → all, `sys` → all, `timeup` → all |  |
+| `hostSetPool` | host or referee | number | `board` → all, `forceSetPool` → one seat, `sys` → all |  |
 | `hostUnoust` | host or referee | number | `sys` → all, `roster` → all, `tally` → all, `turn` → all |  |
 | `kick` | host or referee | name, number | `err kicked` → one seat, `roomList` → who looks for a table, `tally` → all, `turn` → all, `sys` → all, `roster` → all, `lobby` → all | not oneself; not a seat that is reconnecting |
 | `leave` | any seat | — | `roomList` → who looks for a table, `sys` → the others, `roster` → the others, `lobby` → the others, `tally` → the others, `turn` → the others, `closed` → the others | a watcher too |
@@ -144,7 +145,7 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `promote` | host or referee | name, number | `took` → one watcher, `sys` → all, `roster` → all, `tally` → all, `turn` → all, `joined` → one watcher, `lobby` → all |  |
 | `recall` | any seat | number, id | `recall` → one seat | routed; the holder’s page gives a card back only to the player whose it is |
 | `recalled` | any seat | number, id, yes or no, card text, fixed choice | `recalled` → one seat | routed |
-| `redeal` | any seat, after the start, not under a tournament lock | — | `dealt` → sender |  |
+| `redeal` | any seat, after the start | — | `dealt` → sender, `sys` → all | under the tournament lock only when nothing was laid or sealed from this seat in this game and its cards went out on another line; the table is told (weakness 1: that nothing was laid is the page’s own word) |
 | `reveal` | any seat | fixed choice, number | `revealed` → sender, `sys` → all |  |
 | `revealHand` | any seat, after the start | card text, log HTML, fixed choice, number | `revealHand` → the others, `revealHand` → one seat, `log` → the others, `log` → the watchers |  |
 | `roll` | any seat | number | `roll` → all |  |
@@ -165,13 +166,13 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 <!-- table: sinks -->
 | What a string becomes | Places |
 |---|---|
-| `innerHTML` | 162 |
-| an address (`src`, `href`, `location`, `window.open`) | 55 |
-| a style (`cssText`, `background`) | 21 |
+| `innerHTML` | 188 |
+| an address (`src`, `href`, `location`, `window.open`) | 60 |
+| a style (`cssText`, `background`) | 15 |
 | `document.write` (the help in a tab of its own) | 1 |
 | `insertAdjacentHTML` | 1 |
-| functions that put an argument of theirs there | 30 |
-| excused, each with its reason | 9 |
+| functions that put an argument of theirs there | 35 |
+| excused, each with its reason | 18 |
 <!-- end -->
 
 The rule there: a constant, a number, or something that went through an escaper. `escapeHtml` and `esc` turn `& < > " '` into entities, fit for text and for an attribute in quotes. `sanRemote` and `logClean` let three tags through, fit for text alone. `html-gate.js` reads the page's script and follows every value back until it is one of those, in CI, and fails otherwise; what it does not see is written at its head. The rulebook is the only page of somebody else that the script opens itself; it gets no hold on ours (`noopener`), and the gate asks for the word. The tests with *XSS* and *v2.6.200* in their names go through the page itself.
