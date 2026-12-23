@@ -48,7 +48,7 @@ function canonFilter(f, o){
   if (q.any && !q.any.some(x => x.any || x.on)){ const beside = Object.keys(q).filter(k => !/^(any|none|left|n|named)$/.test(k)); if (beside.length && q.any.every(x => beside.every(k => x[k] === undefined || J(x[k]) === J(q[k])))){ q.any = q.any.map(x => canonFilter(Object.assign({}, x, Object.fromEntries(beside.map(k => [k, q[k]]))), o)).sort((a, b) => J(a) < J(b) ? -1 : 1); beside.forEach(k => { delete q[k]; }); } }      // what stands beside `any` goes for each of them: 'an animal ally or retainer'
   if (Array.isArray(q.disc) && q.disc.length === 1) q.disc = q.disc[0]; if (q.kind === 'other') q.kind = 'card'; if (Array.isArray(q.breeds) && q.breeds.length === 1 && q.breeds[0] === 'imbued'){ delete q.breeds; q.kind = 'imbued'; }
   if (q.gehenna){ if (q.kind === 'card') delete q.kind; if (q.where === 'play') delete q.where; }
-  if (o && o.aim && q.ready === true) delete q.ready;
+  if (process.env.AIMREADY && o && o.aim && q.ready === true) delete q.ready;
   for (const [k, n] of [['sects', 'notsects'], ['notsects', 'sects']]) if (q[k] && q[k].length === SECTS.length - 1 && !q[n]){ const r = SECTS.filter(s => !q[k].includes(s)); if (r.length === 1 && k === 'sects'){ delete q[k]; q[n] = r; } }
   if (q.other === false) delete q.other;
   return q;

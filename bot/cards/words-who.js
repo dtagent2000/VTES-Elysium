@@ -87,6 +87,7 @@ function onlyOne(v, c, kind, all){
 const READY_UNSAID = ["Saulot's Guiding Wisdom", 'Enkil Cog', 'Fiorella, Empty One', 'Neighborhood Watch Commander', 'Gianna di Canneto', 'Giulia Giovanni Abruzzina', 'Ron Zertnert, S.A.D. Agent', 'Brigitte Gebauer', 'Marie-Pierre', 'Tyler', 'Emerald Legionnaire', 'Guardian, The'];
 const UNLOCKED_SAID = ['Roy', 'Aksinya Daclau', 'Cybele', 'Bartholomew', 'Barth', 'Ankou, The', 'Keller Thiel', 'Shemti'], LOCKED_SAID = ['Cry Wolf', 'Textbook Damnation, The', 'Helena', 'Annabelle Triabell'];
 /* the one a card remembers uses the line: the one chosen for it, the one who played it */
+const playerChosen = c => (c.def.modes || []).some(m => (m.effects || []).includes('ChooseActor'));      // 'the acting vampire can enter combat with the attached vampire': the one the card remembers is the one who played it
 const named = (w, t) => (v, c) => c.on === 'use' && !cond(c) ? { who: { is: w } } : cond(c) ? is(w, { acting: true }) : byLeft(t)(v, c);
 const slave = c => ((mode(c) || {}).requires || []).includes('ActingOfHostsMasterClan'), hostIs = a => (v, c) => is(c.host, a);
 const Requirement = {
@@ -142,10 +143,10 @@ const Requirement = {
   ActorOfByCircle: byLeft('of this circle'),
   ActorChosenForContractOnActing: byLeft('chosen for a contract on the acting minion', { kind: 'vampire' }),
   ActorChosenForContractOnOpponent: byLeft('chosen for a contract on the opposing minion', { kind: 'vampire' }),
-  ActorIsChosen: named('chosen', 'the chosen one'),                                                       // 'The chosen Banu Haqim can enter combat with ...'
+  ActorIsChosen: (v, c) => named(playerChosen(c) ? 'player' : 'chosen', 'the chosen one')(v, c),                                                       // 'The chosen Banu Haqim can enter combat with ...'
   ActorAmongChosen: named('chosen', 'one of the chosen minions'),
   ActorChosenForThisAction: named('chosen', 'the chosen vampire'),
-  ActingIsBy: named('player', 'the one who played this card'),
+  ActingIsBy: (v, c) => Object.assign({}, named('player', 'the one who played this card')(v, c), c.on === 'use' && !cond(c) && c.actor === 'ActingMinion' && !silent(c) ? is('player', { acting: true }) : {}),
   UserIsAgainst: named('chosen', 'the chosen Methuselah'),
 
   // the exceptions to the usual player (3.2), and in what state he is
@@ -176,7 +177,7 @@ const Requirement = {
   HostDiscipline: by(v => ({ disc: v })),
   HostHolds: by(v => ({ has: [{ named: held(v), n: 1 }] })),
   HostHoldsUnlocked: by(v => ({ has: [{ named: held(v[0]), n: v[1] }] })),
-  HostBloodAtMost: (v, c) => c.host === 'card' && !c.crypt ? T('it has ' + v + ' or fewer life') : { by: { maxBlood: v } },
+  HostBloodAtMost: by(v => ({ maxBlood: v })),                                                        // on an ally it is his life
   HostReady: (v, c) => slave(c) || READY_UNSAID.includes(c.card.name) ? NONE : is(c.host, { ready: true }),
   HostUnlocked: (v, c) => UNLOCKED_SAID.includes(c.card.name) ? is(c.host, { locked: false }) : NONE,                  // elsewhere it follows from 'can lock to ...'
   HostLocked: (v, c) => LOCKED_SAID.includes(c.card.name) ? is(c.host, { locked: true }) : NONE,                       // elsewhere from 'can ... to unlock'
@@ -321,7 +322,7 @@ const Requirement = {
   OpponentSeduced: foe({ left: 'with a seduction counter' }),
   OpponentIsActing: is('foe', { acting: true }),
   OpponentNotReady: is('foe', { ready: false }),
-  BothCombatantsReady: (v, c) => ((c.L.who || {}).out || /OutOfCombat/.test(c.actor)) ? T('both combatants are still ready') : IF({ is: { who: 'self', a: { ready: true } } }, { is: { who: 'foe', a: { ready: true } } }),
+  BothCombatantsReady: (v, c) => ((c.L.who || {}).out || /OutOfCombat/.test(c.actor)) ? count({ kind: 'minion', fight: true, ready: true }, { min: 2 }) : IF({ is: { who: 'self', a: { ready: true } } }, { is: { who: 'foe', a: { ready: true } } }),
   OpponentPresent: NONE,
   OpposingWeapon: NONE,                                                                                // the weapon a strike steals or burns: the text names it
   OpponentHoldsNoCard: NONE,
@@ -415,7 +416,7 @@ const Requirement = {
   NoAimYet: { lim: { n: 1, per: 'strike', by: 'minion', of: 'word' } },                                 // 'A minion can play only one aim each strike.'
   OwnMinionInCombat: (v, c) => effects(c).includes('ContinuePressForOwnCombatant') ? { aim: { kind: 'minion', side: 'mine' } } : count({ kind: 'minion', side: 'mine', other: true, fight: true }, { min: 1 }),      // 'to give a minion you control 1 press' · 'if another minion you control is in combat'
   OwnCombatant: blocker({ side: 'mine' }),
-  LastCombatantsReady: T('both combatants are still ready'),
+  LastCombatantsReady: count({ kind: 'minion', fight: true, ready: true }, { min: 2 }),
 
   // the Methuselah and what lies on the table
   HasEdge: (v, c) => effects(c).some(e => /^BurnEdge(ForTargetPool)?$/.test(e)) ? NONE : IF({ edge: 'me' }),              // beside 'burn the Edge to ...' it is no fact of its own
@@ -458,7 +459,7 @@ const Requirement = {
   GehennaInPlay: (v, c) => c.on === 'play' && !cond(c) ? { there: { gehenna: v } } : count({ gehenna: true, where: 'play' }, { min: v }),
   GehennaOfOthersInPlay: (v, c) => c.on === 'play' && !cond(c) ? { there: { gehenna: v, of: 'others' } } : count({ gehenna: true, side: 'others', where: 'play' }, { min: v }),
   NoGehennaInPlay: count({ gehenna: true, where: 'play' }, { max: 0 }),
-  OpponentControllerHasGehenna: T('its controller controls any Gehenna cards'),
+  OpponentControllerHasGehenna: (v, c) => count({ kind: 'card', gehenna: true, side: rival(c) }, { min: 1 }),
 
   // the card
   CountersAtLeast: (v, c) => (mode(c) || {}).terms === 'XCounters' || /^Call the Great Beast$/.test(c.card.name) || v === 1 && (c.on === 'then' || effects(c).some(takes)) || own(c).some(e => head(e) === 'RemoveCounter' && load(e) >= v) ? NONE : IF({ counters: { min: v } }),      // what is paid, moved or counted is not asked for twice
@@ -471,7 +472,7 @@ const Requirement = {
   // how often, and in whose turn
   NotPlayedThisGame: { there: { once: 'game' } },
   NotPlayedThisGameBySeat: { lim: { n: 1, per: 'game', by: 'seat' } },
-  NotPlayedThisTurn: { lim: { n: 1, per: 'turn', by: 'card' } },                                        // 'Only one Loup can be played each turn.'
+  NotPlayedThisTurn: (v, c) => ({ lim: Object.assign({ n: 1, per: 'turn', by: c.card.name === 'Patronage' ? 'seat' : 'card' }, /^(Dream World|Hive Mind|Transfusion)$/.test(c.card.name) ? { of: 'line' } : {}) }),      // 'Only one Loup can be played each turn.' · '... at superior each turn' · 'You may play only one Patronage per turn.'
   OncePerTurn: { lim: { n: 1, per: 'turn' } },
   OneCopyPerTurn: { lim: { n: 1, per: 'turn', by: 'seat', of: 'card' } },
   HostNameUnusedThisAction: { lim: { n: 1, per: 'action', by: 'minion', of: 'card' } },
@@ -555,12 +556,12 @@ const Requirement = {
   ActorBurnedTitled: v => T('he burns a titled vampire' + (v.min_votes ? ' whose title was worth ' + v.min_votes + ' or more votes' : '')),
   ActorEquippedByActionThisTurn: v => T('this vampire performed a successful action to equip with an equipment requiring ' + art(load(v)) + ' this turn'),
   EquippedOffActionLabeled: v => T('this vampire successfully equipped with ' + (v === 'Vehicle' ? 'a vehicle' : art(title(v)) + ' equipment') + ' from your hand'),
-  ActiveControlsNonSect: v => T('that Methuselah controls a non-' + v + ' vampire'),
-  ActiveControlsReadyClan: v => T('that Methuselah controls a ready ' + orList(v)),
+  ActiveControlsNonSect: v => count({ kind: 'vampire', notsects: [v], side: 'whose' }, { min: 1 }),          // 'each Methuselah controlling a non-Camarilla vampire ... during their unlock phase'
+  ActiveControlsReadyClan: v => count({ kind: 'vampire', clans: [].concat(v), side: 'whose', ready: true }, { min: 1 }),
   BledAtLeast: v => T('the minion successfully bled you for ' + v + ' or more'),
   BlockCombatRound: v => T('during the ' + ({ 1: 'first', 2: 'second', 3: 'third' })[v] + ' round of the resulting combat'),
-  BothCombatantsSect: v => T('the combat involves two other ' + v + ' vampires'),
-  SectCombatWithYours: v => T((v === 'Anarch' ? 'an Anarch you control is in combat with another Anarch' : art(v) + ' vampire you control is in combat with another ' + v + ' vampire')),
+  BothCombatantsSect: v => count({ kind: 'vampire', sects: [v], other: true, fight: true }, { min: 2 }),      // 'to end combat involving two other Sabbat vampires'
+  SectCombatWithYours: v => IF(...[{ side: 'mine', min: 1 }, { min: 2 }].map(({ min, ...f }) => ({ count: { of: { kind: 'vampire', sects: [v], ...f, fight: true }, min } }))),      // 'when an anarch you control is in combat with another anarch'
   FoughtByActingOfSect: v => T('this vampire is about to enter combat with ' + art(v) + ' vampire'),
   TargetOfActingOfSect: v => T("this vampire is the target of " + art(v) + " vampire's directed action"),
   FoughtByYoungerActing: IF({ is: { who: 'actor', a: { kind: 'vampire', younger: true } } }, { text: 'this vampire is about to enter combat with the acting vampire' }),
@@ -586,12 +587,12 @@ const Requirement = {
   FewerCopiesThanReadyOfClan: (v, c) => T('you control fewer copies of ' + c.card.name + ' than ready unique ' + v),
   FewerCopiesUsedThisPhase: (v, c) => T('you have burned counters from fewer than ' + v + ' ' + c.card.name + ' cards this unlock phase'),
   HostUsedDisciplines: v => T('this vampire used ' + v + ' or more Disciplines to play cards during the action'),
-  NoVampireNamedButInCrypt: v => T('you do not control ' + v),
+  NoVampireNamedButInCrypt: v => count({ kind: 'vampire', named: v, side: 'mine' }, { max: 0 }),
   NotVampireWithInterceptAbove: v => T('this minion is not a vampire with more than ' + v + ' intercept'),
   OpponentInflictedThisRound: v => T('the opposing minion inflicted ' + v.damage + ' or more damage or any aggravated damage this round (even if prevented)'),
-  OtherOwnClanFoughtLastCombat: v => IF({ is: { who: 'foe', a: { ready: true } } }, { text: 'the combat involved another ' + v + ' you control' }),
-  OwnCombatantClan: v => T('the combat involves another ' + v + ' you control'),
-  PreyMinionsWithout: v => T('no ' + held(v) + ' is on any minion controlled by your prey'),
+  OtherOwnClanFoughtLastCombat: v => count({ kind: 'vampire', clans: [v], side: 'mine', other: true, fight: true }, { min: 1 }),
+  OwnCombatantClan: v => count({ kind: 'vampire', clans: [v], side: 'mine', other: true, fight: true }, { min: 1 }),
+  PreyMinionsWithout: v => count({ kind: 'minion', side: 'prey', has: [{ named: held(v), n: 1 }] }, { max: 0 }),
   ReferendumGrantsTitle: v => T('the referendum is to declare ' + art(orList(titles(v)))),
   SourceFounderCountersAtLeast: v => T('she has ' + v + ' or more founder counters'),
   StrikeInflictsAtLeast: v => T('the strike inflicts ' + v + ' or more damage'),
@@ -611,7 +612,6 @@ const SAYS = {
   ActionHadCombat: 'the action led to combat',
   ActionPutsVampireInPlay: 'the action puts a vampire in play',
   BurnsLocationYouControl: 'the action burns a location you control',
-  BleedAgainstHostController: 'the bleed is against the controller of this minion',
   BoonableBleed: 'another Methuselah is being bled by a minion you do not control and the bleed amount is 1 or more',
   DirectedAtActorOrItsCard: 'the action is directed at this minion or a card on this minion',
   DirectedAtRemembered: 'the action is directed at the same Methuselah or same set of Methuselahs',
@@ -637,7 +637,7 @@ const SAYS = {
   ActorBurnedPreyVampire: 'this vampire burns a vampire controlled by your prey',
   ActorBurnedVampireByAction: 'this vampire burns another vampire by an action',
   ActorDamagedThisRound: 'damage was successfully inflicted on this vampire this round',
-  ActorDiablerised: 'this vampire diablerizes a vampire',
+  ActorDiablerised: 'this vampire diablerizes a vampire',                                                  // not `act: 'diab'`: Amaranth does it in combat
   ActorEndedNoCombatEarly: 'this vampire has not ended combat before the press step during this action',
   ActorEquipActionThisTurn: 'this vampire performed a successful equip action this turn',
   ActorFoughtItsContractsMinion: 'this vampire was chosen for a contract on the opposing minion of that combat, and is ready while that minion is not',
@@ -671,7 +671,6 @@ const SAYS = {
   MeleeWeaponStrikeDamagePending: 'the damage is from a melee weapon strike',
   CombatBothMonsters: 'the combat is between two monsters',
   CombatMonsterVsMortal: 'the combat is between a monster and a mortal',
-  BothCombatantsOthersVampires: 'the combat involves two vampires controlled by other Methuselahs',
   CombatantFacesAggravatedStrike: 'an opposing minion attempts to inflict aggravated damage on the vampire',
   ChoosesStrikeFirst: 'this vampire would choose his or her strike first',
   HandStrikeInflicted: 'you successfully inflict damage from a hand strike',
@@ -685,10 +684,8 @@ const SAYS = {
   OpposingAllyBurned: 'the opposing ally is being burned',
   OpposingVampireBurned: 'the opposing vampire is being burned',
   OpposingStrikingWithRangedWeapon: 'the opposing minion strikes with a weapon that inflicts ranged damage',
-  OwnCombatantVampire: 'the combat involves another vampire you control',
   OwnCombatantDamagePending: 'the damage is taken by a member of this circle in combat',
   OwnCombatantOtherCopy: 'the damage is to another copy of this ally you control in combat',
-  OwnCombatantsOpponentReady: 'the opposing minion is still ready',
   PreviousRoundLong: 'the range was long in the previous round',
   SameCircleAsOwnCombatant: 'another Blood Brother you control of the same circle is in combat',
   StrikingWeaponUsedBefore: 'not the first time the gun is used in this combat',
@@ -712,7 +709,6 @@ const SAYS = {
   ActivePoxed: 'that Methuselah controls a minion with any pox counters',
   CardBecameRetainer: 'this card represents a retainer',
   CardUnlockedAtTurnStart: 'it was unlocked at the start of your turn',
-  ControllerControlsHost: 'you control this minion',
   ChosenCardBearerNotYours: 'the minion with the chosen equipment has left your controlled region',
   CountersAtLeastHostBlood: 'the number of counters on this card equals or exceeds the amount of blood on the attached vampire',
   EnteredBeforeThisAction: 'during any action after the one in which this card was put in play',
@@ -741,6 +737,13 @@ for (const k of Object.keys(SAYS)) Requirement[k] = T(SAYS[k]);
   + 'NotActingMethuselah NotContinued NotInDamageResolution OutOfTurnMasterLeft OwnActionCardToAsh OwnAshHas OwnAshNotEmpty OwnAshVampire OwnReadyClanWithBlood OwnUncontrolledVampire PoliticalCardToAsh PreyAshAnyNotEmpty PreyAshHasPair PreyAshNotEmpty PreyHasUncontrolled PreySlotAffordable PreyUncontrolledHasBlood '
   + 'SourceHeldWhenBlocking StoreNotEmpty UncontrolledAtLeast UniqueVampireInAnyAsh').split(' ').forEach(k => { Requirement[k] = NONE; });
 
+Object.assign(Requirement, {
+  BleedAgainstHostController: is('target', { kind: 'seat', side: 'bearer' }),                               // 'during a bleed action against the controller of the attached minion'
+  BothCombatantsOthersVampires: count({ kind: 'vampire', side: 'others', fight: true }, { min: 2 }),       // 'to end a combat involving two vampires controlled by other Methuselahs'
+  OwnCombatantVampire: count({ kind: 'vampire', side: 'mine', other: true, fight: true }, { min: 1 }),
+  OwnCombatantsOpponentReady: is('foe', { ready: true }),
+  ControllerControlsHost: is('bearer', { side: 'mine' }),
+});
 Requirement.NotOwnTurn = (v, c) => c.on === 'use' || c.actor !== 'Methuselah' ? { whose: 'others' } : NONE;                             // 'not usable during your own turn' (Power of All), 'any other Methuselah\'s unlock phase' (Shahid); a master says it with 'out-of-turn'
 
 /* ---- a disjunction ---- each alternative is read by the same rows. When all of them speak of one thing (the one who plays it, one minion, the kind of action, the card played) that is said; else
@@ -843,7 +846,7 @@ const Filter = {
   Controlled: aim({ side: 'mine' }),
   TargetSelf: aim({ side: 'mine' }),
   NotControlled: (v, c) => (c.L.aim || {}).side && c.L.aim.side !== 'mine' ? NONE : { aim: { side: 'others' } },      // the prey's are others' already
-  NotSelf: aim({ side: 'others' }),
+  NotSelf: (v, c) => (c.L.aim || {}).side ? NONE : { aim: { side: 'others' } },
   ControlledByPrey: aim({ side: 'prey' }),
   CardControlledByPrey: aim({ side: 'prey' }),
   TargetPrey: aim({ side: 'prey' }),
@@ -856,7 +859,7 @@ const Filter = {
   TargetPredatorOrPrey: aim({ side: 'beside' }),
   PredatorsPredator: left("your predator's predator"),
   ControlledByDirectedSeat: aim({ side: 'target' }),
-  ControlledByActive: left('controlled by the Methuselah whose phase it is'),
+  ControlledByActive: aim({ side: 'whose' }),
   TargetNotOfActingController: aim({ notside: 'actor' }),
   TargetNotOfOpposingController: left("controlled by a Methuselah other than the opposing vampire's controller"),
   TargetControllerPoolAtMost: left(v => 'controlled by a Methuselah with ' + v + ' or fewer pool'),
