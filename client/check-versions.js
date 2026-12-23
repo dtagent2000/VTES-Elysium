@@ -6,7 +6,7 @@
      - the four living-doc headers ("client vX / server vY") vs the live code
      - ELYSIUM-PROTOCOL.md's "server **vX** / client **vY**" vs the live code
      - START-HERE.html "Version 1.x" (English onboarding presence)
-     - the test suites' handler expectations (49 s2c / 54 c2s as of v2.6.139 / srv-2.6.43)
+     - the test suites' handler expectations (50 s2c / 54 c2s as of v2.6.200 / srv-2.6.60)
      - presence of the build/test tool trio the gates cannot run without
      - (v2.7.0) the client and the server carry the same bytes of elysium-core.js (embed-core.js writes them)
      - (v2.6.173) client/SHA256SUMS holds the current SHA-256 of every release file of ours
@@ -79,7 +79,7 @@ for (const f of ['CLAUDE.md', 'elysium-project-context.md', 'elysium-learnings.m
   const s = grab(read('test-server-dispatch.js'), /eq\(keys\.length,\s*(\d+)/);
   row('test-client-logic.js',    c ? ('expects ' + c + ' s2c handlers') : 'MISSING');
   row('test-server-dispatch.js', s ? ('expects ' + s + ' c2s handlers') : 'MISSING');
-  if (c && c !== '49') warn('client suite expects ' + c + ' handlers (current protocol: 49)');   // 46 -> 47 at v2.6.16: +tally (s2c); 47 -> 48 at v2.6.105: +closed; 48 -> 49 at v2.6.139: +botcfg
+  if (c && c !== '50') warn('client suite expects ' + c + ' handlers (current protocol: 50)');   // 46 -> 47 at v2.6.16: +tally (s2c); 47 -> 48 at v2.6.105: +closed; 48 -> 49 at v2.6.139: +botcfg; 49 -> 50 at v2.6.200: +busy
   if (s && s !== '54') warn('server suite expects ' + s + ' handlers (current protocol: 54)');   // 51 -> 52 at server v2.6.11: +tally (c2s); 52 -> 53 at srv-2.6.36: +closeRoom; 53 -> 54 at srv-2.6.43: +botcfg
   if (!c) warn('test-client-logic.js missing');
   if (!s) warn('test-server-dispatch.js missing');

@@ -31,7 +31,7 @@ if [ -n "${SRVPASS}" ]; then
   SHOWN="${SHOWN} --server-pass ***"
 fi
 
-read -r -p "  Admin password (tournament referees inherit all host powers): " ADMPASS
+read -r -p "  Admin password (Create game asks for it as the server referee key): " ADMPASS
 if [ -n "${ADMPASS}" ]; then
   ARGS+=(--admin-pass "${ADMPASS}")
   SHOWN="${SHOWN} --admin-pass ***"

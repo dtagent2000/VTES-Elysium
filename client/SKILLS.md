@@ -25,6 +25,25 @@
 2. The core gets the room as plain data and answers `{ out, err }`. No clock, no socket, no `require`; chance comes in as `opt.rnd`.
 3. `node embed-core.js` (client *and* server), then both call it and their own code for the verb goes. `PROTOCOL` §12.4 names the verb; `test-protocol-doc.js` reads the core's rows as it reads the handlers.
 
+## Keep something new of a table on one screen over a reload — v2.6.201 (`hotTake`, `hotLay`)
+A table for several people, or with bots, lies in the browser under a key of its own and comes back whole. What it consists of is written in one function and read in another.
+1. **A new variable that holds something of the table** goes into the object that `hotTake()` returns and is laid again in `hotLay()`. New fields of `state`, `stg`, `avr`, of a card and of the bots come along by themselves. A time in it is moved by as long as the page was away: `hotShift()`.
+2. **Something that is under way** in functions that wait for each other cannot be written down. `hotBusy()` / `botBusy()` have to say so; the last whole moment is saved instead, and what was under way must be able to begin again (`hotSweep`, `hotGoOn`).
+3. **A reader that a file goes through too:** a save file can be written by anybody. `restoreGame(json, { file:true })` leaves out what holds ready-made lines; ask of a new field whether it may come from a file, and make it plain where it becomes HTML.
+4. **The proof is a comparison.** The LIVE tests take a table at the moments the client takes it, open it in a second page and let both go on with the same chance: every word of the bots and, at the end, every field must be the same. Run them after any change to the entry's shape or to a bot release (`ELY_ONLY='LIVE'`); the round trip alone does not see
+   a field that was missing before and is 0 after.
+5. **Leaving:** `leaveHotseat()` puts the table aside, `leaveHotseat({ gone:true })` ends it for good. Code that only needs the room uses the first.
+
+## Take something in from outside: a new verb, a new field, a new place where a string becomes HTML — v2.6.200 (`test-fuzz-verbs.js`, `html-gate.js`, the security map)
+Three gates look at what comes from other people. Each finds a new thing by itself, and each has one place where it is told what the new thing is allowed to be. All three are in CI; none of them is a reason not to think.
+1. **A new verb** is fuzzed the day it is written: the names come from the server's code, and a verb without a message of its own gets one made of the fields that its handler reads. Give it a proper message in the table of messages. Then tell the judge, **in its own words and not read from the server**: who may send it and
+   when (`MAY`), what a player tells by sending it (`TELLS`: whoever a card's name may reach), and whether it takes cards out of a pile (`TAKES`). `node test-fuzz-verbs.js --only VERB --secs 60`; a failure prints the shortest sequence that still fails and leaves a file for `--replay`.
+2. **`--control`** plants nine faults, one at a time, and must find each. When you teach the judge a new exception, break the server's own check by hand once and see that the fuzz still finds it: an exception that is too wide is how the next leak stays green.
+3. **A string that becomes HTML** (`innerHTML`, an attribute, an address, a style, `log(x)`): `esc(x)` for a word, `x|0` or `+x` for a number, **where it is put in**. `node html-gate.js` follows each of them back to where it comes from and names the line that has something else; `--list` shows every place, `--control` plants slips.
+   When it names something that is right, write it in a plainer way, or say why in `EXCUSED` (by function and expression, so that it holds when the line moves) or in a comment beside it, `html-ok:` and the reason.
+4. **The security map** (`docs/elysium-security-map.md`) is written by hand but for three tables (verbs, limits, places): `node tools/security-tables.js --write` after either of the above, `--check` in CI. Read the sentences around the tables as well: they say what we believe.
+5. **A limit by address** goes through `ipNet()` (a public IPv6 address counts as its network), and **a password** through `passTry()` / `passMake()`: they may answer `null`, which means that the message stands in line and the handler returns, so nothing may have been done before it.
+
 ## Test what happens between the pages and the server — v2.6.196 (THE HAND STAYS HIDDEN, `test-loopback.js`)
 A reload, a rejoin, a loaded match, a seat taken over, two messages that cross: the unit suites feed one side messages written by hand, and a fault that needs both sides stays green
 there (695 tests, and the hand in the open). `test-loopback.js` runs real pages on the real server in one process; `node test-loopback.js [client.html] [server.js]`, `ELY_ONLY='regex'`, `ELY_STACK=1`.

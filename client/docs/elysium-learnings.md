@@ -16,6 +16,41 @@
 - **A switch that reaches nobody reports nothing.** The careless player's `--fast 500` was set on the bots a moment before there were any: the games ran at a person's pace, while the rig's own limit for *stands still* had followed the switch, so an ordinary influence phase was a stop, and it was first taken for a fault of the client. The rig now prints the pace it finds in the bots.
 - **What goes on by itself must come off by itself.** The mark of a contested title is put on when the contest begins; when that was a slip which its player takes back, the mark has to go too, or somebody else's vampire loses its title for a round.
 
+**23 Dec 2026, later still (THE SHARED TABLE COMES BACK — v2.6.201):**
+- **A new field in a save is a new field in every file that is opened as a save.** `restoreGame` has seven callers, and one of them opens a file that anybody can have written. The Stage's own books hold ready-made lines, so the first version let a crafted file put markup into the page. Ask who else calls the reader before it
+  reads more.
+- **What runs in closures cannot be saved, and must not be saved around.** A bot's turn is a chain of functions that wait for each other. Freezing the bot in the middle of it gives a table that looks whole and stands still. Keep the last whole moment instead, and say in the log what is played again.
+- **Freeze what you do not know by its shape, not by its name.** Plain data goes as it is, what a new object brings along is written as a *place* in it, timers stay out: so a bot of a later version freezes too. The proof is not the round trip but two copies of one table that go on with the same chance, compared to the last field.
+  Four fields that were "not there" before and 0 after passed every round trip and were caught by that comparison.
+- **A check that can be skipped will be.** The strictest step of the proof was skipped without a word when the table was not at rest just then, and the check of the instrument took any exception for "found". Assert that the comparison took place.
+- **A mutant that survives is a missing test until the opposite is shown.** One line was removed as redundant because no test missed it. It was the line that keeps bots from playing twice when a person between them is ousted. Say in which game a line matters before you delete it.
+- **The safe meaning belongs to the bare call.** `leaveHotseat()` is called from many places just to make room, so it puts the table aside; only `{ gone:true }`, behind a question, ends it. The other way round, the next caller loses somebody's evening.
+- **Who opens a table has to set going again what was under way.** An `unpack` that feeds nothing also forgets the used card that was on its way to the ash heap.
+- **Tests that are quick play another game.** The LIVE worlds switched the bots' pace and the chat floor off, and with it the very field that broke: twelve tests were green while *Resume* threw a bot away at nearly every real table with two of them. One world at the settings a player has, long enough for turn twelve, before a freeze is believed.
+- **What one has no word for is left out and named, not thrown.** One unknown class in one field cost the bot its place at the table. And whatever is made anew begins its numbers above what lies there: two cards of one number are one picture.
+- **Say that something is kept after it has been kept.** The table was "put aside" by its name, and with a full storage nothing had been written. Whoever promises asks the writer first, and there is one writer to ask.
+- **A name is not a key.** Two players called the same shared one board, and nobody had tried it.
+
+**23 Dec 2026, later still (EVERY DOOR TRIED — v2.6.200 / srv-2.6.60):**
+- **A fuzz is worth what its judge knows and what its opening contains.** It had never loaded a match in which a hand was sealed, because its opening saved the match before anybody had sealed one: a server that hands somebody else's hand to whoever loads would have passed 200,000 messages. Plant faults you did not think of
+  yourself, and ask of each class of fault: does the situation it needs ever arise?
+- **A judge that asks the program for the rules is blind to the rule that falls out.** Who may pass a turn, chat or see a save stands in the fuzz in its own words now, not read from the server.
+- **Compare what comes back with what was there, and also what each page is told.** Disk against disk, a field that the snapshot never held was missing on both sides, and nobody noticed that a restart forgot the host's view of the table.
+- **Writing down what we believe finds what is not so.** The map for a reader from outside was to be a description. Two of its sentences could not be written: nobody behind the tunnel was counted, and one IPv6 line had as many addresses as it liked.
+- **"Try again" is an answer that a program does not understand.** An `err` in the middle of a rejoin tears an older page's seat down, and a bot does not ask twice. What cannot be done now is kept and answered in its turn; the page is only told how long.
+- **A number is data too.** Every word from outside was escaped, and thirty-three numbers were not, because they were numbers. `x|0` where it is put in; a gate that follows the string finds the next one.
+- **An excuse by line number is wrong after the next merge.** The gate's exceptions go by function and expression, and one that no longer matches anything is an error as well.
+- **Clean twice and compare.** `.trim().slice(0, 24)` can leave a blank at the end, and the second cleaning makes another name of it: the room stood in the list and could not be joined.
+- **`test()` does not wait.** An async function given to it passes on anything, on the old client too. It refuses one now. Run every new test against the version before.
+- **A document that is patched by hand has left its generator.** The Host Guide's generator said v1.8, the file was at 1.9, and half of it was no longer true. Its words are data now, and a test compares the two.
+- **What a stranger's program reads of the page is written for strangers.** `og:url` led every link to a room to the front page. A shared link says what Elysium is, and nothing of the room.
+- **Two packages that each teach a dialog the same thing merge without a conflict and act twice.** One Enter joined the table two times, and the second time read "That name is taken". After a merge, look for two handlers on one element.
+- **What happens at once in a test has a gap at a table.** A bot says *Block!* and opens its counter a second later, and a stealth card that was played in that second was counted by nobody. Play the gap: at 0, at 500 and at 1000 ms.
+- **What everybody has to see is kept inside what everybody's window shows**, not inside mine: the Edge's token went out to the rim of a wide window and was gone in a narrower one. And a table is tried in more than one shape: 1366 × 768 happens to be the table's own.
+- **The tests that touch a change are chosen by the one who made it.** The mend for a lost stealth let the stealth of a closed action into the next block. An old test under another name knew that fault by heart, and only the whole suite ran it. And the mend of the mend lost the point again in two ways that a second reader found. Look at a mend with the suspicion one had
+  for the fault.
+- **A recipe is tried by following it.** "Unpack the archive into the folder" was right, but for the folder that the archive has inside: 270 MB, and no picture on the evening without internet for which it was written.
+
 **23 Dec 2026, the last look (AN EVENING PLAYED THROUGH — v2.6.199 / srv-2.6.59):**
 - **A suite tries what its author thought of; an evening tries the rest.** 746 tests were green, and nobody had been ousted at an online table and stayed to watch. Play a match to its end, with somebody leaving, somebody out and a line that drops, before a stack is called finished.
 - **Play with the bots in the *other* player's window.** Every test at the Stage had them in its own. The question was read, and hushed as a bubble because the Stage has it, and the Stage had no button for it: two parts that each trusted the other, and a table that stood still for four minutes. When one part hides something because another shows it, ask the other whether it does.
