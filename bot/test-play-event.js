@@ -40,8 +40,8 @@ for(const f of ['event-cases.js']) require(path.join(__dirname, 'tests', f));
 /* ---- our own lines ----
    What the relay leaves of an event is the event; a bot and the page find it beside the line it belongs to; one id is one play; what an event hangs on or answers was said (or comes from the same
    seat: a card's line names the action before the action's own does); every action has one end; no card of ours goes unsaid, and nothing is left waiting for a line. */
-const HEARD = ('act:bleed act:hunt act:political act:rush act:recruit act:employ act:equip act:card act:cardU act:leave act:rescue act:rescueO block:try block:cannot block:resign no:block no:react modifier reaction combat master event use vote:for '
-  + 'vote:against term:noBlock term:toll term:malus term:nextCost term:capMax term:mill end:action end:combat over:resolved over:blocked over:ended over:cancelled over:fizzled fight refuse').split(' ');
+const HEARD = ('act:bleed act:hunt act:political act:rush act:recruit act:employ act:equip act:card act:cardU act:leave act:rescue act:rescueO block:try block:cannot block:resign no:block no:react no:maneuver no:press modifier reaction combat master event use vote:for '
+  + 'vote:against term:noBlock term:toll term:malus term:nextCost term:capMax term:mill end:action end:combat over:resolved over:blocked over:ended over:cancelled over:fizzled over:failed fight refuse').split(' ');
 const PAGE = new Set(['Shadow Sentinel']);   // 'VAMP plays CARD: NAME may block as though unlocked.': the page's reader takes all of it for the card's name (docs/handoffs)
 async function wire(){
   const argv0 = process.argv; process.argv = argv0.slice(0, 2); const B = require('./test-v5-cards.js'); process.argv = argv0; const RULES = require('./elysium-rules.js'), ABOUT = /^(?:action|act|modifier|reaction|combat|master|event|use|block)$/, faults = {}, kinds = {}, ex = {}; let plays = 0, n = 0;
