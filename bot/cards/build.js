@@ -86,6 +86,7 @@ function assemble(c, s, R){   // one card -> { entry, stats, forgotten, raw }
   else { const done = []; for (const x of raw.lines){ const l = {}, name = (x.line.on + ' ' + (x.line.at || []).join('+')).trim(); const open = f => { st.open++; ask.push(name + ': ' + f); };
       for (const k of Object.keys(x.line)){ const v = x.line[k]; if (isObj(v) && v['?']){ open(k); continue; } if (k === 'fx'){ const fx = v.filter(e => { if (e['?']) open('fx:' + e.do); return !e['?']; }); if (fx.length) l.fx = fx; continue; } l[k] = v; } if (x.solo) st.solo++; else st.one += x.ones.length; done.push(l); }
     const place = (l, i) => l.s && l.s.length ? l.s[0] : 1e3 + i, rest = done.filter(l => l.on !== 'play').map((l, i) => [l, place(l, i)]).sort((x, y) => x[1] - y[1]).map(x => x[0]); entry.lines = done.filter(l => l.on === 'play').concat(rest).map(l => ordered(law(l))); }
+  const more = L.given(entry.lines); if (more.length) entry.lines = entry.lines.concat(more.map(ordered));
   st.lines = entry.lines.length; st.rest = entry.lines.filter(l => l.rest).length; if (ask.length) entry.ask = [...new Set(ask)];
   const taken = new Set([].concat(...entry.lines.map(l => (l.s || []).concat(l.rest || [])))), forgotten = raw.sentences ? raw.sentences.map((_, i) => i).filter(i => !taken.has(i) && !said1(raw.sentences[i], entry.lines[0] || {}, entry)) : []; return { entry, stats: st, forgotten, raw };
 }
