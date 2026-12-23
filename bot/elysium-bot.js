@@ -6533,7 +6533,7 @@ class Bot {
         if((best && !(xs && !best.addStrike)) || !(mo.fx && mo.fx.dodge)) return;
         if(!this._modeUsableBy(mo, vamp)) return;
         if((vamp.blood | 0) < this._modeBlood(h.e, mo)) return;
-        best = { idx, name: h.name, cost: this._modeCost(h.e, mo), addStrike: xs ? (mo.fx.addStrike | 0 || 1) : 0, limited: xs && !!mo.fx.addStrikeLimited };
+        best = Object.assign({ idx, name: h.name, cost: this._modeCost(h.e, mo), addStrike: xs ? (mo.fx.addStrike | 0 || 1) : 0, limited: xs && !!mo.fx.addStrikeLimited }, this._pressWith(h.e, mo));
       });
     });
     const own = this._cryptDodgeFor(vamp) || this._v5GearDodge(vamp) || this._ipDodge(vamp);   // V5C: Treasured Samadji   // v0.6.219 (crypt wave A): the vampire's own strike: dodge -- a free one (Flávio) before a dodge card, unless the card brings an additional strike; one that costs a random card (Phaibun) only when no dodge card is in hand
@@ -6682,7 +6682,7 @@ class Bot {
         const ag = !!(mo.fx.aggr || (mo.fx.handStrike && this._aggrHandsOn(vamp)));   // v0.6.213: aggravated by its own text (Sculpt the Flesh [pro]), or a hand strike while Claws of the Dead / Invigorate [pro] holds
         if(typeof st === 'number' && !mo.fx.maneuver && !mo.fx.press && (!this._handStrikeOnly || mo.fx.handStrike) && !(this._range === 'long' && mo.fx.handStrike) && !(this._range === 'long' && !mo.fx.ranged) && this._modeUsableBy(mo, vamp) &&   /* v0.6.175 (the cardfx sweep): at long range only a RANGED strike (cardfx fx.ranged, the R suffix) -- a melee card strike (Talbot's Chainsaw, Burning Touch, 14 cards) cannot be used */   // v0.6.156: a hand strike (Roundhouse) cannot be used at long range -- rulebook 6.4.3   // v0.6.20: co-located maneuver/press = a bundled ability, not a clean strike bonus (Slam's superior, Lam Into) -- same guard as steal's. It no longer excludes Pounce and Taming the Beast (it did by accident until cardfx v1.11.1 stripped the opponent's 'gets an optional press' and the 'cannot ... press' clause from them, D3): their riders are gated elsewhere since the pilot's review, pass 2 (F1) -- Pounce's [FLIGHT] requirement by _modeUsableBy (a level-less mode on a card with req.disc), Taming the Beast's 'this minion cannot ... press to end' by the compiler (no handBonus, cardfx v1.11.3), its [ABO] 'but strike: burn equipment' too (no strike keys). v0.6.28 (Immortal Grapple): while _handStrikeOnly is active, only handStrike-tagged modes qualify -- source-verified "strikes that are not hand strikes cannot be used this round (by either combatant)"
            (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || val(st, ag) > val(best.n, best.aggr)))
-          best = Object.assign({ idx, name: h.name, n: st, cost: this._modeCost(h.e, mo), aggr: ag, at: mo.at || '' }, mo.fx.undodge ? { undodge: true } : null);
+          best = Object.assign({ idx, name: h.name, n: st, cost: this._modeCost(h.e, mo), aggr: ag, at: mo.at || '' }, mo.fx.undodge ? { undodge: true } : null, this._pressWith(h.e, mo));
       });
     });
     const eqSt = onlyUn ? null : this._equipCombatOption(vamp, 'strike');   // E1: the FUTURE arrived -- the .44's board-granted strike (fx.strike), never under Immortal Grapple, ranged works at any range
@@ -6690,6 +6690,8 @@ class Bot {
     { const ip = onlyUn ? null : this._ipStrike(vamp); if(ip && (!best || val(ip.n, ip.aggr) > val(best.n, best.aggr))) best = Object.assign({ idx: -1, cost: null }, ip); }   // v0.6.213: Ivory Bow / Sword of the Archangel strike aggravated
     return best;
   }
+  _pressWith(e, mo){ return mo.fx.pressOpt ? { pressOpt: mo.pressDir || e.pressDir || true } : null; }   // 'Strike: 3R damage, with 1 optional press' (Thrown Sewer Lid [POT]): the press that comes with a strike, a dodge or a maneuver, and which way it may go
+  _pressGot(x){ if(x && x.pressOpt && this._combatMind()) this._bundledPress = x.pressOpt === 'round' ? true : x.pressOpt; }
   _bestStealStrikeFor(vamp){         // v0.6.19 (the project owner's combat GO, steal-blood family, source-verified vekn.net 19 July): a usable "steal N blood/life" strike -- REPLACES damage entirely (rulebook: "does not count as damage"), so this is NOT fx.strike's damage-bonus shape at all; the caller sets dealt=0 for the frozen strike line, not this card's N. Two exclusion layers, both measured against the full 410-card Combat pool before writing this, not guessed: (a) entry-level req.beforeRangeDetermined/rangeClose/rangeLong/notFirstRound -- timing preconditions the bot's v1 single-round, no-range architecture cannot verify, fail closed exactly like req.title (83/19/17/4 cards respectively; excludes Hunger of Marduk, Donnybrook, Drain Essence); (b) mode-level: stealBlood co-located with maneuver or press in the SAME mode means a bundled multi-part ability (Diversion's "with 1 optional maneuver", Kraken's Kiss's "once each round... can strike" granted-ability-on-a-press-strike), not a clean isolated steal -- the bleed-rider guard's shape, reapplied. Call the Lamprey's ally-only inferior mode is curated empty (cardfx-curated.json), not guarded here -- a target-TYPE restriction, not a timing one.
     let best = null;
     this.hand.forEach((n, idx) => {
@@ -6701,7 +6703,7 @@ class Bot {
         const st = mo.fx && mo.fx.stealBlood;
         if(typeof st !== 'number' || mo.fx.maneuver || mo.fx.press || (this._handStrikeOnly && !mo.fx.handStrike) || (this._range === 'long' && !mo.fx.ranged)) return;   // v0.6.175: a steal at long range must be ranged   // v0.6.28 (Immortal Grapple): every measured steal-blood card is "Strike, ranged" or similar -- NONE are handStrike-tagged, so this correctly excludes ALL of them while the restriction is active, not a guess
         if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || st > best.n))
-          best = { idx, name: h.name, n: st, cost: this._modeCost(h.e, mo) };
+          best = Object.assign({ idx, name: h.name, n: st, cost: this._modeCost(h.e, mo) }, this._pressWith(h.e, mo));
       });
     });
     { const g = this._xr && this._xr.stealGrant;   // v0.6.214 (V5 wave 2): Hunger of Marduk, played before range -- 'this round, this vampire can strike, ranged: steal N blood'; no card leaves the hand at the strike (Immortal Grapple: not a hand strike)
@@ -6813,7 +6815,7 @@ class Bot {
       (h.e.modes || []).forEach(mo => {
         if(!mo.fx || !mo.fx.maneuver || mo.fx.press || typeof mo.fx.strike === 'number' || typeof mo.fx.handBonus === 'number' || mo.fx.stealBlood || mo.fx.restrictHandStrike) return;   // v0.6.28: same defensive exclusion as _bestPressFor -- no current maneuver-tagged card also carries restrictHandStrike, but Grasp of the Python's superior (documented, not built) will, so this is future-proofing not a live fix
         if(mo.fx.maneuverTo && mo.fx.maneuverTo !== (dir || 'long')) return;   // v0.6.214: 'only usable to get to close range'
-        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || (best.idx === idx && mo.fx.pressOpt && !best.pressOpt))) best = Object.assign({ idx, name: h.name, cost: this._modeCost(h.e, mo) }, mo.fx.pressOpt ? { pressOpt: mo.fx.pressOpt } : null);   /* v0.6.214: the first card in hand, as before; within it the mode with an optional press */
+        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || (best.idx === idx && mo.fx.pressOpt && !best.pressOpt))) best = Object.assign({ idx, name: h.name, cost: this._modeCost(h.e, mo) }, this._pressWith(h.e, mo));   /* v0.6.214: the first card in hand, as before; within it the mode with an optional press */
       });
     });
     const eqMv = this._equipCombatOption(vamp, 'maneuver');   // E1: the .44's one optional maneuver each combat (fx.maneuver)
@@ -10397,7 +10399,7 @@ class Bot {
     this.push();
     if(m.fromEquip && !m.fromGrant){ this._rnd.gunCommitted = m.name; this._v5GunBind(myVamp, m); }   // v0.6.174: a gun's maneuver commits the bearer to that gun's (non-hand) strike this round [TOM 19951217]
     if(m.commit){ const f = m.mo.fx; this._xr.commit = { vamp: myVamp.name, name: m.name, mo: m.mo, hand: !!(f.handStrike || typeof f.handBonus === 'number') }; this._rnd.commit = m.name; }
-    if(m.pressOpt) this._bundledPress = true;
+    this._pressGot(m);
   }
   _counterPlay(myVamp, m, dir, mv){ this._playManeuver(myVamp, m, dir); this._range = dir; mv.n++; this._rnd.counter = mv.n; }   // the round row counts my counters (only in a round that had one)
   async _counters(myVamp, mv){       // the acting bot, after the other bot's answer was a maneuver: answer it while I want the range elsewhere, and wait for its answer each time
@@ -10486,12 +10488,12 @@ class Bot {
       const rg = this._rushGrantFor(myVamp, 'pr'), gPress = (rg && rg.pr > 0 && (!rg.dir || rg.dir === 'continue')) ? rg : null, gPressE = (rg && rg.pr > 0 && (!rg.dir || rg.dir === 'end')) ? rg : null;   // v0.6.236 (the Banu Haqim pilot, §3.2 item 3): a rush card's granted press (Hunter's Mark: 'This acting vampire gets 1 optional press during that combat'), either way unless its pressDir says one -- used before any press card; _wantPress still decides
       let continuing = false, pressTag = null;
       const mind = this._combatMind();
-      const bundled = mind && !!this._bundledPress;                                     // v0.6.156: superior Grapple / Hidden Strength [FOR] played THIS round
+      const bundled = mind && !!this._bundledPress && this._bundledPress !== 'end', bundledE = () => !!this._bundledPress && this._bundledPress !== 'continue';                                     // v0.6.156: superior Grapple / Hidden Strength [FOR] played THIS round
       const strayCan = !press && !bundled && !gPress && !!this._findStray();   // N4d: the Underbridge Stray can grant the press for a life (v0.6.236: not while a granted press waits)
       const mobCan = bundled ? null : this._w5MobPress();   // v0.6.230 (V5 wave 5): Mob Connections -- a lock, no card spent: before a press card
       const spendEnd = () => {                                                          // my press to END: the bundled optional press first, else the card
         let tag;
-        if(this._bundledPress){ this._bundledPress = false; tag = 'bundled:end'; }
+        if(bundledE()){ this._bundledPress = false; tag = 'bundled:end'; }
         else if(gPressE && gPressE.pr > 0){ this._useRushGrant(myVamp, 'pr'); tag = 'grant:end'; }   // v0.6.236: the granted press, before a press card
         else { tag = pressE.name + ':end'; this.hand.splice(pressE.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(pressE.name); this._emitPlay(pressE.name, 'combat-press-end', myVamp && myVamp.name); if(pressE.cost && pressE.cost.blood) myVamp.blood = Math.max(0, (myVamp.blood | 0) - pressE.cost.blood); this.fxClone({ name: pressE.name, kind: 'lib' }, 'presses to end', { actor: myVamp }); }   // v0.6.235: the press to END (pressE)
         this.note('Trainbot combat \u2014 ' + myVamp.name + ' presses to end: the press to continue is cancelled.');
@@ -10501,7 +10503,7 @@ class Bot {
       };
       if(hsFirstP && oppOpen && !oppOpen.none && oppOpen.continue){       // v0.6.202: the acting bot pressed to continue -- my answer is a press to end, or I let it stand (and say so: it waits for me)
         continuing = true;
-        const w = (mind && (pressE || this._bundledPress || gPressE)) ? this._v5PressEye(myVamp, () => this._wantPressToEnd(myVamp)) : null;   // v0.6.235: a card that may press to end (v0.6.236: or a rush card's granted press)
+        const w = (mind && (pressE || bundledE() || gPressE)) ? this._v5PressEye(myVamp, () => this._wantPressToEnd(myVamp)) : null;   // v0.6.235: a card that may press to end (v0.6.236: or a rush card's granted press)
         if(w) this.o.log('press (' + myVamp.name + '): ' + w.why);
         if(w && w.end){ await this._combatGate(true); if(sup(round)) return; pressTag = spendEnd(); continuing = false; }
         else { await this._combatGate(false); if(sup(round)) return; this._hsNothing(myVamp, 'press'); }
@@ -10555,7 +10557,7 @@ class Bot {
       if(oppP && oppP.none) oppP = null;                                              // v0.6.202: 'does not press.' -- no press
       if(oppP && oppP.continue){
         const wasMine = continuing;
-        if(!wasMine && mind && (pressE || this._bundledPress || (gPressE && gPressE.pr > 0)) && this._v5PressEye(myVamp, () => this._wantPressToEnd(myVamp)).end){   // v0.6.236: + a granted press not yet spent this step   // v0.6.235: a card that may press to end   // v0.6.156 (the project owner): press to END -- Ventrue's use of the press; a chase/snipe deck cancels a round it would lose
+        if(!wasMine && mind && (pressE || bundledE() || (gPressE && gPressE.pr > 0)) && this._v5PressEye(myVamp, () => this._wantPressToEnd(myVamp)).end){   // v0.6.236: + a granted press not yet spent this step   // v0.6.235: a card that may press to end   // v0.6.156 (the project owner): press to END -- Ventrue's use of the press; a chase/snipe deck cancels a round it would lose
           const w = this._v5PressEye(myVamp, () => this._wantPressToEnd(myVamp)); this.o.log('press (' + myVamp.name + '): ' + w.why);
           await this._combatGate(true);   // v0.6.202 (point 5): a hold stops it
           if(sup(round)) return;
@@ -10852,7 +10854,7 @@ class Bot {
       this._toAsh(dodge.name);   // v0.6.12 ash sweep
       if(dodge.cost && dodge.cost.blood) myVamp.blood = Math.max(0, (myVamp.blood | 0) - dodge.cost.blood);
       this.fxClone({ name: dodge.name, kind: 'lib' }, 'dodges', { actor: myVamp });
-      this._emitPlay(dodge.name, 'combat-dodge', myVamp.name);
+      this._emitPlay(dodge.name, 'combat-dodge', myVamp.name); this._pressGot(dodge);
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes: <b>' + esc(dodge.name) + '</b> \u2014 no damage either way this round.' });
       }
       this._rnd.strike = dodge.name; this._rnd.dealt = 0; this._rnd.taken = this._oppCarrionCrows ? this._oppCarrionCrows.n : 0; this._stealSettle(myVamp, 'dodge');   // v0.6.196: my dodge -- their steal does not reach me
@@ -10947,7 +10949,7 @@ class Bot {
       if(stealTake < steal.n) this.o.log('combat (' + myVamp.name + '): ' + (this._combatOppName || 'the opponent') + ' holds ' + stealTake + ' blood -- my steal of ' + steal.n + ' takes ' + stealTake);
       if(!steal.fromGrant) this.fxClone({ name: steal.name, kind: 'lib' }, 'steals ' + steal.n + ' blood', { actor: myVamp });   // v0.6.214: the grant's card was shown (and its play row written) before range
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes: steals ' + steal.n + ' blood.' });   // v0.6.172 (main v2.6.138, option 1): the client's ONE-line steal shape -- the human's panel shows "Stolen: N blood -- move it"; bot victims parse it (L12.strikeSteal)
-      if(!steal.fromGrant) this._emitPlay(steal.name, 'combat-steal', myVamp.name);
+      if(!steal.fromGrant) this._emitPlay(steal.name, 'combat-steal', myVamp.name); this._pressGot(steal);
       { const drained = Math.max(0, before + stealTake - (myVamp.cap | 0)); dealt = 0; strikeLine = myVamp.name + ' strikes with ' + steal.name + ' for 0 (steals ' + steal.n + ' blood' + (drained ? '; ' + drained + ' drains off at capacity ' + (myVamp.cap | 0) : '') + ')'; }   // v0.6.200 (point 19): stolen blood over capacity drains at once (it comes before mending) -- the line hid it and the play-test read a lost blood
       if(this._rnd){ this._rnd.stole = stealTake; this._rnd.stealLabel = 'Steal ' + steal.n; this._rnd.stealBase = before; this._rnd.stealCap = myVamp.cap | 0; this._rnd.stealN = steal.n | 0; this._rnd.stealAvail = this._stealAvail(); }   // v0.6.160: the steal is its own column (blood swing, not damage); v0.6.172: the client's own strike label. v0.6.202 (point 19): what a simultaneous steal from them needs (my blood before mine, my capacity, the card's number, what they held)
     } else if(pick.aggr && (pick.out | 0) > 0){   // v0.6.213 (V5 wave 1): an AGGRAVATED strike -- a card (Sculpt the Flesh [pro]), a weapon (Ivory Bow, Sword of the Archangel) or the hands under Claws of the Dead / Invigorate [pro]. Main's frozen CMB_LINE.agg: the opposing bot's L12.strikeAgg reads it as aggravated (it cannot be mended), a human's client the g field
@@ -10955,7 +10957,7 @@ class Bot {
         if(!strike.fromEquip){ const j = this.hand.indexOf(strike.name); if(j >= 0){ this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; } this._toAsh(strike.name); }   // by name: Claws of the Dead may have left the hand before it
         if(strike.cost && strike.cost.blood) myVamp.blood = Math.max(0, (myVamp.blood | 0) - strike.cost.blood); this._ipSpend(strike);
         this.fxClone({ name: strike.name, kind: 'lib' }, 'strikes for ' + pick.out + ' aggravated', { actor: myVamp });
-        this._emitPlay(strike.name, 'combat-strike', myVamp.name, !!strike.fromEquip);
+        this._emitPlay(strike.name, 'combat-strike', myVamp.name, !!strike.fromEquip); this._pressGot(strike);
       }
       dealt = pick.out | 0;
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes for ' + dealt + ' aggravated damage.' });
@@ -10967,7 +10969,7 @@ class Bot {
       if(strike.cost && strike.cost.blood) myVamp.blood = Math.max(0, (myVamp.blood | 0) - strike.cost.blood); this._ipSpend(strike);
       if(!strike.fromCommit) this.fxClone({ name: strike.name, kind: 'lib' }, 'strikes for ' + strike.n, { actor: myVamp });
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes with <b>' + esc(strike.name) + '</b> for ' + strike.n + '.' });
-      if(!strike.fromCommit) this._emitPlay(strike.name, 'combat-strike', myVamp.name, !!strike.fromEquip);
+      if(!strike.fromCommit) this._emitPlay(strike.name, 'combat-strike', myVamp.name, !!strike.fromEquip); this._pressGot(strike);
       dealt = strike.n; strikeLine = myVamp.name + ' strikes with ' + strike.name + ' for ' + dealt; this._v5AfterStrike(myVamp, strike, dealt);   // V5C: Weighted Walking Stick's counters
     } else if(sbN4 !== 0 || longFist){
       /* N4b: the boosted bare fist rides the strikeC CHANNEL ('with hands') so the
@@ -16707,7 +16709,7 @@ const IP_ACT = { bleed: 'bleed', hunt: 'hunt', equip: 'equip', attach: 'card', e
 const IP_MINE = e => e.do === 'control' && e.of === 'card' && e.to === 'me';   // 'you still control this card': whose it is where it lies (the adapter's ctl), nothing to do
 const IP_LACK = /^(?:that|who) has fewer life than (?:his or her|their|its) starting (?:amount|life)$/;   // an ally that lost some of its life: seen on the table
 const IP_LIB = c => !!c.count && !!c.count.of && c.count.of.where === 'library' && c.count.of.side === 'mine';   // so many cards left in my library: counted by me (libN)
-const IP_MILL = e => e.do === 'put' && e.from === 'library' && e.to === 'ash' && (e.of === 'card' || (e.of && e.of.kind === 'card' && Object.keys(e.of).length === 1)) && typeof e.n === 'number';   // 'burn the top 7 cards of your library'
+const IP_MILL = e => e.do === 'put' && e.from === 'library' && e.to === 'ash' && (e.of === 'card' || (e.of && ['card', 'library'].includes(e.of.kind) && Object.keys(e.of).length === 1)) && typeof e.n === 'number';   // 'burn the top 7 cards of your library'
 const IP_EACH = e => e.do === 'move' && !!e.from && e.from.n === 'all' && e.from.side === 'mine' && !e.from.left && typeof e.n === 'number' && (e.to === 'me' || e.to === 'aim');   // 'move 1 blood from each ready vampire you control to your pool': one move for each
 const IP_DOES = new Set(['blood', 'life', 'pool', 'counter', 'lock', 'unlock', 'burn', 'torpor', 'rescue', 'control', 'damage', 'draw', 'move', 'edge', 'phase', 'mpa', 'dpa', 'transfers', 'cannot', 'hand']), ipDoes = l => { const ok = L => ipArr(L).every(e => IP_DOES.has(e.do) || IP_MILL(e)); return ok(l.fx) && (!ipArr(l.or).length || l.or.some(o => ok(o.fx))); };   // what a hand play can do at all; the plan asks the rules file for the rest
 const IP_SAID = /^(?:(?:in|during) (?:a )?blood hunt referendums?|not during an action)$/i;   // the two conditions in words that the section judges (its SAID_OF)
