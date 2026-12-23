@@ -37,8 +37,7 @@ const said = r => { const m = new Map(); for (const w of ['text', 'defs', 'hand'
 function rawOf(c, R){
   const { card, W } = c, head = {}, lines = [], ones = [], sent = R.sentences ? R.sentences(card.text) : null;
   for (const r of c.rows) if (r.on === 'card'){ const v = said(r); if (v.length > 1) head[r.field] = { '?': v }; else if (v[0] !== null){ head[r.field] = v[0]; if (r.state === 'one') ones.push(r.field); } }
-  const A = (W.text && W.text.lines) || [], B = (W.defs && W.defs.lines) || [];
-  for (const on of KINDS){ const a = A.filter(l => l.on === on), b = B.filter(l => l.on === on), by = new Map(); for (const r of c.rows) if (r.on === on) by.set(r.line, (by.get(r.line) || []).concat(r));
+  for (const on of KINDS){ const a = RD.linesOf(W.text, on), b = RD.linesOf(W.defs, on), by = new Map(); for (const r of c.rows) if (r.on === on) by.set(r.line, (by.get(r.line) || []).concat(r));
     for (const [n, rows] of by){ const solo = rows.find(r => r.field === 'line'); let line, part, more, one = [];
       if (solo){ const src = solo.text !== undefined ? a[+n] : b[+String(n).slice(1)]; line = Object.assign({ on }, strip(solo.text !== undefined ? solo.text : solo.defs)); more = !!(src && (src._more || src.more)); part = src && src._part; }
       else { const pair = c.pairs && c.pairs[on] && c.pairs[on].find(p => p[0] === n), ta = a[n], tb = pair && pair[1] !== null ? b[pair[1]] : null, fx = []; line = { on };

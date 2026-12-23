@@ -63,13 +63,15 @@ function meet(x, y){   // -> [text's line, the definitions' line]
   const frame = l => PHASE.test(l.when) && (!l.lim || (l.lim.n === 1 && /^(turn|unlock)$/.test(l.lim.per) && !l.lim.by && !l.lim.of)); if (frame(a) && frame(b) && (a.lim || b.lim)) a.lim = b.lim = a.lim || b.lim;      // 'during your master phase, you can': once in it with each copy [advanced:1.2.1]
   return [a, b];
 }
+/* a witness's lines of one kind. What holds is cut into one effect a line: "cannot act or block" is one line with two effects for one of them and two lines for the other */
+function linesOf(w, on){ const L = ((w && w.lines) || []).filter(l => l.on === on); return on !== 'holds' ? L : [].concat(...L.map(l => (l.fx || []).length < 2 ? [l] : l.fx.map(e => Object.assign({}, l, { fx: [e] })))); }
 function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...} } -> rows
   const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); let alone = false; if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ let m = loose(field, v.text, v.defs); if (Array.isArray(m)){ alone = true; m = m[0]; } if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
     const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
     out.push({ id: card.id, name: card.name, on, line: i, field, state: who.length === 1 ? 'one' : vals.size === 1 ? alone ? 'one' : 'agree' : 'differ', ...Object.fromEntries(who.map(w => [w, v[w] === undefined ? null : JSON.parse(v[w])])) }); };
   if (W.text && W.defs && W.text.card && W.defs.card) for (const k of ['unique', 'trifle', 'outOfTurn', 'burnOption', 'body', 'words']) add('card', null, k, { text: W.text.card[k] === undefined ? undefined : J(W.text.card[k]), defs: W.defs.card[k] === undefined ? undefined : J(W.defs.card[k]), ...(W.hand && /unique|trifle|outOfTurn/.test(k) ? { hand: W.hand.flags[k] ? 'true' : undefined } : {}) }, { text: true, defs: true, hand: !!W.hand && !(k === 'unique' && !W.hand.flags.unique) });
   for (const on of ['play', 'use', 'then', 'holds']){
-    const A = ((W.text && W.text.lines) || []).filter(l => l.on === on).map(l => level(l, 'text', card)), B = ((W.defs && W.defs.lines) || []).filter(l => l.on === on).map(l => level(l, 'defs', card)), C = on === 'play' && W.hand ? W.hand.lines : [];
+    const A = linesOf(W.text, on).map(l => level(l, 'text', card)), B = linesOf(W.defs, on).map(l => level(l, 'defs', card)), C = on === 'play' && W.hand ? W.hand.lines : [];
     const sameTags = on === 'play' && A.length === B.length && A.every((a, i) => J((a.at || []).slice().sort()) === J((B[i].at || []).slice().sort()));
     const pairs = sameTags ? A.map((_, i) => [i, i]) : on === 'play' ? pairPlay(A, B) : align(A, B);
     (W.pairs = W.pairs || {})[on] = pairs;
@@ -118,7 +120,7 @@ function selfTest(o){   // a fault planted in each witness must be found, and no
   if (o.zero && fs.existsSync(path.join(o.zero, 'data', 'defs.json')) && fs.existsSync(path.join(__dirname, '..', 'vtes.json'))){ const g = readAll(Object.assign({}, o, { card: 'Govern the Unaligned' })).all[0]; ok(g && g.rows.length > 8 && !g.rows.some(r => r.state === 'differ'), 'Govern the Unaligned: ' + (g ? g.rows.filter(r => r.state === 'differ').map(r => r.line + ':' + r.field) : 'not found')); }
   console.log('cards/readings --self-test: ' + (n - f) + ' of ' + n + ' checks passed'); return f === 0;
 }
-module.exports = { readAll, rowsOf, table, level };
+module.exports = { readAll, rowsOf, linesOf, table, level };
 if (require.main === module){
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
   const o = { zero: opt('--zero', path.join(os.homedir(), 'zero-vtes')), rules: opt('--rules', path.join(__dirname, '..', '..', 'client', 'elysium-rules.js')), wave: +opt('--wave', 5), only: +opt('--only', 0), part: opt('--part'), card: opt('--card') };
