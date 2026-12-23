@@ -1328,8 +1328,8 @@ const RULES=(function(){
       case 'endAction': if(live && mine) over(a,'ended',f.card||'void'); return st;
       case 'first': if(live) a.first=f.name; return st;                                          // the target of the action is the acting minion of its combat
       case 'cut': if(live && !mine && (!f.of || !a.name || f.of===a.name) && (!f.ref || a.ref)){ if(f.name) note({ what:'cut', name:f.name, card:f.card, lvl:f.lvl }); a.cut=true; if(f.burn) a.slain=true; over(a, a.fight && a.fight.via==='block' && !f.of ? 'blocked' : 'ended', f.card); } return st;   // somebody else's card ends the action (of: before the block was resolved, and nothing more can be played on it [RTR 20180719] [ANK 20200207]). One that cancels the combat leaves the block as it is: blocked
-      case 'goesOn': if(a && a.by===by && a.blocker && (!a.name || a.name===f.name) && (live || a.out==='blocked')){                                             // 'continue the action as if unblocked': who declined to block does not get another chance, the Methuselah whose minion blocked may try with another [ANK 20190116]
-          const t=a.blocker; a.step='block'; a.out=null; a.why=null; a.fight=null; a.blocker=null; a.att=null; a.word=false; a.sv=int(a.sv!=null ? a.sv : a.st)+f.n; a.tries++; a.cont=true; a.failed=(a.failed||[]).concat([{ by:t.by, name:t.name, cid:t.cid }]); settle(a); a.log.push({ by, what:'play', name:f.name, card:f.card }); } return st;
+      case 'goesOn': if(a && a.by===by && a.blocker && (!a.name || a.name===f.name) && (live || a.out==='blocked')){                                             // 'continue the action as if unblocked': who declined to block does not get another chance, everybody else does, the minion that blocked too [ANK 20190116]: onward(), of row 6
+          Object.assign(a, onward(a, f.n)); a.log.push({ by, what:'play', name:f.name, card:f.card }); } return st;
       case 'fights': st.act=begin(st, by, { kind:'rush', name:f.name, cid:f.cid, to:f.to, obj:f.obj, card:f.card }, T); st.n=st.act.n; st.act.step='fight'; st.act.fight={ a:{ seat:by, name:f.name, cid:f.cid||null }, b:{ seat:seatNamed(T, f.to), name:f.obj, cid:null }, via:'action' }; return st;   // a card's own combat, after an action: nobody blocks it
       case 'only': if(live && a.ref) a.ref.only=f.sect; return st;
       case 'cancelCard': if(live && a.card && a.card===f.card){ if(!a.tries && (a.step==='block' || a.step==='open')) a.never=true; if(!a.log.some(x=>x.what==='blocked')) st.did=unmade(st.did, a); over(a,'ended',f.card); } return st;   // canceled as its card is played, the action never was (never): its minion does not lock, and may try again. Not after a block: that attempt has reached its resolution [advanced:3.5.1]
@@ -1892,8 +1892,8 @@ const RULES=(function(){
        twin (another minion of its Methuselah has the same name), on:[{ text, seat, by }] (the cards on it one by one, whose they are, and the id of the minion that played them).
      act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
      T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
-  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0' };
-  const { stands, outcome, mayAttempt, awake, mayReact }=(function(){
+  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0' };
+  const { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats }=(function(){
     const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
     const any3=L=>L.some(x=>x===true) ? true : L.some(x=>x===null) ? null : false, all3=L=>L.some(x=>x===false) ? false : L.some(x=>x===null) ? null : true;       // or, and: with a third value for what cannot be told
     /* Is this one of those a text speaks of? unfit() with a third answer: what the words ask for and the minion does not say */
@@ -1997,7 +1997,27 @@ const RULES=(function(){
       if(n){ if(m.vampire===undefined) hazy('whether it has blood or life to pay with'); else { price={ [m.vampire ? 'blood' : 'life']:n }; if(m.blood===undefined) hazy('how much '+(m.vampire ? 'blood' : 'life')+' it has'); else if(int(m.blood)<need) bad('price', 'cannot pay the '+need+(m.vampire ? ' blood' : ' life')+' it takes'); } }   // an ally may play a card with its last life [ANK 20180928-1]
       const r=R.find(x=>x.ok===false)||R[0]; return r ? Object.assign(r, { price }) : yes({ price });
     }
-    return { stands, outcome, mayAttempt, awake, mayReact }; })();
+    /* 6. May the blocked action go on as if it had not been blocked, and what does it look like then? n: the stealth that comes with it. The caller asks when the combat is over, for that is when such an effect happens: one that continues, or a new one, takes it away [LSJ 19980109].
+       Only a blocked action goes on [RTR 19970630], also one whose combat was cancelled [LSJ 20090322]; not while another combat waits (act.queue) [ANK 20250613]; not when its minion is not ready, or has been away since (who.gone) [ANK 20220218]; and its card has to lie in the ash heap still (act.lost: it does not) [LSJ 20070808-1].
+       The act that comes back: all that was played on it holds, also what belonged to the block; who has declined to block has done so for good; the minion that blocked may block again, on the wake it had if it had one [RTR 19941109] [ANK 20190116] [LSJ 19991220]. blocked: there was a block, so it may not be taken again when a card cancels it now (outcome) */
+    function onward(act, n){ const a=Object.assign({}, act, { no:Object.assign({}, act.no), order:(act.order||[]).slice(), at:0, blocked:true, step:'block', out:null, why:null, fight:null, blocker:null, att:null, word:false, cont:true, sv:int(act.sv!=null ? act.sv : act.st)+int(n), tries:int(act.tries)+1 }); settle(a); return a; }
+    function goesOn(act, n){
+      const P={ act:null }; if(!act || (act.out===undefined && !act.step && !act.fight)) return dunno('what became of the action', P); const w=act.who, F=act.fight, f=F && F.via==='block', bad=(c, t)=>no(c, t, P);
+      if(act.out ? act.out!=='blocked' : !f) return bad('notBlocked', 'cannot go on: it has not been blocked'); if(F && !act.out && !F.over) return bad('fight', 'cannot go on yet: its combat is not over'); if((act.queue||[]).length) return bad('queued', 'cannot go on: another combat waits');
+      if(act.lost) return bad('card', 'cannot go on: its card is no longer in the ash heap'); if(w && w.gone) return bad('gone', 'cannot go on: its minion has been away from the ready region'); if(!w || w.zone===undefined) return dunno('where the acting minion is', P); if(w.zone!=='ready') return bad('notReady', 'cannot go on: its minion is not ready');
+      return yes({ act:onward(act, n) });
+    }
+    /* 7. The combats of an action, in the order they take place: [{ via, a, b, card, ok, why }], a and b by their ids. how: the word of outcome() for what became of the action, or act.out. via 'block': the one that a block leads to, with act.blocker, unless none follows (act.noFight; nobody fights over leaving torpor [rulebook:effect-in-leave-torpor-see-torpor]);
+       'action': the one that the action itself is, with act.foe. Then 'queue': act.queue, what a card has set up for later in the action -- one at most, whatever its words [RTR 20250612] [LSJ 20021121]; it comes after the block's combat, or after the action's effects when nobody blocked it [ANK 20250613]. after:true: 'after the action resolution', as Siren's Lure says it [ANK 20250614].
+       An action that ends first takes them all along [LSJ 20090826]. Each is asked about as it would begin: somebody who is not ready then does not fight [ANK 20220429] [rulebook:combat], and two minions of one Methuselah never do. What becomes of one that waits when a card makes the action fail, no source says */
+    function combats(act){
+      const how=act.how || (act.out==='success' ? 'resolved' : act.out), O=how ? outcome(act, how) : null, L=[], put=(via, a, b, v, card)=>{
+        const s=x=>x && (x.seat!==undefined ? x.seat : x.by), z=[a, b].map(x=>x ? x.zone : undefined); if(!v) v=!O ? dunno('what became of the action') : how==='failed' ? { ok:null, why:{ code:'unsettled', txt:'a card made the action fail: no source says whether a combat that waits takes place' } } : /^(?:ended|cancelled|never)$/.test(how) ? no('ended', 'does not take place: the action ended first') : null;
+        if(!v) v=z.some(x=>x!==undefined && x!=='ready') ? no('notReady', 'does not take place: one of them is not ready') : a && b && s(a)!==undefined && s(a)===s(b) ? no('own', 'does not take place: both are minions of one Methuselah') : z.some(x=>x===undefined) ? dunno('where one of them is') : yes(); L.push(Object.assign({ via, a:a ? a.id||a.cid : null, b:b ? b.id||b.cid : null, card:card||null }, v)); };
+      if(O && O.blocked) put('block', act.who, act.blocker, act.noFight || (ACTS[act.kind]||{}).noFight ? no('noCombat', 'no combat follows this block') : null, null); else if(act.foe) put('action', act.who, act.foe, O && O.success && !O.effect ? no('noEffect', 'does not take place: the action has no effect') : null, act.card);
+      (act.queue||[]).forEach((x, i)=>put(x.after ? 'after' : 'queue', x.a, x.b, i ? no('queued', 'cannot be set up: another combat waits') : null, x.card)); return L;
+    }
+    return { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats }; })();
 
   return { VERSION, PHASES, ACTS, TITLES, onlyOne, ofKind, onceAGame, slaveTo, musters, mustName, pollSeat, thing, transfers, after, preyOf, predatorOf, seatNamed, blockOrder, impulse, mayAct, mustHunt, minionPhase, did, playedBefore, anarchCost, titleVotes, isPriscus, 
            titleGiven, titleHead, titleSeat, titleSect, oneOf, gives, learns, capacity, barred, forced, handSize, phaseActs, prisciBlock, torporCost, kindStealth, sways, swayAct, noBlock, kinds, refVotes, burnVotes, pollOnly, pollLess, noLock, noHunt, outOfTurn, infernal, stuns, keepsLocked, phaseLines, 
@@ -2005,7 +2025,7 @@ const RULES=(function(){
            said, usable, players, need, meets, isA, flies, bars, mayUse, lacks, misses, bleeds, atOnce, several, join, cost, tolls, toll, bill, want, clansIn, isPlace, stays, puts, perhaps, counters, 
            pair, brings, helps, leaves, stillSo, aim, suits, unfit, unfitThing, rushes, rushedBy, rushOne, rushAll, among, replaceWhen, holds, due, DISC, hear, read, cardNamed, demands, folk, termSays, termsText, readTerms, 
            fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, lying:LIES.lying,
-           ROWS, stands, outcome, mayAttempt, awake, mayReact };
+           ROWS, stands, outcome, mayAttempt, awake, mayReact, goesOn, combats };
 })();
 /*@@RULES-FILE-END@@*/
 if(typeof module!=='undefined' && module.exports) module.exports=RULES;
