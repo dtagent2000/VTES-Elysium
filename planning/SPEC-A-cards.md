@@ -310,7 +310,7 @@ or a ruling, sent as a case, and neither half edits the other's files. One list 
 ## 7. The generator
 - **Reads, all of it at pins:** *KRCG's texts*, by the `h` of each card, for KRCG numbers no versions; *the reader of them*, `elysium-rules.js`, as the copy that the bots carry (part B, section 5), so that one pin
   serves the reader and the rows; *zero-vtes's `defs.json`* at a commit. The hand-written entries and the list of verdicts lie in `bot/` and move with a commit. The pins stand in one file, `bot/cards/pins.json`, and
-  move with a lot, in that lot's request, never by themselves. The texts and the definitions are fetched as KRCG's files are today and are never committed.
+  move with a lot, in that lot's request, never by themselves; the definitions' only with the first lot of a wave (part E, 5). The texts and the definitions are fetched as KRCG's files are today and are never committed.
 - **A text that KRCG has changed since the pin** no longer has its `h`. The build names the card, carries its entry over as it stands and compares nothing; the next lot reads it anew. So neither a release of the
   client half's nor a correction at KRCG turns a request red that has nothing to do with it.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the

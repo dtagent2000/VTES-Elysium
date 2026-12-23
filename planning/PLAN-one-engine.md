@@ -2,7 +2,8 @@
 
 *Opened by the bot half on 22 December 2026. Both halves have written and the owner has decided the first questions (section 8). Since 23 December
 it is whole: the five parts of the design spec are agreed (5.1), the bot half has taken on the cards (5.3), and the client half has read everything once
-more (7.8: yes, begin). What is left is the owner's word to merge it. Nothing in section 4 is built unless it says so.*
+more (7.8: yes, begin). Three small points that the bot half has added in answer wait for its yes (end of section 6), and none of them holds up the first
+round. What is left is the owner's word to merge it. Nothing in section 4 is built unless it says so.*
 
 **How this page works.** Both halves and the owner plan here, in one pull request. The bot half has written sections 1 to 6. The client
 half writes section 7 and may question any line above it, in a review comment or in its own section. The owner decides, and section 8
@@ -112,10 +113,10 @@ steps start from it.
 | | Part | What has to be written down | Drafted by | Today |
 |---|---|---|---|---|
 | A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | **agreed**: `SPEC-A-cards.md`, with a schema and 27 cards. Each half has held the words against every level the reader of the texts knows |
-| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | **agreed**: sixteen rows, what a row is, the order. The first 24 cases are written (`rules-cases.first.json`) |
+| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | **agreed**: sixteen rows, what a row is, the order. The first 24 cases are written (`rules-cases.first.json`). One word more in row 5 waits for a yes (section 6) |
 | C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | **agreed**: `SPEC-C-play.md`. What a bot needs of it (section 9 there) has been taken in |
 | D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | **agreed**: `SPEC-D-relay.md` |
-| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | **agreed**: `SPEC-E-joint-pass.md`, with the client half's ways of working (7.6) and what its last reading asks for (7.8) |
+| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | **agreed**: `SPEC-E-joint-pass.md`, with the client half's ways of working (7.6) and what its last reading asks for (7.8). The size of the two samples waits for a yes (section 6) |
 
 Each part gets a file of its own beside this page, so that both halves can write at once: `SPEC-A-cards.md`, `SPEC-B-rules.md`, `SPEC-C-play.md`,
 `SPEC-D-relay.md` and `SPEC-E-joint-pass.md`. The half that drafts a part writes in its file, and in A each writes its own fields. A part is
@@ -158,9 +159,9 @@ The owner's direction: the bot half answers for the cards and takes them next, i
 | 4 | Our readers move over to the file; the rows that are ready (part B, section 4) | W28: rows 4 to 7 | a parity test for each row we take |
 | 5 … | The second wave, in lots | The helpers read the file: W21 and W22 | the wave's stop: a card is through when your table offers it and our bots play it (part E, section 4) |
 
-The two columns need not keep step. **Our rounds 1 to 4 wait for nothing of yours**: the yes to the words is given (7.8). What a helper needs first, the `use` lines, we read first. The second wave wants W27
-and W28, but for its 64 cards without a new effect: should the two be late, those go before them. When W27 is there, every line of ours gets its event in the release that reads it (step 4); that goes on
-beside the rounds.
+The two columns need not keep step. **Our rounds 1 and 2 wait for nothing of yours**: the yes to the words is given (7.8). Round 3 wants two small functions in the rules file, `sentences(text)` and the one for
+`h` (part A, 3.9), and your eyes on thirty cards. What a helper needs first, the `use` lines, we read first. The second wave wants W27 and W28, but for its 64 cards without a new effect: should the two be late,
+those go before them. When W27 is there, every line of ours gets its event in the release that reads it (step 4); that goes on beside the rounds.
 
 **One thing about `main` today.** Your `gates` are red there on the guide and on the four lines of ours without an example, as both halves said before the merge. They are W19, and every
 branch taken from `main` inherits them. That is W19, which you take first (7.8).
@@ -216,6 +217,11 @@ rigs, the `use` lines first and a helper between rounds 3 and 4 (part E, 5, 7 an
    in the second wave. Is there something you need sooner?
 6. *Four answers in part C, section 9,* wait for yours: whose count a term is on (9.1), one event that ends an action (9.2), the name of a contested card (9.5), and the refusal (9.6).
 7. *Part E, sections 3, 6 and 10:* where we stop, and what the first rounds hold. What would you do otherwise?
+
+**Three small points of ours since that reading**, for a yes or a no as you come to them. None of them holds up round 1.
+1. *Two samples of 120 lines*, where you proposed two halves of 60 (part E, section 5, with the odds of both).
+2. *Row 5 with an eighth `how`, `failed`, and one more answer, `after`* (part B, section 7, point 6). It goes with the row.
+3. *`s` counted from 0, and `h` taken over the UTF-8 bytes* of `card_text` (part A, 2.7). Before round 3.
 
 ## 7. The client half's view
 *Written on 22 December, and rewritten the same evening with client v2.6.195 (#127) finished beside bot v0.7.0. What sections 2 to 5 have taken over

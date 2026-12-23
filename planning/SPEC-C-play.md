@@ -157,8 +157,8 @@ were answers and additions. Since 23 December they stand in the sections above, 
    `'against'` or `'none'` ("no more from me"), `n`, and `by` when the votes are one minion's. A bot reads the vampire out of the number today and can name the wrong one (4.12).
 
 ### 9.2 One event that ends an action: `over`
-Our bot closes its record of an action on one of five sentences: *It resolves*, *Blocked. Combat begins.*, *… the action of VAMP ends …*, *VAMP's action ends
-unsuccessfully.* and *… has no effect …*. We would rather have one event, written by the acting side, whatever became of the action:
+Today an action is over in any of half a dozen sentences and more: *It resolves*, *Blocked. Combat begins.*, *… the action of VAMP ends …*, *VAMP's action ends unsuccessfully.*, *… has no effect …*,
+*… has no target …*, *… fails …*. A reader has to know them all, and each half has missed at least one of them. We would rather have one event, written by the acting side, whatever became of the action:
 `{ p: 'over', on, how, cost }`, with `how` in the eight words of `outcome` (part B, row 5). It takes the place of `paid`, whose
 `cost` and `short` it carries. `end` keeps what it is for: which card ended it.
 
