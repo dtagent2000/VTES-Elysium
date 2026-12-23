@@ -1331,7 +1331,7 @@ class Bot {
     if((m.t === 'chat' || m.t === 'say' || m.t === 'log') && m.who && m.who !== this.o.name){ this._floorSeen(m); this._refHeardOf(m); }   // v0.6.240 (D-137): another seat's bubble holds the floor -- stamped before any handler queues my answer; the vote round hears its voters
     if(BEAT_VERBS.has(m.t) && m.who && m.who !== this.o.name) this._lastTableAt = Date.now();   // v0.6.152 (the project owner found that the bot answered quick phrases and blocks in the same instant): a visible act by SOMEBODY ELSE re-anchors my beat -- _pace waits paceMs from the latest of my own act and the table's, so a human's 'No block' / Block! / tally is always followed by a breath before I move. Server ledger lines carry no who and never re-anchor (they echo MY acts).
     try{ const ev = m.play ? this._evTake(m) : null;   // the play event beside the line (EVC)
-      if(ev === EV_TWICE) this.o.log('said already, and read then: ' + m.play.p + ' ' + m.play.id + ' from ' + m.who); else if(!ev) h(m); else { const was = this._evCur, to = this._evTo; this._evCur = ev; this._evTo = this._evMineOf(ev); try { if(!this._evRead(m, ev)) h(m); this._evAfter(m, ev); } finally { this._evCur = was || null; this._evTo = to || null; } } }                       // one bad message must never kill the process --
+      if(ev === EV_TWICE) this.o.log('said already, and read then: ' + m.play.p + ' ' + m.play.id + ' from ' + m.who); else if(!ev) h(m); else { const was = this._evCur, to = this._evTo, K = this._evMarks(ev); this._evCur = ev; this._evTo = this._evMineOf(ev); try { if(!this._evRead(m, ev)) h(m); this._evAfter(m, ev); } finally { this._evCur = was || null; this._evTo = to || null; this._evKept(ev, K); } } }                       // one bad message must never kill the process --
     catch(e){ this.o.log('handler error (' + m.t + '):', e.message); }   // the launcher seats a whole table in ONE process
     try{ this._replaceLate(); }        // v0.6.239 (the sweep register 14.1): a card played in another seat's turn is replaced once my part in its action is over
     catch(e){ this.o.log('replace error:', e.message); }
@@ -5247,7 +5247,7 @@ class Bot {
     this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1;
     this._toAsh(rd.name);
     this._dueAdd(p); if(rd.all) rd.n = p.amount | 0; if(rd.lock) rd.vamp.locked = true;   // V5C
-    this._emitPlay(rd.name, 'react-reduce', rd.vamp.name, false, { mo: rd.mo, n: -(rd.n | 0) });
+    this._emitPlay(rd.name, 'react-reduce', rd.vamp.name, false, { mo: rd.mo, n: -(rd.n | 0) }); if(rd.lock){ const o = this._evOwn && this._evOwn.get(this._evLast); if(o) o.lock = true; }
     if(rd.cost) rd.vamp.blood = Math.max(0, (rd.vamp.blood | 0) - rd.cost);   // v0.6.233 (RED 2): the card's blood (Sentry Signal) -- it was never paid
     if(p.reacted) p.reacted.add(FX_NORM(rd.name));
     this._cutSum(p, -rd.n);
@@ -9501,8 +9501,8 @@ class Bot {
        Target: suffix naming the new target's pool -- identical to what a human client sends when
        pool-targeting someone and clicking "Bleed N" (targetSuffix() appends "Target: X's pool."). */
     this._dueAdd(p); this._evBounced(p, this._seatOfName(newPreyName)).forEach(x => this.note('Trainbot: ' + x.card + ' asks for a target with ' + x.max + ' pool or less \u2014 against ' + newPreyName + ' its +' + x.n + ' is the acting side\u2019s to take off.'));
-    const actVamp = p.actingVampName || 'A minion';   // fallback if the vampire name wasn't captured (a legacy pending, or a human's log line where m[1] wasn't a vampire name we recognize -- belt-and-suspenders, shouldn't happen in practice)
-    this.send({ t: 'log', html: '<b>' + esc(actVamp) + '</b> bleeds for ' + p.amount + '. Target: ' + esc(newPreyName) + "'s pool.", play: p.evId ? this._evMake('act', { id: p.evId, theirs: true, on: null, kind: 'bleed', n: p.amount | 0, st: this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : p.st0 | 0, tg: this._evSeat(this._seatOfName(newPreyName)) }) : undefined });
+    { const o = this._evOwn && this._evOwn.get(this._evLast); if(o && o.w === 'react-bounce') Object.assign(o, { pend: p, to: newPreyName, lock: bounce.lock === true }); }
+    this._evBleedAt(p, newPreyName);
     this._atSpent(bounce.vamp);
     if(p.lateDue && p._lateWord === 'It resolves' && this._isHumanName(p.who)) this.chat('Trainbot: ' + p.who + ', I bounced it to ' + newPreyName + ' \u2014 say It resolves again once ' + newPreyName + ' has answered.');   // v0.6.237 (the egress review, pass 3): the bounce came on the actor's It resolves -- the new target waits for theirs (it vanished)
 
@@ -9523,7 +9523,7 @@ class Bot {
     if(bloodCost) vamp.blood = Math.max(0, (vamp.blood | 0) - bloodCost);
     if(mod.costEdge) this.edge = false;     // burns the CURRENT Edge as Leverage's own cost
     if(mod.edgeLock) av.edgeLocked = true;  // steg 4 (16 July, real card_text): "You cannot gain the Edge this action. If you would get the Edge, it is burned instead." -- corrects steg 2's wrong assumption that a burn-then-regrant was fine; checked at final resolution below
-    if(mod.limited){ av.limitedUsed = true; if(typeof mod.poolMax !== 'number') av.limitedFlat = true; }  // steg 4: only ONE (limited) bleed modifier per action (Conditioning/Bonding both carry it) -- Leverage itself is exempt (its own text: "does not count against the limit"), so this only ever gets set by a genuinely (limited) card
+    if(mod.limited){ av.limitedUsed = true; if(typeof mod.poolMax !== 'number') av.limitedFlat = mod.name; }  // steg 4: only ONE (limited) bleed modifier per action (Conditioning/Bonding both carry it) -- Leverage itself is exempt (its own text: "does not count against the limit"), so this only ever gets set by a genuinely (limited) card
     if(typeof mod.poolMax === 'number') (av.condBleed = av.condBleed || []).push({ card: mod.name, n: mod.n, max: mod.poolMax, limited: !!mod.limited, on: true });   // Foreshadowing Destruction [DOM]: 'if the target Methuselah has 9 or fewer pool' is asked again of a new target (_v5Retarget)
     this._blSum(av, mod.n);
     this.fxClone({ name: mod.name, kind: 'lib' }, '+' + mod.n + ' bleed', { actor: vamp });
@@ -12695,7 +12695,7 @@ class Bot {
            from now on, and takes its limited slot (no Conditioning after it). The table hears it in the frozen add line once the blocks are
            declined (_sayOwedAdd), where a bot actor's modifiers speak: an add line inside the contest ends a receiving bot's block (L12.add). */
         this._blSum(av, st.bleed); av.owedAdd = { n: ((av.owedAdd && av.owedAdd.n) | 0) + st.bleed, card: st.name }; av.ownTotal = true;   // ownTotal: a reduction is read off my total, never the target's stated one (the reduce handlers)
-        if(st.limited) av.limitedUsed = av.limitedFlat = true;
+        if(st.limited){ av.limitedUsed = true; av.limitedFlat = st.name; }
       }
     }
     this.fxClone({ name: st.name, kind: 'lib' }, '+' + st.s + ' stealth', { actor: av.v });
@@ -12934,7 +12934,7 @@ class Bot {
           if(av.played) av.played.add(FX_NORM(cb.name));
           this.hand.splice(cb.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1;
           this._toAsh(cb.name);   // v0.6.12 ash sweep
-          this._emitPlay(cb.name, 'cancel-block', av && av.v && av.v.name, false, { mo: cb.mo });   // v0.6.139: this spend left no trace row (CLAUDE.md 43c)
+          this._emitPlay(cb.name, 'cancel-block', av && av.v && av.v.name, false, { mo: cb.mo, who });   // v0.6.139: this spend left no trace row (CLAUDE.md 43c)
           if(cb.cost) av.v.blood = Math.max(0, (av.v.blood | 0) - cb.cost);
           if(cb.pay){ av._lookQ = (av._lookQ | 0) + 1; this._payCancelWindow(av, a, cb, who).catch(e => this.o.log('as-played error:', e.message)).finally(() => { av._lookQ = Math.max(0, (av._lookQ | 0) - 1); }); return; }   // v0.6.233 (V5 wave 6a, D-123): True Love's Face -- the card lands in its 'as played' window first (D-122's); the verdict clock waits for it
           this.fxClone({ name: cb.name, kind: 'lib' }, 'cancels the block', { actor: av.v });
@@ -13935,7 +13935,7 @@ class Bot {
       this._actorQueue = actors;   // v0.6.64 (B-fix): the LIVE queue -- Warsaw's refresh pushes the actor back on and the index loop revisits it
       this._turnAttempts = 0;   // v0.6.143: block attempts my prey has made against me THIS turn. v0.6.206: `this._probe = null` sat here, after _probeOrder had set it -- the reservation never took effect (it is reset at the top of _probeOrder now)
       this._actAgainUsed = new Set(); this._actAgainN = {}; this._lastAct = null; this._turnActs = {};   // v0.6.123: per minion phase; v0.6.129: + the per-minion ledger of what was already done this turn
-      for(let _ai = 0; ; _ai++){   // v0.6.64: index form over the LIVE queue (a for..of snapshot made the refreshed vampire's extra action an illusion). v0.6.126: the act-again look is ONE visible step at the top of every pass -- including the pass AFTER the last actor, which is why the exit test sits below it (it was hidden in the for-condition as _actAgainTail)
+      for(let _ai = 0; ; _ai++) try {   // (the catch: _evNeverWas)   // v0.6.64: index form over the LIVE queue (a for..of snapshot made the refreshed vampire's extra action an illusion). v0.6.126: the act-again look is ONE visible step at the top of every pass -- including the pass AFTER the last actor, which is why the exit test sits below it (it was hidden in the for-condition as _actAgainTail)
         if(!this.out && (this.pool | 0) <= 0) this._oust(false);   // v0.6.210: a cost of my own this phase took my last pool (an equipment paid at resolution) -- ousted before the next action
         if(this.out) break;
         if(this._gameOver()) break;   // v0.6.221 (D-113): no act-again after the game's last oust either
@@ -14757,7 +14757,7 @@ class Bot {
         if(this._actingVamp && this._actingVamp.target) this._lastBleed = { seat: this._actingVamp.target, vamp: v.name, at: Date.now(), how: this._actingVamp.resolving };   // v0.6.237: a human's late bounce is told it came too late (_humanBounce)
         this._actingVamp = null;
         this._flushDraws();
-      }
+      } catch(e){ if(!this._evNeverWas(e)) throw e; }   // the card of the action was cancelled as it was played: the action never was
 
       if(this._gameOver() && !this.out){ this._actingVamp = null; this._flushDraws(); this._endTurnAtGameOver('minion'); return; }   // v0.6.221 (D-113): the game ended in my minion phase -- no influence, no discard
 
@@ -15085,7 +15085,7 @@ const V5C = {
       c.terms.filter(t => t.k === 'stealth').forEach(t => { if(av.tallied) this._bumpTallyA(t.n); else av.annStealth = (av.annStealth | 0) + t.n; });
       { const n = c.terms.find(t => t.vamp); const st = c.terms.reduce((k, t) => k + (t.k === 'stealth' ? t.n | 0 : 0), 0); this._emitPlay(c.name, 'announce', v.name, false, { at: c.at, st: st || undefined, n: c.bleed || undefined, tg: n ? this._evTg({ seat: this._seatOfName(n.owner), name: n.vamp }) : null }); }
       say.forEach((x, i) => this.send({ t: 'log', html: c.terms[i].k === 'stealth' ? '<b>' + esc(v.name) + '</b> plays ' + esc(c.name) + ': +' + c.terms[i].n + ' stealth.' : '<b>' + esc(c.name) + '</b> \u2014 ' + esc(x) + '.', play: this._evTermOf(c.name, c.terms[i]) }));   // V5_TERMS / L12.blockBar
-      if(c.bleed){ act.n = (act.n | 0) + c.bleed; av.n = act.n; av.limitedUsed = av.limitedFlat = true; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(c.name) + '</b>: +' + c.bleed + ' bleed.' }); }
+      if(c.bleed){ act.n = (act.n | 0) + c.bleed; av.n = act.n; av.limitedUsed = true; av.limitedFlat = c.name; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(c.name) + '</b>: +' + c.bleed + ' bleed.' }); }
       av.annSay = (av.annSay || []).concat(say.map(x => c.name + ': ' + x.replace(/ this action$/, '')));
       this._emit('ann-mod', { vamp: v.name, card: c.name, at: c.at, terms: c.terms.map(t => t.k + (t.vamp ? ':' + t.vamp : '')), net: c.net, pBlock: c.pBlock, stakes });
     }
@@ -15113,7 +15113,7 @@ const V5C = {
     const nm = this._condBlockerName(av.v) || 'the blocking minion', c = hc.helper;
     if(av.played) av.played.add(FX_NORM(hc.name));
     this.hand.splice(hc.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(hc.name);
-    this._emitPlay(hc.name, 'cancel-block', c.name, false, { at: hc.at });
+    this._emitPlay(hc.name, 'cancel-block', c.name, false, { at: hc.at, who });
     if(hc.cost) c.blood = Math.max(0, (c.blood | 0) - hc.cost);
     c.locked = true;
     this.fxClone({ name: hc.name, kind: 'lib' }, '[' + hc.at + '] cancels the block', { actor: c });
@@ -15641,7 +15641,7 @@ const V5C = {
       if(o && ((av.n | 0) + 1 >= left || ((o.blood | 0) >= 2 && left <= 12))) return { name: v.name, n: 1, key: 'copy', say: 'burns 1 life from another', play: () => { this._v5Drain(o, 1); if((o.blood | 0) <= 0) this._v5Burn(o, 'its last life'); } }; }
     return null; },
   _v5PlayPump(v, p){                 // the play line, then the frozen add line (L12.add): the target's window opens again
-    const av = this._actingVamp; av.pumps5.add(p.key); p.play(); this._blSum(av, p.n); av.ownTotal = true; if(p.limited) av.limitedUsed = av.limitedFlat = true; this.push();
+    const av = this._actingVamp; av.pumps5.add(p.key); p.play(); this._blSum(av, p.n); av.ownTotal = true; if(p.limited){ av.limitedUsed = true; av.limitedFlat = p.name; } this.push();
     const by = p.by || v; if(p.by) this.fxClone({ name: p.name, kind: 'lib' }, '+' + p.n + ' bleed', { actor: by });
     this.send({ t: 'log', html: '<b>' + esc(by.name) + '</b> ' + (p.say || 'plays') + ' <b>' + esc(p.name) + '</b>: +' + p.n + ' bleed.' });
     this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> adds +' + p.n + ' bleed (= ' + av.n + ').' }); this._emit('v5-pump', { vamp: v.name, card: p.name, n: p.n, total: av.n }); },
@@ -16124,7 +16124,7 @@ const V5C = {
     const p = this.pending, t = this.tally; if(!p || !v || !t || t.mode !== 'block') return; const had = (p.icpKept && p.icpKept.get(v.id)) | 0, n = had + Math.max(0, (t.b | 0) - (this._equipIntercept(v, p) + this._hostedIntercept(v, p) + this._cryptIntercept(v, p))); if(n > had) (p.icpKept || (p.icpKept = new Map())).set(v.id, n); },
   _v5MistOn(v, f){ const g = this._mistGo; return !!(g && v && g.v === v.name && !g.used && (v.blood | 0) >= (((f || g.f).pay) | 0) && this._v5MistMay(f || g.f)); },
   _askBlock(question, askOpts){      // the block question of every action (_askBlock0), and the action that goes on after it
-    const av = this._actingVamp; const first = !!av && !av.asked; if(av){ av.asked = true; av.blockDone = false; this._foughtBlock = null; } const p = this._askBlock0(question, askOpts); if(first && av){ av.ask0 = this._ask; av.q0 = question; } if(first) this._v5WarsawAsk(this._ask ? !!this._ask.undirected : !av.target);
+    const av = this._actingVamp; if(av && av.never) return Promise.reject(EV_NEVER); const first = !!av && !av.asked; if(av){ av.asked = true; av.blockDone = false; this._foughtBlock = null; } const p = this._askBlock0(question, askOpts); if(first && av){ av.ask0 = this._ask; av.q0 = question; } if(first) this._v5WarsawAsk(this._ask ? !!this._ask.undirected : !av.target);
     return (av && av.v && !av.misted && this._v5MistCard(av.v)) ? this._v5MistAsk(p, av, askOpts && askOpts.late ? av.q0 : question, askOpts) : p; },
   async _v5MistAsk(p, av, question, askOpts){
     const ans = await p, v = av.v, mc = ans && ans.what === 'block' && !this.out && this._actingVamp === av ? this._v5MistCard(v) : null; if(!mc) return ans;
@@ -17459,6 +17459,12 @@ for(const k of Object.keys(IP)) Object.defineProperty(Bot.prototype, k, { value:
    are taken (which of two of one name it is); its line says the rest, and bots alone play as before.
    OUT. Below (_evMake). */
 const EV_TWICE = { twice: true };   // _evTake: this very message has been read
+const EV_NEVER = { never: true };   // thrown out of my question: the card of the action is cancelled (_evNever)
+/* what a play of somebody's can change at me (_evMarks). '*bleed', '*amount': a sum that may stand below 0; '*icp': my number on the block's counter */
+const EV_AT = { me: ['pool', 'edge', '_actStealthRaw', '*icp', '_owl', '_cotCancel', '_blockBar', '_handStrikeOnly', '_oppGrapple', '_oppCarrionCrows', '_oppStrike', '_oppManeuver', '_oppPress', '_oppEndedCombat', '_atrm', '_havenSeen', '_contractSeen', '_famedSeen', '_wonN', '_refVotes', '_evVotes', 'pending'],
+  av: ['*bleed', 'reducedTo', 'bounceDue', 'pendingBounce', 'owl5', 'terms', 'annSay', 'condBleed', 'condSt', 'condOn', 'limitedUsed', 'limitedFlat', 'annStealth', 'noUnlock', 'failLock', 'blockedLock', 'owedAdd', 'unlockFor', 'selfPrice', 'strength', 'aggrHands'],
+  pend: ['*amount', 'reducedOnce', 'declined', 'riderLock', 'woken', 'wakeDue'], ref: ['for', 'against', 'told', 'by', 'agBy', 'tyr', 'cutF', 'cutA'] };
+const evCopy = x => x instanceof Map ? new Map(x) : x instanceof Set ? new Set(x) : x && typeof x === 'object' ? JSON.parse(JSON.stringify(x)) : x, evText = x => JSON.stringify(x instanceof Map || x instanceof Set ? [...x] : x), evSame = (a, b, k) => a === b || (k !== 'pending' && evText(a) === evText(b));
 const EV_STEP = 6;   // the last step of SPEC-C's section 8 that a bot reads: said as it joins
 const EV_KNOWN = new Set('action act modifier reaction combat master event use block no term vote end over fight refuse undo'.split(' '));
 const EV_ABOUT = new Set('action act modifier reaction combat master event use block'.split(' '));   // the kinds whose line is about them: a name is compared there (section 7 of the spec)
@@ -17587,7 +17593,7 @@ const EVC = {
 
   _evCard(who, v, t){                // a card or a use of a person's that is no action. The page writes the bots' own line for most of what these do (PROTOCOL section 12): here is what it leaves to the card
     const nm = v.card && v.card.name, av = this._actingVamp, A = this._evA, p = this.pending, at = (v.tg || []).find(x => x && x.k === 'play'), re = v.re || (at && at.cid) || null, own = re && this._evOwn && this._evOwn.get(re); if(!nm) return false;
-    if(own && at) return this._evCancelled(who, v, own, nm);
+    if(own && at) return this._evCancelled(who, v, own, nm); if(at && re){ const x = [...(this._evP || new Map()).values()].find(y => y.id === re && y.card && !/^act/.test(y.p)); if(x && !x.off){ x.off = v.id; this._evStrike(x); } }   // another seat's card is cancelled: what it has done at me is not
     const mo = this._evMode(nm, v.at, v.m), f = (mo && mo.fx) || {}, by = (v.by && v.by.name) || null, theirs = !!A && v.on === A.id && A.seat === v.seat, aim = (v.tg || []).find(x => x && x.k !== 'play') || null, tn = aim && aim.seat ? this.seatName(aim.seat) : null, on = aim && this._evName(aim);
     if(v.p === 'modifier' && theirs){
       if(f.blockedLockEnd && p && p.who === who) p.riderLock = { vamp: (A.by && A.by.name) || by, card: nm, at: (v.at || []).join('+') };   // Mirror Walk [THA]: my successful block ends the action before it is resolved, and no combat of mine begins (register 4.20)
@@ -17613,12 +17619,58 @@ const EVC = {
     return false; },
   _evBounceAsk(d){ const av = this._actingVamp; if(!av || av.bounceDue !== d || av.target !== d.seat || av.pendingBounce || av.resolving || d.asked > 1) return false; d.asked = (d.asked | 0) + 1; this._humanBounce(d.who, 'bounce'); this._restartAskTimer(); return true; },
   _evName(aim){ if(!aim) return null; const c = aim.cid && aim.seat ? this._seatCards(aim.seat).find(x => x && x.id === aim.cid && !x.faceDown) : null; return (c && c.name) || aim.name || null; },
-  _evCancelled(who, v, own, nm){     // a person cancels a card of mine as it is played: Sudden Reversal and its like at my master (register 4.8), Direct Intervention at a card a minion of mine played. What it did is taken back
-    const av = this._actingVamp, p = this.pending; this._emit('play-cancelled', { by: who, card: own.card, with: nm, p: own.p }); own.off = true;
+  _evCancelled(who, v, own, nm){     // a person cancels a card of mine as it is played: Sudden Reversal and its like at my master (register 4.8), Direct Intervention at a card a minion of mine played. What it did is taken back, and its price where the other card says so
+    if(own.off) return true; if(own.p === 'use') return false; own.off = v.id; this._emit('play-cancelled', { by: who, card: own.card, with: nm, p: own.p });
     if(own.p === 'master' || own.p === 'event'){ this._onSrCancel(who, own.card, nm); return true; }
-    if(own.p === 'modifier' && av && av.ev === own.on){ if(own.st > 0) this._bumpTallyA(-own.st); if(own.n > 0 && (!av.kind || av.kind === 'bleed')){ this._blSum(av, -own.n); av.ownTotal = true; this._tellAdd(av.v, 0, av.n); } this.note('Trainbot: ' + own.card + ' is cancelled (' + nm + ').'); this.push(); return true; }
-    if(own.p === 'reaction' && own.n > 0 && p && p.contested && this.tally && this.tally.mode === 'block'){ this._setTallyB((this.tally.b | 0) - own.n); this.note('Trainbot: ' + own.card + ' is cancelled (' + nm + ').'); this.push(); return true; }
-    return false; },
+    const x = this._evP.get(v.seat + '|' + v.id); if(x) x.cut = own.id; if(own.p === 'act') return this._evNever(who, own, nm, v);
+    const c = own.v ? this.board.find(y => y && y.id === own.v) : null, k = own.cost || {}, back = this._evFree(nm) && (k.b > 0 || k.p > 0), did = own.p === 'modifier' ? this._evModOff(own, c) : own.p === 'reaction' ? this._evReactOff(own, c) : false;
+    if(back){ if(c && k.b > 0) c.blood = c.kind === 'crypt' ? Math.min(this._capOf(c) || 99, (c.blood | 0) + k.b) : (c.blood | 0) + k.b; if(k.p > 0) this.pool = (this.pool | 0) + k.p; }
+    if(this._replHold) this._replHold = this._replHold.filter(y => y.card !== own.card || y.until === 'theirs');   // its own 'do not replace until' falls with it [LSJ 20080630]; that it has been played stands [ANK 20190104]
+    this.note('Trainbot: ' + own.card + ' is cancelled (' + nm + ')' + (back ? ': its cost comes back' : '') + '.');
+    if(!did){ this._emit('play-stands', { card: own.card, w: own.w }); this._evRefuse(v, 'too-late', own.card + ' has done what it says already: ' + nm + ' does not take that back.'); this.chat(who + ': ' + own.card + ' is cancelled, but I had done what it says already and cannot take that back by myself. Please put it right on the table.'); }
+    this.push(); return true; },
+  _evFree(name){                     // does that card say that the cost is not paid ('its cost is not paid')? The card file does
+    const h = this.fxLookup(name), D = this._ipOn() ? this._ipDocs : null, d = h && h.e && h.e.id !== undefined && D ? D.cards[h.e.id] : null, L = ipArr(d && d.lines).map(l => ipArr(l.fx).find(f => f.do === 'cancel' && f.of && typeof f.of === 'object')).filter(Boolean);
+    return L.length ? L.some(f => f.free) : /^direct intervention$/i.test(String(name).trim()); },
+  _evModOff(own, c){                 // a modifier of mine is cancelled: my action goes on without what it gave. false: what it did is done, and nobody here can undo it
+    const av = this._actingVamp, a = this._ask, nm = own.card, w = own.w;
+    if(w === 'act-again'){ const q = this._actorQueue, i = q && c ? q.lastIndexOf(c) : -1; if(i < 0 || (av && av.v === c)) return false; if(i > (this._v5Idx | 0)) q.splice(i, 1); c.locked = true; return true; }   // it unlocked its vampire, which has not begun another action yet
+    if(!av || av.ev !== own.on || av.resolving || !/^(?:stealth|bleed-mod|announce|block-bar|cancel-block|action-mod)$/.test(w) || (w === 'cancel-block' && !(a && !a.contested && this._isHumanName(own.who)))) return false;
+    if((av.terms || []).some(t => t.card === nm && t.k === 'noUnlock')) av.noUnlock = false; if(av.terms) av.terms = av.terms.filter(t => t.card !== nm); if(av.annSay) av.annSay = av.annSay.filter(t => t.indexOf(nm + ': ') !== 0); if(av.selfPrice && av.selfPrice.name === nm) av.selfPrice = null;
+    const cs = (av.condSt || []).find(y => y.name === nm), on = cs ? Math.min(cs.s, av.condOn | 0) : 0, st = own.st - (cs ? cs.s : 0) + on; if(cs){ av.condSt = av.condSt.filter(y => y !== cs); av.condOn = (av.condOn | 0) - on; }   // what counted against one blocker alone is on the counter only while it reaches
+    if(st > 0){ if(w === 'announce' && !av.tallied) av.annStealth = (av.annStealth | 0) - st; else this._bumpTallyA(-st); }
+    if(av.failLock === nm) av.failLock = null; if(av.blockedLock && av.blockedLock.card === nm) av.blockedLock = null; if(av.unlockFor && av.unlockFor.card === nm) av.unlockFor = null;
+    const cb = (av.condBleed || []).find(y => y.card === nm), n = cb && !cb.on ? 0 : own.n, ow = av.owedAdd; if(cb) av.condBleed = av.condBleed.filter(y => y !== cb);
+    if(av.limitedFlat === nm) av.limitedFlat = false; if(cb || !av.limitedFlat) av.limitedUsed = !!av.limitedFlat || (av.condBleed || []).some(y => y.on && y.limited);   // a limited card that is cancelled leaves the place to another [LSJ 20030224]
+    if(n > 0 && (!av.kind || av.kind === 'bleed')){ this._blSum(av, -n); av.ownTotal = true; if(ow && ow.n >= n) av.owedAdd = ow.n > n ? { n: ow.n - n, card: ow.card } : null; else this._tellAdd(av.v, 0, av.n); }   // owed: the table has not been told of it yet
+    if(w === 'action-mod'){ const f = (this._evMode(nm, own.at) || {}).fx || {}; if(f.strengthAction) av.strength = (av.strength | 0) - (f.strengthAction | 0); else av.aggrHands = false; }
+    if(w === 'cancel-block'){ if(this._v5Fights) this._v5Fights = this._v5Fights.filter(f => f.card !== nm); if(!(this._v5Fights || []).length) this._v5Fights = null; if(c && c !== av.v) c.locked = false; this._onBlockAttempt(own.who); }   // the attempt stands
+    { const y = this.board.find(z => z && z.kind === 'lib' && z.name === nm && z.host === own.v && !this._outOfPlay(z)); if(y) this._v5Burn(y, 'cancelled'); }   // a modifier that stays on its minion
+    return true; },
+  _evReactOff(own, c){               // a reaction of mine is cancelled
+    const A = this._evA, w = own.w, p = w === 'react-bounce' ? own.pend : this.pending, t = this.tally; if(!p || p.evId !== own.on || !A || A.id !== own.on || A.done || (p !== this.pending && this.pending)) return false;
+    const again = () => this._afterBeat('react', () => this.pending === p && !this.out, () => this._reactWindow()), total = () => { if(p.actingVampName) this._tellAdd({ name: p.actingVampName }, 0, p.amount | 0); };
+    const off = () => { const b = p.blockerVamp || p.routeVamp; if(!p.contested || !c || !b || b.id !== c.id) return; this.send({ t: 'log', html: '<b>' + esc(c.name) + '</b> resigns the attempt to block (<b>' + esc(own.card) + '</b>).', play: this._evMake('block', { kind: 'resign', re: p.evTry, by: c }) }); p.contested = false; p.blockerVamp = null; p.routeVamp = null; this._setTallyB(0); };   // it blocked by grace of this card
+    switch(w){
+      case 'react-intercept': if(!p.contested || !t || t.mode !== 'block') return false; this._setTallyB((t.b | 0) - own.n); this._afterBeat('react', () => this.pending === p && p.contested && !this.out, () => this._interceptSecondLook()); break;
+      case 'react-reduce': this._cutSum(p, -own.n); p.reducedOnce = false; p.declined = true; if(own.lock && c) c.locked = false; total(); again(); break;   // I had said my No to the block with it
+      case 'react-bounce': this.pending = p; p.declined = true; p.contested = false; if(own.lock && c && !(p.woken && p.woken.has(c.id))) c.locked = false; this._evBleedAt(p, this.o.name); again(); break;   // the bleed is at me again, after the blocks [LSJ 20061211]
+      case 'react-stealth0': if(!p.contested || !t || t.mode !== 'block') return false; p.ntGrant = null; this._writeTally({ mode: 'block', a: (t.a | 0) - own.st }); this._afterBeat('react', () => this.pending === p && p.contested && !this.out, () => this._interceptSecondLook()); break;
+      case 'wake': { const g = (own.tg || [])[0], u = g && g.cid ? this.board.find(y => y && y.id === g.cid) : c; if(!u) return false; if(p.woken) p.woken.delete(u.id); if(p.wakeDue) p.wakeDue = p.wakeDue.filter(d => d.card !== own.card); if(u === c || !c) off(); else { c = u; off(); } again(); break; }
+      case 'react-unlock': case 'react-any': if(!c) return false; if(w === 'react-unlock') c.locked = true; p.noStrikeR1 = null; off(); again(); break;
+      default: return false; }
+    return true; },
+  _evBleedAt(p, name){               // the re-announce of a bleed that I send on, or that is at me again: the shape of a page that has a pool for its target. The acting minion's name and the amount as it stands; under the action's own id, for it is theirs still
+    this.send({ t: 'log', html: '<b>' + esc(p.actingVampName || 'A minion') + '</b> bleeds for ' + p.amount + '. Target: ' + esc(name) + "'s pool.", play: p.evId ? this._evMake('act', { id: p.evId, theirs: true, on: null, kind: 'bleed', n: p.amount | 0, st: this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : p.st0 | 0, tg: this._evSeat(this._seatOfName(name)) }) : undefined }); },
+  _evNever(who, own, nm, v){            // the card my action is made with is cancelled as it is played: the action never was. The card is spent, its minion is unlocked and may try again [rulebook: cancel a card]
+    const av = this._actingVamp, a = this._ask, act = av && av.act; if(!av || av.ev !== own.id || av.resolving || av.never || !act || !act.name || typeof act.idx !== 'number' || (a ? a.contested || a.reactionsOnly : av.asked)){ this._emit('play-stands', { card: own.card, w: 'act' }); this._evRefuse(v, 'too-late', nm + ' comes too late for ' + own.card + ': the action has gone on.'); return true; }   // as it is played: before anybody has answered it
+    av.never = { by: who, card: nm, free: this._evFree(nm) }; if(a){ const done = a.resolve; a.resolve = () => done(Promise.reject(EV_NEVER)); this._answer('never', who); } return true; },
+  _evNeverWas(e){                    // ... in the loop over my minions: true, and it goes on with the next
+    const av = this._actingVamp, v = av && av.v, act = av && av.act; if(e !== EV_NEVER || !av || !av.never) return false; const o = this._evEnd('never');
+    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b>\u2019s action ends unsuccessfully.', play: o ? this._evMake('over', o) : undefined }); this.note('Trainbot: ' + act.name + ' is cancelled (' + av.never.card + '): ' + v.name + ' unlocks and may act again.');   // V5_VOID
+    this._toAsh(act.name); if(av.never.free) this._returnParked(); av.parked = null; this._combatArmed = false; this._closeBlock(); v.locked = false;
+    { const s = this._turnActs && this._turnActs[v.id]; if(s) ['card:' + FX_NORM(act.name), act.kind === 'political' ? 'political' : !act.kind || act.kind === 'bleed' ? 'bleed' : ''].forEach(k => s.delete(k)); }   // it has not acted
+    this._emit('action-never', { vamp: v.name, card: act.name, by: av.never.by, with: av.never.card }); this._actingVamp = null; this._flushDraws(); this.push(); if(Array.isArray(this._actorQueue)) this._actorQueue.push(v); return true; },
   _evBlock(who, v, t){               // a person's block attempt, by its minion
     const av = this._actingVamp, own = this._evOwn && this._evOwn.get(v.on), nm = (v.by && v.by.name) || null;
     if(v.kind === 'resign'){ if(!this._evMine(v.on) && !(this._evA && this._evA.id === v.on)) return true; this._onResign(who, nm || who, 'withdrawn'); return true; }
@@ -17639,12 +17691,27 @@ const EVC = {
     if(this._inCombat && this._combatMyVamp === av.v) this._fightOff(); return true; },
   _evVoted(who, v){                  // whose votes they are: a vampire's, or a card's
     if(v.kind !== 'for' && v.kind !== 'against') return; const R = this._evVotes && this._evVotes.on === v.on ? this._evVotes : (this._evVotes = { on: v.on, L: [] }); R.L.push({ who, seat: v.seat, dir: v.kind, n: v.n | 0, vamp: (v.by && v.by.name) || null, cid: (v.by && v.by.cid) || null, card: (v.card && v.card.name) || null }); },
+  _evMarks(ev){                      // what somebody's play can change at me, before it does (EV_AT): kept with the play, so that its Undo, or a card that cancels it, finds the way back. Bots among themselves never take anything back
+    if(!/^(?:modifier|reaction|combat|master|event|use|vote|end|over)$/.test(ev.p) || !(this.players || []).some(p => p && !p.bot && this.live(p.seat))) return null; const L = [], put = (o, K) => { if(o) K.forEach(k => { const x = this._evGet(o, k); L.push({ o, k, was: k === 'pending' ? x : evCopy(x) }); }); };
+    put(this, EV_AT.me); put(this._actingVamp, EV_AT.av); put(this.pending, EV_AT.pend); put(this._refCall, EV_AT.ref); put(this._yawp, ['by', 'vamp']); put(this._evA, ['over', 'done']); (this.board || []).forEach(c => { if(c && this._isMinion(c)) put(c, ['locked', 'blood']); }); return L; },
+  _evKept(ev, L){ const x = L && this._evP && this._evP.get(ev.seat + '|' + ev.id); if(!x) return; const B = L.map(y => { const z = this._evGet(y.o, y.k); return Object.assign(y, { now: y.k === 'pending' ? z : evCopy(z) }); }).filter(y => !evSame(y.was, y.now, y.k)); if(B.length) x.back = B; },
+  _evGet(o, k){ return k === '*bleed' ? (o.n | 0) - (o.under | 0) : k === '*amount' ? (o.amount | 0) - (o.under | 0) : k === '*icp' ? (this.tally && this.tally.mode === 'block' ? this.tally.b | 0 : null) : o[k]; },
+  _evSet(o, k, x){ if(k === '*bleed') this._blSum(o, x - this._evGet(o, k)); else if(k === '*amount') this._cutSum(o, x - this._evGet(o, k)); else if(k === '*icp'){ if(x !== null && this._evGet(o, k) !== null) this._setTallyB(x); } else if(k === '_actStealthRaw'){ if(x != null && o[k] != null) this._bumpTallyA(x - o[k]); } else if(x === undefined && Object.prototype.hasOwnProperty.call(o, k)) delete o[k]; else o[k] = x; },
+  _evBack(x){                        // ... put back: what nobody has touched since as it was, a number by its difference, anything else stays. -> the keys
+    const B = (x.back || []).slice().reverse(), did = []; x.back = null; B.forEach(y => { const cur = this._evGet(y.o, y.k), num = [y.was, y.now, cur].every(z => typeof z === 'number'); if(y.k === 'pending' && (!y.was || y.was.evId !== (this._evA || {}).id)) return; if(evSame(cur, y.now, y.k)) this._evSet(y.o, y.k, y.was); else if(num) this._evSet(y.o, y.k, cur + y.was - y.now); else return; did.push(y.k); }); return did; },
+  _evStrike(x){                      // a play that counts no more: what it did at me goes back, and what its other lines have told of it
+    const A = this._evA, p = this.pending, who = this.seatName(x.seat), c = x.card && x.card.name; if(A) A.mods = A.mods.filter(y => y.id !== x.id);
+    if(c){ const a = this._atrm; if(a && a.who === who) a.list = a.list.filter(r => r.card !== c); if(this._blockBar && this._blockBar.who === who && this._blockBar.card === c) this._blockBar = null; }
+    if(x.p === 'modifier' && p && p.who === who){ if(p.riderLock && p.riderLock.card === c) p.riderLock = null; if(p.evAdds) p.evAdds = p.evAdds.filter(y => y.id !== x.id); if(p.kind === 'bleed' && (x.n | 0) > 0){ if(p.addDue && p.addDue.n === x.n && !p.addDue.taken) p.addDue = null; else this._cutSum(p, -x.n); } }
+    const did = this._evBack(x); if(did.length) this.push(); return did; },
   _evUndo(who, v){                   // a play is taken back: the reader strikes its record, and what it has answered in the meantime stands
-    const P = this._evP, k = v.seat + '|' + v.re, x = P && P.get(k), A = this._evA, p = this.pending, av = this._actingVamp; if(!x) return; P.delete(k); this._emit('play-undone', { by: who, p: x.p, card: (x.card && x.card.name) || null });
-    if(x.p === 'act' && A && A.id === x.id){ this._evA = null; if(this._obs && this._obs.evId === x.id) this._obs = null; if(p && p.evId === x.id) this._clearPending('taken back'); if(this._caOwed && this._caOwed.ca.who === who) this._caOwed = null; { const q = this._pq; if(q && q.who === who){ if(q.timer) clearTimeout(q.timer); if(q._remT) clearTimeout(q._remT); this._pq = null; } } this._atEnd(who); return; }
-    if(A) A.mods = A.mods.filter(y => y.id !== x.id);
-    if(x.p === 'modifier' && p && p.who === who){ if(p.riderLock && x.card && p.riderLock.card === x.card.name) p.riderLock = null; if(p.evAdds) p.evAdds = p.evAdds.filter(y => y.id !== x.id); if(p.kind === 'bleed' && (x.n | 0) > 0) p.amount = Math.max(0, (p.amount | 0) - x.n); const a = this._atrm; if(a && a.who === who) a.list = a.list.filter(r => r.card !== (x.card && x.card.name)); }
-    if(x.p === 'reaction' && (x.n | 0) < 0 && av && av.ev === x.on && av.reducedTo != null){ this._blSum(av, -x.n); av.reducedTo = av.n; }
+    const P = this._evP, k = v.seat + '|' + v.re, x = P && P.get(k), A = this._evA, p = this.pending; if(!x || x.p === 'gone') return; P.set(k, { id: x.id, seat: x.seat, p: 'gone', w: x.w });   // its id stays used
+    if(x.p === 'act' && A && A.id === x.id){ this._emit('play-undone', { by: who, p: x.p, card: null }); this._evA = null; if(this._obs && this._obs.evId === x.id) this._obs = null; if(p && p.evId === x.id) this._clearPending('taken back'); if(this._caOwed && this._caOwed.ca.who === who) this._caOwed = null; { const q = this._pq; if(q && q.who === who){ if(q.timer) clearTimeout(q.timer); if(q._remT) clearTimeout(q._remT); this._pq = null; } } this._atEnd(who); return; }
+    const own = x.cut && this._evOwn && this._evOwn.get(x.cut), did = own && own.p === 'act' ? (x.back = null, []) : this._evStrike(x); this._emit('play-undone', { by: who, p: x.p, card: (x.card && x.card.name) || null, back: did.join() });
+    if(own && own.p !== 'act'){ own.off = null; const av = this._actingVamp, a = this._ask, q = this.pending;   // a cancel of theirs at a card of mine: that card counts again, and the table hears the numbers
+      if(did.includes('*bleed') && av) this._tellAdd(av.v, 0, av.n); if(did.includes('*amount') && q && q.actingVampName) this._tellAdd({ name: q.actingVampName }, 0, q.amount | 0); if(own.w === 'react-bounce' && did.includes('pending') && own.pend) this._evBleedAt(own.pend, own.to); if(own.w === 'cancel-block' && a && a.contested && a.attemptBy === own.who){ a.contested = false; this._attemptOver(a); this._restartAskTimer(); } }
+    else if(x.cut || x.re){ const y = [...P.values()].find(z => z.id === x.re && z.off === x.id); if(y) y.off = null; }
+    if(x.p === 'no' && this._ask && this._ask.passed && this._evMine(x.on)) this._ask.passed.delete(who);
     if(x.p === 'block' && x.kind === 'try') this._onResign(who, (x.by && x.by.name) || who, 'withdrawn'); },
   _evOver(who, v){                   // the acting side says what became of its action, whatever line that rides on
     const A = this._evA; if(!A || A.id !== v.on || A.seat !== v.seat || A.done || A.off) return; const how = v.how || 'resolved'; if(how === 'blocked') return; A.done = true;
@@ -17691,7 +17758,7 @@ const EVC = {
     if(o.tg && o.tg.length) v.tg = o.tg.filter(Boolean).slice(0, 4); ['n', 'st'].forEach(k => { if(typeof o[k] === 'number' && isFinite(o[k])) v[k] = Math.max(-99, Math.min(99, Math.trunc(o[k]))); }); if(o.cost) v.cost = { b: Math.max(0, o.cost.blood | 0), p: Math.max(0, o.cost.pool | 0) };
     put('how', o.how); put('of', o.of); if(p === 'combat' || (p === 'no' && this._inCombat)) v.rd = Math.max(1, this._curRound | 0); ['free', 'queued'].forEach(k => { if(o[k]) v[k] = true; }); put('why', o.why);
     if(o.theirs) return v;   // their action under its own id, sent on by my bounce: no play of mine (_evBlock, _evNo ask _evOwn)
-    const M = this._evOwn = this._evOwn || new Map(); M.set(id, { p, i: M.size ? ++this._evOrd : (this._evOrd = (this._evOrd | 0) + 1), on: v.on, card: v.card ? v.card.name : null, n: v.n | 0, st: v.st | 0, kind: v.kind }); if(M.size > 300) M.delete(M.keys().next().value); return v; },
+    const M = this._evOwn = this._evOwn || new Map(); M.set(id, { p, i: M.size ? ++this._evOrd : (this._evOrd = (this._evOrd | 0) + 1), on: v.on, card: v.card ? v.card.name : null, n: v.n | 0, st: v.st | 0, kind: v.kind, id, at: v.at, v: o.by ? o.by.id : null, tg: v.tg, cost: v.cost, w: o.w, who: o.who }); if(M.size > 300) M.delete(M.keys().next().value); return v; },
   _evSeat(s){ return s ? [{ k: 'seat', seat: s | 0 }] : null; },
   _evAt(seat, c, k){ return seat && c ? [{ k: k || (c.kind === 'crypt' || this._w5IsAlly(c.name) ? 'minion' : 'card'), seat: seat | 0, cid: String(c.id || '').slice(0, 16) || undefined, name: c.name }] : this._evSeat(seat); },
   _evAnn(kind, o){                   // my action is announced (or goes on, or is sent on: the same id again)
@@ -17708,7 +17775,7 @@ const EVC = {
     if(window === 'card-action' || !this.started) return; { const a = this._evAhead; if(a && a.k === FX_NORM(card) && a.window === window){ this._evAhead = null; return; } } const h = this.fxLookup(card), e = h && h.kind === 'lib' ? h.e : null, T = (e && e.t) || [], v = vampName ? this._readyOf(this.board, vampName) || this._ofName(this.board, vampName) : null, key = EV_KEY[window]; x = x || {};
     const p = inPlay || !e || NOT_FROM_HAND.has(window) ? 'use' : T.includes('master') ? 'master' : T.includes('event') ? 'event' : this._inCombat && T.includes('combat') ? 'combat' : !this._actingVamp && T.includes('react') ? 'reaction' : 'modifier';
     const sup = m => !!m.at && m.at !== String(m.at).toLowerCase(), L = v && e && p !== 'use' ? (e.modes || []).filter(m => m.fx && (!key || m.fx[key] !== undefined) && this._modeWas(m, v)) : [], mo = x.mo || (x.at !== undefined && e && (e.modes || []).find(m => (m.at || '') === (x.at || '') && (!key || (m.fx && m.fx[key] !== undefined)))) || L.find(m => sup(m) && (x.n === undefined || m.fx[key] === x.n)) || L.find(m => x.n === undefined || m.fx[key] === x.n) || L.find(sup) || L[0] || (x.at && e && (e.modes || []).find(m => m.at === x.at)) || null, f = (mo && mo.fx) || {};
-    const o = { by: x.by !== undefined ? x.by : v, card, at: x.at !== undefined ? x.at : mo && mo.at, re: x.re, tg: x.tg || (x.re ? [{ k: 'play', cid: x.re }] : null), cost: p === 'use' ? null : this._evPaid(h, mo, v, x.cost) };
+    const o = { w: window, who: x.who, by: x.by !== undefined ? x.by : v, card, at: x.at !== undefined ? x.at : mo && mo.at, re: x.re, tg: x.tg || (x.re ? [{ k: 'play', cid: x.re }] : null), cost: p === 'use' ? null : this._evPaid(h, mo, v, x.cost) };
     if(p === 'modifier'){ if(f.stealth > 0 && window !== 'bleed-mod') o.st = f.stealth | 0; if(window === 'bleed-mod' && typeof f.bleed === 'number') o.n = f.bleed; if(key === 'votes') o.n = f.votes; } if(p === 'reaction'){ if(window === 'react-intercept' || window === 'react-any') o.n = f.intercept | 0 || undefined; if(key === 'votes') o.n = f.votes; } ['n', 'st'].forEach(k => { if(x[k] !== undefined) o[k] = x[k]; });
     const ev = this._evMake(p, o); (this._evDue = this._evDue || []).push({ k: FX_NORM(card), ev, window, who: v && /^combat-(?:strike|end|dodge|steal|extra|aggr)$/.test(window) ? FX_NORM(v.name) : null }); if(this._evDue.length > 6) this._evMissed(this._evDue.shift()); this._evLast = ev.id; return ev; },
   _evPaid(h, mo, v, own){            // what a card of mine is paid with, now: its print, the price of its line, what a card on the table adds or takes off (_ipCostPaid), what a term of the action asks of a reaction (_atReactPaid)
