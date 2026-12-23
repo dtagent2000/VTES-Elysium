@@ -14,6 +14,14 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **v0.7.4, the card file (23 Dec 2026, bot v0.7.4, no change of play; PR #NNN)** — D-153 to D-155; the shared plan's part A, rounds 1 to 3.
+  `elysium-cards.json` / `.js`: every card of the library and the crypt line by line, how it is played and what it does in play, for the client's
+  helpers and for us. Made by `cards/build.js` from `cards/settled.json`, where each of the 4,212 cards stands as somebody left it who had read it against
+  the text and the rulings, twice; one card in fifty still says something small that is wrong. New gates: the same bytes again, and what is printed against
+  the lines (`cards/lint.js`). Nothing of ours reads the file at the table yet. Gone: the sweep's review sheet and cross-check, which it replaces.
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `reports/REPORT-card-file-2026-12-23.md`.
 - **v0.7.3, whose word comes first (23 Dec 2026, bot v0.7.3; PR #138)** — R-50; the register's 1.6, 8.11, 11.20, 11.21, 12.11, a part of 11.19.
   A blocked Childe got no combat while its namesake lay in torpor; some sixty places now ask which of two is meant. A steal takes what is there.
   Eagle's Sight [AUS] waits for the target's decline and is one attempt. A silent person's time that runs out is a decline: the acting bot says

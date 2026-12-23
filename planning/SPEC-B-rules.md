@@ -158,3 +158,54 @@ whatever counts actions, but it never reached resolution, so the same minion may
      after it [RTR 19991206]. Nobody should ask the outcome for that.
 
    The file of cases has `again` and `after` in each answer of this row, and three cases more: 24. The three are `failed`, `cancelled`, and `cancelled` after an earlier block, where `act` has to say that there was one.
+
+## 8. Between the cards: what the rules director settled since 2023 (the bot half, 23 December)
+KRCG's rulings have few of these answers yet. They were read from his posts of September 2023 to December 2026 (328, whole); each source is a date, a thread and a post at vekn.net (`ANK 20260128 vekn-82794#m1`). What he said of a
+card's own words stands in the card file. These points no card line can say: they are a row's. Each wants a case in `client/rules-cases.json`, and whoever writes it looks whether the page, the rows and the bots do it.
+
+**Playing and paying (row 5; `bill`, `misses`)**
+- Cost and effect are one step: with 4 pool one may play The Eternals of Sirius. Nobody is ousted between the two [ANK 20231016 vekn-80902#m1] [ANK 20231104 vekn-80945#m1].
+- A card that is neither action nor strike: its terms are named, every cost must be payable; then the window for canceling and for wakes; then it is replaced; then paid and resolved. What it fetches does not replace it [ANK 20260316 vekn-82896#m1] [ANK 20260317 vekn-82837#m7].
+- One modifier or reaction is finished before the next is played [ANK 20231214 vekn-81045#m5]. Only an action card waits aside until it resolves; every other card is in the ash heap, or in play, at once [ANK 20250728 vekn-82457#m1] [ANK 20250804 vekn-82457#m9].
+- Cards that are not replaced yet count against the hand size. An extra card comes on top, and one discards down to the size less the waiting ones [ANK 20250727 vekn-82482#m1] [ANK 20250729 vekn-82482#m7].
+- An action card's cost must be payable as it is played, and is paid as it stands at the resolution [ANK 20240114 vekn-81132#m8]. X stays what was paid for it [ANK 20240618 vekn-81541#m2]. "Pays no cost" is applied last [ANK 20250118 vekn-82038#m1].
+- When an action's card cost cannot be paid in full, one pays what one can and nothing of the text's own part [ANK 20250425 vekn-82250#m7].
+
+**The action (rows 1 to 6, 11)**
+- An action with several targets resolves on those that are left. It fizzles only when none is, and then nothing is paid [ANK 20240724 vekn-81642#m3] [ANK 20250423 vekn-82250#m3].
+- When the target changes hands the action goes on, and its direction is worked out anew: at one's own card it is undirected, and prey and predator may try to block [ANK 20251116 vekn-82671#m3].
+- Three states: no attempt, an attempt under way, blocks declined. A new target leads back to the first, and none can be chosen during an attempt [ANK 20231205 vekn-81022#m2 #m4].
+- Once a block has succeeded nothing that belongs before the resolution can be played, not even between locking and the combat [ANK 20240419 vekn-81380#m1]. An action that went on and is blocked again *is blocked again*: what a block sets off comes again [ANK 20250219 vekn-82106#m1].
+- "As it would succeed" is the last moment before the resolution: no reduction, bounce or boost after it [ANK 20231123 vekn-80984#m10] [ANK 20231210 vekn-81028#m3]. The amount is a plain sum; "limited" binds the modifiers that raise it, no reduction and no reaction [ANK 20241112 vekn-81894#m1].
+- The Edge comes with the resolution of the bleed, and can pay for what is played after it [ANK 20250604 vekn-82351#m1].
+- The rulebook's action to become Anarch may be tried again in the same turn [ANK 20241128 vekn-81926#m2]. Two cards with one text about "the same action" are one [ANK 20241030 vekn-81854#m1].
+
+**After the resolution (rows 5 to 7)**
+- First every combat of the action, then one window for all that is "after": the resolution, a combat, the block, the referendum. The player whose word it is orders them [ANK 20260216 vekn-82826#m3] [ANK 20260303 vekn-79952#m6]. It is still part of the action [ANK 20240113 vekn-81133#m3].
+- An action that goes on: what is "after resolution" comes before it goes on, never after; what is "after the block" also until somebody attempts to block again [ANK 20260218 vekn-82826#m6] [ANK 20260316 vekn-79952#m17].
+- One combat at most is queued. While one waits no other can be, and the action cannot go on; what prolongs the one that runs may be played [ANK 20250613 vekn-82396#m0] [ANK 20251103 vekn-82396#m18].
+- An action that was ended or canceled never reaches "after resolution"; one that was blocked, or cut to 0, does [ANK 20261030 vekn-83273#m25].
+
+**Combat (rows 8 to 10)**
+- A wounded minion stays where it is until the combat is over, and what becomes of it may change several times until then [ANK 20240614 vekn-81514#m8].
+- The step before range goes on after an effect has set the range [ANK 20241230 vekn-81978#m5]. A combat that ends before range leaves nothing for "before range"; damage that lies open is still prevented and mended [ANK 20250103 vekn-81997#m1] [ANK 20260129 vekn-82796#m5].
+- One pair of strikes resolves, its damage is prevented and mended, then the next pair. Stolen blood moves at once, before the damage [ANK 20250718 vekn-82464#m4] [ANK 20250719 vekn-82464#m8].
+- Two strikes that end the combat resolve together, each with what else it does [ANK 20240409 vekn-81352#m4].
+- The acting minion has the first word on a press. A compulsory press is made when the word comes round, and only where it changes something; nobody presses against his own press [ANK 20240205 vekn-81214#m2 #m3] [ANK 20241001 vekn-81796#m2].
+- A minion that chose a strike with a weapon and loses the weapon does not strike; only a canceled strike card is chosen again [ANK 20260312 vekn-82875#m5].
+- A strike that does not reach the opponent, by range, does nothing to them, but gives its press or maneuver and does what it does to the striker [ANK 20260522 vekn-83009#m0].
+- What works by itself against damage (Flesh of Marble) comes last, after all other prevention; damage that cannot be prevented goes through it [ANK 20260309 vekn-82870#m3] [ANK 20260424 vekn-82872#m8].
+
+**"Instead", and what an event sets off**
+- "If X would happen, Y instead" comes before "as X is about to happen", and X never happens [ANK 20260318 vekn-82903#m1]. What an event sets off may be used right after it, whoever's word it is [ANK 20240907 vekn-81739#m5] [ANK 20260512 vekn-82988#m1].
+- A hunt whose gain was replaced is a successful hunt [ANK 20240305 vekn-81274#m3]. Whoever goes to torpor after the count has voted [ANK 20250214 vekn-82089#m1].
+
+**In play, out of play, the table (rows 12 to 16; `oust`)**
+- A contested card is out of play and does nothing, also in the moment it is yielded [ANK 20251114 vekn-82668#m1] [ANK 20241004 vekn-81803#m2]. Nobody contests a card with himself: the copy that comes burns, and the other stays; titles are contested all the same [ANK 20240825 vekn-81707#m10].
+- A minion that is removed as it enters play is counted nowhere, but what waits for one to enter is set off [ANK 20251123 vekn-82683#m2] [ANK 20251125 vekn-82683#m6]. Removed from the game is not burned [ANK 20260206 vekn-82813#m1].
+- What was changed "until the end of the game" stays when the vampire leaves play and comes back [ANK 20250117 vekn-82035#m1]. A card on a minion is controlled by whoever controls the minion [ANK 20241114 vekn-81901#m1].
+- Stealth, intercept, strength, bleed and a vampire's votes can stand below 0; what a title is worth, counters and numbers of minions cannot [ANK 20251125 vekn-82686#m1] [ANK 20251210 vekn-82686#m9].
+- Withdrawing: a minion that burns, an ally's life and pool lost in the unlock phase before one says so do not stand in the way; a vampire's lost blood does [ANK 20231116 vekn-80970#m1].
+- A skipped turn does not take place [ANK 20260511 vekn-82989#m5]. A loop that two players keep up ends in the last state before it starts over [ANK 20230925 vekn-80849#m2]. Copies add up where nothing says otherwise [ANK 20250818 vekn-82518#m4].
+
+*Open:* an additional cost when the card it was paid for is canceled: paid in one answer [ANK 20260216 vekn-82835#m1], not in another [ANK 20260316 vekn-82837#m5].
