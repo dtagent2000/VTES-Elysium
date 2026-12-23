@@ -38,8 +38,8 @@ const forWhom = c => c.on === 'holds' && cond(c) && typeof c.toWhom === 'string'
 const by = f => (v, c) => { const w = forWhom(c), F = of(v, f); return w !== 'Itself' ? is(w === 'Opponent' ? rival(c) : 'each', F) : !cond(c) && c.actor === 'ForOwnCombatant' ? { aim: F } : { by: F }; };      // 'give a Brujah you control 1 maneuver': the one who fights, whom the line is for
 /* a filter no key says, on the one who plays or uses it; as a condition it is a text */
 const byLeft = (t, f) => (v, c) => { const w = of(v, t); return cond(c) ? T(w) : { by: Object.assign({}, f, { left: w }) }; };
-/* the one who uses the line, by name: the card's own minion on its own line and where a thing happens by itself */
-const me = c => c.on === 'play' || c.on === 'use' && !/^Host/.test(c.actor) ? 'self' : c.host;
+/* the minion a word speaks of, by name: the one who plays or uses the line; the card's own where a Methuselah uses it or a thing happens by itself */
+const me = c => c.on === 'play' || c.on === 'use' && /Minion|Candidate|Vampire|^Combatant|^Opposing/.test(c.actor) ? 'self' : c.host;
 const silent = c => effects(c).some(e => /^(AddStealth|BleedMod)$/.test(e)) && !((mode(c) || {}).windows || []).includes('ActionAsAnnounced');      // stealth and bleed are the acting minion's by themselves; 'after performing a successful action', 'as she announces an action' are not
 /* the opposing minion of a printed number: in combat the foe, for intercept and blocking the acting minion, for stealth and being blocked the one that blocks, in a referendum each voter, in a rescue the one who is rescued */
 const ROLE = { actor: /^(Intercept|CannotBlock|NoBlockOrRush|NoLockForBlocking|DirectedAtAnnounceBlood)$/, blocker: /^(Stealth|InterceptAgainst|CannotBeBlockedBy|BlockerDoesNotLock|FailedBlockerBurns|AttemptingBurnsForIntercept)$/, each: /^(VoteAgainstToll|NoVotesAgainst|CastsNoVotesInCallersReferendum|VotesCastWithIt)$/, aim: /^RescueDiscount$/ };
@@ -111,7 +111,7 @@ const Requirement = {
   ActorNotSlave: by({ notwords: ['slave'] }),
   ActorRedList: by({ words: ['Red List'] }),
   ActorNotRedList: by({ notwords: ['Red List'] }),
-  ActorMonster: by({ breeds: ['monster'] }),
+  ActorMonster: byLeft('that is a monster', { kind: 'minion' }),                                          // the rulebook's word, printed on no monster
   ActorCryptVampire: by({ unique: true }),                                                             // 'by a unique slave Gargoyle'
   ActorAllyOf: by(v => ({ kind: 'ally', breeds: low(v) })),
   ActorSubtype: by(v => ({ kind: 'ally', breeds: [title(v)] })),
@@ -148,7 +148,7 @@ const Requirement = {
   UserIsAgainst: named('chosen', 'the chosen Methuselah'),
 
   // the exceptions to the usual player (3.2), and in what state he is
-  ActorReady: by({ ready: true }),
+  ActorReady: (v, c) => { if (!cond(c) && c.L.who && c.L.who.torpor === 'too') delete c.L.who.torpor; return by({ ready: true })(v, c); },      // 'only usable by a ready vampire not involved in combat'
   ActorUnlocked: { who: { open: true } },
   ActorUnlockedToLock: { who: { open: true } },
   MayBeLocked: { who: { locked: 'too' } },
@@ -208,7 +208,7 @@ const Requirement = {
   ActingVampire: acting({ kind: 'vampire' }),
   ActingIsAlly: acting({ kind: 'ally' }),
   ActingImbued: acting({ kind: 'imbued' }),
-  ActingMonster: acting({ breeds: ['monster'] }),
+  ActingMonster: acting({ kind: 'minion', left: 'that is a monster' }),
   ActingSectIn: acting(v => ({ sects: sects(v) })),
   ActingSectNot: acting(v => ({ notsects: [v] })),
   ActingClan: acting(v => ({ clans: [v] })),
@@ -291,7 +291,7 @@ const Requirement = {
   // the opposing minion
   OpponentVampire: foe({ kind: 'vampire' }),
   OpponentAlly: foe({ kind: 'ally' }),
-  OpponentMonster: foe({ breeds: ['monster'] }),
+  OpponentMonster: foe({ kind: 'minion', left: 'that is a monster' }),
   OpponentNonMortalAlly: foe({ kind: 'ally', notwords: ['mortal'] }),
   OpponentSubtype: foe(v => ({ kind: 'ally', breeds: [title(v)] })),
   OpponentNotSubtype: foe(v => ({ notwords: [title(v)] })),
@@ -399,7 +399,10 @@ const Requirement = {
   NotFirstRound: IF({ round: 'later' }),
   RangeClose: IF({ range: 'close' }),
   RangeLong: IF({ range: 'long' }),
-  NotInCombat: IF({ inCombat: false }),
+  NotInCombat: (v, c) => c.card.name === 'Lay Low' ? NONE : IF({ inCombat: false }),
+  ActorCalledReferendum: (v, c) => is(me(c), { acting: true }),                                         // who calls a referendum is the acting minion
+  SourceCalledReferendum: is('card', { acting: true }),
+  OtherCalledReferendum: is('actor', { kind: 'vampire', other: true }),
   CombatWouldEnd: { when: 'combatEnd' },
   ManeuverToClose: onFx('maneuver', { range: 'close' }),
   ManeuverToLong: onFx('maneuver', { range: 'long' }),
@@ -655,9 +658,6 @@ const SAYS = {
   HostUnlockedAtTurnStart: 'this minion was unlocked at the start of your turn',
   SourceBloodOdd: 'his blood total is odd',
   // a referendum
-  ActorCalledReferendum: 'the referendum is called by this vampire',
-  SourceCalledReferendum: 'the referendum is called by this vampire',
-  OtherCalledReferendum: 'the referendum is called by another vampire',
   ReferendumToBurnThisCard: 'the referendum is to burn this card',
   NoVotesCast: 'before votes and ballots are cast',
   MultiplierAllowedOnActing: 'no other multiplier has been played on the acting vampire during this action',
@@ -779,7 +779,7 @@ const Filter = {
   TargetVampire: aim({ kind: 'vampire' }),
   TargetAlly: aim({ kind: 'ally' }),
   TargetImbued: aim({ kind: 'imbued' }),
-  TargetMonster: aim({ breeds: ['monster'] }),
+  TargetMonster: left('that is a monster'),
   TargetAllyOf: aim(v => ({ kind: 'ally', breeds: low(v) })),
   TargetAllyNotOf: aim(v => ({ kind: 'ally', notwords: low(v) })),
   TargetSubtypeNotIn: aim(v => ({ notwords: low(v) })),
@@ -905,7 +905,7 @@ const Filter = {
   TargetGoingToTorpor: left('who is going into torpor'),
   TargetAllyWouldBurn: left('that would be burned in combat', { kind: 'ally' }),
   TargetFacesAggravatedStrike: left('on whom an opposing minion attempts to inflict aggravated damage'),
-  TargetHuntedToBurn: left('on whom a blood hunt is called'),
+  TargetHuntedToBurn: (v, c) => c.actor === 'HuntedVampire' ? { aim: { _is: 'self' }, if: { text: 'a blood hunt referendum passes and would burn this vampire' } } : { aim: { left: 'on whom a blood hunt is called' } },
   TargetStolenByAction: left('that the action steals'),
   TargetIsActionTargetNeedingIntercept: left('targeted by a directed action'),
   TargetStrikeRequiresDiscipline: left(v => 'whose strike requires ' + dis(v)),

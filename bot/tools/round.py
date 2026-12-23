@@ -184,8 +184,6 @@ TOOLS = (   # (the label STATUS prints, the file under bot/ or the root, the pat
     ('hotseat tool v%s', 'bot/elysium-bot-hotseat.js', r'elysium-bot-hotseat\.js v[0-9.]+'),
     ('coverage tool v%s', 'bot/gen-deck-coverage.js', r'gen-deck-coverage\.js v[0-9.]+'),
     ('card ledger v%s', 'bot/gen-card-ledger.js', r'gen-card-ledger\.js v[0-9.]+'),
-    ('review sheet v%s', 'bot/gen-review-sheet.js', r"const VERSION = '[0-9.]+'"),
-    ('cross-check v%s', 'bot/gen-cross-check.js', r"const VERSION = '[0-9.]+'"),
     ('precon generator v%s', 'bot/gen-precon.js', r'gen-precon\.js v[0-9.]+'),
     ('`krcg-v5.js` v%s', 'bot/krcg-v5.js', r"const VERSION = '[0-9.]+'"),
     ('`ana-gates.py` v%s', 'bot/ana-gates.py', r"VERSION = '[0-9.]+'"),

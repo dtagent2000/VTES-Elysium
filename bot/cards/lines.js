@@ -11,7 +11,7 @@ function hash(text){
 }
 
 /* ---- names ---- */
-function normName(s){   // zero-defs.js's, kept identical (its self-test compares them)
+function normName(s){
   let t = String(s || '').replace(/™/g, '').replace(/\(TM\)/gi, '').normalize('NFKD').replace(/[̀-ͯ]/g, '');
   const m = /^(.*), (The|An|A)$/.exec(t); if (m) t = m[2] + ' ' + m[1];
   return t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();

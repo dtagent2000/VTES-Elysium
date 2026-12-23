@@ -50,7 +50,7 @@ Third-party data is never committed or hosted here; each session fetches it from
   https://static.krcg.org/data/v5/expansions.json && node krcg-v5.js` (all three ignored). The client reads the same dump at
   run time.
 - zero-vtes (Lionel Panhaleux's engine, MIT) is a development-time reference for card readings (spec-card-sweep §5):
-  cloned OUTSIDE the repository for `bot/gen-review-sheet.js` (HOWTO). Its engine is never used at run time, and neither its code
+  cloned OUTSIDE the repository for `bot/cards/` (HOWTO, "The card file"). Its engine is never used at run time, and neither its code
   nor its raw export is in git. Facts generated from its exported definitions may ship in our own card file, with its MIT notice
   and a credit (`planning/PLAN-one-engine.md`, sections 4.2 and 8).
 - The TWDA (VEKN's Tournament Winning Deck Archive) is an input to `bot/twd-profile.py` / `bot/twd-archetypes.py` only,

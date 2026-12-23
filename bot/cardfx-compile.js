@@ -1286,9 +1286,9 @@ function cryptEntry(c){
      `drop` (only a merge reads them). The egress review of 20 Nov added the near miss, the added mode's `fx` and the last two.
    - THE COST RULE is unchanged and lives in the overlay below: the compiled numeric cost unless the layer names `cost` (an
      explicit cost wins, `"cost": {}` insists a card is free); an X leaves the merge and is reported.
-   - `src` stays 'hand' (five readers say curated by it: the bot, test-cardfx.js, gen-deck-coverage.js, gen-review-sheet.js,
+   - `src` stays 'hand' (four readers say curated by it: the bot, test-cardfx.js, gen-deck-coverage.js,
      cardfx-sharing.js), and the compiler writes `merged: true` and `handKeys` beside it: the sorted fx keys the layer sets (a mode's
-     `fx`, `ref.fx`), which the sharing register and the review sheet read as the hand's. The bot reads neither.
+     `fx`, `ref.fx`), which the sharing register reads as the hand's. The bot reads neither.
    Returns { e (without src, cost), changes (the report's words), errors, handKeys }. */
 const MERGE_OWN = ['src', 'merged', 'handKeys'];   // the compiler's to write on a merged entry
 const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);

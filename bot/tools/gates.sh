@@ -3,8 +3,8 @@
 # The fixed local gates always run; two more when the diff (committed, staged, unstaged, untracked) touches them; the rest by flag.
 # The arena smoke, a new section's destructive check and main's client suite stay by hand (CLAUDE.md "Gates"):
 #   always     node --check on every bot/ script · the correctness lint (as CI) · the canary twice (bot/'s copies; the root's release
-#              with client/ELYSIUM-PROTOCOL.md) · test-cardfx · gen-precon --check · the self-tests (card ledger, review sheet,
-#              the cross-check, ana-gates, public-scan, round.py) · the reader gate, the scenario bench, the V5 card bench · HB1 · doc-budget (against the base: a budget's rise needs a
+#              with client/ELYSIUM-PROTOCOL.md) · test-cardfx · the card file made again (cards/) · gen-precon --check · the self-tests (card
+#              ledger, ana-gates, public-scan, round.py) · the reader gate, the scenario bench, the V5 card bench · HB1 · doc-budget (against the base: a budget's rise needs a
 #              ruling; it runs round.py check, D-145) · public-scan (the name and quote scan on the lines the change adds, D-142)
 #   when hit   test-bot-hotseat.js (~1 min) when the bot, the hotseat tool or a read-only copy changed; test-doc-budget.sh when
 #              the doc check changed
@@ -155,9 +155,6 @@ gate cardfx 0 g_vtes node test-cardfx.js
 gate cards 0 g_vtes g_cards
 gate precon 0 g_vtes node gen-precon.js --check
 gate ledger-self 0 node gen-card-ledger.js --self-test
-gate sheet-self 1 node gen-review-sheet.js --self-test
-gate cross-self 0 node gen-cross-check.js --self-test
-gate zero-self 0 node zero-defs.js --self-test
 gate table-self 0 node elysium-bot-abstract.js --self-test
 gate reader 0 g_selfrun gen-reader-gate.js 'reader gate'
 gate bench 0 g_selfrun test-card-scenarios.js 'scenario bench'

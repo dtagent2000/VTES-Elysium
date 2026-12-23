@@ -129,17 +129,16 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   yet: the keys of 19 Nov, frozen with their entries). A new hand key, or a backlog key on one more card, is answered first. `node
   cardfx-sharing.js` reports on the compiled library (compile first); `test-cardfx.js` is the gate; its header lists what it does
   not guard.
-- **The review sheet** (`gen-review-sheet.js`, spec-card-sweep §3.1) — zero-vtes (Lionel Panhaleux's engine, MIT) is read at
-  development time only, from a clone OUTSIDE the repository at the pin in `tools/setup.sh` (it clones `~/zero-vtes`),
-  then `node gen-review-sheet.js --deck KEY --zero ~/zero-vtes --out /tmp/sheet-KEY.md` (needs `vtes.json`; refuses a clone or a
-  sheet inside the repository; names the commit it read). The sheet is scratch: what is committed is our own reading.
-- **The cross-check** (`gen-cross-check.js`, C1: spec-card-sweep §11.8) — our cardfx library against zero-vtes's definitions, card by card
-  and level by level: a family's values (agree, differ, ours only, theirs only, formula, a condition) and the flags where our entry says
-  less (a condition, a block rider, an extra cost, who plays it, an ongoing stat, a granted action, another use, a KRCG line with no mode):
-  `node gen-cross-check.js --zero ~/zero-vtes --out /tmp/cross.md --json /tmp/cross.json` (`--cardfx FILE` reads a scratch compile),
-  scratch only. The pairing (their tokens for our keys) is `cross-check-pairing.json` (D-140). The readers (`bot-card-reader`,
-  HARNESS) settle each row that does not agree against KRCG's text, from a brief per card (its rows, the text and rulings, our entry,
-  their definition); the lead corrects, and `cardfx-exact.json` records each row's state (D-144; test-cardfx checks it).
+- **The card file** (`cards/`; planning/SPEC-A-cards.md, sections 6 and 7) — `elysium-cards.json` / `.js` is MADE, never edited: `node
+  cards/build.js` sets three readings of each card side by side (`cards/text.js`: the rules file's functions on KRCG's text;
+  `cards/defs.js` with the tables beside it: zero-vtes's exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE
+  the repository that `tools/setup.sh` makes; `cards/hand.js`: our own library) and settles them with the list `cards/verdicts.json`. `--card NAME` prints one card (text, lines,
+  what is open), `--todo` what stops the build, `--check` is the gate (the same bytes from the same pins; CI). A wrong fact: when a
+  pattern is at fault, mend the reader (the rules file is main's: a case that fails, as a handoff), else a verdict. `node cards/read.js
+  --sheet --out DIR --only NAMES|--wave N` writes lots for a reader who wrote none of the readings (`bot-card-reader`, HARNESS),
+  `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A verdict gives the card's sentence or a ruling as its reason,
+  never a witness. After a change in a reader: `--todo`, then `read.js --sheet --what moved`: the entries that are no longer as
+  their reader left them. A new pin is a request of its own.
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:
