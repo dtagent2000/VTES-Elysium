@@ -225,3 +225,7 @@ const blocksWith = who => seat('Viktor', 2, [], [V(who, 4)]), blocks = blocksWit
   F("Poacher's Hunting Ground", '... for one, where the others have one hunting ground', at(1), [[1, /^Hanna uses Poacher's Hunting Ground: \+1 blood \(/]], { check: fed(1) });
   F("Poacher's Hunting Ground", '... and for none without', at(0), [], { check: fed(0), not: [[1, /uses Poacher's Hunting Ground/]] }); }
 F('NSA Trio', 'is not kept: nobody here acts on its lines', { acting: 1, seats: [seat('Hanna', 20, ['NSA Trio'], [V(P, 4)]), seat('Viktor', 20, [], []), IDLE] }, [[1, /^Hanna discards NSA Trio\.$/]]);
+/* ---- 'Master cards targeting this minion cost 1 additional pool' ---- */
+{ const v = pv({ minCap: 7 }), at = (n, b) => ({ acting: 1, seats: [seat('Hanna', 20, [n], [V(v, 5)], { board: b ? [{ name: 'Secure Haven', on: v }] : [] }), seat('Viktor', 20, [], []), IDLE] }), more = new RegExp('^\\w+ costs me 1 more pool \\(Secure Haven on ' + q(v) + '\\)\\.$');
+  F('Secure Haven', 'a master on its bearer costs 1 pool more', at('Villein', true), [[1, new RegExp('^Hanna plays Villein on ' + q(v) + '\\.$')], [1, more]], { check: r => pool(23, r, 1) });
+  F('Secure Haven', '... and on nobody else', at('Villein', false), [[1, new RegExp('^Hanna plays Villein on ' + q(v) + '\\.$')]], { file: false, check: r => pool(24, r, 1), not: [[1, more]] }); }
