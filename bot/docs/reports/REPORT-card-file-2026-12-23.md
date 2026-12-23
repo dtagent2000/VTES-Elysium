@@ -1,17 +1,17 @@
 # The card file (23 December 2026, bot v0.7.4: no change of play)
 
 Rounds 1 to 3 of the shared plan (`planning/PLAN-one-engine.md`, part A §8, part E §10) in one: every card of the library and the crypt that has a text stands line by line in one file, `elysium-cards.json` / `.js`, in the format of
-`planning/SPEC-A-cards.md`. The client's helpers read it from v2.7.1 on, the bots from the release after this one; nothing reads it at the table yet.
+`planning/SPEC-A-cards.md`. The client's helpers read it from v2.7.5 on, the bots from the release after this one.
 
 ## What is in it
 4,212 cards, 8,178 lines: 3,625 say how a card is played (one for each level, with who may, the price, the target, the moment, where the card goes, when it is replaced), 1,974 what a card in play lets somebody do, 1,846 what holds while it lies there, 733 what
 happens by itself. Fifty words for what a line does. 1,917 kB, 296 kB packed. Each card carries the mark of the text it was read from: where KRCG corrects a text, a reader of the file falls back on its own for that card alone.
 
-204 lines say a part of themselves in words (`rest`, `left`, `text`), and on 55 cards a sentence stands in no line. A reader of the file asks the player there, and never guesses.
+405 lines on 322 cards say a part of themselves in words (`rest` 204, `left` 117, `text` 133), and on 55 cards a sentence stands in no line. A reader of the file asks the player there, and never guesses.
 
 ## How it was made
 1. **Two readings that know nothing of each other**: main's rules file on KRCG's text (`cards/text.js`), and zero-vtes's exported definitions at a pin (`cards/defs.js` with four tables of their words). Set side by side fact by fact.
-2. **Every card read** against the text, the rulings and the rulebook by somebody who had written neither: 57 lots, each by a reader of its own. What he left is the entry (`cards/settled.json`), with his reasons: 3,775 on 2,159 cards. No reading
+2. **Every card read** against the text, the rulings and the rulebook by somebody who had written neither: 57 lots, each by a reader of its own. What he left is the entry (`cards/settled.json`), with his reasons: 3,780 on 2,161 cards. No reading
    changes an entry any more.
 3. **A second time** by somebody else: the 1,113 hardest and a sample first, then all others.
 4. **From the other side**: 80 cards drawn at random and written by four readers who never saw the entries; the comparison is a program's.
@@ -35,9 +35,17 @@ So about one card in fifty still says something small that is wrong. Whoever mee
 - **What asks for a thing asks for what goes with it**: the action of a card in play asks for the clan or the sect it names [LSJ 20080604], a title asks for its sect [ANK 20261103 vekn-83276#m6].
 - **The rulings database is behind.** It has few of the director's answers since 2024. They are at vekn.net, and `planning/SPEC-A-cards.md` names each by its date, thread and post.
 
+## What is left of the plan's rounds
+- *Round 1* (the readings side by side) and *round 2* (the verdicts): done, for the whole library and the crypt and not for the V5 decks alone. What main's reader still says wrong is on main's board (W54: a number on seven cards); it shows only on a page without the file, for the file goes first there.
+- *Round 3* (the file): done. Its other half, today's `elysium-cardfx.json` written out of the new file and compared key by key, is dropped (part A §8): each of the bots' readers that moves over is held against the old answers instead.
+- *Round 4* (our readers move over): the next release. *Round 5*: its cards are in the file; its riders (the title family, the ledger's grade column, Hunting the Quarry) stand on `BOARD.md`.
+
 ## Unsure, each with a verdict
 - *Checked now:* whether a mend can break something silently. The lint is a gate with a list of the 147 marks that somebody has looked at; a new one stops CI.
-- *Checked now:* where both readings say something else than the entry since their patterns were mended (`build.js --moved`): 18 cards, each looked at again. The entry says the same more exactly (a condition where they have words), so none was changed.
+- *Checked now:* where both readings say something else than the entry since their patterns were mended (`build.js --moved`): 6 cards, each looked at again. The entry says the same more exactly (a condition where they have words), so none was changed.
+- *Checked now:* who may block an action that takes in what others control though nobody is chosen. "Lock all allies" is directed at whoever controls one [LSJ 20080809-1]; so are "Each ready unlocked Ravnos gains 1 blood" (Patshiv) and three like it, by the same words, though no ruling names them. Pulse of the Canaille
+  [aus] is not: the director says so [ANK 20261028 vekn-83270#m3] and is still thinking about it.
+- *Checked now:* what happens when KRCG corrects a text or adds a card: the entry stays as it is, the check names the card, and nobody's CI turns red (tried on 843 changed texts, a new card and one taken away).
 - *Carried:* an additional cost when the card it was paid for is canceled. The director says it is paid in one answer [ANK 20260216 vekn-82835#m1] and not in another [ANK 20260316 vekn-82837#m5]. No line depends on it; the rules file has to take a side.
 - *Carried:* "successfully bleeds" stays at the resolution and "successfully performs an action" comes after the combats [ANK 20240809 vekn-81665#m5]; he spoke of the second only.
 - *Dropped:* Vlad Tepes's "as if", the printed label of an equipment that is a location, "the clan of the one who played it": one card each, in words.

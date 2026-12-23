@@ -1,5 +1,7 @@
 # spec-card-sweep — finishing the V5 sweep by sharing (18 Nov 2026, on bot v0.6.234)
 
+**The tools this page describes, `gen-review-sheet.js` and `gen-cross-check.js`, are retired since v0.7.4 (23 Dec 2026): every card is read against its text in `cards/` (`planning/SPEC-A-cards.md`, sections 6 and 7), and git has the two.**
+
 **Status:** the go-ahead — the owner, 18 Nov, with Claude's recommendations for the decisions, on the proposal this page records:
 the method of §2, the flow, the order and §7's four decisions (RULINGS D-125). §4.2 answers a question asked with the go-ahead, taken
 its answer on 19 Nov (RULINGS D-126). On 19 Nov he answered the question about zero-vtes's maintainer (§5). The page's own round changed no

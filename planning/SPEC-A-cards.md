@@ -4,15 +4,15 @@
 its text and its rulings (section 6). The format also stands as a schema (`spec-a.schema.json`), and 27 cards are written out in `spec-a.examples.json`. Each half may question any line of the other's.*
 
 **In short.** One file, one entry per printed line. A line says who may do what, when, at what price and to whom, and then what comes of it. What
-comes of it is said in **forty words**, where our library has 264 keys today. A sentence that no word fits stands in the entry as it is
+comes of it is said in **fifty words**, where our library has 264 keys today. A sentence that no word fits stands in the entry as it is
 printed, so that a helper or a bot asks instead of guessing.
 
 ## 1. A card and its lines
 ```
-{ id, name, h, t: [types], words: [labels printed on it], unique, trifle, outOfTurn, body: { life, str, bleed }, lines: [ … ], ask: [ … ] }
+{ id, name, h, t: [types], words: [labels printed on it], unique, trifle, outOfTurn, burnOption, body: { life, str, bleed, cap }, lines: [ … ], ask: [ … ] }
 ```
 `id` is KRCG's. `h` is a check number of the text the card was read from (3.9). `words` are the labels a card prints about itself (animal, zombie, gun, melee, location, hunting ground, frenzy, grapple, aim).
-`body` is an ally's or a retainer's. The crypt stands in the same file with the same lines: `t: ['vampire']` or `['imbued']`; its clan, Disciplines, capacity and group come from KRCG. What its text says it *is* stands on the card *(23 December)*:
+`body` is an ally's or a retainer's, and `cap` in it the capacity of a card that becomes a vampire (Brother in Arms). `burnOption`: the card has that icon [rulebook:advanced-rules-burn-option]. The crypt stands in the same file with the same lines: `t: ['vampire']` or `['imbued']`; its clan, Disciplines, capacity and group come from KRCG. What its text says it *is* stands on the card *(23 December)*:
 `sect`, `title: { name, of, votes }` (`of` the city, or the clan of a justicar or of a member of the Inner Circle: what is contested; `votes` where the card prints them), `words` for its traits (Black Hand, Seraph, Red List,
 infernal, scarce, sterile, slave, blood cursed, flight), `serves` for the clan of a slave, `circle`, `unique: false`, and `merged: { sect, title }` for what it is instead while it is merged. **What a trait does is the rulebook's**
 (an infernal minion does not unlock as normal, one that is blood cursed cannot commit diablerie), so no line says it: the rules file does.
@@ -44,7 +44,8 @@ Only on lines that are an action, played or used.
 - `dir`: is it directed? The Ⓓ on a card is a reminder; an action is directed when it targets another Methuselah or what another Methuselah controls, a hand, a library, a crypt and an uncontrolled region among them, an ash heap never
   [rulebook:who-may-attempt-to-block] [advanced:3.1.5]. So `true`: at another Methuselah, whoever plays it (a bleed, "your prey burns 1 pool", a minion of theirs); `false`: undirected; **`'aim'`**: directed when what it is aimed at is somebody else's, undirected
   when it is one's own ("Unlock a younger vampire", "Ⓓ Burn a location"), worked out by the generator from the filters (`lines.js`, `directed`). On a line of a card in play that has no `aim` it speaks of the card itself ("Minions can burn this card"): directed at whoever controls the card [LSJ 19990812], 154 lines; `'never'`: undirected, whoever controls it, as printed (Shattering [dem]). An action with several targets is
-  directed at every Methuselah who controls one. It belongs to the line and never to the card.
+  directed at every Methuselah who controls one. **An action for which nobody is chosen is aimed at all that its effects take in** (`takesIn`): `'aim'` on such a played line speaks of them ("Lock all allies" [LSJ 20080809-1], "Each ready unlocked Ravnos gains 1 blood"), and `true` stands where it is
+  always somebody else ("Each other Methuselah can draw 2 cards"). Whom something is shown to is no target, nor is anybody by what only holds for the rest of the turn (Pulse of the Canaille [aus] [ANK 20261028 vekn-83270#m3], who is still thinking about it). It belongs to the line and never to the card.
 
 ### 2.2 The moment: `when`
 One of 33. Every one of zero-vtes's 59 windows falls into one of them, so `when` can be read out of their definitions for the whole library.
@@ -75,7 +76,7 @@ bleed is sent on. (Our bots had that wrong until this week.)
 
 | | keys |
 |---|---|
-| the action | `act: 'bleed'` · `dir` · `atMe` (at me or a card I control) · `at`: `'card'`, `'bearer'`, `'aim'`, `'chosen'` or filters: what it is directed at · `requires`: filters, what the action asks for ("the action requires Necromancy": `{ disc: 'nec' }`) · `success`: `true` the action succeeded, `'bleed'` the bleed did, which takes an amount of 1 or more as well [rulebook:effect], `'hunt'` the hunt did · `bleed: { min, max }`: its amount · `blocked` · `blockedBy: 'self'` · `attempts`: who is attempting to block · `blocking: false` (no block is being attempted, and none has succeeded) · `gets: { card, from, by }`: what the action equips, employs, recruits, steals or puts in play ("equips with a weapon from their hand") · `basic`: it is the one the rulebook gives, taken with no card |
+| the action | `act: 'bleed'` · `dir` · `atMe` (at me or a card I control) · `at`: `'card'`, `'bearer'`, `'aim'`, `'chosen'` or filters: what it is directed at · `requires`: filters, what the action asks for ("the action requires Necromancy": `{ disc: 'nec' }`) · `success`: `true` the action succeeded, `'bleed'` the bleed did, which takes an amount of 1 or more as well [rulebook:effect], `'hunt'` the hunt did · `bleed: { min, max }`: its amount · `blocked` · `blockedBy: 'self'` · `attempts`: who is attempting to block · `blocking: false` (no block is being attempted, and none has succeeded) · `gets: { card, from, by }`: what the action equips, employs, recruits, steals or puts in play ("equips with a weapon from their hand") · `basic`: it is the one the rulebook gives, taken with no card · `inAction: false`: outside an action |
 | a referendum | `inReferendum` (while one is held) · `cast: false` (no vote or ballot has been cast yet) · `auto: false` (it does not pass or fail by itself) · `against` (the votes in question are cast against it) · `passed` · `terms`: what its terms choose or name ("a referendum to burn this card": `terms: 'card'`) · `forVote: { of: 'edge' \| 'political', by }`: somebody burns the Edge, or a political action card, for a vote · `hunted`: the vampire a blood hunt is called on |
 | a card is played | `played: { card, by, on, canceled }`: which card (filters), who plays it (`foe`, `me`, `others`, a minion like that), what it is played on ("a frenzy card played on this vampire": `{ card: { kind: 'card', words: ['frenzy'] }, on: 'self' }`) |
 | a Methuselah | `pool: { of: 'me' \| 'target' \| 'prey' …, min, max }` · `edge: 'me' \| 'others' \| 'nobody'` · `ousted: 'prey' …` |
@@ -130,7 +131,7 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
   `place`: `'top'`, `'bottom'` or `'shuffled'`; `down: true`: face down; `random: true`; `shown: true`: and everybody sees it ("reveal it"). On `draw` `keep: true`: without discarding down. On `show` `order: true`: and puts them back in any order. On `cancel` of an action `how`: `ended`, `failed` or `cancelled` (part B, 6.5).
   `max: 'start'`: not above its starting life; `min`: not below ("to a minimum of 1").
 - `life: true` beside `blood`: "1 blood or life". Without it an ally neither loses nor gains anything, for it has no blood [LSJ 20040605]. `free: true` beside `cancel`: "and its cost is not paid". `aggr: false`: damage that is
-  printed as not aggravated.
+  printed as not aggravated. `unpreventable: true`: it cannot be prevented; `env: true`: it is the environment's and no minion's.
 - **An effect on the action lasts until the action ends**, also when it goes on after a block, and what a block gives comes again at a second block
   ([RTR 19941109], [LSJ 20010814-2]). The rulebook file keeps that, not the card.
 - **What a line with a `strike` does to the `foe` is part of that strike, its card on him included, and a dodge stops all of it** [rulebook:dodge] [advanced:4.6.1]. `dodged: false` stands only where it is not evident: on an effect that comes later, on one's own side, or from a card that adds to a strike. What it does to the
@@ -203,7 +204,7 @@ own. The last column says how many keys a word takes over, and the commonest of 
 | `prevent` | prevents damage | 9: `prevent`, `burnPrevent`, `preventX`, `burnPreventNonAggr` … |
 | `damage` | damage that is no strike | 4: `selfDmg`, `selfAggr`, `envDmgPerRound`, `aim` |
 | **None of them** | | |
-| `own` | `name` says which piece of code both halves carry for it | 8: Toreador Grand Ball, Smiling Jack, The Coven, Yawp Court, Warsaw Station, Fame |
+| `own` | `name` says which piece of code both halves carry for it | none: the eight it was meant for (Toreador Grand Ball, Smiling Jack, The Coven …) came out in the other words |
 
 **What an effect is said of (`of`) is a word of a closed list, or filters.** Of a strike or its damage (`strike`, `damage`, `prevent`, `strength`): `this` (this strike, or the damage in question), `strike` (any of that one's), `hand`, `card` (this weapon), `aim`, `bearer` (the weapon this card lies on), `aggravated`, `any`
 (whatever damage), a weapon or a retainer by filters (`{ words: ['melee', 'weapon'] }`, `{ ranged: true }`), what asks for a Discipline (`{ disc: 'pot' }`), or a list of these. Of a card or a minion: the words of `to`, and `played`: the action card, or the political action card, this action was taken with. Of what is
@@ -272,7 +273,7 @@ As your schema has it. Four notes.
 - **What makes another card dearer or cheaper is a `holds` line** (`do: 'cost'`), 138 of them on 135 cards. The table adds first and takes off afterwards [advanced:1.7.1 to 1.7.6]. `of` says what
   it reaches: `card` with filters (a type, a Discipline, "action cards"), `attempt`, `recruit`, `transfer`. `RULES.bill` does the sum.
 - *Since 23 December:* `{ blood: 1, life: 1 }` is "1 blood or life", whichever the minion has, and `{ blood: 1 }` alone no ally can pay. `ash` with `ashOf`: so many cards of one's own ash heap removed from the game. `discardOf` says
-  which cards may be discarded. `mill`: so many cards burned off the top of one's own library; who has too few cannot pay ([LSJ 20070901], and Parijat's price for an attempt to block [ANK 20260317 vekn-82837#m7]). **`from`**: who pays the blood or the life when it is not the one who uses the line, `'card'` (a retainer its own life) or filters ("1 blood from a ready Tremere you control"). `lockOf`, filters with `n`: other cards that are locked for it (an Aye on this Laibon).
+  which cards may be discarded. `conv`: so many convictions of the imbued who uses it. `mill`: so many cards burned off the top of one's own library; who has too few cannot pay ([LSJ 20070901], and Parijat's price for an attempt to block [ANK 20260317 vekn-82837#m7]). **`from`**: who pays the blood or the life when it is not the one who uses the line, `'card'` (a retainer its own life) or filters ("1 blood from a ready Tremere you control"). `lockOf`, filters with `n`: other cards that are locked for it (an Aye on this Laibon).
 
 ### 3.5 Filters, one vocabulary for `aim`, `who`, `req`, `if` and `to`
 Yours, and these that we meet in the texts and your schema lacks:
@@ -299,6 +300,7 @@ Yours, and these that we meet in the texts and your schema lacks:
 | `none` | a list of filters: none of these. The twin of `any` |
 | `fight`, `has` | in combat; `has: [{ named, n }]`: "with at least three Aye", `n: 0` with none |
 | `titles`, `titled`, `nottitles` | `['prince','baron']`; `true` any title, `false` none |
+| `older`, `younger`, `noDisc`, `notside`, `fresh` | older, younger than the one who plays it; without that Discipline; anybody's but that Methuselah's (`'actor'`: "other than the acting Methuselah"); came into play this turn and cannot act yet |
 | `sects`, `clans`, `breeds`, `notsects`, `notclans` | lists; `breeds` for allies (`zombie`, `wraith`, `werewolf`); `['any']`: "that requires a clan" |
 | `minBlood`, `maxBlood` | "who has any amount of blood", "with 0 or 1 blood" |
 | `path` | the Path it follows |
@@ -398,7 +400,7 @@ and none follows from the effect it is `any`: whenever the word is theirs.
 They were chosen because they are hard, not because they are common: actions that go on, queued combats, tolls, a referendum's points, a combat card
 that becomes a weapon.
 - **They fit.** 61 lines, checked against the schema. One sentence found no word (Immortal Grapple [POT]: the next round is at close range). One
-  card needs code of its own (Toreador Grand Ball).
+  card seemed to need code of its own (Toreador Grand Ball; in the end it did not).
 - **The second witness found a fault of ours.** The moments were compared with zero-vtes's windows, and one line of the 27 cards differed in substance
   (Break the Bonds differs only in how it is written down). It was Daring the Dawn: we had written `announce`, because that is when our *bots* play it.
   The card prints no moment, so it is `action`. That is how a habit becomes a wrong fact, and why no side should be the source.
@@ -439,7 +441,7 @@ the post as its reason, and the rules that reach many cards stand in the section
 
 So about one card in fifty still says something small that is wrong. Whoever meets one at the table corrects it for good (`cards/read.js --mend`, with the sentence or the ruling), and the two faults that came most often are rules of the mechanical check since.
 
-**When KRCG corrects a text**, the entry keeps the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone, and the generator names it for the next reading.
+**When KRCG corrects a text**, the entry stays to the letter as the file has it, under the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone. The generator, its check and the lint name the card, and nothing turns red for it; `cards/read.js --sheet --what changed` shows it for the next reading. A card that KRCG adds is named in the same way until somebody has read it.
 
 **Where it is kept:** in one list, the bot half's. The client half overrules an entry with a sentence of the card or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
@@ -451,9 +453,9 @@ So about one card in fifty still says something small that is wrong. Whoever mee
   have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
-- **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes.
+- **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes; what KRCG has corrected, added or taken away since is named and no failure (section 6).
 - **`cards/lint.js`** holds what is printed against the lines, by some twenty rules that know neither the readings nor the reader: "(limited)", Ⓓ, a stealth, a number, "only one … each combat", a cost, an effect on somebody the line does not name. Its marks that somebody looked at and found right
-  stand in `cards/lint-known.json` (147 on 107 cards); a new one stops CI, so a mend that breaks something of this kind is seen the same hour.
+  stand in `cards/lint-known.json` (147 on 106 cards); a new one stops CI, so a mend that breaks something of this kind is seen the same hour.
 - **It lives in `bot/`**, where the pipeline is, and the bot half runs it with every lot. The client half's fields come from the client half's own
   functions, so the reading of a price is never written twice.
 
@@ -464,9 +466,9 @@ A word that is not in the table lands in `rest`, with the printed sentence.
 ## 8. The way over for the bots
 1. **What is judgement leaves first.** `worth`, `archetype`, `handler` and the notes are what a bot thinks of a card, not facts about it. They move to a file of
    the bots' own.
-2. **The old file comes out of the new one.** The generator can write today's `elysium-cardfx.json` too. On the 308 cards and the 186 vampires it has to
-   come out equal to the one the bots run on, key by key, before anything is switched. Where it differs, one of the two is wrong and gets a
-   verdict. The bench (590 cases), the scenarios (292), the suite and the sim are the second proof.
+2. **The old file is not written out of the new one** *(dropped on 23 December)*. That was to prove the new file on the 308 cards and the 186 vampires, key by key, before anything is switched. The whole library has been read since, and an old key that
+   nobody reads any more would have to be made for the proof alone. Instead every reader that moves over is held against what the bots knew before, card by card on those same cards; where the two differ one is wrong and gets a verdict. The bench, the scenarios, the suite and the
+   sim are the second proof.
 3. **One word at a time** the bots' readers move to the new file, each with its old keys deleted and with a case that has been seen to fail.
 4. When the last old key is gone, the old file goes.
 
@@ -474,8 +476,7 @@ The client starts at the other end: a helper that lacks something reads it from 
 
 ## 9. Licence, size, version, loading
 - **Licence:** the file's head and `README.md` carry zero-vtes's copyright line and the MIT text, with a link. KRCG is credited as today.
-- **Size:** an example takes 452 bytes, 98 packed, and the examples are harder than most. Today's file is 1.09 MB, 227 kB packed, 18 % of it notes. The new
-  one has no notes. The bar: not larger than today's, packed.
+- **Size:** 1,917 kB, 296 kB packed, with every card of the library and the crypt. The bots' old file is 1,069 kB, 223 kB packed. The bar was "not larger than that, packed"; it was missed and is withdrawn: the old file goes when the last of its readers has moved.
 - **Version:** `{ v: 1, made: { on, krcg, defs, reader } }` in the head. A new optional key does not raise `v`; a changed meaning does. Both halves say
   the version they were built for, and read a file with a higher `v` as if it were not there.
 - **Loading:** the `.js` twin for a page opened from disk, the `.json` on a server. A page without the file, and a card newer than the file, fall back to

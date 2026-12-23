@@ -196,7 +196,16 @@ function directed(l){
   if (W.includes('others')) return true; if (W.includes('open')) return 'aim';
   if (l.on === 'use' && !W.length && F.some(e => (e.to === 'card' || e.of === 'card') && !/^(?:stealth|intercept|bleed|strength|cannot|must|is|votes)$/.test(e.do))){      // aimed at the card that gives it ('Minions can burn this card'): directed at whoever controls that card, and undirected when it is one's own [LSJ 19990812] [LSJ 20010328]; then 'aim' speaks of the card
     const w = l.who || {}; if (w.side === 'others') return true; if (!/^(?:card|you|seat)$/.test(w.is || '') && w.side !== 'mine') return 'aim'; }
+  if (l.on === 'play' && !W.length && !isObj(l.aim) && !isObj(l.aim2)){ const R = F.map(takesIn); if (R.includes('others')) return true; if (R.includes('open')) return 'aim'; }
+  if (l.dir && ['aim', 'aim2'].some(k => isObj(l[k]) && l[k].where === 'ash' && !l[k].side)) return 'aim';      // the printed \u24b9 of a card that goes to whoever's ash heap it was (Lifeless Tongues): one's own is nobody else
   return l.dir;
+}
+/* An action for which nobody is chosen is aimed at all that it takes in, and is directed at every other Methuselah who controls some of it: 'Lock all allies', 'Each other Methuselah locks ..' [LSJ 20080809-1] [RTR 20080808] [advanced:3.1.5]; so 'Each ready unlocked Ravnos gains
+   1 blood' as well. Then 'aim' speaks of what the effects take in. Whom something is shown to is no target, and neither is anybody by what only holds for the rest of the turn (Pulse of the Canaille [aus]) [ANK 20261028 vekn-83270#m3]. -> 'others' | 'open' | 'nobody' */
+function takesIn(e){
+  if (e.for || e.when) return 'nobody'; const W = ['from', 'of'].concat(e.do === 'show' ? [] : 'to').map(k => { const v = e[k]; if (v === 'each') return 'others'; if (!isObj(v) || v.n !== 'all' && !(Array.isArray(v.any) && v.any.some(x => x.n === 'all'))) return 'nobody';
+    const w = whoseAim(v); return w === 'open' && v.kind === 'seat' && !v.controls && !v.left ? 'others' : w; });
+  return W.includes('others') ? 'others' : W.includes('open') ? 'open' : 'nobody';
 }
 /* ---- what is still said in words ------------------------------------------------------------------------------------------------
    A reader of the file can only ask about it: a condition as `text`, a filter's `left`, an amount or the thing an effect is said of that is no word of the closed lists (SPEC-A 2.5, 2.6). -> [{ k, w }] */

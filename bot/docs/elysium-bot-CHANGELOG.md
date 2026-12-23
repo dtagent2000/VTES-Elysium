@@ -18,7 +18,7 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   `elysium-cards.json` / `.js`: every card of the library and the crypt line by line, how it is played and what it does in play, for the client's
   helpers and for us. Made by `cards/build.js` from `cards/settled.json`, where each of the 4,212 cards stands as somebody left it who had read it against
   the text and the rulings, twice; one card in fifty still says something small that is wrong. New gates: the same bytes again, and what is printed against
-  the lines (`cards/lint.js`). Nothing of ours reads the file at the table yet. Gone: the sweep's review sheet and cross-check, which it replaces.
+  the lines (`cards/lint.js`); a card KRCG corrects or adds later is named and turns nothing red. Nothing of ours reads the file at the table yet. Gone: the sweep's review sheet and cross-check, which it replaces.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-card-file-2026-12-23.md`.

@@ -5,7 +5,7 @@
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 23 Dec): `main` `5a5333c` carries bot v0.7.2 at the root, with client v2.6.198 / srv-2.6.58. Open pull requests: #141 `cards-in-use` (draft), #140 `client-after-the-last-look`, #139 `play-event` (draft), #138 `bot-v0.7.3` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: none.
+**Deploy state** (read at the round's end, 23 Dec): `main` `28c0b82` carries bot v0.7.3 at the root, with client v2.7.6 / srv-2.7.4. Open pull requests: #144 `client-the-host-passes-on` (draft); the private data repo: none.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->

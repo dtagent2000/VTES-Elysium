@@ -1,4 +1,4 @@
-# BOARD — the open asks (23 Dec 2026, v0.7.3). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (23 Dec 2026, v0.7.4). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
@@ -6,11 +6,14 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
 - **The bots read the card file** (`cards/`, `elysium-cards.json`): a kind of line at a time, first what lies in play; what today's readers do right stays
-  right (their rows and the V5 series before and after). *Done when* the last key of the old library that the file says is gone.
-- **What the file says in words**: 204 lines with a part in `rest` or as text, 55 cards with a sentence in no line. *Done when* each has its word, or is
-  ruled to stay a question to the player.
-- **What an engine has to do between the cards**: 57 points from the director's answers since 2023, of which the file can say none
-  (the shared plan, part B §8). *Done when* each is a row's case, on both sides.
+  right (their rows and the V5 series before and after: that stands in for the old file written out of the new, part A §8). *Done when* the last key of
+  the old library that the file says is gone, and the old file with it.
+- **What the file says in words**: 405 lines on 322 cards (`rest` 204, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
+  word, or is ruled to stay a question to the player.
+- **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8). About half the card's
+  own line prepares; what the table does with it is a row's. *Done when* each is a row's case, on both sides.
+- **C's riders** (the sweep's, `specs/spec-card-sweep-2026-11-18.md` §11.10): the title family, the ledger's grade column, Hunting the Quarry. *Done when* each is
+  built, or gone with the old library.
 
 ## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`, and one of ours)
 - **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process

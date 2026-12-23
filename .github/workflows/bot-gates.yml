@@ -2,7 +2,7 @@
 # keeps its conventions: read-only, every step runs even after a failure, one run per ref. Every pull request reports the check
 # `bot-gates`, the ruleset's required check on main: since W1 (26 Nov 2026, RULINGS D-139) it is the last job, green only when the
 # decision, the checks and all three suite runs are green. A pull request that touches no bot path (bot/, the bot bundle at the
-# root, this file) skips the checks and the suite, and `bot-gates` succeeds; a decision that failed or was cancelled, or a run
+# root, the card file's schema and examples in planning/, this file) skips the checks and the suite, and `bot-gates` succeeds; a decision that failed or was cancelled, or a run
 # cancelled while its jobs ran, leaves `bot-gates` red, never a pass. A push to main that touches a bot path runs it, and so does a
 # daily run on main, which catches drift from outside the bot's PRs: main's releases (the root's client and server, client/, the
 # root CLAUDE.md), KRCG's data, the runner image (D-109). THE SUITE RUNS THREE TIMES, in parallel jobs on the same commit: the
@@ -32,6 +32,8 @@ on:
       - 'elysium-twd-archetypes.js'
       - 'elysium-twd-archetypes.json'
       - 'START-HERE-BOTS.html'
+      - 'planning/spec-a.schema.json'
+      - 'planning/spec-a.examples.json'
       - '.github/workflows/bot-gates.yml'
   schedule:
     - cron: '17 3 * * *'
@@ -65,7 +67,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "bot=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
           printf '%s\n' "$files"
-          if grep -qE '^(bot/|elysium-bot\.js$|elysium-(cardfx|cards)\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|\.github/workflows/bot-gates\.yml$)' <<< "$files"; then
+          if grep -qE '^(bot/|elysium-bot\.js$|elysium-(cardfx|cards)\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|planning/spec-a\.(schema|examples)\.json$|\.github/workflows/bot-gates\.yml$)' <<< "$files"; then
             echo "bot=true" >> "$GITHUB_OUTPUT"
           else
             echo "bot=false" >> "$GITHUB_OUTPUT"; echo "::notice::no bot path changed: the checks and the suite are skipped and bot-gates succeeds"

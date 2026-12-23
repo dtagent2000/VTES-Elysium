@@ -3,7 +3,7 @@
   "cardfx-exact.json -- the V5 sweep's exactness record by effect family (spec-card-sweep-2026-11-18.md §11.2 (5), §11.5; RULINGS",
   "D-130, D-132, D-144). A development file beside cardfx-fidelity.json, never in the bundle: the readers of a human's play (their own",
   "rounds, D-132) act only on an exact effect, and their round designs how the bundle says so (the owner, 27 Nov 2026: outside the bundle",
-  "until then). Written by the family's round from its cross-check (gen-cross-check.js against zero-vtes at the commit below), its",
+  "until then). Written by the family's round from its cross-check (against zero-vtes at the commit below; the tool is retired since v0.7.4), its",
   "readers' verdicts against KRCG's text and the rulings, and the lead's corrections; test-cardfx.js checks its form against the",
   "library and docs/SWEEP-REGISTER.md. cards: card -> family key -> a state, or level -> state (the cross-check's level: `obf`, `OBF`,",
   "`-` for a level-free mode, `#n` their n-th mode, `all` when the levels could not be paired).",

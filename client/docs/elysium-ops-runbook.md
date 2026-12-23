@@ -70,7 +70,7 @@ sudo systemctl start elysium
 
 | In `/opt/elysium/` | |
 |---|---|
-| `elysium-server.js`, `elysium-vtes-bord.html`, `elysium-bot.js`, `elysium-cardfx.json`, `elysium-twd-profile.json`, `elysium-twd-archetypes.json` | a release: from the repository's root |
+| `elysium-server.js`, `elysium-vtes-bord.html`, `elysium-bot.js`, `elysium-cardfx.json`, `elysium-twd-profile.json`, `elysium-twd-archetypes.json`, and `elysium-cards.json` once a bot release has it (srv-2.7.4) | a release: from the repository's root |
 | `elysium-error-digest.js` | from `client/`, by hand |
 | `admin.env`, and `/etc/elysium/digest.env` | set once, secret, never in git |
 | `data/` | the box makes it. Never copy into it; take a copy of it before a server update |
@@ -135,6 +135,8 @@ sudo mv /tmp/elysium-bot.js /tmp/elysium-cardfx.json /tmp/elysium-twd-profile.js
 sudo chown root:root /opt/elysium/elysium-bot.js /opt/elysium/elysium-cardfx.json /opt/elysium/elysium-twd-profile.json /opt/elysium/elysium-twd-archetypes.json
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8123/elysium-twd-profile.json
 ```
+
+**The shared card file** (srv-2.7.4): `elysium-cards.json` goes the same way as these four once a bot release brings it, with a purge of `/elysium-cards.json`. It is for every page and not only for the bots: the helpers read from it what a card in play does, and read the texts where it is missing.
 
 No restart for the files themselves (each request reads them fresh); the `curl` must say `200` (a `404` means the server is older than srv-2.6.43 or the file is missing — the bots then play without deck knowledge). They are cached 300 s at the edge: **purge all four URLs** in Cloudflare (Caching → Purge Cache → Custom: `https://elysium.cards/elysium-bot.js`, `/elysium-cardfx.json`, `/elysium-twd-profile.json`, `/elysium-twd-archetypes.json`) together with the client. A stale bot file beside a new client is the v2.6.63 loader-forensics class.
 
