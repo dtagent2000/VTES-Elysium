@@ -98,9 +98,9 @@ g_check(){ local f bad=0 n=0; for f in *.js tools/*.js cards/*.js; do [ -f "$f" 
 g_lint(){ npx --yes eslint@10.13.0 -c tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json . && echo "lint: clean"; }
 g_canary_root(){ bash tools/canary-root.sh; }
 g_vtes(){ [ -s vtes.json ] || { echo "vtes.json missing: bash tools/setup.sh"; return 1; }; "$@"; }
-g_cards(){   # the card file: its tools' self-tests, then the file made again from its pins, the same bytes (planning/SPEC-A-cards.md, 7)
-  local t; for t in defs readings build read; do node cards/$t.js --self-test || return 1; done; node cards/build.js --check | tail -1
-  return "${PIPESTATUS[0]}"
+g_cards(){   # the card file: its tools' self-tests, the file made again from its pins, the same bytes, and no new mark of the print against the line (planning/SPEC-A-cards.md, 7)
+  local t; for t in defs readings build read lint; do node cards/$t.js --self-test || return 1; done; node cards/build.js --check | tail -1; [ "${PIPESTATUS[0]}" = 0 ] || return 1
+  node cards/lint.js --check
 }
 g_docs(){ bash tools/doc-budget.sh --base "$MB"; }
 g_selfrun(){   # g_selfrun TOOL PREFIX -- the tool's --self-test, then the tool itself; one RESULT line (D-147: the card chain's gates)

@@ -2,9 +2,11 @@
 'use strict';
 /* cards/lint.js -- THE PRINT AGAINST THE LINE: a third look at the card file, by rules that know neither the readings nor the reader. What a printed word means has to stand in a line that speaks for its sentence ("(limited)", Ⓓ, "+1 stealth action",
    "Do not replace until", a number, "A vampire can play only one ... each combat"), and what stands in a line has to hang together (an effect on `aim` needs an `aim`). A mark is no verdict: some sentences say a word and mean another. It is a place to look at:
-   the sheets of cards/read.js show the marks of a card under its entry, and the tables are mended by them, kind by kind.
+   the sheets of cards/read.js show the marks of a card under its entry, and the tables are mended by them, kind by kind. The marks that somebody has looked at and found to be right stand in cards/lint-known.json, by card,
+   rule and line; `--check` is the gate: a mark that is not in the list fails it (look at the line: mend it, or take the mark into the list), and so does one that is in the list and no longer made.
 
    Usage (from bot/): node cards/lint.js [--file elysium-cards.json] [--what settled|unread|all] [--rule R] [--wave N] [--show] [--max N]
+                      node cards/lint.js --check | --known   (the gate; the list written anew, once every new mark has been looked at)
                       node cards/lint.js --self-test */
 const fs = require('fs'), path = require('path');
 const { isObj, J } = require('./lines.js');
@@ -62,6 +64,11 @@ function marks(e, S, v){
     for (const m of t.replace(/\[[^\]]*\]/g, ' ').replace(/\((?:for 1 or more|but never[^)]*)\)/g, '').matchAll(/([+-]?)(\d+)\s*(stealth|intercept|bleed|strength|votes?|ballots?|pool|blood|life|R?\b ?damage|counters?|cards?|transfers?|additional|optional|unpreventable|aggravated|corruption|environmental|copies|minions|vampires|allies|hunt|or more|or less|or fewer)/g)) if (+m[2] > 1 && !have.has(+m[2]) && !(m[3] === 'or more' && have.has(+m[2] - 1))) say('number', at[0], m[0] + ' is on no line of its sentence', t); });
   return out;
 }
+/* the marks of a card as the list keeps them: rule and line, twice where a line has two of them */
+const keyOf = m => m.rule + (m.n === undefined ? '' : '#' + m.n);
+/* now, known: { card id: [key] } -> [what is new, what is gone] */
+function against(now, known){ const fresh = [], gone = [], less = (a, b) => { const r = b.slice(); return a.filter(k => { const i = r.indexOf(k); if (i >= 0) r.splice(i, 1); return i < 0; }); };
+  for (const id of new Set(Object.keys(now).concat(Object.keys(known)))){ less(now[id] || [], known[id] || []).forEach(k => fresh.push(id + ' ' + k)); less(known[id] || [], now[id] || []).forEach(k => gone.push(id + ' ' + k)); } return [fresh, gone]; }
 const told = m => (m.n === undefined ? '' : '#' + m.n + ' ') + m.rule + ': ' + m.what + (m.s ? ' <' + String(m.s).replace(/\n/g, ' ').slice(0, 170) + '>' : '');
 
 function selfTest(){
@@ -71,13 +78,16 @@ function selfTest(){
   ok(rules(L1({ fx: [{ do: 'blood', n: 1, to: 'aim' }] }), ['Add 1 blood to a vampire.']) === 'aim0', 'an effect on a target that is not there'); ok(rules({ lines: [{ on: 'then', s: [0], when: 'resolve', if: [{ act: 'rescue' }], fx: [{ do: 'blood', n: 1, to: 'aim' }] }] }, ['The rescued vampire gains 1 blood.']) === '', 'but not where another action has one');
   ok(rules(L1({ act: 'card', st: 0, dir: false }), ['+1 stealth Ⓓ action.']) === 'directed0,stealth0', 'an action at the wrong stealth, and directed'); ok(rules(L1({ fx: [{ do: 'bleed', n: 1 }] }), ['+1 bleed (limited).']) === 'limited0', 'limited'); ok(rules(L1({ fx: [{ do: 'bleed', n: 1 }] }), ['+3 bleed.']) === 'number0', 'a printed number that is on no line'); ok(rules(L1({ fx: [{ do: 'pool', n: -2, to: 'prey' }], price: { blood: 1 } }), ['Your prey burns 2 pool.'], { blood_cost: '2' }) === 'cost0', 'the card\'s own cost');
   ok(rules({ lines: [{ on: 'use', who: { is: 'you' }, when: 'any', s: [0], fx: [{ do: 'pool', n: 1, to: 'me' }] }] }, ['You can burn this card to gain 1 pool.']) === 'price0', 'a price in play'); ok(rules(L1({ fx: [{ do: 'cannot', of: 'sing', to: 'foe' }] }), ['The opposing minion cannot sing.']) === 'ban0' && rules(L1({ fx: [{ do: 'cannot', of: 'sing', to: 'foe' }], rest: [0] }), ['The opposing minion cannot sing.']) === '', 'a ban that no list knows, and one whose sentence stands');
+  ok(J(against({ 1: ['damage#0', 'damage#0', 'cost'], 2: ['may#1'] }, { 1: ['damage#0', 'cost'], 3: ['limit#2'] })) === J([['1 damage#0', '2 may#1'], ['3 limit#2']]), 'the marks against the list: one more of the same, a new card, one that is gone');
   console.log('cards/lint --self-test: ' + (n - f) + ' of ' + n + ' checks passed'); return f === 0;
 }
-module.exports = { marks, told, DEEDS };
+module.exports = { marks, told, keyOf, against, DEEDS };
 if (require.main === module){
   const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }; if (a.includes('--self-test')) process.exit(selfTest() ? 0 : 1);
   const HERE = f => path.join(__dirname, f), read = f => JSON.parse(fs.readFileSync(f, 'utf8')), R = require(path.resolve(opt('--rules', HERE('../elysium-rules.js')))), C = read(opt('--file', HERE('../elysium-cards.json'))).cards, settled = read(HERE('settled.json')), W = read(HERE('waves.json')), wave = new Map(); for (const p of ['library', 'crypt']) for (const k of Object.keys(W[p])) for (const i of W[p][k]) wave.set(i, +k);
-  const what = opt('--what', 'all'), only = opt('--rule'), max = +opt('--max', 12), N = +opt('--wave', 0), G = {}, cards = new Set(); let n = 0;
-  for (const v of read(HERE('../vtes.json'))){ const e = C[v.id], s = !!settled[v.id]; if (!e || !String(v.card_text || '').trim() || (what === 'settled' && !s) || (what === 'unread' && s) || (N && (wave.get(v.id) || 5) !== N)) continue; for (const m of marks(e, R.sentences(v.card_text), v)){ n++; cards.add(v.id); (G[m.rule] = G[m.rule] || []).push(v.id + ' ' + (v.printed_name || v.name) + ' ' + told(m)); } }
+  const what = opt('--what', 'all'), only = opt('--rule'), max = +opt('--max', 12), N = +opt('--wave', 0), G = {}, cards = new Set(), now = {}, LIST = HERE('lint-known.json'); let n = 0;
+  for (const v of read(HERE('../vtes.json'))){ const e = C[v.id], s = !!settled[v.id]; if (!e || !String(v.card_text || '').trim() || (what === 'settled' && !s) || (what === 'unread' && s) || (N && (wave.get(v.id) || 5) !== N)) continue; for (const m of marks(e, R.sentences(v.card_text), v)){ n++; cards.add(v.id); (now[v.id] = now[v.id] || []).push(keyOf(m)); (G[m.rule] = G[m.rule] || []).push(v.id + ' ' + (v.printed_name || v.name) + ' ' + told(m)); } }
+  if (a.includes('--known')){ if (what !== 'all' || N || only) throw new Error('the list is written of the whole file'); fs.writeFileSync(LIST, '{\n "about": "The marks of cards/lint.js that somebody has looked at and found to be right, by card: the rule and the line (cards/lint.js says how the list is kept).",\n "marks": {\n' + Object.keys(now).sort().map(id => '  ' + JSON.stringify(id) + ': ' + JSON.stringify(now[id])).join(',\n') + '\n }\n}\n'); console.log('written: ' + n + ' marks on ' + cards.size + ' cards'); process.exit(0); }
+  if (a.includes('--check')){ const [fresh, gone] = against(now, read(LIST).marks); fresh.forEach(x => console.log('a new mark (look at the line: mend it, or --known): ' + x)); gone.forEach(x => console.log('in the list, and no longer made (--known): ' + x)); console.log('cards/lint --check: ' + n + ' marks on ' + cards.size + ' cards, ' + fresh.length + ' new, ' + gone.length + ' gone'); process.exit(fresh.length || gone.length ? 1 : 0); }
   console.log(n + ' marks on ' + cards.size + ' cards (' + what + ')'); for (const [k, v] of Object.entries(G).sort((x, y) => y[1].length - x[1].length)){ if (only && k !== only) continue; console.log(String(v.length).padStart(5) + '  ' + k); if (only || a.includes('--show')) v.slice(0, max).forEach(x => console.log('        ' + x.replace(/ (?=limit: |aim: |ban: |only one: |directed: |stealth: |limited: |early: |damage: |as normal: |success: |later: |who: |moment: |cost: |requirement: |target: |phase: |may: |price: |sentence: |number: )/, ' '))); }
 }

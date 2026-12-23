@@ -423,6 +423,16 @@ facts that only one of them had, 224 were (20 %). Two readings that agree can be
 - **A card that nobody has read.** Where the witnesses that speak agree, or only one speaks, the value is written; where they differ, the fact is left out and the card's `ask` names it. The generator's report counts these cards by wave, and the facts on them
   that have one witness.
 
+**Since the evening of 23 December every card is of the first kind**, and the second kind is what a card printed next will be until somebody has read it. How far the list can be trusted was measured three times:
+
+| what | cards | a fault of fact on |
+|---|---|---|
+| read whole, the two readings side by side, by somebody who wrote neither | 4,212 | — |
+| read a second time by somebody else, who saw the entry and not who had said what: the hard ones first, then all others | 1,273 and 2,939 | 168 of the 2,939 (5.7 %), nearly all small; mended |
+| **written by readers who never saw the entry** (80 cards drawn at random, four readers), then compared by program, 815 facts | 80 | 2 (a number, and whose), both small; mended, and what each showed looked for in the whole file |
+
+So about one card in fifty still says something small that is wrong. Whoever meets one at the table corrects it for good (`cards/read.js --mend`, with the sentence or the ruling), and the two faults that came most often are rules of the mechanical check since.
+
 **When KRCG corrects a text**, the entry keeps the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone, and the generator names it for the next reading.
 
 **Where it is kept:** in one list, the bot half's. The client half overrules an entry with a sentence of the card or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
@@ -435,7 +445,9 @@ facts that only one of them had, 224 were (20 %). Two readings that agree can be
   have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
-- **`--check`** writes them again from the pins and compares, in CI. A run on the same inputs gives the same bytes.
+- **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes.
+- **`cards/lint.js`** holds what is printed against the lines, by some twenty rules that know neither the readings nor the reader: "(limited)", Ⓓ, a stealth, a number, "only one … each combat", a cost, an effect on somebody the line does not name. Its marks that somebody looked at and found right
+  stand in `cards/lint-known.json` (156 on 113 cards); a new one stops CI, so a mend that breaks something of this kind is seen the same hour.
 - **It lives in `bot/`**, where the pipeline is, and the bot half runs it with every lot. The client half's fields come from the client half's own
   functions, so the reading of a price is never written twice.
 
