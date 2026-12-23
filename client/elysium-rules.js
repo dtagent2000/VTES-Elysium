@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   elysium-rules.js v1.3.0 -- the rulebook as code
+   elysium-rules.js v1.4.0 -- the rulebook as code
    ------------------------------------------------------------
    One pure module (no DOM, no globals, no clock, no network) that knows VTES's turn structure and
    answers the questions a table keeps asking: who may block, who speaks next, how much stealth is
@@ -19,7 +19,7 @@
      node embed-rules.js            (and `node embed-rules.js --check` in CI)
    ============================================================ */
 const RULES=(function(){
-  const VERSION='1.3.0';
+  const VERSION='1.4.0';
   const int=v=>v|0, clamp=(v,lo,hi)=>Math.max(lo, Math.min(hi, v|0));
 
   /* ---------- 1. The turn ---------- */
@@ -107,7 +107,7 @@ const RULES=(function(){
   }
   function noBlock(text){                                                                        // who cannot block whom, on a minion or on a card on it: 'She cannot block older vampires.', 'Younger Tremere cannot block Aisling.', 'Allies cannot block this vampire.', 'He cannot block undirected actions.' -> [{ who, x }]; 'her' and 'him' are read as 'it'. What bars() reads as every block, and what lasts for one action only, are not among them
     const out=[]; if(!/\bcannot (?:attempt to )?block\b/.test(String(text||''))) return out; sents(text).forEach(s0=>s0.replace(LABEL,'').replace(/^(?:\[[^\]]+\]\s*)+/,'').split(/;\s+/).forEach(s=>{
-      const m=/^(\S[^,]*?) cannot (?:attempt to )?block (undirected actions|directed actions|her|him|it|them|the bearer|this (?!action\b|combat\b|turn\b)\w+|the (?:vampire|minion|ally) with this (?:card|equipment|retainer|location)|(?!this |that |the )(?:[\w-]+ )*?(?:vampires|allies|minions|primogen|princes|[A-Z<][^.,]*?)(?: (?:with|of|who) [^.,]+)?)\.?$/.exec(s);
+      const m=/^(\S[^,]*?) cannot (?:attempt to )?block (?:or strike (?:against )?)?(undirected actions|directed actions|her|him|it|them|the bearer|this (?:acting|reacting) \w+|this (?!action\b|combat\b|turn\b)\w+|the \w+ playing this card|the (?:vampire|minion|ally) with this (?:card|equipment|retainer|location)|(?!this |that |the )(?:[\w-]+ )*?(?:vampires|allies|minions|primogen|princes|[A-Z<][^.,]*?)(?: (?:with|of|who) [^.,]+)?)\.?$/.exec(s);
       if(m && !/^(?:If|While|When|Once|During|After|Until)\b|\b(?:chosen|blocking|that)\b/i.test(m[1]) && !/\b(?:those|chosen|or take)\b/.test(m[2])) out.push({ who:m[1].replace(/^[^:]*: /,''), x:m[2].replace(/^(?:her|him|them)$/,'it') }); })); return out;
   }
   function kinds(phrase){ return String(phrase||'').split(/,? (?:and|or) (?=(?:(?:the|an?) )?(?:[a-z][\w-]* )*(?:vampires?|allies|ally|minions?)\b|[A-Z])/).map(x=>x.replace(/^(?:Allies|Vampires|Minions|Younger|Older|Other|Non|Titled|Infernal|Ready)\b/, w=>w.toLowerCase())); }   // 'Allies and vampires with capacity 3 or less' -> two phrases that want() reads
@@ -482,9 +482,9 @@ const RULES=(function(){
   }
   function breed(t){ const m=/^\s*(?:\[[^\]]+\]\s*)*(?:Requires [^.\n]*\.\s*)?([^.\n]*? with (?:\d+|X) (?:life|\w+))/.exec(String(t||'')); return m ? m[1] : ''; }   // the type line of an ally: 'Unique ghoul with 3 life'
   function bars(t){                                                                              // what a minion's own text, or a card on it, forbids it: { act, play:[part], disc:[abc], anyDisc, equip, weapon, retainer, ally, political, block }. Only plain sentences: one with a condition is the table's
-    const o={ play:[], disc:[] }; String(t||'').split(/\n|(?<=[.:])\s+/).forEach(s=>{ const m=/^(?:\[[^\]]+\] ?)*(?:As (?:(?:\[[^\]]+\])+ )?above, (?:and|but) )?(?:This|The|He|She|It|They|Bearer|[A-Z])(?![^.]*\b(?:unless|until|if|when|while|during|other than|except|this turn|this action|this combat|again|opposing|steal|contested)\b)[^.]*?\bcannot ([^.]*)/i.exec(s); if(!m || /^(?:\[[^\]]+\] ?)*(?:Minions|Vampires|Allies|Younger|Older|Princes|Other|Any|Each|All|Non|You|If|While|When|Methuselahs|Weapons|Cards|Damage|Strikes)\b/.test(s) || /^(?:Toreador|Allies|[A-Z][a-z]+s) (?:and [^.]*? )?cannot block\b/.test(s)) return; const w=m[1];
+    const o={ play:[], disc:[] }; String(t||'').split(/\n|(?<=[.:])\s+/).forEach(s=>{ if(/^This \w+ cannot [^.]*, cannot block and cannot\b/.test(s)) o.block=true; const m=/^(?:\[[^\]]+\] ?)*(?:As (?:(?:\[[^\]]+\])+ )?above, (?:and|but) )?(?:This|The|He|She|It|They|Bearer|[A-Z])(?![^.]*\b(?:unless|until|if|when|while|during|other than|except|this turn|this action|this combat|again|opposing|steal|contested)\b)[^.]*?\bcannot ([^.]*)/i.exec(s); if(!m || /^(?:\[[^\]]+\] ?)*(?:Minions|Vampires|Allies|Younger|Older|Princes|Other|Any|Each|All|Non|You|If|While|When|During|Methuselahs|Weapons|Cards|Damage|Strikes)\b/.test(s) || /^(?:Toreador|Allies|[A-Z][a-z]+s) (?:and [^.]*? )?cannot block\b/.test(s)) return; const w=m[1];
       if(/^(?:act|take actions|perform actions)\b(?! (?:requiring|directed))/.test(w)) o.act=true; if(/\bplay action cards\b/.test(w)) o.play.push('action'); if(/\bplay reaction cards\b|\bplay reaction\b/.test(w)) o.play.push('reaction'); if(/^play cards(?: or| and|$)/.test(w)) o.all=true; if(/\bcards (?:requiring|that require) (?:any |1 or more )?Disciplines\b/.test(w)) o.anyDisc=true;
-      if(/\buse cards requiring\b/.test(w)) (w.match(/\[([a-z]{3})\]/g)||[]).forEach(x=>o.disc.push(x.slice(1,4))); if(/\bhave (?:or use )?(?:retainers or )?equipment\b|\buse equipment\b/.test(w)) o.equip=true; if(/\buse weapons\b/.test(w)) o.weapon=true; if(/\bretainers\b/.test(w)) o.retainer=true; if(/\brecruit allies\b/.test(w)) o.ally=true; if(/\bperform political actions\b/.test(w)) o.political=true; if(/\bblock\b(?! (?:\w+ )*(?:vampires|undirected|actions|minions|allies|primogen|Nosferatu|that))/.test(w)) o.block=true; });
+      if(/\buse cards requiring\b/.test(w)) (w.match(/\[([a-z]{3})\]/g)||[]).forEach(x=>o.disc.push(x.slice(1,4))); if(/\bhave (?:or use )?(?:retainers or )?equipment\b|\buse equipment\b/.test(w)) o.equip=true; if(/\buse weapons\b/.test(w)) o.weapon=true; if(/\bretainers\b/.test(w)) o.retainer=true; if(/\brecruit allies\b/.test(w)) o.ally=true; if(/\bperform political actions\b/.test(w)) o.political=true; if(/\bblock\b(?= (?:or|and) (?:play|cannot|cast|act|perform)\b|,|$)/.test(w)) o.block=true; });
     return o;
   }
   function need(text, at){                                                                       // 'Requires a ready Sabbat vampire with capacity 7 or more.' -> { raw, ready, titles, titled, sects, words, breeds, clans, not:{ titled, sects, words }, min, max }. null: nothing printed. With a level: only the lines for all and its own, for an effect asks only for its own [LSJ 20011204-3]
@@ -1039,7 +1039,7 @@ const RULES=(function(){
       if(st && !M.early && !M.announced && !M.stOpt){ if(!att) return all('nobody is attempting to block'); if(n.need!=='stealth') return all('no more stealth is needed'); }   // only when it is needed [rulebook:stealth-and-intercept-resolution] [advanced:3.2.1]
       if(ic && !M.early && !(a.step==='block' && !(a.no||{})[n.me] && (a.open || (a.order||[]).indexOf(n.me)>=0))){ if(!att || !a.att || (a.att.by!==n.me && !(M.gives && !/\byou control\b/.test(M.gives.raw)))) return all('none of yours is attempting to block'); if(n.need!=='intercept') return all('no more intercept is needed'); if(a.att.by===n.me && a.att.cid && n.who){ if(!M.gives && n.who.id!==a.att.cid) own('does not block'); else if(M.gives && M.gives.other && n.who.id===a.att.cid) own('cannot give it to itself'); } }   // only a blocking minion adds intercept, and only to itself unless the card says whom it is for [rulebook:stealth-and-intercept-resolution]. At 'Do you block?' it is kept for the attempt (stgPlayed)
       if(M.blocks){ if(a.step!=='block' && !att) return all('the blocks are over'); if((a.no||{})[n.me]) return all('you have declined to block'); if(att && a.att && a.att.by!==n.me) return all('another block is being attempted'); if(!M.anyone && !a.open && (a.order||[]).indexOf(n.me)<0) return all('you may not block this action');   // it does not lift who may block [ANK 20180623] [LSJ 20010714-2]
-        const b=a.bar && a.bar.who, w=n.who; if(b==='minions') return all('minions cannot block this action'); if(w && ((b==='vampires' && w.vampire) || (b==='allies' && !w.vampire))) own('cannot block this action'); if(w && (a.failed||[]).some(x=>x.cid===w.id)) own('has failed to block this action'); }
+        const b=a.bar && a.bar.who, w=n.who; if(b==='minions') return all('minions cannot block this action'); if(w && ((b==='vampires' && w.vampire) || (b==='allies' && !w.vampire))) own('cannot block this action'); if(w && (a.failed||[]).some(x=>x.out && x.cid===w.id)) own('cannot attempt to block this action again'); }
     }
     if(M.limited && n.limited) all('this bleed has a limited bonus already');                                                                   // [rulebook:limited]
     /* and who is in it */
@@ -1314,7 +1314,7 @@ const RULES=(function(){
         a.att={ by, name:f.name||null, cid:f.cid||null }; a.step='attempt'; delete a.no[by];
         const k=a.order.indexOf(by); if(k>=0) a.at=k; note({ what:'attempt', name:f.name }); return st; }
       case 'withdraw': if(live && a.att){ a.att=null; settle(a); } return st;
-      case 'cancelBlock': if(live && a.att){ const t=a.att; a.att=null; a.tries++; a.failed=(a.failed||[]).concat([{ by:t.by, name:t.name||f.obj||null, cid:t.cid }]); settle(a); note({ what:'cancelBlock', card:f.card }); } return st;   // that minion cannot try again; another one of theirs may
+      case 'cancelBlock': if(live && a.att){ const t=a.att; a.att=null; a.tries++; a.failed=(a.failed||[]).concat([{ by:t.by, name:t.name||f.obj||null, cid:t.cid, out:true }]); settle(a); note({ what:'cancelBlock', card:f.card }); } return st;   // out: that minion cannot try again; another one of theirs may
       case 'verdict': {
         const early=live && a.step==='fight' ? (a.fight.via==='block' && a.fight.b.seat ? { by:a.fight.b.seat, name:a.fight.b.name, cid:a.fight.b.cid } : 0) : null;   // the counters went to combat ahead of this line
         if(!live || early===0) return st;
@@ -1883,12 +1883,129 @@ const RULES=(function(){
   function inPlayUnread(text, types, name){ const R=lying(text, types, name); return R.unread.map(i=>R.S[i]); }
   return { inPlay, inPlayUnread, lying }; })(), inPlay=LIES.inPlay, inPlayUnread=LIES.inPlayUnread;
 
+  /* ---------- 15. The rows ----------
+     The rules between cards that both halves of the project stand on, one pure function each, on plain data (planning/SPEC-B-rules.md, sections 3, 6 and 7). rules-cases.json holds their cases, and test-rules.js runs them.
+       A row that judges answers { ok, why, .. }: true and no reason; false and { code, txt }, where the code stays the same from release to release and the words are for people; or null, which means that it cannot be told, with
+       the code 'unknown' (a key the rule needs is not there) or 'unsettled' (the sources leave it open). A row that answers yes or no gives true, false or null. Nothing is guessed.
+     m: a minion as the page hands it over: { id, name, seat, zone, vampire, imbued, locked, blood (an ally's life), cap, title, sect, clans, path, disc, text (its own and that of the cards on it) }. A key that is null: there is none.
+       A key that is missing: nobody looked, and a rule that has to know answers null. What only a few minions have is missing when it is not so: may:['whoever' (a card lifts who may block), 'locked' (it may block though it is locked)],
+       twin (another minion of its Methuselah has the same name), on:[{ text, seat, by }] (the cards on it one by one, whose they are, and the id of the minion that played them).
+     act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
+     T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
+  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0' };
+  const { stands, outcome, mayAttempt, awake, mayReact }=(function(){
+    const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
+    const any3=L=>L.some(x=>x===true) ? true : L.some(x=>x===null) ? null : false, all3=L=>L.some(x=>x===false) ? false : L.some(x=>x===null) ? null : true;       // or, and: with a third value for what cannot be told
+    /* Is this one of those a text speaks of? unfit() with a third answer: what the words ask for and the minion does not say */
+    const LOOKS={ locked:'locked', ready:'zone', zone:'zone', min:'cap', max:'cap', younger:'cap', older:'cap', titled:'title', titles:'title', nottitles:'title', clans:'clans', notclans:'clans', sects:'sect', notsects:'sect', words:'text', notwords:'text', breeds:'text', disc:'disc', path:'path', minBlood:'blood', maxBlood:'blood' };
+    function fits(w, m, side, by){
+      if(by && by!==m && by.id!==undefined && by.id===m.id) by=m; const one=a=>{                      // one of the alternatives, with what the whole want asks for
+        const x=Object.assign({}, w, a, { any:undefined, nots:undefined }); let blind=!!x.left; if(m.vampire===undefined && /^(?:vampire|ally)$/.test(x.kind)){ blind=true; x.kind='minion'; }
+        if(x.side && side===undefined){ blind=true; delete x.side; } Object.keys(LOOKS).forEach(k=>{ if(x[k]!==undefined && (m[LOOKS[k]]===undefined || (/^(?:younger|older)$/.test(k) && !(by && by.cap)))){ blind=true; delete x[k]; } });
+        if(x.same && !(by && by[x.same==='clan' ? 'clans' : 'sect']!==undefined && m[x.same==='clan' ? 'clans' : 'sect']!==undefined)){ blind=true; delete x.same; } return unfit(x, m, side, by).length ? false : blind ? null : true; };
+      return all3([any3((w.any||[w]).map(one))].concat((w.nots||[]).map(n=>{ const f=fits(n, m, side, by); return f===null ? null : !f; })));
+    }
+    /* 4. Does the target still stand? Asked again as the action resolves, of each target by itself: one that has left play, or is no longer what the card may be used on, does not; and when none of them stands the action fizzles (outcome) [ANK 20210124] [LSJ 20090224].
+       While one of two does, it has its effect on that one [ANK 20240724]. target: the minion, the card or the Methuselah ({ seat }) it was announced at, as it is now; null: gone. by: the acting minion. side: on whose side the target is now, seen from the
+       acting Methuselah -- one that has been stolen meanwhile is still the target, for as long as it is a legal one [LSJ 20020725]. An ousted Methuselah is gone, and so is what they controlled [LSJ 20090122] */
+    function stands(want, target, by, side){
+      if(!target) return false; const w=want; if(!w) return true; if(w.kind==='off') return null;
+      if(target.id===undefined && target.seat!==undefined && target.vampire===undefined && !target.types) return !(w.any||[w]).some(a=>a.kind==='seat') ? false : w.side && side===undefined ? null : !whose(w, side);
+      if(target.vampire===undefined && target.types){ const bare=a=>Object.assign({}, a, { side:undefined }), sided=side===undefined && [w].concat(w.any||[]).some(a=>a.side), loose=!!w.on && target.host===undefined, x=Object.assign(sided ? bare(w) : Object.assign({}, w), sided && w.any ? { any:w.any.map(bare) } : {}, loose ? { on:undefined } : {}), c=by && target.host && target.host.id!==undefined && target.host.id===by.id ? Object.assign({}, target, { host:by }) : target;
+        return unfitThing(x, c, side, by).length ? false : sided || loose || w.left ? null : true; }
+      return fits(w, target, side, by);
+    }
+    /* 5. What does an outcome mean? how: what became of the action. performed: its minion locked for it and it counts wherever actions are counted; success: nobody blocked it, whatever became of its effect; blocked: a block was resolved; effect: it does what it says;
+       pays: 'full' | 'none' | 'what it can' -- the price is paid as the action succeeds and not before [advanced:1.7.1]; again: the same minion may take the same action again this turn, unless the card that cancelled it says that it may not (act.spent: Denial of Aphrodite's Favor, Dark Influences, Determine); after: what is played at the end of an action, or behind it, may be played on this one.
+       The caller asks in this order: the targets (fizzled), then the price (short) [LSJ 20090224]. null: no such word */
+    const OUTCOMES={                 // performed, success, blocked, effect, pays, again, after
+      resolved: [1,1,0,1,'full',0,1],                                                              // [advanced:1.7.1] [advanced:3.5.1]
+      blocked:  [1,0,1,0,'none',0,1],
+      ended:    [1,0,0,0,'none',0,0],                                                              // a card ends it once it has reached its resolution, before any combat (Obedience, Change of Target): nothing more is played on it [RTR 20180719] [ANK 20200207] [LSJ 20070709]
+      failed:   [1,0,0,0,'none',0,1],                                                              // a card makes it fail (Detect Authority): it was not blocked, it may not be tried again [ANK 20211015], and what is played behind an action still may be [LSJ 20041022] [ANK 20221205]
+      cancelled:[1,0,0,0,'none',1,0],                                                              // a card cancels it while somebody attempts to block it (The Kiss of Ra): it never reached its resolution [LSJ 20070709] [ANK 20210124]; one that had been blocked and went on had [LSJ 20090220]
+      never:    [0,0,0,0,'none',1,0],                                                              // its card was cancelled as it was played: its minion does not lock [rulebook:advanced-rules-cancellation-effects] [advanced:3.5.1]
+      fizzled:  [1,1,0,0,'none',0,1],                                                              // no target stands, or what it needs is gone [ANK 20210124] [ANK 20220218]
+      short:    [1,1,0,0,'what it can',0,1] };                                                     // the price cannot be paid in full [advanced:1.7.5] [ANK 20210124]
+    function outcome(act, how){
+      const o=Object.prototype.hasOwnProperty.call(OUTCOMES, how) ? OUTCOMES[how] : null; if(!o) return null; const b=!!(act && act.blocked);
+      return { performed:!!o[0], success:!!o[1], blocked:!!o[2], effect:!!o[3], pays:o[4], again:!!o[5] && !(how==='cancelled' && b) && !(act && act.spent), after:!!o[6] };
+    }
+    /* Who a text speaks of. One of the action's own records (an attempt, a term, a play) against a minion: by its number, else by its Methuselah and its name -- two of one name cannot be told apart */
+    const same=(x, m, seat)=>x.cid && m.id!==undefined ? x.cid===m.id : (seat===undefined ? x.by : seat)===m.seat && !!x.name && x.name===m.name ? (m.twin ? null : true) : false;
+    const self=(w, m)=>{                                                                         // 'He', 'This vampire', 'The minion with this equipment', 'the bearer', or a part of its own name. 'this acting vampire' on a card that lies there is the one that played it: nobody can tell from the words
+      const x=String(w||'').trim(); if(!x || /^(?:he or she|he|she|it|they|him|her|them|(?:the )?bearer)$/i.test(x)) return true; 
+      if(/^(?:this|that|the) /i.test(x)) return /^that |\b(?:acting|reacting|blocking|opposing|striking|chosen|playing)\b/i.test(x) ? null : /^this |\bwith this\b/i.test(x); return (' '+String(m.name||'').replace(/[,"]/g,'')+' ').indexOf(' '+x.replace(/[,"]/g,'')+' ')>=0; };
+    const group=(x, m, side, by)=>/^<.+>$/.test(x) ? String(m.name||'').replace(/ \((?:G\d+|ANY)?(?: ?ADV)?\)$/,'')===x.slice(1,-1) : any3(kinds(x).map(t=>{ const w=want(t); return w.kind==='other' || w.kind==='off' ? null : fits(w, m, side, by); }));
+    const NEEDS=[[/vampires$|^vampires |^allies$/,'vampire'],[/^titled |without titles$/,'title'],[/ capacity /,'cap'],[/^minions without (?!titles$)/,'disc'],[/^(?:Camarilla|Sabbat|Anarchs|Independent|Laibon)\b/,'sect']];
+    const crew=(who, m)=>{ const w=String(who||'minions'); return m.vampire===false && /vampires/.test(w) ? false : NEEDS.some(x=>x[0].test(w) && m[x[1]]===undefined) ? null : folk(w, m); };   // folk() with a third answer
+    const PAYS=/^(\S.*?) must burn (\d+|an?) blood( or life)? to attempt to block(?: (?!this action\b)(.+?))?(?: or to .*)?\.?$/;
+    function tollsOn(text){                                                                      // what a minion, or a card on it, asks for an attempt to block: 'Younger vampires must burn 1 blood to attempt to block Mithras.', 'She must burn 1 blood to attempt to block an older vampire.' -> [{ who, x (whom; '' = anybody), n, life }]
+      return sents(text).map(s=>PAYS.exec(s.replace(LABEL,'').replace(/^(?:\[[^\]]+\]\s*)+/,''))).filter(Boolean).map(m=>({ who:m[1], x:m[4]||'', n:+m[2]||1, life:!!m[3] }));
+    }
+    const UNREAD=/^(?!.*\b(?:action that|that action|this action|attempt fails?)\b)(?:[^,]*, )*(\S[^,]*?) cannot (?:attempt to )?block\b/;   // what is said of one action only comes with that action's terms
+    /* 2. Is it awake? A minion that has woken during an action attempts to block it and plays reaction cards as though it were unlocked, to the end of that action [rulebook:wake]: also behind its resolution [LSJ 20091123], and when the action goes on after a block. It is
+       no unlock: a card that forbids unlocking does not forbid it [PIB 20150703], and an awake minion that is locked cannot pay with a lock [advanced:5.2.3]. True for one that has woken and for nobody else: who may answer is unlocked, or awake */
+    function awake(m, act){ return !m || act===undefined ? null : !act || act.late ? false : any3((act.woke||[]).map(x=>x && typeof x==='object' ? same(x, m) : x===m.id)); }
+    /* 1. May this minion attempt to block the action now, and what does the attempt cost it? toll: { blood | life, mill } -- to be paid as the attempt is made, each time [advanced:3.3.3] --, or null.
+       T: { live }, and library:{ seat: cards left } when the toll is one of them. What a card elsewhere in play asks of everybody comes with the action's terms.
+       A failed attempt keeps nobody from trying again: 'as many times as they wish' [rulebook:who-may-attempt-to-block]. Only a card that says 'cannot attempt to block this action again' does: failed:[{ .., out:true }], or out:'seat' when it says so of the whole Methuselah.
+       att without a name: a 'Block!' that has named nobody yet. Asked again while its own attempt stands, it says whether that may go on: one that has been locked since without having woken [LSJ 20010702] [RTR 19941006], or that something bars by now, fails [advanced:3.3.1]; a toll that is told only then is paid, or the
+       attempt resigned and nothing paid [LSJ 20031121-2] [ANK 20240401]: att.paid says what it has paid already */
+    function mayAttempt(m, act, T){
+      const P={ toll:null }, R=[], bad=(c, t)=>R.push(no(c, t, P)), hazy=t=>R.push(dunno(t, P)), say=(v, c, t, u)=>{ if(v===true) bad(c, t); else if(v===null) hazy(u||t); }; if(!m || !act) return dunno('no minion, or no action', P); const may=m.may||[], who=act.who, dir=act.open ? null : act.dir===undefined ? null : !!act.dir;
+      if(m.zone===undefined) hazy('where it is'); else if(m.zone!=='ready') bad('notReady', m.zone==='torpor' ? 'is in torpor' : 'is not ready');                                                       // only ready minions block [rulebook:who-may-attempt-to-block]
+      if(act.step && !/^(?:block|attempt|open)$/.test(act.step)) bad('over', act.step==='over' ? 'comes too late: the action is over' : 'comes too late: the blocks are over');
+      const mine=!act.att ? false : !act.att.name && !act.att.cid ? act.att.by===m.seat : same(act.att, m); if(act.att && !mine) say(mine===null ? null : true, 'underway', 'has to wait: another minion is attempting to block', 'which of the two of that name attempts to block');
+      if(m.seat===undefined || act.by===undefined) hazy('whose minion it is'); else if(m.seat===act.by) bad('own', 'does not block an action of its own Methuselah');
+      else {
+        const all=after(T, act.by), L=act.open ? (all.length===1 ? all : null) : act.order || (dir===null || !(T && T.live) || (dir && !(act.tg||[]).length) ? null : blockOrder(T, act.by, dir ? act.tg : null)), said=act.no||{};
+        if(said[m.seat]) bad('declined', 'is out of it: its Methuselah has declined to block');                                                                                                         // final, until the action has a new target; it holds for one that may block 'whoever' too [advanced:3.3.1]
+        if(may.indexOf('whoever')<0){ if(!L) hazy('at whom the action is directed'); else if(L.indexOf(m.seat)<0) bad('notAsked', dir ? 'may not block: the action is directed at somebody else' : 'may not block: only the prey and the predator may'); else if(L.slice(0, L.indexOf(m.seat)).some(s=>!said[s])) bad('wait', 'has to wait: another Methuselah decides first'); }
+      }
+      (act.failed||[]).filter(x=>x.out).forEach(x=>say(x.out==='seat' ? x.by===m.seat : same(x, m), 'again', 'cannot attempt to block this action again', 'which of the two of that name cannot try again'));
+      if(m.locked===undefined) hazy('whether it is locked'); else if(m.locked && may.indexOf('locked')<0){ const a=awake(m, act); say(a===null ? null : !a, 'locked', 'is locked', 'which of the two of that name has woken'); }
+      /* what keeps it out: a term of the action, its own text and the cards on it, the acting minion's text and the cards on that one */
+      if(act.bar) say(crew(act.bar.who, m), 'barred', 'cannot block this action'+(act.bar.card ? ' ('+act.bar.card+')' : ''), 'whether it is one of the '+(act.bar.who||'minions'));
+      (act.terms||[]).forEach(x=>{ const src=x.src ? ' ('+x.src+')' : ''; if(x.k==='noBlock') say(same(x, m, x.seat), 'barred', 'cannot block this action'+src, 'which of the two of that name cannot block'+src); else if(x.k==='bar' || x.k==='bars') say(crew(x.who, m), 'barred', 'cannot block this action'+src, 'whether it is one of the '+x.who+src);
+        else if(x.k==='capMax') say(m.vampire===false ? false : m.vampire===undefined || m.cap===undefined ? null : int(m.cap)<=x.n, 'barred', 'cannot block this action'+src, 'its capacity'+src); });
+      const whom=(x, on)=>!x ? true : /^(?:un)?directed actions$/.test(x) ? (dir===null ? null : (x==='directed actions')===dir) : /^your /.test(x) ? (on && on.seat!==undefined ? on.seat===act.by && (who ? group(x.slice(5), who, undefined, m) : null) : null) : /^(?:this|the) /.test(x) ? (on && on.by!==undefined && who && who.id!==undefined ? on.by===who.id : who===null ? false : null) : who===undefined ? null : who===null ? false : group(x, who, undefined, m);
+      const own=String(m.text||''), foe=who ? String(who.text||'') : '', card=s=>(m.on||[]).find(k=>String(k.text||'').indexOf(s)>=0)||null;
+      if(bars(own).block) bad('barred', 'cannot block'); if(own) sents(own).forEach(s=>{ const L=noBlock(s); L.forEach(g=>say(all3([self(g.who, m), whom(g.x, card(s))]), 'barred', 'cannot block '+g.x, 'whether it cannot block this one: '+g.who+' cannot block '+g.x)); if(!L.length && !bars(s).block){ const u=UNREAD.exec(s.replace(LABEL,'')); if(u && self(u[1], m)!==false) hazy('what its text says of blocking: '+s); } });
+      if(who===undefined) hazy('who acts'); if(foe) sents(foe).forEach(s=>{ const L=noBlock(s); L.forEach(g=>{ if(/^(?:un)?directed actions$/.test(g.x) || self(g.x, who)!==true) return; say(self(g.who, who)===true ? false : group(g.who, m, undefined, who), 'barred', 'cannot block '+who.name, 'whether it is one of the '+g.who+' who cannot block '+who.name); });
+        if(!L.length && !bars(s).block){ const u=UNREAD.exec(s.replace(LABEL,'')); if(u && self(u[1], who)!==true && group(u[1], m, undefined, who)!==false) hazy('what the text of '+who.name+' says of blocking: '+s); } });
+      /* what the attempt costs */
+      const D=[]; let blind=null; (act.terms||[]).forEach(x=>{ if(x.k==='mill') D.push({ mill:true, n:int(x.n)||1, src:x.src }); if(x.k!=='toll') return; const w=crew(x.who, m), n=x.no ? (m.disc===undefined ? null : (m.disc||[]).some(d=>DISC[String(d).toLowerCase()]===x.no)) : false, v=all3([w, n===null ? null : !n]); if(v===true) D.push({ n:int(x.n), life:!!x.life, src:x.src }); else if(v===null) blind=x.src||'a card'; });
+      tollsOn(own).forEach(g=>{ const v=all3([self(g.who, m), whom(g.x, null)]); if(v===true) D.push(g); else if(v===null) blind='its own text'; }); if(foe) tollsOn(foe).forEach(g=>{ if(g.x && self(g.x, who)!==true) return; const v=self(g.who, who)===true ? false : group(g.who, m, undefined, who); if(v===true) D.push(Object.assign({ src:who.name }, g)); else if(v===null) blind=who.name; });
+      if(blind) hazy('whether it is one of those who pay to block ('+blind+')'); const paid=(mine && act.att.paid)||{}, sum=f=>D.filter(f).reduce((n, x)=>n+x.n, 0), cards=Math.max(0, sum(x=>x.mill)-int(paid.mill)), n=Math.max(0, sum(x=>!x.mill)-int(paid.blood)-int(paid.life)), of=n && D.find(x=>!x.mill && x.src), src=of ? ' ('+of.src+')' : '', toll={};
+      if(n){ if(m.vampire===undefined) hazy('whether it has blood or life to pay with'); else { toll[m.vampire ? 'blood' : 'life']=n; if(!m.vampire && D.some(x=>!x.mill && !x.life)){ delete toll.life; toll.blood=n; bad('toll', 'has no blood to pay for the attempt'+src); }                                       // an ally has life, and pays blood with it only where the card says 'or life' [advanced:5.5.1]
+        else if(m.blood===undefined) hazy('how much '+(m.vampire ? 'blood' : 'life')+' it has'); else if(int(m.blood)<n) bad('toll', 'cannot pay the '+n+(m.vampire ? ' blood' : ' life')+' for the attempt'+src); else if(!m.vampire && int(m.blood)===n) bad('last', 'would burn its last life for the attempt, and that ends with it'+src); } }   // [ANK 20230226]; the ally: [LSJ 20090306]
+      if(cards){ toll.mill=cards; const left=((T||{}).library||{})[m.seat]; if(left===undefined) hazy('how many cards its library has'); else if(int(left)<cards) bad('toll', 'cannot pay for the attempt: the library is empty'); }                                                                            // [ANK 20260317]
+      const z=Object.keys(toll).length ? toll : null, r=R.find(x=>x.ok===false)||R[0]; return r ? Object.assign(r, { toll:z }) : yes({ toll:z });
+    }
+    /* 3. May this minion play a reaction card on this action? What the minion and the action say; what the card says of itself is misses() (who may play it), amiss() (when) and bill() (its own price). price: { blood | life }, what the action adds to it, or null.
+       card: its name, or { name, blood (its own price, so that both can be paid), locked | wake (it is for a locked one too), torpor }. It is asked for the card as the card is played: one that has been cancelled was played [advanced:1.8.3] */
+    function mayReact(m, act, card){
+      const P={ price:null }, R=[], bad=(c, t)=>R.push(no(c, t, P)), hazy=t=>R.push(dunno(t, P)), say=(v, c, t, u)=>{ if(v===true) bad(c, t); else if(v===null) hazy(u||t); }; if(!m || act===undefined) return dunno('no minion, or nobody said whether an action is under way', P); if(!act) return no('idle', 'has nothing to react to: there is no action', P);
+      const c=card && typeof card==='object' ? card : { name:card||null };
+      if(m.zone===undefined) hazy('where it is'); else if(m.zone!=='ready' && !(c.torpor && m.zone==='torpor')) bad('notReady', m.zone==='torpor' ? 'is in torpor' : 'is not ready');                      // 'a ready unlocked minion', to 'an action taken by a minion controlled by another Methuselah' [rulebook:reaction-cards]
+      if(m.seat===undefined || act.by===undefined) hazy('whose minion it is'); else if(m.seat===act.by) bad('own', 'does not react to an action of its own Methuselah'); if(act.late) bad('over', 'comes too late: the action is over');
+      (act.terms||[]).forEach(x=>{ if(x.k==='noReact') say(same(x, m, x.seat), 'barred', 'cannot play reaction cards this action'+(x.src ? ' ('+x.src+')' : ''), 'which of the two of that name cannot play reaction cards'); }); { const b=bars(m.text); if(b.all || b.play.indexOf('reaction')>=0) bad('barred', 'cannot play reaction cards'); }
+      if(c.name){ const L=(act.log||[]).filter(x=>x.what==='play' && x.card===c.name); say(any3(L.map(x=>same(x, m))), 'again', 'has played '+c.name+' in this action', 'which of the two of that name has played '+c.name); }   // whatever the level [rulebook:reaction-cards]
+      if(m.locked===undefined) hazy('whether it is locked'); else if(m.locked && !c.locked && !c.wake){ const a=awake(m, act); say(a===null ? null : !a, 'locked', 'is locked', 'which of the two of that name has woken'); }
+      const n=(act.terms||[]).reduce((s, x)=>s+(x.k==='reactCost' || (x.k==='nextCost' && !x.used) ? int(x.n) : 0), 0), need=n+int(c.blood); let price=null;                                                 // 'the next reaction card played this action': one card, whoever plays it
+      if(n){ if(m.vampire===undefined) hazy('whether it has blood or life to pay with'); else { price={ [m.vampire ? 'blood' : 'life']:n }; if(m.blood===undefined) hazy('how much '+(m.vampire ? 'blood' : 'life')+' it has'); else if(int(m.blood)<need) bad('price', 'cannot pay the '+need+(m.vampire ? ' blood' : ' life')+' it takes'); } }   // an ally may play a card with its last life [ANK 20180928-1]
+      const r=R.find(x=>x.ok===false)||R[0]; return r ? Object.assign(r, { price }) : yes({ price });
+    }
+    return { stands, outcome, mayAttempt, awake, mayReact }; })();
+
   return { VERSION, PHASES, ACTS, TITLES, onlyOne, ofKind, onceAGame, slaveTo, musters, mustName, pollSeat, thing, transfers, after, preyOf, predatorOf, seatNamed, blockOrder, impulse, mayAct, mustHunt, minionPhase, did, playedBefore, anarchCost, titleVotes, isPriscus, 
            titleGiven, titleHead, titleSeat, titleSect, oneOf, gives, learns, capacity, barred, forced, handSize, phaseActs, prisciBlock, torporCost, kindStealth, sways, swayAct, noBlock, kinds, refVotes, burnVotes, pollOnly, pollLess, noLock, noHunt, outOfTurn, infernal, stuns, keepsLocked, phaseLines, 
            starts, pollWant, passes, blocks, behind, damage, steal, oust, winner, modes, strike, arms, claws, canUse, noReplace, staysLocked, phaseText, part, byMinion, sectOf, asVampire, asIf, 
            said, usable, players, need, meets, isA, flies, bars, mayUse, lacks, misses, bleeds, atOnce, several, join, cost, tolls, toll, bill, want, clansIn, isPlace, stays, puts, perhaps, counters, 
            pair, brings, helps, leaves, stillSo, aim, suits, unfit, unfitThing, rushes, rushedBy, rushOne, rushAll, among, replaceWhen, holds, due, DISC, hear, read, cardNamed, demands, folk, termSays, termsText, readTerms, 
-           fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, lying:LIES.lying };
+           fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, lying:LIES.lying,
+           ROWS, stands, outcome, mayAttempt, awake, mayReact };
 })();
 /*@@RULES-FILE-END@@*/
 if(typeof module!=='undefined' && module.exports) module.exports=RULES;
