@@ -171,7 +171,7 @@ whatever counts actions, but it never reached resolution, so the same minion may
 
 ## 8. Between the cards: what the rules director settled since 2023 (the bot half, 23 December)
 KRCG's rulings have few of these answers yet. They were read from his posts of September 2023 to December 2026 (328, whole); each source is a date, a thread and a post at vekn.net (`ANK 20260128 vekn-82794#m1`). What he said of a
-card's own words stands in the card file. These points no card line can say: they are a row's. Each wants a case in `client/rules-cases.json`, and whoever writes it looks whether the page, the rows and the bots do it.
+card's own words stands in the card file. About half of these the card's own line prepares (it is in the right moment, or carries the ban); what is said here is what the table has to do with it, and that is a row's. Each wants a case in `client/rules-cases.json`, and whoever writes it looks whether the page, the rows and the bots do it.
 
 **Playing and paying (row 5; `bill`, `misses`)**
 - Cost and effect are one step: with 4 pool one may play The Eternals of Sirius. Nobody is ousted between the two [ANK 20231016 vekn-80902#m1] [ANK 20231104 vekn-80945#m1].

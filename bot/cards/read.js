@@ -2,11 +2,11 @@
 'use strict';
 /* cards/read.js -- A CARD HELD AGAINST ITS TEXT by somebody who wrote none of the readings (planning/SPEC-E-joint-pass.md, sections 2 and 5). It writes the sheets a reader reads and takes the answers in.
 
-   node cards/read.js --sheet --out DIR [--wave N | --only N] [--part library|crypt] [--what unread|open|all|sample|moved] [--lots K] [--max N] [--seed S] [--ids FILE]
+   node cards/read.js --sheet --out DIR [--wave N | --only N] [--part library|crypt] [--what unread|open|all|sample|moved|changed] [--lots K] [--max N] [--seed S] [--ids FILE]
         DIR/lot-01.md    the cards: the text with its sentences numbered as `s` counts them, KRCG's rulings, and the entry. `{"?": [...]}` is a fact on which the readings differ; who said which is not told. After `~` stand the facts that only ONE of them has; under `look at` what cards/lint.js finds odd: a printed word that no line of its sentence says
         DIR/lot-01.json  the same lines for --take
         `unread` (when nothing is said): every card nobody has read; `open`: those of them with a `?`, a fact or a line of one witness alone, or a sentence in no line; `sample`: --max cards drawn with --seed out of those that HAVE been read,
-        shown as if they had not (for a second reader); `moved`: read before, and both witnesses now say something else about a fact: the reader's value and theirs stand as a `?`
+        shown as if they had not (for a second reader); `moved`: read before, and both witnesses now say something else about a fact: the reader's value and theirs stand as a `?`; `changed`: KRCG has corrected the text since: the card as if nobody had read it, against the new one
    node cards/read.js --take DIR/lot-01 ANSWERS.jsonl --by NAME --on DATE [--dry]
         an answer a line:   {"card":ID,"n":2,"set":{"if":[...],"early":null},"why":"sentence 3"}     these fields of line 2 are so (null: the line has none)
                             {"card":ID,"n":2,"is":{...},"why":"..."}    the whole line                {"card":ID,"n":2,"is":null,"why":"..."}    there is no such line
@@ -40,7 +40,7 @@ function sheets(o){
   const ids = o.ids ? new Set(JSON.parse(fs.readFileSync(o.ids, 'utf8')).map(Number)) : null, b = B.buildAll(Object.assign({}, o, { ids })), V = new Map(require('../vtes.json').map(c => [c.id, c])), moved = new Map(b.sum.moved), what = o.what || 'unread';
   let list = b.all.map(c => ({ c, raw: b.raws.get(c.card.id), s: b.S[c.card.id] })).filter(x => (!ids || ids.has(x.c.card.id)) && (!o.only || x.c.wave === o.only) && String(x.c.card.text || '').trim());
   const loose = x => hasAlt(x.raw.head) || x.raw.lines.some(l => l.solo || lone(l).length || hasAlt(l.line)) || b.sum.forgotten.some(f => f[0] === x.c.card.id);
-  if (what === 'unread' || what === 'open') list = list.filter(x => !x.s); if (what === 'open') list = list.filter(loose); if (what === 'moved') list = list.filter(x => x.s && moved.has(x.c.card.id)); if (what === 'sample') list = list.filter(x => x.s);
+  if (what === 'unread' || what === 'open') list = list.filter(x => !x.s); if (what === 'open') list = list.filter(loose); if (what === 'moved') list = list.filter(x => x.s && moved.has(x.c.card.id)); if (what === 'changed') list = list.filter(x => x.s && x.s.h !== hash(x.c.card.text)); if (what === 'sample') list = list.filter(x => x.s);
   if (what === 'sample'){ const r = rng(o.seed || 1); list = list.map(x => [r(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]); } else list.sort((x, y) => x.c.wave - y.c.wave || x.c.card.id - y.c.card.id); if (o.max) list = list.slice(0, o.max);
   for (const x of list) if (x.s && /sample|moved/.test(what)) x.raw = Object.assign({}, x.raw, { head: Object.assign({}, x.raw.head, x.s.head || {}), lines: what === 'moved' ? movedLines(x.s, moved.get(x.c.card.id)) : asRaw(x.s.lines) });
   const parts = list.map(x => ({ x, md: show(x.c.card, V.get(x.c.card.id), x.raw, x.c.wave) })), all = parts.reduce((s, p) => s + p.md.length, 0), K = o.lots || 1, lots = Array.from({ length: K }, () => []); let at = 0, sum = 0; for (const p of parts){ if (at < K - 1 && sum >= all * (at + 1) / K) at++; lots[at].push(p); sum += p.md.length; }

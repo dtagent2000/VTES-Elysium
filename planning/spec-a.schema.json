@@ -1,4 +1,4 @@
-{"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "A card in the shared library (SPEC-A, draft)", "type": "object", "additionalProperties": false, "required": ["name", "t", "lines"],
+{"$schema": "https://json-schema.org/draft/2020-12/schema", "title": "A card in the shared library (SPEC-A)", "type": "object", "additionalProperties": false, "required": ["name", "t", "lines"],
 "properties": {
  "id": {"type": "integer"},
  "name": {"type": "string"},

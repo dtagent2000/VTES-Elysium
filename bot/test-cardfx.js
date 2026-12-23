@@ -1614,7 +1614,7 @@ ok(fx.counts.libLock >= 140,
   }
 }
 /* v1.12.0 (27 Nov 2026, C1: the V5 sweep's first family -- stealth, intercept, bleed -- against zero-vtes's definitions; spec-card-sweep
-   §11.8, gen-cross-check.js): a GRANTED action's stealth is not the card's own (the compiler's GRANTED_STEALTH), and the readers'
+   §11.8): a GRANTED action's stealth is not the card's own (the compiler's GRANTED_STEALTH), and the readers'
    corrections ride as merge entries (cardfx-curated.json, notes 'C1 (27 Nov 2026 ...'). A value whose condition no reader of ours checks
    yet sits on fx.plusIf with an `unread` condition, which the bot's _plusIf fails closed. */
 {
