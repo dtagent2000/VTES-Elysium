@@ -37,12 +37,14 @@ något annat fås medan ett block kräver det, inte annars.
 Slagen på Scenen jämförs med kortfilen, och det som valdes är det som slås. Vad kort i spel gör med skada (hindrar, ökar, sätter ett tak) räknas in innan någon frågas. Bottarnas byggare fann tre till: *högst två Split the Veil i varje upplåsningsfas* binder alla kort med det namnet och inte vart och ett för sig, två Legacy of Pander ger en röst och inte två, och *medan det här kortet är upplåst* kunde inte frågas om ett kort som inte är en minion.
 
 **Tre granskningar till.** Den andra och tredje tog lagningarna, den fjärde tog det som ingen hade spelat: en granskare för motorn och en för sidan. De fann mycket som inget prov såg, och allt är rättat med prov som är röda på koden före. Några av dem säger något om hur man läser kort:
-- Ett kort är det som står i en egen mening överst på det. *Frenzy cards cannot be played on this vampire* gör inget frenzykort, och ett kort som nämner en master card är ingen. Förut räckte det att ordet fanns, så Talbot kunde betala med Open War och Aleister Crowley skyddade sig mot 26 kort för mycket.
+- Ett kort är det som står i en egen mening överst på det. *Frenzy cards cannot be played on this vampire* gör inget frenzykort, och ett kort som nämner en master card är ingen. Förut räckte det att ordet fanns, så Talbot kunde betala med Open War och Aleister Crowley skyddade sig mot 20 kort för mycket.
 - En rad med ett val är flera användningar i en: +1 stealth eller +1 intercept är till för den som behöver någon av dem. Förut fällde det ena valet det andra, och Sylvie Helgon fick aldrig använda sin förmåga.
 - Äldre och yngre sägs om vampyren vars text det är, eller den kortet ligger på. En jämngammal är varken eller.
 - Det som ligger på ett annat kort är ur spel: utrustningen på Black Market Cache gör ingenting där, och ett kort med framsidan ned är ingen Aye och inget vapen.
 - Smiling Jack räknas en räknare i taget. En tom vampyr kan inte betala, så frågan om hur många som tas i blod går aldrig högre än blodet räcker till.
 - Ångra tar tillbaka röster som ett kort har gett, både på räknaren och i raden till de andra, och det kort jag kastade för en lyckad handling är jag skyldig igen.
+
+En femte granskare spelade om alla 25 och fann fyra småsaker till. En av dem var en regel: Molotov Cocktail börjar med *Ranged strike*, och hade slutat vara ett strike card.
 
 **Ihopläggningen med v2.6.200 och v2.6.201.** HTML-grinden, som är ny där, fann 81 ställen i den här utgåvan där ett tal eller ett ord ur kortfilen sattes in som det var; nu är vart och ett ett tal eller städat. Och bordet som sparas på en skärm bar med sig hela kortfilen så fort något väntade under Scenen, för den tabell som händelsen lästes mot pekar på den. Nu sparas tabellen med en plats i stället för en kopia, och det som väntar, både en rad och ett löfte, finns kvar efter en omladdning; det har ett eget prov.
 
