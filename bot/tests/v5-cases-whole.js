@@ -1,0 +1,28 @@
+'use strict';
+/* v5-cases-whole.js -- a card that stays in play is played as it is written or not at all: what holds and what falls due on it by itself, line by line. A card with such a line that nobody here carries out is kept in the hand (_ipMay, `no` of its play lines).
+   Every case is one that the bots got wrong before. */
+const { add, pv, IDLE, seat, on, bloodOf, esc } = require('../test-v5-cards.js');
+const V = (name, blood, o) => Object.assign({ name, blood }, o || {}), q = esc, all = (...x) => x.find(y => y !== true) || true, blood = (n, r, st, name) => bloodOf(r, st, name) === n || name + ': blood ' + bloodOf(r, st, name) + ', not ' + n, pool = (n, r, st) => r.seats[st - 1].pool === n || 'pool ' + r.seats[st - 1].pool + ', not ' + n;
+const F = (name, what, spec, want, o) => add(name, what, spec, want, Object.assign({ file: true }, o || {})), stands = (r, st, name) => on(r, st, name).some(c => c.zone === 'ready') || name + ' is not in play', gone = (r, st, name) => !on(r, st, name).some(c => c.zone === 'ready') || name + ' is still in play';
+const P = pv({ minCap: 5 }), P2 = pv({ minCap: 5, notName: [P] }), LOW = { torpor: false, locked: true };
+/* Hanna has 1 pool left and blocks the bleed of her predator Viktor with what she has */
+const block = (mine, board, foe, o) => Object.assign({ acting: 3, seats: [seat('Hanna', 1, [], mine, { board }), IDLE, seat('Viktor', 20, [], [V(foe || P, 5)])] }, o || {}), mine = (hand, ready, board, o) => Object.assign({ acting: 1, seats: [seat('Hanna', 20, hand, ready, { board }), seat('Viktor', 20, [], [V(P2, 2, { locked: true })]), IDLE] }, o || {});
+
+/* ---- damage: an immunity, less of each strike, and what a card does to the other side in every round ---- */
+{ const tr = pv({ clan: 'Tremere', minCap: 5 }), baali = pv({ clan: 'Baali', minCap: 4 }), saul = 'Saulot, The Wanderer (G4)', fo = pv({ minCap: 5, notName: [P, P2] });
+  F('Ponticulus', 'immune to damage that is not aggravated', block([V(tr, 5, LOW)], [{ name: 'Ponticulus', blood: 1 }]), [[1, /Ponticulus takes 0 \(loses 0 blood, now 1\)/]], { check: r => stands(r, 1, 'Ponticulus') });
+  F('Nephandus', '1 less damage from each strike', block([V(tr, 5, LOW)], [{ name: 'Nephandus', blood: 2 }]), [[1, /Nephandus takes 0 \(loses 0 blood, now 2\)/]]);
+  F(saul, 'immune to damage from Baali', block([V(saul, 5)], [], baali), [[1, new RegExp(q(saul) + ' takes 0 ')]], { check: r => blood(5, r, 1, saul) });
+  F('Vengeful Spirit', '1 damage to the opposing minion each round at close range', block([V(fo, 5)], [{ name: 'Vengeful Spirit', on: fo, blood: 2 }]), [[1, new RegExp('^' + q(fo) + ' inflicts 1 damage on the opposing minion each round\\.$')], [3, new RegExp(q(P) + ' takes 2 ')]], { check: r => blood(3, r, 3, P) });
+  F('Aeron (G3)', 'and so does its own text', block([V('Aeron (G3)', 5)], []), [[1, /^Aeron \(G3\) inflicts 1 damage on the opposing minion each round\.$/]], { check: r => blood(3, r, 3, P) });
+  F('Renegade Garou', 'an additional strike each round', block([V(fo, 5, LOW)], [{ name: 'Renegade Garou', blood: 3 }]), [[1, /^Renegade Garou gets an additional strike\.$/]]); }
+/* ---- a card that goes: where to, and what its going costs ---- */
+{ const mn = pv({ clan: 'Ministry', minCap: 5 }), an = pv({ sect: 'Anarch', minCap: 5 }), tdl = 'Thomas De Lutrius (G4)';
+  F('Saatet-ta', 'burned, she is shuffled into the library', block([V(mn, 5, LOW)], [{ name: 'Saatet-ta', blood: 1 }]), [[1, /^Saatet-ta, burned, is shuffled into my library\.$/]], { check: r => !on(r, 1, 'Saatet-ta').length || 'she lies in the ash heap' });
+  F(tdl, 'goes to torpor: 1 pool', block([V(tdl, 0)], [], P, { seats: [seat('Hanna', 2, [], [V(tdl, 0)]), IDLE, seat('Viktor', 20, [], [V(P, 5)])], setup: bots => { const b = bots[0], d = b.decide.bind(b); b.decide = (k, c) => { const x = d(k, c); return k === 'block-as-target' && x && c && c.blockAllowed !== false ? Object.assign({}, x, { act: 'block' }) : x; }; } }), [[1, /goes to torpor/], [1, /^I burn 1 \(Thomas De Lutrius \(G4\)\)\. Pool: 1\.$/]]);
+  F('Firebrand', 'burned as its Anarch goes to torpor', block([V(an, 0)], [{ name: 'Firebrand', on: an }]), [[1, /goes to torpor/]], { check: r => gone(r, 1, 'Firebrand') }); }
+/* ---- a card that changes hands ---- */
+F('Scourge of the Enochians', 'my predator takes control of it in my discard phase', mine([], [V(P, 5)], [{ name: 'Scourge of the Enochians' }]), [[1, /^Hanna gives Scourge of the Enochians to Lisa/]], { check: r => all(!on(r, 1, 'Scourge of the Enochians').length || 'it is still mine', stands(r, 3, 'Scourge of the Enochians')) });
+/* ---- numbers that hang on the table ---- */
+F('Protected Resources', 'a bleed of 3 burns 2 pool', { acting: 1, seats: [seat('Hanna', 20, ['Computer Hacking'], [V(pv({ sect: 'Camarilla', minCap: 5 }), 5)]), seat('Viktor', 20, [], [], { board: [{ name: 'Protected Resources' }] }), IDLE], setup: bots => { const b = bots[0], f = b._bestBleedCardFor.bind(b); b._bestBleedCardFor = v => { const x = f(v); return x ? Object.assign(x, { n: 3 }) : x; }; } }, [[2, /^Protected Resources \u2014 I burn 2 pool instead of 3\.$/]], { check: r => pool(18, r, 2) });
+{ let own = null; F('The Bitter and Sweet Story', '+2 hand size for each victory point', mine([], [V(P, 5)], [{ name: 'The Bitter and Sweet Story' }], { setup: bots => { own = bots[0]; } }), [], { check: () => { const n = vp => { own.players[0].vp = vp; return own._handSizePermanentTotal(); }; return all(n(0) === 0 || 'a bonus with no victory point', n(1) === 2 || 'with 1 victory point ' + n(1) + ', not 2', n(3) === 6 || 'with 3 ' + n(3) + ', not 6'); } }); }

@@ -103,7 +103,7 @@ const PLUSIF_CALLERS = { bleed: { fns: ['_bestBleedModifierFor'], take: (e, mo) 
                          intercept: { fns: ['_bestInterceptFor', '_interceptStack', '_equipIntercept'], take: (e, mo) => (has(e, 'react', 'mod') && mo.when !== 'lockedBlock') || has(e, 'equip', 'retainer') },   // v1.1.0: + borne equipment and retainers (Corpse Balloon [VIC])
                          actStealth: { fns: ['_cardActStealth'], take: (e, mo) => has(e, 'action') },   // v1.2.1: an action whose own stealth hangs on who takes it (Baltimore Purge: a Ravnos)
                          stealth: { fns: ['_modeStealth'], take: (e, mo) => has(e, 'mod') } };   // v1.1.0: a hand stealth modifier's (High Aye, Mirror's Visage [CHI])
-const PLUSIF_READ = ['selfClan', 'selfTitled', 'actorTitled', 'actorSect', 'actDirected', 'actUndirected'];   // v1.1.0: the bot's PLUSIF_CONDS (its source check below)
+const PLUSIF_READ = ['selfClan', 'selfTitled', 'actorTitled', 'actorSect', 'actDirected', 'actUndirected', 'actorCounter'];   // v1.1.0: the bot's PLUSIF_CONDS (its source check below)
 
 /* v1.2.0: a word on two levels of the data. Dust Up [ani]'s fx.undodge ('This strike cannot be dodged') had no reader for a day: the word was
    read, but only at fx.ab.undodge (Aggressive Corpse). Each such word of a card a deck of ours holds names its two reads here, literally: a new

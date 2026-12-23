@@ -63,7 +63,7 @@ async function secondGame(c, bots, r){
 const mute = e => !T.hasLines(e.id);   // a vampire with no text of its own, in the card file either
 module.exports = { loves, esc, crypt, mute, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules', 'v5-cases-file', 'v5-cases-limits', 'v5-cases-register']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules', 'v5-cases-file', 'v5-cases-limits', 'v5-cases-whole', 'v5-cases-register']) require(path.join(__dirname, 'tests', f + '.js'));
 
 /* a bot's console is its host's to read: outside debug no line of it names a card the bot holds, nor opens with one's name in small letters */
 const named = (b, m) => b && !b._debugHand ? b.hand.find(n => m.includes(n) || new RegExp('^' + esc(n) + '\\s*[:(]', 'i').test(m.replace(/\u2019/g, "'"))) : null;
