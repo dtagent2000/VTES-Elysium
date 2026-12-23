@@ -1290,7 +1290,7 @@ const RULES=(function(){
         const x={ by, k:f.t, src:f.card, seat:f.to ? seatNamed(T, f.to) : 0, name:f.obj||null, who:f.who||null, no:f.no||null, n:int(f.n), life:!!f.life, hold:!!f.hold }; if(f.to && !x.seat) return st;
         const now=mine && a.step!=='fight', L=now ? a.terms||[] : (st.said||[]).filter(y=>y.by===by && y.ph===st.phase); if(L.some(y=>y.k===x.k && y.src===x.src && y.seat===x.seat && y.name===x.name && y.who===x.who)) return st;   // a bot says its terms again when a blocked action goes on
         x.ph=st.phase; if(now) a.terms=L.concat([x]); else st.said=L.concat([x]); return st; }
-      case 'terms': if(live && mine && a.ref){ st.terms=null; a.ref.card=f.card; a.ref.txt=f.txt; if(a.step==='open') land(a); } else st.terms={ by, card:f.card, txt:f.txt }; return st;       // a bot says them before its action, and they wait for it; what a referendum has taken is not there for the next one (v2.7.0)
+      case 'terms': if(live && mine && a.ref && a.step!=='fight' && a.step!=='attempt'){ st.terms=null; a.ref.card=f.card; a.ref.txt=f.txt; if(a.step==='open') land(a); } else st.terms={ by, card:f.card, txt:f.txt }; return st;       // a bot says them before its action, and they wait for it, also where its last one still stands blocked; what a referendum has taken is not there for the next one (v2.7.0)
       case 'act': {
         if(f.same && a && by===a.by){                                                             // the play event says it is the same action (its id): at somebody else now, or going on after its block. A second announcement of a bleed is told apart from a second bleed by nothing else
           if(a.blocker && (a.step==='fight' || a.out==='blocked')) return step(step(st, by, { k:'goesOn', name:f.name, card:null, n:0 }, T), by, f, T);
@@ -1354,7 +1354,7 @@ const RULES=(function(){
       case 'vote': if(live && a.ref){ if(a.step!=='vote'){ a.step='vote'; a.ref.open=true; } a.ref.votes.push({ seat:by, name:f.name, n:f.n, side:f.side }); if(T.bot && T.bot[by]) a.ref.heard[by]=true; } return st;   // a bot casts everything at once; a player may still add a card's vote or the Edge's, and says when they are done
       case 'count': if(live && a.ref){ a.ref.done={ f:f.f, a:f.a, ok:f.ok }; a.step='vote'; if(by===a.by || !a.ref.txt) a.ref.counted=true; } return st;
       case 'refAuto': if(live && a.ref) a.ref.auto=true; return st;
-      case 'result': if(live && a.ref){ a.ref.done=Object.assign(a.ref.done||{}, { ok:f.ok }); a.ref.card=a.ref.card||f.card; if(f.ok) a.ref.txt=f.txt; over(a, /^blocked$/.test(f.txt) ? 'blocked' : 'success', 'referendum'); } return st;   // the action succeeded before its referendum was held, whichever way that goes (carried)
+      case 'result': st.terms=null; if(live && a.ref){ a.ref.done=Object.assign(a.ref.done||{}, { ok:f.ok }); a.ref.card=a.ref.card||f.card; if(f.ok) a.ref.txt=f.txt; over(a, /^blocked$/.test(f.txt) ? 'blocked' : 'success', 'referendum'); } return st;   // the action succeeded before its referendum was held, whichever way that goes (carried)
       case 'cmb': if(live && a.step==='fight') note(Object.assign({}, f, { k:undefined })); return st;
       case 'fightOver': if(live && a.step==='fight') fightDone(a, a.fight.via==='block' ? 'blocked' : 'success'); return st;
       case 'tally': {                                                                            // the shared counters opened or closed a stage
