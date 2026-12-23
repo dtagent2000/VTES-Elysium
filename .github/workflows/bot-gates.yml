@@ -160,6 +160,9 @@ jobs:
       - name: "The V5 card bench (test-v5-cards.js: each card's own sentence, played by real bots on the abstract table; D-150)"
         if: ${{ !cancelled() }}
         run: node test-v5-cards.js --grammar --newgame
+      - name: "The proof of the count (test-lines.js: its self-test, then every line of the card file that the bots say they carry out word for word, seen to act on a table made for it)"
+        if: ${{ !cancelled() }}
+        run: node test-lines.js --self-test && node test-lines.js
       - name: The TWDA reader's self-test (twda.py --self-test)
         if: ${{ !cancelled() }}
         run: python3 twda.py --self-test

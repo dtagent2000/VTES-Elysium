@@ -7321,7 +7321,7 @@ async function connectWithRetry(client, tries = 30){
   ok(c.pool === 20 && x.blood === 3, '104c pool costs too; blood never above capacity (Brock: 3 of 3)');
   const src = require('fs').readFileSync(require.resolve('./elysium-bot.js'), 'utf8');
   const paid = (src.match(/this\._park\(act\.cost\.blood, 0\)/g) || []).length + (src.match(/this\._park\(act\.costBlood, 0\)/g) || []).length;
-  ok(paid === 12 && !/v\.blood = Math\.max\(0, \(v\.blood \| 0\) - act\.cost\.blood\);(?! this\._park)/.test(src), '104d every announce-time blood cost in the action branches is parked (' + paid + ' sites; v0.6.241: + Creeping Sabotage\u2019s X blood; v0.6.236: + the card rush\u2019s, Fleetness; + the attach / the experiment\u2019s employ, Shadow of the Beast and New Moon Sigil)');
+  ok(paid === 13 && !/v\.blood = Math\.max\(0, \(v\.blood \| 0\) - act\.cost\.blood\);(?! this\._park)/.test(src), '104d every announce-time blood cost in the action branches is parked (' + paid + ' sites; v0.6.241: + Creeping Sabotage\u2019s X blood; v0.6.236: + the card rush\u2019s, Fleetness; + the attach / the experiment\u2019s employ, Shadow of the Beast and New Moon Sigil; + a card that is burned for blood, Mapatano Utando)');
     }
 
     /* 105) v0.6.131 — debt 23b: when a referendum beats build-first */

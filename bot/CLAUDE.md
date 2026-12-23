@@ -32,7 +32,7 @@ bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-cards.json/.js`, `
 `START-HERE-BOTS.html`) to the repository root. Never edit the root in place.
 
 ## Gates (the one complete list; HARNESS and the root CLAUDE.md point here; STATUS has the last known green numbers)
-- `bash tools/gates.sh` runs the fixed local gates below (two more when the diff touches them; `--sim` the footprint) and writes
+- `bash tools/gates.sh` runs the fixed local gates below (three more when the diff touches them; `--sim` the footprint) and writes
   the PR's table and the round record (`tools/round.py save` writes it into `docs/`, D-145); the rest by hand.
 - `python3 tools/public-scan.py` — the public repository's name and quote scan on the lines a change adds (D-141, D-142);
   `tools/gates.sh` and CI run it, `--tree` reports the whole tree.
@@ -47,7 +47,8 @@ bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-cards.json/.js`, `
 - `node test-cardfx.js` when cardfx changed (needs `vtes.json` beside it: `tools/setup.sh`).
 - The card chain's (D-147; `tools/gates.sh` and CI): `node elysium-bot-abstract.js --self-test` (the table's own rules),
   `node gen-reader-gate.js` (a corrected or played value no code reads), `node test-card-scenarios.js` (each row its windows
-  take played on the table: level, numbers, cost) and `node test-v5-cards.js --grammar --newgame` (the V5 cards' sentences, the bots' lines, a second game, D-150); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
+  take played on the table: level, numbers, cost) and `node test-v5-cards.js --grammar --newgame` (the V5 cards' sentences, the bots' lines, a second game, D-150); `node test-lines.js` (each line of the card file that
+  `gen-line-count.js` counts word for word is seen to act, or stands in `tests/lines-unseen.json` with its reason); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
 - `node diag-hb1-smoke.js` when the bot's browser surface changed (needs `elysium-bot-diag.html` beside it).
 - `node test-bot-hotseat.js` when anything near the hotseat bridge changed.
 - When the wire or the timing changed: main's client suite beside the release bytes (its LIVE tests drive the real bot; HOWTO
