@@ -14,12 +14,13 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.3, whose word comes first (23 Dec 2026, bot v0.7.3; PR #138)** — R-50; the register's 1.6, 8.11, 11.20, 11.21, 12.11. A name can stand for two
-  minions at a seat: a Childe that was blocked got no combat while its namesake lay in torpor. Some sixty places now ask which one is meant, and a
-  combat knows its opponent by the card's id. A steal takes no more than is there. Eagle's Sight [AUS] waits until the target has declined, its
-  attempt is taken up until the bleed resolves, and one that is not taken up is told to its bot. A stealth below 0 stays so for the target. Bowl of
-  Convergence is no gear without Auspex. Outside debug the console names no library card. `ana-gates.py` 1.4.0: `fought`, a block without one
-  blocker in its combat.
+- **v0.7.3, whose word comes first (23 Dec 2026, bot v0.7.3; PR #138)** — R-50; the register's 1.6, 8.11, 11.20, 11.21, 12.11, a part of 11.19. A
+  name can stand for two minions at a seat: a Childe that was blocked got no combat while its namesake lay in torpor. Some sixty places now ask
+  which one is meant, and a combat knows its opponent by the card's id. A steal takes no more than is there, two at once take from each other.
+  Eagle's Sight [AUS] waits until the target has declined; its one attempt is taken up until the bleed resolves. The end of a silent person's
+  time is their decline: the acting bot says so, and the predator has its turn. An attempt that is not taken up is told to its seat. A stealth
+  below 0 stays so for the target. Bowl of Convergence is no gear without Auspex. Outside debug the console names no library card.
+  `ana-gates.py` 1.4.0: `fought`, a block without one blocker in its combat.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-v0.7.3-2026-12-23.md`.

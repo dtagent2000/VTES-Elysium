@@ -15905,7 +15905,7 @@ const V5C = {
   /* ==================== A BLOCK OUTSIDE THE USUAL RIGHTS ==================== */
   _annTarget(){ const b = this._bleedAnn; return !b || !b.who ? 0 : b.poolT ? this._seatOfName(b.poolT) : this.nextLive(this._seatOfName(b.who)); },   // the seat the announced bleed is at now
   _typedNo(txt){ return /^\s*(?:no|nej|through|pass)\b/i.test(txt) && !/^\s*no,?\s+(?:votes?|wait|hold|idea)\b/i.test(txt); },   // v0.7.3: a typed decline -- one reading for the acting seat, which goes on at it, and for the seat whose card comes after it
-  _v5EagleAt(who){                   // a bleed's target declines to block, and only now may a seat that is not the target attempt it by a card: 'a Methuselah who is not the target of the action must wait until the targeted Methuselah declares' [advanced:3.3.2; ANK 20200607; LSJ 20100507]. Once for each target: a decline is final
+  _v5EagleAt(who){                   // a bleed's target declines to block, and only now may a seat that is not the target attempt it by a card: 'a Methuselah who is not the target must wait until the targeted Methuselah declares' [advanced:3.3.2; ANK 20200607; LSJ 20100507]. Once for each target: a decline is final
     const b = this._bleedAnn; if(!b || b.over || b.asked || !b.who || who === this.o.name || !this.hand.length || this._seatOfName(who) !== this._annTarget() || (this._standingCur() || {}).who === who) return;
     b.asked = true; this._v5EagleLook(b.who, b.vamp, b.n, b.poolT); },
   _v5EagleLook(who, vampName, amount, targetName){ // Eagle's Sight [AUS]: 'This vampire attempts to block the current action, ignoring the normal prey, predator or target restrictions' -- my prey's bleed that would oust another seat (their 6 pool and a victory point)

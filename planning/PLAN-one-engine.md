@@ -168,21 +168,21 @@ goes on beside the rounds.
 branch taken from `main` inherits them. You take it first (7.8).
 
 ### 5.4 What is open in the bots, by what closes it
-The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There are 138:
+The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There were 138 then, and there are 136 after bot v0.7.3, which this table counts:
 
 | closes with | entries | what they are |
 |---|---|---|
 | the **card file** and its pass (parts A and E) | 47 | 43 of them no deck of ours can reach. They name 176 cards outside our decks: 21 stand in the second and third wave, and 88 have been in no tournament deck since January 2024. An entry closes with its card's wave |
-| the **play event** (part C) | 38 | a person's play, read out of sentences. What a table notices: a directed card action is news and not a question (4.26); one action is two or three records, and a bot falls silent (11.15, 11.17); Hard Case ends no combat (4.35); an answer counts for a question nobody has seen yet (11.18) |
+| the **play event** (part C) | 40 | a person's play, read out of sentences. What a table notices: a directed card action is news and not a question (4.26); one action is two or three records, and a bot falls silent (11.15, 11.17); Hard Case ends no combat (4.35); an answer counts for a question nobody has seen yet (11.18) |
 | the **rulebook** (part B) | 8 | `oust` (your W20), rows 6, 10, 12 and 16, and row 8 three times |
 | the **relay** (part D) | 1 | a card given to a Methuselah who is away (4.33) |
-| our own code | 18 | four rules go into the next bot release: a block without a combat when two vampires share a name (11.21), a steal that takes more than an ally has (12.11), two bots' blocks at one bleed (11.20), a stealth below 0 (8.11) |
+| our own code | 14 | there were 18. Bot v0.7.3 has four rules of them in: a block without a combat when two vampires share a name (11.21), a steal that takes more than an ally has (12.11), two bots' blocks at one bleed (11.20), a stealth below 0 (8.11) |
 | the bots' judgement | 18 | they expect about three times the bleed that gets through (13.14); one block in thirteen is made by another body than the one that was weighed (13.15); none of them blocks a recruit (13.10) |
 | tests and traces | 7 | nothing a player sees |
 | the owner | 1 | diablerie by bots |
 
 **What it says about the order.** The card file gives the helpers their facts and lets the bots play more than their eighteen decks. What people notice at a table with *those* decks is
-mostly the event: 38 entries, against four about cards that our decks can meet. So neither stands in for the other, and it is good that they go on at the same time.
+mostly the event: 40 entries, against four about cards that our decks can meet. So neither stands in for the other, and it is good that they go on at the same time.
 
 **And one lesson for part C.** The first of those four faults comes from looking a minion up by its name: a second Childe of the Revolution lay in torpor, and the bot that blocked the
 first one took it for that one and began no combat. `by` and `tg` carry the card's id. A reader should go by it, and leave the name to people.

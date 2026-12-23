@@ -14,11 +14,10 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-154)
-1. **The shared plan** (#128): read through by both halves (main on 23 December: begin); merged on the owner's word.
-2. **The cards** (D-154): round 1 of BOARD's first section, in a session of its own, from the merged plan; the joint pass (D-153) grows out of it.
-3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
-4. **What main's releases unlock** (BOARD, "When main has shipped"); a person's cards are read when its play event is there (D-151).
-5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
+1. **The cards** (D-154): round 1 of BOARD's first section, in a session of its own, from the shared plan (#128, merged 23 December); the joint pass (D-153) grows out of it.
+2. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
+3. **What main's releases unlock** (BOARD, "When main has shipped"); a person's cards are read when its play event is there (D-151).
+4. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
 
 ## Not yet consumed from main
 - **Client v2.6.193–198** (#127, #134–#136: the Stage, bots at the open table, `client/elysium-rules.js`, a seat that comes back): its replies are
