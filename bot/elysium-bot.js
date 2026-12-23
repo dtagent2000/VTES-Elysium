@@ -16091,7 +16091,8 @@ const V5C = {
     const left = (v.blood | 0) - (mc.f.pay | 0) - (pk.blood | 0), go = g.used && !this.out && !this._gameOver() && this._actingVamp === av && v.zone === 'ready' && left >= 0 && this.pool > (pk.pool | 0) && (left >= 1 || (av.n | 0) >= 2);
     if(!go){ this._foughtBlock = v; return ans; }
     av.misted = true; av.resolving = null; av.ifBlocked = false; av.extra = null; v.blood = left; if(pk.pool){ this.pool -= pk.pool; this._w5Pool(this.pool + pk.pool, 'cost'); } av.parked = (pk.blood || pk.pool) ? pk : null; this.push();
-    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b>' + (mc.f.pay ? ' burns ' + mc.f.pay + ' blood' : '') + ' (<b>' + esc(mc.name) + '</b>): the action continues' + (mc.f.stealth ? ' with +' + mc.f.stealth + ' stealth' : '') + ', as if unblocked.' }); this._emit('v5-mist', { vamp: v.name, card: mc.name, by });
+    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> burns ' + (mc.f.pay | 0) + ' blood (<b>' + esc(mc.name) + '</b>): the action continues with +' + (mc.f.stealth | 0) + ' stealth, as if unblocked.' });   // one shape for every card, also where both are 0 (Torrent): the page and the bots read it (goesOn)
+    this._emit('v5-mist', { vamp: v.name, card: mc.name, by });
     await sleep(400); await this._floorClear(); if(this.out || this._actingVamp !== av) return { what: 'no', who: null };
     const late = !!(askOpts && askOpts.late), no = late && av.target ? [this.seatName(av.target)] : av.ask0 && av.ask0.passed && av.ask0.undirected ? [...av.ask0.passed] : []; if(no.length) askOpts = Object.assign({}, askOpts || {}, { passed0: no, late: null });   // who declined before gets no other chance [ANK 20190116]; v0.7.3: nor the target of a bleed, when a seat that is not the target blocked it
     this._announceTallyA(a0 + (mc.f.stealth | 0)); if(av.owl5) this._owl = { vamp: v.name, opp: av.owl5.vamp, card: av.owl5.card, at: Date.now() };   // One With the Land [PRO] holds for the action [LSJ 20010814-2]
@@ -16550,7 +16551,7 @@ const V5_HAND_T = new Set(['action', 'mod', 'combat', 'react', 'political']);
 const V5_PUMP = /^(.+?) gets (?:a strength of (\d+)|\+(\d+) (?:strength|damage on its hand strikes)) this combat\b/;
 const V5_BANKED = /^(.+?) burns (.+?): \+(\d+) bleed\.$/;
 const V5_ROUND = /^(.+?) burns 1 blood \((.+?)\): a new round begins against (.+?)'s (.+)\.$/;
-const V5_MIST = /^(.+?)(?: burns \d+ blood)? \(([^()]+)\): the action continues(?: with \+\d+ stealth)?, as if unblocked\.$/;
+const V5_MIST = /^(.+?) burns \d+ blood \((.+?)\): the action continues with \+\d+ stealth, as if unblocked\.$/;
 const V5_SWORD = /^(.+?) burns 1 blood \((.+?)\): (.+?) is cancelled\.$/;
 const V5_DISCARD = /^(.+?): (.+?) discards (\d+) cards of their choice\.$/;
 const V5_AFTER = /^(.+?) \(([^()]+)\): (.+?)'s (.+?) (?:is stunned|takes (\d+) unpreventable damage)\.$/, V5_TAX = /^(.+?) \(([^()]+)\): strike cards cost (.+?)'s (.+?) \+(\d+) blood or life this combat\.$/;

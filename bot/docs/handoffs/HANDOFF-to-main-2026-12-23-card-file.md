@@ -26,10 +26,9 @@ Both are the shape you know (`CARD — <who> cannot block this action.`), said b
 ## 3. What a release needs from the page
 - The bundle grows by the card file (`elysium-cards.js`): the page sets it as `ELYSIUM_CARDS`, or passes `o.cards`. Without it, or without a rules file that has the section on cards in
   play, the bots do without: they play their entries by hand and leave the rest of the file's cards in the hand.
-- `bot/elysium-rules.js` is a copy of your rules file at `cards-in-use` d5838ca. The bots ask it `ready, uses, needs, doUse, befalls, carries, judge, fits` and give it `W.a`, `W.fight`,
+- `bot/elysium-rules.js` is a copy of your rules file at `cards-in-use` 61b3863 (client v2.7.1). The bots ask it `ready, uses, needs, doUse, befalls, carries, judge, fits` and give it `W.a`, `W.fight`,
   `W.used`; they do not give it `W.past` yet, so whatever hangs on what happened earlier (`did`) is no to them.
 
 ## 4. Seen in your rules file while we read with it
 - `move … of: 'blood'` with `life: true` ('steal 1 blood **or life**': Tier of Souls, Impundulu, Succubus, Consignment to Duat) is left as words: `life` is no key of `move` there. We
   put `of: 'life'` in its place when the victim is an ally.
-- `price.fixed` and `goes.if` / `if` with `dodged: false` are words it does not know yet, so a line with one asks. We take them out before we ask (`ipNorm` in `elysium-bot.js` says why each may go).
