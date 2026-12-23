@@ -53,7 +53,7 @@ const GIVES = { AddStealth: 'stealth', ReduceStealth: 'stealth', ReduceStealthTo
 function gives(c){ const m = mode(c); if (!m || c.on !== 'use' || m.target || (m.windows || []).some(w => /^(ActionAfterResolution|ActionAsAnnounced|ReactionAsAnnounced)$/.test(w)) || /^(ActingMinion|ActingCandidate|ActingOrReactingMinion)$/.test(c.actor) || (m.requires || []).some(r => /^(ActingIsHost|ActorActing)$/.test(head(r)))) return null; const W = effects(c).filter(e => GIVES[e] !== undefined); return W.length ? W.map(e => GIVES[e]).filter(Boolean) : null; }
 const toAim = (c, W) => ({ _fx: Object.assign({}, c.L._fx, ...W.map(w => ({ [w]: Object.assign({}, (c.L._fx || {})[w], { to: 'aim' }) }))) });
 const acting = f => (v, c) => { const F = of(v, f), W = gives(c); return W ? Object.assign({ aim: Object.assign({ kind: 'minion' }, F) }, W.length ? toAim(c, W) : {}) : is('actor', F); };
-const attempting = f => (v, c) => { const F = of(v, f); return !effects(c).some(e => /^AttemptingIntercept/.test(e)) ? is('blocker', F) : mode(c).target ? Object.assign(is('blocker', F), { _fx: Object.assign({}, c.L._fx, { intercept: { to: 'blocker' } }) }) : { aim: Object.assign({ kind: 'minion' }, F) }; };      // 'lock a ready Caitiff you control to give another vampire +1 intercept': the aim is the Caitiff
+const attempting = f => (v, c) => { const F = Object.assign({}, (c.L.aim || {}).kind ? { kind: c.L.aim.kind } : {}, of(v, f)); return !effects(c).some(e => /^AttemptingIntercept/.test(e)) ? is('blocker', F) : mode(c).target ? Object.assign(is('blocker', F), { _fx: Object.assign({}, c.L._fx, { intercept: { to: 'blocker' } }) }) : { aim: Object.assign({ kind: 'minion' }, F) }; };      // 'lock a ready Caitiff you control to give another vampire +1 intercept': the aim is the Caitiff
 const blocker = f => v => is('blocker', of(v, f));
 /* what a requirement says of an effect of the line */
 const onFx = (word, o) => (v, c) => ({ _fx: Object.assign({}, c.L._fx, { [word]: Object.assign({}, (c.L._fx || {})[word], o) }) });
@@ -87,6 +87,7 @@ function onlyOne(v, c, kind, all){
 const READY_UNSAID = ["Saulot's Guiding Wisdom", 'Enkil Cog', 'Fiorella, Empty One', 'Neighborhood Watch Commander', 'Gianna di Canneto', 'Giulia Giovanni Abruzzina', 'Ron Zertnert, S.A.D. Agent', 'Brigitte Gebauer', 'Marie-Pierre', 'Tyler', 'Emerald Legionnaire', 'Guardian, The'];
 const UNLOCKED_SAID = ['Roy', 'Aksinya Daclau', 'Cybele', 'Bartholomew', 'Barth', 'Ankou, The', 'Keller Thiel', 'Shemti'], LOCKED_SAID = ['Cry Wolf', 'Textbook Damnation, The', 'Helena', 'Annabelle Triabell'];
 /* the one a card remembers uses the line: the one chosen for it, the one who played it */
+const OUT_SAID = /^(Donate|Alejandro Aguirre|Mariel, Lady Thunder)$/;                                     // 'not involved in the combat', 'in any combat that does not involve him'
 const playerChosen = c => (c.def.modes || []).some(m => (m.effects || []).includes('ChooseActor'));      // 'the acting vampire can enter combat with the attached vampire': the one the card remembers is the one who played it
 const named = (w, t) => (v, c) => c.on === 'use' && !cond(c) ? { who: { is: w } } : cond(c) ? is(w, { acting: true }) : byLeft(t)(v, c);
 const slave = c => ((mode(c) || {}).requires || []).includes('ActingOfHostsMasterClan'), hostIs = a => (v, c) => is(c.host, a);
@@ -150,7 +151,7 @@ const Requirement = {
   UserIsAgainst: named('chosen', 'the chosen Methuselah'),
 
   // the exceptions to the usual player (3.2), and in what state he is
-  ActorReady: (v, c) => { if (!cond(c) && c.L.who && c.L.who.torpor === 'too') delete c.L.who.torpor; return by({ ready: true })(v, c); },      // 'only usable by a ready vampire not involved in combat'
+  ActorReady: (v, c) => { if (c.on === 'play' && c.actor === 'Combatant' && c.L.when === 'roundEnd') return /^(Taste of Vitae|Disarm|Pulled Fangs)$/.test(c.card.name) ? T((c.card.name === 'Pulled Fangs' ? 'this minion' : 'this vampire') + ' is not being burned or going to torpor') : is('self', { ready: true }); if (!cond(c) && c.L.who && c.L.who.torpor === 'too') delete c.L.who.torpor; return by({ ready: true })(v, c); },      // 'only usable by a ready vampire not involved in combat'
   ActorUnlocked: { who: { open: true } },
   ActorUnlockedToLock: { who: { open: true } },
   MayBeLocked: { who: { locked: 'too' } },
@@ -161,7 +162,7 @@ const Requirement = {
   ActorInTorpor: { who: { torpor: 'only' } },
   ActorActing: (v, c) => cond(c) || c.on === 'use' ? silent(c) ? NONE : is(me(c), { acting: true }) : { who: { acting: true } },
   ActorActingInCombat: { who: { acting: true } },
-  ActorNotActing: (v, c) => c.on === 'play' ? { who: { other: 'only' } } : is('self', { none: [{ acting: true }] }),
+  ActorNotActing: (v, c) => c.on === 'play' ? { who: { other: 'only' } } : NONE,                             // the acting minion is locked, and the user is not
   ActorNotBlocking: (v, c) => effects(c).includes('AttemptingIntercept') ? { aim: { kind: 'minion', other: true } } : T('this minion is not blocking'),      // 'another minion you control' · 'not usable by a blocking minion'
   ActorNotBlocker: T('the blocking minion is another than this vampire'),
   ActorInCombat: NONE,                                                                                 // the same line once more, for one whose combat goes on
@@ -184,7 +185,7 @@ const Requirement = {
   HostMayReactLocked: { who: { locked: 'only' } },
   HostIncapacitated: { who: { torpor: 'only' } },
   HostInTorpor: { who: { torpor: 'only' } },
-  HostOutOfCombat: { who: { out: 'only' } },
+  HostOutOfCombat: (v, c) => (c.L.aim || {})._inv ? { aim: { other: true } } : OUT_SAID.test(c.card.name) ? { who: { out: 'only' } } : NONE,      // 'a combat involving another minion you control'
   HostInCombat: { who: { fight: true } },
   HostNotInvolved: (v, c) => gives(c) || effects(c).includes('AttemptingIntercept') ? { aim: { kind: 'minion', other: true } } : NONE,      // 'any other Sabbat vampire'
   HostCombatOpponentNotReady: is('foe', { ready: false }),
@@ -200,11 +201,12 @@ const Requirement = {
   SourceHoldsNone: v => is('card', { has: [{ named: held(v), n: 0 }] }),
 
   // what a card in play lets another minion, or another Methuselah, do with it (ACTOR.Methuselah of defs.js reads these two as well)
-  OthersControlThisCard: { by: { side: 'others' } },
+  OthersControlThisCard: (v, c) => D().ANYBODY.includes(c.card.name) ? NONE : { by: { side: 'others' } },      // nobody steals what is his: said only where the card prints it
   YouControlThisCard: (v, c) => /^(Methuselah|Controller)$/.test(c.actor) || ((mode(c) || {}).requires || []).includes('ActingIsBy') ? NONE : { by: { side: 'mine' } },
   NotHost: { by: { other: true } },
 
   // the acting minion
+  OwnCombatantOtherCopy: (v, c) => ({ aim: { kind: 'ally', named: c.card.name, other: true } }),             // 'another copy of this ally you control in combat'
   OtherActingControlled: (v, c) => acting(c.actor === 'Host' && !(!c.crypt && ((mode(c) || {}).requires || []).some(r => /ActingClan$/.test(head(r)))) ? { side: 'mine', other: true } : { side: 'mine' })(v, c),      // 'another wraith you control' of a minion that gives it; a taxi that serves a Ravnos is none
   OwnActing: acting({ side: 'mine' }),
   ActingVampire: acting({ kind: 'vampire' }),
@@ -214,7 +216,7 @@ const Requirement = {
   ActingSectIn: acting(v => ({ sects: sects(v) })),
   ActingSectNot: acting(v => ({ notsects: [v] })),
   ActingClan: acting(v => ({ clans: [v] })),
-  OtherActingClan: acting(v => ({ clans: [v] })),
+  OtherActingClan: (v, c) => acting(Object.assign({ clans: [v] }, c.crypt && c.actor === 'Host' ? { other: true } : {}))(v, c),      // 'another Nosferatu' (Daria), 'another Giovanni' (Gualtiero Ghiberti)
   ActingNotClan: acting(v => ({ notclans: [v] })),
   ActingFollowsPath: acting(v => ({ kind: 'vampire', path: v })),
   ActingAllyOf: acting(v => ({ kind: 'ally', breeds: low(v) })),
@@ -284,11 +286,11 @@ const Requirement = {
   BlockerNotReady: blocker({ ready: false }),
   BlockerReadyAfterItsCombat: blocker({ ready: true }),
   BlockedByOlder: blocker({ kind: 'vampire', older: true }),
-  BlockedByVampireOfSect: blocker(v => ({ kind: 'vampire', sects: [v] })),
+  BlockedByVampireOfSect: v => T('this vampire is about to enter combat with ' + art(v) + ' vampire'),       // the block is one way to it: the card says it once for all of them
   BlocksOlder: is('actor', { kind: 'vampire', older: true }),
-  BlockingYoungerActing: IF({ blockedBy: 'self' }, { is: { who: 'actor', a: { kind: 'vampire', younger: true } } }),
-  BlockingActingOfSect: v => IF({ blockedBy: 'self' }, { is: { who: 'actor', a: { kind: 'vampire', sects: [v] } } }),
-  BlockingActingAlly: IF({ blockedBy: 'self' }, { is: { who: 'actor', a: { kind: 'ally' } } }),
+  BlockingYoungerActing: IF({ is: { who: 'actor', a: { kind: 'vampire', younger: true } } }, { text: 'this vampire is about to enter combat with the acting vampire' }),
+  BlockingActingOfSect: v => T('this vampire is about to enter combat with ' + art(v) + ' vampire'),
+  BlockingActingAlly: T('this vampire is about to enter combat with an ally'),
 
   // the opposing minion
   OpponentVampire: foe({ kind: 'vampire' }),
@@ -358,16 +360,16 @@ const Requirement = {
   ActionNotFizzled: IF({ success: true }),
   ActionUnsuccessful: IF({ success: false }),
   ActionBlocked: IF({ blocked: true }),
-  ActionHuntSucceeded: IF({ act: 'hunt' }, { success: true }),
-  HuntWouldSucceed: IF({ act: 'hunt' }, { success: true }),
-  BleedSuccessful: (v, c) => ((mode(c) || {}).requires || []).includes('IsBleed') ? IF({ success: true }) : IF({ act: 'bleed' }, { success: true }),
+  ActionHuntSucceeded: IF({ act: 'hunt' }, { success: 'hunt' }),
+  HuntWouldSucceed: (v, c) => c.on === 'play' ? { when: 'resolve', if: { act: 'hunt' } } : IF({ act: 'hunt' }, { success: 'hunt' }),      // 'about to successfully hunt'
+  BleedSuccessful: (v, c) => ((mode(c) || {}).requires || []).includes('IsBleed') ? IF({ success: 'bleed' }) : IF({ act: 'bleed' }, { success: 'bleed' }),      // it takes an amount of 1 or more [rulebook:effect]
   CombatFromBlock: IF({ blocked: true }),
   CombatFromSuccess: IF({ success: true }),
   BleedAgainstPrey: is('target', { kind: 'seat', side: 'prey' }),
   BleedAtYouUnboonedForOne: IF({ act: 'bleed' }, { atMe: true }),
-  BleedAmountAtLeast: v => v > 1 ? T('the bleed amount is ' + v + ' or more') : NONE,                   // 1: 'would successfully bleed', the window's
+  BleedAmountAtLeast: v => v > 1 ? IF({ bleed: { min: v } }) : NONE,                   // 1: 'would successfully bleed', the window's
   BleedTargetPoolAtMost: v => IF({ pool: { of: 'target', max: v } }),
-  StealthNeeded: { when: 'attempt' },
+  StealthNeeded: (v, c) => [].concat(c.L.when || []).includes('announce') ? NONE : { when: 'attempt' },       // 'only usable as the action is announced ... even if stealth is not yet needed'
   InterceptNeeded: { when: 'attempt' },
   BlocksDeclined: { when: 'declined' },
   ActionUnderway: { when: 'action' },
@@ -402,7 +404,7 @@ const Requirement = {
   RangeClose: IF({ range: 'close' }),
   RangeLong: IF({ range: 'long' }),
   NotInCombat: (v, c) => c.card.name === 'Lay Low' ? NONE : IF({ inCombat: false }),
-  ActorCalledReferendum: (v, c) => is(me(c), { acting: true }),                                         // who calls a referendum is the acting minion
+  ActorCalledReferendum: (v, c) => IF({ act: 'political' }, is(me(c), { acting: true }).if),                                         // who calls a referendum is the acting minion
   SourceCalledReferendum: is('card', { acting: true }),
   OtherCalledReferendum: is('actor', { kind: 'vampire', other: true }),
   CombatWouldEnd: { when: 'combatEnd' },
@@ -558,7 +560,7 @@ const Requirement = {
   EquippedOffActionLabeled: v => T('this vampire successfully equipped with ' + (v === 'Vehicle' ? 'a vehicle' : art(title(v)) + ' equipment') + ' from your hand'),
   ActiveControlsNonSect: v => count({ kind: 'vampire', notsects: [v], side: 'whose' }, { min: 1 }),          // 'each Methuselah controlling a non-Camarilla vampire ... during their unlock phase'
   ActiveControlsReadyClan: v => count({ kind: 'vampire', clans: [].concat(v), side: 'whose', ready: true }, { min: 1 }),
-  BledAtLeast: v => T('the minion successfully bled you for ' + v + ' or more'),
+  BledAtLeast: v => IF({ bleed: { min: v } }),
   BlockCombatRound: v => T('during the ' + ({ 1: 'first', 2: 'second', 3: 'third' })[v] + ' round of the resulting combat'),
   BothCombatantsSect: v => count({ kind: 'vampire', sects: [v], other: true, fight: true }, { min: 2 }),      // 'to end combat involving two other Sabbat vampires'
   SectCombatWithYours: v => IF(...[{ side: 'mine', min: 1 }, { min: 2 }].map(({ min, ...f }) => ({ count: { of: { kind: 'vampire', sects: [v], ...f, fight: true }, min } }))),      // 'when an anarch you control is in combat with another anarch'
@@ -646,7 +648,7 @@ const SAYS = {
   ActorHiredByActionThisTurn: 'this vampire performed a successful recruit or employ action this turn',
   ActorInflictedInLastCombat: 'this vampire is still ready and successfully inflicted any damage on the opposing minion during that combat',
   ActorMoreBloodThanOpponent: 'this vampire has more blood than the opposing vampire',
-  ActorNotGoingDown: 'this minion is not being burned or going to torpor',
+  ActorNotGoingDown: 'this vampire is not being burned or going to torpor',
   ActorPassedReferendumThisTurn: 'this vampire performed a political action whose referendum passed this turn',
   ActorSucceededThisTurn: 'this vampire successfully performed an action this turn',
   ActorUndamagedLastRound: 'no damage was successfully inflicted on this vampire in the previous round',
@@ -685,7 +687,6 @@ const SAYS = {
   OpposingVampireBurned: 'the opposing vampire is being burned',
   OpposingStrikingWithRangedWeapon: 'the opposing minion strikes with a weapon that inflicts ranged damage',
   OwnCombatantDamagePending: 'the damage is taken by a member of this circle in combat',
-  OwnCombatantOtherCopy: 'the damage is to another copy of this ally you control in combat',
   PreviousRoundLong: 'the range was long in the previous round',
   SameCircleAsOwnCombatant: 'another Blood Brother you control of the same circle is in combat',
   StrikingWeaponUsedBefore: 'not the first time the gun is used in this combat',
@@ -716,7 +717,6 @@ const SAYS = {
   HostControllerPutNoGehenna: 'you do not put a Gehenna card in play during your discard phase',
   ImbuedRecoveryGranted: 'an imbued in play lets any incapacitated imbued do this',
   InOwnMasterPhase: 'during your master phase',
-  MasterCardPlayed: 'after you play a master card',
   NoActionAnnouncedThisTurn: 'your minions attempted no actions in the current turn',
   NoCryptEmpty: "no Methuselah's crypt is empty",
   NoMasterCardPlayed: 'you did not play a master card from your hand this phase',
@@ -738,6 +738,7 @@ for (const k of Object.keys(SAYS)) Requirement[k] = T(SAYS[k]);
   + 'SourceHeldWhenBlocking StoreNotEmpty UncontrolledAtLeast UniqueVampireInAnyAsh').split(' ').forEach(k => { Requirement[k] = NONE; });
 
 Object.assign(Requirement, {
+  MasterCardPlayed: IF({ played: 'a master card' }),
   BleedAgainstHostController: is('target', { kind: 'seat', side: 'bearer' }),                               // 'during a bleed action against the controller of the attached minion'
   BothCombatantsOthersVampires: count({ kind: 'vampire', side: 'others', fight: true }, { min: 2 }),       // 'to end a combat involving two vampires controlled by other Methuselahs'
   OwnCombatantVampire: count({ kind: 'vampire', side: 'mine', other: true, fight: true }, { min: 1 }),
@@ -889,7 +890,7 @@ const Filter = {
   TargetInTorpor: aim({ torpor: true }),
   TargetIncapacitated: left('incapacitated', { kind: 'imbued' }),
   TargetCombatant: aim({ fight: true }),
-  TargetInCombatWithDamage: aim({ fight: true }),
+  TargetInCombatWithDamage: (v, c) => aim(((mode(c) || {}).target || {}).kind === 'Card' ? { kind: 'retainer', fight: true } : { fight: true })(v, c),
   TargetInCombatWithNormalDamage: aim({ fight: true }),
   BloodAtLeast: (v, c) => c.card.name === 'Palace Hunting Ground' ? { aim: { minBlood: v } } : NONE,      // 'Not usable to move a blood to a Guruhi with no blood'; elsewhere the blood is what is taken
   BloodAtMost: aim(v => ({ maxBlood: v })),
