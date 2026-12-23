@@ -21,7 +21,7 @@ const { J, isObj, schemaCheck, hash } = L;
 const SETTLED = path.join(__dirname, 'settled.json');
 
 const hasAlt = v => isObj(v) ? !!v['?'] || Object.values(v).some(hasAlt) : Array.isArray(v) ? v.some(hasAlt) : false;
-const lone = x => (x.ones || []).filter(f => !(x.line.on === 'play' && f === 'when') && !(f === 'dir' && !x.line.dir));      // the moment of a play and "no Ⓓ" have one witness by the way the readers are built: no reason to look twice
+const lone = x => (x.ones || []).filter(f => !(x.line.on === 'play' && f === 'when') && f !== 'dir');      // the moment of a play has one witness by the way the readers are built, and the Ⓓ is a printed sign: no reason to look twice
 function show(card, V, raw, wave, R){
   const tags = [].concat((V.disciplines || []).map(d => '[' + d + ']'), V.clans || [], V.path ? ['Path: ' + V.path] : []), cost = [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conviction'], ['capacity', 'capacity']].filter(([k]) => V[k] !== undefined && V[k] !== null && V[k] !== '').map(([k, w]) => w + ' ' + V[k]);
   const S = raw.sentences || String(card.text).split('\n'), out = ['## ' + card.id + ' ' + card.name + ' · ' + card.types.join('/') + (tags.length ? ' · ' + tags.join(' ') : '') + (cost.length ? ' · ' + cost.join(', ') : '') + ' · wave ' + wave];
