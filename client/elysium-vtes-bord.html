@@ -8334,7 +8334,7 @@ async function useFetch(){                                                      
     else { const r=await fetch('elysium-cards.json').catch(()=>null); doc=r && r.ok ? await r.json().catch(()=>null) : null; } }catch(_e){ dbg('useFetch', _e); }
   if(doc) useTake(doc); else _useF.why='it is not beside the page';
 }
-function useSays(){ const L=_useF.lib, m=(L && L.made)||{}; return L ? 'What cards in play do comes from the shared card file: '+L.n+' cards'+(m.reader ? ' ('+m.reader+')' : '')+'.' : 'What cards in play do is read from their texts'+(_useF.at && _useF.why ? ': the shared card file is not in use, '+_useF.why : '')+'.'; }     // for About
+function useSays(){ const L=_useF.lib, m=(L && L.made)||{}; return L ? 'What cards in play do comes from the shared card file: '+L.n+' cards'+(m.reader ? ' ('+m.reader+')' : '')+'.' : 'What cards in play do is read from their texts'+(_useF.why ? ': the shared card file is not in use, '+_useF.why : '')+'.'; }     // for About
 
 /* ---- the table, as section 15 of the rules reads it ---- */
 function useStamp(){                                                                  // all that the table is read from, in a few letters: a card moved or a counter put on in the same run of code is another table
