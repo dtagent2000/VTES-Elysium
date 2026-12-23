@@ -14783,7 +14783,7 @@ const V5C = {
   _onResign(who, vamp){              // an attempt that stood was resigned: at the acting seat the window goes on for other minions, at another seat one it held opens again
     const p = this.pending, c = p && p.who === who && p.contested ? p.blockerVamp || p.routeVamp : null;
     if(c && c.name === vamp){        // v0.7.3 (register 11.20): the acting seat's word on MY attempt -- another's stood first, so none was made and nothing is forbidden: I wait for its verdict (_standingFor)
-      this._v5IcpNote(c); p.contested = false; p.blockerVamp = null; p.routeVamp = null; p.attempted.delete(c.id); p._refused = (this._standing && this._standing.who) || who; this._combatArmed = false;
+      if(this._vWait && this._vWait.p === p) this._vwEnd('left'); this._v5IcpNote(c); p.contested = false; p.blockerVamp = null; p.routeVamp = null; p.attempted.delete(c.id); p._refused = (this._standing && this._standing.who) || who; this._combatArmed = false;
       this._emit('attempt-refused', { vamp: c.name, by: who, standing: p._refused }); this._reactWindow(); return; }
     if(this._standing && this._standing.who === who){ this._standing = null; this._standingEnded(); }
     const a = this._ask; if(a && a.contested && this._actingVamp && (!a.attemptBy || a.attemptBy === who)){ a.contested = false; this._attemptOver(a); this._restartAskTimer(); } },
