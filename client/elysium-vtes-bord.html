@@ -18442,14 +18442,18 @@ function cmbSidesIn(st){   // {act, blk} seats. The acting minion is the turn se
 function cmbSideOf(seat, st){ const S=cmbSidesIn(st||avr); return (seat && seat===S.act) ? 'a' : ((seat && seat===S.blk) ? 'b' : null); }
 function cmbDamage(inc, prevented, blood, agg, ally, soft){ return RULES.damage(inc, prevented, blood, agg, ally, soft); }   // v2.6.193: [rulebook:5-damage-resolution-in-combat] lives in the rules engine (elysium-rules.js)
 function cmbEnvOf(st, side){   // v2.6.136: the every-round damage `side` inflicts THIS round. Carrion Crows-class damage lands during the normal strike resolution (VEKN forum rulings: a dodge does not stop it, a combat-ends strike does -- it ends combat before that resolution). So a combat-ends strike in the FIRST pair cancels it; in a later pair it already landed with the first pair
-  return (st.ce && (st.sp|0)<=1) ? 0 : (st['e'+side]|0);
+  return (st.sp|0)<=1 && cmbLands(st).env===false ? 0 : (st['e'+side]|0);
 }
+function cmbLands(st){                                                              // which strikes of this pair land, and does what a card inflicts each round (row 8, RULES.lands)? Read off the two labels on the counters. What a strike does at this range its number says already, so none is held to its reach here
+  const S=cmbSidesIn(st), z=stg.sure, a=stgS().act, sure=!!z && !!a && z.k===a.n+':'+((st.rd|0)||1), ends=k=>/^Combat ends/.test(st['s'+k]||''), lone=!!st.ce && (st.sp|0)<=1 && !ends('a') && !ends('b'), E={ code:'ended', txt:'the combat ends first' }; if(lone) return { a:false, b:false, ends:true, first:null, env:false, why:{ a:E, b:E } };      // lone: it ended before the strikes, and neither label says by whom
+  const s=k=>{ const t=String(st['s'+k]||''), seat=k==='a' ? S.act : S.blk; return { n:1, ranged:true, dodge:/^Dodge/.test(t), ends:ends(k), steal:+(/^Steal (\d+)/.exec(t)||[])[1]||0, sure:sure && !!seat && z.seat===seat }; }; return RULES.lands(s('a'), s('b'), { range:st.rng==='long' ? 'long' : 'close', pair:(st.sp|0)||1 });
+}
+function cmbSure(k){ const S=cmbSidesIn(avr), z=stg.sure, a=stgS().act; return !!z && !!a && z.k===a.n+':'+((avr.rd|0)||1) && z.seat===(k==='a' ? S.act : S.blk); }      // 'this strike cannot be dodged', said of that side in this round
 function cmbStolen(st, side){   // v2.6.140 (bot v0.6.196's steal fix, the same rule on every screen): what `side` loses to the other side's steal this round -- null when nothing is stolen. A dodge stops it; a combat-ends strike in the FIRST pair ends the combat before the strikes resolve (the damage rule, cmbEnvOf / cmbStrike's `ends`), so the steal never lands. The number is the card's: the victim moves what the vampire actually holds (the helper never moves blood)
   const o=side==='a'?'b':'a', sm=/^Steal (\d+)/.exec((st && st['s'+o])||'');
-  if(!sm || cmbDodged(st, side) || (st.ce && (st.sp|0)<=1)) return null;
-  return { n: +sm[1] };
+  return sm && cmbLands(st)[o]===true ? { n: +sm[1] } : null;
 }
-function cmbDodged(st, side){ return (st.sp|0)<=1 && /^Dodge/.test(st['s'+side]||''); }   // v2.6.136: `side` dodged this round's (first) pair -- read at COUNT time, so a strike written AFTER the dodge (a bot choosing second) still misses. In a later pair the counters already hold earlier pairs' damage, so the rule stays with the pick-time zeroing there
+function cmbDodged(st, side){ return (st.sp|0)<=1 && (cmbLands(st).why[side==='a' ? 'b' : 'a']||{}).code==='dodged'; }   // v2.6.136: `side` dodged this round's (first) pair -- read at COUNT time, so a strike written AFTER the dodge (a bot choosing second) still misses. In a later pair the counters already hold earlier pairs' damage, so the rule stays with the pick-time zeroing there
 function cmbDealt(st, side){ const o=side==='a'?'b':'a', hit=cmbDodged(st, o) ? 0 : (st[side]|0)+(st['g'+side]|0); return hit+cmbEnvOf(st, side); }   // all damage `side` deals this round: its strike (unless dodged) + every-round damage (a dodge does not stop that)
 function cmbPairKey(st){ return _cmbSerial+':'+((st.rd|0)||1)+':'+((st.sp|0)||1); }
 const CMB_NOBASE={ a:0, b:0, ga:0, gb:0, pa:0, pb:0, na:0, nb:0 };
@@ -18541,9 +18545,9 @@ function cmbStrike(kind, c, x){   // v2.6.134: no prompts -- the amount comes fr
   if(!side || avr.mode!=='combat') return;
   const o=side==='a'?'b':'a', f={}; f['s'+side]=lab;
   if(!ranged && avr.rng==='long') dmg=0;                // rulebook: hand strikes are effective only at close range (a weapon / other strike: the player gives the number)
-  if(/^Dodge/.test(avr['s'+o]||'')) dmg=0;              // the opponent dodged this pair
+  if(/^Dodge/.test(avr['s'+o]||'') && !cmbSure(side)) dmg=0;              // the opponent dodged this pair
   const gk='g'+side, isAgg=kind==='agg';
-  if((avr.sp|0)<=1){ f[side]=isAgg?0:dmg; f[gk]=isAgg?dmg:0; if(dodge){ f[o]=0; f['g'+o]=0; } if(ends){ f.a=0; f.b=0; f.ga=0; f.gb=0; } }   // a strike is ONE kind: re-picking replaces both counters
+  if((avr.sp|0)<=1){ f[side]=isAgg?0:dmg; f[gk]=isAgg?dmg:0; if(dodge && !cmbSure(o)){ f[o]=0; f['g'+o]=0; } if(ends){ f.a=0; f.b=0; f.ga=0; f.gb=0; } }   // a strike is ONE kind: re-picking replaces both counters
   else if(dmg){ if(isAgg) f[gk]=Math.min(99,(avr[gk]|0)+dmg); else f[side]=Math.min(99,(avr[side]|0)+dmg); }   // an additional pair adds to the round's damage
   if(ends){ f.ce=1; f.ph=6; } else if((avr.ph|0)<3) f.ph=3;   // combat ends resolves first and skips the rest -- End of round still happens. In pair 2+ the earlier pairs' damage STANDS (v2.6.130 note, Johan 23 Sep): play resolves damage per pair (VEKN forum 82464; the rulebook's own 'no longer ready ... combat ends immediately'), so it was already taken -- the 3 -> 6 jump logs it
   cmbSet(f);
@@ -19272,6 +19276,7 @@ function stgAfter(was, a, by, f, T){
   if(f.k==='cut' && a.step==='over' && was && was.step!=='over' && avr.mode && (mine || (a.blocker && a.blocker.by===me))) setTimeout(()=>{ if(!stgAct() && avr.mode) avrClear(); }, 0);   // the other side's card ended the action: no combat, so its counters close
   if((f.lock || f.unlock || (a.never && !f.stay && (f.k==='cancelCard' || f.never))) && stgAuto()) stgToldOf(f, a, mine, me);
   if(mine) stgBlSync(a, was, f); if(mine && opened) stg.at.z=(state.cards.get(a.cid)||{}).zone;
+  if(f.k==='undodge') stg.sure={ k:a.n+':'+((avr.rd|0)||1), seat:by };                                                   // a strike that cannot be dodged: that seat's, in this round (cmbLands)
   if(f.k==='cut' && f.ref && mine && stgAuto() && stgOnce('a'+a.n+':'+me+':refoff')) undoGroup(()=>{ pushUndo(); stgRefOff(f.card, a, me); });
   if(f.blk && stgAuto() && (B=>B && B.by===me)(a.blocker||a.att) && stgOnce('a'+a.n+':'+me+':blk')){ const B=a.blocker||a.att, c=stgCard(me, B.cid, B.name); if(c && !c.locked) undoGroup(()=>{ pushUndo(); setLocked(c, true); stgNote(c.name+' locks: '+f.card, true); }); }   // locked by the card, whatever lets it block unlocked [ANK 20191204]
   /* an attempt to block opens: the counters start from what both minions always have */
@@ -20366,7 +20371,7 @@ function stgFightAsk(a, T, me){
   const stuck=stg.sticky && stg.sticky.by===me && stg.sticky.n===a.n && stg.sticky.rd===(avr.rd|0) && stg.sticky.rng===avr.rng;
   if((P[me] && !(ba && ba.seat===foe.seat)) || (g==='range' && stuck)) return stgWaitFor([foe.seat], T, g==='range' ? 'may maneuver' : g==='press' ? 'may press' : 'has the word');
   if(bot && !ba && stgLocalBot(foe.seat) && !(g==='strike' && foeLab) && !(alone && both)) return Object.assign(stgWaitFor([foe.seat], T, g==='end' ? 'ends the combat' : 'is thinking'), { more:[{ do:'fOn', label:g==='end' ? 'End it' : 'Next step', txt:true }] });
-  const what=g==='range' ? 'maneuver' : g==='press' ? 'press' : '', last=what ? stgOff(what) : 0, first=last ? (last===me ? foe.seat : me) : X[X.lead].seat, twice=!!last && last===me;   // the acting minion first; after a maneuver or a press, the one it was played against
+  const what=g==='range' ? 'maneuver' : g==='press' ? 'press' : '', last=what ? stgOff(what) : 0, seatOf=w=>w==='a' ? X[X.lead].seat : X[X.lead==='a' ? 'b' : 'a'].seat, sideOf=s=>s===X[X.lead].seat ? 'a' : 'b', who=what ? RULES.turn({ step:what==='press' ? 'press' : 'range', moves:last ? [{ by:sideOf(last) }] : [] }).who : 'a', first=seatOf(who), twice=!!last && last===me;   // whose turn it is (row 9): the acting minion first; after a maneuver or a press, the one it was played against
   if(!bot && what && first!==me && !P[first] && !(stg.fp && stg.fp.un && stg.fp.k===k)) return Object.assign(stgWaitFor([first], T, last ? 'may '+what : what==='press' ? 'presses first' : 'maneuvers first'), { more:[{ do:'fMenu', label:'Effects', txt:true, car:true }] });
   if(g==='range'){
     const no=useBarred('maneuver'), due=stgDueNow(a), mv=x=>!!x && !avr.rl && !twice && !no && x!==(long ? 'long' : 'close'), H=stgHandFor(['Combat'], c, m=>(n=>n && n+stgGain(m)/100)(mv(m.man) || (m.strike && !due && mv(m.strike.man)) || (m.before==='range' && (avr.ph|0)<1) ? 2 : m.before || (m.fist && !m.strike) ? 1 : 0)), W=due ? [] : useStrikes(stgWeapons(c), w=>w.s).filter(w=>mv(w.s.man) && !(stgMods().mvd||{})[w.key]).slice(0,2);   // the maneuver of a strike card or a weapon: one of them a round, and it is the strike as well

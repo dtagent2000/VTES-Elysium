@@ -10535,6 +10535,12 @@ testA('v2.7.2 row 4: an action whose target has been taken over by somebody else
   const v = rowTable({ seats: [['You'], ['B2', true]] }), d = v.put('Nana Stage', 'crypt', 'torpor', 4); v.pub(2, foe('b1', 'Nora Stage')); v.A.selectOnly(d); v.S.feed(1, { k: 'act', kind: 'leave', name: 'Nana Stage', cid: d.id }); await v.tick(5); assert(!/It has no effect/.test(v.lab()), 'one that acts from torpor is where it was: ' + v.txt()); v.end();
 });
 
+testA('v2.7.2 row 8: a strike that cannot be dodged lands on the one who dodges, in the round it was said of and not in the next; a dodge stops a steal in a later pair of strikes too, and so does a strike that ends the combat (the page showed the words and counted nothing) [LSJ 20030902-2] [rulebook:dodge] [rulebook:combat-ends]', async () => {
+  const t = await fightTable({ bot: true }), { A, w } = t, net = (k, x) => A.cmbSideDamage(Object.assign({}, A.avr, x || {}), k).net, B = { ph: 3, rd: 1, sp: 1, a: 2, sa: 'Hand 2', sb: 'Dodge' }; t.W(B); await t.tick(5); eq(net('b'), 0, 'dodged'); t.bot(2, "<b>Bot Vamp</b>'s strike cannot be dodged (Hall of Mirrors)."); await t.tick(5); eq(!!(t.S.act().fight.sure), true, 'the line is read'); eq(net('b'), 2, 'and it lands'); eq(net('b', { rd: 2 }), 0, 'in the next round it can be dodged');
+  A.cmbStrike('dodge', w); eq([A.avr.a, A.avr.sb].join(), '2,Dodge', 'choosing the dodge now does not take it off the counters'); t.end();
+  const u = await fightTable({ bot: true }), C = u.A, st = x => Object.assign({}, C.avr, { mode: 'combat', rd: 1, ph: 4 }, x), lost = x => (C.cmbSideDamage(st(x), 'b').lost); eq(lost({ sp: 1, sa: 'Steal 2', sb: 'Hand 1' }), 2); eq(lost({ sp: 1, sa: 'Steal 2', sb: 'Dodge' }), 0); eq(lost({ sp: 2, sa: 'Steal 2', sb: 'Dodge' }), 0, 'the second pair'); eq(lost({ sp: 2, sa: 'Steal 2', sb: 'Combat ends', ce: 1 }), 0); u.end();
+});
+
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was
   for (const [name, fn] of asyncTests){
