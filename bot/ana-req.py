@@ -79,6 +79,7 @@ def audit_rows(rows, lib, crypt, out):
         elif t in ('play', 'through', 'blocked') and d.get('card') and d.get('vamp'):
             e = lib.get(d['card']); who = bare(d['vamp'])
             if t != 'play' and not (e and action_card(e, d)): continue
+            if not e and bare(d['card']) in crypt: continue   # a vampire's own text, used as a card is: nobody else could
             if not e: out['unknown'][d['card']] += 1; continue
             if who not in crypt: out['other'] += 1; continue
             out['n'] += 1

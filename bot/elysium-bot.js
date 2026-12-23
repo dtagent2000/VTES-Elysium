@@ -551,7 +551,7 @@ const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves'
 /* The marks of one game (L-95): a fresh bot has none of these fields, so a new deal at the same table drops them all. Without it a second game began with what
    I had seen of a hand, a debt for a card fetched from the last library, 6 pool already collected from a prey of that name, Fame, Pentex Subversion. A new
    per-game field goes in here, or into the session's list in test-v5-cards.js (--newgame: what a second game still carries). */
-const GAME_MARKS = ['_ipDone', '_ipEvSeen', '_ipEvTurn', '_ipForm', '_ipLast', '_ipLk', '_ipNone', '_ipPh', '_ipT', '_ipUN', '_ipUsed', 'handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
+const GAME_MARKS = ['_actAgainUsed', '_ipDone', '_ipEvSeen', '_ipEvTurn', '_ipForm', '_ipLast', '_ipLk', '_ipNone', '_ipPh', '_ipT', '_ipUN', '_ipUsed', 'handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
   '_ashurSeenBurned', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast', '_v5Quarry', '_v5QuarryUsed', '_v5Puppets', '_v5Age',
   '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt',
   '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
@@ -2110,7 +2110,7 @@ class Bot {
   }
   _noteMyBleed(blocked){ const ps = this.preySeat(); if(!this._bleedLedger || this._bleedLedger.seat !== ps) this._bleedLedger = { seat: ps, n: 0, blocked: 0 }; this._bleedLedger.n++; if(blocked) this._bleedLedger.blocked++; }
   _stealthAxis(){ return this._deckAxes().includes('stealth-bleed'); }
-  _combatCover(v){ return !!(this._bestCombatEndFor(v) || this._bestDodgeFor(v) || this._bestManeuverFor(v)); }   // v0.6.143: the project owner -- a chump bleed is better with a combat ends, a dodge or a maneuver to long range in hand
+  _combatCover(v){ return !!(this._bestCombatEndFor(v) || this._bestDodgeFor(v) || this._bestManeuverFor(v) || this._ipLongStrike(v)); }   // v0.6.143: the project owner -- a chump bleed is better with a combat ends, a dodge or a maneuver to long range in hand
   _bestStealthFor(vamp, played, targetSeat){   // highest usable +stealth for this acting vampire: hand cards, PLUS (fas C, 16 July) board-attached Marked Path-class burns whose recorded target matches THIS action's target. v0.6.12 (18 July, the project owner's standing question): TYPE-FILTERED to action modifiers -- 147 non-mod cards (ally/equip/master/retainer grants, combat stealth) carry mode fx.stealth and were offerable from hand as mid-action modifiers; the actStealth sweep closed the Action-card half of this class, the type filter closes the rest structurally
     let best = null; const bl = this._myActIsBleed(vamp);   // v0.6.235: the action's kind, for the cards' conditions (_actCondOk)
     const av0 = this._actingVamp, limUsed = !!(av0 && av0.v === vamp && av0.limitedUsed);   // v0.6.244 (C1b, 10.17): the action's limited slot
@@ -6641,7 +6641,7 @@ class Bot {
   _strikePick(vamp, theirDodge, o){  // v0.6.205 (R4): the strike this round would really play -- cut out of _resolveCombatRound's strike choice so the dodge decision weighs exactly what a strike would have dealt, and the strike site plays the same pick. No side effects: nothing leaves the hand, nothing is paid. out = what it deals (a steal: the blood it takes, the project owner's damage plus steal); my own crows are not in it (they land whether I dodge or not).
     { const gb = this._v5GunStrike(vamp, o); if(gb) return gb; }   // V5C (12.5): the weapon whose maneuver I used is this round's strike
     { const cm = this._xr && this._xr.commit; if(cm && !(o && (o.noSteal || o.xtra)) && vamp && cm.vamp === vamp.name){   // v0.6.214 (V5 wave 2): a strike card whose maneuver I used (Slam [POT], LSJ 20021028) IS this round's strike -- played in the range step, paid there; their dodge zeroes it at resolution, like any strike. An additional pair (noSteal) chooses its own strike
-      if(this._noStrikeRound || (cm.hand && this._range === 'long')) return { strike: null, steal: null, longFist: this._range === 'long', sbN4: 0, fistDmg: 0, stealTake: 0, stealOk: false, kind: 'none', out: 0, card: null, aggr: false, fistAggr: false, what: 'no strike' };   // a hand strike the range took away: no strike at all (the strike site says so)
+      if(this._noStrikeRound || (cm.hand ? this._range === 'long' : this._handStrikeOnly)) return { strike: null, steal: null, longFist: this._range === 'long', sbN4: 0, fistDmg: 0, stealTake: 0, stealOk: false, kind: 'none', out: 0, card: null, aggr: false, fistAggr: false, what: 'no strike' };   // a hand strike the range took away: no strike at all (the strike site says so)
       const n = Math.max(0, this._modeStrikeDmg(cm.mo, vamp) | 0), cs = { idx: -1, name: cm.name, n, cost: null, aggr: !!(cm.mo.fx.aggr || (cm.mo.fx.handStrike && this._aggrHandsOn(vamp))), at: cm.mo.at || '', fromCommit: true };
       return { strike: cs, steal: null, longFist: this._range === 'long', sbN4: 0, fistDmg: 0, stealTake: 0, stealOk: false, kind: 'strike', out: n, card: cm.name, aggr: cs.aggr, fistAggr: false, what: cm.name + ' (its maneuver)' + (cs.aggr ? ' (aggravated)' : '') }; } }
     if(theirDodge && this._v5OwnUndodge(vamp)) theirDodge = false;   // V5C: Aggressive Corpse
@@ -6683,7 +6683,7 @@ class Bot {
         if(onlyUn && !(mo.fx && mo.fx.undodge)) return;   // fx.undodge
         const st = this._modeStrikeDmg(mo, vamp);   // v0.6.202 (point 18): absolute strike or hand strike + bonus
         const ag = !!(mo.fx.aggr || (mo.fx.handStrike && this._aggrHandsOn(vamp)));   // v0.6.213: aggravated by its own text (Sculpt the Flesh [pro]), or a hand strike while Claws of the Dead / Invigorate [pro] holds
-        if(typeof st === 'number' && !mo.fx.maneuver && !mo.fx.press && (!this._handStrikeOnly || mo.fx.handStrike) && !(this._range === 'long' && mo.fx.handStrike) && !(this._range === 'long' && !mo.fx.ranged) && this._modeUsableBy(mo, vamp) &&   /* v0.6.175 (the cardfx sweep): at long range only a RANGED strike (cardfx fx.ranged, the R suffix) -- a melee card strike (Talbot's Chainsaw, Burning Touch, 14 cards) cannot be used */   // v0.6.156: a hand strike (Roundhouse) cannot be used at long range -- rulebook 6.4.3   // v0.6.20: co-located maneuver/press = a bundled ability, not a clean strike bonus (Slam's superior, Lam Into) -- same guard as steal's. It no longer excludes Pounce and Taming the Beast (it did by accident until cardfx v1.11.1 stripped the opponent's 'gets an optional press' and the 'cannot ... press' clause from them, D3): their riders are gated elsewhere since the pilot's review, pass 2 (F1) -- Pounce's [FLIGHT] requirement by _modeUsableBy (a level-less mode on a card with req.disc), Taming the Beast's 'this minion cannot ... press to end' by the compiler (no handBonus, cardfx v1.11.3), its [ABO] 'but strike: burn equipment' too (no strike keys). v0.6.28 (Immortal Grapple): while _handStrikeOnly is active, only handStrike-tagged modes qualify -- source-verified "strikes that are not hand strikes cannot be used this round (by either combatant)"
+        if(typeof st === 'number' && (!mo.fx.maneuver || this._ipFreeMv(h.e)) && !mo.fx.press && (!this._handStrikeOnly || mo.fx.handStrike) && !(this._range === 'long' && mo.fx.handStrike) && !(this._range === 'long' && !mo.fx.ranged) && this._modeUsableBy(mo, vamp) &&   /* v0.6.175 (the cardfx sweep): at long range only a RANGED strike (cardfx fx.ranged, the R suffix) -- a melee card strike (Talbot's Chainsaw, Burning Touch, 14 cards) cannot be used */   // v0.6.156: a hand strike (Roundhouse) cannot be used at long range -- rulebook 6.4.3   // v0.6.20: co-located maneuver/press = a bundled ability, not a clean strike bonus (Slam's superior, Lam Into) -- same guard as steal's. It no longer excludes Pounce and Taming the Beast (it did by accident until cardfx v1.11.1 stripped the opponent's 'gets an optional press' and the 'cannot ... press' clause from them, D3): their riders are gated elsewhere since the pilot's review, pass 2 (F1) -- Pounce's [FLIGHT] requirement by _modeUsableBy (a level-less mode on a card with req.disc), Taming the Beast's 'this minion cannot ... press to end' by the compiler (no handBonus, cardfx v1.11.3), its [ABO] 'but strike: burn equipment' too (no strike keys). v0.6.28 (Immortal Grapple): while _handStrikeOnly is active, only handStrike-tagged modes qualify -- source-verified "strikes that are not hand strikes cannot be used this round (by either combatant)"
            (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || val(st, ag) > val(best.n, best.aggr)))
           best = Object.assign({ idx, name: h.name, n: st, cost: this._modeCost(h.e, mo), aggr: ag, at: mo.at || '' }, mo.fx.undodge ? { undodge: true } : null, this._pressWith(h.e, mo));
       });
@@ -6704,7 +6704,7 @@ class Bot {
       if(h.e.req && h.e.req.rangeLong && this._range !== 'long') return;
       (h.e.modes || []).forEach(mo => {
         const st = mo.fx && mo.fx.stealBlood;
-        if(typeof st !== 'number' || mo.fx.maneuver || mo.fx.press || (this._handStrikeOnly && !mo.fx.handStrike) || (this._range === 'long' && !mo.fx.ranged)) return;   // v0.6.175: a steal at long range must be ranged   // v0.6.28 (Immortal Grapple): every measured steal-blood card is "Strike, ranged" or similar -- NONE are handStrike-tagged, so this correctly excludes ALL of them while the restriction is active, not a guess
+        if(typeof st !== 'number' || (mo.fx.maneuver && !this._ipFreeMv(h.e)) || mo.fx.press || (this._handStrikeOnly && !mo.fx.handStrike) || (this._range === 'long' && !mo.fx.ranged)) return;   // v0.6.175: a steal at long range must be ranged   // v0.6.28 (Immortal Grapple): every measured steal-blood card is "Strike, ranged" or similar -- NONE are handStrike-tagged, so this correctly excludes ALL of them while the restriction is active, not a guess
         if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || st > best.n))
           best = Object.assign({ idx, name: h.name, n: st, cost: this._modeCost(h.e, mo) }, this._pressWith(h.e, mo));
       });
@@ -6846,12 +6846,11 @@ class Bot {
     this.hand.forEach((n, idx) => {
       const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat') || !this._entryReqOk(h.e, vamp)) return;
       if(!this._roundReqOk(h.e) || (h.e.req && h.e.req.rangeClose) || (h.e.req && h.e.req.rangeLong)) return;   // a strike restricted to a range is not a maneuver card
-      const cost = (h.e.cost && h.e.cost.blood) || 0; if((vamp.blood | 0) < cost) return;
       (h.e.modes || []).forEach(mo => {
-        const f = mo.fx; if(!f || !f.maneuver || f.maneuverTo !== dir || f.press || f.restrictHandStrike || !this._modeUsableBy(mo, vamp)) return;
+        const f = mo.fx; if(!f || !f.maneuver || (f.maneuverTo !== dir && !this._ipMvFits(mo, vamp, dir)) || f.press || f.restrictHandStrike || !this._modeUsableBy(mo, vamp)) return;   // ... or either way (Aid from Bats, Thrown Gate)
         if(typeof f.strike !== 'number' && typeof f.handBonus !== 'number' && typeof f.strBonus !== 'number') return;
-        const n2 = this._modeStrikeDmg(mo, vamp) | 0;
-        if(!best || n2 > best.n) best = { idx, name: h.name, cost: h.e.cost || null, n: n2, mo, commit: true };
+        const n2 = this._modeStrikeDmg(mo, vamp) | 0; if((vamp.blood | 0) < this._modeBlood(h.e, mo)) return;
+        if(!best || n2 > best.n || (n2 === best.n && best.idx === idx && f.pressOpt)) best = Object.assign({ idx, name: h.name, cost: this._modeCost(h.e, mo), n: n2, mo, commit: true }, this._pressWith(h.e, mo));
       });
     });
     return best;
@@ -10390,7 +10389,7 @@ class Bot {
       if(mv.want !== 'close'){ const w = this._wantClose(myVamp); this.o.log('range (' + myVamp.name + '): ' + w.why); mv.want = w.close ? 'close' : 'stand'; if(!w.close) return null; }
       return c;
     }
-    return (mv.want === 'long' && this._combatMind()) ? this._bestManeuverFor(myVamp, 'long') : null;   // the egress review: no counters at all without the combat mind (its 0-path is v0.6.213)
+    return (mv.want === 'long' && this._combatMind()) ? this._bestManeuverFor(myVamp, 'long') || this._ipLongStrike(myVamp) : null;   // the egress review: no counters at all without the combat mind (its 0-path is v0.6.213)
   }
   _playManeuver(myVamp, m, dir){     // one maneuver: the card (a board or grant maneuver never splices), its blood, the frozen line the other bot reads -- v0.6.156's statements in v0.6.156's order. A strike card's maneuver commits the round's strike (LSJ 20021028); a mode with an optional press gives this round's press [TOM 19960521]
     if(!m.fromEquip){ this.hand.splice(m.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1; } else { if(m.rushGrant) this._useRushGrant(myVamp, 'mv'); else if(m.eachId){ const u = (this._eachMvUsed = this._eachMvUsed || new Map()); u.set(m.eachId, (u.get(m.eachId) | 0) + 1); this._emit('maneuver-each', { vamp: myVamp && myVamp.name, card: m.name }); } else if(m.fromGrant){ this._reactManeuverGrant = false; this._reactManeuverGrantVamp = null; } else this._equipManeuverUsed = true; }   /* v0.6.236: a rush card's granted maneuver and a card's maneuver each combat spend their own once-flags (fromGrant: no card from the hand, no second clone, no row of a play) */   // E1/N1: board- and grant-maneuvers never splice; each consumes its OWN once-flag
@@ -10687,7 +10686,7 @@ class Bot {
       const noStrR = !continued && !!this._owlCombat;   // v0.6.233: One With the Land's first round has no strikes -- a maneuver changes nothing (the next round starts at close)
       const counter = (wentLong && !noStrR) ? this._counterPick(myVamp, mv) : null;   // v0.6.214 (V5 wave 2): the acting bot went long -- my answer can take it back to close (chase)
       if(counter){ await this._combatGate(true); if(stale()) return gone(); this._counterPlay(myVamp, counter, 'close', mv); }
-      const maneuver = (wentLong || noStrR) ? null : this._bestManeuverFor(myVamp);   // v0.6.202: the range is already long (their maneuver) -- my maneuver to long would change nothing (v0.6.214: a counter to close is the line above)
+      const maneuver = (wentLong || noStrR) ? null : this._bestManeuverFor(myVamp) || this._ipLongStrike(myVamp);   // v0.6.202: the range is already long (their maneuver) -- my maneuver to long would change nothing (v0.6.214: a counter to close is the line above)
       let myManeuvers = counter ? 1 : 0;
       if(maneuver){
         const wl = this._combatMind() ? this._wantLong(myVamp) : null;   // v0.6.156: deck range posture (chase / snipe / wave) -- serie-cmb1: Tremere never maneuvered in 133 rounds because only a req.rangeLong card counted
@@ -10754,7 +10753,7 @@ class Bot {
     }
     const grapple = this._bestImmortalGrappleFor(myVamp);
     if(grapple && !(this._handStrikeOnly && !grapple.superior)){       // v0.6.202: their Grapple already holds this round -- an inferior one on top adds nothing (a superior still buys its press and the close range next round)
-      const wouldCostMe = !this._handStrikeOnly && (!!(this._xr && this._xr.stealGrant && this._xr.stealGrant.vamp === myVamp.name) || this.hand.some(n => {   // v0.6.202: already restricted -- there is no option left to lose. v0.6.214: Hunger of Marduk's steal this round is a non-hand strike too
+      const wouldCostMe = !this._handStrikeOnly && (!!(this._xr && ((this._xr.stealGrant && this._xr.stealGrant.vamp === myVamp.name) || (this._xr.commit && this._xr.commit.vamp === myVamp.name && !this._xr.commit.hand))) || this.hand.some(n => {   // v0.6.202: already restricted -- there is no option left to lose. v0.6.214: Hunger of Marduk's steal this round is a non-hand strike too
         const h = this.fxLookup(n); if(!h || h.kind !== 'lib') return false;
         if(h.e.req && h.e.req.rangeClose && this._range !== 'close') return false;   // v0.6.28 fix (found live while testing): a rangeLong-gated card at close range (no maneuver played) was NEVER available this round regardless of Grapple -- the original check only asked "discipline usable", not "range-compatible right now", so it thought it had something worth preserving when it didn't
         if(h.e.req && h.e.req.rangeLong && this._range !== 'long') return false;
@@ -10804,6 +10803,12 @@ class Bot {
       this._noStrikeRound = true;
     }
     const cmt = (this._xr && this._xr.commit && this._xr.commit.vamp === myVamp.name) ? this._xr.commit : null;   // v0.6.214 (V5 wave 2): my strike is committed to a card by its maneuver (Slam [POT]) -- no other strike: no combat ends, no dodge
+    if(cmt && !cmt.hand && this._handStrikeOnly && !this._noStrikeRound){   // ... or an Immortal Grapple came after it: hand strikes only, and mine is the card's (the gun's rule above)
+      this._rnd.strike = 'none (Grapple)'; this._rnd.dealt = 0;
+      this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> gets no strike this round (committed to ' + esc(cmt.name) + ' by its maneuver; Immortal Grapple).' });
+      { const f = {}; f[this._cSide || 'b'] = 0; f['s' + (this._cSide || 'b')] = 'No strike'; this._cWrite(f); }
+      this._noStrikeRound = true;
+    }
     if(cmt && cmt.hand && this._range === 'long' && !this._noStrikeRound){   // ... and the range went long after it: a hand strike cannot be used at long range, and the maneuver bound me to it -- no strike at all this round (the gun's ruling's shape [TOM 19951217])
       this._rnd.strike = 'none (long)'; this._rnd.dealt = 0;
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> gets no strike this round (committed to ' + esc(cmt.name) + ' by its maneuver; long range).' });
@@ -17011,6 +17016,15 @@ const IP = {
   _ipStrikes(v){               // the strikes of its own, or of a card on it: [{ kind, n, ranged, aggr, price, ip }]
     const f = v && !this._handStrikeOnly ? this._ipFightAt(v, 'strike') : null; if(!f) return []; const long = this._range === 'long';
     return this._ipGives(v, 'strike', { fight: f }, 1).map(x => { const e = this._ipFx(x, 'strike'), n = e.plus !== undefined ? this._v5Fist(v) + (e.plus | 0) : typeof e.n === 'number' ? e.n : 0; return { kind: e.kind || 'damage', n, ranged: !!e.ranged, aggr: !!e.aggr, for: e.for || 'strike', name: x.name, price: x.price, ip: x }; }).filter(x => x.for === 'strike' && (!long || x.ranged || x.kind === 'dodge' || x.kind === 'ends')); },
+  _ipFreeMv(e){ return e.src === 'file'; },       // 'Strike: 1R damage, with 1 optional maneuver' (Aid from Bats, Thrown Gate): a strike without its maneuver too -- the card file keeps the two apart, an older entry may mean a card that is a maneuver
+  _ipMvFits(mo, v, dir){       // ... and the maneuver itself, which binds the round's strike to the card: to long only a strike that reaches there (the maneuver cannot be used when the strike cannot [LSJ 20021028]), to close one that deals at least what the hands do
+    const f = mo.fx, n = this._modeStrikeDmg(mo, v); if(f.maneuverTo || typeof n !== 'number') return false;
+    if(dir === 'long') return !!f.ranged && !f.handStrike; const r = this._range; this._range = 'close'; try { return n > 0 && n >= this._v5Fist(v); } finally { this._range = r; }
+  },
+  _ipLongStrike(v){            // no maneuver of its own kind in hand: a strike card's, to long -- unless a strike that ends the combat, or a better one at long range, would be given up for it
+    const m = v ? this._bestCommitManeuverFor(v, 'long') : null; if(!m || this._bestCombatEndFor(v)) return null; const r = this._range; this._range = 'long';
+    try { return (this._strikePick(v, false).out | 0) > (m.n | 0) ? null : m; } finally { this._range = r; }
+  },
   _ipStrike(v){ const x = this._ipStrikes(v).filter(s => ['damage', 'weapon', 'hand'].includes(s.kind) && s.n > this._v5Fist(v) && s.price < 0.6).sort((a, b) => (b.aggr - a.aggr) || b.n - a.n)[0]; return x ? { name: x.name, n: x.n, fromEquip: true, aggr: x.aggr, ip: x.ip } : null; },
   _ipSteal(v){ const x = this._ipStrikes(v).filter(s => s.kind === 'steal' && s.price < 0.6).sort((a, b) => b.n - a.n)[0]; return x ? { idx: -1, name: x.name, n: x.n, cost: null, fromGrant: true, ip: x.ip } : null; },
   _ipDodge(v){ const x = this._ipStrikes(v).filter(s => s.kind === 'dodge').sort((a, b) => a.price - b.price)[0]; return x ? { idx: -1, name: 'dodge', cost: null, addStrike: 0, limited: false, crypt: true, discard: 0, free: x.price <= 0, ip: x.ip } : null; },
