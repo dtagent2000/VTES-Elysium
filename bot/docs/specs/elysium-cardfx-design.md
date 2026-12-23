@@ -474,14 +474,14 @@ has taken (`l`), those with `rest` or `ask`, and those with words or keys nobody
 |---|---|
 | `_ipN`, `_ipNot`, `_ipCardNo`, `_ipAs`, `_ipLevels` | what holds: a number, a ban (on doing something, on cards and equipment, with its exception), a sect or trait, a level |
 | `_ipCostOf`, `_ipPoolPaid`, `_ipOnTax`, `_ipFee`, `_ipRescue` | prices: of a card whoever plays it, of a master on a minion, of an action, of a rescue. `n` is the change and `pay` its unit |
-| `_ipDue(moment)` | what falls due: each phase, the end of the turn, an action that is blocked (`blocked`), has succeeded (`resolve`) or is over (`after`), a referendum, a card or minion that goes (`leave`), an oust, a state of the table (`any`). An action of another Methuselah is followed from its line to its end (`_ipSee`, `_ipTheirsOver`). Each bot does what falls on itself; blood that moves between two is done by halves |
-| `_ipArmor`, `_ipBite`, `_ipBleedMax` | what holds of damage and of a bleed: an immunity, less of each strike, what is done to the other side in every round, a ceiling |
+| `_ipDue(moment)` | what falls due: each phase, the end of the turn, an action that is blocked (`blocked`), has succeeded (`resolve`) or is over (`after`), a referendum, a card or minion that goes (`leave`), an oust, a state of the table (`any`). Another Methuselah's action is followed to its end (`_ipSee`, `_ipTheirsOver`). Each bot does what falls on itself; blood that moves between two is done by halves |
+| `_ipArmor`, `_ipBite`, `_ipBleedMax` | what holds of damage and of a bleed: an immunity, less of each strike, what the other side takes in every round, a ceiling |
 | `_ipLeaves`, `_ipComeback`, `_ipRehome` | what a card's going makes of it: back into the library, on to the uncontrolled region, on to a minion of its new controller |
-| `_ipYields`, `_ipDoubles`, `_ipMuted` | a title that must be yielded, votes that are doubled, a retainer that has lost its abilities |
+| `_ipTallied`, `_ipYields`, `_ipDoubles`, `_ipMuted` | who has voted how, once tallied; a title that must be yielded, votes that are doubled, a retainer that has lost its abilities |
 | `_ipShielded` | who cannot be the target of an action (Secure Haven), or of one card; asked by every finder that aims |
 | `_ipUses` … `_ipPhaseUses`, `_ipStealthUses`, `_ipInterceptUses`, `_ipBleedUse`, `_ipVoteUses`, `_ipGrant`, `_ipStrike` | what may be used, weighed by the finder of that moment |
 | `_ipActUses`, `_ipActs`, `_ipBurnCands`, `_ipRushFor` | the actions a card in play offers; the target's bot reads the same line of the file and complies |
-| `_ipHandLines`, `_ipHandPlan`, `_ipAfterCards`, `_ipEvent` | a card of the hand that no finder plays and whose lines say all it does: an action, a master, an event, a modifier for the time after an action. An X that is paid is weighed at each size; an unlock at the end of the turn is noted (`_ipDueOwn`), and an effect that comes at any other moment keeps the line closed (`ipComes`) |
+| `_ipHandLines`, `_ipHandPlan`, `_ipAfterCards`, `_ipEvent` | a card of the hand that no finder plays and whose lines say all it does: an action, a master, an event, a modifier for the time after an action. An X that is paid is weighed at each size; an unlock at the end of the turn is noted (`_ipDueOwn`), an effect at any other moment keeps the line closed (`ipComes`) |
 | `ipKnow`, `ipOdd`, `ipMute`, `ipLeft` | what this file answers itself, the words nobody here knows, the conditions and measures nobody can answer, and why a line in play is carried out by nobody |
 
 **A card that stays in play is played whole.** Each `then` and `holds` line of it has to be somebody's here (`ipLeft`; `ipIdle` names the few that ask nothing of

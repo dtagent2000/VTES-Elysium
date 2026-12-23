@@ -10841,8 +10841,9 @@ async function connectWithRetry(client, tries = 30){
       // f) client-identical over every card name the bot knows, against the released client's own norm() when it is beside us
       const cand = [__dirname + '/../elysium-vtes-bord.html', __dirname + '/elysium-vtes-bord.html'];
       let cnorm = null, cfrom = null;
-      for(const f of cand){ try { const src = fs.readFileSync(f, 'utf8'); const mL = src.match(/const NORM_LETTERS = \{[\s\S]*?\};/), mF = src.match(/function norm\(name\)\{[\s\S]*?\n\}/);
-        if(mL && mF){ cnorm = new Function(mL[0] + '\n' + mF[0] + '\nreturn norm;')(); cfrom = f; break; } } catch(e){} }
+      // since client v2.7.4 norm() remembers its answers: the store and norm1(), which works them out, come with it
+      for(const f of cand){ try { const src = fs.readFileSync(f, 'utf8'); const mL = src.match(/const NORM_LETTERS = \{[\s\S]*?\};/), mF = src.match(/^(?:const _norms *= *new Map\(\);|function norm1?\(name\)\{[\s\S]*?\n\})/gm);
+        if(mL && mF && mF.some(x => x.startsWith('function norm('))){ cnorm = new Function(mL[0] + '\n' + mF.join('\n') + '\nreturn norm;')(); cfrom = f; break; } } catch(e){} }
       if(cnorm){
         const fx = JSON.parse(fs.readFileSync(__dirname + '/elysium-cardfx.json', 'utf8'));
         const names = Object.keys(fx.crypt).concat(Object.keys(fx.lib), Object.keys(fx.alias), plain.map(p2 => p2[0]));

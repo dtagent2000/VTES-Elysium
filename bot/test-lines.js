@@ -91,7 +91,7 @@ const NEXT = { unlock: 'master', master: 'minion', minion: 'influence', influenc
 
 /* ---- was that line carried out? Each: (s: the table, name, i: which line, l: the line as the engine reads it, cast, want) -> true ---- */
 function thenSeen(s, name, i, l, cast){
-  if(arr(l.fx).some(e => e.of === 'yield')) return yieldSeen(s, name);
+  if(arr(l.fx).some(e => e.of === 'yield')) return yieldSeen(s, name); if(arr(l.when).join() === 'counted') return countedSeen(s, name, i);
   const { b, at, X, host } = s; let hit = false; b._emit = (t, d) => { if(t === 'ip' && d && d.card === name && d.m === i) hit = true; }; const W = arr(l.when), ends = arr(l.if).some(c => c.end === true); let w = W.length ? pick(W) : 'any'; if(ends && NEXT[w]) w = NEXT[w];
   if(w === 'leave' && arr(l.if).some(c => c.leaves && c.leaves.who && typeof c.leaves.who === 'object')){ const st = int(1, 4), c = pick(at[st].filter(c => b._isMinion(c) && (c.zone === 'ready' || c.zone === 'torpor'))); if(c) b._ipGoes(st, c, at[st], pick(['burned', 'burned', 'torpor']), c.zone); return hit; }
   if(w === 'leave'){ b._inCombat = odds(0.5); b._ipLeaves(X, odds(0.5) ? 'ash' : 'torpor'); return hit || !!b._ipRec(name).torporBurn; }
@@ -114,6 +114,10 @@ function yieldSeen(s, name){        // 'must yield': X and another vampire claim
   if(mine) return false; v.counters = ['Title contested']; X.counters = ['Title contested']; X.blood = 1; b._titleUnlock(); return b._v5Told(v, 'title yielded'); }
 function mutedSeen(s, name){        // 'retainers .. lose their abilities': one on my minion, in a combat of its
   const { b, at } = s, f = fightOf(s); if(!f) return false; for(let k = 0; k < 6; k++){ const c = cardOf((odds(0.6) ? pick(ANIMALS) : pick(RETAINERS)).name, 'lib', { host: f.v.id, blood: 1 }); f.v.attached = (f.v.attached || []).concat([c.id]); at[1].push(c); } b._ipT = null; b._ipNone = null; return b._v5On(f.v).some(c => b._ipMuted(c, f.v) && b._ipNot(c, 'text', { fight: b._ipFight(f.v) }) === name); }
+function countedSeen(s, name, i){    // '.. once results are tallied': a referendum that this card has called, or somebody else's, and votes against it of mine and of others
+  const { b, at, X, own } = s, me = pick(standing(b, at, 1).filter(c => c.kind === 'crypt' && c !== X)); let hit = false; b._emit = (t, d) => { if(t === 'ip' && d && d.card === name && d.m === i) hit = true; }; X.zone = 'ready'; b.turnSeat = own; phase(b, own, 'minion');
+  b._refActor = { who: b.seatName(own), vamp: X.name }; b._callingReferendum = own === 1; b._actingVamp = own === 1 ? { v: X } : null; b._refMine = null; b._refVotes = { forBy: {}, agBy: { [b.seatName(int(2, 4))]: 1 } }; if(me && own !== 1){ me.blood = Math.max(1, me.blood | 0); b._ipVoted('against', me, 2); }
+  b._ipTallied(odds(0.5)); b._callingReferendum = false; b._actingVamp = null; return hit; }
 function doubledSeen(s, name){        // 'your vampires' votes are doubled': a titled vampire of the same Methuselah's, with the card and without it
   const { b, at, X, own } = s, t = VAMPS.filter(v => v.e.title && v.e.votes > 0), c = cardOf(pick(t).name, 'crypt', { cap: 8, blood: 5, attached: [] }); at[own].push(c); X.zone = 'ready'; const n = () => { b._ipT = null; b._ipNone = null; return b._titleOf(c, at[own]).votes; }, was = n(); X.zone = 'torpor'; const bare = n(); return bare > 0 && was === 2 * bare; }
 function holdsSeen(s, name, i, l, cast){
