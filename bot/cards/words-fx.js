@@ -57,7 +57,6 @@ const got = c => hosted(c) ? { to: c.host } : {};                               
 const NEXT = o => ({ do: 'cannot', of: 'unlock', normal: true, ...o });            // "does not unlock as normal during their next unlock phase": what else unlocks still does [advanced:5.2.2]
 const STOP = how => ({ do: 'cancel', of: 'action', ...(how ? { how } : {}) });     // "the action ends", "the action fails", "cancel the action"
 const ACTS = ['bleed', 'hunt', 'equip', 'employ', 'recruit', 'political', 'rescue', 'diab', 'anarch', 'rush', 'theft', 'card'];   // part A 2.1; "a non-bleed action" is all the others
-const range = c => { const t = raw(c).terms, v = t && typeof t === 'object' ? Object.values(t)[0] : null; return v && typeof v === 'object' && v.max !== undefined ? v : null; };   // "2 to 5 blood", "up to 3 cards": how many the play may pick
 
 const prey = c => { const a = c.L.aim || {}; if (a.kind !== 'seat' || a.side !== 'prey' || Object.keys(a).length > 2) return ''; delete c.L.aim; return 'prey'; };   // nobody chooses his prey: whom the effects reach, and no aim
 const it = c => (c.L.aim || {}).bearer ? c.host : 'aim';                           // "any Laibon can steal Olga": what is chosen is this very card

@@ -16,7 +16,7 @@
    - `played: '...'` says what the card that is being played is: a type, a label, a Discipline, a name.
    - A list in `clans`, `sects`, `titles`, `breeds`, `disc` means one of them, and one Discipline is a string; `words` means all of them. */
 const D = () => require('./defs.js');                                                                 // asked for late: defs.js reads this file
-const head = v => typeof v === 'string' ? v : Object.keys(v)[0], load = v => typeof v === 'string' ? undefined : v[Object.keys(v)[0]], isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const head = v => typeof v === 'string' ? v : Object.keys(v)[0], load = v => typeof v === 'string' ? undefined : v[Object.keys(v)[0]];
 const T = t => ({ if: { text: t } }), NONE = { none: true }, MORE = { more: true }, IF = (...q) => ({ if: q }), is = (who, a) => ({ if: { is: { who, a } } });
 const title = v => String(v).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(), titles = v => [].concat(v).map(t => title(head(t)));
 const titleBy = v => { const L = titles(v); return L.includes('any') ? { titled: true } : { titles: L }; }, noTitle = v => titles(v).includes('any') ? { titled: false } : { nottitles: titles(v) };
@@ -58,7 +58,7 @@ const blocker = f => v => is('blocker', of(v, f));
 /* what a requirement says of an effect of the line */
 const onFx = (word, o) => (v, c) => ({ _fx: Object.assign({}, c.L._fx, { [word]: Object.assign({}, (c.L._fx || {})[word], o) }) });
 /* how many of something somebody controls: 'while you control a ready prince' */
-const count = (f, q) => ({ if: { count: Object.assign({ of: f }, q) } }), some = f => v => count(of(v, f), { min: 1 }), none = f => v => count(of(v, f), { max: 0 });
+const count = (f, q) => ({ if: { count: Object.assign({ of: f }, q) } });
 /* 'Requires a ready Anarch.' on a master is asked of one of my minions, as on an action card; elsewhere it is something that has to be in play */
 const requires = f => (v, c) => { const F = Object.assign({ ready: true }, of(v, f)); return cond(c) || c.on === 'use' ? count(Object.assign({ side: 'mine' }, F), { min: 1 }) : c.actor === 'Methuselah' ? { by: F } : { there: { n: 1, want: F } }; };
 /* the level the card in play came in at */
@@ -90,7 +90,7 @@ const UNLOCKED_SAID = ['Roy', 'Aksinya Daclau', 'Cybele', 'Bartholomew', 'Barth'
 const OUT_SAID = /^(Donate|Alejandro Aguirre|Mariel, Lady Thunder)$/;                                     // 'not involved in the combat', 'in any combat that does not involve him'
 const playerChosen = c => (c.def.modes || []).some(m => (m.effects || []).includes('ChooseActor'));      // 'the acting vampire can enter combat with the attached vampire': the one the card remembers is the one who played it
 const named = (w, t) => (v, c) => c.on === 'use' && !cond(c) ? { who: { is: w } } : cond(c) ? is(w, { acting: true }) : byLeft(t)(v, c);
-const slave = c => ((mode(c) || {}).requires || []).includes('ActingOfHostsMasterClan'), hostIs = a => (v, c) => is(c.host, a);
+const slave = c => ((mode(c) || {}).requires || []).includes('ActingOfHostsMasterClan');
 const Requirement = {
   // the one who plays or uses it: what he is
   ActorVampire: by({ kind: 'vampire' }),
