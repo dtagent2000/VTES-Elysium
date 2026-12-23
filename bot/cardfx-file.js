@@ -336,6 +336,7 @@ function titleRef(c, P, e){
   const x = H[0].fx[0], name = x.a.titles[0]; e.title = name.replace(/\b\w/g, z => z.toUpperCase()); e.votes = titleVotes(name); if (x.name) e.titleOf = x.name; const T = {}; if (l.goes.to === 'self') T.self = true; if (a.clans) T.clan = a.clans[0]; if (a.sects) T.sect = a.sects[0]; if (a.min) T.capMin = a.min; return Object.assign({ titleCard: T }, vote ? { votesPerReady: { clan: t.clans[0], n: f[0].n } } : null);
 }
 function fromFile(c, rec){
+  c = LINES.norm(c);
   const t = c.t.map(k => TYPE[k]).filter(Boolean), e = { t }, left = [], cost = {}, ask = {}, W = arr(c.words), num1 = s => (/^x$/i.test(String(s)) ? 'X' : parseInt(s, 10));
   if (rec){ if (rec.pool_cost !== undefined) cost.pool = num1(rec.pool_cost); if (rec.blood_cost !== undefined) cost.blood = num1(rec.blood_cost); }
   if (Object.keys(cost).length) e.cost = cost;
