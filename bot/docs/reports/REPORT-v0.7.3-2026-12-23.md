@@ -101,7 +101,8 @@ and the bench's cases with a person in the prey's, the last or the acting seat, 
 - *A bleed that is over though nobody said so.* A person who acts need not say "It resolves". The next action, a combat's counter, or pool that the target has lost ends it for the holder of the card now.
 - *A target that ends its own hold with "It resolves"* (above): the bleed counted as over, and the card was never played.
 - *A person who holds the card and says "Hold on…" after the target's last word* (above): the bleed resolved all the same. It waits now, until they have played. (A hold at every 0.4 s of a bot's bleed, 108 tables: on v0.7.2 it was
-  passed over from the target's word on, for up to 7.7 s; now only in the last 0.8 s, when the lines of the resolution are already leaving.)
+  passed over from the target's word on, for up to 7.7 s; now only in the last 0.8 s, when the lines of the resolution are already leaving. The bot waits for its own queue where a person sits; between bots the timing is as it was,
+  see register 13.17.)
 - *A chat of the bot's own that waits for the floor.* A bot's lines leave in their order, so the play stood behind it and came after the bleed. It goes first now.
 - *A typed "no wait".* The acting bot took it for a decline, and since this release so did the holder of the card. Both read it alike now, and as none.
 - *The four-minute note* (above): with a block of the acting seat's in its books the holder of the card did not look.
@@ -120,23 +121,26 @@ them on v0.7.2, and in all fifteen now. Three more, with a hold inside the perso
 - **P3. No attempt refused, and `heard` 0.** *Holds.*
 
 *Five V5 decks where the changes can show (tzimisce, tremere, salubri, ministry, nosferatu; every seating, two deals: 240 at five seats):*
-- **P4. 60 to 100 of 240 part, most by the Codex, then the steals, the Childes, Eagle's Sight, last the Bowl.** *The number holds, the order does not:* 63 part (70 with those where only a row or a blood count
+- **P4. 60 to 100 of 240 part, most by the Codex, then the steals, the Childes, Eagle's Sight, last the Bowl.** *The number holds, the order does not:* 63 part (69 with those where only a row or a blood count
   differs). Form of Mist 33: a Methuselah who had declined before the block is not asked to weigh it again, and a card action is announced again. Eagle's Sight 18. A Childe of the Revolution 6.
-  Steals 8, five of them the row only. Saulot's Guiding Wisdom 2. The Bowl 2. The Codex 1: its bearer seldom bleeds before the game is decided.
+  Steals 7, five of them the row only. Saulot's Guiding Wisdom 2. The Bowl 2. The Codex 1: its bearer seldom bleeds before the game is decided.
 - **P5. No block with two bots in its combat, and none without one because of a namesake.** *Failed first, holds now.* The first arm had two matches with two in the combat, both an older fault (Saulot's Guiding
   Wisdom, above); on the final arm none.
-- **P6. Ministry loses a little by it, no other deck moves beyond its noise.** *Failed in its first half:* ministry +0.00 victory points a match (−0.02 to +0.03). The largest move is tremere's −0.02.
+- **P6. Ministry loses a little by it, no other deck moves beyond its noise.** *Holds, if that:* ministry −0.02 victory points a match (−0.06 to +0.02), and no deck moves further.
 
-| the 240 at five seats | v0.7.2 (`3c43f277`) | v0.7.3 (`ea5df932`) |
+| the 240 at five seats | v0.7.2 (`3c43f277`) | v0.7.3 (`55086894`, the release) |
 |---|---|---|
-| blocks of a bot | 5,345 | 5,373 |
+| blocks of a bot | 5,345 | 5,342 |
 | … without a combat of exactly one blocker | 12 | 0 |
 | questions that nobody answered | 5 | 0 |
 | waits in a combat's steps that ran into the safety net | 24 | 0 |
-| steals of more than the victim lost, or of less | 14 | 1, mended in the release (match 238 played again) |
-| bleeds that the two sides counted differently | 1 | 1 (register 11.24) |
+| steals of more than the victim lost, or of less | 14 | 0 |
+| bleeds that the two sides counted differently | 1 | 2 (register 11.24, both Protected District at Revelation of the Serpent) |
 
-The release (`1e5a8059`) differs from that arm by the mended steal alone: a payment that the victim's board shows already is not taken off twice.
+Sixty more at five seats with the decks that steal and pay for strikes (tremere, banuhaqim, gangrel, tzimisce, ministry): nine gates of nine, 1,545 blocks and as many combats. An earlier arm of them had one pool count that was off by
+one: Form of Mist's second payment of an action's pool cost was not in the bot's own ledger (the pool itself was right).
+
+Beside the final bundle the client half's own suite (v2.6.198) has 745 passed and 1 failed, the one that compares its embedded copy of our guide with the new one.
 
 ## What the runs and the review taught
 - **A case has to look at both sides.** My first cases for Eagle's Sight ended at *block succeeds* and never asked whether its minion then fought. At a table's pace it did not: the bleed's total, sent before the acting bot had
@@ -155,7 +159,8 @@ which it promised and did not do when nothing at all was ahead; the guide's sent
   and listens 0.8 s, once for each target, where the bleed would oust: the one place our bots play the card. Cases: late by 400 ms at the first target and after a bounce, before a modifier, after a person's word; the review's probe, up to 700 ms.
 - *Checked now:* a person who acts may write both lines too. A bot whose attempt is refused waits, also when it held the verdict (195i); the silent prey's line is read from the acting seat whoever sits there.
 - *Checked now:* the resignation's line with a Methuselah's name. No client version reads the line yet, no pattern in client v2.6.198 takes it for anything else, and the handoff says how to tell the two uses apart.
-- *Carried:* a person who acts and goes on over a silent prey (register 11.19's rest, handoff §1); two unlocked minions of one name before a combat (11.22); a person whose card lets them block another's action (11.23); a reduction between a
+- *Carried:* a bot weighs the card after its bleed before "It resolves" has left its queue, on the pool it had before the prey fell (register 13.17, a judgement and not a rule: found when every bot waited for its phrase and 24 of
+  the 240 parted). A person who acts and goes on over a silent prey (register 11.19's rest, handoff §1); two unlocked minions of one name before a combat (11.22); a person whose card lets them block another's action (11.23); a reduction between a
   modifier's two lines (11.24); two points of main's replies (BOARD). The play event settles the first three.
 - *Dropped:* the acting one of two is the last to lock. That is wrong only if something else locks its twin between the announcement and the question, and the counter names the right one when they fight.
 - *Dropped:* prices and forecasts that count two of one name as one. A price, not a rule.

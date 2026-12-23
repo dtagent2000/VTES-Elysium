@@ -168,7 +168,7 @@ goes on beside the rounds.
 branch taken from `main` inherits them. You take it first (7.8).
 
 ### 5.4 What is open in the bots, by what closes it
-The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There were 138 then, and there are 136 after bot v0.7.3, which this table counts:
+The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There were 138 then, and there are 137 after bot v0.7.3, which this table counts:
 
 | closes with | entries | what they are |
 |---|---|---|
@@ -177,7 +177,7 @@ The bots' two lists were gone through on 23 December, the one of known faults (`
 | the **rulebook** (part B) | 8 | `oust` (your W20), rows 6, 10, 12 and 16, and row 8 three times |
 | the **relay** (part D) | 1 | a card given to a Methuselah who is away (4.33) |
 | our own code | 14 | there were 18. Bot v0.7.3 has four rules of them in: a block without a combat when two vampires share a name (11.21), a steal that takes more than an ally has (12.11), two bots' blocks at one bleed (11.20), a stealth below 0 (8.11) |
-| the bots' judgement | 18 | they expect about three times the bleed that gets through (13.14); one block in thirteen is made by another body than the one that was weighed (13.15); none of them blocks a recruit (13.10) |
+| the bots' judgement | 19 | they expect about three times the bleed that gets through (13.14); one block in thirteen is made by another body than the one that was weighed (13.15); none of them blocks a recruit (13.10) |
 | tests and traces | 7 | nothing a player sees |
 | the owner | 1 | diablerie by bots |
 

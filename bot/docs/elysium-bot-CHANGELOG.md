@@ -14,14 +14,12 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.3, whose word comes first (23 Dec 2026, bot v0.7.3; PR #138)** — R-50; the register's 1.6, 8.11, 11.20, 11.21, 12.11, a part of 11.19. A
-  name can stand for two minions at a seat: a Childe that was blocked got no combat while its namesake lay in torpor. Some sixty places now ask
-  which one is meant, and a combat knows its opponent by the card's id. A steal takes no more than is there, two at once take from each other.
-  Eagle's Sight [AUS] waits until the target has declined; its one attempt is taken up until the bleed resolves. The end of a silent person's
-  time is their decline: the acting bot says so, and the predator has its turn. An attempt that is not taken up is told to its seat. A stealth
-  below 0 stays so for the target. Bowl of Convergence is no gear without Auspex. Outside debug the console names no library card.
-  `ana-gates.py` 1.4.0: `fought`, a block without one blocker in its combat.
-  *Gates:* (pending)
+- **v0.7.3, whose word comes first (23 Dec 2026, bot v0.7.3; PR #138)** — R-50; the register's 1.6, 8.11, 11.20, 11.21, 12.11, a part of 11.19.
+  A blocked Childe got no combat while its namesake lay in torpor; some sixty places now ask which of two is meant. A steal takes what is there.
+  Eagle's Sight [AUS] waits for the target's decline and is one attempt. A silent person's time that runs out is a decline: the acting bot says
+  so, and the predator has its turn. A refused attempt is told to its seat. "It resolves" ends an action from the acting seat alone. The
+  console names no library card outside debug. `ana-gates.py` 1.4.0: `fought`.
+  *Gates:* `tools/gates.sh --sim --smokes` on `bot-v0.7.3` `bbe126c` + the working tree (23 Dec; bytes `55086894` / `2f2df9b7` / cardfx `c86b6fa8`): PASS 25 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 2f2df9b7 c86b6fa8). CI's suite ×3: not read. doc-budget: two lines pending then; CI's suite on bbe126c: 3019/0 ×3
   *Egress:* (pending)
   *Report:* `reports/REPORT-v0.7.3-2026-12-23.md`.
 - **v0.7.2, who heard it (22 Dec 2026, bot v0.7.2; PR #130)** — D-153, R-49, main's ten points, seven mended. Rules: nobody could block a
