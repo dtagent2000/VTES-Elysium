@@ -56,7 +56,7 @@
   ]},
   {"id":100959,"name":"Immortal Grapple","h":"cac3d64f","t":["combat"],"words":["grapple"], "lines": [
     {"on":"play","at":["pot"],"s":[0,1,2,3],"when":"beforeStrikes","if":[{"range":"close"}],"lim":{"n":1,"per":"round","by":"minion","of":"card"},"fx":[{"do":"cannot","but":"hand","for":"round","of":"strike","to":"each"}]},
-    {"on":"play","at":["POT"],"s":[0,1,2,3,4,5],"when":"beforeStrikes","if":[{"range":"close"}],"lim":{"n":1,"per":"round","by":"minion","of":"card"},"fx":[{"do":"cannot","of":"strike","but":"hand","to":"each","for":"round"},{"do":"press","n":1,"for":"round"},{"do":"range","range":"close","for":"round","if":[{"again":true}]}]}
+    {"on":"play","at":["POT"],"s":[0,1,2,3,4,5],"when":"beforeStrikes","if":[{"range":"close"}],"lim":{"n":1,"per":"round","by":"minion","of":"card"},"fx":[{"do":"cannot","of":"strike","but":"hand","to":"each","for":"round"},{"do":"press","n":1,"for":"round"},{"do":"range","range":"close","next":true}]}
   ]},
   {"id":100301,"name":"Carrion Crows","h":"fbd60edd","t":["combat"], "lines": [
     {"on":"play","at":["ani"],"s":[0,1,2],"when":"beforeRange","lim":{"n":1,"per":"combat","by":"minion","of":"card"},"fx":[{"do":"damage","env":true,"for":"combat","n":1,"ranged":true,"to":"foe","when":"strike"}]},
