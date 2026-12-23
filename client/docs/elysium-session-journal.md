@@ -2,6 +2,61 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.5, server srv-2.7.4, regelfilen 1.4.0)
+
+Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
+
+**Kortfilen.** `elysium-cards.json` säger rad för rad vad varje kort låter någon göra, vad som händer av sig självt och vad som gäller så länge kortet ligger där. Avsnitt 16 i regelfilen läser den och inget annat gör det. En post räknas bara när den är gjord av samma ord som bordet har; annars, och utan fil,
+läses raderna ur kortets text. Varje svar är ja, nej med skäl, eller en fråga: det som filen inte är säker på tas aldrig för givet.
+
+**Vid bordet.** Ett kort som går att använda nu har ett stilla märke, och menyn har varje användning med kortets egna ord, också den som inte går just nu, med skälet. Scenen erbjuder dem som svarar på dess fråga: mer intercept till ett block som inte räcker, stealth, en lägre bleed, röster, skada att hindra, stridens steg. En användning betalar sitt pris och gör det kortet säger rent ut,
+som ett steg i Ångra, med en rad och sin händelse. En handling som ett kort ger går handlingens väg över Scenen. Någon annans kort som den egna minionen får använda eller bränna står i kortets meny och i minionens. Fasernas påminnelser gör med ett tryck det som är klart. Vad ett stridskort, en modifier eller en reaktion gör utöver sina siffror sägs när det är dags, och det som
+kortet förbjuder erbjuds inte. Ett kort som blir en vampyr är en: The Embrace jagar, blockar och går att sikta på.
+
+**Vad bordet visade som ingen svit såg.** Hundens intercept gick till en annan vampyr än den hunden hör till. Kontraktets strid var med ingen. Ett kort som en bot redan hade bränt för handlingens skull kallades *no longer in play*. Ett förbud mot block som sades under en handling följde med till nästa. En fråga kom utan ord. Alla fem är rättade och har sitt prov.
+
+**Det som händer av sig självt.** Faserna hade redan sina påminnelser. Nu sägs också det som inte hör till en fas: ett kort som har fått sin sista räknare, en vampyr som går i torpor med Fame på sig, ett byte som mister en minion när Frontal Assault ligger framme, en retainer som gör skada varje runda, ett kort som ska bränna något när det kommer i spel. Det står under Scenen med ett tryck. Det som faller
+på en bot säger sidan inget om, för bottarna betalar redan själva.
+
+**Ett ord som ingen känner.** Kortfilen får nya ord medan den byggs. Läsaren har tabeller över de ord den förstår, och varje annat ord gör raden till en fråga med kortets egen mening. Då kan en senare fil inte få sidan att göra halva saker.
+
+**Sidans storlek.** Läsaren av vad ett kort gör när det spelas behövs bara när kortfilen byggs. Den står mellan två märken i regelfilen, och inbäddningen utelämnar den: 52 kB mindre, 17 kB packat. Sidan är ändå 0,57 MB större än förut (0,18 MB packat), och nästan allt är läsaren av kort i spel, reserven för kort som filen inte har.
+
+**Kortfilens fjärde ordblock** kom samma förmiddag, när alla 4 212 kort hade lästs en gång: vem som lämnar bordet och vart, vad en handling kräver, vilket kort som spelades. De nya orden stod på 397 av 4 517 rader. Först blev var och en en fråga, som det var tänkt; sedan lärde sig läsaren dem. Efter lunch kom de två sista blocken: tal som läses av bordet, två tal mot varandra, och vad som har hänt. Formatet är nu fast, och läsaren känner alla ord i det.
+
+**Vad ett korts handling gör räknas ut när den har lyckats.** Förut räknades allt ut när handlingen annonserades, och tre slag försvann utan ett ord: tal som gäller turen ut, det som kommer efter en omröstning, och det som hänger på att handlingen lyckas. 47 rader i biblioteket bränner ett kort genom en omröstning, och ingen av dem hade gjort det. Provspelet av Anarch Revolt visade också ett gammalt fel: två omröstningar i rad av samma spelare gav den andra den förstas villkor, och då gick rösterna aldrig att öppna.
+
+**Kortens andra läsning** gav sex regler till på eftermiddagen. Orden *under din minionfas* betyder när som helst i den, mitt i en omröstning också. Regelfilen hade det rätt, men sidan sade att ordet var någon annans medan rösterna lades, så Nu fick inte vakna. Nu gör han det vid ett riktigt bord. Och det ett slag gör med motståndaren utöver skadan väntar tills slaget har träffat; en undanmanöver stoppar allt.
+
+**Efter granskningen: mellan människor, bottar, skärmar och Ångra.** Varje sida numrerar sina kort för sig, så c5 hos mig och c5 hos min granne är två kort; nu jämförs de också efter vems bord de ligger på. Det ett kort kostar någon annan betalas en gång, vem av de två som än trycker först, och bara när bordet bär upp raden: ett kort med det namnet som avsändaren har, och ett tal som kortets
+text kan komma till. Annars står det under Scenen som någons ord. Tas raden tillbaka går poolen tillbaka, och den som sitter vid samma skärm betalar när hen sätter sig. Ångra tar hela användningen i ett steg, också ett kort som har gått över till någon annan. Vad som faller på en bot avgörs av vad boten har gjort, i sin rad, sin chatt eller på sitt bord, och inte av en lista över vad den kan: den har fyra sekunder på sig,
+sedan står det ogjorda under Scenen med en knapp. Kortfilen säger vad som ligger kvar på en minion (käppen med sina räknare, övertygelserna och krafterna syntes inte förut), och den hämtas igen om den inte kom första gången. Det en användning har lovat för att en handling lyckas görs när den lyckas; förut gjordes det också när den blockerades. Det som kommer efter en handling kommer inte av en som ett kort har avslutat eller upphävt, och smyg som ges bredvid
+något annat fås medan ett block kräver det, inte annars.
+
+**Efter granskningen: motorn.** En oberoende granskare fann femton fel, och en testare lade hundra kort ur turneringslekar på bordet: 64 stämde, 16 var fel, 15 stod bara i ord och 5 sade ingenting. Allt är rättat, med prov som är röda på koden före. Två rader som läses lika säger nu vems kort de gäller. *Upp till så många*, X och *två av dem* frågas en i taget. En gräns som är tryckt binder också handlingar, och där filen är tyst går en användning en gång i sin fas eller en gång efter sin händelse. Ett pris som inte betalas när handlingen lyckas betalas när den utlyses.
+Slagen på Scenen jämförs med kortfilen, och det som valdes är det som slås. Vad kort i spel gör med skada (hindrar, ökar, sätter ett tak) räknas in innan någon frågas. Bottarnas byggare fann tre till: *högst två Split the Veil i varje upplåsningsfas* binder alla kort med det namnet och inte vart och ett för sig, två Legacy of Pander ger en röst och inte två, och *medan det här kortet är upplåst* kunde inte frågas om ett kort som inte är en minion.
+
+**Tre granskningar till.** Den andra och tredje tog lagningarna, den fjärde tog det som ingen hade spelat: en granskare för motorn och en för sidan. De fann mycket som inget prov såg, och allt är rättat med prov som är röda på koden före. Några av dem säger något om hur man läser kort:
+- Ett kort är det som står i en egen mening överst på det. *Frenzy cards cannot be played on this vampire* gör inget frenzykort, och ett kort som nämner en master card är ingen. Förut räckte det att ordet fanns, så Talbot kunde betala med Open War och Aleister Crowley skyddade sig mot 20 kort för mycket.
+- En rad med ett val är flera användningar i en: +1 stealth eller +1 intercept är till för den som behöver någon av dem. Förut fällde det ena valet det andra, och Sylvie Helgon fick aldrig använda sin förmåga.
+- Äldre och yngre sägs om vampyren vars text det är, eller den kortet ligger på. En jämngammal är varken eller.
+- Det som ligger på ett annat kort är ur spel: utrustningen på Black Market Cache gör ingenting där, och ett kort med framsidan ned är ingen Aye och inget vapen.
+- Smiling Jack räknas en räknare i taget. En tom vampyr kan inte betala, så frågan om hur många som tas i blod går aldrig högre än blodet räcker till.
+- Ångra tar tillbaka röster som ett kort har gett, både på räknaren och i raden till de andra, och det kort jag kastade för en lyckad handling är jag skyldig igen.
+
+En femte granskare spelade om alla 25 och fann fyra småsaker till. En av dem var en regel: Molotov Cocktail börjar med *Ranged strike*, och hade slutat vara ett strike card. En sjätte läste ihopläggningen: ingenting av de två sidorna hade fallit bort. Theft of Vitae säger *Strike, ranged*, och var inget strike card heller. Medan linjen är nere räknas mina egna högar efter serverns senaste ord. Och vid en delad skärm frågades om ett kort ur handen innan den hade tagits upp; nu nämns inget av den förrän den som sitter där ber om det.
+
+Bottarnas byggare körde samma regelfil med sina egna kort och fann fyra till: ett tomt library räknades som tomt fast det hade kort i sig, *minions du styr gör +1 skada* gällde ingen när kortet låg för sig, ett kort på ett vapen hittade inte motståndaren, och *en location som kräver en klan* passade ingen. Två som läser samma fil finner det som en inte ser.
+
+**Ihopläggningen med v2.6.200 och v2.6.201.** HTML-grinden, som är ny där, fann 81 ställen i den här utgåvan där ett tal eller ett ord ur kortfilen sattes in som det var; nu är vart och ett ett tal eller städat. Och bordet som sparas på en skärm bar med sig hela kortfilen så fort något väntade under Scenen, för den tabell som händelsen lästes mot pekar på den. Nu sparas tabellen med en plats i stället för en kopia, och det som väntar, både en rad och ett löfte, finns kvar efter en omladdning; det har ett eget prov.
+
+**Ihopläggningen med v2.7.2 till v2.7.4.** De tre släppen kom till main först, och det här bytte nummer från v2.7.1 till v2.7.5. Sjutton filer hade ändrats av båda, tretton ställen i sidan. Det mesta passade av sig självt, för telefonens ark är menyernas egna rader: ett kort i spel har sina användningar där också, med skälet när det inte går. Märket på ett kort som går att använda fattades på telefonens rutor och står där nu. Ljuset i handen frågar om när kortfilen har kommit eller en användning har ändrat något.
+
+**Siffror.** Verktyget `playtest/inplay-pool.js` lägger varje kort på bordet i varje ögonblick: 448 882 erbjudanden, inget kastade. Av kortfilens 4 553 rader för kort i spel svarar sidan på 2 706 själv, säger 497 med kortets ord och lämnar dem åt spelarens händer, frågar om 225 och visar inte 1 125 (mest förbud och kostnader, som textläsaren tar så långt den kan). I de 18 V5-lekarna: 401 rader, 307 / 26 / 10 / 58. Verktyget hittade också ett fel som ingen svit hade: ett pris som beror på räknarna på kortet räknades som gratis.
+
+**Grindar:** klientsviten 1215/0 (v2.7.4 mot de 80 nya 0/80), loopbackbordet 113/0, regelfilen 1170/0, kärnan 10/0, servern 175/0 (srv-2.7.3 mot den 173/2), protokollet 6/0, kanariefågeln 580/0, felmottagningen 73/0, vakten 55/0, fuzzen över alla verb, HTML-grinden (265 ställen, 18 undantag) och hotseatkörningen, var och en med sin kontroll, inbäddningarna, B1 byte för byte, allt i en klon som den CI har. 105 böjningar av de nyaste reglerna, sidan och servern, en i taget, var och en röd i något prov.
+Bottarnas egna grindar i en kopia: hotseat 12/0, kanariefågel 284/2, samma två som har varit röda sedan v2.6.194. Vid bordet: 29 kort för hand, en slumpspelare med åtta lekar på båda borden, och en i telefonens mått, utan fel på sidan. Inte gjort: Firefox, Safari, en telefon i någons hand, ett parti mellan människor.
+
 ## [BORDET I HANDEN] (23 december 2026, klient v2.7.4, srv-2.7.3 oförändrad, bot v0.7.3)
 
 Ägarens fråga Q14, byggd på rekommendationen, och den största av dem. På en telefon var korten mindre än 20 punkter breda, och det mesta av bordet krävde att man drog.

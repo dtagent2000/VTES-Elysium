@@ -52,7 +52,7 @@ jobs:
           files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
           printf '%s\n' "$files"
           # what is not the bot half's and not shared is ours: a path that nobody has thought of runs the gates
-          if grep -qvE '^(bot/|\.claude/|elysium-bot\.js$|elysium-cardfx\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|\.github/workflows/bot-gates\.yml$|README\.md$|LICENSE$|CLAUDE\.md$|\.gitignore$|planning/|$)' <<< "$files"; then
+          if grep -qvE '^(bot/|\.claude/|elysium-bot\.js$|elysium-cardfx\.(js|json)$|elysium-cards\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|\.github/workflows/bot-gates\.yml$|README\.md$|LICENSE$|CLAUDE\.md$|\.gitignore$|planning/|$)' <<< "$files"; then
             echo "client=true" >> "$GITHUB_OUTPUT"
           else
             echo "client=false" >> "$GITHUB_OUTPUT"; echo "::notice::no path of the client half changed: the gates are skipped and client-gates succeeds"
@@ -82,7 +82,9 @@ jobs:
         with:
           node-version: '22'
       - name: The bot bundle beside the suite (the root release; never committed under client/)
-        run: cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
+        run: |
+          cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
+          for f in elysium-cards.js elysium-cards.json; do if [ -f "../$f" ]; then cp "../$f" .; fi; done      # the shared card file, once a bot release has it (client v2.7.5 works without)
       - name: The public repository's name and quote scan on the lines this pull request adds (client v2.6.190)
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: python3 tools/public-scan.py --diff HEAD^1..HEAD

@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -9,8 +9,8 @@ The owner, 22 December: the three reviews (#123, #124, #125) first, in a session
 23 December. (The client's gates were red on `main` from #130 until v2.6.196, which took its guide and its four new lines in.)
 
 **Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.3 are in `client/` and in the server, and the plan is the bot half's files
-and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Of the two things of ours that stood before its second wave of cards W27 is done (v2.7.0) and W28 is left; what else we have promised it is W40.
-**Two chats, two sets of lines (23 December):** the one that carries out #128 has W19 to W28, W36 to W40 and W50 to W53, and releases v2.7.x; the other has W29 to W35, W42 and on, saves, lines and UI, and goes on from v2.6.199. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
+and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Of the two things of ours that stood before its second wave of cards W27 is done (v2.7.0), and the rows of W28 are in the rules file (1.4.0); the page has yet to ask them. The card file is read since v2.7.5; what is left of W40 is one reading.
+**Two chats, two sets of lines (23 December):** the one that carries out #128 has W19 to W28, W36 to W40 and W50 to W59, and releases v2.7.x; the other has W29 to W35, W42 and on, saves, lines and UI, and goes on from v2.6.199. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
@@ -71,40 +71,32 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
 
 ### 3.5 Cards and the Stage
 
-- **W21 A card in play that can be used has no button.** Channel 10 in play and a block that is short of intercept: the Stage offers *By hand* and *The block fails*,
-  and the player locks the card and sets the number himself. From what lies in play the client reads prices, votes, hand sizes, the phases' reminders, a rush and what a
-  minion has while the card is there, but no use of its own (lock a location, burn a card). The largest gap left: the bot half counts 1,456 lines over the library that happen
-  or are offered while a card lies on the table. It waits for the shared card library (#128, step 8), or it is built twice.
-- **W22 What a combat card, a modifier or a reaction does beyond its numbers is not said.** Action cards and masters have it (`leaves`, under the Stage). In the 18 V5
-  decks 24 cards have such a sentence that matters:
-  - *What moves or hurts when it is over:* Amici Noctis, Voter Captivation, Magnetic Authority, Morbidity, Daring the Dawn.
-  - *What it forbids or changes in the combat:* Immortal Grapple (strikes that are no hand strikes still stand on the Stage), Dust Up, Blood Rage, Soul Burn, Target
-    Vitals, One With the Land, Form of the Bat, Weighted Walking Stick.
-  - *Somebody else:* Scalpel Tongue asks whom; that vampire's lock and its votes are the player's to see to.
-  - *Not again this turn, or not together:* Change of Target, Obedience, Lost in Crowds, On the Qui Vive (an ally).
-  - *A use later on, while it lies there* (W21): Pass Through Shadow, Shadow Cast, Fever Pitch, Spying Mission, Shadow Cloak.
-  - Pack Alpha's animal retainer from the hand.
-
-  Found by taking one sentence at a time out of the text and seeing whether any fact of the engine's changes (43 cards), then reading what other parts of the client do with the
-  rest. Voter Captivation, Daring the Dawn, Scalpel Tongue and Immortal Grapple were tried at the table. The other cards of the pool are not gone through.
-- **W23 A card that becomes a minion when it is put in play** (about twenty: Third Tradition: Progeny, The Embrace, Creation Rites, Waters of Duat …) is no minion for the
-  client: no block, no action, no target. The bots show theirs as `kind: 'crypt'` with the card's own name; ours could too.
-- **W24 What stays the player's on some thirty cards**, one sentence of each. *Hand sizes that count something:* Beckett (ADV), Guillaume Giovanni, Kanimana Belghazi, Servius,
-  Tomaine, Reliquary: Trinket, The Bitter and Sweet Story. *Other actions a minion must take:* Phillipe Rigaud, Cry Wolf, Lunatic Eruption. *A second object or a choice after
+- **W24 What stays the player's on some twenty cards**, one sentence of each. (Hand sizes that count something, and *has to*, are read since v2.7.5.) *A second object or a choice after
   the first:* Blind Spot, Haqim's Law: Judgment, Blessing of the Beast, Power of All, Determine, Target Vitals, Claiming the Body, Fractura. *Who may block or whom it is at:*
   Blessed Audience (asks everybody, not only predator and prey), Follow the Alpha. *Lent or changed abilities:* Phagian, Azaneal, Mata Hari's masters, Mask of a Thousand
-  Faces, Empowering the Puppet King [DOM], Edge of the World, Nest of Eagles. Gratiano's second ballot.
+  Faces, Empowering the Puppet King [DOM], Edge of the World, Nest of Eagles. Gratiano's second ballot. The card file has most of it in `play` lines (`aim2`, `play`, `level`), which the page does not take from it yet.
 - **W25 Smaller:** 53 of 642 targets have words the engine does not know, and the player is asked. The window after an action is open for 30 seconds, which is a guess. A discount
   one locks or burns something for is not taken off. A card that is replaced when its vampire is a liaison waits for the player's word. Eyes of the Wild's later intercept for 1 blood is *By hand*.
+- **W55 What a card in play still leaves to the player** (v2.7.5). *The file has it in words:* a condition or a moment nobody at the table can judge is asked, and a sentence that no word of the
+  file says stays under the Stage until *Done*. *Known words that it says and does not do:* what the player picks (`pick`: a Discipline, a clan), `level`, `until`, `unless`, a circle; and a second limit (a hunting ground has two, a line holds one). *Asked, since nobody at the table can see it:* what happened in a combat (`did` knows the actions that are over and the cards that were played, not the rounds), what a strike is made with, whether it was dodged, what kind of damage it is, how somebody has voted, what a card was played on.
+  *Read out of the texts still, and not from the file:* what costs more or less (`cost`), most bans (`cannot`), and who may play cards as something else (`play`: the text's reader knows allies that play as a vampire, not *as a prince*). *By hand:* a search of a library, a card taken out of an
+  ash heap, what is shown from a hand, whatever changes on another **person's** board (a bot's is changed by the table's word), and a use that changes what a strike does to somebody outside the combat. *By itself, and not said yet:* what comes of a card as somebody plays it (`asPlayed`), and what falls on a
+  bot from a card that this bot does not know; a retainer's damage that hangs on the range is said and not counted.
+  *What lies on what:* the table hangs every card on the minion itself, so where two cards on one minion both put cards face down on themselves (Blessing of the Beast, Gift of Proteus, Mokolé Blood) nobody can say on which a face-down card lies, and the page says nothing of the one that would burn without any. *Conviction* that a played card or a successful action costs is burned by hand
+  (a use burns it, and asks which where there are several kinds). *Zip Gun* refuses ammo in the rules file, and an ammo card names no target on the page, so nobody is told.
+  *Which cards lie in a pile:* how many there are in a library, a hand, a crypt and an ash heap is counted; which ones (the vampires in an ash heap: Yong-Sun, copies of one card: Glutton) is asked. A card on a weapon hangs on its minion, so what it adds to that weapon's damage (Blood Tempering) is not counted.
+  *Across two releases:* a use is noted with its line in the card file; a match that is taken up again under another card file does not recognise what was used before (once each game, once while it lies there), and offers it again.
+- **W54 The reader of the texts says a wrong number on seven cards**: Bonecraft [VIC], Disarm [POT], Preternatural Strength [POT], Heroic Might [POT], Jackal [ANI], King's Favor and Stealing Years (what a
+  superior level adds *as above*, and a number with a condition). The card file goes first since v2.7.5, so it shows only on a page without the file.
 
 ### 3.6 The shared plan (#128), the client's steps
 
 | | |
 |---|---|
-| W40 | **What we have promised the card work** (plan, 7.8). Before its round 3: `sentences(text)` in the rules file, one count of a card's printed sentences for both halves; `elysium-cards.json` and `.js` in the server's list of files (`BOT_STATICS`), in `check-versions.js`, `sha256sums.js` and the lists for playing offline. In round 3: thirty cards read against their text. After it: one helper tries the first file on a scratch copy. Before the second wave's first lot: the script that counts the questions, beside `play-pool.js` |
-| W28 | **Rows of the rulebook into the file** (`SPEC-B-rules.md`): `oust` first, then 4 to 7, then 1 to 3. The pass needs 4 to 7. Later steps: what a card in play lets one do (8, W21), the deal and the draws (7), results against people (9) With `contest` (row 16) goes the exception that a card a bot has too is contested with nobody (v2.7.0; a title is contested with bots) |
+| W40 | **What we have promised the card work** (plan, 7.8). The files, the lists and the reading page are in v2.7.5; `playtest/inplay-pool.js` counts the questions. Left: thirty cards read against their text, in round 3 |
+| W28 | **The page on the rows of the rulebook** (`SPEC-B-rules.md`). The rows are in the file (rules 1.4.0, section 15, `rules-cases.json`), and the page still has code of its own for them: a bleed that is reduced and raised again, a title that is yielded, an attempt that failed, what an attempt costs. Later steps: the deal and the draws (7), results against people (9). With `contest` (row 16) goes the exception that a card a bot has too is contested with nobody (v2.7.0; a title is contested with bots) |
 | W50 | **The rest of the relay into the core** (`SPEC-D-relay.md`, steps 2 and on): `tally`, `ctrl`, `give`, the piles, the turn. `log`, `say`, `chat` and `logTo` went over with v2.7.0. Each step holds the server, the bridge and the core side by side to the same fixtures (`test-core.js --before`) |
-| W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), which option of a line was chosen (`o`), an ability of a card in play that is used without the menu's *Card action* (it comes with W21), a referendum's terms as facts |
+| W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), a referendum's terms as facts, and which option of a line was chosen on a card from the hand (`o`; a use of a card in play says it since v2.7.5) |
 | W52 | **An event waits for a line.** An `over` or a `fight` that no line of the player's own says goes with the next one they write, which may be a phase later. If a bot is held up by it, a page could send the field with an empty line -- which both halves would have to agree on |
 | W53 | **What the Stage has noted of an action outlives its table** (older than v2.7.0: the same on v2.6.198). `stgReset` forgets some of the Stage's fields and keeps the rest. Those know their action by its number, and on a new table the numbers begin at 1 again: where the first action of the last table was a referendum and that of the new one is too, it opens with the old terms filled in (`stg.terms`). Either every note goes with the table, or the numbers go on counting |
 
@@ -145,7 +137,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 ## 5. Between the halves
 - **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7; seven of the ten points were mended in v0.7.2. Hard Case and a person's directed card action that
   opens no block window have the play event now (`handoffs/REPLY-to-bot-2026-12-23-play-event.md`: how to read it, and an example of every kind). What was asked in #128 on 23 December is answered (#132): their page check holds when a client goes out before them, and the line of W39 is frozen.
-- **Theirs to us:** what the cards need of us (W40), and row 16 of part B (W28). Their handoffs up to v0.7.3, the two lines without effect and the play event are taken in (v2.7.0).
+- **Theirs to us:** what is left of W40, and row 16 of part B (W28). Their handoffs up to v0.7.3, the two lines without effect and the play event are taken in (v2.7.0).
 - **Their questions that wait for the owner** (`bot/docs/RULINGS.md`): O-51 every chat line, O-36 the wait at a contested block, O-52 a master's pool cost, O-15 diablerie by bots, O-28 the history comments,
   O-32 the abstract table's later layers. O-36 and O-52 stand there with a proposal and only want a yes.
 

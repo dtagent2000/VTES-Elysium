@@ -32,8 +32,8 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const ROOT_ONLY = new Set(['CLAUDE.md', 'README.md', 'LICENSE']);   // the same three as check-versions.js (it asserts the two lists agree); LICENSE since 23 Nov 2026
-const BOT_BUNDLE = new Set(['elysium-bot.js', 'elysium-cardfx.json', 'elysium-cardfx.js', 'elysium-twd-profile.json', 'elysium-twd-profile.js',
-                            'elysium-twd-archetypes.json', 'elysium-twd-archetypes.js', 'START-HERE-BOTS.html']);   // the same eight as check-versions.js (it asserts the two lists agree)
+const BOT_BUNDLE = new Set(['elysium-bot.js', 'elysium-cardfx.json', 'elysium-cardfx.js', 'elysium-cards.json', 'elysium-cards.js', 'elysium-twd-profile.json', 'elysium-twd-profile.js',
+                            'elysium-twd-archetypes.json', 'elysium-twd-archetypes.js', 'START-HERE-BOTS.html']);   // the same ten as check-versions.js (it asserts the two lists agree)
 
 /* our release files at the root of the monorepo `dir` lives in (dir = client/), sorted; null outside the monorepo */
 function releaseFiles(dir){

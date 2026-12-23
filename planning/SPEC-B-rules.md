@@ -98,25 +98,35 @@ referendum is cancelled.
 - Where the sources do not settle it, the answer is `null` with the code `unsettled`, and the question goes to the owner.
 
 ### 6.4 The rows, seen from here
-| your row | in v2.6.195 | what we do with it |
-|---|---|---|
-| 1 `mayAttempt` | in our page: `stgTermsOn` (terms of the action, tolls), `stgCannot` (its own text, a card on it, the acting one's) | moves first after `oust`, with `toll` as `{ blood, life, pool, mill }` |
-| 2 `awake` | in our page: `stgAwake` | moves with 1 |
-| 3 `mayReact` | in our page, spread over `playCands` and `playWhen` | we would split it: `mayReact(m, act)` for the minion, `misses` for the card and its level, `amiss` for the moment, `bill` for the price. The last three are in the file. A caller then learns *which* of them says no |
-| 4 `stands` | the test itself is in the file: `unfit(want, m, side, by)` gives the reasons | what is missing is only that somebody asks again as the action resolves. Our page does not; it goes with 5 |
-| 5 `outcome` | in the file: `success`, `blocked`, `ended` and `never`. One that a reaction ends before the block is resolved is `ended` and not `blocked` [RTR 20180719] [ANK 20200207], so nothing for a blocked action may follow. In our page: one that could not be paid | the page's part moves with 4 |
-| 6 `goesOn`, 7 `combats` | in part: a bounced bleed and Form of Mist go on; no queue of combats | yours is further. We would take your rule and your cases, and write the row from them |
-| 8 `lands` | in the file for damage and range (`damage`, `strike`), not for dodge against "cannot be dodged", nor for damage kept from being inflicted | with the combat, last |
-| 9 `turn` | in our page: whose maneuver, whose press, "nobody plays two in a row" | moves as it is |
-| 10 `ROUND` | in part: `step` of a level, `amiss` | with 8 |
-| 11 `bleedOf` | in our page: each part's condition is judged as it is played, and again when the bleed is sent on to somebody else; one that is lost gives its limited place back [RTR 20191031] [ANK 20191024] (`stgBlAt`, `stgBlAgain`) | your rule for the sum, our cases for the second target |
-| 12 `tally` | in part: `titleVotes`, `prisciBlock`, votes that count in some referendums only | moves with 11 |
-| 13 `unlockPhase` | in part: `staysLocked`, `stuns`, the reminders | after 12 |
-| 14 `holder` | not at all | your rule and your cases |
-| 15 `contest` | in our page, for people: `stgClaim`, `stgRivals`, `stgTitle` | we write it from them and from your seven cases. A card that gave the title burns when it is yielded [rulebook:title] |
-| 16 `contested` | in our page, half: it reminds a person | after 15. The wire needs no exception for it: a contested card is not sent face down (part C, section 2) |
+**All of them are in the file: rules 1.4.0, section 15, with more than 600 cases in `client/rules-cases.json`** (23 December; `RULES.ROWS` names them). Our page still uses its own functions; it takes the rows one at a time, after the other work on it.
+Each row's comment says what it reads and rests on. What this table adds is what a caller has to know, and where the sources say something else than one of us, or both of us, did.
 
-**The order: yes**, as in section 4. `oust` first: the file is right, our server and our hotseat pay one seat at a time, and they take the row in the next server release. Then 4 and 5, then 1 to 3 with the event.
+| row | what it gives | what the sources settle that a copy had otherwise |
+|---|---|---|
+| 1 `mayAttempt(m, act, T)` | `{ ok, why, toll }`, `toll`: `{ blood \| life, mill }` or null | A failed attempt keeps nobody from trying again; only a card that says so does (`failed: [{ .., out: true }]`, or `out: 'seat'` when it says it of the whole Methuselah). Bars and tolls printed on the acting minion count (`act.who`) |
+| 2 `awake(m, act)` | true, false or null | For one that has woken (`act.woke`). An unlocked minion is not awake: ask `!m.locked \|\| awake(m, act)` |
+| 3 `mayReact(m, act, card)` | `{ ok, why, price }` | The minion and the action; the card is `misses`, `amiss` and `bill`. An ally may pay with its last life [ANK 20180928-1] |
+| 4 `stands(want, target, by, side)` | true, false or null | Asked of each target; null when the text has a word that nobody has read |
+| 5 `outcome(act, how)` | 6.5 with section 7 (6) | `act.spent`: the card that cancelled it says that it may not be tried again (Denial of Aphrodite's Favor, Dark Influences, Determine) |
+| 6 `goesOn(act, n)` | `{ ok, why, act }` | The minion that blocked may block again, on the wake it had [LSJ 19991220]; `act.blocked` is set |
+| 7 `combats(act)` | `[{ via, a, b, card, ok, why }]` | One combat waits at most. One that waits when a card makes the action *fail*: `unsettled` |
+| 8 `lands(a, b, round)` | `{ a, b, ends, first, env, why }` | `first`: that strike alone, then ask again with `done`. A strike that inflicts no damage lands all the same: `'no damage'`. `env`: what a card inflicts each round beside the strikes |
+| 9 `turn(chain)` | `{ who, range }` or `{ who, goesOn }` | A press that the combat itself makes (Trap) may be answered by both |
+| 10 `ROUND`, `inStep(round, step)` | the seven steps in the words of part A; true, false or null | The end of the round comes also when the combat ended before its time |
+| 11 `bleedOf(act, T)` | `{ n, limited }` | The parts are asked for their condition every time, not only when the target changes. Two limited ones may both count [ANK 20191024]. **The sum may stand below 0 on its way**: 1 - 2 + 3 is 2 [LSJ 20080519] |
+| 12 `tally(ballots, cuts)` | `{ for, against }` | A title is worth nothing at least; a vampire may stand below nothing and make that good first |
+| 13 `unlockPhase(T, seat)` | `{ first, then, stay }` | A vampire on loan goes back before anything unlocks. What the cards in play say of the phase is `phaseLines` |
+| 14 `holder(m, T)` | `{ now, back, gone }` | "Until its owner's next unlock phase" is for good when the owner is out [LSJ 20021112] |
+| 15 `contest(T)` | `[{ id, has, unlock, now }]` | Two vampires of one Methuselah: when one yields, the other still pays in that unlock phase and has the title in the next [ANK 20230911] |
+| 16 `contested(T, card)` | `[{ id, seat, faceDown, unlock, burn }]` | A second copy of one's own is burned, also in a contest with others |
+| 17 `trait(m, ask, T)` | `{ ok, why, .. }` | New: what a trait does (blood cursed, sterile, scarce, infernal, slave, Red List), from the minion's `words` |
+
+**How to read a case.** `args` are named as in the row's signature, so one loop runs them all (`test-rules.js`, the last block). A reason stands as its `code` alone: the words may change in any release. Of an `act` that comes back only the
+keys that are named are compared. A `null` says that a key is missing (`unknown`) or that the sources leave it open (`unsettled`).
+
+**Posts that the rulings database does not have**, for whoever looks one up: [ANK 20191023](https://usenet.krcg.org/t/vekn-78044/#m0), [ANK 20230911](https://usenet.krcg.org/t/vekn-80784/#m11), [ANK 20240401](https://usenet.krcg.org/t/vekn-81330/#m2),
+[LSJ 19991220](https://usenet.krcg.org/t/XNNfxoYAXlo/#m1), [LSJ 20021112](https://usenet.krcg.org/t/Y6_dPn4ONCA/#m6), [LSJ 20080519](https://usenet.krcg.org/t/15-hfG3Bk4g/#m2), [LSJ 20090122](https://usenet.krcg.org/t/DeFNQkEZtm8/#m3),
+[LSJ 20090224](https://usenet.krcg.org/t/V3uIITe1wug/#m3), [LSJ 20090306](https://usenet.krcg.org/t/qmhs1IB5H00/#m2), [RTR 20250612](https://www.blackchantry.com/2025/06/12/new-sabbat-rules-terms-and-errata/).
 
 ### 6.5 Rows 4 and 5, with one word more than yours (23 December)
 `performed`: yes. Beside it we need `again`, and a seventh `how`, `cancelled`: a card cancels the action while it is under way (Tangle Atropos' Hand, The Kiss of Ra). It was performed and counts against
