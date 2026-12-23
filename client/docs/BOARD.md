@@ -1,12 +1,12 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
 ## 1. The order
 The owner, 22 December: the three reviews (#123, #124, #125) first, in a session of their own; then this list; then UI and UX, and the bots. #127 and #130 are on `main` since
-23 December. `main`'s client gates are red until W19 is done; our recommendation is a small release with 3.4 before the first of the three.
+23 December. (The client's gates were red on `main` from #130 until v2.6.196, which took its guide and its four new lines in.)
 
 **Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.4 are in `client/` and in the server, and the plan is the bot half's files
 and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Two things of ours stand before its second wave of cards, W27 and W28, and they come after 3.1; what else we have
@@ -60,12 +60,11 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 - *Q4* A save taken while a seat is in the middle of a move is saved, and the host is told which seat.
 - *Q5* A hotseat table is not saved over a reload for now, and the page says so.
 
-All nine findings are confirmed, 01 to 03 also in a browser. The comments of #123 hold the evidence of two cross-checks, seven rules for the mending, each kept in one place,
-and the tests. 01, 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195. Two more findings in the same code are with the owner and are not written here.
+W1, the hand shown to everybody (01), went out alone in client v2.6.196. All nine findings are confirmed, 01 to 03 also in a browser. The comments of #123 hold the evidence of two cross-checks, seven rules for the mending, each kept in one place,
+and the tests. 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195. Two more findings in the same code are with the owner and are not written here.
 
 | | | |
 |---|---|---|
-| W1 | **Hand cards are shown to everybody** (01) after a loaded match, a rejoin or a seat takeover; on the open table too, with the suggested setup | Critical. First, and in a release of its own |
 | W2 | **The server's copy of a table is wiped** while the question about it stands open (02), and four more faults on the same path. Q1 takes the question away | Critical |
 | W3 | **A named save loses cards** for as long as its room plays on (03) | High; small, server only |
 | W4 | **A save gets an old hand**: the hand is sent only when the table is quiet (04) | High |
@@ -73,6 +72,7 @@ and the tests. 01, 03, 05, 07, 08 and 09 give the same wrong values on v2.6.195.
 | W6 | Pool and the Edge are lost for a table with no cards (05) | Medium |
 | W7 | A hotseat or a lobby deletes or overwrites the saved solo game (06) | Medium |
 | W8 | Undo inside a burst of the wheel (07); a phase set to 0 and a converted card at a hand-off (08, 09) | Low |
+| W41 | **Older faults that the two reviews of v2.6.196 met**, all in v2.6.195 too. The ready cards of a Structured board move right and down at every restore, in a large window off the screen. *Discard this card* on another player's card in the Played tab discards one's own card of the same number, and a card name in the log can lead to one's own card. A dropped line, or a restart of the server, throws the spectators out of a room with a password. Classic: the pool globe jumps to its default place after a loaded match or a takeover, and a torpored vampire with a card on it jumps when the card is pointed at. *Burn to my ash* loses one's own vampire on another board; a card given twice before the answer lies there twice; "Your turn" is missing after a rejoin | High to low |
 
 `uiDialog` has no queue: a second question while the first is open is answered by the same press. It is one of the four in W2, and the only cause that was found for a double
 click on the library that drew nothing and then two.
@@ -103,13 +103,13 @@ new bench. What was found stands here; W26, W36 and W38 were seen at the table w
 
 | | |
 |---|---|
-| W19 | **Consume it** (`SKILLS.md`). Three of `main`'s checks are red with this one cause: the embedded guide, the client suite's check of it, and four lines without an example in the canary. Every branch taken from `main` inherits them. Embed the guide and drop our own note above it; an example of each of the four lines; the Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up (today it goes on showing the attempt). The detour after a person's Obedience (`No`, `+0 bleed`, `combat ends`) can go: the bots read `VAMP's action ends unsuccessfully.` |
+| W19 | **What is left of consuming it** (the guide and the canary's examples went with client v2.6.196). The Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up (today it goes on showing the attempt). The detour after a person's Obedience (`No`, `+0 bleed` with `It resolves`, `combat ends`) can go: the bots read `VAMP's action ends unsuccessfully.` A rescue from another Methuselah's torpor is ready when it resolves, not when it is announced (and see W38); a retainer brought into play may be written as `employs CARD (WHY …)` |
 | W20 | **Two Methuselahs ousted by one event**: the one ousted first is still the predator of the second, so the victory point is theirs and the pool nobody's. `RULES.oust` has it right; the server and the hotseat pay one seat at a time. In the same server release as W3 and W15 |
 | W26 | **A title contested with a bot.** The bots follow the rule since v0.7.2, with our two marks on the card. We still leave them out (`stgRivals`, and the condition in the reminder), so the bot says at the table that none of the two has the title and gives its own up for a round, while the person goes on voting with theirs. Without the exception both sides pay, yield and win back (tried on a copy). Our mark goes on as the contest begins and not with the first payment, for a bot reads nothing else |
 | W36 | **Who blocks is learnt too late, or not at all.** A bot says *Block!* first and names its minion half a second later. *(a)* A term a person has told *before* the attempt is counted by nobody: with Safe Passage [for] against a War Ghoul, or Perfect Paragon [PRE] against a younger vampire, it stands 0 to 0 and the block holds. `stgSeedBlock` asks `stgUnread` as the attempt opens, when there is no name yet. *(b)* One told *during* the attempt counts, and then stays on the counter: the bot's next minion sees a stealth that is not there for it, and does not try. *(c)* When the name comes with the card (`VAMP plays CARD: +N intercept.`, which PROTOCOL §12 calls its carrier) it is never learnt, and the Stage says that *a blocker* blocks you. On a copy (a) and (c) went away with two lines: weigh again when the name comes, and take the name from that line (`case 'boost'` in the rules file) |
 | W37 | **A contested card with a bot as rival:** the page asks the person for 1 pool a turn, and the bot neither pays nor yields. An exception until both have the rule (#128, part B, row 16) |
 | W38 | **A bot rescues a person's vampire from torpor:** the page takes it out as the action resolves, but not the blood it pays. That stands in the line (`NAME pays N`), and the bot's chat asks the player to do it |
-| W39 | `CARD has no effect: WHY. Its cost is not paid.` (a bot's rush at a minion that has unlocked): the Stage stands in the fight until the turn is over. The line is in no handoff; whether it is frozen was asked in #128 |
+| W39 | `CARD has no effect: WHY. Its cost is not paid.` (a bot's rush at a minion that has unlocked): the Stage stands in the fight until the turn is over. Frozen since 23 December, and with it a second line that the Stage does not know either, `The KIND has no target: NAME was ousted in its window.`: both say that nobody blocked, the action is over, and it was successful without effect (`bot/docs/handoffs/HANDOFF-to-main-2026-12-23-no-effect.md`) |
 
 ### 3.5 Cards and the Stage
 
@@ -172,9 +172,8 @@ new bench. What was found stands here; W26, W36 and W38 were seen at the table w
 
 ## 5. Between the halves
 - **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7; seven of the ten points were mended in v0.7.2. Hard Case and a person's directed card action that
-  opens no block window wait for the play event. Asked in #128 on 23 December: two cases of their page budget's check run in the strict mode and turn their gates red on `main` whenever a client goes out
-  before them, and whether the line of W39 is frozen.
-- **Theirs to us:** the handoffs of v0.7.1 and v0.7.2 (3.4), the play event (W27), and what the cards need of us (W40).
+  opens no block window wait for the play event. What was asked in #128 on 23 December is answered (#132): their page check holds when a client goes out before them, and the line of W39 is frozen.
+- **Theirs to us:** the handoffs of v0.7.1 and v0.7.2 (3.4) and of the two lines without effect (W39), the play event (W27), and what the cards need of us (W40).
 - **Their questions that wait for the owner** (`bot/docs/RULINGS.md`): O-51 every chat line, O-36 the wait at a contested block, O-52 a master's pool cost, O-15 diablerie by bots, O-28 the history comments,
   O-32 the abstract table's later layers. O-36 and O-52 stand there with a proposal and only want a yes.
 

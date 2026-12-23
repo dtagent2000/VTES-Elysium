@@ -2815,7 +2815,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
   <li><a href="#hb-setup">Setting up a table</a></li>
   <li><a href="#hb-play">How a bot plays</a></li>
   <li><a href="#hb-controls">Controls</a></li>
-  <li class="ver">bot v0.7.0 · client v2.6.179</li>
+  <li class="ver">bot v0.7.2 · client v2.6.179</li>
 </ul></nav>
 
 <header class="hero">
@@ -3021,9 +3021,10 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
     </div>
   </details>
   <details>
-    <summary>Rushing a bot's vampire <span class="sub">— set the target, play the card, type rush</span></summary>
+    <summary>Rushing a bot's vampire <span class="sub">— on the Stage, or: set the target, play the card, type rush</span></summary>
     <div>
-      <p>The bots play their own rush cards, but they do not yet read one of yours (Bum's Rush, Harass and friends) from your play line, so the card alone tells them nothing. The table's interim rule, until a later round builds that reader:</p>
+      <p><strong>With the helpers on, from client v2.6.194:</strong> play the rush card and choose whom it goes for, or press <span class="menu">Rush</span> on the Stage. The client then writes the line the bots read, <em>“Lisa enters combat with Name's Colette (Bum's Rush).”</em>, and the bot answers as it answers another bot: it may try to block first, and it defends. There is nothing to type.</p>
+      <p><strong>Without the helpers, or on an older client,</strong> the card alone (Bum's Rush, Harass and friends) tells the bots nothing. Then:</p>
       <ol class="flow">
         <li><b>Set the target.</b> Right-click the bot's vampire → <span class="menu">⌖ Set as target</span>.</li>
         <li><b>Play your rush card</b> from hand (or use <span class="menu">Actions → Card action</span> on your vampire). The client's line carries the aim: <em>“Lisa plays Bum's Rush. Target: Name's Colette.”</em></li>
@@ -3047,7 +3048,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
   <details>
     <summary>Politics <span class="sub">— calling and voting</span></summary>
     <div>
-      <p>A bot with a title calls referendums when it holds the votes: <em>Kine Resources Contested</em> and <em>Parity Shift</em> against its prey, or a bloat when that pays more. It announces the terms, opens the Vote counter and casts its own votes there; you cast yours with <span class="menu">Vote → Cast votes → For/Against…</span> or the counter's +/−. <span class="phrase">❗ Hold on…</span> buys thinking time; <span class="phrase">Pass</span> or <span class="phrase">No</span> means “no votes from me” (typing <code>abstain</code> does the same); pressing <span class="phrase">It resolves</span> or the counter's Resolve ends the poll and the bot announces the result at once. When its referendum moves its own pool it says so, as any voter does: <span class="bot"><b>Name:</b> I gain 3 pool from the referendum. Pool: 23.</span></p>
+      <p>A bot with a title calls referendums when it holds the votes: <em>Kine Resources Contested</em> and <em>Parity Shift</em> against its prey, or a bloat when that pays more. It announces the terms, opens the Vote counter and casts its own votes there; you cast yours with <span class="menu">Vote → Cast votes → For/Against…</span> or the counter's +/−. <span class="phrase">❗ Hold on…</span> buys thinking time; <span class="phrase">Pass</span> or <span class="phrase">No</span> means “no votes from me” (typing <code>abstain</code> does the same); pressing <span class="phrase">It resolves</span> or the counter's Resolve ends the poll and the bot announces the result at once. When its referendum moves its own pool it says so, as any voter does: <span class="bot"><b>Name:</b> I gain 3 pool from the referendum. Pool: 23.</span> A title that two vampires claim (the prince and the baron of one city) counts for neither: in its unlock phase the bot burns 1 blood from its vampire or yields, and <em>Title contested</em> or <em>Title yielded</em> stands on the card.</p>
       <p>As a voter the bot is deliberately simple for now: it votes <strong>against</strong> a referendum that costs it pool or that helps its prey more than itself, <strong>for</strong> one that helps it more, and abstains otherwise. No bargaining, no vote-trading, no table diplomacy yet.</p>
     </div>
   </details>
@@ -3065,11 +3066,11 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
   <h3>Where its understanding ends</h3>
   <div class="gap">
     <p><b>Revelations against a bot.</b> Play it with the bot as your prey (whatever your target says, the card goes to your prey). At inferior the bot reveals its hand to you privately and asks you to pick: <span class="menu">⌖ target</span> the card in what it revealed, or type <code>discard CARD</code>; it discards that card and draws. At superior it plays with an open hand until the card leaves play.</p>
-    <p><b>Haven Uncovered on your vampire.</b> When a bot puts it there, the log says so (<em>“Hanna plays Haven Uncovered — on Lisa's Colette.”</em>); any minion may then enter combat with Colette. A bot's rush through it reads <em>“Ryan enters combat with Lisa's Colette (Haven Uncovered).”</em> and asks <em>Block?</em> as usual; Colette does not lock, and the rushing vampire is the acting minion. The bot does not read a Haven Uncovered that you play, and your own rush through one on a bot's vampire goes by <code>rush</code> in chat like a rush card — the bot then locks its vampire as it would for a rush card, which a Haven rush does not do: unlock it by hand.</p>
+    <p><b>Haven Uncovered on your vampire.</b> When a bot puts it there, the log says so (<em>“Hanna plays Haven Uncovered — on Lisa's Colette.”</em>); any minion may then enter combat with Colette. A bot's rush through it reads <em>“Ryan enters combat with Lisa's Colette (Haven Uncovered).”</em> and asks <em>Block?</em> as usual; Colette does not lock, and the rushing vampire is the acting minion. Your own rush through one reaches the bot in the same words when the Stage writes it (client v2.6.194, helpers on). Without it, use <code>rush</code> in chat as for a rush card — the bot then locks its vampire as it would for a rush card, which a Haven rush does not do: unlock it by hand.</p>
     <p><b>A bot's Priority Contract and rush cards.</b> A bot puts Priority Contract on its prey's vampire and names one of its Banu Haqim: <em>“Hanna plays Priority Contract — on Lisa's Colette, chosen: Kasim.”</em> Only Kasim may then enter combat with Colette through it, on Haven's terms (<em>“Kasim enters combat with Lisa's Colette (Priority Contract).”</em>; Colette does not lock). When Colette leaves the ready region the bot burns the contract for its pool and says why: <em>“Hanna burns Priority Contract and gains 3 pool (Lisa's Colette went to torpor).”</em> A rush card from a bot's hand reads the same way with its level, <em>“Ryan enters combat with Lisa's Colette (Fleetness [CEL]).”</em>, and its <em>Block?</em> names the card. After a Hunter's Mark [CEL][THA] the bot tells you in chat that Colette cannot strike: combat ends in the first round. A card a bot puts on a vampire is an undirected action (its prey and predator may block): <em>“Kasim plays Biothaumaturgic Experiment [THA] — on Bijou.”</em> The bots do not read your Priority Contract yet: a rush through it goes by <code>rush</code> in chat, as through your Haven Uncovered (unlock the bot's vampire by hand).</p>
     <p><b>Your Toreador Grand Ball.</b> Play it with one of your two Toreador as the acting vampire and <span class="menu">⌖ target</span> the other, then lock one: the bots read the free one from that line and the lock (a token naming the card on the free one works too). When they cannot tell — no pair on the line, no such token, and two or more of your Toreador left unlocked — the bot that speaks for the table asks once after your master phase: <em>“Lisa, your Toreador Grand Ball: which Toreador acts unblocked — Colette or Massimo?”</em> Answer with the name in chat before your turn ends; a later answer corrects an earlier one. Until the bots know, none of them blocks a non-bleed action of any of your Toreador while the Ball is in play; once they know, only the free one's.</p>
     <p><b>Cards outside the curated set.</b> Your uncurated card is a “plays X” line to the bot; it will ask about pool loss and otherwise let it be. Effects on the bot's board that come from your permanents must be applied by hand.</p>
-    <p><b>Your rush cards.</b> The bots play their own rush cards (above) but do not read yours from your play line yet, so your rush needs the target + <code>rush</code> in chat (above) until a later round builds that reader.</p>
+    <p><b>Your rush cards.</b> From client v2.6.194, with the helpers on, the client writes your rush in the bots' own words, the card and its level with it. Without that line your rush needs the target + <code>rush</code> in chat (above).</p>
     <p><b>Combat against a human.</b> The bot reads your strikes, maneuvers and presses from the <span class="menu">Combat ▸</span> menu lines; anything you do not announce falls back to the rulebook default. Against you the bot maneuvers to long only, and it does not answer your maneuver with one of its own yet. Additional strikes come after the first pair: declare yours with <span class="menu">Combat ▸ Additional strike</span> (or the panel's <em>+ Additional</em>) and the bot asks for that strike; when the bot plays Quickness, Pursuit or Arms of Ahriman it says so in the log and asks whether you take one too.</p>
     <p><b>Politics is minimal.</b> Straight for/against by self-interest; no deals.</p>
     <p><b>Deck reading is young.</b> The bot reads your deck from your crypt's clan and the cards you have shown, against the TWDA (see <a href="#hb-about">About the bots</a>). Today that expectation shapes its combat choices (how hard it expects you to hit, whether you can press) and its blocks (whether the fight a block buys is worth the bleed it stops); its own bounce timing and the archetype labels themselves do not lean on it yet. A casual deck that looks like no tournament deck simply gets the clan's average.</p>
@@ -3201,7 +3202,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
 </main>
 
 <footer>
-  Elysium bots — start here · bot <b>v0.7.0</b>, client <b>v2.6.179</b> / server srv-2.6.51, cardfx 455 curated / 1,673 modelled library effects, TWDA profile of 4,672 decks and 42 archetype signatures · 22 December 2026. Bots are pre-alpha; report what looks wrong through <em>Report a problem</em> or the Tools feedback channel on the V:TES Discord.
+  Elysium bots — start here · bot <b>v0.7.2</b>, client <b>v2.6.179</b> / server srv-2.6.51, cardfx 455 curated / 1,673 modelled library effects, TWDA profile of 4,672 decks and 42 archetype signatures · 22 December 2026. Bots are pre-alpha; report what looks wrong through <em>Report a problem</em> or the Tools feedback channel on the V:TES Discord.
 </footer>
 <!-- @@/HELP:bots -->
 </template>
@@ -3562,7 +3563,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.6.195';   // v2.6.195 (22 Dec 2026, READ THE CARD; pure client, srv-2.6.56 unchanged -- purge the client; no new verb or field; bot v0.7.0 beside, its guide embedded and its 13 V5 decks in the menu): who may play a card, at which level, for how much, on whom, when, and where it ends up is read from the card's own text and from every card in play, and was tried on every card of the pool. The price is the table's: what adds to it and what takes off it counts, for the one it names; one that can no longer be paid in full leaves the action without effect. A number that hangs on something (a clan, a title, the target's pool, the Edge) counts while it is so, and is asked for where nobody can see it. What a card needs and is not there is said before anything is paid; a card that is not for this moment says why, and can still be played. Whom a modifier or a reaction is for is asked, and said in the bots' own words; a card that waits for a condition goes where it says once that is met. Titles, sects, votes, hand size, unlocking and the reminders of a phase follow the cards that give or take them. A title two players claim is nobody's until one of them yields it, and a card cancelled as it is played takes its action back. What an action asks of a blocker or of a reaction stands on the button, is held to and is paid, a bot's and a person's alike; who cannot block is no answer, and the question says why. In a combat each card is offered at the step and at the level that does something there, and holds for as long as it says. One press of Undo takes back a play with its price, its numbers, its action and the card drawn for it, on every screen. What a card leaves for its player to do stands under the Stage, its tab holds the cards of the turn, and numbers with no card behind them are under By hand.
+const VERSION='2.6.196';   // v2.6.196 (23 Dec 2026, THE HAND STAYS HIDDEN; pure client, srv-2.6.56 unchanged -- purge the client; no new verb or field; bot v0.7.2 beside, its guide embedded): after a loaded match, a rejoin or a seat takeover some cards of the hand went out with the board to everybody at the table, spectators included. The board and the hand came back numbered from the same beginning, so a card of the hand stood where a card of the board lay. An id belongs to ONE card now: the board comes back under the ids it was published with, the counter starts past every id in use, and a second card that asks for a taken one gets a fresh one. What a zone lists but does not hold is never published; it is left out and reported, without its name. A card that the server's copy holds both on the table and in the hand is kept twice, the one on the table face down, and named to its player alone (the owner's decision). A saved solo game comes back the same way: a card lies once, in the zone it names. The Bots page is the guide of v0.7.2, and our note above it is down to what the guide lacks.
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.2.0';
@@ -8884,7 +8885,7 @@ $('#aboutClose').addEventListener('click',closeOverlay);
 
 /* ---------- Help pages (v2.6.127): Menu → Help → Bots / Local server ---------- */
 const HELP_DOCS={                                                   // key -> the <template> holding the page (markup embedded by embed-help.js between the @@HELP markers) + the title the modal header and the standalone tab show
-  bots:  {tpl:'helpDocBots',   title:'Playing with Elysium bots', add:'<div class="note"><b>Newer than this guide (client v2.6.194).</b> Bots play on a <em>Classic</em> board too, offline and online: the board style is yours to choose. An action or a combat with a bot runs on the <em>Stage</em>, the panel under the menu bar: it asks the bot\u2019s questions and holds the answers, so you need not type them. To attack a bot\u2019s vampire, play your rush card and choose whom, or press <em>Rush</em> when a minion\u2019s own text or a card in play lets it: the bot answers, and you need not type <code>rush</code>. After your <em>No block</em> a bot tells you once more what the bleed is, and that is when you bounce or reduce it. And with <em>Do the bookkeeping for me</em> on, your client takes your pool and your vampire\u2019s blood off itself.</div>'},
+  bots:  {tpl:'helpDocBots',   title:'Playing with Elysium bots', add:'<div class="note"><b>Beside this guide (client v2.6.193 and later).</b> An action or a combat with a bot runs on the <em>Stage</em>, the panel under the menu bar: it asks the bot\u2019s questions and holds the answers, so you need not type them. After your <em>No block</em> a bot tells you once more what the bleed is, and that is when you bounce or reduce it. With <em>Do the bookkeeping for me</em> on, your client does change your pool, your vampires\u2019 blood and the Edge for you, where the guide asks you to do it yourself.</div>'},
   server:{tpl:'helpDocServer', title:'Running your own server'}
 };
 let _helpCur=null;                                                  // which page the modal shows -- the ↗ button opens THAT one
@@ -12609,19 +12610,19 @@ const MP_HANDLERS = {
     if(m.tableLayout!==undefined) net.tableLayout=(m.tableLayout==='large')?'large':'';   // v2.6.153: absent keeps the room's (you are already in it)
     tableLayoutSync(true);
     closeOverlay();
-    clearTable();
+    clearTable(); twiceNote='';
     if(m.deckName){ state.deckName=m.deckName; $('#deckName').textContent='· '+state.deckName; }
     if(m.pub && (m.pub.cards||[]).length) restoreFromPub(m.pub);
     net.deckUp=true; setPileN({lib:m.lib||0, crypt:m.crypt||0});
     if(m.escrowSalt) net.escrowSalt=m.escrowSalt;
-    const handBack = m.handBlob ? tryRestoreHandBlob(m.handBlob) : false;
+    const handBack = m.handBlob ? tryRestoreHandBlob(m.handBlob) : false, twice = twiceNote ? ' '+twiceNote : '', long = twice ? 8000 : undefined;   // v2.6.196: this toast takes the place of the one restoreTwice has just shown
     if(m.loaded){
       mpStatus('Match loaded.');
-      toast('💾 Match “'+(m.loaded)+'” loaded — '+(handBack?'board and hand restored.':'board restored, hand starts empty.'));
+      toast('💾 Match “'+(m.loaded)+'” loaded — '+(handBack?'board and hand restored.':'board restored, hand starts empty.')+twice, long);
       log('<span class="sysline">You loaded the saved match “'+esc(m.loaded)+'” — your deck and public board are restored'+(handBack?' along with your hidden hand':'; your hand starts empty')+'. Other players can rejoin with their names to retake their seats.</span>', true);
     } else {
       mpStatus('You took over seat '+(m.seat||'?')+'.');
-      toast('🪑 You took over seat '+(m.seat||'?')+' — '+(handBack?'board and hand carried over.':'board carried over, hand starts empty.'));
+      toast('🪑 You took over seat '+(m.seat||'?')+' — '+(handBack?'board and hand carried over.':'board carried over, hand starts empty.')+twice, long);
       log('<span class="sysline">You took over seat '+(m.seat||'?')+' — the deck and public board carried over'+(handBack?', including the hidden hand':'; the hand starts empty')+'.</span>', true);
     }
     startMatchClock();
@@ -13406,12 +13407,14 @@ function serializeHand(){
              controller:c.controller||null, owner:c.owner||null, path:c.path||undefined, sup:c.sup||undefined }; }).filter(Boolean);
 }
 
-function restoreHand(arr){
-  if(!Array.isArray(arr)) return;
+function restoreHand(arr){                                      // -> the names of the cards the copy held twice (v2.6.196)
+  const twice=[]; if(!Array.isArray(arr)) return twice;
   [...state.zones.hand].forEach(id=>{ const c=state.cards.get(id); if(c){ try{ c.el.remove(); }catch(e){} state.cards.delete(id); } });
-  state.zones.hand=[];
+  state.zones.hand=[]; keepIds(arr.map(sc=>sc.id));
   arr.forEach(sc=>{
-    const c=makeCard(String(sc.name||'Card'), sc.kind==='crypt'?'crypt':'lib', String(sc.id||''));
+    const had=state.cards.get(String(sc.id||'')), c=makeCard(String(sc.name||'Card'), sc.kind==='crypt'?'crypt':'lib', sc.id);
+    if(had && had.name===c.name){ twice.push(c.name);             // its id lies on the table already. Both stay: an old copy holds two kinds of such pairs, and nothing in it says which one it is (restoreTwice)
+      if(COUNTER_ZONES.includes(had.zone)){ had.faceDown=true; freeFaceSync(had); } }   // ... and the table does not read a name that may be a hand card's: that copy lies face down until its player has decided
     c.zone='hand'; c.faceDown=false;
     c.blood=sc.blood||0; c.blue=sc.blue||0; c.green=sc.green||0;
     c.counters=Array.isArray(sc.counters)?[...sc.counters]:[];
@@ -13421,6 +13424,15 @@ function restoreHand(arr){
     renderCounters(c); c.el.title=cardTitle(c);
   });
   layout();
+  return twice;
+}
+let twiceNote='';                                                  // what the toast says, for the one that follows at once (took)
+function restoreTwice(names, table){                               // v2.6.196: a card played while the server's copy of the hand was behind (then the one on the table is right), or a hand card an older version put on the table (then the one in the hand is). Only the player can tell, so both are kept and named -- to this player alone: a private line is neither relayed, archived nor sent with a crash report. `table`: the copy of the board itself lists the card twice
+  if(!names.length) return;
+  const many=names.length>1;
+  log('<span class="sysline">The server\u2019s copy of your seat held '+(many?'these cards':'this card')+' twice'+(table ? ' on the table' : ', on the table and in your hand')+': '+names.map(n=>'<b>'+esc(n)+'</b>').join(', ')+'. '
+    +(table ? 'Both copies are there' : 'Both copies are kept, the one on the table face down')+' \u2014 please burn the one that is wrong.</span>', true, true);
+  twiceNote=names.length+' card'+(many?'s':'')+' came back twice \u2014 the log names '+(many?'them':'it')+'.'; toast(twiceNote, 6000);
 }
 
 function tryRestoreHandBlob(blob){
@@ -13429,7 +13441,7 @@ function tryRestoreHandBlob(blob){
   if(!key) return false;                       // no password in memory → rely on local state
   const json=ESC.decrypt(key, blob);
   if(!json) return false;                      // wrong password / tampered / corrupt
-  try{ restoreHand(JSON.parse(json)); lastHandSig=JSON.stringify(serializeHand()); return true; }
+  try{ const twice=restoreHand(JSON.parse(json)), sig=JSON.stringify(serializeHand()); lastHandSig=sig===json ? sig : ''; restoreTwice(twice); return true; }   // a card that got a new id: the hand goes to the server again, or the next reload finds the same pair
   catch(e){ dbg('restoreHandBlob', e); return false; }
 }
 
@@ -17892,8 +17904,15 @@ function pubInv(x,y){   return l2pub.on ? { x:l2pub.bx+(x-l2pub.ox)/l2pub.s, y:l
 
 function readyToCanon(x,y){ return pubInv(x,y); }   // a display point on the ready region → canonical (move() uses this)
 
+function cardIdNo(id){ const m=/^c(\d{1,9})$/.exec(String(id)); return m ? +m[1] : 0; }   // the number in one of this client's own ids (c12 -> 12); 0 for a given card's (g...), a bot's, or none
+function keepIds(ids){ ids.forEach(id=>{ state.seq=Math.max(state.seq, cardIdNo(id)); }); }   // v2.6.196: the counter goes past ids that are about to be used, so that no fresh card takes one of them first
 function makeCard(name, kind, fid){
-  const id=fid || 'c'+(++state.seq);
+  /* v2.6.196 (THE HAND STAYS HIDDEN): an id belongs to ONE card. A supplied id is used only while it is free; if another card holds it, this one
+     gets a fresh id -- a caller that supplies one reads c.id back. Until v2.6.195 the second card took the first one's place in state.cards while the
+     zones kept the id: after a restore the hand's c1-c4 stood where the board's c1-c4 lay, and buildPub published them face up. */
+  let id=fid==null ? '' : String(fid);
+  if(!id || state.cards.has(id)) do id='c'+(++state.seq); while(state.cards.has(id));
+  else keepIds([id]);
   const c={ id, name, kind, zone:null, x:0, y:0, locked:false, faceDown:true,
             blood:0, blue:0, green:0, controller:null, owner:null,
             counters:[], host:null, attached:[], z:0, zc:0, loaded:false, lastTap:0, wlast:0, path:null, sup:null, noPath:false };
@@ -17901,7 +17920,7 @@ function makeCard(name, kind, fid){
 
   const el=document.createElement('div');
   el.className='card '+(kind==='crypt'?'kcrypt':'klib')+' down';
-  el.id=id; el.title=name; el.dataset.cardName=name;
+  el.id='card-'+id; el.title=name; el.dataset.cardName=name;       // v2.6.196: prefixed, as a token's is -- some ids come from another player's client, and one that spelled a page element's would stand in front of it for $()
   el.innerHTML='<div class="face back">'+ANKH+
                '<img class="backimg" alt="" draggable="false" src="'+(kind==='crypt'?BACKS.crypt:BACKS.lib)+'"></div>'+
                '<img class="face front" alt="" draggable="false" decoding="async">'+
@@ -18077,24 +18096,28 @@ function restoreGame(json, opts){
     if(!opts.silent) uiAlert('That does not look like a valid Elysium save.');
     return false;
   }
-  const has=new Set(d.cards.map(k=>String(k.id))); clearTable({keepLog:opts.keepLog, restore:!!opts.handoff});   // cli-2.6.164 (B-7)
+  const has=new Map(); d.cards.forEach(k=>{ if(!has.has(String(k.id))) has.set(String(k.id), k.host||null); }); clearTable({keepLog:opts.keepLog, restore:!!opts.handoff});   // cli-2.6.164 (B-7)
   board.classList.add('no-anim');   // suppress the .42s card transition so newly-created cards don't fly in from (0,0); removed after the current call stack (rAF fires after any caller's own layout() calls too)
   state.deckName=d.deckName||'';
   $('#deckName').textContent=state.deckName ? '· '+state.deckName : '';
+  keepIds(d.cards.map(sc=>sc.id));
   d.cards.forEach(sc=>{
-    const c=makeCard(String(sc.name||'Card'), sc.kind==='crypt'?'crypt':'lib', String(sc.id));
+    const c=makeCard(String(sc.name||'Card'), sc.kind==='crypt'?'crypt':'lib', sc.id);
     c.zone=sc.zone; c.x=sc.x||0; c.y=sc.y||0; c.z=sc.z||0;
     if((d.lay||1)<2 && c.zone==='ready'){ const bh=board.clientHeight||600; let f=(c.y-0.29*bh)/(0.445*bh); f=f<0?0:(f>1?1:f); c.y=0.025*bh+f*0.445*bh; }   // Ready moved to the top: lift pre-flip saves into the new band
     c.locked=!!sc.locked; c.faceDown=!!sc.faceDown;
     c.blood=sc.blood||0; c.blue=sc.blue||0; c.green=sc.green||0;
     c.counters=Array.isArray(sc.counters)?[...sc.counters]:[];
     c.host=has.has(sc.host) ? sc.host : null;                       // a save made while a card on another one had left the table (v2.6.194) opens again
-    c.attached=Array.isArray(sc.attached)?sc.attached.filter(id=>has.has(id)):[];
+    c.attached=Array.isArray(sc.attached)?sc.attached.filter(id=>has.get(id)===sc.id):[];
     c.controller=sc.controller||null; c.owner=sc.owner||null; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null;
     renderCounters(c); c.el.title=cardTitle(c);
   });
-  for(const z of Object.keys(state.zones))
-    state.zones[z]=Array.isArray(d.zones[z]) ? d.zones[z].filter(id=>state.cards.has(id)) : [];
+  state.cards.forEach(c=>{ const h=c.host && state.cards.get(c.host); if(c.host && !(h && h.attached.includes(c.id))) c.host=null; });   // v2.6.196: a card lies on another one only if both say so. A save an older version made after a restore has a hand card where the bearer, or the card it bore, used to be
+  { const lies=new Set();                                           // v2.6.196: a card lies in the one zone it names, once -- a save an older version made after a restore listed four hand cards in the uncontrolled region too
+    for(const z of Object.keys(state.zones))
+      state.zones[z]=Array.isArray(d.zones[z]) ? d.zones[z].filter(id=>{ const c=state.cards.get(id), ok=!!c && c.zone===z && !lies.has(id); if(ok) lies.add(id); return ok; }) : [];
+    state.cards.forEach(c=>{ if(state.zones[c.zone] && !lies.has(c.id)) state.zones[c.zone].push(c.id); }); }
   state.target = (d.target && state.cards.has(d.target)) ? d.target : null;   // restore the seat's local target so it survives hotseat hand-off
   net.rtarget = (d.rtarget && typeof d.rtarget==='object' && d.rtarget.seat!=null) ? d.rtarget : null;   // restore the seat's cross-board target too (parallel to state.target). Not validated against state.cards — it points at ANOTHER seat's board (net.boards[seat].pub), and the existing snapshot/roster pruning (7118-7121 / 7141-7144) nulls it if that card is gone. Clearing it here is what stops the previous active player's target leaking onto the new one on a hotseat hand-off.
   state.targetUsed = !!d.targetUsed && !!(state.target || net.rtarget);   // v2.6.175: the seat's used-flag comes back with its aim -- a hotseat hand-off must not hand one seat's flag to the next
@@ -18107,7 +18130,7 @@ function restoreGame(json, opts){
   state.cryptDrawHistory=Array.isArray(d.cryptDrawHistory)?[...d.cryptDrawHistory]:[];
   state.discardHistory=Array.isArray(d.discardHistory)?[...d.discardHistory]:[];
   state.masterBonus=d.masterBonus||0; state.due=dueOf(d.due);
-  state.seq=Math.max(d.seq||0, ...[...state.cards.keys()].map(k=>parseInt(String(k).slice(1),10)||0), 0);
+  state.seq=Math.max(state.seq, Math.min(1e12, d.seq>0 ? Math.floor(d.seq) : 0));                          // past every id on the board (keepIds) and every id the seat has given out
   state.topZ=Math.max(d.topZ||100, 100);
   if(!opts.keepLog){                                          // hotseat swap keeps the shared table log
     curLines=Array.isArray(d.curLines)?[...d.curLines]:[];
@@ -18151,7 +18174,7 @@ function buildPub(){
     target: net.rtarget ? {seat:net.rtarget.seat, cid:net.rtarget.cid}
           : (state.target && inRoom() ? {seat:mySeat(), cid:state.target} : undefined),
     cards: PUBZ.flatMap(z=>state.zones[z].map(id=>{
-      const c=state.cards.get(id);
+      const c=state.cards.get(id); if(!c || c.zone!==z){ pubLeftOut(z, id, c); return null; }
       return { id:c.id, name:c.name, kind:c.kind, zone:z,
                x:Math.round(c.x), y:Math.round(c.y),
                locked:c.locked||undefined, faceDown:c.faceDown||undefined,
@@ -18162,8 +18185,18 @@ function buildPub(){
                actSt:c.actSt||undefined, _avSeq:c._avSeq||undefined,
                attached:c.attached.length?[...c.attached]:undefined,
                path:c.path||undefined, sup:c.sup||undefined };
-    }))
+    }).filter(Boolean))
   };
+}
+/* v2.6.196 (THE HAND STAYS HIDDEN): the second lock. What the table is sent of a zone is only what truly lies there: an entry without a card, or
+   whose card names another zone (the hand), is left out and counted. A state that is broken in a way nobody has thought of yet then shows as a
+   missing card -- never as a hand card, and never as an error that stops the seat from publishing. It should not happen, so the first one of a
+   page is reported like any other error (zones and the number, no names). */
+let _pubLeftOut=0;
+function pubLeftOut(z, id, c){
+  if(_pubLeftOut++) return;
+  const e=new Error('buildPub: an entry in '+z+' '+(!c ? 'without a card' : 'whose card names '+(state.zones[c.zone] ? c.zone : 'no zone')));
+  dbg('buildPub', e); onClientError(e.message, 'buildPub', 0, 0, e.stack);
 }
 
 /* ---------- Render: layout engine, card visuals, placement ---------- */
@@ -21269,10 +21302,11 @@ function showSay(i, who, seat){
 function restoreFromPub(pub){
   const sx=(board.clientWidth-CW)/Math.max(1,(pub.bw||board.clientWidth)-CW);
   const sy=(board.clientHeight-CH)/Math.max(1,(pub.bh||board.clientHeight)-CH);
-  const made=new Map(), _fb=freeBoard();
+  const made=new Map(), _fb=freeBoard(), twice=[];
+  keepIds((pub.cards||[]).map(pc=>pc.id));                          // v2.6.196: the cards come back under the ids the table knows them by (another seat's aim, a recall and the server's ledger still find them), and the hand's own ids stay the hand's
   (pub.cards||[]).forEach(pc=>{
-    const c=makeCard(String(pc.name||'Card'), pc.kind==='crypt'?'crypt':'lib');
-    made.set(pc.id,c);
+    const c=makeCard(String(pc.name||'Card'), pc.kind==='crypt'?'crypt':'lib', pc.id), had=made.get(pc.id);
+    if(had && had.name===c.name) twice.push(c.name); if(!had) made.set(pc.id,c);
     move(c, PUBZ.includes(pc.zone)?pc.zone:'ready', { faceDown:!!pc.faceDown });   // v2.6.149: the face goes in WITH the move (the free board's face rule reads it; a fresh card is face down until told otherwise)
     if(_fb && (pc.zone==='ready'||pc.zone==='uncontrolled'||pc.zone==='torpor') && Number.isFinite(pc.x) && Number.isFinite(pc.y)){ c.x=pc.x; c.y=pc.y; }   // v2.6.148: the free board's coordinates ARE the published ones (canonical felt) -- no scaling, and all three table zones keep their place
     c.faceDown=!!pc.faceDown; c.locked=!!pc.locked;
@@ -21296,6 +21330,7 @@ function restoreFromPub(pub){
   layout();
   state.drawHistory=[]; state.cryptDrawHistory=[]; state.discardHistory=[]; state.owed=[]; state.replHold=false;
   log('Board restored from the table snapshot — <b>'+((pub.cards||[]).length)+'</b> cards. Your hand of '+(((pub.counts&&pub.counts.hand)|0))+' could not be recovered (it lived only in your browser).', true);
+  restoreTwice(twice, true);
 }
 function saySend(i){
   if(net.spect){ toast('Spectators can only chat'); return; }

@@ -70,6 +70,9 @@ jobs:
       - name: Client suite (with the released bot beside it)
         if: ${{ !cancelled() }}
         run: node test-client-logic.js
+      - name: Real pages on the real server, through a rejoin, a loaded match and a seat takeover (client v2.6.196)
+        if: ${{ !cancelled() }}
+        run: node test-loopback.js
       - name: The rules engine, and the client's embedded copy of it (client v2.6.193)
         if: ${{ !cancelled() }}
         run: |
