@@ -32,7 +32,7 @@ until then.
 | `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 13 |
+| `{bot}` | our own code: waits for nobody | 14 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 18 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
@@ -57,7 +57,7 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; 15: the tests' own debts, 23 Dec; Claude orders the rounds, D-137).
-Active entries: none (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+Active entries: 11.24, once in 240 matches (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
@@ -455,10 +455,15 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.22 A line that means one of two** — a seat can hold two ready minions of one name (Childe of the Revolution, most allies). Since v0.7.3 the
   state says which one a line means: who is locked, which one bears the card, whose id stands on the combat's counter. Where it does not, the bots agree or
   count one: a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat
-  begins; "NAME cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body. [v0.7.3] · reachable (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
+  begins; "NAME cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body.
+  [v0.7.3] · reachable (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
 - **11.23 A person whose card lets them block another's action has no time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
   150 ms after the target's word, 0.8 s where the bleed would oust. "Hold on…" during the target's window keeps that window open for whoever said it. [v0.7.3, reading 11.20] ·
   human · the word that the acting seat waits for says who may still block, and by what right (part C). {event}
+- **11.24 A reduction between a modifier's two lines** — "VAMP plays CARD: +1 bleed." and "VAMP adds +1 bleed (= 3)." leave 200 ms apart, and the
+  target's own reaction can fall between them: Protected District took 3 off a bleed it still read as 2 ("now 0"), the second line added its 1, and the
+  target paid 1 for a bleed that the acting bot resolved at 0. [the five-deck series of v0.7.3, match 194; v0.7.2 does the same] · active (nosferatu against
+  ministry) · a reaction waits for the total that the first line promises. {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse

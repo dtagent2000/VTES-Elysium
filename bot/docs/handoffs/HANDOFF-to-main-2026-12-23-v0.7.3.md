@@ -40,6 +40,7 @@ If your playtest rig reads card names in the console, run the bot in debug.
 - Theft of Vitae [THA] at an ally with 1 life takes 1 [rulebook:steal-blood], and what a victim pays for its own strike is gone before the steal. The line keeps the card's number, `strikes: steals 2 blood.`; what a person moves from their own ally is what is there.
 - A bleed at a stealth below 0 (Codex of the Edenic Groundskeepers) is blocked by whichever minion is up. The bots read 0 since v0.7.1.
 
+- **After Form of Mist** a card action (Heart of the City [PRE]) is announced again, as every other action was already: the same line twice in one action.
 - **Who fights:** with two of one name at a seat our bots now read `duel[seat].cid` on the combat's counter. Your client writes it already; keep it to the card that fights.
 
 ## 5. The guide

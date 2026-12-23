@@ -18,9 +18,10 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **Round 5 on, the second wave** in lots of 20 to 30, first the 64 cards that need no new effect; C's riders with them (the title family, the
   ledger's grade column). The other 61 need main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
 
-## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`)
+## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`, and one of ours)
 - **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process
   dials again, five times. *Done when* a case holds it.
+- **A reduction between a modifier's two lines** (register 11.24): the one fault that v0.7.3's series left. *Done when* its case is green.
 - **Four points for `bot-gates.yml`** (*the gates*): a run started by hand answers for the pull request's own, the scan reads the last commit's
   message only, a changed base starts no run, the shared folder. *Done when* each is mended or ruled out.
 
