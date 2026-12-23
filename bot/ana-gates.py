@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-gates.py v1.3.0 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
+# ana-gates.py v1.4.0 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
 #   spec-cleanup-2026-10-20.md T10). The release gate on the 240-match client design (CLAUDE.md "Gates"): run it on the new bytes'
 #   sim directory beside `ana-sim-diff.py OLD NEW`. It imports the audits -- ana-block.py, ana-ledger.py, ana-inv.py, ana-windows.py,
 #   ana-combat2.py, each one's audit(S) -- so every count has one source. What fails:
@@ -9,7 +9,7 @@
 #                 sim also a recount that disagrees with the result rows' own list
 #     block       any ana-block row but its four counts (BLOCK_COUNTS): the R-rows are the violations, the gate is 0
 #     ledger      any ana-ledger row that is neither a balanced or explained count (LEDGER_COUNTS) nor a known lead (LEDGER_LEADS):
-#                 VANISHED, UNEXPLAINED, no actor row, names NULL / WRONG, RANGE DISAGREES, VICTIM LOST > STOLE, a bleed through that
+#                 VANISHED, UNEXPLAINED, no actor row, names NULL / WRONG, RANGE DISAGREES, stolen and lost not the same, a bleed through that
 #                 no seat took before the game's end. Default deny: a row a later audit adds is a gate until it is classed here.
 #     handshake   ana-combat2's integrity under 100 % as it prints it (rounded): a broken combat line (CLAUDE.md, the combat handshake
 #                 rule; the stray combat row -- BOARD, a rushed bot that meant to block -- is the known few that rounding absorbs)
@@ -24,10 +24,14 @@
 #                 few are still flagged and none is lost (an actor's own Spying Mission at its pace, a +0 total that reached its target
 #                 late), so it stays information there (v1.1.2)
 #     needs       a card played by a vampire that does not meet it: discipline, clan, sect, Path, title, capacity (ana-req.py; v1.2.0)
+#     fought      a blocked action with no blocker in its combat, or with two (v1.4.0): one minion fights the acting one, unless a card ended the
+#                 action without a combat (Mirror Walk, Change of Target) or the combat ended before a strike. A person's block is not judged
 #     heard       a bot's question that a bot with a say in it never answered (the clock ran out: it did not hear the line; `unanswered`),
 #                 or a turn passed with the shared counter open (`counter-open`): both 0 (v1.3.0)
 #   Information lines: the ledger's leads and its explained differences, the step handshake's safety net, the post-game ousts.
 #   --self-test: a clean synthetic series PASSes every gate; each planted fault turns its own line FAIL (the game's end included).
+#   v1.4.0 (23 Dec 2026, bot v0.7.3): the ninth gate, `fought`, and STOLE > VICTIM LOST is a fault like its opposite (Theft of Vitae at an
+#   ally with 1 life was the lead's last cause). A block that nobody fought hid in the handshake's rounding: one combat in 4,000.
 #   v1.3.0 (22 Dec 2026, bot v0.7.2): the eighth gate, `heard`. In 36 games of the V5 decks v0.7.1 left 48 questions unanswered, 46 of them
 #   the recruit of an ally that needs no Discipline: no bot could block it, and no other gate said a word.
 #   v1.2.0 (22 Dec 2026, bot v0.7.0, RULINGS D-150): the seventh gate, `needs`.
@@ -37,7 +41,7 @@
 #   weapon and I took 0, Blood Rage / Blood Fury / Bollix / Soul Burn) and the ledger's information line counts it, with no bump then.
 import collections, glob, importlib.util, json, os, re, shutil, sys, tempfile
 
-VERSION = '1.3.0'
+VERSION = '1.4.0'
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def _load(name):
@@ -52,8 +56,7 @@ LEDGER_COUNTS = {'1 bleed: equal', '1 bleed: more, actor modifiers', '1 bleed: l
                  '1 bleed: through after game ended', '2 names: right', '3 combat: dealt==taken', '3 combat: taken<dealt', '3 combat: taken<dealt, weapon nulled',
                  '3 combat: taken>dealt', '4 steal: stole', '4 steal: stolenFromMe', '4 steal pairs: equal', '5 creep: placed',
                  '5 creep: victim burns'}   # the dealt / taken differences: prevent, Crows, a combat that ends (the ledger's header)
-LEDGER_LEADS = {'4 steal pairs: STOLE > VICTIM LOST': 'BOARD: steal pair under a combat ends, O-12',
-                '4 steal pairs: no victim row': 'the stray combat row: BOARD, a rushed bot that meant to block',
+LEDGER_LEADS = {'4 steal pairs: no victim row': 'the stray combat row: BOARD, a rushed bot that meant to block',
                 '2 names: no reciprocal row': 'the stray combat row: BOARD, a rushed bot that meant to block'}
 INV_KNOWN = {'strike-taken': 'the stray combat row: BOARD, a rushed bot that meant to block'}   # v1.1.0: Wider View's two kinds fixed at their cause (bot v0.6.219)
 INV_CAP = {'sim': 20, 'arena': 3}   # at most one flag in N matches, and at least one (v1.1.0)
@@ -78,19 +81,36 @@ def _zero_pool(rows):   # elysium-bot-sim.js v1.0.1's rule, in trace order: a de
             out.append((x.get('bot'), x.get('round')))
     return out
 
+def _fought(rows):   # v1.4.0 -> (the bots' blocks that stood, what was wrong with the combat after one)
+    cr = [x for x in rows if x.get('type') == 'combat-round' and (x.get('data') or {}).get('round') == 1]
+    made = [x for x in rows if x.get('type') == 'block-made']; n, bad = 0, []
+    for i, r in enumerate(rows):
+        if r.get('type') != 'blocked': continue
+        d, t = r.get('data') or {}, r['t']
+        if not any(x['bot'] != r['bot'] and x['data'].get('vamp') == d.get('by') and 0 <= t - x['t'] <= 120000 for x in made): continue   # a person's block writes no row
+        n += 1; end = min([x['t'] for x in rows[i + 1:] if x.get('bot') == r['bot'] and x.get('type') in ('blocked', 'through')][:1] + [t + 100000])
+        mine = next((x['data'] | {'t': x['t']} for x in cr if x['bot'] == r['bot'] and x['data'].get('vamp') == d.get('vamp') and t <= x['t'] <= end), None)
+        if mine is None:
+            if not any(x.get('type') in ('blocked-lock-end', 'cot-cancelled') and t <= x['t'] <= t + 5000 for x in rows): bad.append('%s blocked by %s: no combat' % (d.get('vamp'), d.get('by')))
+            continue
+        foes = {(x['bot'], x['data'].get('vamp')) for x in cr if x['bot'] != r['bot'] and x['data'].get('opp') == d.get('vamp') and abs(x['t'] - mine['t']) < 4000}
+        if len(foes) > 1 or (not foes and mine.get('strike') is not None): bad.append('%s blocked by %s: %s' % (d.get('vamp'), d.get('by'), '%d minions fought it' % len(foes) if foes else 'it fought alone'))
+    return n, bad
+
 def _list(counter, keys):
     return ', '.join('%s %d' % (k, counter[k]) for k in keys)
 
 def gates(S):
     """-> (lines, title): lines are (verdict, name, text); verdict PASS / FAIL / info."""
     files = sorted(glob.glob(S + '/match-*.jsonl')); n = len(files); L = []
-    per = []; dumb = collections.Counter()   # (file, result, zeroPool recount); the rows of `heard`
+    per = []; dumb = collections.Counter(); blocks, unfought = 0, []   # (file, result, zeroPool recount); the rows of `heard`; `fought`
     for f in files:
         rows = _rows(f)
         res = next((r.get('data') or {} for r in rows if r.get('type') == 'result'), None)
         for x in rows:
             if x.get('type') == 'unanswered': dumb['no answer to "%s"' % str((x.get('data') or {}).get('line') or '?')[:70]] += 1
             elif x.get('type') == 'counter-open': dumb['a turn passed with the %s counter open' % (x.get('data') or {}).get('mode')] += 1
+        k, bad = _fought([x for x in rows if x.get('bot')]); blocks += k; unfought += ['%s %s' % (os.path.basename(f)[6:10], x) for x in bad]
         per.append((os.path.basename(f), res, _zero_pool(rows)))
     have = [r for _, r, _ in per if r is not None]
     sim = next((r.get('sim') for r in have if r.get('sim')), None)
@@ -131,7 +151,7 @@ def gates(S):
     G = LEDGER.audit(S)
     bad = sorted(k for k in G if k not in LEDGER_COUNTS and k not in LEDGER_LEADS and G[k])
     L.append(('PASS' if not bad else 'FAIL', 'ledger', ('%d faults' % sum(G[k] for k in bad)) + ((': ' + _list(G, bad)) if bad else
-             ' (VANISHED, UNEXPLAINED, unpaired before the end, names, range, victim lost > stole); balanced: bleeds %d, combat names %d' %
+             ' (VANISHED, UNEXPLAINED, unpaired before the end, names, range, stolen and lost); balanced: bleeds %d, combat names %d' %
              (G['1 bleed: equal'], G['2 names: right']))))
     leads = [k for k in sorted(LEDGER_LEADS) if G[k]]
     L.append(('info', 'ledger', 'leads, not gates: %s; explained: through after the game ended %d, combat taken < dealt %d (a weapon nulled %d), taken > dealt %d' % (
@@ -161,6 +181,7 @@ def gates(S):
     # needs: every card played against what it asks of the vampire (v1.2.0)
     q = REQ.audit(S, _req_data()); bad = sum(q['bad'].values())
     L.append(('PASS' if not bad else 'FAIL', 'needs', '%d cards played by a vampire, %d against their requirements%s' % (q['n'], bad, (': ' + '; '.join('%s by %s, %s' % (k[0], k[1], k[4]) for k, _ in q['bad'].most_common(3))) if bad else '')))
+    L.append(('PASS' if not unfought else 'FAIL', 'fought', '%d blocks of a bot, %d without a combat of one blocker%s' % (blocks, len(unfought), (': ' + '; '.join(unfought[:3])) if unfought else '')))
     # heard (v1.3.0)
     k = sum(dumb.values()); L.append(('PASS' if not k else 'FAIL', 'heard', '%d unanswered questions and counters left open%s' % (k, (': ' + '; '.join('%s %d' % x for x in dumb.most_common(3))) if k else '')))
     post = sum(len(r.get('postGameOusts') or []) for r in have)
@@ -209,9 +230,15 @@ def _match(k, plant=None, sim=True):
     if plant == 'open': row(2600, 'B1', 'counter-open', {'mode': 'block'})
     if plant == 'meets': row(2600, 'B1', 'play', {'card': 'Majesty', 'vamp': 'Bret Stryker', 'window': 'combat-end'})
     if plant == 'kind': row(2600, 'B1', 'inv-flag', {'inv': 'blood-vanished'})
-    x1 = {'round': 1, 'vamp': 'X', 'opp': None if plant == 'names' else 'Y', 'range': 'close', 'dealt': 1, 'taken': 1, 'stole': 1 if plant == 'victimlost' else 0}
-    x2 = {'round': 1, 'vamp': 'Y', 'opp': 'X', 'range': 'long' if plant == 'range' else 'close', 'dealt': 1, 'taken': 1, 'stolenFromMe': 2 if plant == 'victimlost' else 0}
+    x1 = {'round': 1, 'vamp': 'X', 'opp': None if plant == 'names' else 'Y', 'range': 'close', 'dealt': 1, 'taken': 1, 'stole': {'victimlost': 1, 'thiefgain': 2}.get(plant, 0)}
+    x2 = {'round': 1, 'vamp': 'Y', 'opp': 'X', 'range': 'long' if plant == 'range' else 'close', 'dealt': 1, 'taken': 1, 'stolenFromMe': {'victimlost': 2, 'thiefgain': 1}.get(plant, 0)}
     row(10000, 'B1', 'combat-round', x1); row(10100, 'B2', 'combat-round', x2)
+    if plant in ('alone', 'two', 'mirror', 'person'):   # v1.4.0: V blocks X after the first combat
+        if plant != 'person': row(13000, 'B2', 'block-made', {'vamp': 'V', 'id': 'v2'})
+        row(14000, 'B1', 'blocked', {'vamp': 'X', 'n': 1, 'by': 'V'})
+        if plant == 'mirror': row(14000, 'B1', 'blocked-lock-end', {'vamp': 'X', 'card': 'Mirror Walk', 'blocker': 'V'})
+        if plant == 'two': row(14500, 'B1', 'combat-round', {**x1, 'opp': 'V', 'strike': 'hands'}); row(14600, 'B2', 'combat-round', {**x2, 'vamp': 'V'}); row(14700, 'B3', 'combat-round', {**x2, 'vamp': 'W'})
+        if plant == 'alone': row(14500, 'B1', 'combat-round', {**x1, 'opp': 'V', 'strike': 'hands'})
     if plant == 'stray': row(10200, 'B3', 'combat-round', {'round': 1, 'vamp': 'Z', 'opp': 'Q', 'range': 'close', 'dealt': 0, 'taken': 0})
     row(12000, 'B2', 'decide', {'q': 'action', 'pool': 0 if plant == 'zeroPool' else 5})
     if plant == 'noactor': row(15000, 'B3', 'took-bleed', {'n': 1})
@@ -248,6 +275,7 @@ def self_test():
              ('flag', S, set(), 12), ('flags', S, {'invariants'}, 12),   # v1.1.0: a 12-match series carries one known flag, not two
              ('needs', S, {'needs'}), ('meets', S, set()),   # v1.2.0
              ('silent', S, {'heard'}), ('open', S, {'heard'}),   # v1.3.0
+             ('thiefgain', S, {'ledger'}), ('alone', S, {'fought', 'handshake'}), ('two', S, {'fought', 'handshake'}), ('mirror', S, set()), ('person', S, set()),   # v1.4.0
              ('bouncedback', S, set()), ('twins', S, set()), ('twice', S, {'block'}),   # v1.1.5
              ('failref', S, set()), ('failref0', S, {'block'}),   # v1.1.3: a failed referendum's window ends at its verdict; a PASSED one writes its through row (none here), so the two attempts share a window: R6
              (None, A, set()), ('window', A, {'windows'}), ('windowp', A, {'windows'}), ('chain', A, set()), ('timeout', A, {'matches'}), ('zeroPool', A, {'zeroPool'})]
