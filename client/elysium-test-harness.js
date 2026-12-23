@@ -142,6 +142,8 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   // exposes are appended IN the script's scope, so they close over the live module state
   const expose = `
 ;return {
+  EV: (typeof evS!=='undefined'?{ S:evS, id:evId, at:evAt, facts:evFacts, fits:evFits, plays:EV_PLAYS, newest:(typeof evNewest!=='undefined'?evNewest:undefined) }:undefined), stgBill: (typeof stgBill!=='undefined'?stgBill:undefined), stgDeedBill: (typeof stgDeedBill!=='undefined'?stgDeedBill:undefined),   // v2.7.0: the play event
+  CORE: (typeof CORE!=='undefined'?CORE:undefined), PLAY_READS: (typeof PLAY_READS!=='undefined'?PLAY_READS:undefined), hotSays: (typeof hotSays!=='undefined'?hotSays:undefined),   // v2.7.0: the relay that the server and the bridge share
   RULES: (typeof RULES!=='undefined'?RULES:undefined),   // v2.6.193: the rules engine the client carries
   STG: (typeof stgFeed!=='undefined'?{ act:stgAct, get st(){ return stgS(); }, get stg(){ return stg; }, feed:stgFeed, line:stgLine, say:stgSay, chat:stgChatIn, model:stgModel, render:stgRender, reset:stgReset, guide:stgGuide, 'do':stgDo, T:stgT, auto:stgAuto, disc:stgDisc, bleedOf:(typeof stgBleedOf!=="undefined"?stgBleedOf:undefined), strengthOf:(typeof stgStrengthOf!=="undefined"?stgStrengthOf:undefined), lifeOf:(typeof stgLifeOf!=="undefined"?stgLifeOf:undefined), cap:stgCap, perm:stgPerm, hands:(typeof stgHands!=='undefined'?stgHands:undefined), votes:stgVotes, title:stgTitle, played:stgPlayed, unlock:stgUnlock, reminders:stgReminders, rushes:(typeof stgRushes!=='undefined'?stgRushes:undefined), rushAsk:(typeof stgRushAsk!=='undefined'?stgRushAsk:undefined), rushGo:(typeof stgRushGo!=='undefined'?stgRushGo:undefined), settle:(typeof stgSettle!=='undefined'?stgSettle:undefined), sweep:(typeof stgSweep!=='undefined'?stgSweep:undefined), pay:stgPay,   /* v2.6.194; guarded, so that an older client still loads for the destructive run */ hand:stgHandFor, asks:stgAsksIt, leaveOK:stgLeaveOK, wound:stgWound, side:stgFightSide, spent:stgSpent, ended:stgEnded, conj:stgConj, under:stgUnder, hushed:stgHushed }:undefined),   // v2.6.193: the Stage
   vpBackHot: (typeof vpBackHot!=='undefined'?vpBackHot:undefined), keyChipLabel: (typeof keyChipLabel!=='undefined'?keyChipLabel:undefined), l4Camp: (typeof l4Camp!=='undefined'?l4Camp:undefined), l4XY: (typeof l4XY!=='undefined'?l4XY:undefined),   // v2.6.193
@@ -632,6 +634,7 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
   handle: (typeof handle!=='undefined'?handle:undefined),
   rooms:  (typeof rooms!=='undefined'?rooms:undefined),
   GAME_HANDLERS: (typeof GAME_HANDLERS!=='undefined'?GAME_HANDLERS:undefined),
+  CORE: (typeof CORE!=='undefined'?CORE:undefined), relayCore: (typeof relayCore!=='undefined'?relayCore:undefined), coreRoom: (typeof coreRoom!=='undefined'?coreRoom:undefined),   // srv-2.7.0: the relay that the bridge shares
   ipFails: (typeof ipFails!=='undefined'?ipFails:undefined),
   FAIL_MAX: (typeof FAIL_MAX!=='undefined'?FAIL_MAX:undefined),
   CFG: (typeof CFG!=='undefined'?CFG:undefined),

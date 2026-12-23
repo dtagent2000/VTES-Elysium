@@ -1,7 +1,8 @@
 # SPEC D — the relay
 
 *Draft of 22 December 2026 by the client half, from 7.2 (4) of the plan. It is the first piece of `elysium-core.js` and takes the place of step 1 in
-`client/docs/elysium-core-plan.md`, which began with the deal. Nothing here is built.*
+`client/docs/elysium-core-plan.md`, which began with the deal. Step 1 is built since 23 December (client v2.7.0, srv-2.7.0); section 10 says what the
+building changed.*
 
 **In short.** The server and the hotseat's bridge each have their own code for "somebody sends this, who hears it, what is cleaned out of it, what comes
 back". They are meant to be equal and have not been: until v2.6.195 the bridge dropped six messages that the server answers, and one of them cost cards.
@@ -90,3 +91,18 @@ Nothing. Both questions that stood here (what a bot really sends as fixtures, co
    *the card stays with you*, and our bot has let go of it already. With `code: 'away'` and the `gid` it can take the card back. So: codes, please, and the id of what was refused.
 3. **One key to let through while the cleaning is rewritten:** `as` on a card, in `board` and in `give` (part C, 9.5).
 4. **Section 7: yes.** Our gate takes `client/elysium-core.js` from the release that has it.
+
+## 10. Changed on 23 December, as step 1 was built
+1. **Both sides carry the core inside their one file.** The plan of September let the server `require` the file. The server is one file that people copy to a box by hand, and your arena starts the copy in `bot/` with nothing beside
+   it: a second file that is forgotten would be a server that does not start. So `embed-core.js` writes the core between two markers into the client *and* into the server, `--check` stands in the client's CI, and `check-versions.js`
+   holds the two copies to the same bytes. **For your hotseat gate it means less than section 7 says:** the page you lift the bridge from holds the core as well, `const CORE=(function(){` to `/*@@CORE-END@@*/`.
+2. **`err` is `{ msg, code }`**, and goes to the sender as `{ t:'err', msg, code }`. Two codes more than section 2 has: `chat` (the room has no chat) and `muted`.
+3. **A spectator's chat stays where it is**, in the server. A spectator has no seat, a switch of their own (`specChat`) and another name on the line; the bridge has no spectators. So `seat` is always a seat's.
+4. **`relay` answers `null` for a message that does not stand in the table**, so a caller can see that the verb is still its own.
+5. **What is out of bounds in a play event falls away and is not bent to fit**, a number that comes as text too (`say` and `logTo` read their numbers as before). The counters of `tally` are clamped, and so they should be: somebody pressed a button once too often. In an event a bent number would be read as the truth.
+6. **What the comparison of section 4 found.** Of 116 messages (112 in `core-fixtures.json`, four long ones that `test-core.js` makes) srv-2.6.58 gave the core's answer to every one, the event left out. The old bridge gave it to 68 of the 111 that a hotseat can have: it cleaned nothing and cut nothing (the page did, as it
+   drew), let a phrase through that is none, and did not send a bot its own phrase and chat line back, as the server does. Now it does all of that. Your bots pass over their own name, so nothing changes for them.
+7. **The bots' real messages** were collected by us, with `client/tools/core-shapes.js`: it plays your card bench and keeps one message of each shape (314 of them). Run it again when your lines change.
+8. **A bot's `v` is not held against the server's version any more.** It names the wire the bot was written for (`2.6.0`), and with srv-2.7.0 each bot would have been told to update.
+9. **A seat has `own` beside `pub` in `R.players`**: the board as its own player has it, with the names of what is hidden (the server's `pubOwn`, and what the bridge was handed). The core asks the *sender's* alone, for a name that comes without an
+   id (part C, 11.18).
