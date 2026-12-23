@@ -617,5 +617,16 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(lines.every(([, w]) => !!w[1] && Object.keys(L12).every(k => !(L12[k] instanceof RegExp && L12[k].test(w[1].html)))), 'and no frozen section 12 reader takes either of them for an action');
 }
 
+/* ---- 13) the acting seat's word on a Methuselah's block (docs/handoffs/HANDOFF-to-main-2026-12-23-v0.7.3.md): the shape of RESIGN with a seat's name in it. Its attempt
+   is not taken up while another stands (said once, at the shout or at the line); or it has given no word, and that is its decline. The engine's own functions write both ---- */
+{
+  const { Bot, V5_GRAMMAR } = require('./elysium-bot.js');
+  const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }), sent = [];
+  u.send = o => sent.push(o); u.push = () => {}; u.chat = () => {}; u._restartAskTimer = () => {}; u.seat = 2; u.players = [{ seat: 1, name: 'Viktor', bot: true }, { seat: 2, name: 'Bot', bot: true }, { seat: 3, name: 'Lisa' }]; u._lastBlockerName = 'Anson (G1)'; u._lastBlockerSeat = 1;
+  const a = { contested: true, attemptBy: 'Viktor' }; u._refuseAttempt(a, 'Lisa'); u._refuseAttempt(a, 'Lisa', 'Abiku (G4)'); u._silentPrey({ undirected: true, eligible: new Set(['Lisa', 'Viktor']), passed: new Set(), pausedBy: new Set() });
+  const w = sent.filter(o => o.t === 'log').map(o => o.html.replace(/<[^>]+>/g, '')), read = t => { const m = V5_GRAMMAR.RESIGN.exec(t), ev = u._evClassify('Hanna', t); return !!m && m[1] === 'Lisa' && !!ev && ev.kind === 'v5-resign' && Object.keys(L12).every(k => !(L12[k] instanceof RegExp && k !== 'actObs' && L12[k].test(t))); };
+  ok(w.length === 2 && w[0] === 'Lisa resigns the attempt to block (one block attempt at a time).' && w[1] === 'Lisa resigns the attempt to block (no answer).' && w.every(read), 'the acting bot\'s word on a seat\'s block, in the shape of RESIGN: ' + (w.join(' | ') || 'nothing said'));
+}
+
 console.log('\n' + passN + '/' + failN + (failN ? ' \u2014 FAIL' : ' \u2014 all green'));
 process.exit(failN ? 1 : 0);

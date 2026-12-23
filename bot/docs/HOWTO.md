@@ -155,10 +155,10 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   byte for byte by the old script (O-37); a new share is APPENDED.
 
 ## Analysing a series (sim or arena)
-- `ana-gates.py DIR` (the gate after a series: a PASS / FAIL line per audit below, the requirements, `heard`, the matches and `zeroPool`; its header is the
+- `ana-gates.py DIR` (the gate after a series: a PASS / FAIL line per audit below, the requirements, `fought`, `heard`, the matches and `zeroPool`; its header is the
   policy) · `ana-sim-diff.py A B` (the footprint) · `ana-hindsight.py DIR` (a series read backwards:
   L-102) · `ana-ledger.py` (bleed pairing both
-  ways, `VANISHED` = 0; steal pairs equal, a `STOLE > VICTIM LOST` row a lead; dealt vs taken) · `ana-block.py` (0 violations) ·
+  ways, `VANISHED` = 0; steal pairs equal; dealt vs taken) · `ana-block.py` (0 violations) ·
   `ana-inv.py` (invariants; ~1 flag in 3 matches is the baseline, a new kind or a jump is a line the log cannot type or a real
   bookkeeping difference; `ELY_POOL_TRACE=1` names the code line behind a pool change) · `ana-windows.py` (the actor's
   reactions-only windows: ran out and went through = 0 on the arena, information on the sim; every `stale-answer` row read) ·
