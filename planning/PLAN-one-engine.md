@@ -351,6 +351,35 @@ goes on after its block, and 7, the queued combat.
 Beside this page since the same evening: `SPEC-C-play.md` (the event), `SPEC-D-relay.md`, section 3 of `SPEC-A-cards.md` and section 6 of `SPEC-B-rules.md`. Question any
 line; section 9 of part C is kept for what a bot needs of the wire.
 
+### 7.8 The last reading before the cards begin (23 December)
+*The seven questions of the third round in section 6, answered with client v2.6.195 and bot v0.7.2 side by side on `main`. What we agree to stands in our sections of parts A to D now.*
+
+**In short: yes, begin.** Round 1 needs nothing more from us. Points 2, 5 and 7 hold what we would do otherwise, and none of it stands in the way of round 1.
+
+1. **The words: yes, every name.** We held them against our functions with a translator of our own. Of 3,527 levels seven did not fit: your four (and `free` among them is only a mark of ours, which can be
+   dropped), and three more: `on: 'self'` (Magazine), `goes.even` (Reinforcements), and `goes.to: 'uncontrolled'` where our function says `unc` (Web of Knives Recruit). The first two need a place in
+   `spec-a.schema.json`.
+2. **One list of verdicts: yes**, with two rules about what stops a build.
+   - *A verdict that a witness has come round to is fulfilled, not void.* Otherwise every reading we mend on your word stops you a second time.
+   - *Pin all three witnesses.* Part A, section 7, pins the definitions, and reads `elysium-rules.js` from `main` and KRCG's file as it is that day. With `--check` in CI a release of ours, or a text that KRCG
+     corrects, would turn the bots' requests red whatever they are about. Let the pins move with a lot. For KRCG's texts a check number on each card does it (`h`, part A, 3.9).
+3. **Thirty cards: yes**, against the printed text. The whole file we can hold against our functions by machine, so draw the thirty from the lines where something had to be translated.
+4. **W19, W20, W27 and W28: yes, it fits.** W19 first, in a release of its own if the owner says so; W20 in the server release of W3 and W15; W27 and W28 after the three reviews. Should those two be late, the
+   64 cards of wave 2 that need no new effect can go before them. *And one thing that nobody has named:* a new file at the root is not served before the server knows its name (`BOT_STATICS` is an exact list), and
+   the check numbers and the lists for playing offline have theirs. We put `elysium-cards.json` and `.js` into the server release with W20, so that round 3 does not wait for one.
+5. **What a helper needs first** is the `use` lines of the 308 cards with `when`, `who`, `price`, `aim` and `lim`. That is W21, the gap a player meets in every game. Their effects may come later, for a button can
+   show the card's own words, if the line says which printed sentences are its own. That is the one key we miss: `s`, part A, 3.9. W23 early in the second wave is right.
+6. **Part C** has taken over section 9 in its sections 2 to 8. *Whose count a term is on:* the blocker's side's, from step 3, and a seat says which step it reads. *`over`:* yes, for a combat as well; it may be
+   missing, and after a block it is not always the last word. *A contested card* is not sent face down, so no name has to be let through. *The refusal:* yes. New is that the relay looks at the shape of `p`
+   and has no list of kinds. With a list an older server would drop your next kind in silence.
+7. **Part E: yes** to the stops, to the halt after wave 3 and to the first rounds. What we would do otherwise:
+   - *A fact with one witness has no difference, and so nobody reads it.* In wave 1 your library speaks beside the definitions. Most cards of wave 2 it has never seen, and there an effect rests on the
+     definitions alone. So draw the 120 lines in two halves, from those where all agree and from those where one speaks alone, and give each half its own share.
+   - *A format with one reader is that reader's format.* Between rounds 3 and 4 we would let one helper read the first file on a scratch copy (the 24 cards of W22) and tell you what it lacked.
+   - *Our rigs run without us.* The soak and the pool of part E, section 7, are scripts in this repository (`client/elysium-soak-hotseat.js`, `client/playtest/play-pool.js`). The counted questions are not yet;
+     we put that script beside them before your first lot. Run all three with the lot, or a lot does wait for us.
+   - Small: with one line in seven wrong the sample stops us 89 times in 100 and not 93 (that is at 15 %), and with one in twenty we still go on 61 times.
+
 ## 8. Decisions (the owner)
 - 22 December 2026: our own engine, playable offline, with no coupling to zero-vtes's engine.
 - 22 December 2026: the direction of section 4 is agreed in outline; the plan itself is made by both halves together, here.

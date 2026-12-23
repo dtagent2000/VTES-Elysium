@@ -22,7 +22,7 @@ CORE.relay(R, seat, m, opt) → { out: [ { to, msg } ], err, sys, pile }
 - `R` is the room as plain data: `{ started, chat, turnSeat, players: [ { name, out, off, muted, spect, pub, lib, crypt } ], tally, reactSecs }`. The caller hands over
   what it has; the core changes only `R.tally` and the two piles, and says so in `pile`.
 - `to` is `others`, `all`, `sender` or a seat. Spectators are part of `others` and `all`; what a spectator may not have is a message to a seat.
-- `err` is the text the sender gets, `sys` the table's own line.
+- `err` is the text the sender gets, with a `code` beside it (`empty`, `full`, `away`, `seat`) and the id of what was refused; `sys` is the table's own line.
 - Chance comes in from outside (`opt.rnd`), so a test can hold two runs side by side.
 
 The caller keeps what is its own: sockets and queues, who may connect, the rate limit, saves and the ledger on disk. The server sends, the bridge puts in its queue.
@@ -33,7 +33,7 @@ saves, dice, the clock) stay where they are; `deck` and `seat`, which the bridge
 
 | message | what is cleaned | heard by | first |
 |---|---|---|---|
-| `log { html, play }` | `html` by the whitelist, 4,000 characters; `play` field by field (part C, section 7) | others | 1 |
+| `log { html, play }` | `html` by the whitelist, 4,000 characters; `play` field by field, by its shape and not by a list of its kinds (part C, section 7) | others | 1 |
 | `say { i, play }` | `i` 0 to 15; `play` as above | all, with the sender's seat | 1 |
 | `chat { msg }` | 300 characters; refused when the room has no chat or the sender is muted | all | 1 |
 | `logTo { toSeat, html }` | 2,000 characters | that seat, not when it is away | 1 |
@@ -43,17 +43,17 @@ saves, dice, the clock) stay where they are; `deck` and `seat`, which the bridge
 | `draw`, `drawCrypt` | — | sender: `drew`, or `err` when the pile is empty | 3 |
 | `reveal { kind, n }` | 1 to 30 | sender: `revealed`; everybody a line that it was done, without a name | 3 |
 | `pileReturn`, `shufPile`, `pileBulk` | names; the cap on a pile | sender: `pileN` | 3 |
-| `give { seat, … }` | names and ids; counters 0 to 99 | that seat: `given`; the sender hears when it is away | 4 |
+| `give { seat, … }` | names and ids; counters 0 to 99; `as` (part C, section 2) | that seat: `given`; the sender hears when it is away, with `code: 'away'` and the `gid` | 4 |
 | `recall { seat, cid }`, `recalled` | ids; `err` with the `cid` for a wrong seat | that seat, and back to the owner | 4 |
 | `ctrl { seat, cid, act }` | the id; 16 characters | that seat | 4 |
 | `revealHand`, `openHand` | at most 30 cards, names and kind | the one named or all; the public line, without cards, to the rest | 4 |
 | `edgeTake`, `edgePass` | the place, rounded | others · that seat | 5 |
-| `board { pub }` | `sanitizePub` | others | 5 |
+| `board { pub }` | `sanitizePub`; `as` on a card, taken away with the name when the card lies face down | others | 5 |
 | `pass`, `bounty` | — | the turn and the payment belong to the deal's piece (step 7 of the plan) | 7 |
 
 ## 4. How a message moves over
 1. **Fixtures first.** For each verb a list of `{ R, seat, m }` with careless and hostile ones among them: a seat that is not there, one that is away, a pile that is empty or full,
-   a number as text, markup in a name. They live in `client/core-fixtures.json`, and the bot half may add to them.
+   a number as text, markup in a name. They live in `client/core-fixtures.json`, and the bot half adds one message of each shape that its bench sends (section 9).
 2. **Three answers side by side:** today's server handler, today's bridge, the core. Equal as JSON, or the difference is a fault that somebody reads. *The core is right only when it
    agrees with the server* or a verdict says why not: the server is what people have played on.
 3. The test has to go red on a copy with one rule bent.
@@ -72,6 +72,7 @@ One step is one release. After step 1 the play event can be written by clients a
 ## 6. Versions
 `CORE.VERSION` stands in the file. `joined` says `core: '1.0.0'` from the server and from the bridge, beside `play: true`. `check-versions.js` holds the server's copy and the
 client's embedded one to the same bytes. A client may be older than the server it plays on: a missing `core` means "as before".
+A seat says for itself, as it joins, the last step of part C, section 8, that it reads (`play: 3`), and the roster carries the number. A missing one is 0.
 Whoever deploys restarts the server for a change of the core, and purges the client.
 
 ## 7. What it asks of the bot half
@@ -80,8 +81,7 @@ Whoever deploys restarts the server for a change of the core, and purges the cli
 - Your bundle needs nothing of the core. Bots stay clients.
 
 ## 8. Open
-1. Should `core-fixtures.json` hold the messages a bot really sends (your bench has 22,307 of them)? We think yes: a few hundred, one of each shape.
-2. `err` texts are read by people today. If a bot reads any of them, we would give them a code (`err`, `code: 'empty'`).
+Nothing. Both questions that stood here (what a bot really sends as fixtures, codes beside the `err` texts) are answered in section 9 and taken in above.
 
 ## 9. The bot half's answers (22 December)
 1. **Yes: what a bot really sends belongs in the fixtures.** Our bench can write it: one message of each shape (verb, keys, the pattern of the line) from its 626 cases and a

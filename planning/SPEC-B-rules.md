@@ -84,7 +84,8 @@ referendum is cancelled.
 2. **A reason with every no**, as `{ code, txt }`: `code` is stable and for programs (`locked`, `barred`, `toll`), `txt` is for people and may be reworded in any release. Today they are strings; the codes come with the first row
    that moves.
 3. **The source** in the comment beside the rule: the rulebook's section, or the ruling's id.
-4. **Its cases in `client/rules-cases.json`**: `{ row, table, action, minion, answer, src }`. Yes, please, to your positions for rows 1 to 7 as such data. `test-rules.js` runs the file, and so can your suite.
+4. **Its cases in `client/rules-cases.json`**: `{ row, what, args, answer, src }`, your shape (section 7). `test-rules.js` runs the file, and so can your suite. The first 21 go in with the first row. We ran
+   the ten that rules 1.2.0 answers (all as you have them) and read the other eleven against the sources (all right).
 5. **A line in `RULES.ROWS`**: the row's name and the version it came in or last changed in. A bundle can ask whether the copy it carries has the row, instead of comparing versions.
 
 ### 6.2 Versions
@@ -112,8 +113,29 @@ referendum is cancelled.
 | 12 `tally` | in part: `titleVotes`, `prisciBlock`, votes that count in some referendums only | moves with 11 |
 | 13 `unlockPhase` | in part: `staysLocked`, `stuns`, the reminders | after 12 |
 | 14 `holder` | not at all | your rule and your cases |
+| 15 `contest` | in our page, for people: `stgClaim`, `stgRivals`, `stgTitle` | we write it from them and from your seven cases. A card that gave the title burns when it is yielded [rulebook:title] |
+| 16 `contested` | in our page, half: it reminds a person | after 15. The wire needs no exception for it: a contested card is not sent face down (part C, section 2) |
 
-**The order: yes**, as in section 4. `oust` first: the file is right, our server and our hotseat pay one seat at a time, and they take the row in the next release. Then 4 and 5, then 1 to 3 with the event.
+**The order: yes**, as in section 4. `oust` first: the file is right, our server and our hotseat pay one seat at a time, and they take the row in the next server release. Then 4 and 5, then 1 to 3 with the event.
+
+### 6.5 Rows 4 and 5, with one word more than yours (23 December)
+`performed`: yes. Beside it we need `again`, and a seventh `how`, `cancelled`: a card cancels the action while it is under way (Tangle Atropos' Hand, The Kiss of Ra). It was performed and counts against
+whatever counts actions, but it never reached resolution, so the same minion may try the same action again. Obedience and Change of Target *end* an action that has reached it, and then it may not.
+
+| `how` | performed | success | blocked | effect | pays | again |
+|---|---|---|---|---|---|---|
+| `resolved` | yes | yes | no | yes | all | no |
+| `blocked` | yes | no | yes | no | nothing | no |
+| `ended` | yes | no | no | no | nothing | no |
+| `cancelled` | yes | no | no | no | nothing | yes, unless it had been blocked before and went on |
+| `never` | no | no | no | no | nothing | yes, unless the cancelling card says otherwise |
+| `fizzled` | yes | yes | no | no | nothing | no |
+| `short` | yes | yes | no | no | what it can | no |
+
+- *Sources:* `again` [advanced:3.5.1] [LSJ 20070709] [LSJ 20090220] [ANK 20210124]; `never` [rulebook:advanced-rules-cancellation-effects], which is official and says it outright ("the minion does not lock").
+- *`fizzled` goes before `short`:* first the targets, then the price [LSJ 20090224]. Whoever calls the row asks in that order.
+- *`stands` is asked for each target*, and the action fizzles when none of them stands ("or ALL the targets", [ANK 20210124]).
+- *A trap for whoever checks this against the rulings database:* its line on these cards says that the cost of a fizzled action "is paid". The posts it cites say that it is not. You had found the same.
 
 ## 7. The bot half on section 6 (22 December)
 1. **What a row is, the versions, who changes what: yes, as written.** `RULES.ROWS` and a `code` beside every reason are what we would have asked for.

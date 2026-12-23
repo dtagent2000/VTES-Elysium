@@ -153,7 +153,8 @@ needs it adds it to the schema with an example, in a request of its own.
 
 ## 3. The client half's fields
 *Written by the client half on 22 December, with client v2.6.195 finished. `elysium-rules.js` 1.2.0 answers every field below for one line of a card today; the function that does
-stands in 3.8. It reads the text and nothing else, so it can be your `text` witness as it is.*
+stands in 3.8. It reads the text and nothing else, so it can be your `text` witness as it is. On 23 December the words of section 10 were taken in, after we had held them against our functions with a
+translator of our own.*
 
 ### 3.1 `at`, `any`, and what a line holds
 - `at` is the Disciplines printed before the line, `dom` inferior and `DOM` superior; empty when it is for everybody who may play the card. Several mean all of them
@@ -170,7 +171,7 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 | `other` | `only` or `too` | "a ready vampire other than the acting minion" (Cloak the Gathering [OBF]) |
 | `locked` | `only` or `too` | "Only usable by a locked vampire" · "Usable by a locked vampire" |
 | `torpor` | `only` or `too` | "Only usable by a vampire in torpor" |
-| `out` | `only` | "not involved in the combat". Such a card may come from torpor too, unless it says "ready" [LSJ 20020416] |
+| `out` | `only` or `too` | "not involved in the combat". Such a card may come from torpor too, unless it says "ready" [LSJ 20020416] |
 | `blocker` | `only` | "usable by the blocking minion" |
 | `open` | `true` | must be unlocked where a locked one could do |
 | `raw`, `side`, and filters | as in 3.5 | on a `use` line that is somebody else's: "Any minion can burn this card as a Ⓓ action" |
@@ -183,7 +184,7 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 
 | entry | printed | cards |
 |---|---|---|
-| `{ one: 'minion' \| 'seat', of: 'card' \| 'archetype' \| 'haven' … }` | "A vampire can have only one …", "A Methuselah can have only one …" | 142 |
+| `{ one: 'seat' \| filters, of: 'card' \| 'archetype' \| 'haven' … }` | "A Methuselah can have only one …" · "A vampire can have only one …", "A Gargoyle …", "An equipment …" | 142 |
 | `{ once: 'game' }` | "Only one … can be played in a game" | 15 |
 | `{ n, want }` | "Requires 2 or more ready vampires who …" | 3 |
 | `{ gehenna: n, of: 'others' }` | "Requires at least one Gehenna card in play" | 15, of them 13 events |
@@ -193,7 +194,7 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 
 ### 3.4 `price`
 As your schema has it. Three notes.
-- `late: true`: an action's price, paid when it succeeds. The play event then has it in `paid`.
+- `late: true`: an action's price, paid when it succeeds. The play event then has it in `over`.
 - **A price in the text** ("Burn 1 blood to have that attempt fail", "burn X pool to reduce …") is `pay` on the effect when the player may leave it, and part of `price` when the line does nothing without it.
 - **What makes another card dearer or cheaper is a `holds` line** (`do: 'cost'`), 138 of them on 135 cards. The table adds first and takes off afterwards [advanced:1.7.1 to 1.7.6]. `of` says what
   it reaches: `card` with filters (a type, a Discipline, "action cards"), `attempt`, `recruit`, `transfer`. `RULES.bill` does the sum.
@@ -203,26 +204,37 @@ Yours, and these that we meet in the texts and your schema lacks:
 
 | key | says |
 |---|---|
+| `kind` | the schema's list; `imbued` among them. No `kind` beside `any` |
+| `words`, `notwords` | lists: what is printed on it that is no kind (weapon, haven, gun; Black Hand, infernal, Seraph, slave, Red List) |
+| `where`, `torpor` | `where: 'uncontrolled'`: a slot in an uncontrolled region; `torpor: true` |
+| `side: 'beside'`, `n: 'all'` | the prey or the predator; every one of them |
+| `none` | a list of filters: none of these. The twin of `any` |
+| `fight`, `has` | in combat; `has: [{ named, n }]`: "with at least three Aye", `n: 0` with none |
 | `titles`, `titled`, `nottitles` | `['prince','baron']`; `true` any title, `false` none |
 | `sects`, `clans`, `breeds`, `notsects`, `notclans` | lists; `breeds` for allies (`zombie`, `wraith`, `werewolf`) |
 | `minBlood`, `maxBlood` | "who has any amount of blood", "with 0 or 1 blood" |
 | `path` | the Path it follows |
 | `same` | `clan` or `sect`: the same as the one who plays it |
-| `on` | filters of what it lies on: "an equipment on a vampire controlled by your prey" |
+| `on` | filters of what it lies on: "an equipment on a vampire controlled by your prey"; `'self'`: on the one who plays it ("a gun on this minion", Magazine) |
 | `unique`, `gehenna` | of a card |
 | `n` | how many, when it is not one |
 | `any` | a list of filters: one or the other ("a Laibon or a vampire with Protean") |
 
 - `raw` is always there. A helper shows it, a reader of differences sees at once what was meant.
 - **`left`: the words we did not understand** (53 of the 642 targets of the library have some). A filter with `left` never says no: a helper asks, a bot does not count on it. In the
-  built file `left` becomes your `ask`.
+  built file `left` becomes your `ask`. "That requires a Toreador" is one of them (three cards).
+- **The names of section 10 are the ones that count.** Until our helpers read the file its generator translates ours. When the first of them does, `elysium-rules.js` takes the file's names over, so that
+  there is one vocabulary and nobody translates back.
 
 ### 3.6 `aim` and `goes`
 - `aim` is who or what the play is *at* or *for*, and it is asked before the card leaves the hand. For a referendum it is what the terms choose, and must exist when it is called [advanced:3.7.5.2].
+  **An uncontrolled vampire is an `aim` like any other** (`where: 'uncontrolled'`), from the first file on, though our helper does not ask for the slot yet. That holds where the play is for it (Govern the
+  Unaligned [DOM], Fourth Tradition). Where the vampire is chosen only if something succeeds (Break the Bonds, Public Trust), it is the `to` of that effect.
 - **`for: true` when it does its target good** ("Give another ready minion +1 intercept", a title, a second Discipline). A table lists one's own first then, and others' first when it harms. It cannot be
   seen from `side`: a card that may go on any vampire says nothing of whose. We read it from the words (`helps`); it is a judgement of the text and not of the play, so it belongs in the file.
-- `goes` is where the card is afterwards: `{ to: 'self' | 'actor' | 'foe' | 'aim' | 'play' | 'seat' | 'uncontrolled' | 'gone', locked, if }`. No `goes`: it is used once and goes to the ash heap. `gone`: out of
-  the game, also when the action or the referendum fails.
+- `goes` is where the card is afterwards: `{ to: 'self' | 'actor' | 'foe' | 'aim' | 'play' | 'seat' | 'actorSeat' | 'uncontrolled' | 'gone', locked, even, if }`. No `goes`: it is used once and goes to the ash
+  heap. `actorSeat`: on the side of whoever controls the acting minion. `gone`: out of the game, and with `even: true` also when the action or the referendum fails (Reinforcements). Our functions say
+  `chosen` for `aim`, and `{ to: 'play', unc: true }` for `uncontrolled` (Web of Knives Recruit).
 - **`goes.if` is a condition of its own**, in the words of 2.3 ("if this vampire does not block", "if the opposing vampire is not ready"). Until it is answered the card lies nowhere. A vampire that has a
   Dogged Pursuit may therefore play another, and burns one if two would lie there [ANK 20260805]. A referendum's passing is not such an `if`: the vampire is chosen, and must be able to have it, when it is called.
 
@@ -244,6 +256,13 @@ Missing: at once [rulebook:drawing-cards]. Else `{ when, raw }`, with `when` one
 | a number under a condition | `hangs(text, mode)` → `[{ k, was, add, when }]` | yours to write as an `fx` with `if` |
 
 They take a text and not a card id, so a card that is printed tomorrow is read tomorrow.
+
+### 3.9 Two keys more, from the helpers' side (proposed on 23 December)
+- **`s` on a line: the numbers of the printed sentences it speaks for** (`s: [2, 3]`), counted by one function that both use (`sentences(text)` in the rules file; we write it before your round 3). Three reasons.
+  *A button has to carry the card's own words*, above all for a `use` line whose effect nobody has built yet. *Whoever reads a line against the text* (part E, 2 and 5) sees which words to read. And
+  *a sentence that stands in no line and not in `rest` was forgotten*: today nothing says so. We found the 24 cards of our W22 by taking one sentence at a time away and looking whether anything changed.
+- **`h` on a card: a check number of the text it was read from** (FNV-1a over KRCG's text, eight hex digits; 21 kB packed for the whole pool). A card whose text KRCG has corrected since then is one the file
+  no longer knows. The page falls back on its reader for that card alone, and the build names it instead of comparing it.
 
 ## 4. The card in play
 A card in play is its lines with `on: 'use'`, `'then'` and `'holds'`, and what the table remembers of it: the level it came in at, its counters, who
