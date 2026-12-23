@@ -1951,6 +1951,7 @@ const RULES=(function(){
       const r=rel(W, base, s), a=W.a; switch(side){
         case undefined: case 'all': case 'any': return true; case 'mine': return r==='mine'; case 'others': return r!=='mine'; case 'prey': return r==='prey' || r==='beside'; case 'predator': return r==='predator' || r==='beside'; case 'beside': return r==='prey' || r==='predator' || r==='beside';
         case 'actor': return a ? a.by===s : null; case 'target': return a && !a.open ? (a.tg||[]).indexOf(s)>=0 : null; case 'bearer': { const h=hostOf(W, c||{}); return h ? h.seat===s : null; } case 'whose': return W.turn ? W.turn===s : null;
+        case 'foe': { const F=W.fight, o=F && F.a && F.b ? (F.a.seat===base ? F.b : F.b.seat===base ? F.a : null) : null; return o ? o.seat===s : null; } case 'blocker': { const b=a && (a.att || a.blocker); return b ? b.by===s : null; }
         case 'chosen': return c && c.aim && c.aim.seat ? c.aim.seat===s : null; default: return null; }
     }
     /* Which lines a card has now. A contested card is out of play and nothing printed on it applies, nor on the cards that lie on a contested minion [advanced:1.13.3]. A card in torpor keeps what it says: torpor bars acting,
@@ -1972,6 +1973,11 @@ const RULES=(function(){
       if(THINGS[f.kind]){ w.kind='other'; w.what=f.kind==='other' ? 'card' : f.kind; } else if(f.kind==='imbued'){ w.kind='minion'; w.breeds=arr(w.breeds).concat(['imbued']); } else w.kind=f.kind||'minion';
       if(f.words && w.kind!=='other') w.words=f.words; if(f.none) w.nots=f.none.map(n=>Object.assign(wantOf(n), { raw:n.raw||'one of those it may not be' })); return w;
     }
+    function asksFor(c, f){                                                                         // on a filter of cards a clan, a sect, a title or a Discipline is what the card requires (part A, 3.7) -> why it does not, or ''
+      const D=arr(f.disc), need=/(?:^|\n|\. )Requires? ([^.\n]+)/.exec(String(c.text||'')), says=L=>!!need && L.some(z=>new RegExp('\\b'+String(z).replace(/[^\w ]/g,'.')+'\\b','i').test(need[1]));
+      if(D.length && !(D.indexOf('any')>=0 ? arr(c.disciplines).length : D.some(d=>arr(c.disciplines).some(z=>String(z).toLowerCase()===String(d).toLowerCase())))) return 'does not require '+(D.indexOf('any')>=0 ? 'a Discipline' : discNames(D));
+      if(arr(f.clans).length && !arr(f.clans).some(z=>arr(c.clans).indexOf(z)>=0) && !says(arr(f.clans))) return 'does not require '+arr(f.clans).join(' or '); const L=arr(f.sects).concat(arr(f.titles)); return L.length && !says(L) ? 'does not require '+L.join(' or ') : '';
+    }
     function fits(W, f, t, q){                                                                     // t: { seat, c } a card in play, or { seat } a Methuselah. q: { base: from whose side, by: the minion that uses the line, c: the card it stands on } -> { no: reasons, ask: what nobody can say }
       if(!f) return { no:[], ask:[] };
       if(f.any){ const g=Object.assign({}, f); delete g.any; delete g.raw; const L=f.any.map(a=>fits(W, Object.assign({}, g, a), t, q)); return L.find(r=>!r.no.length && !r.ask.length)||L.find(r=>!r.no.length)||L.slice().sort((a, b)=>a.no.length-b.no.length)[0]; }   // one or the other
@@ -1985,6 +1991,7 @@ const RULES=(function(){
       if(c.m && !thingly) no.push(...unfit(w, c.m, sd, by));
       else if(!c.m && thingly){
         no.push(...unfitThing(w, { types:arr(c.types), text:c.text, clans:arr(c.clans), disciplines:arr(c.disciplines), host:h && h.m ? h.m : null }, sd, by)); arr(f.words).forEach(z=>{ if(!thing(z, c) && !arr(c.types).some(y=>y.toLowerCase()===String(z).toLowerCase())) no.push('is no '+z); });
+        { const r=asksFor(c, f); if(r) no.push(r); }
         if(f.unique===true && !/\b[Uu]nique\b/.test(String(c.text||'').split('\n').slice(0,2).join(' '))) no.push('is not unique'); if(f.locked===true && !c.locked) no.push('is not locked'); if(f.locked===false && c.locked) no.push('is locked'); }
       else return { no:[c.m ? 'is a minion' : 'is no minion'], ask:[] };
       if(f.on==='self'){ if(!same(h, x.by)) no.push('does not lie on that minion'); } else if(f.on){ if(!h) no.push('lies on nobody'); else { const r=fits(W, f.on, { seat:h.seat, c:h }, x); if(r.no.length) no.push('lies on somebody else'); ask.push(...r.ask); } }
