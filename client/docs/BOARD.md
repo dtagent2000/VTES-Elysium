@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -66,13 +66,11 @@ Done in client v2.6.198 with srv-2.6.58: W9, W10, W11 and W13, on the recommenda
 | W12 | The server refuses frames without a mask (S5, security plan 5). Waits for the owner's look in the box's journal; the two commands stand in the plan |
 
 ### 3.3 Release and operations (#125)
+Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on our side (the check `client-gates` reports on every pull request) and W17 (how files reach the box: runbook §1b). What is left is the owner's, in one sitting:
 
 | | |
 |---|---|
-| W14 | **The watchdog says how far behind the site is**: current, behind with its age, mixed, unknown (T1). Its run of 22 December read OK with bot v0.6.243 on the site, two releases and 25 days behind `main` |
-| W16 | The client's gates are not required on `main`: the ruleset names `bot-gates` alone |
-| W17 | How files reach the box is written in one place: the runbook copies by hand, our deploy notes speak of an automated deploy |
-| W18 | *The owner, at the accounts and the box:* T2 to T5 and section 8 of the runbook, in one sitting. The answers stay with the owner; what the documents say wrongly is corrected afterwards |
+| W18 | *The owner, at the accounts and the box:* the list in the runbook, §8 (T2 to T5, the webhook that tells of a red watchdog, `client-gates` as a required check beside `bot-gates`, and five things that our documents say and only the box can confirm). The answers stay with the owner; what the documents say wrongly is corrected afterwards |
 
 ### 3.4 Bot v0.7.2 (#130, on `main` since 23 December)
 Tried beside v2.6.195 on 23 December: four careless games, the open table in a browser, a contested title, a rescue and a person's intercept term against a real bot, and the wire of their

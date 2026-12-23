@@ -24,9 +24,29 @@ Green prompt = you're in. Commands that start with `sudo` will ask for a passwor
 
 **If SSH doesn't work:** check that Tailscale is running on your computer (the tray icon) and that the server shows *Connected* at console.tailscale.com. **The emergency door if all else fails:** Hetzner's panel → your server → the `>_` console icon — a browser-based screen directly into the machine. You can never be fully locked out.
 
+## 1b. How files reach the box (23 Dec 2026, #125 W17)
+
+**By hand, from a clone of `main`, after the merge.** Nothing on the box fetches from GitHub, and nothing in the repository sends anything to it. (An automatic deploy from a branch named `live` was drawn up on 14 October 2026. Our deploy notes from 15 November to 22 December 2026 said *the automated deploy restarts the server when it is empty*, but there is no such branch and no such script here, and the site followed no merge between 27 November and 22 December. If something on the box does it after all, this section is wrong: §8, last point.)
+
+1. Merge on GitHub. In your clone, on `main`: `git pull`.
+2. `node client/served-check.js` -- it changes nothing. `BEHIND` and `NOT SERVED` are files to copy; `/healthz` with `BEHIND` is the server. **`UNKNOWN`: stop and copy nothing over it, §10 comes first.**
+3. Copy what it names: the server §2 (first a copy of the data, `sudo cp -a /opt/elysium/data /root/elysium-data-$(date +%F)`; its restart waits for nobody: look at `/healthz` first, `"rooms":0` is the good moment), the page §3, the bot files §3b. The digest is not in the list, because the site does not hand it out: §9, when a deploy note says so.
+4. Purge in Cloudflare the bot files you copied (§3b). The page is sent with `no-store` and needs no purge, unless a cache rule is ever made for it.
+5. `node client/served-check.js` again: `CURRENT`.
+
+| In `/opt/elysium/` | |
+|---|---|
+| `elysium-server.js`, `elysium-vtes-bord.html`, `elysium-bot.js`, `elysium-cardfx.json`, `elysium-twd-profile.json`, `elysium-twd-archetypes.json` | a release: from the repository's root |
+| `elysium-error-digest.js` | from `client/`, by hand |
+| `admin.env`, and `/etc/elysium/digest.env` | set once, secret, never in git |
+| `data/` | the box makes it. Never copy into it; take a copy of it before a server update |
+| `images/` | optional (§6) |
+
+Everything else in the repository is for the download, not for the box: the `.js` twins, the start scripts, `START-HERE*.html`, the Host Guide.
+
 ## 2. Updating the SERVER (new `elysium-server.js` from Claude)
 
-Step 1 — download the delivered file from the chat into your local project folder, then in **PowerShell**:
+Step 1 — in the root of your clone (§1b), in **PowerShell**:
 
 ```
 cd C:\sökväg\till\din\elysium-mapp
@@ -153,18 +173,47 @@ file refreshes once on its own. Do this after a client release that says so, and
 - **SSH key**: `C:\Users\johan\.ssh\id_ed25519` (the `.pub` twin is public; the other never leaves your computer)
 - **Accounts** (all with app-based 2FA + recovery codes printed): Cloudflare (domain + tunnel), Hetzner (the machine), Tailscale/Google (the SSH path)
 - The trusted second admin (H5) gets: the admin-pass + this file's §1/§4/§5.
-- **GitHub** (the repository is where every file the box serves comes from): 2FA with a passkey or an app, recovery codes offline. If deploys are ever automated from GitHub (the `live` branch idea, 14 Oct), GitHub becomes part of the path to the box: protect `main` and `live` first.
-- **SERVED_CHECK_WEBHOOK** (GitHub → the repository → Settings → Secrets and variables → Actions): a Discord webhook URL for the watchdog's red runs (§10). Optional; without it a red run is only GitHub's own notice.
+- **GitHub** (the repository is where every file the box serves comes from): 2FA with a passkey or an app, recovery codes offline. If deploys are ever automated from GitHub (§1b), GitHub becomes part of the path to the box: protect `main` and that branch first.
+- **SERVED_CHECK_WEBHOOK** (GitHub → the repository → Settings → Secrets and variables → Actions): a Discord webhook URL for the watchdog's red runs (§10). Without it a red run is told by GitHub's own notice alone.
 
-## 8. Not yet installed (honesty box — next session's list)
+## 8. The owner's sitting (#125 W18: T2 to T5, and what these documents cannot know)
 
-- **Backups**: the nightly cron (plan Appendix C) is NOT set up yet — until then, a lost box means lost saves (rooms are ephemeral anyway).
-- **Card images on the box** (plan D5): `/opt/elysium/images/` is empty; clients currently fetch art from krcg's CDN (works fine, just slower first loads).
-  *(1 Nov 2026: `client/CLAUDE.md`'s 27 July entry says D5 was executed on the box, 4159 files. The two disagree; `ls /opt/elysium/images | wc -l`
-  settles it, and §6 has the card-database refresh.)*
-- **Cache rules** (plan Appendix B §5) and **UptimeRobot** on /healthz.
-- **H3 smoke list**: the formal live test round (phone on mobile data, restart mid-game, throttle proof) — do before inviting the wider community.
-- **Platform hardening round** (plan Appendix E, 4 clicks, all free): Hetzner Cloud Firewall deny-all + delete protection, Tailscale server-key expiry OFF (the day-180 calendar bomb!), Cloudflare DNSSEC ON — pending Johan's confirmation.
+About an hour, at the accounts and the box, with nobody else's help. The documents say how it was meant to be; only you can see how it is. **The answers stay with you: nothing of them is written here or in a pull request.** What you do hand over is which lines of the documents are wrong, and they are put right.
+
+**GitHub** (who can change what the players get)
+- [ ] `SERVED_CHECK_WEBHOOK` is set (§7). Actions → *served check* → *Run workflow*, with *Send a test line* ticked: does the line arrive, and does somebody read that channel?
+- [ ] Settings → Rules → the ruleset of `main`: add `client-gates` to the required checks beside `bot-gates` (it reports on every pull request that was opened or pushed to after this section came to `main`; one that was open before needs a push, or to be closed and opened again). Who may bypass the ruleset, and should they?
+- [ ] GitHub's own mail about a red scheduled run goes to whoever last changed the time in the workflow. Has such a mail ever reached you?
+
+**If your usual computer or phone is gone** (T2). For GitHub, Cloudflare (and the domain), Hetzner, Tailscale and the mailbox they all fall back on:
+- [ ] What lets you in, with both gone? Count the ways that do not depend on each other. Where are the recovery codes on paper?
+- [ ] Tailscale: which devices are in the tailnet, and are all of them yours? Must a new one be approved? Is key expiry off for the server (else the only SSH way ends after 180 days)?
+- [ ] How would you shut out a stolen laptop, and in what order?
+
+**What the internet can reach** (T3)
+- [ ] Hetzner → Firewalls: one that denies everything inbound, and *attached to this server*. Delete protection on.
+- [ ] On the box: `sudo ufw status verbose` and `sudo ss -tlnp`. The game on `127.0.0.1:8123`. `0.0.0.0:22` and `[::]:22` (ssh) may stand there too: the two firewalls are what shuts them. Nothing else on a public address.
+- [ ] Cloudflare → Zero Trust → Networks → Tunnels: one tunnel, one connector, one public hostname that leads to `http://127.0.0.1:8123`. DNSSEC on. The domain renews by itself, on a card that is valid.
+
+**Load and money** (T4)
+- [ ] Hetzner: a cost alert at a sum you choose. It is a letter, not a stop.
+- [ ] A watcher on `https://elysium.cards/healthz` (UptimeRobot or another): is there one, and whose phone does it wake?
+- [ ] An ordinary evening as a measure for the bad one: rooms and connections in `/healthz`, `free -m`.
+
+**Getting back** (T5)
+- [ ] How much may be lost: an evening's tables, every saved match, nothing? How long may the site be away?
+- [ ] Is there a copy of `/opt/elysium/data` that is not on the box? `ls -l /etc/cron.daily/elysium-backup /opt/elysium/backups` (where the hosting plan, Appendix C, puts the nightly job; `crontab -l` does not show it, and its copies lie on the box), `sudo ls -la /root`, Hetzner → Backups.
+- [ ] Try it once at home. On the box: `sudo tar czf /tmp/data.tgz -C /opt/elysium data && sudo chown elysium-admin /tmp/data.tgz`; fetch it with `scp`, then `rm /tmp/data.tgz` there. At home: unpack it, `node elysium-server.js 8123 --bind 127.0.0.1 --data-dir <the copy>`, load a saved match, write down how long it took and how old the save was. The copy holds password hashes and decks: delete it afterwards, on both machines.
+
+**Where our documents disagree with each other**
+- [ ] `elysium-security-manifest.md` §5 tells the players that the platform round is done (Hetzner firewall and delete protection, Tailscale key expiry, DNSSEC). Is every part of it?
+- [ ] Its §6 tells them that backups follow a local rotation on the machine. Do they?
+- [ ] `ls /opt/elysium/images | wc -l`: the runbook called the folder empty, an entry of 27 July counts 4,159 files in it.
+- [ ] Cache rules in Cloudflare (hosting plan, Appendix B): are there any?
+- [ ] §1b: are files copied by hand, or does something on the box do it?
+
+**Never done as a round of its own**
+- [ ] A phone on mobile data, a restart of the server in the middle of a game, five wrong passwords in a row: does each do what these documents say?
 
 ## 9. Error telemetry, log pulls & the maintenance window (srv-2.6.25–26, 5–7 Aug 2026)
 
@@ -244,15 +293,25 @@ file refreshes once on its own. Do this after a client release that says so, and
   `--min 10 --state <data>/elysium-alert-state.json` — its own state file so it never eats the
   daily digest's watermark. Optional weekly heartbeat: a third timer with `--heartbeat`.
 
-## 10. The served-bytes watchdog (client v2.6.173, 11 Nov 2026)
+## 10. The served-bytes watchdog (client v2.6.173, 11 Nov 2026; four answers since 23 Dec 2026)
 
-`.github/workflows/served-check.yml` runs once a day at 05:17 UTC on GitHub's machines -- outside the box. It fetches what elysium.cards hands out (the page and the four bot files) and checks each one against every version of that root file committed to `main` (`client/served-check.js`). Green = every byte served is a release. The point is the case nothing on the box would admit to: a server that has been taken over and serves something else.
+`.github/workflows/served-check.yml` runs once a day on GitHub's machines -- outside the box. It fetches what elysium.cards hands out (the page and the four bot files), checks each one against every version that root file has had on `main`, and asks the server for its version (`client/served-check.js`). The point is the case nothing on the box would admit to: a server that has been taken over and serves something else. Its first line is one of these:
 
-- **Red, `MISMATCH`:** a file matches no committed version. First question: was something deployed from a branch before its merge (or edited on the box)? If not, treat it as a compromise: take the service down (`sudo systemctl stop elysium`), keep the files for a look, rebuild from GitHub.
-- **Red, `COULD NOT CHECK`:** the site did not answer GitHub's runner (down, or Cloudflare challenged the runner). Not a sign of tampering; check `/healthz` from your own browser.
-- **Run it now:** GitHub → Actions → *served check* → *Run workflow*; or from a clone, `node client/served-check.js` (exit 0 / 1 / 2 as above).
-- **Hear of it:** set the `SERVED_CHECK_WEBHOOK` secret (§7) and a red run posts one line to that Discord channel.
-- **Deploy what is merged.** A file copied to the box from a branch before Johan's merge reads as a mismatch until the merge.
+| | | |
+|---|---|---|
+| `CURRENT` | The site serves what `main` holds | green |
+| `BEHIND for N days` | An earlier release: something was merged and not deployed, or rolled back. N counts from the day `main` replaced it, so a rollback to an old release can be red at once | green for four days, then red |
+| `MIXED for N days` | Files of different releases: a purge that did not reach, one half's release alone, a bot file that is missing, or the new page beside a server that has not been restarted | the same |
+| `UNKNOWN` | Bytes that no version on `main` has, or a file that the server sends the browser elsewhere for | red at once |
+| `COULD NOT CHECK` | The site did not answer GitHub's runner, or one file came broken or not in time | red |
+
+- **Behind or mixed, red:** the lines under it name the files. Copy those (§1b). A hold on purpose stays red until it ends: to allow for it, put `--grace <days>` on the command in the workflow.
+- **Unknown:** first ask again with a fresh history: *Run workflow*, or `git fetch` in your own clone (one that is old or shallow does not know the release and says the same). Still unknown: was something deployed from a branch before its merge (or edited on the box)? If not, treat it as a compromise: take the service down (`sudo systemctl stop elysium`), keep the files for a look, rebuild from GitHub.
+- **Could not check:** the site was down, or Cloudflare challenged the runner. Not a sign of tampering; look at `/healthz` from your own browser.
+- **Run it now:** GitHub → Actions → *served check* → *Run workflow*; or from a clone, `node client/served-check.js` (exit 0 green, 1 unknown, 2 could not check, 3 behind or mixed for too long).
+- **Hear of it:** set the `SERVED_CHECK_WEBHOOK` secret (§7) and a red run posts one line to that Discord channel. *Run workflow* with *Send a test line* ticked shows that it arrives. That the watchdog itself has stopped, the daily digest says (§9).
+- **Deploy what is merged.** A file copied to the box from a branch before the merge reads as `UNKNOWN` until the merge.
+- **What it cannot see:** a server that serves the right bytes to this check and others to a player. It is one observer, once a day.
 
 **The page's report-only policy (srv-2.6.50).** For a week or more after this deploy the browsers report what the page's Content-Security-Policy *would* block; the client sends each report to `/client-error` as kind `csp`, and the digest counts them on a line of their own: `· policy report (report-only) ×N`. A week without that line is the signal for the next round (enforcing), once one report has been seen to arrive. What the policy still lacks, when the line is there: `jq -r 'select(.kind=="csp") | .msg' elysium-errors.log | sort | uniq -c`.
 

@@ -4,6 +4,13 @@
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
+**23 Dec 2026, after the releases (THE WATCHDOG SAYS HOW FAR):**
+- **A green light answers the question it was built for, and is read as the answer to another.** The watchdog asked *are these bytes ours?* and everybody read *is the site up to date?* It said OK while the site stood 25 days behind. Let the first line say what was found, with its age, and not only whether it is well.
+- **A check that sometimes does not run cannot be required.** With a path filter on the workflow, a pull request that touches none of the paths waits for ever for a check that never comes. Let the job always run, and let it decide by itself what there is to do.
+- **What we have written ourselves is no evidence.** *The automated deploy* stood in twelve notes, each copied from the one before; nobody had seen it. The repository could be searched for it in a minute, and the site's own bytes say when it last followed a merge.
+- **An alarm is tried with the worst answer, which is none.** Each request waited as long as the site liked, and at the job's own limit GitHub cancels the job together with the step that sends the line. The one case the alarm was for would have been silent. Give every wait a limit of its own, well inside the outer one.
+- **List what is somebody else's, not what is yours.** The gates ran for the paths on a list, so a new directory that both halves write was on nobody's. Turned round, what nobody has thought of is checked.
+
 **23 Dec 2026, last (WHAT THE PAGE SAYS IS SO — v2.6.198 / srv-2.6.58):**
 - **A promise in the interface is part of the program, and nothing tests it.** *Anonymous* was true when it was written; the ten last lines of the log came to the report later, and with them every name at the table. A sentence about data now has a test that builds
   the record and reads it, and the record's author has the sentence in view (the manifest and About name each other).

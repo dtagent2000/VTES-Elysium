@@ -2,6 +2,26 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [VAKTEN SÄGER HUR LÅNGT EFTER] (23 december 2026, verktyg, arbetsflöden och driftsboken, inget släpp)
+
+#125, det som går att bygga (T1 och T6; W14, W16, W17). Resten är ägarens, vid kontona och servern (W18).
+
+**Vakten (W14)** jämförde det webbplatsen skickar ut med alla versioner som någonsin legat på `main`, och sade OK till vilken som helst av dem. Den 22 december var den grön medan webbplatsen låg 25 dagar efter. Nu är svaret ett av fyra: aktuell, efter sedan N dagar, blandad sedan N dagar, okänd. En fil som skickas vidare till en annan adress är okänd, och en webbplats som hänger sig är också ett svar: varje fråga har en tidsgräns. Efter och
+blandad är gröna i fyra dagar, eftersom ett släpp får vänta på en lugn kväll. Den frågar också servern om dess version, så att en ny sida bredvid en server som inte har startats om syns. Provad på det som webbplatsen skickade ut i går: *BEHIND for 25 days*, röd.
+
+**Grindarna (W16)** går att kräva på `main` nu. Kontrollen `client-gates` rapporterar på varje pull request; rör den ingenting av vårt är den grön direkt. Vad som är vårt är allt som inte är den andra halvans eller gemensamt, så en ny katalog hamnar inte mellan stolarna. Att kräva den är ett kryss i GitHub, och det är ägarens.
+
+**Hur filerna kommer till servern (W17)** står på ett ställe, driftsboken §1b: för hand, från en klon av `main`. Våra noteringar har sagt *the automated deploy* sedan den 15 november. I repot finns inget som gör det, och webbplatsen har inte följt någon merge sedan den 27 november.
+
+**Ägarens lista (W18)** är omskriven så att den går att bocka av på en timme, driftsboken §8. Svaren stannar hos ägaren.
+
+**Granskningen.** En oberoende granskare prövade utkastet på alla 122 merges som har gjorts, på 75 kombinationer av utfall och med 61 ändringar i vakten. Vakten kunde säga *aktuell* fast en av bottens filer var omdirigerad eller saknades, och en webbplats som hängde sig hade tystat den. Driftsboken bad den som följde den att
+kopiera över en okänd fil, alltså det enda beviset. Allt är rättat och har prov där det går.
+
+**Grindar:** vaktens egna prov 42/0; den förra vakten kommer inte igenom dem, för den väntar för alltid på ett svar som inte tar slut. Beslutet i arbetsflödet, så som det står där, på alla 124 merges: grindarna körs för samma 47 som förut och hoppas över för samma 69; åtta av bothalvans, som bara rörde en delad fil, får de två kontroller som läser den i stället för hela körningen. Och rätt på tretton påhittade ändringar. Det sista jobbet är grönt i precis två av 60 kombinationer av utfall. Versionskontrollen, protokollet och genomsökningen för ett publikt repo gröna.
+
+**Osäkert.** Arbetsflödena är prövade i delar: skripten i dem kördes här mot alla tidigare merges och alla kombinationer av utfall, men GitHub har bara kört dem på den här grenens pull request. Vaktens första schemalagda körning efter mergen blir röd om webbplatsen fortfarande ligger efter, och det är meningen.
+
 ## [DET SOM STÅR DÄR ÄR SÅ] (23 december 2026, klient v2.6.198, srv-2.6.58, bot v0.7.2)
 
 #124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett var redan stängt (S4), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
