@@ -4200,7 +4200,7 @@ class Bot {
     if(j < 0) return false;
     this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1;
     this._toAsh(vr.name);
-    this._emitPlay(vr.name, 'react-votes', vr.vamp.name);
+    this._emitPlay(vr.name, 'react-votes', vr.vamp.name, false, { n: vr.n });
     this.fxClone({ name: vr.name, kind: 'lib' }, '+' + vr.n + ' votes against', { actor: vr.vamp });
     this.send({ t: 'log', html: '<b>' + esc(vr.vamp.name) + '</b> plays <b>' + esc(vr.name) + '</b> \u2014 +' + vr.n + ' votes against the referendum.' });
     { const nb = (this._voteCounter(m).b | 0) + vr.n; this.send({ t: 'tally', mode: 'vote', b: nb }); this._voteMirror('b', nb); }   // absolute against-total; `a` rides srv-2.6.17's absent-field preserve untouched; v0.6.124: from the counter as it stands
@@ -4516,7 +4516,7 @@ class Bot {
     this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(tr.name);
     if(tr.cost) tr.vamp.blood = Math.max(0, (tr.vamp.blood | 0) - tr.cost);
     if(tr.kind === 'votes'){
-      this._emitPlay(tr.name, 'react-votes', tr.vamp.name);
+      this._emitPlay(tr.name, 'react-votes', tr.vamp.name, false, { n: tr.n });
       this.fxClone({ name: tr.name, kind: 'lib' }, '+' + tr.n + ' votes against', { actor: tr.vamp });
       this.send({ t: 'log', html: '<b>' + esc(tr.vamp.name) + '</b> plays <b>' + esc(tr.name) + '</b> \u2014 +' + tr.n + ' votes against the referendum.' });   // District's line
       { const nb = (this._voteCounter(m).b | 0) + tr.n; this.send({ t: 'tally', mode: 'vote', b: nb }); this._voteMirror('b', nb); }
@@ -4770,7 +4770,7 @@ class Bot {
             if(b.kind === 'discard'){ if(this._spendVoteDiscard(b, 'for')) got += b.n; continue; }   // v0.6.127
             if(b.kind === 'mod'){ const j = this.hand.indexOf(b.name); if(j < 0) continue; this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(b.name); rc.modVamp = v;   // v0.6.234: the acting vampire now has votes (an Absolute Tyranny's cut reads it)
               if(b.cost && b.cost.blood) v.blood = Math.max(0, (v.blood | 0) - b.cost.blood);
-              this.fxClone({ name: b.name, kind: 'lib' }, '+' + b.n + ' votes', { actor: v }); this._emitPlay(b.name, 'mod-votes', v.name); }
+              this.fxClone({ name: b.name, kind: 'lib' }, '+' + b.n + ' votes', { actor: v }); this._emitPlay(b.name, 'mod-votes', v.name, false, { n: b.n }); }
             else { b.card.locked = true; this.fxClone(b.card, 'locks for +' + b.n + ' votes'); this._emitPlay(b.name, 'inplay-votes', null, true); if(b.each) this._emit('votes-each', { card: b.name, n: b.n, voters: b.each }); }   // v0.6.228: a per-vampire votes card names its voters (a row of its own: the play row's shape stays)
             this.send({ t: 'log', html: '<b>' + esc(b.kind === 'mod' ? v.name : this.o.name) + '</b> ' + (b.kind === 'mod' ? 'plays' : 'locks') + ' <b>' + esc(b.name) + '</b> \u2014 +' + b.n + ' votes for the referendum.' });
             got += b.n; }
@@ -17461,7 +17461,7 @@ for(const k of Object.keys(IP)) Object.defineProperty(Bot.prototype, k, { value:
 const EV_TWICE = { twice: true };   // _evTake: this very message has been read
 const EV_NEVER = { never: true };   // thrown out of my question: the card of the action is cancelled (_evNever)
 /* what a play of somebody's can change at me (_evMarks). '*bleed', '*amount': a sum that may stand below 0; '*icp': my number on the block's counter */
-const EV_AT = { me: ['pool', 'edge', '_actStealthRaw', '*icp', '_owl', '_cotCancel', '_blockBar', '_handStrikeOnly', '_oppGrapple', '_oppCarrionCrows', '_oppStrike', '_oppManeuver', '_oppPress', '_oppEndedCombat', '_atrm', '_havenSeen', '_contractSeen', '_famedSeen', '_wonN', '_refVotes', '_evVotes', 'pending'],
+const EV_AT = { me: ['pool', 'edge', '_actStealthRaw', '*icp', '_owl', '_cotCancel', '_blockBar', '_handStrikeOnly', '_oppGrapple', '_oppCarrionCrows', '_oppStrike', '_oppManeuver', '_oppPress', '_oppEndedCombat', '_atrm', '_v5Ban', '_havenSeen', '_contractSeen', '_famedSeen', '_wonN', '_refVotes', '_evVotes', 'pending'],
   av: ['*bleed', 'reducedTo', 'bounceDue', 'pendingBounce', 'owl5', 'terms', 'annSay', 'condBleed', 'condSt', 'condOn', 'limitedUsed', 'limitedFlat', 'annStealth', 'noUnlock', 'failLock', 'blockedLock', 'owedAdd', 'unlockFor', 'selfPrice', 'strength', 'aggrHands'],
   pend: ['*amount', 'reducedOnce', 'declined', 'riderLock', 'woken', 'wakeDue'], ref: ['for', 'against', 'told', 'by', 'agBy', 'tyr', 'cutF', 'cutA'] };
 const evCopy = x => x instanceof Map ? new Map(x) : x instanceof Set ? new Set(x) : x && typeof x === 'object' ? JSON.parse(JSON.stringify(x)) : x, evText = x => JSON.stringify(x instanceof Map || x instanceof Set ? [...x] : x), evSame = (a, b, k) => a === b || (k !== 'pending' && evText(a) === evText(b));
@@ -17635,6 +17635,7 @@ const EVC = {
   _evModOff(own, c){                 // a modifier of mine is cancelled: my action goes on without what it gave. false: what it did is done, and nobody here can undo it
     const av = this._actingVamp, a = this._ask, nm = own.card, w = own.w;
     if(w === 'act-again'){ const q = this._actorQueue, i = q && c ? q.lastIndexOf(c) : -1; if(i < 0 || c.locked || (av && av.v === c)) return false; if(i > (this._v5Idx | 0)) q.splice(i, 1); c.locked = true; return true; }   // it unlocked its vampire, which has not acted again yet
+    if(w === 'mod-votes' || w === 'vote-ban'){ const rc = this._refCall, t = this.tally; if(!rc || rc.closed || rc.line || !av || av.ev !== own.on) return false; if(w === 'vote-ban') this._v5Ban = null; else { rc.cutF = (rc.cutF | 0) + own.n; if(t && t.mode === 'vote') this._writeTally({ mode: 'vote', a: Math.max(0, (t.a | 0) - own.n) }); } return true; }   // while the votes are being cast
     if(!av || av.ev !== own.on || av.resolving || !/^(?:stealth|bleed-mod|announce|block-bar|cancel-block|action-mod)$/.test(w) || (w === 'cancel-block' && !(a && !a.contested && this._isHumanName(own.who)))) return false;
     if((av.terms || []).some(t => t.card === nm && t.k === 'noUnlock')) av.noUnlock = false; if(av.terms) av.terms = av.terms.filter(t => t.card !== nm); if(av.annSay) av.annSay = av.annSay.filter(t => t.indexOf(nm + ': ') !== 0); if(av.selfPrice && av.selfPrice.name === nm) av.selfPrice = null;
     const cs = (av.condSt || []).find(y => y.name === nm), on = cs ? Math.min(cs.s, av.condOn | 0) : 0, st = own.st - (cs ? cs.s : 0) + on; if(cs){ av.condSt = av.condSt.filter(y => y !== cs); av.condOn = (av.condOn | 0) - on; }   // what counted against one blocker alone is on the counter only while it reaches
@@ -17648,7 +17649,9 @@ const EVC = {
     { const y = this.board.find(z => z && z.kind === 'lib' && z.name === nm && z.host === own.v && !this._outOfPlay(z)); if(y) this._v5Burn(y, 'cancelled'); }   // a modifier that stays on its minion
     return true; },
   _evReactOff(own, c){               // a reaction of mine is cancelled
-    const A = this._evA, w = own.w, p = w === 'react-bounce' ? own.pend : this.pending, t = this.tally; if(!p || p.evId !== own.on || !A || A.id !== own.on || A.done || (p !== this.pending && this.pending)) return false;
+    const A = this._evA, w = own.w, p = w === 'react-bounce' ? own.pend : this.pending, t = this.tally;
+    if(w === 'react-votes'){ if(!t || t.mode !== 'vote') return false; const b = Math.max(0, (t.b | 0) - own.n); this.send({ t: 'tally', mode: 'vote', b }); this._voteMirror('b', b); return true; }
+    if(!p || (p.evId || (A || {}).id) !== own.on || !A || A.id !== own.on || A.done || (p !== this.pending && this.pending)) return false;
     const look = () => { const k = p.icLooks | 0, x = setTimeout(() => { if((p.icLooks | 0) === k) this._afterBeat('react', () => this.pending === p && p.contested && !this.out, () => this._interceptSecondLook()); }, 1200); if(x.unref) x.unref(); };   // the echo of my number on the counter brings the look (a second write before it would be undone by it); where none comes, this does
     const again = () => this._afterBeat('react', () => this.pending === p && !this.out, () => this._reactWindow()), total = () => { if(p.actingVampName) this._tellAdd({ name: p.actingVampName }, 0, p.amount | 0); };
     const off = () => { const b = p.blockerVamp || p.routeVamp; if(!p.contested || !c || !b || b.id !== c.id) return; this.send({ t: 'log', html: '<b>' + esc(c.name) + '</b> resigns the attempt to block (<b>' + esc(own.card) + '</b>).', play: this._evMake('block', { kind: 'resign', re: p.evTry, by: c }) }); p.contested = false; p.blockerVamp = null; p.routeVamp = null; this._setTallyB(0); };   // it blocked by grace of this card
