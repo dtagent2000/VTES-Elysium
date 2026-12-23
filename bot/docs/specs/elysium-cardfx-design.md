@@ -423,6 +423,48 @@ Current yield (12 July 2026): **2364 lib entries, 1461 with fx (62 %) · 1785 cr
 sit near the top of pattern coverage; Masters and Politicals are the long tail where
 prose dominates (economy engines, referendum bodies) and curation earns its keep.
 
+### 5b. The library from the card file (compiler v1.16.0, 23 December 2026)
+`cardfx-file.js` writes every library entry that nobody wrote by hand out of the shared card file (`elysium-cards.json`,
+`planning/SPEC-A-cards.md`); the pattern reading above is what is left when the file is missing. An entry carries `src: 'hand'` or
+`'file'`. The hand entries are laid over what it makes, as they were over the patterns, and the two are held against each other key by
+key (`node cardfx-file.js --compare`, a check of `test-cardfx.js`: no fact differs).
+
+**What it keeps.** A fact the file is not sure of (`ask`), a sentence it has no words for (`rest`), a condition in the card's own words
+and an effect with a key that no row asks about are never taken as known, and never dropped in silence either. The mode is written, so
+that a reader of what somebody else plays still sees its numbers, and it says why no finder of ours may play it.
+
+| Mark on a mode | What it says |
+|---|---|
+| `no: '<why>'` | closed to our own play (`_modeUsableBy`); `--report` counts them. A hand layer may write one too |
+| `if: [ … ]` | conditions in the file's form that no finder has a word for: judged on the table when the card is weighed (`_ipIfOk`, `RULES.inplay.judge`); what it cannot tell is no |
+| `l` | on a card in play: the number of the line (or numbers) this mode says. The reader of cards in play leaves those lines alone |
+| `stays` | the card does not go to the ash heap: `true` on its player (Under My Skin), `'play'` on the table (Loup) |
+| `req.beforeRange`, `req.words` | played before range is determined; a trait the minion needs ("Requires an infernal vampire", flight) |
+| `unlimited` | this level does not count against the limit of its card (Power of One [pot]) |
+| `pressOpt: 'round'`, `pressDir` | a press that comes with a strike, a dodge or a maneuver, and which way it may go; `press: true` is a card of the press step, or the press of a prevention |
+
+Other keys it brought: `bleedMax`, `actTerms`, `annTerms` (`titled`, `allies`, `alliesBut`), `blockGrant.noLock`, `ifBlockedGrant.ce`,
+`wakeOwed` (a wake with a price for who does not block), `before: { op: 'conceal' }` (a weapon put on before range), `fightAgain` (a second
+combat is queued), `rushTo: 'weak'` (Harass), and of an ally `ab.etbAsh`, `ab.etbBurn`, `ab.haste`, `ab.strLife`.
+Direction: `dir: 'aim'` in the file hangs on whose the target is; we aim what does its target good at our own, anything else at theirs.
+
+### 5c. The cards on the table (the block `IP` of `elysium-bot.js`)
+What a card in play gives, forbids, owes and offers is asked of `RULES.inplay` (`elysium-rules.js`, a read-only copy of the client half's),
+which the helpers people use ask as well: there is no second reader of `use` / `then` / `holds`. The bot lays its boards out as that
+section wants a table (`_ipTab`), with the card's lines from the file (`ipRecord`). Left out are the lines of a card with an entry by hand, those a mode
+has taken (`l`), those with `rest` or `ask`, and those with words or keys nobody here knows: nothing is counted twice, nothing is guessed.
+
+| Asked where | What |
+|---|---|
+| `_ipN`, `_ipNot`, `_ipAs`, `_ipCostOf` | what holds: a number, a ban, a sect or trait, a price |
+| `_ipDue(moment)` | what falls due: each phase, the end of the turn, `after` an action (ours, or a referendum of anybody's), an oust. Each bot does what falls on itself |
+| `_ipUses` … `_ipPhaseUses`, `_ipStealthUses`, `_ipInterceptUses`, `_ipBleedUse`, `_ipVoteUses`, `_ipGrant`, `_ipStrike` | what may be used, weighed by the finder of that moment |
+| `_ipActUses`, `_ipActs`, `_ipBurnCands`, `_ipRushFor` | the actions a card in play offers; the target's bot reads the same line of the file and complies |
+| `_ipHandLines`, `_ipHandPlan`, `_ipAfterCards`, `_ipEvent` | a card of the hand that no finder plays and whose lines say all it does: an action, a master, an event, a modifier for the time after an action |
+
+What a card is worth where it will lie is a prior a line (`_ipLineWorth`, `_ipStayWorth`). A choice whose worth nobody has thought about is not taken:
+`node cardfx-file.js --left` and `--report` name what is closed and why.
+
 ## 6. Honest limits (read before trusting a tag)
 
 - **Conditions are ignored.** "If the bleed is successful, …" tags the effect

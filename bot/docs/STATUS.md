@@ -1,11 +1,11 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.7.3** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.15.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · review sheet v1.2.0 · cross-check v1.3.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.3.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.1.1 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.198 / srv-2.6.58 (the canary's second run).
+**Bot v0.7.3** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.16.0, curated 386 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.3.0 · abstract table v1.3.0 · reader gate v1.2.1 · scenario bench v1.2.0 · the chat tools v1.0.0 · `tools/public-scan.py` v1.2.0 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.6.198 / srv-2.6.58 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 23 Dec): `main` `5a5333c` carries bot v0.7.2 at the root, with client v2.6.198 / srv-2.6.58. Open pull requests: #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: none.
+**Deploy state** (read at the round's end, 23 Dec): `main` `5a5333c` carries bot v0.7.2 at the root, with client v2.6.198 / srv-2.6.58. Open pull requests: #141 `cards-in-use` (draft), #140 `client-after-the-last-look`, #139 `play-event` (draft), #138 `bot-v0.7.3` (draft), #125 `review/infrastructure-2.6.192`, #124 `review/client-security-2.6.192`, #123 `review/client-state-2.6.192`; the private data repo: none.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->

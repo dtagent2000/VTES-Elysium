@@ -9,6 +9,6 @@ bot/docs/STATUS.md         4400
 bot/docs/BOARD.md         16500
 bot/docs/RULINGS.md       71600
 bot/docs/LESSONS.md       19000
-bot/docs/ARCHITECTURE.md  26000
+bot/docs/ARCHITECTURE.md  26300
 bot/docs/HARNESS.md       14800
-bot/docs/HOWTO.md         25000
+bot/docs/HOWTO.md         24700

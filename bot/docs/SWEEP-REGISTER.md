@@ -77,8 +77,8 @@ Rage-class since v0.6.236, then reads as the weapon's), or drops the condition o
 ## 3. Another minion's sentence read as the player's (the rest of L-98's class)
 "Cannot X", a time, or another minion's grant read as the acting player's own key. The pilot's compiler (v1.11.0–v1.11.4) strips
 most of the class; these are left. [pilot]
-- **3.3 Necrosis [THN]'s rider** (its environmental damage: PR #94). The card file asks its number still (`ask`), so the level is closed and the bots play [thn].
-  · latent · opens with the file's answer. {card}
+- **3.3 Necrosis [THN]'s rider** (its environmental damage: PR #94) falls in the press step, where no finder of ours asks a strike for anything, so the level is
+  closed and the bots play [thn]. · latent · opens with a reader of that moment. {card}
 
 ## 4. Another seat's play the bots do not read (the readers' rounds, D-132)
 Mostly a human's: the client's line names no card, no level or no target, or the bots have no parser for it. A need on main's side
@@ -186,8 +186,9 @@ is a handoff first. Bot-to-bot gaps are marked.
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
-- **5.1 A maneuver one way from a before-range card** — Angel's Gift, Dark Steel: their lines have no key, so the bots do not play them. (Equipment's is read:
-  Blade of Bellona.) [pilot; the evening's list, D-135] · latent (no deck holds them) · the before-range step grants it (`_brNext`). {card}
+- **5.1 A maneuver one way from a before-range card** — Dark Steel, and the second half of Angel's Gift (the first, a melee weapon of the hand, is played): their lines
+  have no key, so the bots do not play them. (Equipment's is read: Blade of Bellona.) [pilot; the evening's list, D-135] · latent (no deck holds them) · the
+  before-range step grants it (`_brNext`). {card}
 - **5.4 Counters by posture and against a human** — only chase decks counter to close; a snipe without a ranged card keeps the
   close range it was given; against a human the bot maneuvers to long and reads the human's maneuver after it decided (the phase
   walk's range step, v0.6.165). Wave 1 had said the finders only maneuver to long; wave 2's back-and-forth (R-41) built the chase
@@ -205,11 +206,10 @@ A value the text conditions or caps, compiled as a plain number.
 - **7.5 Corruption counters** — Sense the Sin [dai]'s additional +1 intercept "if the acting minion has any corruption counters" and [DAI]'s malus: the bots
   count none, so the card gives its first +1, or its +2 bleed, alone. [the exactness round's egress review, pass 3; C1b] · latent (no deck). {card}
 
-- **7.6 Conditions nobody reads** — a condition that the card file has in its own form is judged on the table when the card is weighed (`_ipIfOk`, `RULES.inplay.judge`).
-  Left are those in the card's words, or that the file still asks: Achilles' Heel, The Ancestor's Talisman, Bear-Baiting, Giuseppe, Hexaped, Illuminate, Ilomba, Lock,
-  Marijava Ghoul, Mithraic Cultist, Pallid, Rampage [pot], Songs of the Distant Vitae [QUI], Sunset Strip, Swarm, Tremere Convocation, WMRH Talk Radio, Bloodwork; and
-  a price in pool or in corruption counters on a play (Special Report, Psalm of the Damned [pre], Revelation of Desire [SER]). [C1's readers and the lead; C1b]
-  · latent (no deck) · the file's words get a form, or a price a payer. {card}
+- **7.6 Conditions nobody reads** — a condition that the card file has in its own form is judged on the table when the card is weighed (`_ipIfOk`, `RULES.inplay.judge`),
+  one that asks what the action requires among them (Marijava Ghoul). Left are those in the card's words: Bear-Baiting, Ilomba, Mithraic Cultist's last, WMRH Talk Radio; a bonus
+  beside a cap (Bloodwork) and one of a card in torpor (Songs of the Distant Vitae [QUI]); and a price in pool on a modifier or a reaction (Special Report, Psalm of the
+  Damned [pre]). [C1's readers and the lead; C1b] · latent (no deck) · the file's words get a form, or a price a payer. {card}
 
 ## 8. Requirements, conditions and gates
 A requirement or a condition the text prints and a finder does not ask (the five playability layers' second and third, HARNESS), or
@@ -219,12 +219,12 @@ a legal play the bot refuses.
 
 ## 9. Key and compiler shapes
 A key the compiler writes and a reader reads in another shape, or a sentence shape the compiler misreads or skips.
-- **9.2 Destilaria Estrela da Paraíba** — the card file asks its hand size still (`ask`), so its +1 intercept is not read either. [w6 §8] · latent · opens with the
-  file's answer. {card}
+- **9.2 Destilaria Estrela da Paraíba** — its hand size "if that Nosferatu blocks" is in the card's words, on the line that gives the +1 intercept, so neither is read.
+  [w6 §8] · latent · opens with a form for the condition. {card}
 
-- **9.13 A level's own action beside a bleed** — the bots play it as the line of the card file stands (Rayzeel's Song, Smash and Grab, Panacea). Left are those the file has
-  only in part or asks: Brutal Influence [POT], Dream World [PRE], Gremlins [myt], Spirit Marionette [OBE], The Ailing Spirit [OBE]; Entrancement [PRE] is by hand.
-  [the card chain's reader gate; C1b] · latent. {card}
+- **9.13 A level's own action beside a bleed** — the bots play it as the line of the card file stands (Rayzeel's Song, Smash and Grab, Panacea, Gremlins [myt], Brutal
+  Influence [POT], The Ailing Spirit [OBE]). Left are those the file has only in part: Dream World [PRE], Spirit Marionette [OBE], The Ailing Spirit [obe]; Entrancement
+  [PRE] is by hand. [the card chain's reader gate; C1b] · latent. {card}
 
 ## 10. Unbuilt modes, targets and riders
 A printed mode, target or rider the bots do not play on their own cards, or do not read when they meet it.
@@ -257,16 +257,16 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   rules 6.1.4); the entry's `own-ready` and the handler pick only mine, and v0.6.241 holds the card while I have no ready vampire:
   no legal object in the first round, a choice where another seat has one. [the exactness round's egress review, pass 2] · latent
   (no bot gives another seat blood: no ally is modelled). {choice}
-- **10.20 The blocking minion's malus** — left: Smoke and Mirrors [obt], Council of Seraphim and Will-o'-the-Wisp [chi] (the file asks or has them in part), Suppressing Fire
+- **10.20 The blocking minion's malus** — left: Council of Seraphim and Will-o'-the-Wisp [chi] (in part, or a price of X), Suppressing Fire
   (another minion plays it), and the use of Lambreta and Iara (−1 intercept on the blocker: no window weighs it). [C1's readers] · latent. {card}
-- **10.21 Maluses and lasting bonuses** — what a card in play gives or takes is read from the card file (`_ipN`). Left: Peacemaker (its condition), Taking the Skin: Minion (asked),
-  Psychic Veil, Dream World [PRE], The Portrait and Shell Break (in the card's words), Unholy Penance [PRE] and Sins of the Cauchemar [AUS] (a card that goes on somebody
+- **10.21 Maluses and lasting bonuses** — what a card in play gives or takes is read from the card file (`_ipN`). Left: Peacemaker and Taking the Skin: Minion (a moment no
+  finder has), Psychic Veil, Dream World [PRE], The Portrait (in the card's words), Unholy Penance [PRE] and Sins of the Cauchemar [AUS] (a card that goes on somebody
   else's minion from a combat or a reaction: no finder puts it there); Codex's and Under Siege's are by hand. [C1's readers] · latent. {card}
 - **10.22 Punish [COMBAT]** — the library has both uses now; the combat one is closed, because no finder puts a card on the opposing vampire. [C1's readers] · latent (no deck). {card}
 
-- **10.24 Riders that need a reader** (`docs/reports/readers-card-chain-2026-11-27.json`) — Khabar: Glory's condition and its 4 pool on an oust, Brutal Influence [pot]'s Orun, Soul
-  Painting's second level, Abandoning the Flesh's removal from the game, Draught of the Soul, Shell Game, The Guruhi Are the Land, Walk of Caine: the card file has them in the
-  card's words, in part or asks, and the level is closed; Madman's Quill's lasting bleed is by hand. [C1's readers, read by bot-card-reader] · latent (no deck). {card}
+- **10.24 Riders that need a reader** (`docs/reports/readers-card-chain-2026-11-27.json`) — Khabar: Glory is played whole, its 4 pool on an oust with it. Left are Brutal
+  Influence [pot]'s Orun, Abandoning the Flesh's removal from the game, Draught of the Soul, Shell Game, Walk of Caine: the card file has them in part or in the card's
+  words, or no finder has the moment, and the level is closed; Madman's Quill's lasting bleed is by hand. [C1's readers, read by bot-card-reader] · latent (no deck). {card}
 
 - **10.29 My own defence is weighed without the action** — the five places that estimate an answer to a bleed call `_equipIntercept` with no
   action, so an intercept that hangs on it is never counted (Corpse Balloon's +1). [carried since 28 Nov] · latent (no deck). {bot}

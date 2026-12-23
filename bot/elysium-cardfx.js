@@ -1,6 +1,6 @@
 globalThis.ELYSIUM_CARDFX = {
  "fxv": 1,
- "generated": "2026-12-23T11:43:20.681Z",
+ "generated": "2026-12-23T11:47:46.170Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1422,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -1898,7 +1898,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Ancilla Empowerment": {"t":["political"],"ref":{"pool":[{"sign":-1,"scope":"each","n":1,"per":"minion"}],"tags":["poolDmg"],"fx":{"poolDmg":1}},"src":"file","id":100065},
   "Anesthetic Touch": {"t":["combat"],"req":{"disc":["aus","obe"],"rangeClose":true},"modes":[{"at":"aus","fx":{"dodge":true}},{"at":"obe","fx":{"handStrike":true,"handBonus":0,"combatEnds":true}},{"at":"OBE","fx":{"handStrike":true,"handBonus":0,"combatEnds":true}}],"src":"file","id":100066},
   "Angel of Berlin": {"t":["master"],"oot":true,"src":"file","id":100067},
-  "Angel's Gift": {"t":["combat"],"req":{"clan":["Salubri"]},"oncePerRound":true,"modes":[{"at":null,"fx":{"before":{"op":"conceal"}}}],"src":"file","id":102349},
+  "Angel's Gift": {"t":["combat"],"req":{"clan":["Salubri"]},"oncePerRound":true,"modes":[{"at":null,"fx":{"before":{"op":"conceal","words":["melee"]}}}],"src":"file","id":102349},
   "Anima Gathering": {"t":["action"],"req":{"disc":["aus"]},"persistent":true,"modes":[{"at":"aus","fx":{"actStealth":1}},{"at":"AUS","fx":{"actStealth":1}}],"src":"file","id":100068},
   "Animal Magnetism": {"t":["mod"],"req":{"disc":["ani","obf"]},"modes":[{"at":"ani+obf","fx":{"votes":1}},{"at":"ANI+OBF","fx":{"votes":3}}],"src":"file","id":100069},
   "Animalism": {"t":["master"],"persistent":true,"src":"file","id":100070},

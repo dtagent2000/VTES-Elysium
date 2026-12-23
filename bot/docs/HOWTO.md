@@ -138,6 +138,8 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   --out DIR [--only WAVE] [--what unread|open|moved|sample]` writes lots for a reader who wrote none of the readings (`bot-card-reader`,
   HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A wrong card is corrected the same way, with the
   card's sentence or a ruling as the reason. A new pin is a request of its own.
+- **The library from the card file** — `node cardfx-compile.js` writes every entry nobody wrote by hand from the file's lines (`cardfx-file.js`:
+  `--card NAME`, `--left`, `--compare`). After a newer file: build, compile, `test-cardfx.js`, `test-v5-cards.js`, the reader gate.
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:

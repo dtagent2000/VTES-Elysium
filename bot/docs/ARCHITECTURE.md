@@ -72,6 +72,8 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   returned on a block (`_park` / `_returnParked`). A curated entry keyed by a printed variant is mirrored onto the printed name;
   never rename a key a bot list uses (`fxLookup(name).name` must equal the hand's own name). A new hand fx key on a library entry,
   or a backlog key on one more card, is answered in `cardfx-sharing.json` first: who else prints it [D-125; HOWTO].
+- **The cards on the table** (the block `IP`): what a card in play gives, forbids, owes and offers is asked of `RULES.inplay` (`elysium-rules.js`), never read
+  twice: a card by hand and a line a mode has taken (`l`) are left out, a word nobody knows is no (`elysium-cardfx-design.md`, 5b, 5c).
 - **`FX_NORM` is the client's `norm()`**, byte for byte (section 154f). When main changes it, copy the table.
 - **The card engine** (v0.7.0, D-150; the block after the class, one-line hooks marked `V5C`). An action card is data (`fx.ca`: an op with its
   numbers) plus a row in `V5_CA` (find, done, comply, human): never a branch of its own. What an action asks of the table is said on
@@ -187,8 +189,8 @@ releases beside it: "Shared with main" below.
   starts `hotseat-bridge`) handles ousts and bounties, and the tally net rebuilds a missing foreign tally from the frozen lines
   (a belt timer of 60 % of askSecs, min 1.2 s). A bot spawned without `deckName` infers its deck (explicit wins). The browser load: `o.transport` injects the dial, `o.cardfxData` the
   parsed fx; suite section 75 is the browser gate (a vm sandbox with zero Node globals). The sim and the hotseat gate drive this
-  bridge headless. A known asymmetry, left in deliberately (70g): with *Pool to predator* OFF a bot predator marks the human out
-  and takes the 6 pool by itself offline (the no-server net keys on `joined.srv`), while online it does neither.
+  bridge headless. A known asymmetry (70g): with *Pool to predator* OFF a bot predator marks the human out
+  and takes the 6 pool by itself offline (the no-server net keys on `joined.srv`); online neither.
 - **Human tables**: the tempo (Standard / Adaptive / Turn-based), the hold, the chat beat, the floor (D-137: a bubble waits until
   another seat's has left the screen; `_floorOn`: a 1.5 s pace, a 10 s ask clock, no clocked tempo with a human), one spokesbot, the debug hand. The arena never sees them
   (paceMs 0 zeroes every beat; bots never operate the hold); the sim's client profile (paceMs 3100) has the beats and the floor.
