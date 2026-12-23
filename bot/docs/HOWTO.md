@@ -139,7 +139,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A wrong card is corrected the same way, with the
   card's sentence or a ruling as the reason. A new pin is a request of its own.
 - **The library from the card file** — `node cardfx-compile.js` (`cardfx-file.js --card NAME | --left`), then the card gates.
-  `node gen-line-count.js [--crypt] [--why TEXT]`: which lines the bots act on.
+  `node gen-line-count.js [--crypt]`: which lines the bots act on.
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:
