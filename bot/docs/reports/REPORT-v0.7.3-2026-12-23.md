@@ -62,17 +62,17 @@ up by its name was read with two of one name in mind: one ready and one in torpo
 Where the state does not decide between two ready ones the line itself has to say it: register 11.22, for the play event.
 
 ## The cases
-- **The bench**, `tests/v5-cases-rules.js`, 36 new (662 now): two Childes and a combat; a thief beside a namesake in torpor, and one of three ready ones; Theft of Vitae at a Stray with 1 life, at a victim that pays
+- **The bench**, `tests/v5-cases-rules.js`, 39 new (665 now): two Childes and a combat; a thief beside a namesake in torpor, and one of three ready ones; Theft of Vitae at a Stray with 1 life, at a victim that pays
   for its own strike, whichever declared first, and at one that steals back; Eagle's Sight twenty times (the order of the two blocks; at a table's pace; its line late, after a person's word, before a modifier, at a
   seat that the bleed was sent on to; a person who says nothing, on a clock, in a turn-based game, not asked at all, or who asks for time first; a bleed that the target has made too small, or ended by burning the
   minion; a chat of its own that waits; a person who holds the card and asks for time, twice; an attempt not taken up); a hunt with a silent prey, asked and not asked; a stealth of −2 through the window; the Bowl and the Magic of the Smith, each with and without Auspex; Form of Mist at
-  Heart of the City, with a bot and with a person who has declined. On v0.7.2's bytes 31 fail, each on its own sentence, none by throwing. Of the other five, two are the controls *with* Auspex, and three are red on this release's own earlier bytes: the two steals
+  Heart of the City, with a bot and with a person who has declined; a person's "Hold on…" right after their own "No block", three times. On v0.7.2's bytes 34 fail, each on its own sentence, none by throwing. Of the other five, two are the controls *with* Auspex, and three are red on this release's own earlier bytes: the two steals
   at once (`58d193b`), the burned minion and the waiting chat (`b8b69b9`).
-- **Every bench case** reads each bot's console too and fails when it names a library card of a hand: on v0.7.2's bytes 182 cases fail for that alone.
+- **Every bench case** reads each bot's console too and fails when it names a library card of a hand: on v0.7.2's bytes 184 cases fail for that alone.
 - **The suite**, section 195 (a–t), what the bench cannot see: three of one name; a lock, a rush and a Haven for the right one of two; Fame's price; the opponent that burns while its namesake stands, and the one the
   counter names; Faceless Night at two; an ally's life with and without a counter; what a victim has paid, taken off once; the steal's row; the counter while an attempt is refused, whoever wrote what stands on it; the
   refused bot's wait, also while its minion wakes, and beside a namesake at the seat that is refused; an attempt that ended in its beat; an attempt inside a reactions-only window, and the target's word while it stands, said or
-  typed, with a clock and without; one card, one attempt; a typed "no wait"; a bleed that is over though nobody said so; a note that is no line; "It resolves" from a seat that does not act; the console; a queued combat after one that a card ended; a combat ended before range. 23/0, and 0/23 on v0.7.2's bytes (none throws). 190j is
+  typed, with a clock and without; one card, one attempt; a typed "no wait"; a bleed that is over though nobody said so; a note that is no line; "It resolves" from a seat that does not act; the console; a queued combat after one that a card ended; a combat ended before range; an attempt whose action goes on after Form of Mist. 25/0, and 1/24 on v0.7.2's bytes (none throws; the one that holds there is red on this release's own earlier bytes). 190j is
   rewritten for the new order, 194l for the predator's turn after a silent prey; 148b reads one more prevention line (the audits' `strike-taken` took Guardian Angel's for a loss).
 - **The gate `fought`** (`ana-gates.py` 1.4.0): every block of a bot ends in a combat with exactly one blocker in it, or a card has ended the action without one. The two faults this release began with
   (11.20, 11.21) hid in the handshake's rounding: a handful of rounds in thousands. On v0.7.2 it is red in 75 matches with salubri. And a steal of more than was lost is a fault now, no lead.
@@ -111,6 +111,12 @@ The bench makes 879 different notes. Held against every reader of the table's li
 
 **The predator's turn has the same ways.** Fifteen scripts of what a person can do at a bot's hunt (says Pass, types it, says nothing, is not there, asks for time, tries to block and fails ...): the predator's bot got its turn in five of
 them on v0.7.2, and in all fifteen now. Three more, with a hold inside the person's own attempt: it no longer jumps in before the prey has declined.
+
+## The independent review, pass 2 (`58d193b..2f13e44`): the eleven are closed, three small ones
+1. *Three mends had no case that fails without them*: the attempt that Form of Mist ends (195p has it now), a person's "Hold on…" that comes right after the word that ends a window (the bench, three cases), and the console's tag for
+   Spying Mission (195k). Each case is red on the reviewer's own copy without that mend.
+2. *The guide's row for "It resolves"* still said that it ends a bot's window. It releases a hold and ends a poll; it answers no question about a bot's action.
+3. *A count of this report* (182 cases, 184 when counted again).
 
 ## Predictions, written before any run in the simulator, and what came
 *The 240 of the four starters (`tools/gates.sh --sim`):*
