@@ -18,6 +18,8 @@ what is open) → `CLAUDE.md` → `docs/elysium-session-journal.md` (newest firs
 | `rules-audit.js` | dev tool (v2.6.193): compares what the engine reads from a card's text with the bots' compiled library, number by number; needs KRCG's card file outside the repository |
 | `ELYSIUM-PROTOCOL.md` | the client↔server contract; `test-protocol-doc.js` lints it against the live handler tables |
 | `elysium-test-harness.js`, `test-*.js`, `elysium-soak-hotseat.js` | the suites and the soak; `test-loopback.js` (v2.6.196) runs real pages on the real server in one process; `test-bot-canary.js` is the bot project's file, identical in both halves |
+| `test-fuzz-verbs.js`, `html-gate.js` | (v2.6.200) a fuzz of every verb with a judge of its own, and the gate for what becomes HTML in the page; both in CI with a control run that must find planted faults |
+| `tools/` | the public scan, the comments-only proof, the security map's tables, the picture of a shared link |
 | `check-versions.js` | version lockstep across code + doc headers; in the monorepo it also asserts that every root file is a byte copy of `client/<name>` or (the eight bundle files) `bot/<name>` |
 | `krcg-audit.js` | dev tool (v2.6.168): runs two KRCG card files through the client's real parser and compares them card by card by id -- names lost or moved, fields, image keys, starters; run it before the client trusts a new KRCG file (third-party data: keep it outside the repo) |
 | `embed-help.js`, `help-local-server.html` | the Help-page embed tool and our Local-server authoring source (the bot project's `START-HERE-BOTS.html` is embedded verbatim) |

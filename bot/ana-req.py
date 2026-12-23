@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-req.py <serie>... | --self-test -- the requirement audit (v1.1.0, 22 Dec 2026, bot v0.7.0, RULINGS D-150): every card a vampire
+# ana-req.py <serie>... | --self-test -- the requirement audit (v1.1.1, 23 Dec 2026, bot v0.7.3, RULINGS D-150): every card a vampire
 # played -- a `play` row's (modifiers, reactions, combat cards) and an action's (`through`, `blocked`: action and political cards, an
 # equipment, a retainer, an ally) -- against that vampire: a discipline level one of the card's modes asks (the levels from
 # elysium-cardfx.json), the clan, the sect ('Requires an Anarch' too), the Path, the title (printed, or taken in play: the `title` rows),
@@ -25,6 +25,7 @@ def level_ok(at, v):               # 'pot+pre' = both, an upper-case level = sup
 
 def faults(e, v, title=None):      # what the card asks that this vampire has not
     q = e.get('req') or {}; w = []; ms = [m for m in e.get('modes') or []]
+    if 'equip' in (e.get('t') or []) and not q.get('disc'): ms = []   # 'The bearer with Auspex [aus] gets +1 intercept': a line's level is what it gives, not what the card asks (Bowl of Convergence, Drum of Xipe Totec)
     if ms and not any(level_ok(m.get('at'), v) for m in ms): w.append('discipline ' + '/'.join(str(m.get('at')) for m in ms))
     if not ms and q.get('disc') and not all(x in ((v.get('disc') or {}).get('all') or []) for x in q['disc']): w.append('discipline ' + '+'.join(q['disc']))
     if q.get('clan') and not any(low(k) == low(v.get('clan')) for k in q['clan']): w.append('clan %s, not %s' % ('/'.join(q['clan']), v.get('clan')))
@@ -81,7 +82,8 @@ def audit(S, data=None):           # one series directory -> its counts (importa
 def self_test():
     lib = {'Slam': {'req': {'disc': ['pot']}, 'modes': [{'at': 'pot', 'fx': {}}, {'at': 'POT', 'fx': {}}]}, 'Domain': {'req': {'title': True, 'titles': ['prince', 'justicar']}, 'modes': [{'at': None, 'fx': {}}]},
            'Cloak': {'modes': [{'at': 'OBF', 'fx': {'stealthOther': {}}}]}, 'Pair': {'modes': [{'at': 'cel+PRE', 'fx': {}}]}, 'Clan': {'req': {'clan': ['Ravnos'], 'path': None, 'capMin': 5}, 'modes': []}, 'Faith': {'req': {'path': 'Caine'}, 'modes': []},
-           'Rally': {'t': ['action'], 'anarchReq': True, 'modes': []}, 'Edict': {'t': ['political'], 'by': {'sect': 'Camarilla', 'titled': True}, 'modes': []}, 'Raid': {'t': ['action'], 'req': {'disc': ['obf']}, 'modes': [{'at': 'obf', 'fx': {}}]}, 'Rank': {'req': {'title': True}, 'modes': []}, 'Gun': {'t': ['equip'], 'req': {'clan': ['Ravnos']}, 'modes': []}}
+           'Rally': {'t': ['action'], 'anarchReq': True, 'modes': []}, 'Edict': {'t': ['political'], 'by': {'sect': 'Camarilla', 'titled': True}, 'modes': []}, 'Raid': {'t': ['action'], 'req': {'disc': ['obf']}, 'modes': [{'at': 'obf', 'fx': {}}]}, 'Rank': {'req': {'title': True}, 'modes': []}, 'Gun': {'t': ['equip'], 'req': {'clan': ['Ravnos']}, 'modes': []},
+           'Bowl': {'t': ['equip'], 'modes': [{'at': 'aus', 'fx': {}}, {'at': 'AUS', 'fx': {}}]}, 'Doll': {'t': ['equip'], 'req': {'disc': ['nec']}, 'modes': [{'at': 'nec', 'fx': {}}]}}
     crypt = {'Ann': [{'cap': 4, 'clan': 'Brujah', 'sect': 'Anarch', 'disc': {'all': ['cel', 'pot', 'pre'], 'sup': ['pre']}}], 'Bo': [{'cap': 6, 'clan': 'Ravnos', 'sect': 'Camarilla', 'title': 'Prince', 'path': 'Caine', 'disc': {'all': ['obf'], 'sup': ['obf']}}]}
     def run(*rows):
         o = {'n': 0, 'other': 0, 'matches': 1, 'bad': collections.Counter(), 'unknown': collections.Counter()}
@@ -92,7 +94,8 @@ def self_test():
          (run(P('Cloak', 'Ann')), 0, 'a helper: another ready vampire has it'), (run(P('Clan', 'Bo')), 0, 'clan and capacity'), (run(P('Clan', 'Ann')), 1, 'planted: clan and capacity'), (run(P('Faith', 'Ann')), 1, 'planted: no Path'), (run(P('Slam', 'A Zombie')), 0, 'an ally is not judged'),
          (run(A('Rally', 'Ann')), 0, 'an action by an Anarch'), (run(A('Rally', 'Bo')), 1, 'planted: an action that asks an Anarch'), (run(A('Rally', 'Bo', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Rally', 'Bo', 'burnCard')), 0, 'an action to burn it is no play of it'),
          (run(A('Edict', 'Bo', 'political')), 0, 'called by a titled vampire of the sect'), (run(A('Edict', 'Ann', 'political')), 1, 'planted: called by another'), (run(A('Raid', 'Ann')), 1, 'planted: an action card without the discipline'),
-         (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action')]
+         (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action'),
+         (run(A('Bowl', 'Ann', 'equip')), 0, "'the bearer with Auspex gets': no requirement"), (run(A('Doll', 'Ann', 'equip')), 1, 'planted: an equipment that asks a discipline')]
     bad = [m for g, w, m in T if g != w]
     print('ana-req --self-test: %d of %d checks passed%s' % (len(T) - len(bad), len(T), ''.join('\n  FAIL ' + m for m in bad))); return 1 if bad else 0
 

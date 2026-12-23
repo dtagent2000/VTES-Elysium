@@ -108,6 +108,17 @@ jobs:
       - name: Real pages on the real server, through a rejoin, a loaded match and a seat takeover (client v2.6.196)
         if: ${{ !cancelled() }}
         run: node test-loopback.js
+      - name: A fuzz of every verb a page can send, in one process and over real sockets, and its control (every fault that is planted must be found; srv-2.6.60)
+        if: ${{ !cancelled() }}
+        run: |
+          node test-fuzz-verbs.js
+          node test-fuzz-verbs.js --control
+      - name: What becomes HTML in the page is a constant, a number or escaped, the gate's own control (slips planted in a copy must be found; client v2.6.200), and the security map's tables against the code
+        if: ${{ !cancelled() }}
+        run: |
+          node html-gate.js
+          node html-gate.js --control
+          node tools/security-tables.js --check
       - name: The rules engine, and the client's embedded copy of it (client v2.6.193)
         if: ${{ !cancelled() }}
         run: |

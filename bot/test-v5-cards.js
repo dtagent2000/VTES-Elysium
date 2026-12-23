@@ -36,12 +36,12 @@ const everOn = (r, st, name, pred) => r.wire.some(x => x.seat === st && x.m.t ==
 const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.blood | 0) : null; };
 /* --newgame: the same bots sit down to the same position once more and must say the same lines; then the table deals again, in the server's order (the start, the
    first turn, the deal), and a field in which a bot differs from a fresh one is a mark of the last game (L-95: GAME_MARKS in elysium-bot.js drops those), unless it is
-   the session's: the connection and the clock, ids and counters that run on, and what a combat writes before it reads. A case's own mark on a bot is named t_... */
-const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastActAt _beatUntil _lastTableAt _lastChatAt _lastChatObj
+   the session's: the connection, the clock and the room's tempo, how fast each person answers, ids and counters that run on, and what a combat writes before it reads. A case's own mark on a bot is named t_... */
+const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players tempo _rt _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastActAt _beatUntil _lastTableAt _lastChatAt _lastChatObj
   _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _hsLastSeq _turnSerial _mSeq _ashSeq _combatTok _combatSerial5 _fitCache _engCache _cfCross _rcT
   _inCombat _curRound _combatAt _combatMyVamp _combatOppOf _combatDmgTaken _cb _cep _cBase _cBaseRound _cSide _rnd _rndAt _xr _oppStrikeCard _rushScoreExp _stealGain
   _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5Off _v5PairEnds
-  _v5PreEnd _v5WantAll`.split(/\s+/));
+  _v5PreEnd _v5WantAll _phaseLast`.split(/\s+/));
 const flat = x => { if(x == null || x === false || x === 0 || x === '' || typeof x === 'function') return ''; try { const s = JSON.stringify(x, (k, v) => v instanceof Set || v instanceof Map ? [...v] : v); return s === '{}' || s === '[]' ? '' : s; } catch(e){ return 'a ' + typeof x; } };
 const FRESH = {};
 function carried(bots){
@@ -62,8 +62,10 @@ async function secondGame(c, bots, r){
 }
 module.exports = { loves, esc, crypt, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules']) require(path.join(__dirname, 'tests', f + '.js'));
 
+/* a bot's console is its host's to read: outside debug no line of it names a card the bot holds, nor opens with one's name in small letters */
+const named = (b, m) => b && !b._debugHand ? b.hand.find(n => m.includes(n) || new RegExp('^' + esc(n) + '\\s*[:(]', 'i').test(m.replace(/\u2019/g, "'"))) : null;
 async function main(){
   const only = arg('--card'), key = argv.includes('--key'), again = argv.includes('--newgame'), verbose = argv.includes('--verbose'), mine = c => !(only && !c.card.startsWith(only)) && !(key && !c.key); let ok = 0, bad = 0;
   if(argv.includes('--without')){ const N = T.bot().FX_NORM, still = [], skipped = []; let n = 0;
@@ -73,9 +75,9 @@ async function main(){
     still.forEach(x => console.log('  ' + x)); if(skipped.length) console.log('not played without their card, which the case sets up another way: ' + skipped.length); skipped.forEach(x => console.log('  ' + x)); console.log('without their card: ' + still.length + ' of ' + n + ' cases still green, each to say that nothing happens'); process.exit(0); }
   for(const c of CASES){
     if(!mine(c)) continue;
-    let r = null, why = null, bots = null;
+    let r = null, why = null, bots = null, told = null;
     try {
-      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { const nm = named(bots && bots[st - 1], m); if(nm && !told) told = 'seat ' + st + "'s console names " + nm + ', a card in its hand: ' + m; if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
       if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
@@ -84,6 +86,7 @@ async function main(){
       for(const [st, re] of c.want) if(!why && !T.linesOf(r, st, re).length) why = 'not heard: ' + re;
       for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
       if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }
+      if(!why) why = told;
       if(!why && again) why = await secondGame(c, bots, r);
     } catch(e){ why = 'threw: ' + (e && e.stack || e); }
     if(why) bad++; else ok++;
