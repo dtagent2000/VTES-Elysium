@@ -123,7 +123,7 @@ function breakIt(r, m){                                               // one val
   for(let i = 0; i < n; i++){
     const L = nodes(o, null, []).filter(([a, k]) => !(a === o && k === 't')), bad = r.p(0.02) ? r.of(HUGE) : r.of(unread ? UNREAD : NASTY), k = r();
     if(!L.length || k < 0.05){ o[r.of([...OUTER, 'x'])] = put(bad); continue; }
-    const [a, key] = r.p(0.45) ? r.of(L.filter(([x]) => x === o).concat([r.of(L)])) : r.of(L);
+    const [a, key] = r.p(unread ? 0.8 : 0.45) ? r.of(L.filter(([x]) => x === o).concat([r.of(L)])) : r.of(L);
     if(k < 0.72) a[key] = put(bad);
     else if(k < 0.80) delete a[key];
     else if(k < 0.88 && !Array.isArray(a)) a[MARK + 'K' + r.int(KEYS.length) + '@'] = put(bad);                  // an own key with a name every object knows
@@ -505,7 +505,7 @@ function next(r, w){                                                  // the nex
   if(k < 0.05) return ['tick', r.of([10, 100, 300, 2500, 6000])]; if(k < 0.058) return ['tick', r.of([31000, 65000])]; if(k < 0.0605) return ['jump', r.of([11 * 60000, 61 * 60000, 91 * 86400000])]; if(k < 0.0635) return ['boot'];
   if(k < 0.077 && L.length > 4) return ['shut', r.of(L).i]; if(L.length < 9 || k < 0.085){ const i = w.C.length < 40 ? w.C.length : w.C.findIndex(c => c && c.shut); if(i > -1) return ['open', i, '10.77.' + r.int(250) + '.' + (i % 250 + 1)]; }
   const free = L.filter(c => !c.conn.room), at = L.filter(c => c.conn.room); if(!at.length || (free.length && r.p(at.length < 6 ? 0.25 : 0.07))){ const c = r.of(free.length ? free : L); return ['msg', c.i, text(r, r.p(w.S.rooms.size < 2 ? 0.5 : 0.12) ? 'create' : r.p(0.85) ? 'join' : r.p(0.5) ? 'hello' : r.of(VERBS), c, w)]; }
-  let v = ARG.only && r.p(0.6) ? ARG.only : pick(r), c = r.of(at);
+  let v = ARG.only && r.p(0.6) ? ARG.only : unread && r.p(0.6) ? r.of(READ) : pick(r), c = r.of(at);
   for(const q of at) if(!q.conn.room.started && q.conn.player && q.conn.player.token === q.conn.room.hostToken && r.p(0.2) && [...w.S.saves.values()].some(s => w.S.saveGroupOk(s, q.conn.room) && s.players.some(p => p.name === q.conn.player.name))) return ['msg', q.i, text(r, 'loadMatch', q, w)];   // the host of a lobby whose group has a saved match
   if(HOSTS.has(v) && r.p(0.75)){ const H = at.filter(q => q.conn.ref || (q.conn.player && q.conn.player.token === q.conn.room.hostToken)); if(H.length) c = r.of(H); }
   if(!c.conn.room.started && !LOBBY.has(v) && r.p(0.7)) v = r.of([...LOBBY]);
@@ -514,6 +514,7 @@ function next(r, w){                                                  // the nex
   if(!c.conn.player && !c.conn.ref && r.p(0.6)) v = r.of(['chat', 'chat', 'leave', 'join', v]);
   return ['msg', c.i, text(r, v, c, w)];
 }
+const READ = VERBS.flatMap(v => [...(FIELDS[v] || [])].map(() => v));         // srv-2.7.0: at a table where what is broken cannot be read, a verb comes up as often as it has fields to break. By the usual weights the control below hung on the seed: one table in twenty found its half-done change
 const TOTAL = VERBS.reduce((s, v) => s + (WEIGHT[v] || 1.5), 0);
 function pick(r){ let x = r() * TOTAL; for(const v of VERBS){ x -= WEIGHT[v] || 1.5; if(x < 0) return v; } return VERBS[0]; }
 function text(r, v, c, w){ if(r.p(0.02)) return r.of(GARBAGE); const m = make(r, v, c, w); return r.p(0.45) ? J(m) : breakIt(r, m); }
