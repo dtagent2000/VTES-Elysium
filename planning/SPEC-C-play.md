@@ -24,7 +24,7 @@ nothing is added. A spectator gets what the line says and no more. An older serv
 |---|---|---|
 | `id` | id-shaped (`[A-Za-z0-9_-]`), at most 16 | this play. Section 3 |
 | `on` | as `id` | the action it belongs to, or in a combat the fight. Missing for a play outside an action (a master, a phase) |
-| `re` | as `id` | the play it answers: the card it cancels, the play an undo takes back, the play a No declines (section 6) |
+| `re` | as `id` | the play it answers: the card it cancels, the play an undo takes back, the play a No declines (section 6). *Changed on 23 December:* missing when that play had no event (11.16) |
 | `p` | id-shaped, at most 12: `action` `modifier` `reaction` `combat` `master` `event` `use` `act` `block` `no` `term` `vote` `end` `over` `fight` `refuse` `undo` | what kind of play. Section 4 |
 | `kind` | id-shaped, at most 12 | for `act` a key of `RULES.ACTS` (`bleed`, `hunt`, `political` …); for `block` `try`, `resign` or `cannot`; for `no` what is declined (`block` `react` `maneuver` `strike` `press` `vote` `cancel`); for `vote` `for` or `against`; for `term` the term's name; for `end` `action` or `combat`; for `undo` nothing |
 | `by` | `{ cid, name }` | the minion that plays it. Missing for a card no minion plays |
@@ -52,8 +52,8 @@ somebody says at whom. It goes the way of the name: a card that lies face down h
 **A contested card is not sent face down.** Nothing is hidden by it, everybody knows what is contested and with whom. It goes out as it is, with the word `Contested` among its counters, as a title does
 since v2.6.195, and every page draws it turned down and out of play. So the server's rule stays without an exception, *face down means no name*, and row 16 of part B can be read from any board.
 
-**Never in it:** the name of a card that lies face down or of an uncontrolled vampire (the server blanks it from the board it knows, whatever the
-sender wrote), a card in a hand, who else could have played it, what a helper suggested. A play face down has no field at all.
+**Never in it:** the name of a card that lies face down or of an uncontrolled vampire (the relay takes it away as far as it knows the card, whatever the
+sender wrote; *changed on 23 December:* 11.18 says how far that is), a card in a hand, who else could have played it, what a helper suggested. A play face down has no field at all.
 
 ## 3. Ids
 `<seat>-<turn>-<serial>`, made by the sender: `2-14-3` is the third play of seat 2 in turn 14. The serial counts all of a seat's plays in the turn. An id is
@@ -76,7 +76,7 @@ new `tg`. That is how a reader tells "the same bleed at somebody else" from "a s
 | `block` `try` | a minion attempts to block | `on`, `by` |
 | `block` `resign` | it gives its attempt up: a toll it will not pay, a *Block!* taken back | `on`, `re` the attempt, `by` |
 | `block` `cannot` | an attempt has failed and that minion may not try again | `on`, `re` the attempt, `by`; *changed on 23 December:* `tg` instead of `by` when somebody else writes it (11.5) |
-| `no` | a Methuselah declines. On the phrase. When a clock has run out the acting side writes it for the one who said nothing | `on`, `kind`, `re` what it answers (section 6), `rd` in a combat; `tg` the silent one |
+| `no` | a Methuselah declines. On the phrase. When a clock has run out the acting side writes it for the one who said nothing | `on`, `kind`, `re` what it answers (section 6), `rd` in a combat; `tg` the silent one (*23 December:* a bot's to write, 11.10) |
 | `modifier` `reaction` | the card is played | `on`, `by`, `card`, `at`, `m`, `o`, `tg` when it is for or against somebody else, `x`, `n`, `st`, `cost` |
 | `vote` | votes are cast | `on`, `kind`, `n`, and `by` when they are one minion's. "No more from me" is a `no` |
 | `fight` | a combat begins: by a block, by a card, or queued by one (then once more, under the same id, when it does begin) | `id`, `on` the action, `by`, `tg`, `queued` |
@@ -248,11 +248,18 @@ Each of these is the smallest change that keeps what the section meant. The bot 
 5. **`block` `cannot` names the minion in `by` when its own side writes it, and in `tg` when another does** (a card that makes the attempt fail): `by` is always somebody of the writer's.
 6. **`use` with `kind: 'bring'`**: an ally, a retainer or a piece of equipment that another card puts into play is no action, so it is neither `action` nor `act`. The line is `VAMP recruits | employs CARD … (WHY: not an action, cannot be blocked).`
 7. **An `undo` for each play, and a line for each**: `Undo. (LINE)`, the last play first. What a card asks of the others (`term`) goes with its card, without an event of its own, and an action that is taken back has no `over`.
-8. **A bounce is written by the one who bounces**: the `act` again with the old id, so its `id` begins with another seat's number, and `by` has the name alone.
+8. **A bounce is written by the one who bounces**: the `act` again with the old id, so its `id` begins with another seat's number, and it has no `by`: that is always somebody of the writer's (11.5), and the id says whose action it is.
 9. **`vote` may have a `card`**, burned for the votes. **`no`**: a *Pass* in a step of the combat that has no word of its own is `react`; the page writes no `cancel`, because it never asks whether somebody wants to.
-10. **What the page never sends**: `o`, for it asks nobody which option of a line is meant, and `refuse`. `m` comes only when two lines share a level. A pair (the Grand Ball) has two targets, the one who is locked first.
-11. **The relay drops what does not fit and never bends it**: a number outside its limits is no number. `how` and `kind` go by shape, like `p`. A `slot` never has a name, whatever the board says.
+10. **What the page never sends**: `o`, for it asks nobody which option of a line is meant; `refuse`; and the `no` with `tg` of section 4. The page has no clock on the others' answers: its player says *It resolves* when they have waited long enough, and the `over` on that phrase speaks for everybody who has said nothing. It reads yours, and moves on to the next seat. `m` comes only when two lines share a level. A pair (the Grand Ball) has two targets, the one who is locked first.
+11. **The relay drops what does not fit and never bends it**: a number outside its limits is no number, and neither is one that comes as text. `how` and `kind` go by shape, like `p`. A `slot` never has a name, whatever the board says.
 12. **A person's action whose target no longer stands** is offered as such and goes out as the line of section 9.2 *instead of* the phrase, with `over`, `how: 'fizzled'`. The phrase alone would begin a rush's combat.
 13. **Hard Case** has a line of its own, `VAMP plays CARD: the combat is cancelled.`, with `end` and `kind: 'combat'` beside it, and only towards an acting bot that says it reads step 3. Any other would begin the combat all the same.
-14. **Ids after a reload**: the count is part of the page's save, and goes on ten numbers further, for a tab that was killed may have said more than its last save knows. A page that comes into a running turn without one begins at 51.
+14. **Ids after a reload, and after a load**: the page keeps its count for each turn, so a turn that is played again (an older save of the match is loaded) goes on where it was. The count is part of the page's save, and goes on ten numbers further, for a tab that was killed may have said more than its last save knows. A page that comes into a running turn without one, or takes a seat up in it, begins at 51. That is all a page can know: another device that takes the seat up after a load may use a number that the seat has used before it. So a reader forgets the plays it remembers when a match is loaded, as our page does.
 15. **Not built: the contested card** (the end of section 2). It needs row 16 of part B on both sides. Until then a card that a bot has too is contested with nobody (W37), and a title is, with everybody (W26).
+16. **A play without an event is a play all the same.** A cancel, a *Pass* or a *No reaction* answers the last card that somebody else has played. When that one had no event (a bot of today, a card by hand), `re` is missing and so is the `tg` of a
+    cancel: nothing older is named in its place. A cancel names a card only from the action under way, the card that action is made with included, or one played since the last action ended.
+17. **An id is its seat's.** A reader keeps a play under the id *and* the seat that sent it, but for the `act` of a bounce (point 8), which is the action under way whoever sends it. So an `undo` takes back the sender's own plays and no other's, nobody can use up another seat's number, and a combat has its id from the acting side's
+    `fight`: from the other side only for one that a card of theirs has queued.
+18. **How far the relay knows a hidden card**: by its `cid`, on the board of the `seat` that a target names, on every board when it names none, on the sender's own for `by` and `card`. A `by` or a `card` without a `cid` is looked up by its name, on
+    the sender's own copy of their board, unless another card of that name lies there in the open. A target's name goes with its `cid` or not at all: were it compared with somebody else's hidden cards, the answer would tell the sender whether the
+    guess was right. A card that lies on no board yet nobody but its player can know. That is why a play face down has no field at all (section 2), and it is the writer's to see to.

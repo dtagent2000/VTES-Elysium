@@ -10,7 +10,7 @@ The owner, 22 December: the three reviews (#123, #124, #125) first, in a session
 
 **Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.3 are in `client/` and in the server, and the plan is the bot half's files
 and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Of the two things of ours that stood before its second wave of cards W27 is done (v2.7.0) and W28 is left; what else we have promised it is W40.
-**Two chats, two sets of lines (23 December):** the one that carries out #128 has W19 to W28, W36 to W40 and W50 to W52, and releases v2.7.x; the other has W29 to W35, W42 and on, saves, lines and UI, and goes on from v2.6.199. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
+**Two chats, two sets of lines (23 December):** the one that carries out #128 has W19 to W28, W36 to W40 and W50 to W53, and releases v2.7.x; the other has W29 to W35, W42 and on, saves, lines and UI, and goes on from v2.6.199. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
@@ -109,6 +109,7 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
 | W50 | **The rest of the relay into the core** (`SPEC-D-relay.md`, steps 2 and on): `tally`, `ctrl`, `give`, the piles, the turn. `log`, `say`, `chat` and `logTo` went over with v2.7.0. Each step holds the server, the bridge and the core side by side to the same fixtures (`test-core.js --before`) |
 | W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), which option of a line was chosen (`o`), an ability of a card in play that is used without the menu's *Card action* (it comes with W21), a referendum's terms as facts |
 | W52 | **An event waits for a line.** An `over` or a `fight` that no line of the player's own says goes with the next one they write, which may be a phase later. If a bot is held up by it, a page could send the field with an empty line -- which both halves would have to agree on |
+| W53 | **What the Stage has noted of an action outlives its table** (older than v2.7.0: the same on v2.6.198). `stgReset` forgets some of the Stage's fields and keeps the rest. Those know their action by its number, and on a new table the numbers begin at 1 again: where the first action of the last table was a referendum and that of the new one is too, it opens with the old terms filled in (`stg.terms`). Either every note goes with the table, or the numbers go on counting |
 
 ### 3.7 Small, and the rest of the security plan
 
