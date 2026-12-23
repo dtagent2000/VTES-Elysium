@@ -458,10 +458,10 @@ Who may answer an action or a card, and in which window; a line read after its w
   a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat begins; "NAME
   cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body. [v0.7.3] · reachable
   (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
-- **11.23 A person whose card lets them block another's action has no time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
-  150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" during the target's window
-  keeps that window open for whoever said it. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may still block, and by what
-  right (part C). {event}
+- **11.23 A person whose card lets them block another's action has little time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
+  150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" until then, and during the
+  target's window, gives them as long as they want; but nobody asks them. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may
+  still block, and by what right (part C). {event}
 - **11.24 A reduction between a modifier's two lines** — "VAMP plays CARD: +1 bleed." and "VAMP adds +1 bleed (= 3)." leave 200 ms apart, and the
   target's own reaction can fall between them: Protected District took 3 off a bleed it still read as 2 ("now 0"), the second line added its 1, and the
   target paid 1 for a bleed that the acting bot resolved at 0. [the five-deck series of v0.7.3, match 194; v0.7.2 does the same] · active (nosferatu against

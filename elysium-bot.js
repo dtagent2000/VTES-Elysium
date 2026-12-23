@@ -15928,10 +15928,11 @@ const V5C = {
   _v5Extra(who, vamp){ const av = this._actingVamp; if(!av || !av.v || av.v.name !== vamp) return; (av.extra = av.extra || new Set()).add(who); if(!this._ask) av.lateBlock = { who, at: Date.now() }; else if(!this._ask.contested) this._onBlockAttempt(who); },   // the acting side: a seat whose card lets it block this action, whatever the target
   async _lateWait(ans){              // a window of my bleed is over: I go on after 150 ms. Once for each target, when it gave its word on the block, and where the bleed would oust -- the one place our bots play such a card: no word is a decline too, and I say so (the clock ran out, a button, nobody to ask); and at a pace I listen a little longer, for a bot's line leaves up to 200 ms after the word it waited for, and travels
     const av = this._actingVamp, t = av && av.target, p = t && (this.table[t] || {}).pub, no = !!ans && ans.what === 'no' && !!t && av.heardOf !== t; if(no) av.heardOf = t;
-    if(!no || this.out || av.archoned || av.nullified || !this.live(t) || !p || typeof p.pool !== 'number' || p.pool > (av.n | 0) || !(this.players || []).some(q => q && q.seat !== this.seat && q.seat !== t && this.live(q.seat))) return sleep(150);
+    if(!no || this.out || av.archoned || av.nullified || !this.live(t) || !p || typeof p.pool !== 'number' || p.pool > (av.n | 0) || !(this.players || []).some(q => q && q.seat !== this.seat && q.seat !== t && this.live(q.seat))){ await sleep(150); return this._holdGate(); }   // v0.7.3: a person's Hold on that came with the window's last word holds the bleed too, as every other step (the guide)
     if(!ans.who){ this._seatResigns(this.seatName(t), ans.skip ? 'nothing to block with' : 'no answer'); await new Promise(go => { const w = setTimeout(go, 5000); this._afterWire(() => { clearTimeout(w); go(); }); }); }
-    await sleep(150); if(!(this.o.paceMs > 0)) return;
-    for(const until = Date.now() + 650; !av.lateBlock && this._actingVamp === av && !this.out && Date.now() < until; ) await sleep(50); },
+    await sleep(150);
+    if(this.o.paceMs > 0) for(const until = Date.now() + 650; !av.lateBlock && this._actingVamp === av && !this.out && !this._held() && Date.now() < until; ) await sleep(50);
+    return this._holdGate(); },
   async _lateBlock(ans){             // ... and its attempt came between my windows (the target's word closed the block question): the verdict on it, before I go on. ans = the answer so far
     const av = this._actingVamp, l = av && av.lateBlock; if(!l) return ans; av.lateBlock = null; if(this.out || (ans && ans.what === 'block')) return ans;
     const p = this._askBlock('', { late: l.who }), a = this._ask; if(a){ if(this._lastBlockerSeat === this._seatOfName(l.who) && (this._lastBlockerAt || 0) >= l.at) this._lastBlockerAt = Date.now(); this._onBlockAttempt(l.who); a.once = true; if(!a.contested && this._ask === a) this._restartAskTimer(); }
