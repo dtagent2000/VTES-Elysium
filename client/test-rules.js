@@ -757,9 +757,9 @@ test('an action that the other side\'s card ends is over: ended and not blocked,
   st = play(T, [[1,'Nana bleeds for 1.'],[1,'Nana fails (Loud Watch).']]); eq(st.act.out, 'ended');
   st = play(T, [[1,'Nana calls a political action.'],[1,'Referendum terms \u2014 Cold Vote: Bob \u22123.'],[2, say('No block')],[5, say('No block')],[1, say('It resolves')],[2,'Bela plays Slow Hand: the referendum is cancelled.']]); eq([st.act.step, st.act.out], ['over','ended'], 'nothing passes, and no terms are paid');
 });
-test('\'the action continues as if unblocked\' is the same action at its new stealth: who declined to block is not asked again, the blocker cannot try again, and the announcement that is repeated is no second bleed [ANK 20190116]', () => {
+test('\'the action continues as if unblocked\' is the same action at its new stealth: who declined to block is not asked again, the blocker may try again, and the announcement that is repeated is no second bleed [ANK 20190116] [LSJ 19991220]', () => {
   const f = [[1,'Nana hunts.'],[2, say('No block')],[5,'Eli blocks.'],[1,'Block: Stealth 1 vs Intercept 1 \u2014 block succeeds.'],[1,{ k:'tally', mode:'combat' }],[1,'Nana strikes: combat ends.'],[1,{ k:'tally', mode:null, from:'combat' }],[1,'Nana burns 1 blood (Grey Mist): the action continues with +1 stealth, as if unblocked.'],[1,'Nana hunts.']], st = play(T5, f);
-  eq(st.n, 1, 'one action'); eq(who(st, T5), 'block:5'); eq(st.act.no[2], true); eq(st.act.sv, 2); eq(st.act.failed.map(x => x.name), ['Eli']); ok(!st.act.again); eq(play(T2, [[1,'Nana bleeds for 1.'],[2,'Bela blocks.'],[1,'Block: Stealth 0 vs Intercept 0 \u2014 block succeeds.'],[1,'Nana burns 1 blood (Grey Mist): the action continues with +1 stealth, as if unblocked.'],[1,'Nana bleeds for 1.']]).act.again, undefined);
+  eq(st.n, 1, 'one action'); eq(who(st, T5), 'block:5'); eq(st.act.no[2], true); eq(st.act.sv, 2); eq([st.act.failed, st.act.blocked], [undefined, true]); ok(!st.act.again); eq(play(T2, [[1,'Nana bleeds for 1.'],[2,'Bela blocks.'],[1,'Block: Stealth 0 vs Intercept 0 \u2014 block succeeds.'],[1,'Nana burns 1 blood (Grey Mist): the action continues with +1 stealth, as if unblocked.'],[1,'Nana bleeds for 1.']]).act.again, undefined);
 });
 test('a blocker from outside the order fails: who had declined is not asked once more', () => {
   const st = play(T5, [[1,'Nana bleeds for 1.'],[2, say('No block')],[4,'Dana attempts to block.'],[1,'Block: Stealth 1 vs Intercept 0 \u2014 block fails.']]); eq(st.act.step, 'open'); eq(who(st, T5), 'word:1');
@@ -971,6 +971,20 @@ test('the same action announced again (its id says so): at somebody else, who ma
   const st = play(T5, [[1,'Nana bleeds for 2.'],[2, say('No block')],[1, { k:'act', kind:'bleed', name:'Nana', n:2, tseat:4, same:true }]]); eq([st.act.n, st.act.tg, st.act.bounced, who(st, T5)], [1, [4], 1, 'block:4']); eq(play(T5, [[1,'Nana bleeds for 2.'],[2, say('No block')],[1, { k:'act', kind:'bleed', name:'Nana', n:2, tseat:2 }]]).act.n, 2, 'without the id it is another bleed');
   const on = play(T5, [[1,'Nana bleeds for 2.'],[2,'Bela blocks.'],[2,'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.'],[1, { k:'act', kind:'bleed', name:'Nana', n:2, tseat:2, same:true }]]); eq([on.act.n, on.act.amt, on.act.out, who(on, T5)], [1,2,null,'block:2'], 'blocked, and it goes on: the one whose minion blocked may try with another');
 });
+
+console.log('\nThe rows, case by case (rules-cases.json)');
+/* { row, what, args, answer, src }: args by the names of the row's signature, so one loop runs every row, here and in the bots' suite. In an answer a reason is its code alone, for the words may change in any release; a reason that is asked
+   for in words belongs in a test of its own. Of an `act` that comes back only the keys that the case names are compared: the rest of the action is as it was. */
+const CASES = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'rules-cases.json'), 'utf8'));
+const params = f => /^[^(]*\(([^)]*)\)/.exec(String(f))[1].split(',').map(s => s.trim()).filter(Boolean);
+const plain = (x, want) => Array.isArray(x) ? x.map((y, i) => plain(y, Array.isArray(want) ? want[i] : undefined)) : !x || typeof x !== 'object' ? x : x.code && x.txt ? x.code : Object.keys(x).sort().reduce((o, k) => {
+  const w = want && typeof want === 'object' ? want[k] : undefined; if (x[k] === undefined) return o; if (k === 'act' && x[k] && w) o[k] = plain(Object.keys(w).reduce((p, n) => { p[n] = x[k][n] === undefined ? null : x[k][n]; return p; }, {}), w); else o[k] = plain(x[k], w); return o; }, {});
+CASES.forEach(c => test(c.row + ': ' + c.what, () => { const f = R[c.row], A = params(f); Object.keys(c.args).forEach(k => ok(A.indexOf(k) >= 0, 'the row has no parameter ' + k)); eq(plain(f(...A.map(k => c.args[k])), c.answer), plain(c.answer), c.src); }));
+test('every row has a version and its cases, every case names its source, and no two say the same', () => {
+  Object.keys(R.ROWS).forEach(r => { ok(typeof R[r] === 'function' || Array.isArray(R[r]), r + ' is not in the module'); ok(/^\d+\.\d+\.\d+$/.test(R.ROWS[r]), r + ' has no version'); if (typeof R[r] === 'function') ok(CASES.some(c => c.row === r), r + ' has no case'); });
+  CASES.forEach(c => { ok(R.ROWS[c.row], c.row + ' is no row'); ok(/^(?:\[[^\]]+\] ?)+$/.test(c.src || ''), 'no source: ' + c.what); ok(CASES.filter(d => d.row === c.row && d.what === c.what).length === 1, 'twice: ' + c.what); });
+});
+
 /* ---------- the cards in play, from the card file ---------- */
 console.log('\nThe cards in play, from the shared card file');
 { const I = R.inplay, NOFX = [];
