@@ -4634,7 +4634,7 @@ class Bot {
   _onAbstain(m){ { const rc = this._refCall; if(rc && !rc.closed && !rc.line){ const n5 = +m[8] | 0, ag = m[5] !== this.seatName(this.seat) && (((rc.agBy || {})[m[5]]) | 0) > 0; if(ag) rc.cutA = (rc.cutA | 0) + n5; else rc.cutF = (rc.cutF | 0) + n5; } }   // V5C: a voter of my referendum made to abstain by another Methuselah's card                    // v0.6.217: the ABSTAIN line names MY vampire -- Scalpel Tongue locks it ([CEL] / [PRE]: it burns 1 blood); Saulot's Guiding Wisdom only takes its votes (the caller's count already did)
     if(m[5] !== this.seatName(this.seat) || this.out) return;
     const vc = this.board.find(c => c && c.kind === 'crypt' && c.zone === 'ready' && c.name === m[6]); if(!vc) return;
-    if(m[2]){ vc.locked = true; if(m[7]) vc.blood = Math.max(0, (vc.blood | 0) - 1); } { const k = this._refMine; ['for', 'against'].forEach(d => { if(k && k[d].V.delete(vc.id)) k[d].n = Math.max(0, k[d].n - (+m[8] | 0)); }); }
+    if(m[2]){ vc.locked = true; if(m[7]) vc.blood = Math.max(0, (vc.blood | 0) - 1); } { const k = this._refMine; ['for', 'against'].forEach(d => { if(k && k[d].V.includes(vc.id)){ k[d].V = k[d].V.filter(x => x !== vc.id); k[d].n = Math.max(0, k[d].n - (+m[8] | 0)); } }); }
     this._emit('abstained', { vamp: vc.name, card: m[2] || m[4], burn: m[7] ? 1 : 0 });
     this.push();
   }
@@ -15278,7 +15278,7 @@ const V5C = {
     this._emit('ally-choice', { card: c.name, pick: b.why, s: +b.s.toFixed(2), of: out.length }); return { pick: b.pick, why: b.why + ': ' + b.s.toFixed(2) }; },
   _v5AllyHit(c){ const ab = this._v5Ab(c); return Math.max(0, 1 + this._strengthBonus(c), (ab.strike && ab.strike.n) | 0); },      // what a strike of this ally does: its strength as it stands ('+1 strength for each life it has', a card on it), or its own ranged strike
   _v5AllyRushFor(c){                 // 'This ally can enter combat with a minion (a vampire) as a (D) action'
-    const ab = this._v5Ab(c); if(!ab.rush) return null; const b = this._v5Body(c), hit = this._v5AllyHit(c), life = c.blood | 0;
+    const ab = this._v5Ab(c); if(!ab.rush) return null; const hit = this._v5AllyHit(c), life = c.blood | 0;
     const t = this._bestRushTargetFor(c, { quiet: true, allies: ab.rush === 'minion', filter: x => (ab.rush === 'minion' || !x.ally) && (x.ally || (x.blood | 0) <= hit * 2 + 1) }); if(!t) return null;
     const oc = this.oppCombat(t.seat | 0) || 0.5, back = 1 + Math.round(2 * oc), kill = hit > (t.blood | 0) || (t.ally && hit >= (t.blood | 0)), hurt = Math.min(hit, (t.blood | 0) + 1);
     const cap = t.ally ? 2 : (this.fxCryptCap(t.name) || 4), risk = life <= back ? 0.6 + 0.25 * (this._v5Body(c).bleed) : 0.15 * back;
@@ -17300,7 +17300,7 @@ const IP = {
     const st = this._seatOfName(who); if(!st || st === this.seat || this.out || !this._ipOn()) return null; const p = this.pending, at = p && typeof p === 'object' && p.sub === 'political' ? this._actorOf(p) : null, a = { by: st, cid: at && at.card ? at.card.id : null, name: at ? at.name : null, kind: 'political', card: card || null, thing: this._ipThing(card), dir: false, open: false, tg: [], amt: 0, step: 'over', order: [], no: {}, out: 'success', ref: { done: { ok: !!passed } }, n: this._turnActN | 0, log: [] };
     return () => { try { this._ipDue('after', null, a); } catch(e){ this.o.log('after-referendum error:', e.message); } }; },
   _ipVoted(dir, c, n){         // votes of mine in the referendum under way: how many, and which vampire of mine has cast them
-    const m = this._refMine || (this._refMine = { for: { n: 0, V: new Set() }, against: { n: 0, V: new Set() } }); if(!m[dir]) return; m[dir].n += n | 0; if(c && c.id) m[dir].V.add(c.id); },
+    const m = this._refMine || (this._refMine = { for: { n: 0, V: [] }, against: { n: 0, V: [] } }); if(!m[dir]) return; m[dir].n += n | 0; if(c && c.id && !m[dir].V.includes(c.id)) m[dir].V.push(c.id); },
   _ipTallies(ok){              // the lines that speak of who has voted how in this referendum -> [{ d, z }]
     const t = this._ipOn() && this._ipTab(); if(!t || !t.then) return []; const my = this._callingReferendum && this._actingVamp && this._actingVamp.v, w = this._refActor, st = my ? this.seat : w ? this._seatOfName(w.who) : 0, c = my || (st ? this._ofName(this._seatCards(st), w.vamp) : null);
     const a = { by: st || (this.turnSeat | 0), cid: c ? c.id : null, name: c ? c.name : null, kind: 'political', card: null, dir: false, open: false, tg: [], amt: 0, step: 'vote', order: [], no: {}, ref: { votes: [], done: { ok: !!ok } }, n: this._turnActN | 0, log: [] };
@@ -17308,8 +17308,8 @@ const IP = {
   _ipVoteToll(){               // what a vote against the referendum under way costs: { blood: for each vampire, pool }; null: nothing
     const L = this._ipTallies(true).filter(x => x.z.caller && x.z.voted === 'against'), n = of => L.reduce((s, x) => s + (x.z.of === of ? -x.z.n : 0), 0); return L.length ? { blood: n('vampire'), pool: n('seat') } : null; },
   _ipTallied(ok){              // its results are tallied: each seat pays its own part, and the controller of a card that gains by it counts the seats
-    if(this.out || !this.started) return; const M = this._refMine || { for: { n: 0, V: new Set() }, against: { n: 0, V: new Set() } }, V = this._refVotes || {}, by = d => (d === 'for' ? V.forBy : V.agBy) || {};
-    for(const { d, z } of this._ipTallies(ok)){ let L = []; if(z.of === 'vampire') L = this.board.filter(c => c && c.kind === 'crypt' && M[z.voted].V.has(c.id) && (c.blood | 0) > 0).map(c => ({ op: 'blood', seat: this.seat, cid: c.id, n: z.n })); else if(z.of === 'seat') L = M[z.voted].n > 0 ? [{ op: 'pool', seat: this.seat, n: z.n }] : [];
+    if(this.out || !this.started) return; const M = this._refMine || { for: { n: 0, V: [] }, against: { n: 0, V: [] } }, V = this._refVotes || {}, by = d => (d === 'for' ? V.forBy : V.agBy) || {};
+    for(const { d, z } of this._ipTallies(ok)){ let L = []; if(z.of === 'vampire') L = this.board.filter(c => c && c.kind === 'crypt' && M[z.voted].V.includes(c.id) && (c.blood | 0) > 0).map(c => ({ op: 'blood', seat: this.seat, cid: c.id, n: z.n })); else if(z.of === 'seat') L = M[z.voted].n > 0 ? [{ op: 'pool', seat: this.seat, n: z.n }] : [];
       else if(this.board.some(c => c && c.id === d.cid)){ const n = Object.keys(by(z.voted)).filter(k => by(z.voted)[k] > 0 && !(by(z.not)[k] > 0)).length + (M[z.voted].n > 0 && !(M[z.not].n > 0) ? 1 : 0); if(n) L = [{ op: 'blood', seat: this.seat, cid: d.cid, n: z.n * n }]; }
       if(!L.length) continue; L.forEach(p => this._ipFall(p, d.name)); this._emit('ip', { card: d.name, what: 'due', at: 'counted', m: d.m, ops: L.map(p => p.op + p.n).join('+') }); this.note('Trainbot: ' + d.name + ' \u2014 ' + this._ipTells(L, d.name) + '.'); this.push(); }
     if((this.pool | 0) <= 0 && !this.out) this._oust(false); },
