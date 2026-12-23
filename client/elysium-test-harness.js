@@ -109,6 +109,19 @@ function makeClock(start) {
     }
     C.now = end;
   };
+  /* srv-2.6.60: the same without waiting, for a side that promises nothing (the server alone: test-fuzz-verbs.js, the dispatch suite). jump: the machine slept, and whatever was due goes off once. */
+  C.step = ms => {
+    const end = C.now + (ms || 0);
+    for (;;) {
+      let n = null; for (const t of T.values()) if (t.at <= end && (!n || t.at < n.at || (t.at === n.at && t.id < n.id))) n = t;
+      if (!n) break;
+      C.now = Math.max(C.now, n.at); if (n.every) n.at = C.now + n.every; else T.delete(n.id);
+      if (typeof n.f === 'function') n.f(...n.a);
+    }
+    C.now = end;
+  };
+  C.jump = ms => { C.now += ms; for (const t of T.values()) if (t.at < C.now) t.at = C.now; C.step(0); };
+  C.stop = () => T.clear();
   return C;
 }
 const clockGlobals = c => ({ setTimeout: c.setTimeout, clearTimeout: c.clearTimeout, setInterval: c.setInterval, clearInterval: c.clearInterval, Date: c.Date });
@@ -135,7 +148,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   TURN: (typeof phaseCount!=='undefined'?{ count:phaseCount, setPhase, tracking:resetTurnTracking, enter:(typeof stgPhase!=='undefined'?stgPhase:undefined), debt:(typeof masterDebt!=='undefined'?masterDebt:undefined), rise:(typeof stgRise!=='undefined'?stgRise:undefined) }:undefined),   // v2.6.195: the phase actions, and the price of leaving torpor (guarded, so that an older client fails on what it does, not on a missing name)
   WHEN: (typeof stgCan!=='undefined'?{ why:playWhen, now:playNow, awake:stgAwake, can:stgCan, late:stgLate, more:stgMore, before:stgBefore, behind:stgBehind, blockers:stgBlockers, wakers:stgWakers, stealth0:stgStealth0 }:undefined),   // v2.6.195: when a card may be played; guarded, so that an older client still loads for the destructive run
   serializeGame, restoreGame, buildPub, baseView, makeCard, move, place, attach, clearTable, pubXform, pubInv,
-  mpAtTable: (typeof mpAtTable!=='undefined'?mpAtTable:undefined), leaveLoses: (typeof leaveLoses!=='undefined'?leaveLoses:undefined), newDealAsk: (typeof newDealAsk!=='undefined'?newDealAsk:undefined), undoWhole: (typeof undoWhole!=='undefined'?undoWhole:undefined), seatLead: (typeof seatLead!=='undefined'?seatLead:undefined), subSoon: (typeof subSoon!=='undefined'?subSoon:undefined), mpEnter: (typeof mpEnter!=='undefined'?mpEnter:undefined), mpOfflineRefuse: (typeof mpOfflineRefuse!=='undefined'?mpOfflineRefuse:undefined), botsStay: (typeof botsStay!=='undefined'?botsStay:undefined), stgMoreMenu: (typeof stgMoreMenu!=='undefined'?stgMoreMenu:undefined), netDownSync: (typeof netDownSync!=='undefined'?netDownSync:undefined), nudgeFree: (typeof nudgeFree!=='undefined'?nudgeFree:undefined), playCard: (typeof playCard!=='undefined'?playCard:undefined), stgDo: (typeof stgDo!=='undefined'?stgDo:undefined), stgBlock: (typeof stgBlock!=='undefined'?stgBlock:undefined), undoDrawStep: (typeof undoDrawStep!=='undefined'?undoDrawStep:undefined),   // v2.6.199
+  mpAtTable: (typeof mpAtTable!=='undefined'?mpAtTable:undefined), leaveLoses: (typeof leaveLoses!=='undefined'?leaveLoses:undefined), newDealAsk: (typeof newDealAsk!=='undefined'?newDealAsk:undefined), undoWhole: (typeof undoWhole!=='undefined'?undoWhole:undefined), seatLead: (typeof seatLead!=='undefined'?seatLead:undefined), subSoon: (typeof subSoon!=='undefined'?subSoon:undefined), mpOfflineRefuse: (typeof mpOfflineRefuse!=='undefined'?mpOfflineRefuse:undefined), botsStay: (typeof botsStay!=='undefined'?botsStay:undefined), stgMoreMenu: (typeof stgMoreMenu!=='undefined'?stgMoreMenu:undefined), netDownSync: (typeof netDownSync!=='undefined'?netDownSync:undefined), nudgeFree: (typeof nudgeFree!=='undefined'?nudgeFree:undefined), playCard: (typeof playCard!=='undefined'?playCard:undefined), stgDo: (typeof stgDo!=='undefined'?stgDo:undefined), stgBlock: (typeof stgBlock!=='undefined'?stgBlock:undefined), undoDrawStep: (typeof undoDrawStep!=='undefined'?undoDrawStep:undefined),   // v2.6.199
   serializeHand: (typeof serializeHand!=='undefined'?serializeHand:undefined), get lastHandSig(){ return (typeof lastHandSig!=='undefined')?lastHandSig:undefined; }, get pubLeftOutN(){ return (typeof _pubLeftOut!=='undefined')?_pubLeftOut:undefined; }, set pubLeftOutN(v){ if(typeof _pubLeftOut!=='undefined') _pubLeftOut=v; }, cardIdNo: (typeof cardIdNo!=='undefined'?cardIdNo:undefined),   // v2.6.196: an id belongs to one card, and the board's second lock
   get dbgBuf(){ return (typeof _dbgBuf!=='undefined')?_dbgBuf:undefined; },
   get curLines(){ return curLines; },
@@ -168,6 +181,12 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   storeDeck: (typeof storeDeck!=='undefined'?storeDeck:undefined),
   phaseLeaveOK: (typeof phaseLeaveOK!=='undefined'?phaseLeaveOK:undefined),              // v2.6.70: the phase-leave gates -- the Map-method regression guard drives them
   tutDeckRank: (typeof tutDeckRank!=='undefined'?tutDeckRank:undefined),
+  SMALL: { shuffle:(typeof shuffle!=='undefined'?shuffle:undefined), rnd:(typeof rnd!=='undefined'?rnd:undefined), fill:(typeof fillOfflineTable!=='undefined'?fillOfflineTable:undefined),   // v2.6.200: what the tests of the seven small points call
+    tokens:(typeof tokens!=='undefined'?tokens:undefined), globeDrag:(typeof bindL4GlobeDrag!=='undefined'?bindL4GlobeDrag:undefined), edgeSpot:(typeof l4EdgeSpot!=='undefined'?l4EdgeSpot:undefined), toggleEdge:(typeof toggleEdge!=='undefined'?toggleEdge:undefined),
+    remHtml:(typeof stgRemHtml!=='undefined'?stgRemHtml:undefined), tip:v=>(typeof cardTipOff!=='undefined'?cardTipOff.tip=v:v), enter:(typeof enterPresses!=='undefined'?enterPresses:undefined), enterBtn:(typeof mpEnterBtn!=='undefined'?mpEnterBtn:undefined), bind:(typeof bindCard!=='undefined'?bindCard:undefined), rcard:(typeof addRCard!=='undefined'?addRCard:undefined), fxClick:(typeof fxClick!=='undefined'?fxClick:undefined), deal:(typeof resetForDeal!=='undefined'?resetForDeal:undefined), get ps(){ return _ps; }, set ps(v){ _ps=v; }, get drag(){ return drag; }, set drag(v){ drag=v; },
+    launch:(typeof tutLaunch!=='undefined'?tutLaunch:undefined), snap:(typeof tutGameSnapshot!=='undefined'?tutGameSnapshot:undefined), fits:(typeof tutFits!=='undefined'?tutFits:undefined), seatDeck:(typeof tutSeatDeck!=='undefined'?tutSeatDeck:undefined), picks:(typeof offlinePick!=='undefined'?offlinePick:undefined),   // the tour (W30)
+    vamps:(typeof tutVampsOnFelt!=='undefined'?tutVampsOnFelt:undefined), tick:(typeof tutTick!=='undefined'?tutTick:undefined), globes:(typeof l4Globes!=='undefined'?l4Globes:undefined), cancel:(typeof tutCancel!=='undefined'?tutCancel:undefined), leave:(typeof leaveHotseat!=='undefined'?leaveHotseat:undefined), advance:(typeof advanceTurnCounter!=='undefined'?advanceTurnCounter:undefined),
+    get precons(){ return typeof precons!=='undefined'?precons:undefined; }, set precons(v){ precons=v; }, set types(v){ cardTypes=v; }, get picking(){ return state.picking; }, seen:(typeof tutSeen!=='undefined'?tutSeen:undefined), place:(typeof tutPlaceBubble!=='undefined'?tutPlaceBubble:undefined), pos:(typeof tutPosition!=='undefined'?tutPosition:undefined), get offline(){ return offlineCfg; }, set offline(v){ offlineCfg=v; }, get lent(){ return tut._lent; } },
   tutEnd: (typeof tutEnd!=='undefined'?tutEnd:undefined),                                       // v2.6.74: the tutorial's one teardown -- the Lite lift must drop here
   uiMode: (typeof uiMode!=='undefined'?uiMode:undefined),                                       // v2.6.74: the Lite/Full interface mode family
   uiLite: (typeof uiLite!=='undefined'?uiLite:undefined),
@@ -261,6 +280,11 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   get netBots(){ return (typeof netBots!=='undefined')?netBots:undefined; },
   hotPushBoardNow: (typeof hotPushBoardNow!=='undefined'?hotPushBoardNow:undefined),                    // v2.6.98: the board on the bus
   hotSchedulePushBoard: (typeof hotSchedulePushBoard!=='undefined'?hotSchedulePushBoard:undefined),
+  HOT: (typeof hotTake!=='undefined'?{ take:hotTake, busy:hotBusy, save:hotSave, head:hotHead, read:hotRead, saved:hotSaved, open:hotOpen, lay:hotLay, aside:hotAside, shift:hotShift, look:hotLook, moment:hotMoment, takeOver:hotTakeOver, stumbled:hotStumbled, silent:hotSilent, ours:hotOurs, tutor:hotTutor,
+    ice:icePack, melt:iceMelt, index:iceIndex, lz:lzPack, unlz:lzOpen, sum:lzSum, freeze:botFreeze, thaw:botThaw, botBusy, core:botCore, tail:hotTail, get kept(){ return hotKept; }, set kept(v){ hotKept=v; }, get sweep(){ return hotSweep; }, get laid(){ return hotLaid; }, get news(){ return hotNews; }, set spawning(v){ hotSpawning=v; }, stir:hotStir, get tray(){ return avBaseline; }, get qr(){ return qrPhasePlayed; }, get allOn(){ return helperAllOn; }, end:hotEnd, leaveAsk:hotLeaveAsk, names:hotNames, storage:updateStorageUI, tut:{ start:tutStart, end:tutEnd, welcome:tutShowWelcome, cancel:tutCancel, quick:tutQuickClassic, get live(){ return tutGameLive; }, set bridge(v){ tutPanelBridge=!!v; } },
+    keep:(typeof hotKeep!=='undefined'?hotKeep:undefined), get did(){ return (typeof hotDid!=='undefined'?hotDid:undefined); }, solo:(typeof soloKeep!=='undefined'?soloKeep:undefined), apart:(typeof hotApart!=='undefined'?hotApart:undefined), tutAsk:(typeof tutAsk!=='undefined'?tutAsk:undefined), seqs:(typeof botSeqs!=='undefined'?botSeqs:undefined), waits:(typeof stgBots!=='undefined'?stgBots:undefined),
+    onTake(f){ const g=hotTake; hotTake=function(...a){ const E=g(...a); f(E); return E; }; } }:undefined), stgPack: (typeof stgPack!=='undefined'?stgPack:undefined), stgUnpack: (typeof stgUnpack!=='undefined'?stgUnpack:undefined), savedTables: (typeof savedTables!=='undefined'?savedTables:undefined), syncWelcome: (typeof syncWelcome!=='undefined'?syncWelcome:undefined),   // v2.6.201: a table on one screen over a reload (guarded, so that an older client still loads for the destructive run)
+  hotSpawnBots: (typeof hotSpawnBots!=='undefined'?hotSpawnBots:undefined), hotBotsTeardown: (typeof hotBotsTeardown!=='undefined'?hotBotsTeardown:undefined), startOfflineFromCfg: (typeof startOfflineFromCfg!=='undefined'?startOfflineFromCfg:undefined), get cardTypes(){ return (typeof cardTypes!=='undefined')?cardTypes:undefined; }, activatePhase: (typeof activatePhase!=='undefined'?activatePhase:undefined),   // v2.6.201: a table on one screen, with real bots
   hostSetPoolHot: (typeof hostSetPoolHot!=='undefined'?hostSetPoolHot:undefined),
   hostOustHot: (typeof hostOustHot!=='undefined'?hostOustHot:undefined),                               // v2.6.97: the referee verbs on a bot seat
   hotBotSeat: (typeof hotBotSeat!=='undefined'?hotBotSeat:undefined),
@@ -547,6 +571,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   get _mclick(){ return (typeof _mclick!=='undefined')?_mclick:undefined; }, set _mclick(v){ if(typeof _mclick!=='undefined') _mclick=v; },   // a test-only door: the v2.6.181 test's presses would make a double-click
   get _lastBoardHover(){ return (typeof _lastBoardHover!=='undefined')?_lastBoardHover:undefined; }, set _lastBoardHover(v){ if(typeof _lastBoardHover!=='undefined') _lastBoardHover=v; },
   set l3zoom(v){ if(typeof l3zoom!=='undefined') l3zoom=v; },
+  SEC: (typeof cardRef!=='undefined'?{ cardRef, cardRefCap, renderLogArchive, mpBrowse, deal }:undefined),   // v2.6.200: what puts a card's id and a saved log on the page; the room list asked for, and a game of one's own
   tutXferKey: (typeof tutXferKey!=='undefined'?tutXferKey:undefined),   // v2.6.192: the tutorial names the move's key
   startListen: (typeof startListen!=='undefined'?startListen:undefined), captureKey: (typeof captureKey!=='undefined'?captureKey:undefined), phaseMax: (typeof phaseMax!=='undefined'?phaseMax:undefined),   // v2.6.191: a shortcut bound by hand (the steal) and the Influence helper's count
   saveMatchName: (typeof saveMatchName!=='undefined'?saveMatchName:undefined), saveMatchSend: (typeof saveMatchSend!=='undefined'?saveMatchSend:undefined), saveMatchNow: (typeof saveMatchNow!=='undefined'?saveMatchNow:undefined),   // v2.6.184: the saves dialog
@@ -556,7 +581,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   tutSeatName: (typeof tutSeatName!=='undefined'?tutSeatName:undefined), tutSeatLabel: (typeof tutSeatLabel!=='undefined'?tutSeatLabel:undefined), tutActorSeat: (typeof tutActorSeat!=='undefined'?tutActorSeat:undefined), tutReactorSeat: (typeof tutReactorSeat!=='undefined'?tutReactorSeat:undefined),
   tutStackRect: (typeof tutStackRect!=='undefined'?tutStackRect:undefined), tutDockAside: (typeof tutDockAside!=='undefined'?tutDockAside:undefined), buildDeck: (typeof buildDeck!=='undefined'?buildDeck:undefined)
 };`;
-  const held = Object.assign({}, opts && opts.session ? { sessionStorage: opts.session } : null, opts && opts.WebSocket ? { WebSocket: opts.WebSocket } : null, clock ? clockGlobals(clock) : null);   // v2.6.196: a tab's storage, a socket and a clock a test holds in its hand (test-loopback.js). Only what is given stands in front of the real one, so a test that swaps a global still reaches the client
+  const held = Object.assign({}, opts && opts.globals, opts && opts.session ? { sessionStorage: opts.session } : null, opts && opts.WebSocket ? { WebSocket: opts.WebSocket } : null, clock ? clockGlobals(clock) : null);   // v2.6.196: a tab's storage, a socket and a clock a test holds in its hand (test-loopback.js). Only what is given stands in front of the real one, so a test that swaps a global still reaches the client. v2.6.201: opts.globals = any other name to stand in front (a seeded Math and crypto, an ElysiumBot of its own: two pages in one process, each with its bots)
   const factory = new Function(
     'document','window','localStorage','navigator','requestAnimationFrame','cancelAnimationFrame',
     'AudioContext','webkitAudioContext','getComputedStyle','matchMedia','location','fetch','indexedDB',
@@ -565,7 +590,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   const api = factory(
     env.documentStub, env.windowStub, env.localStorageStub, env.windowStub.navigator,
     () => 0, () => {}, env.windowStub.AudioContext, env.windowStub.webkitAudioContext,
-    () => makeStub(), env.windowStub.matchMedia, env.windowStub.location,
+    e => (e && e._css) || makeStub(), env.windowStub.matchMedia, env.windowStub.location,   // v2.6.200: a test's own element may bring its computed style (_css)
     (opts && typeof opts.fetch === 'function') ? opts.fetch : (() => Promise.reject(new Error('harness: network disabled'))),   // v2.6.54: the address logic reads `location.protocol`; v2.6.74: the fetch stub; v2.6.139: opts.fetch serves chosen files (the bot loader's three JSONs)
     (opts && opts.indexedDB) || undefined,
     ...Object.values(held));   // v2.6.169: opts.indexedDB -- a fake IndexedDB, shared between two boots to test the cached copy; without it openImgDB rejects, as it always did here (no cache)
@@ -662,8 +687,11 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
   passUpgrade: (typeof passUpgrade!=='undefined'?passUpgrade:undefined), passSaltIn: (typeof passSaltIn!=='undefined'?passSaltIn:undefined),   // srv-2.6.50: THE WATCHED DOOR -- the slow password hash
   passMatch: (typeof passMatch!=='undefined'?passMatch:undefined), passKey: (typeof passKey!=='undefined'?passKey:undefined), sha256hex: (typeof sha256hex!=='undefined'?sha256hex:undefined),
   PASS_RE: (typeof PASS_RE!=='undefined'?PASS_RE:undefined), PASS_OK: (typeof PASS_OK!=='undefined'?PASS_OK:undefined), PASS_OK_MAX: (typeof PASS_OK_MAX!=='undefined'?PASS_OK_MAX:undefined),
+  HASH: (typeof HASH!=='undefined'?HASH:undefined), HASH_LINE: (typeof HASH_LINE!=='undefined'?HASH_LINE:undefined), PASS_KNOWN: (typeof PASS_KNOWN!=='undefined'?PASS_KNOWN:undefined),   // srv-2.6.60: the slow hash takes turns
+  passTry: (typeof passTry!=='undefined'?passTry:undefined), passKnow: (typeof passKnow!=='undefined'?passKnow:undefined),
   passBootDone: (typeof passBootDone!=='undefined'?passBootDone:undefined), get _passSalt(){ return (typeof passSaltHex!=='undefined')?passSaltHex:undefined; },
   cspScriptHashes: (typeof cspScriptHashes!=='undefined'?cspScriptHashes:undefined), cspPolicy: (typeof cspPolicy!=='undefined'?cspPolicy:undefined),   // srv-2.6.50: the page's report-only policy
+  sharePage: (typeof sharePage!=='undefined'?sharePage:undefined), SHARE_JPG: (typeof SHARE_JPG!=='undefined'?SHARE_JPG:undefined),   // srv-2.6.60: the picture of a shared link
   pageHeaders: (typeof pageHeaders!=='undefined'?pageHeaders:undefined), IMG_CSP: (typeof IMG_CSP!=='undefined'?IMG_CSP:undefined),
   saveGroupOk: (typeof saveGroupOk!=='undefined'?saveGroupOk:undefined), saveList: (typeof saveList!=='undefined'?saveList:undefined), SAVE_NEEDS_PASS: (typeof SAVE_NEEDS_PASS!=='undefined'?SAVE_NEEDS_PASS:undefined),   // srv-2.6.52: THE SAVES HOLD
   scheduleSnapshot: (typeof scheduleSnapshot!=='undefined'?scheduleSnapshot:undefined), snapAfter: (typeof snapAfter!=='undefined'?snapAfter:undefined), seatBoards: (typeof seatBoards!=='undefined'?seatBoards:undefined),
@@ -673,8 +701,9 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
   _snapCancel: (typeof snapT!=='undefined') ? function(){ if(snapT){ clearTimeout(snapT); snapT=null; snapAt=0; } } : undefined   // test-only: a clean start for the scheduler's next check (defined in the server's scope; the server has no such door)
 };`;
   const held = clock ? clockGlobals(clock) : {}, factory = new Function('require', 'module', 'exports', '__dirname', '__filename', ...Object.keys(held), src + expose);
-  const mod = { exports: {} };
-  return factory(req, mod, mod.exports, '/tmp', '/tmp/elysium-server.js', ...Object.values(held));
+  const mod = { exports: {} }, api = factory(req, mod, mod.exports, '/tmp', '/tmp/elysium-server.js', ...Object.values(held));
+  if (api.HASH) { if (clock) api.HASH.min = api.HASH.max = 40; else api.HASH.max = 0; }   // srv-2.6.60: without a clock of its own a test cannot let the time between two slow password hashes pass, so there is none; with one it is always the same: it is as long as the hash took, in real time, and a machine that is busy would move the clock that a test holds in its hand
+  return api;
 }
 
 module.exports = { loadClient, loadServer, makeStub, makeEnv, makeClock, makeStorage };

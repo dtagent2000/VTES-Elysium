@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -40,7 +40,7 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 | Q21 | Enforce the page policy that only reports today (security plan 1) | When a report has been seen to arrive *and* a week has been quiet; a quiet digest alone proves nothing. One use would end with it: a page from one server at a table on another (*Local server*, by its address) needs `connect-src` to allow that. Such a page asks its own server for nothing but its files |
 | Q22 | Google's two font families: host them ourselves, about 200 kB, or leave them (security plan 10) | Together with Q21: it takes two foreign hosts out of the policy, against the wish for no files of others at the root |
 | Q23 | The server's passwords from a file instead of the command line (security plan 11) | Low: it matters only on a machine that others log in to |
-| Q24 | Who reads the code from outside (security plan 3)? | After the map (W29) |
+| Q24 | Who reads the code from outside (security plan 3)? | The packet for it is there since v2.6.200: `elysium-security-map.md`. Somebody who has built none of it, for an evening |
 | Q25 | The README's list of what the licence does not cover | To be read through once |
 | Q26 | After a reload at an online table the start card offers *Resume*, which opens this browser's copy by itself, and the way back is *Join game* and *Join room*. One button there, *Back to your table*? | Yes, small: the tab knows the server, the room, the name and the seat, and since v2.6.197 the seat comes back without a question |
 | Q27 | A host whose line is gone for good (no *Leave*): when it is that seat's turn, nobody at the table can pass or oust for it. Shall the role go to the next player after a while? | Yes, after five minutes without a line. The server hands it on already when a host leaves, and says to whom since srv-2.6.59; and a host who comes back by name and password has it again |
@@ -48,16 +48,15 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 ## 3. The work
 
 ### 3.1 Save, restore and undo (#123)
-Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.197 with srv-2.6.57, built on the owner's five decisions of 22 December (the journal has them). One of those was *for now*:
+Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.197 with srv-2.6.57, built on the owner's five decisions of 22 December (the journal has them). The one that was *for now*, a table shared on one screen, is saved since v2.6.201. What is left:
 
 | | |
 |---|---|
-| W42 | **A table shared on one screen is not saved** over a reload (Q5), and the page says so in four places. To save it, every seat goes into the entry, the bots' too, and the page asks who sits down first |
-| W43 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers: since v2.6.199 what one does oneself without a line is refused and not lost, but what the others said meanwhile is not told, and then both can wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). For the rest the engine's state goes into the save, and the page is told the lines it missed |
+| W43 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers: since v2.6.199 what one does oneself without a line is refused and not lost, but what the others said meanwhile is not told, and then both can wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). Since v2.6.201 what the Stage knows goes into the save (`stgPack`), and comes back for a game of one's own and a table on one screen; at an online table the page has to be told the lines it missed as well |
 | W44 | **What the turn has used** (transfers, the master action) is only in the browser's own copy, so after a crash, in another browser and after a loaded match it is there in full again. It belongs in the published board |
 | W46 | **A line that falls silent without closing** (a proxy that stops passing anything on) is not noticed by the page. More than three minutes later it still says nothing, while the table has long read that its player is gone, and what they do meanwhile reaches nobody. The page would have to hear from the server now and then |
 | W47 | A card that is given while the giver's line drops, or their page is reloaded, before the server has answered lies on both boards, and nobody is told. The window is one round trip |
-| W48 | **Bots do not come back into a running match.** They play in the window of the player who added them; when that is closed or loaded again they are gone, and the host passes for them by hand. Since v2.6.199 the browser asks before such a window closes, and who comes back reads which bots are gone. To seat them again takes both halves: a seat whose hand is sealed with the room's word, and a bot that can take up a board it has not seen from the start |
+| W48 | **Bots do not come back into a running match.** They play in the window of the player who added them; when that is closed or loaded again they are gone, and the host passes for them by hand. Since v2.6.199 the browser asks before such a window closes, and who comes back reads which bots are gone. To seat them again takes both halves: a seat whose hand is sealed with the room's word, and a bot that can take up a board it has not seen from the start. At one screen v2.6.201 writes down a bot's whole mind and wakes it again (`icePack`, `botThaw`), which is one way to the second |
 | W49 | **Somebody else's card burns to the wrong ash heap.** A card that another player has put on one's vampire, sent *To ash heap* by the vampire's player, lies in that player's ash heap (its owner's own *Burn to my ash* does it right). It takes a message to the owner, as a card given has |
 
 ### 3.2 What the page promises (#124)
@@ -124,16 +123,15 @@ new bench. What was found stands here; W26, W36 and W38 were seen at the table w
 | W28 | **Rows of the rulebook into the file** (`SPEC-B-rules.md`): `oust` first, then 4 to 7, then 1 to 3. The pass needs 4 to 7. Later steps: what a card in play lets one do (8, W21), the deal and the draws (7), results against people (9) |
 
 ### 3.7 Small, and the rest of the security plan
+The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and W12.
 
 | | |
 |---|---|
-| W29 | The security plan's own work: a fuzz of every verb in CI (2), a map of the trust boundaries with a gate for `innerHTML` (3), a budget for slow hashes under a flood (4) |
-| W30 | The tour: a chapter replayed from the picker starts at turn 1 with the first seat, so *Interacting with opponents* does not fit; it says nothing yet of Add bot, saved matches and Help ▸; Esc asks to end the tour where a seat visit would go Home |
-| W31 | A card shown in the middle of the table takes the pointer for 1 to 1.7 s, so a drag started on a card under it does nothing |
-| W32 | On the open table the Edge token stays where it was when you move your globe (by the code) |
-| W33 | A shared link shows no picture (`og:image`) |
-| W34 | The Host Guide lists no room settings, and its generator still says v1.8 |
-| W35 | At a hotseat the bots' decks are shuffled with `Math.random`, everybody else's with the page's own `shuffle` |
+| W60 | A bot can wait for a word that the table no longer asks for: its action is over at the table and not at the bot (12 waits of more than eight seconds in 1,754 turns at one screen with a careless player). Since v2.6.201 the Stage offers a way on; each cause is still to be found, some of them in the player's own doing |
+| W61 | A block's counter that is closed and opened again in the same attempt forgets the stealth that was played while it was open |
+| W62 | At one screen: two people vote within 3.5 seconds, and then a bot's message arrives that was written before both. The first one's votes are lost (constructed, not seen in 276 referendums) |
+| W63 | Tab walks out of an open dialog into the page behind it |
+| W64 | The tour's list keeps a basic chapter locked until the one before it is done. Each chapter lays its own table since v2.6.200, so the lock is no longer needed; it is the owner's design |
 
 ## 4. To try: nobody has
 
@@ -142,9 +140,10 @@ new bench. What was found stands here; W26, W36 and W38 were seen at the table w
 | X1 | A whole match between people online with the Stage. So far seven single situations, played by a script in three windows of Chrome |
 | X2 | Firefox and Safari |
 | X3 | A real phone and a touch screen |
+| X8 | A shared link in Discord itself (the picture and the words, v2.6.200): the tags follow what Discord describes, and nobody has pasted one since |
 | X4 | A real mouse and touchpad: Shift + scroll in Chrome on Windows, the right button's events on Windows, a trackpad and Ctrl-click on macOS (with Ctrl as the key, a pinch over a card moves blood) |
 | X5 | An online table with bots and the bot ring. The bot half wants the log if a strike that is pressed before a bot in another tab has opened its round is lost there |
-| X6 | The tutorial from its first chapter to its last |
+| X6 | The tutorial from its first chapter to its last, by a person: a script has walked every step at 1366 × 768 (v2.6.200) |
 | X7 | A saved match taken up again by people, each at their own device: a reload in the middle of a turn, a second browser, a line that drops. So far scripts in Chrome and the loopback table |
 
 ## 5. Between the halves

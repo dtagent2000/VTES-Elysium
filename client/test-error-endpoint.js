@@ -171,6 +171,7 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
   const SITE = path.join(DATA3, 'site'); fs.mkdirSync(path.join(SITE, 'images'), { recursive: true });
   fs.copyFileSync(path.join(path.dirname(SRV), 'elysium-vtes-bord.html'), path.join(SITE, 'elysium-vtes-bord.html'));
   fs.writeFileSync(path.join(SITE, 'images', 'probe.svg'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+  fs.mkdirSync(path.join(SITE, 'images', 'card')); for (const [f, t] of [['card/fromzip.webp', 'archive'], ['card/both.webp', 'archive'], ['both.webp', 'own']]) fs.writeFileSync(path.join(SITE, 'images', f), t);   // KRCG's archive of all cards, unpacked into images/ as it is
   fs.writeFileSync(path.join(DATA3, 'elysium-rooms.json'), JSON.stringify([{ name: 'Old50', passHash: sha7('fredag'), refHash: sha7('domare'), hostToken: 'ht',
     created: Date.now(), started: true, everPop: true, players: [{ name: 'Ann', token: 'tk-ann' }] }]));
   fs.writeFileSync(path.join(DATA3, 'elysium-saves.json'), JSON.stringify([{ name: 'friday50', passHash: sha7('fredag'), roomName: 'Old50', savedAt: Date.now(), touchedAt: Date.now(), players: [] }]));
@@ -215,6 +216,9 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
   const im7 = await fetch('http://127.0.0.1:' + PORT3 + '/images/probe.svg');
   ok(im7.status === 200 && /sandbox/.test(im7.headers.get('content-security-policy') || '') && /default-src 'none'/.test(im7.headers.get('content-security-policy') || ''),
      'GET /images/probe.svg: a sandbox policy -- opened on its own, the SVG\'s script never runs');
+  const pic = async n => { const r = await fetch('http://127.0.0.1:' + PORT3 + '/images/' + n); return [r.status, r.headers.get('content-type'), await r.text()].join(' '); }, got7 = await Promise.all(['fromzip.webp', 'both.webp', 'nowhere.webp', 'card/fromzip.webp', 'card%2ffromzip.webp', '..%2fcard%2ffromzip.webp'].map(pic));
+  ok(got7[0] === '200 image/webp archive' && got7[1] === '200 image/webp own', 'a picture that lies in images/card/, where the archive of all cards puts it, is served like one in images/, and one in images/ goes first (' + got7.slice(0, 2).join(', ') + ')');
+  ok(got7.slice(2).every(x => /^404 /.test(x)), 'and an address still names no folder');
   b1.c.kill('SIGTERM'); await sleep(500); try { b1.c.kill('SIGKILL'); } catch (e) {}
   const before = JSON.stringify(files7().saves.map(x => x.passHash));
   const PORT4 = 20000 + Math.floor(Math.random() * 20000);
@@ -323,6 +327,19 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
     web.close(); if (web.closeAllConnections) web.closeAllConnections(); try { fs.rmSync(D, { recursive: true, force: true }); } catch (e) {}
   }
   function eqDigest(a, b, name) { ok(a === b, name + (a === b ? '' : ' (' + a + ')')); }
+  /* ==== package "sec" (srv-2.6.60): behind a trusted proxy the connections of one player's address are counted. Everybody comes from loopback there, which was
+     exempt, so one person could open all 400 and nobody else got in ==== */
+  {
+    const net = require('net'), D = fs.mkdtempSync(path.join(os.tmpdir(), 'ely-errtest4-')), port = 20000 + Math.floor(Math.random() * 20000), c = spawn(process.execPath, [SRV, String(port), '--data-dir', D, '--trust-proxy', '--admin-pass', 'the-right-word'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let up = false; c.stdout.on('data', d => { if (/Data:/.test(String(d))) up = true; }); c.stderr.on('data', () => {}); for (const t = Date.now(); !up && Date.now() - t < 8000;) await sleep(100);
+    const open = [], knock = from => new Promise(res => { const s = net.connect(port, '127.0.0.1', () => s.write('GET / HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nCF-Connecting-IP: ' + from + '\r\n\r\n')); s.once('data', d => res(/^HTTP\/1\.1 101/.test(String(d)))); s.on('error', () => res(false)); s.on('close', () => res(false)); open.push(s); });
+    let a = 0, b = 0; for (let i = 0; i < 104; i++) a += await knock('198.51.100.7'); ok(a === 100, 'one address behind the proxy gets a hundred connections and no more (' + a + ' of 104)');
+    for (let i = 0; i < 104; i++) b += await knock('2a02:1234:5678:9abc::' + (i + 1).toString(16)); ok(b === 100, 'and so does one IPv6 line, whichever of its addresses it uses (' + b + ' of 104)');
+    ok(await knock('203.0.113.5') && await knock('2a02:1234:5678:9abd::1'), 'everybody else still gets in');
+    let e = 0; for (let i = 0; i < 100; i++) e += await knock('198.51.100.8'); for (let i = 0; i < 60; i++) e += await knock('198.51.100.9'); const few = []; for (let i = 0; i < 12; i++) few.push(await knock('203.0.113.' + (20 + i))); ok(e < 125 && few.every(Boolean), 'four addresses that take all they can do not fill the server between them: the last eighty places are for those who hold few (' + e + ' of 160, then ' + few.filter(Boolean).length + ' of 12 others)');
+    const ask = u => new Promise(res => require('http').get({ host: '127.0.0.1', port, path: u, headers: { 'cf-connecting-ip': '203.0.113.77' } }, r => { let b = ''; r.on('data', d => { b += d; }); r.on('end', () => { const h = Object.assign({}, r.headers); delete h.date; res(JSON.stringify([r.statusCode, h, b])); }); })), no = [await ask('/nothing-here'), await ask('/client-errors.txt?key=wrong'), await ask('/admin/maintenance?key=wrong&on=1')]; ok(no[0] === no[1] && no[0] === no[2] && /^\[404,/.test(no[0]), 'a wrong admin key is answered like a page that is not there, to the letter: ' + no.join(' | '));
+    open.forEach(s => s.destroy()); c.kill('SIGTERM'); await sleep(300); try { c.kill('SIGKILL'); } catch (e) {} try { fs.rmSync(D, { recursive: true, force: true }); } catch (e) {}
+  }
   try { fs.rmSync(DATA3, { recursive: true, force: true }); } catch (e) {}
   try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) {}
   try { fs.rmSync(DATA2, { recursive: true, force: true }); } catch (e) {}
