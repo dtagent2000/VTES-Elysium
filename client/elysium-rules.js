@@ -473,9 +473,10 @@ const RULES=(function(){
     return o;
   }
   /* what a minion is, beyond its printed Disciplines. A trait stands as a word of its own in its text ('Sabbat. Black Hand:', 'Tremere slave.') or is given by a card on it ('This Sabbat vampire is Black Hand.'); a text that only speaks of others does not give it */
-  const TRAITS='Black Hand|Red List|Seraph|Inquisitor|infernal|slave|sterile|scarce', BREEDS='mortal|ghoul|mage|werewolf|wraith|zombie|animal|changeling|demon|mummy|dhampir|imbued|monster';
+  const TRAITS='Black Hand|Red List|Seraph|Inquisitor|infernal|slave|sterile|scarce|blood cursed', BREEDS='mortal|ghoul|mage|werewolf|wraith|zombie|animal|changeling|demon|mummy|dhampir|imbued|monster';
   function isA(w, m){
-    const t=String(m.text||''), k=String(w).toLowerCase(); if(new RegExp('^(?:'+TRAITS+')$','i').test(w)) return new RegExp('(?:^|[.:]\\s+|\\n)(?:[A-Z][\\w]+ (?:antitribu )?){0,4}'+w+'(?: Seraph)?\\s*(?:[.:]|$)','im').test(t.replace(/^(?:Advanced,? |\[MERGED\] ?)/gm,'')) || new RegExp('(?:^|[.,]\\s+|\\n|\\band )(?:This (?:[A-Z]\\w+ (?:antitribu )?)*(?:vampire|minion|Anarch|Gargoyle)|The (?:[A-Z]\\w+ )*(?:vampire|minion) with this card|The chosen minion|[Hh]e or she|[Tt]hey)?(?:(?!\\b(?:[Ii]f|can|may|could|not|unless)\\b)[^.\\n]){0,60}?\\b(?:is|are|becomes|become|is now)(?: now)? (?:an? )?(?:clanless and )?'+w+'\\b','m').test(t);
+    const t=String(m.text||''), k=String(w).toLowerCase(); if(Array.isArray(m.words) && k!=='inquisitor' && new RegExp('^(?:'+TRAITS+')$','i').test(w)) return m.words.some(x=>String(x).toLowerCase()===k);   // m.words: the traits it has now, from its card and from the cards in play; then its text is not asked
+    if(new RegExp('^(?:'+TRAITS+')$','i').test(w)) return new RegExp('(?:^|[.:]\\s+|\\n)(?:[A-Z][\\w]+ (?:antitribu )?){0,4}'+w+'(?: Seraph)?\\s*(?:[.:]|$)','im').test(t.replace(/^(?:Advanced,? |\[MERGED\] ?)/gm,'')) || new RegExp('(?:^|[.,]\\s+|\\n|\\band )(?:This (?:[A-Z]\\w+ (?:antitribu )?)*(?:vampire|minion|Anarch|Gargoyle)|The (?:[A-Z]\\w+ )*(?:vampire|minion) with this card|The chosen minion|[Hh]e or she|[Tt]hey)?(?:(?!\\b(?:[Ii]f|can|may|could|not|unless)\\b)[^.\\n]){0,60}?\\b(?:is|are|becomes|become|is now)(?: now)? (?:an? )?(?:clanless and )?'+w+'\\b','m').test(t);
     if(k==='monster') return m.vampire || !!(m.vampire===false && !m.imbued && !/\b(?:mortal|animal)\b/i.test(breed(t)));                                       // [rulebook:monster]: neither a mortal nor an animal; vampires are monsters
     if(k==='imbued') return !!m.imbued; if(k==='mortal') return !!m.imbued || (!m.vampire && /\bmortal\b/i.test(breed(t)));                                       // [rulebook:1-imbued]: an imbued is a mortal
     return !m.vampire && new RegExp('\\b'+k.replace(/s$/,'')+'\\b','i').test(breed(t));
@@ -524,7 +525,7 @@ const RULES=(function(){
       const only=/\bplay (?:an? )?(combat|strike|reaction|action modifier) cards?\b/.exec(s), not=/\bplay non-(action|ally|combat|reaction) cards\b/.exec(s), an=/\bas an Anarch vampire\b/.test(s); [...new Set(d)].forEach(x=>o.push({ d:x, only:only ? (/^(?:combat|strike)$/.test(only[1]) ? 'combat' : only[1]==='reaction' ? 'reaction' : 'modifier') : undefined, not:not ? not[1] : undefined, sect:an ? 'Anarch' : undefined })); });
     return o;
   }
-  function flies(m){ return (m.disc||[]).indexOf('FLIGHT')>=0 || /(?:^|[.:]\s+|\n|\bhas |\bgets )(?:[A-Z]\w+ )*flight \[FLIGHT\]/i.test(String(m.text||'').split('\n').filter(l=>!/\bOnce\b/.test(l)).join('\n')); }   // [rulebook:flight]: a trait, not a Discipline
+  function flies(m){ return (m.disc||[]).indexOf('FLIGHT')>=0 || (m.words||[]).some(x=>/^flight$/i.test(x)) || /(?:^|[.:]\s+|\n|\bhas |\bgets )(?:[A-Z]\w+ )*flight \[FLIGHT\]/i.test(String(m.text||'').split('\n').filter(l=>!/\bOnce\b/.test(l)).join('\n')); }   // [rulebook:flight]: a trait, not a Discipline
   function lets(m){                                                                              // the powers that are no Disciplines, and a Discipline a card lends for playing: 'This vampire may play cards that require Striga [str].' A second copy gives the superior level
     const o=[]; String(m.text||'').split(/\n|(?<=\.)\s+/).forEach(s=>{ const k=/^(?:This|The) [^.]*?\b(?:may|can) play cards (?:that require|requiring) (?:basic )?[A-Z][\w ]*? \[([a-z]{3})\](?! as\b)/.exec(s); if(k){ const j=o.indexOf(k[1]); if(j<0) o.push(k[1]); else o[j]=k[1].toUpperCase(); } }); return o;
   }
@@ -2004,7 +2005,7 @@ const RULES=(function(){
     function fits(w, m, side, by){
       if(by && by!==m && by.id!==undefined && by.id===m.id) by=m; const one=a=>{                      // one of the alternatives, with what the whole want asks for
         const x=Object.assign({}, w, a, { any:undefined, nots:undefined }); let blind=!!x.left; if(m.vampire===undefined && /^(?:vampire|ally)$/.test(x.kind)){ blind=true; x.kind='minion'; }
-        if(x.side && side===undefined){ blind=true; delete x.side; } Object.keys(LOOKS).forEach(k=>{ if(x[k]!==undefined && (m[LOOKS[k]]===undefined || (/^(?:younger|older)$/.test(k) && !(by && by.cap)))){ blind=true; delete x[k]; } });
+        if(x.side && side===undefined){ blind=true; delete x.side; } Object.keys(LOOKS).forEach(k=>{ if(x[k]!==undefined && ((m[LOOKS[k]]===undefined && !(/^(?:not)?words$/.test(k) && m.words)) || (/^(?:younger|older)$/.test(k) && !(by && by.cap)))){ blind=true; delete x[k]; } });
         if(x.same && !(by && by[x.same==='clan' ? 'clans' : 'sect']!==undefined && m[x.same==='clan' ? 'clans' : 'sect']!==undefined)){ blind=true; delete x.same; } return unfit(x, m, side, by).length ? false : blind ? null : true; };
       return all3([any3((w.any||[w]).map(one))].concat((w.nots||[]).map(n=>{ const f=fits(n, m, side, by); return f===null ? null : !f; })));
     }
@@ -2040,8 +2041,8 @@ const RULES=(function(){
       const x=String(w||'').trim(); if(!x || /^(?:he or she|he|she|it|they|him|her|them|(?:the )?bearer)$/i.test(x)) return true; 
       if(/^(?:this|that|the) /i.test(x)) return /^that |\b(?:acting|reacting|blocking|opposing|striking|chosen|playing)\b/i.test(x) ? null : /^this |\bwith this\b/i.test(x); return (' '+String(m.name||'').replace(/[,"]/g,'')+' ').indexOf(' '+x.replace(/[,"]/g,'')+' ')>=0; };
     const group=(x, m, side, by)=>/^<.+>$/.test(x) ? String(m.name||'').replace(/ \((?:G\d+|ANY)?(?: ?ADV)?\)$/,'')===x.slice(1,-1) : any3(kinds(x).map(t=>{ const w=want(t); return w.kind==='other' || w.kind==='off' ? null : fits(w, m, side, by); }));
-    const NEEDS=[[/vampires$|^vampires |^allies$/,'vampire'],[/^titled |without titles$/,'title'],[/ capacity /,'cap'],[/^minions without (?!titles$)/,'disc'],[/^(?:Camarilla|Sabbat|Anarchs|Independent|Laibon)\b/,'sect']];
-    const crew=(who, m)=>{ const w=String(who||'minions'); return m.vampire===false && /vampires/.test(w) ? false : NEEDS.some(x=>x[0].test(w) && m[x[1]]===undefined) ? null : folk(w, m); };   // folk() with a third answer
+    const NEEDS=[[/\bvampires\b|^allies$/,'vampire'],[/^titled |without titles$/,'title'],[/ capacity /,'cap'],[/^minions without (?!titles$)/,'disc'],[/^(?:Camarilla|Sabbat|Anarchs|Independent|Laibon)\b/,'sect']];
+    const crew=(who, m)=>{ const w=String(who||'minions'); return m.vampire===false && /vampires/.test(w) ? false : NEEDS.some(x=>x[0].test(w) && m[x[1]]===undefined) || (/^non-/.test(w) && m.text===undefined && !m.words) ? null : folk(w, m); };   // folk() with a third answer
     const PAYS=/^(\S.*?) must burn (\d+|an?) blood( or life)? to attempt to block(?: (?!this action\b)(.+?))?(?: or to .*)?\.?$/;
     function tollsOn(text){                                                                      // what a minion, or a card on it, asks for an attempt to block: 'Younger vampires must burn 1 blood to attempt to block Mithras.', 'She must burn 1 blood to attempt to block an older vampire.' -> [{ who, x (whom; '' = anybody), n, life }]
       return sents(text).map(s=>PAYS.exec(s.replace(LABEL,'').replace(/^(?:\[[^\]]+\]\s*)+/,''))).filter(Boolean).map(m=>({ who:m[1], x:m[4]||'', n:+m[2]||1, life:!!m[3] }));
@@ -2186,7 +2187,7 @@ const RULES=(function(){
        'hunt'       may T.by, a vampire, enter combat with it for that? One of the Methuselah who has marked it (m.marked: that seat), once each turn (by.hunted). act: the action it is
        'trophy'     T.by, a vampire, has burned it, T.how: 'combat' | 'action' (a directed one, diablerie too): does its controller get to look for a trophy for it? [rulebook:red-list]
        The other traits (Black Hand, Seraph, flight) say which cards a minion may use, and nothing else [rulebook:black-hand] [rulebook:flight] */
-    const wears=(m, w)=>Array.isArray(m.words) ? m.words.some(x=>String(x).toLowerCase()===w.toLowerCase()) : m.text===undefined ? null : w==='blood cursed' ? /(?:^|[.:\n] ?)blood cursed\.|\bis blood cursed\b/i.test(m.text) : isA(w, m);
+    const wears=(m, w)=>m.words || m.text!==undefined ? isA(w, m) : null;
     const serves=m=>m.serves || (m.text===undefined ? '' : slaveTo(m.text)), ofClan=(x, k)=>x.vampire===false ? false : x.clans===undefined ? null : x.clans.indexOf(k)>=0;
     const TRAIT={
       diablerie(m, T, j){ const w=wears(m, 'blood cursed'); j.say(w, 'cursed', 'is blood cursed and cannot commit diablerie', 'whether it is blood cursed'); if(m.vampire===undefined) j.hazy('whether it is a vampire'); else if(!m.vampire) j.bad('notVampire', 'is no vampire and cannot commit diablerie'); if(m.zone===undefined) j.hazy('where it is'); else if(m.zone!=='ready') j.bad('notReady', 'is not ready'); },
