@@ -185,7 +185,9 @@
   "mpa": {"type": "integer", "description": "master phase actions"},
   "dpa": {"type": "integer", "description": "discard phase actions"},
   "transfers": {"type": "integer"},
-  "discardOf": {"$ref": "#/$defs/filters"}
+  "discardOf": {"$ref": "#/$defs/filters"},
+  "ash": {"$ref": "#/$defs/amount", "description": "so many cards of one's own ash heap removed from the game"},
+  "ashOf": {"$ref": "#/$defs/filters"}
  }},
  "cond": {"type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": false, "properties": {
   "act": {"type": ["string", "array"]},
@@ -228,6 +230,8 @@
   "aggr": {"type": "boolean"},
   "first": {"type": "boolean"},
   "sure": {"type": "boolean", "description": "cannot be dodged"},
+  "free": {"const": true, "description": "on cancel: and its cost is not paid"},
+  "life": {"const": true, "description": "on blood: or life, when it is an ally ('burns 1 blood or life'); without it an ally has no blood to lose or gain"},
   "unpreventable": {"type": "boolean"},
   "env": {"type": "boolean"},
   "but": {"enum": ["hand", "weapon", "dodge", "ends"], "description": "the one strike that may still be used"},
