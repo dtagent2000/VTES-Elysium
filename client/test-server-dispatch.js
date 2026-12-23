@@ -2151,5 +2151,11 @@ test('srv-2.6.57 the copy of a seat is as old as the later of its two halves, an
   VERB(cs[0], { t:'board', pub: PUB57(30, 53, 8) }); VERB(cs[0], { t:'saveMatch', name:'n' }); ({ cs, room } = room57(['Ann', 'Cy'], 'pw')); const b = conn57('10.57.9.130'); VERB(b, { t:'join', room:'R57', name:'Bob', pass:'pw', anon: true, v:'2.7.0' }); room.players[0].anon = true; VERB(cs[0], { t:'loadMatch', name:'n' }); eq(S.rooms.get('R57').players.map(q => q.name + ' ' + !!q.anon).join(), 'Ann true,Bob true'); S.saves.clear(); S.rooms.clear();
 });
 
+test('srv-2.6.59 when the host leaves, the table is told who is host now, after the line that they left; not when somebody else leaves, nor when only bots are left', () => {
+  let { cs } = room57(['Ann', 'Bob', 'Cy'], 'pw'); const sys = c => c.sock.msgs.filter(m => m.t === 'sys').map(m => m.msg); cs[1].sock.msgs.length = 0; VERB(cs[2], { t:'leave' }); eq(sys(cs[1]).join(' | '), 'Cy left the lobby.'); VERB(cs[0], { t:'leave' }); eq(sys(cs[1]).slice(1).join(' | '), 'Ann left the lobby. | Bob is the host now.'); S.rooms.clear();
+  ({ cs } = room57(['Ann', 'Bob', 'Cy'], 'pw')); DEAL57(cs); cs[1].sock.msgs.length = 0; VERB(cs[0], { t:'leave' }); assert(/^Ann left the table .*\| Bob is the host now\.$/.test(sys(cs[1]).join(' | ')), sys(cs[1]).join(' | ')); S.rooms.clear();
+  const src = require('fs').readFileSync(SRV, 'utf8'); assert(/if\(!nh\.bot\) nowHost = nh\.name;/.test(src), 'a bot holds a table in name only');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed' + (fail ? '  - ' + failed.join(', ') : ''));
 process.exit(fail ? 1 : 0);

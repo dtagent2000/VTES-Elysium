@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.58';   // srv-2.6.58 (23 Dec 2026, WHAT THE PAGE SAYS IS SO; ships with client v2.6.198): a record in the error log lives 60 days (errSweep: at the start and once a day, in the log and in its rotated half). On a quiet host a report stayed for ever, because only its size was limited. A record is written at once, and half a line that a killed server has left is taken away, so it no longer takes the next record with it. No wire change.
+const VERSION = '2.6.59';   // srv-2.6.59 (23 Dec 2026, AN EVENING PLAYED THROUGH; ships with client v2.6.199): a line that ends without a close frame, as a proxy can end it for a browser that is gone, is noticed at once (the socket stayed half open, and the table heard of it up to a minute later, when a ping had failed). When the host leaves, the table is told who is host now. *That name is taken* says what to do when it is oneself. No wire change.
                                // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
                                // on the logTo relay -- the first server logic change since 2.5.30.
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
@@ -214,6 +214,7 @@ function wsAttach(sock, cb){
   });
   sock.on('error', ()=>cb.close());
   sock.on('close', ()=>cb.close());
+  sock.on('end', ()=>{ dead = true; cb.close(); try{ sock.destroy(); }catch(err){} });   // srv-2.6.59: the other end has hung up without a close frame, as a proxy can for a browser that is gone. An HTTP server's socket stays half open then, and the table heard of it up to a minute later, when a ping had failed
 }
 
 /* ---------- Abuse protection ---------- */
@@ -1826,7 +1827,7 @@ function handle(conn, raw){
       return wsSend(conn.sock, { t:'err', msg:'That name belongs to an open seat at this table — join as a spectator, and the host can promote you into it.' });
     if(ex){
       if(ex.sock && !ex.off)
-        return wsSend(conn.sock, { t:'err', msg:'That name is taken in this room.' });
+        return wsSend(conn.sock, { t:'err', msg:'That name is taken in this room. If it is you, on another device or in another window: close that page and join again.' });
       if(m.bot === true && room.started && ex.game)       // srv-2.6.57: a bot process that is not the one which sat here (that one has its token). The hand was in the other one; let in, it emptied the seat at its first turn
         return wsSend(conn.sock, { t:'err', msg:'A bot cannot take up a seat in a game that has begun: the hand was in the process that left.' });
       /* The seat's owner is back without their token (new tab, cleared storage):
@@ -1920,7 +1921,7 @@ function dropPlayer(conn, forGood){
   if(!room || !p) return;
   conn.room = null; conn.player = null;
   if(forGood){
-    const wasHost = p.token === room.hostToken;
+    const wasHost = p.token === room.hostToken; let nowHost = null;
     if(room.started){
       /* srv-2.6.48 (the 16 Oct review, B-4): mid-game a LEAVE VACATES the seat, as the host's kick and
          demote always did. Seat = index + 1 for every verb, the turn, the tally's duel map and every
@@ -1934,9 +1935,10 @@ function dropPlayer(conn, forGood){
       const i = room.players.indexOf(p);
       if(i > -1) room.players.splice(i, 1);
     }
-    if(wasHost){ const nh = room.players.find(q => !q.vacant && !q.bot && q.sock) || room.players.find(q => !q.vacant && !q.bot) || room.players.find(q => !q.vacant); if(nh) room.hostToken = nh.token; }   // srv-2.6.48: the first seat still held -- an online human first, then any human (the review: an offline one was picked over one who was there)
+    if(wasHost){ const nh = room.players.find(q => !q.vacant && !q.bot && q.sock) || room.players.find(q => !q.vacant && !q.bot) || room.players.find(q => !q.vacant); if(nh){ room.hostToken = nh.token; if(!nh.bot) nowHost = nh.name; } }   // srv-2.6.48: the first seat still held -- an online human first, then any human (the review: an offline one was picked over one who was there)
     if(!room.started) room.players.forEach(q => { if(q.seatPick > room.players.length) q.seatPick = null; });
     sys(room, p.name + (room.started ? ' left the table — the seat is open: the host can promote a spectator to take it over. 🪑' : ' left the lobby.'));   // srv-2.6.48: mid-game the seat stays (vacant)
+    if(nowHost) sys(room, nowHost + ' is the host now.');   // srv-2.6.59: nobody was told, the new one least of all
     console.log('[room] ' + p.name + ' left "' + room.name + '"');
   } else {
     p.sock = null; p.off = Date.now();
