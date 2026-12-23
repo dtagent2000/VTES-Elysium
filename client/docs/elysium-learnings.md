@@ -1,8 +1,20 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.203 / server v2.6.62 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.204 / server v2.6.62 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later still (THE TABLE IN THE HAND — v2.6.204):**
+- **A second view must not be a second game.** The phone's view reads the state into plain data, draws it, and calls the functions the big table calls; its sheets are the menus' own rows. So a new menu entry is on the phone by itself, and nothing drifts. What the big table has as a *drag* has no menu row, and each of those had to be
+  found and given one: list the gestures, not the functions.
+- **A thing under a finger is not painted anew.** The press was lost whenever the view repainted between down and up. Everything that repaints asks `phTouched()` first, and a finger whose element has gone is let go by the window.
+- **Two quick presses on one button are one intention.** The red button's meaning changes under the finger: the second press ended the turn with transfers left, and Undo does not bring a turn back. The same goes for a scroll that begins on a − or a +.
+- **A phone is handed from person to person.** Every place that shows a hand was asked about the next reader, and three had been missed: the names of reaction cards in the Stage's own text, a large card left open, the first hand at the deal. Ask it of the text too, not only of the cards.
+- **Three layers and no more:** the view, the sheets, and what is told for a moment. A dialog that a sheet leads to had lain under the sheet.
+- **Reading a size makes the browser lay out the whole page**, the big table behind included. The sizes are kept until the window says that they have changed.
+- **Emulation is not a phone.** Everything here was tried with Chrome's touch events. How 84 px of card feel under a thumb, what the keyboard and an iPhone's own bars do, is not known until somebody holds one.
+- **Two clocks are not one.** An event's own time stands still while a phone sleeps, the clock on the wall does not; held against each other they made every press as much too old, and every new button deaf for as long. Reckon back from now, by the clock the time came from.
+- **A press on a label is two clicks**, one on the words and the browser's own on the box. A guard against the second press took the second one away, and with it every tick box and choice.
 
 **23 Dec 2026, later still (THE FIRST GAME — v2.6.203 / srv-2.6.62):**
 - **Count the presses.** From the start card to the first card in hand was thirteen presses, and each of them had a good reason. One press with what most people want, and *Change* beside it, took none of the choices away.

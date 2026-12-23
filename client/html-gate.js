@@ -48,7 +48,12 @@ const EXCUSED = [                                                      // [funct
   ['signIcon', '_sign.icon', 'this page\u2019s own icon (#favIcon), as it was when the page was loaded: nothing else writes to it'],
   ['signIcon', 'h', 'the same icon, with our own dot in it'],
   ['accHtml', 'I', 'accLines() writes these lines, and it escapes every name and card in them'],
-  ['attrSet', 'k', 'it writes an attribute only when it changes; the few that call it name the attribute in our own words']
+  ['attrSet', 'k', 'it writes an attribute only when it changes; the few that call it name the attribute in our own words'],
+  ['phList', 'a', 'the attributes of a piece of the phone\u2019s view: phChipItem(), phTile() and their like name them in our own words'],
+  ['phList', 'p[1]', 'a piece of the phone\u2019s view: phModel() makes every number a number, and what builds the pieces escapes every word (a test sends HTML in every field of the server\u2019s messages through it)'],
+  ['phPaint', 'V.mini', 'phView() escapes each of these lines'],
+  ['phWire', 'i.src', 'the address this picture already has, with .jpg for .webp'],
+  ['phBig', 'im.src', 'the address this picture already has, with .jpg for .webp']
 ];
 const TAGS = /<\/?[bi]>|<b class="clog" data-(?:cid|name)="[^"<>]*"(?: data-from-seat="\d{1,2}")?>|<span class="(?:sysline|rwho)">|<span style="opacity:\.68">|<\/span>/gi;   // all that an 'html' escaper may let through
 

@@ -2,6 +2,26 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [BORDET I HANDEN] (23 december 2026, klient v2.6.204, srv-2.6.62 oförändrad, bot v0.7.3)
+
+Ägarens fråga Q14, byggd på rekommendationen, och den största av dem. På en telefon var korten mindre än 20 punkter breda, och det mesta av bordet krävde att man drog.
+
+**En spelares bräde i taget.** Överst en rad med turen, faserna, Undo, loggen och menyn. Under den alla spelare, från mitt byte runt till min jägare, med pool i stora siffror. Sedan det valda brädet med kort som går att läsa, scenen som ett kort med sina svar, och handen. Vyn följer partiet av sig själv, men aldrig medan ett finger ligger på den eller ett kort är öppet.
+
+**Ett tryck på ett kort öppnar ett ark** med kortets text och allt man kan göra med det. Raderna är det stora bordets egna menyer, så det som läggs till där finns här av sig självt. Det som är ett drag på det stora bordet är en rad: flytta, lägg på ett kort, lägg på någon annans bräde.
+
+**Det stora bordet finns kvar bakom**, i samma mått som en liten dator har, så det som skickas till de andra är detsamma. En telefon och en dator sitter vid samma bord.
+
+**Startsidan, dialogerna, lobbyn och Deck Lab** ryms i 360 punkters bredd. En surfplatta och en dator har bordet som det var.
+
+**Bot v0.7.3** kom till main medan det här byggdes och tas in här: dess guide är inbäddad, och vår kanarie håller det nya bruket av *resigns the attempt to block*, som den handlande platsen nu säger om en Methuselah. Scenen läser inte raden än.
+
+**Granskningen.** Någon som inte hade byggt vyn gick igenom den i riktiga telefoners mått. Från den sjätte minionen såg alla andra en hög i stället för kort. Ett dubbeltryck kunde avsluta turen. En rullning som började på en räknare ändrade den. Vid en delad telefon sade scenen namn på kort i den täckta handen. En skärmläsare läste upp kod. Och 53 av 67 rader som han hade sönder för hand märktes inte av testerna. Allt är lagat och granskat igen på den hopslagna koden: 6 095 slarviga tryck mot bottar och 1 531 steg online utan att ett kort försvann, blev två eller visades för fel person. Den genomgången hittade tre till, också lagade: texten vid en kryssruta var död under ett parti, en knapp var döv lika länge som telefonen hade sovit, och ett öppnat handkort gick att läsa när en delad telefons skärm slocknade.
+
+**Grindar:** klient 1099/0, loopback 109/0, dispatch 171/0, canary 516/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: av de 73 nya klienttesterna är 70 röda mot v2.6.203, och sedan faller körningen på den gamla sidan.
+
+**Osäkert.** **Ingen riktig telefon har sett den.** Allt är provat i Chrome med en telefons mått och beröring, så ett riktigt finger, Safari på en iPhone, tangentbordet som kommer upp och en sida som telefonen slänger i bakgrunden är öppna frågor. Rundturen har inget eget kapitel för vyn. Det telefonen utelämnar står i en lista i koden.
+
 ## [DET FÖRSTA PARTIET] (23 december 2026, klient v2.6.203, srv-2.6.62, bot v0.7.2)
 
 Ägarens frågor Q9, Q10, Q11, Q13 och Q15, byggda på rekommendationerna: vägen in, den som tittar bort, och slutet på ett parti.
