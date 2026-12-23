@@ -6893,8 +6893,13 @@ class Bot {
     const ds = (typeof DECK_STRATEGY !== 'undefined' && DECK_STRATEGY[this.o.deckName]) || {};
     return ds.combat || (this.deck && /^(chase|snipe|wave)$/.test(this.deck.combat || '') ? this.deck.combat : null) || 'wave';   // v0.6.214 (V5 wave 2, D-102): a deck file without a manifest here carries its own posture (gen-precon.js writes it into the V5 precons)
   }
-  _oppAt(rushed){                    // v0.7.3 (register 11.21): the minion I fight, { name, seat, card } in whatever zone it is by now. The combat's first look takes the one the state points at (my turn: the minion I rushed, else the one that blocked; else the acting one) and the episode keeps it by id: its twin is another minion
+  _duelFoe(name){                    // v0.7.3: the counter's own word on whom I fight: each side writes its card's id there as it enters the combat (a person's client too), and a combat's counter opens empty
+    const D = this.tally && this.tally.mode === 'combat' && this.tally.duel; if(!D) return null;
+    for(const k in D){ const seat = k | 0, c = seat !== this.seat && D[k] && D[k].cid && this._seatCards(seat).find(c => c && c.id === D[k].cid); if(c && c.name === name) return { name, seat, card: c }; }
+    return null; }
+  _oppAt(rushed){                    // v0.7.3 (register 11.21): the minion I fight, { name, seat, card } in whatever zone it is by now. The combat's first look takes the one the state points at (my turn: the minion I rushed, else the one that blocked; else the acting one), the counter names it a moment later (_duelFoe), and the episode keeps it by id: its twin is another minion
     const name = this._combatOppName || this._duelOppName(); if(!name) return null; const ep = this._cep, p = ep && ep.pin;
+    { const d = this._duelFoe(name); if(d){ if(ep && !(p && p.id === d.card.id)){ ep.pin = { name, seat: d.seat, id: d.card.id, turn: this.turnSeat }; const own = this.turnSeat === this.seat, a = own && this._actingVamp && this._actingVamp.act; if(a && a.foe) a.foe = d.card.id; if(own && name === this._lastBlockerName) this._lastBlockerId = d.card.id; } return d; } }
     { const c = p && p.name === name && p.turn === this.turnSeat && this._seatCards(p.seat).find(c => c && c.id === p.id); if(c) return { name, seat: p.seat, card: c }; }
     const seat = this._seatOfVamp(name); if(!seat || seat === this.seat) return null; const cs = this._seatCards(seat), own = this.turnSeat === this.seat, act = ((this._actingVamp || {}).act) || {};
     const rush = own && rushed && act.name, card = rush ? this._rushedOf(cs, name, act.name, ((this._rushLineMode(act.name, act.lvl) || {}).fx || {}).rushTo) : (own && name === this._lastBlockerName && this._lastBlockerId && cs.find(c => c && c.id === this._lastBlockerId)) || this._actorCard(seat, name);
@@ -6904,6 +6909,10 @@ class Bot {
     const at = this._oppAt(), c = at && at.card; if(!c || (c.zone !== 'ready' && c.zone !== 'torpor')) return null;
     const o = this._opp(at.seat), rec = (o.recs || {})[c.id || c.name]; return { seat: at.seat, o, rec: (rec && !rec.ally ? rec : (o.vamps || {})[at.name]) || null, name: at.name, card: c };
   }
+  _oppPaid(past, board){             // v0.7.3: the blood that the opposing seat's combat cards have cost since `past` (a test on the event), by their clones: a strike is paid for as it is played, and the board that says so comes after its line. board: what their board says already is not counted again -- a card in their ash heap there is paid for there (a card played before range can lie on the board before its clone is heard)
+    const c = this._combatOpp(), L = [], at = (c && c.o.ashAt) || {}; if(!c || !this.ev || (board && this._humanAt(c.seat))) return 0;   // a person's client: its board as it stands
+    for(let i = this.ev.ev.length - 1; i >= 0 && past(this.ev.ev[i]); i--){ const e = this.ev.ev[i]; if(e.kind === 'card-played' && (e.seat | 0) === c.seat && !(board && at[e.card] >= e.t - 3000) && !L.some(x => x.card === e.card && x.t - e.t < 3000)) L.push(e); }
+    return L.reduce((n, e) => { const h = this.fxLookup(e.card); return n + (h && h.kind === 'lib' && (h.e.t || []).includes('combat') ? (h.e.cost && h.e.cost.blood) | 0 : 0); }, 0); }
   _stealAvail(){                     // v0.6.196 (two-sided ledger, the fix series): what a steal can take -- the rulebook's Steal Blood "moves blood counters ... from the target to the striking minion", so never more than the opposing minion holds (its board's count: a vampire's blood, v0.7.3 an ally's life, or its printed life when its seat shows none); unknown (a human table before any scan) -> the card's own number, as before
     const c = this._combatOpp(); if(!c) return Infinity;
     const k = c.card || { kind: 'crypt' }, r = c.rec || (c.o.recs || {})[k.id || k.name] || null, held = c.rec ? c.rec.blood : k.kind === 'crypt' ? null : (k.blood | 0) || this._v5Body(k).life || null, board = typeof held === 'number' ? Math.max(0, held | 0) : null;
@@ -6914,8 +6923,8 @@ class Bot {
        board agree, so the rule changes nothing between bots. */
     const lt = this._oppLastTaken;
     const fresh = lt && lt.now != null && lt.vamp === c.name && lt.at >= (this._combatAt || 0) && (board == null || lt.at > ((r && r.bloodAt) || 0));
-    if(fresh) return Math.max(0, lt.now | 0);
-    return board == null ? Infinity : board;
+    if(fresh) return Math.max(0, (lt.now | 0) - this._oppPaid(e => e.t > lt.at));
+    const at = Math.max(this._combatAt || 0, (r && r.bloodAt) || 0); return board == null ? Infinity : Math.max(0, board - this._oppPaid(e => e.t > at, true));
   }
   _oppShown(cat){ const c = this._combatOpp(); return c ? ((c.o.seen || {})[cat] | 0) : 0; }   // combat cards this seat has shown (table model categories: dodge = dodge OR combat ends, strike, stealBlood, press, maneuver, aggr)
   _oppExpectedDmg(){                 // what this seat's minions have dealt me per combat, else the disciplines/weapons prior, else the rulebook fist (1)
@@ -8774,7 +8783,7 @@ class Bot {
       if(t.seeded && m.seat !== this.seat && !c.faceDown && c.name && c.kind !== 'crypt' && c.zone === 'ready')
         fresh.push({ seat: m.seat, c });
       else if(t.seeded && m.seat !== this.seat && !c.faceDown && c.name && c.kind !== 'crypt' && c.zone === 'ash')
-        this._noteObserved(m.seat, c.name, true);   // v0.6.118: THE ASH DIFF -- a card that went hand -> ash (reaction, combat, discard) never shows as a ready card; the ash heap is public and never misses a play
+        { const o = this._opp(m.seat); (o.ashAt = o.ashAt || {})[c.name] = Date.now(); this._noteObserved(m.seat, c.name, true); }   // v0.6.118: THE ASH DIFF -- a card that went hand -> ash (reaction, combat, discard) never shows as a ready card; the ash heap is public and never misses a play
     });
     if(m.seat !== this.seat && t.pub && t.seeded) this._w5PubDiff(m.seat, t.pub, m.pub);   // v0.6.230 (V5 wave 5): a seat's ready minions lost since its last push
     t.pub = m.pub; t.seeded = true; if(m.seat === this.preySeat()) this._v5AuguryCheck();   // V5C
@@ -9415,7 +9424,7 @@ class Bot {
       av.blockStepSeat = pb.seat;            // the bounce's own rule: the new target may attempt to block (_bouncedTo's block step)
       if(this.tally && this.tally.mode === 'block' && (this.tally.b | 0) !== 0) this._writeTally({ mode: 'block', b: 0 });   // the old target's intercept is stale for the new one
       ans = await this._askBlock('Trainbot: ' + av.v.name + ' now bleeds ' + this.seatName(pb.seat) + ' for ' + (av.n | 0) + ' (' + pb.by + ' bounced it)', { reactionsOnly: true, blockStep: this.seatName(pb.seat) });
-      await sleep(150);
+      await this._lateWait(ans); if(av.lateBlock) ans = await this._lateBlock(ans);   // v0.7.3: the new target has declined, and a card lets another seat block (Eagle's Sight [AUS])
     }
     return ans;
   }
@@ -9789,6 +9798,7 @@ class Bot {
   }
   _waitOn(key, ms){                  // v0.6.202 (R2): the one-shot line waiter of every combat handshake -- this[key] is the resolver the parsers call (after clearing the key); the safety net is a _heldTimeout, so it stands while a human holds the table and runs a fresh ms from the release (a held bot answers late, it is not given up on). A waiter that is replaced before it resolves resolves null (it used to hang).
     if(typeof this[key] === 'function'){ const old = this[key]; this[key] = null; try { old(null); } catch(e){} }
+    if(this._oppEndedCombat && this._inCombat && /^_(maneuver|pre|strikePeek)Waiter$/.test(key)){ this._v5Gone = this._combatTok; return Promise.resolve({ none: true, ended: true }); }   // v0.7.3: ended before range (Saulot's Guiding Wisdom), and the line came in a beat of mine, before I waited: nothing more comes (up to v0.7.2 I stood out each step's clock alone, into my own next turn)
     return new Promise(res => {
       let h = null;
       const w = v => { if(h) h.cancel(); res(v); };
@@ -10968,7 +10978,7 @@ class Bot {
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> strikes: steals ' + steal.n + ' blood.' });   // v0.6.172 (main v2.6.138, option 1): the client's ONE-line steal shape -- the human's panel shows "Stolen: N blood -- move it"; bot victims parse it (L12.strikeSteal)
       if(!steal.fromGrant) this._emitPlay(steal.name, 'combat-steal', myVamp.name); this._pressGot(steal);
       { const drained = Math.max(0, before + stealTake - (myVamp.cap | 0)); dealt = 0; strikeLine = myVamp.name + ' strikes with ' + steal.name + ' for 0 (steals ' + steal.n + ' blood' + (drained ? '; ' + drained + ' drains off at capacity ' + (myVamp.cap | 0) : '') + ')'; }   // v0.6.200 (point 19): stolen blood over capacity drains at once (it comes before mending) -- the line hid it and the play-test read a lost blood
-      if(this._rnd){ this._rnd.stole = stealTake; this._rnd.stealLabel = 'Steal ' + steal.n; this._rnd.stealBase = before; this._rnd.stealCap = myVamp.cap | 0; this._rnd.stealN = steal.n | 0; this._rnd.stealAvail = this._stealAvail(); }   // v0.6.160: the steal is its own column (blood swing, not damage); v0.6.172: the client's own strike label. v0.6.202 (point 19): what a simultaneous steal from them needs (my blood before mine, my capacity, the card's number, what they held)
+      if(this._rnd){ this._rnd.stole = stealTake; this._rnd.stealLabel = 'Steal ' + steal.n; this._rnd.stealBase = before; this._rnd.stealCap = myVamp.cap | 0; this._rnd.stealN = steal.n | 0; this._rnd.stealAvail = this._stealAvail(); this._rnd.stealSeq = this.ev ? this.ev.seq : 0; }   // v0.6.160: the steal is its own column (blood swing, not damage); v0.6.172: the client's own strike label. v0.6.202 (point 19): what a simultaneous steal from them needs (my blood before mine, my capacity, the card's number, what they held)
     } else if(pick.aggr && (pick.out | 0) > 0){   // v0.6.213 (V5 wave 1): an AGGRAVATED strike -- a card (Sculpt the Flesh [pro]), a weapon (Ivory Bow, Sword of the Archangel) or the hands under Claws of the Dead / Invigorate [pro]. Main's frozen CMB_LINE.agg: the opposing bot's L12.strikeAgg reads it as aggravated (it cannot be mended), a human's client the g field
       if(strike && !strike.fromCommit){   // v0.6.214: a committed strike card was played (and paid) with its maneuver
         if(!strike.fromEquip){ const j = this.hand.indexOf(strike.name); if(j >= 0){ this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; } this._toAsh(strike.name); }   // by name: Claws of the Dead may have left the hand before it
@@ -11020,6 +11030,8 @@ class Bot {
       this.o.log('combat (' + myVamp.name + '): ' + ((opp && opp.vamp) || 'the opponent') + ' ends combat -- it resolves first; my strike never lands');
       return { oppEnded: true };
     }
+    if(steal && this._rnd && this._rnd.stole && isFinite(this._rnd.stealAvail)){ const r = this._rnd, paid = this._oppPaid(e => e.seq > r.stealSeq), take = Math.max(0, Math.min(r.stole, r.stealAvail - paid));   // v0.7.3: they paid for their own strike after I had read what they hold, and only what is left moves [rulebook:steal-blood]
+      if(paid) r.stealAvail -= paid; if(take < r.stole){ myVamp.blood = Math.min(this._v5Cap(myVamp), r.stealBase + take); this._stealGain = Math.max(0, myVamp.blood - r.stealBase); r.stole = take; this.o.log('combat (' + myVamp.name + '): they paid ' + paid + ' blood for their strike -- my steal takes ' + take); } }
     this._stealSettle(myVamp, null);   // v0.6.196: my strike is resolved and it was not a dodge or combat ends -- a steal they declared first lands now
     if(this._rnd && this._rnd.stealNet && steal && strikeLine.includes(steal.name)) strikeLine = myVamp.name + ' strikes with ' + steal.name + ' for 0 (steals ' + (this._rnd.stole | 0) + ' blood; both steals resolve together' + (this._rnd.stealDrain ? ', ' + this._rnd.stealDrain + ' drains off at capacity ' + (myVamp.cap | 0) : ', nothing drains off') + ')';   // v0.6.202 (point 19): the drain my strike line announced was computed before their steal
     if(opp && opp.vamp) this._learnOpp(opp.vamp);   // v0.6.163 (serie-cmb10): the certain hook -- the strike I just received names my opponent (11 of ~340 round-1 rows still had none: the name-keyed stash paths hand over a stashed strike without passing _stashAccept again)
@@ -11329,7 +11341,7 @@ class Bot {
     if((m = t.match(/^(.+?) plays (.+?): prevents (\d+|all) damage/))) return { kind: 'prevent', vamp: S(m[1]), card: S(m[2]), n: m[3] === 'all' ? 99 : +m[3] };   // v0.6.203 (the R2 smokes' 'strike-taken' flags, all on a Hidden Strength): the bot's own prevent line FIRST -- the generic shape below matched it too and read 'X plays CARD:' as the vampire, so the invariant never subtracted an opponent's prevention (moved up from below, where v0.6.180 put it)
     if((m = t.match(/^(.+?) puts (.+?) \[[A-Za-z]+\] in play \(on itself\)/))){ const c = S(m[2]); return { kind: 'card-played', vamp: S(m[1]), card: this.fxLookup(c) ? this.fxLookup(c).name : c }; }   // v0.6.213 (the egress review): the Wall of Filth line ('... to prevent 2 damage in combat.') before the generic prevent shape
     if((m = t.match(/^(.+?) burns (.+?): prevents (\d+) damage/))) return { kind: 'prevent', vamp: S(m[1]), card: S(m[2]), n: +m[3] };   // v0.6.213: Wall of Filth burned
-    if((m = t.match(/^(.+?) prevents? (\d+) damage/i))) return { kind: 'prevent', vamp: S(m[1]), n: +m[2] };
+    if((m = t.match(/^(.+?) prevents? (\d+)(?: of the \d+)? damage/i))) return { kind: 'prevent', vamp: S(m[1]), n: +m[2] };   // v0.7.3: 'prevents 1 of the 1 damage each round (Guardian Angel, ...)' too -- the invariant below took Carrion Crows' damage for lost
     if((m = t.match(/^(.+?) bleeds for (\d+)/))) return { kind: 'announce', vamp: S(m[1]), action: 'bleed', n: +m[2], directed: true };
     if((m = t.match(/^(.+?) hunts\./))) return { kind: 'announce', vamp: S(m[1]), action: 'hunt', directed: false };
     if((m = t.match(/^(.+?) calls a political action/))) return { kind: 'announce', vamp: S(m[1]), action: 'political', directed: false };
@@ -11611,7 +11623,7 @@ class Bot {
          name (m[1] in L12.add).  The vampire name is the most stable anchor.           */
       if(this._bleedAnn && this._bleedAnn.vamp === m[1]) this._bleedAnn.n = parseInt(m[3], 10) | 0;
       if(this.pending && this._v5Banked && this._v5Banked.vamp === m[1] && Date.now() - this._v5Banked.at < 8000){ this._v5Banked = null; this.pending.amount = parseInt(m[3], 10); return; }   // V5C: a banked Spying Mission burns as the bleed is about to be successful -- no reaction any more [LSJ 19980105]
-      if(this.pending && (this.pending.who === who || (this.pending.actingVampName && this.pending.actingVampName === m[1]))){
+      if(this.pending && !this.pending.cross && (this.pending.who === who || (this.pending.actingVampName && this.pending.actingVampName === m[1]))){   // v0.7.3: my attempt across the table (Eagle's Sight [AUS]) stands until its verdict -- this line left before the acting seat had heard of it
         this.pending.amount = this.pending.reducedOnce ? Math.max(0, (this.pending.amount | 0) + parseInt(m[2], 10)) : parseInt(m[3], 10);   // T, the running total. v0.6.200 (point 15): after MY reduction the actor's '(= T)' still counts the bleed before it (a human's client, an older bot) -- the +N on top of the reduced amount is the rules' number; Viktor took 3 after Protected District said 'now 0'
         this.pending.contested = false;
         if(((this.players || []).find(q => q && q.name === this.pending.who) || {}).bot) this.pending.declined = true;   // v0.6.203: a BOT actor plays a modifier only after its block question closed -- blocks are over, the reopened window takes reactions only (a Block! here is refused and used to cost the bleed). A human actor may be out of turn: the block stays mine to offer.
@@ -14574,7 +14586,7 @@ class Bot {
           ? 'Trainbot: ' + v.name + ' plays ' + act.name + ' — bleeds ' + this.seatName(prey) + ' for ' + act.n + (act.st ? ' (+' + act.st + ' stealth)' : '') + '. Block?'
           : 'Trainbot: ' + v.name + ' bleeds ' + this.seatName(prey) + ' for ' + act.n + '. Block?';
         let ans = await this._askBlock(q);
-        await sleep(150); if(this._actingVamp.lateBlock) ans = await this._lateBlock(ans);   // v0.7.3 (register 11.20)
+        await this._lateWait(ans); if(this._actingVamp.lateBlock) ans = await this._lateBlock(ans);   // v0.7.3 (register 11.20)
         if(ans.what === 'block'){
           this._actingVamp.resolving = 'blocked';      // v0.6.237 (the egress review): a human's bounce from here is answered, not applied (_humanBounce)
           this.note('Blocked' + (ans.who ? ' by ' + ans.who : '') + '. Combat begins.');
@@ -14606,7 +14618,7 @@ class Bot {
             { const mx = act.max | 0; if(mx && (this._actingVamp.n | 0) >= mx && !(this._actingVamp.owedAdd && !owedTried)){ this._actingVamp.n = mx; break; } }   // the excess is ignored: nothing to add
             if(this._actingVamp.lateBlock){ curAns = await this._lateBlock(curAns); if(curAns.what === 'block') break; }
             if(!owedTried){ owedTried = true; const ow = this._actingVamp.owedAdd;   // v0.6.244 (C1b, 10.17): a stealth card's own bleed, played in the contest (Bonding [DOM]) -- its add line first, with its reactions window (a modifier's shape)
-              if(ow){ if(this._floorHeld()){ await this._floorClear(); if(this.out || this._actingVamp.archoned) continue; }
+              if(ow){ if(this._floorHeld()){ await this._floorClear(); if(this._actingVamp.lateBlock) owedTried = false; if(this.out || this._actingVamp.archoned || this._actingVamp.lateBlock) continue; }
                 const k = this._sayOwedAdd(v);
                 if(k > 0){ pumped++;
                   curAns = await this._askBlock('Trainbot: ' + v.name + ' adds +' + k + ' bleed (' + ow.card + ') — now ' + this._actingVamp.n + ' on ' + this.seatName(this._actingVamp.target) + '. Any reaction?', { reactionsOnly: true });
@@ -14618,14 +14630,14 @@ class Bot {
               if(this.o.lateBounce !== 0) break;   // below, after the loop
               curAns = await this._bounceGate(curAns); if(curAns.what === 'block') break; continue;   // pass 3: lateBounce 0 pumps on after a bounce wherever it landed
             }
-            if(this._floorHeld() && this._haqimAddMay(v)){ await this._floorClear(); if(this._actingVamp.archoned || this._actingVamp.pendingBounce || this._actingVamp.bounced) continue; }   // v0.6.240 (D-137): when the card will play (_haqimAddMay), its add line and question with a free floor (re-read after the wait)
+            if(this._floorHeld() && this._haqimAddMay(v)){ await this._floorClear(); if(this._actingVamp.archoned || this._actingVamp.pendingBounce || this._actingVamp.bounced || this._actingVamp.lateBlock) continue; }   // v0.6.240 (D-137): when the card will play (_haqimAddMay), its add line and question with a free floor (re-read after the wait)
             if(this._playHaqimLaw(v)){ pumped++;   // v0.6.215 (V5 wave 3): Haqim's Law: Retribution -- each copy once per action, before the cards (a card in hand stays a card)
               curAns = await this._askBlock('Trainbot: ' + v.name + ' adds +1 bleed (Haqim\u2019s Law) \u2014 now ' + this._actingVamp.n + ' on ' + this.seatName(this._actingVamp.target) + '. Any reaction?', { reactionsOnly: true });
               await sleep(150);
               if(curAns.what === 'block') break;
               continue; }
             { const p5 = this._v5Pump(v); if(p5){ if(this._floorHeld()){ await this._floorClear(); if(this.out) break; if(this._actingVamp.archoned || this._actingVamp.pendingBounce || this._actingVamp.bounced) continue; }   // V5C: Gifts From Hereafter, Cursed Abattoir, another Gravebound Drone
-              await pace(); this._v5PlayPump(v, p5); pumped++;
+              await pace(); if(this._actingVamp.lateBlock) continue; this._v5PlayPump(v, p5); pumped++;
               curAns = await this._askBlock('Trainbot: ' + v.name + ' adds +' + p5.n + ' bleed (' + p5.name + ') \u2014 now ' + this._actingVamp.n + ' on ' + this.seatName(this._actingVamp.target) + '. Any reaction?', { reactionsOnly: true });
               await sleep(150); if(curAns.what === 'block') break; continue; } }
             const mod = this._bestBleedModifierFor(v, this._actingVamp.played, this._actingVamp.limitedUsed);
@@ -14636,7 +14648,7 @@ class Bot {
             await pace();
             if(this._actingVamp.pendingBounce && this.o.lateBounce === 0){ curAns = await this._bounceGate(curAns); if(curAns.what === 'block') break; continue; }   // pass 3: lateBounce 0 -- the bounce first, then the loop weighs the modifier again
             if((this._actingVamp.bounced && this.o.lateBounce !== 0) || this._actingVamp.pendingBounce) break;   // v0.6.237 (the egress review): bounced under the pace -- no pump on somebody else's prey (the loop top's rule: lateBounce 0 pumps on)
-            if(this._floorHeld()){ await this._floorClear(); if(this.out) break; if(this._actingVamp.archoned || this._actingVamp.pendingBounce || this._actingVamp.bounced) continue; }   // v0.6.241 (A3, D-137's gap; the playtests of 25 Nov: a bot target's Pass 0.3 s after the add line, the question 1.5 s later): the add line and its question with a free floor, as the total's and Spying Mission's
+            if(this._floorHeld()){ await this._floorClear(); if(this.out) break; if(this._actingVamp.archoned || this._actingVamp.pendingBounce || this._actingVamp.bounced) continue; } if(this._actingVamp.lateBlock) continue;   // v0.6.241 (A3, D-137's gap; the playtests of 25 Nov: a bot target's Pass 0.3 s after the add line, the question 1.5 s later): the add line and its question with a free floor, as the total's and Spying Mission's
             if(!this._playBleedModifier(v, mod)) break;   // card/vampire shifted under the await -- stop rather than loop forever
             pumped++;   // v0.6.206: the window opens WITH its line, no beat between -- an answer to the add line found no ask open in that gap (see the bleed total below)
             curAns = await this._askBlock('Trainbot: ' + v.name + ' adds +' + mod.n + ' bleed \u2014 now ' + this._actingVamp.n + ' on ' + this.seatName(this._actingVamp.target) + '. Any reaction?', { reactionsOnly: true });   // v0.6.114 (the project owner's rule): blocks were finally declined before the modifier -- this window takes REACTIONS only (reduce/bounce); a Block! is refused, not contested   // steg 5 (16 July, rulebook-verified): a modifier NEVER reopens blocks ("Detailed course of an action", C: only a target change does) -- so the prompt invites REACTIONS (Deflection/Pass), not a block. Sandbox tolerance below is deliberate: if a human insists on a late block anyway, the table is the referee (house rule, agreed take-back) -- the bot follows the rules itself but never enforces them on others.
@@ -14651,8 +14663,8 @@ class Bot {
           const tgtBot = !!((this.players || []).find(q => q.seat === this._actingVamp.target) || {}).bot;   // a BOT target holds its bounce for this window; a human target was already asked 'Any reaction?' at the announce and answers in its own time -- a second full ask on every bleed would cost a human table askSecs per bleed (the suite's live table showed it)
           const tgtName = this.seatName(this._actingVamp.target), ld = this._lastDecline; const humanWantsTotal = !!this.o.askHumansTotal && !tgtBot && ld && ld.who === tgtName && ld.phrase === 'No block' && Date.now() - ld.at < 60000;   /* knob askHumansTotal, OFF until the suite's human harness learns to answer the second question: it declines with 'No block' everywhere and then stays silent, so every bleed waited a full askSecs (suite abort at 'turn back after bot turn 4') */   // v0.6.144 (the project owner: the bot asks human players too, since the answer decides a lot and it is how humans play each other): a human who said 'No block' declined the block ONLY and hears the total; one who said 'No reaction' / 'Pass' declined everything; one who said nothing is not there. Answer with No / No reaction (closes at once) or Yes (wait for me).
           if(this.o.lateBounce !== 0 && (tgtBot || humanWantsTotal) && !pumped && curAns.what !== 'block' && !this._actingVamp.bounced && !this._actingVamp.archoned && (this._actingVamp.n | 0) >= 1 && this._actingVamp.target){
-            let held = false; if(this._floorHeld()){ held = true; await this._floorClear(); }   // v0.6.240 (D-137): the total's line and question with a free floor -- else the target answered the line while the question waited, and the question showed after its answer (the window rule: the await comes BEFORE the line)
-            if(!(held && (this.out || this._actingVamp.bounced || this._actingVamp.archoned || this._actingVamp.pendingBounce))){   // what the wait may have changed: a bounce (the gate below), Archon Investigation, an oust
+            let held = false; if(this._floorHeld()){ held = true; await this._floorClear(); } if(this._actingVamp.lateBlock) curAns = await this._lateBlock(curAns);   // v0.6.240 (D-137): the total's line and question with a free floor -- else the target answered the line while the question waited, and the question showed after its answer (the window rule: the await comes BEFORE the line)
+            if(curAns.what !== 'block' && !(held && (this.out || this._actingVamp.bounced || this._actingVamp.archoned || this._actingVamp.pendingBounce))){   // what the wait may have changed: a bounce (the gate below), Archon Investigation, an oust
             this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> adds +0 bleed (= ' + this._actingVamp.n + ').' });
             this._emit('bleed-total', { vamp: v.name, n: this._actingVamp.n, pumped: 0 });
             /* v0.6.206 (found by the release's own smoke): no beat between the line and its window. A 150 ms sleep sat here and after a
@@ -15073,7 +15085,7 @@ const V5C = {
   _v5QueueWait(){ return new Promise(res => this._v5Queue.wait.push(res)); },   // true: every combat of the action is over; false: the turn ended under it
   _v5QueueEnd(ok){ const q = this._v5Queue; this._v5Queue = null; if(q) q.wait.forEach(f => f(!!ok)); },
   _onFight(who, m){ const c = m[2] === this.seatName(this.seat) ? this._readyOf((this.board || []).filter(x => this._isMinion(x)), m[3], x => !!x.locked) : null; if(!c) return;   // the one the card locked as it cancelled its attempt
-    this._clearCombatStashes(); this._combatArmed = true; this._resolveCombat(c, m[1]).catch(e => this.o.log('fight error:', e.message)); },
+    this._clearCombatStashes(); this._v5PreEnd = null; this._combatArmed = true; this._resolveCombat(c, m[1]).catch(e => this.o.log('fight error:', e.message)); },   // v0.7.3: _v5PreEnd -- the 'Combat ends' heard before this line was the combat before it, not this one
   _v5Minion(name){ return this._readyOf((this.board || []).filter(c => this._isMinion(c)), name, c => c === this._combatMyVamp); },   // of two of one name the one that fought last
 
   /* ==================== ALLIES AS MINIONS ====================
@@ -15977,12 +15989,16 @@ const V5C = {
     try { this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && !v.locked && !this._outOfPlay(v) && !this._cryptCannotBlock(v, vampName, p)).forEach(v => this.hand.forEach((n, idx) => { const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('react') || !this._entryReqOk(h.e, v)) return; const m = (h.e.modes || []).find(x => x.fx && x.fx.blockAny && this._modeUsableBy(x, v)), cost = (h.e.cost && h.e.cost.blood) | 0; if(!m || cost > (v.blood | 0)) return;
       const ic = this._bestInterceptFor(v, new Set([FX_NORM(h.name)]), p), have = this._equipIntercept(v, p) + this._hostedIntercept(v, p) + this._cryptIntercept(v, p) + (ic ? ic.s : 0); if(have < a) return; const w = have * 2 + (v.blood | 0) * 0.3 + this._v5Fist(v); if(!best || w > best.w) best = { v, h, m, cost, w }; })); } finally { this.pending = null; }
     if(!best || this._standingCur()) return false;   // at once, at any pace: the acting seat goes on from the target's word
-    const { v, h, m, cost } = best; this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) v.blood -= cost; p.reacted.add(FX_NORM(h.name)); p.forceBlocker = v.id; this.pending = p;
-    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b> [' + esc(m.at) + ']: attempts to block the action of <b>' + esc(vampName) + '</b>, whatever its target.' });   // V5_ANYBLOCK, before its clone: at a pace a bot's lines leave 200 ms apart, and the acting bot goes on 150 ms after the target's word
+    const { v, h, m, cost } = best;
+    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b> [' + esc(m.at) + ']: attempts to block the action of <b>' + esc(vampName) + '</b>, whatever its target.' });   // V5_ANYBLOCK, before anything else of the play: at a pace a bot's lines leave 200 ms apart, and the acting bot goes on 150 ms after the target's word
+    this.hand.splice(this.hand.indexOf(h.name), 1); this._drawOwed = (this._drawOwed || 0) + 1; this._toAsh(h.name); if(cost) v.blood -= cost; p.reacted.add(FX_NORM(h.name)); p.forceBlocker = v.id; this.pending = p;
     this._emitPlay(h.name, 'react-any', v.name); this.fxClone({ name: h.name, kind: 'lib' }, 'attempts to block', { actor: v });
     if(this._isHumanName(who)) this.chat(who + ': ' + v.name + ' attempts to block ' + vampName + ' (' + h.name + ' lets them, whatever the target).'); this._emit('v5-eagle', { vamp: v.name, actor: vampName, seat: st, target: ts, n: amount }); this.push();
     this._commitBlock(p, { why: h.name + ': ' + vampName + ' would oust ' + this.seatName(ts), parts: { body: v.name } }).catch(e => this.o.log('react error: ' + e.message)); return true; },
   _v5Extra(who, vamp){ const av = this._actingVamp; if(!av || !av.v || av.v.name !== vamp) return; (av.extra = av.extra || new Set()).add(who); if(!this._ask) av.lateBlock = { who, at: Date.now() }; else if(!this._ask.contested) this._onBlockAttempt(who); },   // the acting side: a seat whose card lets it block this action, whatever the target
+  async _lateWait(ans){              // the target has spoken: I go on after 150 ms. At a pace a bot's line leaves up to 200 ms after the word it waited for, and travels: where the bleed would oust, the one place our bots play such a card, I listen a little longer
+    await sleep(150); const av = this._actingVamp, t = av && av.target, p = t && (this.table[t] || {}).pub; if(!(this.o.paceMs > 0) || (ans && ans.what === 'block') || !p || typeof p.pool !== 'number' || p.pool > (av.n | 0) || !(this.players || []).some(q => q && q.seat !== this.seat && q.seat !== t && this.live(q.seat))) return;
+    for(const until = Date.now() + 650; !av.lateBlock && this._actingVamp === av && !this.out && Date.now() < until; ) await sleep(50); },
   async _lateBlock(ans){             // ... and its attempt came between my windows (the target's word closed the block question): the verdict on it, before I go on. ans = the answer so far
     const av = this._actingVamp, l = av && av.lateBlock; if(!l) return ans; av.lateBlock = null; if(this.out || (ans && ans.what === 'block')) return ans;
     const p = this._askBlock('', { late: l.who }), a = this._ask; if(a){ if(this._lastBlockerSeat === this._seatOfName(l.who) && (this._lastBlockerAt || 0) >= l.at) this._lastBlockerAt = Date.now(); this._onBlockAttempt(l.who); a.once = true; if(!a.contested && this._ask === a) this._restartAskTimer(); }
@@ -16045,7 +16061,7 @@ const V5C = {
     const late = !!(askOpts && askOpts.late), no = late && av.target ? [this.seatName(av.target)] : av.ask0 && av.ask0.passed && av.ask0.undirected ? [...av.ask0.passed] : []; if(no.length) askOpts = Object.assign({}, askOpts || {}, { passed0: no, late: null });   // who declined before gets no other chance [ANK 20190116]; v0.7.3: nor the target of a bleed, when a seat that is not the target blocked it
     this._announceTallyA(a0 + (mc.f.stealth | 0)); if(av.owl5) this._owl = { vamp: v.name, opp: av.owl5.vamp, card: av.owl5.card, at: Date.now() };   // One With the Land [PRO] holds for the action [LSJ 20010814-2]
     const to = av.bounced && av.target ? this.seatName(av.target) : null;   // a bleed sent on goes on at its new target (the advanced rules, 3.7.1), in the bouncer's own shape: a bare announce armed the first target again, and the bleed landed there
-    (av.ann || []).filter(h => !/ plays .+?: \+\d+ (?:stealth|bleed)\.$/.test(stripTags(h).trim())).forEach(h => this.send({ t: 'log', html: h.replace(/( bleeds for )\d+(\.$)?/, (x, a, end) => a + (av.n | 0) + (end ? '.' + (to ? ' Target: ' + esc(to) + "'s pool." : '') : '')) }));   // the announce again, at the amount it has now: every window arms anew
+    (av.ann || []).filter(h => !/ plays [^\u2014]+?: \+\d+ (?:stealth|bleed)\.$/.test(stripTags(h).trim())).forEach(h => this.send({ t: 'log', html: h.replace(/( bleeds for )\d+(\.$)?/, (x, a, end) => a + (av.n | 0) + (end ? '.' + (to ? ' Target: ' + esc(to) + "'s pool." : '') : '')) }));   // the announce again, at the amount it has now: every window arms anew. v0.7.3: 'plays Heart of the City [PRE] \u2014 undirected: on themselves: +2 bleed.' is an announce, not a modifier: left out, nobody was asked again
     return this._askBlock(to ? 'Trainbot: ' + v.name + ' now bleeds ' + to + ' for ' + (av.n | 0) + ' (' + mc.name + '). Block?' : question, askOpts); },
 
   /* ---- a card another Methuselah controls goes with my own play ---- */
