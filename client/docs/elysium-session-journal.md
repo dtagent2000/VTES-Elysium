@@ -2,6 +2,30 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET SOM STÅR DÄR ÄR SÅ] (23 december 2026, klient v2.6.198, srv-2.6.58, bot v0.7.2)
+
+#124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett var redan stängt (S4), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
+
+**En rapport som går av sig själv nämner ingen (W9, Q6).** Inställningen och meddelandet efter en krasch sade *anonymous*, och med rapporten gick de tio senaste raderna ur loggen, fulla av namn. Nu byts varje namn som sidan har mött: en spelares mot platsen, någon annans mot *Somebody*, rummets och en
+sparad match mot just det. Ett namn räknas bara när det är ett eget ord, det längsta först, och raden klipps efter bytet. En adress slutar där frågetecknet eller # börjar, eftersom en länk till ett rum kan bära både namn och rum. Texten säger vart rapporten går, och att den inte har några namn.
+
+**En rapport som spelaren själv skickar** har namnen kvar, och det står i frågan före den, tillsammans med vem som får den: servern som sidan kom från, vilket bord man än spelar vid.
+
+**About och säkerhetsmanifestet (W10)** beskrev lagringen som den var före den 24 november, och den officiella servern på varje värds sida. Nu står där vad som sparas, var och hur länge, också kopiorna i den egna webbläsaren, och att den som kommer med en tom plats namn och rummets lösenord får handen som hör till den.
+Det som gäller elysium.cards visas bara på en sida därifrån. Manifestets korta text var en kopia av About och hade blivit gammal; nu finns den på ett ställe. Där står nu också att den förseglade handen inte är hemlig för den som driver servern: i samma filer ligger leken som den laddades, det som är kvar av den och brädet, och det som fattas är handen.
+
+**Felloggen får en högsta ålder (W11):** 60 dagar, vid starten och en gång om dygnet. **Dagens sammanställning (Q7)** skickar antal, inte vad någon har skrivit. Allt finns kvar på servern själv, med `--dry-run --details`. Den säger också till när webbplatsens vakt har slutat gå (#125): GitHub stänger av ett schema i ett tyst repo och meddelar ingen.
+
+**Bottarna (W13):** lobbyn märker dem för alla, och där de läggs till står att den som lägger till en bot kan se dess kort. Deras konsol är den andra halvans, och står på deras lista.
+
+**Granskningen.** En oberoende granskare höll utkastet mot dess egna meningar. Det tyngsta: en rapport som kom medan sidan ännu byggdes upp försvann utan ett ord, eftersom listan över namn frågade efter något som stod längre ner i filen. Den vecka utan rapporter som ska avgöra om säkerhetspolicyn får börja blockera hade
+blivit tyst av den anledningen. Tre vägar till där ett namn gick ut: *Resume*, verktyget som lottar platser, och en sparad match i en gästs logg. Och meningen om att serverns filer inte visar handen var sann bara om man läser en rad i taget. Allt är rättat och har prov.
+
+**Grindar:** klientsviten 746/0 (v2.6.197 mot den nya sviten 732/14), `test-loopback.js` 87/0, servern 130/0, protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporterna och sammanställningen 64/0 (srv-2.6.57 och den förra sammanställningen mot dem 44/20), vakten 7/0, uthållighetsprovets kontroll slog till, hjälpsidorna och regelmotorn är inbäddade som de är, B1 byte för byte. Rader som bröts en i taget: 74, varav 72 fångas och två inte ändrar något. 132 automatiska rapporter från fem sidor vid ett bord: inget namn; samma skript på v2.6.197 ger 78 rader med namn.
+
+**Osäkert.** Sammanställningen är prövad mot en låtsaskanal och ett låtsas-GitHub, inte mot de riktiga. Den kopieras till servern för hand, och tills det är gjort skickar den gamla som förut. Ett namn som sidan aldrig har mött kan inte bytas ut. Det som redan ligger i serverns fellogg har namnen kvar tills det är 60 dagar gammalt.
+Och Q6 och Q7 är byggda på rekommendationerna: säger ägaren något annat är det två små ändringar.
+
 ## [PLATSEN KOMMER TILLBAKA] (23 december 2026, klient v2.6.197, srv-2.6.57, bot v0.7.2)
 
 Resten av #123 (W2–W8) i ett släpp, med W15 (en länk med frågetecken) och W20 (två Methuselaher som faller till samma händelse) eftersom de rör samma server.

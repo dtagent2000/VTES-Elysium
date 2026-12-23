@@ -8,4 +8,5 @@ Description=Elysium error digest (Discord)
 [Service]
 Type=oneshot
 EnvironmentFile=/etc/elysium/digest.env
-ExecStart=/usr/bin/node /opt/elysium/elysium-error-digest.js --data-dir /opt/elysium/data
+# --watch: the repository whose served-check.yml watches this site; leave it out on any other server.
+ExecStart=/usr/bin/node /opt/elysium/elysium-error-digest.js --data-dir /opt/elysium/data --watch dtagent2000/VTES-Elysium

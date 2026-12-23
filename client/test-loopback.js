@@ -18,7 +18,7 @@
 const path = require('path');
 const { loadClient, loadServer, makeClock, makeStorage } = require('./elysium-test-harness');
 const CLIENT = process.argv[2] || path.resolve(__dirname, 'elysium-vtes-bord.html'), SRV = process.argv[3] || path.resolve(__dirname, 'elysium-server.js');
-console.log = (l => (...a) => { if (!/^\[(room|game|save|boot|abuse|ws)\]/.test(String(a[0]))) l(...a); })(console.log);   // the server's own lines
+console.log = (l => (...a) => { if (!/^\[(room|game|save|boot|abuse|ws|errors)\]/.test(String(a[0]))) l(...a); })(console.log);   // the server's own lines
 
 process.setMaxListeners(0);                                          // every table brings a server, and each one listens for the process's end
 const ONLY = process.env.ELY_ONLY ? new RegExp(process.env.ELY_ONLY) : null, tests = [];
@@ -590,6 +590,17 @@ test('v2.6.197 a seat that comes back over a table one has played alone meanwhil
     A.buildDeck({ name: 'solo', crypt: [{ name: 'SoloC01', qty: 12 }], library: [{ name: 'SoloL01', qty: 60 }] }, { dealt: true }); const v = A.state.cards.get(A.state.zones.crypt[0]); A.move(v, 'ready', { faceDown: false }); A.STG.stg.st = Object.assign({}, A.STG.st, { act: { n: 4, by: 1, name: 'SoloC01', kind: 'bleed', step: 'open', tg: [2], log: [], tries: 0 } }); A.STG.stg.seen = { L: [{ card: 'SoloL01' }] }; assert(A.STG.act(), 'set up: an action on the Stage');
     await bob.join({ wait: 3000 }); eq([bob.hand(), A.state.pool].join(), [hand, 24].join(), from); eq(A.STG.act(), null, from + ': no action of the solo table'); assert(!A.STG.stg.seen || !A.STG.stg.seen.L.some(e => e.card === 'SoloL01'), from + ': nor its cards'); assert(JSON.parse(bob.local.getItem('elysium.game') || '{"cards":[]}').cards.length > 60, 'the solo table is saved under its own name'); bob.whole(from); T.quiet();
   }
+});
+test('srv-2.6.58 a record in the error log lives for sixty days, at the start of the server and while it runs, in the file and in its rotated half; half a line, which a killed server leaves, goes too, and the next record begins a line of its own', async () => {
+  const T = new Table(), day = 86400000, at = d => JSON.stringify({ ts: new Date(T.clock.now - d * day).toISOString(), kind: 'crash', msg: 'day ' + d }), days = f => (T.files[f] || '').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l).msg.slice(4); } catch (e) { return l; } }).join();
+  const LOG = 'elysium-errors.log', OLD = LOG + '.1'; if (!T.srv.errSweep) throw new Error('errSweep is not exposed');
+  T.files[OLD] = [at(200), at(61), at(59.5)].join('\n') + '\n'; T.files[LOG] = [at(60.01), 'half a li', at(59), at(1), '{"ts":"2026-1'].join('\n'); T.boot();
+  eq(days(OLD) + ' / ' + days(LOG), '59.5 / 59,1', 'at the start'); assert(T.files[LOG].endsWith('\n')); assert(!Object.keys(T.files).some(f => /tmp/.test(f)), 'nothing is left beside them');
+  await T.run(13 * 3600000); eq(days(OLD), '59.5', 'it is not read again for a day'); await T.run(12 * 3600000); eq(OLD in T.files, false, 'the rotated half goes when the last record in it is too old'); eq(days(LOG), '59,1');
+  await T.run(day); eq(days(LOG), '1', 'the next day'); eq(T.srv.errSweep(T.clock.now), 0, 'nothing more to do');
+  T.files[LOG] += '{"ts":"2026-1'; T.srv.errAppend({ ts: new Date(T.clock.now).toISOString(), kind: 'crash', msg: 'day now' }); eq(T.files[LOG].split('\n').filter(Boolean).length, 2, 'set up: the record is lost in the half line'); T.files[LOG] = at(1) + '\n{"ts":"2026-1'; eq(T.srv.errSweep(T.clock.now), 0, 'a half line is no record'); T.srv.errAppend({ ts: new Date(T.clock.now).toISOString(), kind: 'crash', msg: 'day now' }); eq(days(LOG), '1,now');
+  T.clock.setBack(40 * day); T.files[LOG] = [at(70), at(1)].join('\n') + '\n'; await T.run(2 * day); eq(days(LOG), '1', 'the clock of the machine has been set back: the sweep comes all the same');
+
 });
 
 (async () => {

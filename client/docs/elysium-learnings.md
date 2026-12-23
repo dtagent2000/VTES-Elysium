@@ -1,8 +1,19 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.197 / server v2.6.57 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.198 / server v2.6.58 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, last (WHAT THE PAGE SAYS IS SO — v2.6.198 / srv-2.6.58):**
+- **A promise in the interface is part of the program, and nothing tests it.** *Anonymous* was true when it was written; the ten last lines of the log came to the report later, and with them every name at the table. A sentence about data now has a test that builds
+  the record and reads it, and the record's author has the sentence in view (the manifest and About name each other).
+- **Take the names out before anything is cut.** A line of 200 characters ended in half a name, and half a name is no name to the one who replaces them.
+- **A name is a word.** Somebody called Al is in *Alastor*, and *Ann* is in *Ann Marie*: whole words, the longest first, and all in one pass, or the second round reads what the first one wrote.
+- **A limit of size is no limit of age.** The error log was cut at a size it reaches only on a busy host; on a quiet one a report stayed for ever. And what is to be done once a day is done at the start as well: a server that is restarted every day never gets a day old.
+- **One text said on every copy of the page is true for one of them.** What is so of the official server stands on a page that came from it, and on no other.
+- **What must work when everything else has failed may read nothing that comes later.** The list of names asked a `let` that stood seven thousand lines further down. A report that was due while the page was still being built stopped there, inside its own `try`, and the week without policy reports that is to decide whether the
+  policy may block would have been quiet for that reason. A test now lets the page start with a report already waiting.
+- **"Encrypted" is a word about one file, not about the room it lies in.** The hand is sealed, and beside it lie the deck as it was loaded, what is left of it and the board: what is missing is the hand. Before a sentence says who cannot read something, take everything that person has and try to work it out.
 
 **23 Dec 2026, later (THE SEAT COMES BACK — v2.6.197 / srv-2.6.57):**
 - **An open question is time in which everything else goes on.** While *Restore your board?* stood on the screen, the timers sent the empty board and the empty hand, and the server kept them. Take what is there first; ask, if at all, about what

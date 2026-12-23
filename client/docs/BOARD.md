@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -14,13 +14,6 @@ What else we have promised it is W40. `client/elysium-rules.js` stays ours: whoe
 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
-
-**For #124.**
-
-| | The question | Recommended |
-|---|---|---|
-| Q6 | What an automatic crash report says of the players | The word *anonymous* goes, and the names of players and rooms are replaced in its lines |
-| Q7 | The daily digest posts the last log lines of approved reports to the operator's channel | Counts only |
 
 **UI and UX.** Proposed on 22 December after a look at other card clients, in this order; a sketch of Q8 was shown.
 
@@ -66,14 +59,11 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 | W47 | A card that is given while the giver's line drops, or their page is reloaded, before the server has answered lies on both boards, and nobody is told. The window is one round trip |
 
 ### 3.2 What the page promises (#124)
+Done in client v2.6.198 with srv-2.6.58: W9, W10, W11 and W13, on the recommendations for Q6 (the word *anonymous* goes, and names are replaced) and Q7 (the digest posts counts). What is left:
 
 | | |
 |---|---|
-| W9 | The setting and the toast after a crash say *anonymous*, and the record carries names (S1; Q6) |
-| W10 | About and the manifest describe the storage as it was before 24 November and the official host on every host; the confirmation of a report does not name who receives it (S2, S3) |
-| W11 | The error log gets a greatest age; about 60 days is proposed (S2) |
-| W12 | The server refuses frames without a mask (S5, security plan 5). Waits for the owner's look in the box's journal |
-| W13 | Where bots are added it says that the host can see their hands (security plan 6; their console is the bot half's) |
+| W12 | The server refuses frames without a mask (S5, security plan 5). Waits for the owner's look in the box's journal; the two commands stand in the plan |
 
 ### 3.3 Release and operations (#125)
 

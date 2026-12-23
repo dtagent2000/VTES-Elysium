@@ -9816,6 +9816,88 @@ test('v2.6.197 an aim at a Methuselah\'s pool stands when that player\'s board c
   A.setRTarget({ seat: 2, cid: 'c1', who: 'Bob', name: 'X' }, true); board([{ id: 'c1', name: 'X', zone: 'torpor' }]); eq((A.net.rtarget || {}).cid, 'c1'); board([{ id: 'c1', name: 'X', zone: 'ash' }]); eq(A.net.rtarget, null);
 });
 
+/* === v2.6.198 (#124): what the page says about reports, and about what is kept where === */
+const posts198 = (opts) => { const posts = [], A = loadClient(CLIENT, Object.assign({ location: { protocol: 'https:', host: 'elysium.cards', hostname: 'elysium.cards', href: 'https://elysium.cards/' }, fetch: (url, o) => { if (/client-error/.test(url)) posts.push([String(url), JSON.parse(o.body)]); return Promise.resolve({ ok: true, status: 204, text: () => Promise.resolve('') }); } }, opts || {}));
+  if (!A.errMask) throw new Error('errMask is not exposed'); A.toasts = []; A.toast = t => A.toasts.push(String(t)); return { A, posts }; };
+test('v2.6.198 an automatic report names no player, watcher or room -- not in the log\'s last lines, the message or the stack, nor somebody who has left', () => {
+  const { A, posts } = posts198(); A.errRing.length = 0;
+  A.mpOnMsg(JSON.stringify({ t: 'roster', players: [{ seat: 1, name: 'Ann Marie' }, { seat: 2, name: 'Zed Gone' }], watcherList: [{ name: 'Cy' }] }));
+  Object.assign(A.net, { status: 'in', room: 'Friday night', you: 'Ann Marie', roster: [{ seat: 1, name: 'Ann Marie' }, { seat: 2, name: 'Bo' }, { seat: 3, name: 'Al' }] });
+  for (const l of ['<b>Ann Marie</b> bleeds Bo for 3', 'Alastor is played by Al.', 'Cy watches; Zed Gone left', 'Joined room <b>Friday night</b>', 'Bo\'s Al-Ashrad and Bob', 'Match saved as \u201cFriday with Cy\u201d.', 'Rejoin the lobby as one of: Dora, Eve']) A.log(l, true);
+  A.onClientError('Cannot read Bo of undefined', 'https://elysium.cards/?room=Friday%20night&name=Ann%20Marie', 7, 9, 'TypeError: x (Al)\n    at f (https://elysium.cards/?name=Bo%20(x)&room=Friday%20night:12:3)\n    at g (https://elysium.cards/#Al:4:5)\nh@https://elysium.cards/?room=Friday%20night:6:7');
+  eq(posts.length, 1); eq(posts[0][0], '/client-error'); const b = posts[0][1], all = JSON.stringify(b);
+  eq(b.kind, 'crash'); eq(b.ring.map(e => e.m).join(' | '), 'Seat 1 bleeds Seat 2 for 3 | Alastor is played by Seat 3. | Somebody watches; Somebody left | Joined room the room | Seat 2\'s Seat 3-Ashrad and Bob | Match saved as \u201cFriday with Somebody\u201d. | Rejoin the lobby as one of: \u2026');
+  eq(b.msg, 'Cannot read Seat 2 of undefined'); eq(b.src, 'https://elysium.cards/'); eq(b.line, 7);
+  eq(b.stack, 'TypeError: x (Seat 3)\n    at f (https://elysium.cards/:12:3)\n    at g (https://elysium.cards/:4:5)\nh@https://elysium.cards/:6:7');
+  for (const n of ['Ann', 'Zed', 'Cy', 'night', 'Dora', '%20']) assert(!all.includes(n), n + ' went out: ' + all); assert(b.ring.every(e => typeof e.t === 'number'));
+});
+test('v2.6.198 a saved match\'s name goes as well when the page has heard it, a hotseat\'s names stay out after the table has gone, and so does a name the player had before', () => {
+  const { A, posts } = posts198(); A.errRing.length = 0; A.mpOnMsg(JSON.stringify({ t: 'matchSaved', name: 'Our league final' })); A.log('Match saved as \u201cOur league final\u201d.', true);
+  A.startHotseat([{ name: 'Gwen' }, { name: 'Hal' }]); A.log('Gwen bleeds Hal', true); A.leaveHotseat(); A.net.roster = []; A.net.you = null; A.log('Hal is still in this line', true);
+  A.errNote({ you: 'My old name' }); A.state.playerName = 'My new name'; A.log('My old name is now My new name', true); A.onClientError('x', '', 0, 0, '');
+  const ring = posts[0][1].ring.map(e => e.m).join(' | '); assert(!/league|Gwen|Hal|My /.test(ring), ring); assert(/a saved match/.test(ring) && /Somebody bleeds Somebody/.test(ring), ring);
+});
+test('v2.6.198 names: a long line ends in no half name, a name with signs in it is a name and no pattern, the longest goes first, and a page nobody has named says Player', () => {
+  const { A, posts } = posts198(); A.errRing.length = 0; Object.assign(A.net, { status: 'in', room: 'R (1)', you: '$& .*', roster: [{ seat: 1, name: '$& .*' }, { seat: 2, name: 'Ann' }, { seat: 3, name: 'Ann Marie Louise' }, { seat: 4, name: 'Seat' }] });
+  A.log('x'.repeat(190) + ' Ann Marie Louise bleeds', true); A.log('$& .* and Ann Marie Louise and Ann in R (1)', true); A.log('Player 2 takes a Seat', true); A.state.playerName = 'Player'; A.onClientError('m', '', 0, 0, '');
+  const r = posts[0][1].ring.map(e => e.m); eq(r[0], 'x'.repeat(190) + ' Seat 3 bl', 'the names go first, then the line is cut to 200'); eq(r[1], 'Seat 1 and Seat 3 and Seat 2 in the room'); eq(r[2], 'Player 2 takes a Seat 4');
+  eq(A.errMask('no names here: https://a.b/c.js:1:2 and ws://h/x?token=abc end', []), 'no names here: https://a.b/c.js:1:2 and ws://h/x end');
+});
+test('v2.6.198 a policy report goes out the same way', () => {
+  const { A, posts } = posts198(); Object.assign(A.net, { status: 'in', room: 'Friday', you: 'Bo', roster: [{ seat: 1, name: 'Bo' }] });
+  A.cspReport({ effectiveDirective: 'connect-src', blockedURI: 'https://x.y/?q=Bo', disposition: 'report', sourceFile: 'https://elysium.cards/?room=Friday&name=Bo', lineNumber: 1, columnNumber: 2 });
+  eq(posts[0][1].msg, 'CSP would block connect-src: https://x.y/'); eq(posts[0][1].src, 'https://elysium.cards/');
+});
+test('v2.6.198 a report that comes while the page is still being built goes out too: what the policy would have blocked before the main script was up, and an error that stops it (the list of names was asked for before it could be, and the report was lost without a word)', () => {
+  const { posts } = posts198({ window: { __cspSeen: [{ effectiveDirective: 'script-src-elem', blockedURI: 'https://x.y/z.js', disposition: 'report', sourceFile: 'https://elysium.cards/', lineNumber: 1, columnNumber: 2 }] } }); eq(posts.map(p => p[1].kind).join(), 'csp', 'one, and nothing else'); eq(posts[0][1].msg, 'CSP would block script-src-elem: https://x.y/z.js');
+  const html = require('fs').readFileSync(CLIENT, 'utf8'), first = html.indexOf('q.splice(0).forEach(cspReport)'); for (const d of ['let localTable=', 'const net=', 'const _errNames=', 'let errRing=', 'const state = {']) assert(html.indexOf(d) > 0 && html.indexOf(d) < first, d + ' stands before the first report that needs it');
+});
+test('v2.6.198 names that a page meets in other ways: whoever a line or a message is from, the room it joins, the seating tool, a resumed seat, a name that is changed; and a saved match\u2019s name in the server\u2019s own lines, which a guest\u2019s page is told nowhere else', () => {
+  const { A, posts } = posts198(); A.errRing.length = 0; const say = l => A.log(l, true); A.errNote({ who: 'Whoa Who' }); A.errNote({ from: 'Fromme' }); A.errNote({ room: 'Roomy' }); A.errNote({ loaded: 'Loaded one' }); say('Whoa Who, Fromme, Roomy, Loaded one'); say('FooFromme Fromme\u00e9 _Fromme Fromme_ 9Fromme');
+  say('Ann saved the match as \u201cLeague, table 2\u201d. \ud83d\udcbe'); say('Ann loaded the saved match \u201cLeague, table 2\u201d. \ud83d\udcbe Not here yet: Bob.'); A.onClientError('m', '', 0, 0, ''); const r = posts[0][1].ring.map(e => e.m);
+  eq(r[0], 'Somebody, Somebody, the room, a saved match'); eq(r[1], 'FooFromme Fromme\u00e9 _Fromme Fromme_ 9Fromme', 'part of another word is no name'); eq(r[2], 'Ann saved the match as \u201ca saved match\u201d. \ud83d\udcbe'); eq(r[3], 'Ann loaded the saved match \u201ca saved match\u201d. \ud83d\udcbe Not here yet: Bob.');
+  const html = require('fs').readFileSync(CLIENT, 'utf8'), at = (from, to) => { const i = html.indexOf(from); assert(i > 0, from); return html.slice(i, html.indexOf(to, i)); }; assert(/if\(seat\) errNote\(\{ room:at\.room, you:at\.name \}\);\n\s*if\(ok && seat\)\{ log\(/.test(at('async function resumeSaved(){', '\n}\n')), 'Resume'); assert(/errNote\(\{ players:names\.map/.test(at('async function randomSeating(){', '\n}\n')), 'the seating tool');
+  eq((html.match(/[^\n]*state\.playerName=(?!=)[^\n]*/g) || []).filter(l => !/errNote\(\{ you:state\.playerName \}\); state\.playerName=/.test(l)).length, 2, 'every change of the name keeps the old one: only the two lines of the start set it otherwise');
+});
+test('v2.6.198 names: who watches in a lobby, and a great many of them; the names in a message are known before the message is acted on; nothing that a stranger can send stops the noting; and a table on one screen has no room to hide', () => {
+  const { A, posts } = posts198(); A.errRing.length = 0; A.errNote({ watchers: [{ name: 'Watson' }, null, 5] }); A.errNote(null); A.errNote({ players: 7, watchers: 3, you: {} }); const many = Array.from({ length: 60 }, (_, i) => 'Guest' + String.fromCharCode(65 + i % 26, 65 + i / 26)); A.errNote({ players: many.map(name => ({ name })) });
+  A.log('Watson and ' + many.slice(40, 44).join(' '), true); A.MP_HANDLERS.zz198 = m => A.onClientError('zz ' + m.who, '', 0, 0, ''); A.mpOnMsg(JSON.stringify({ t: 'zz198', who: 'Zorro' })); eq(posts.length, 1); eq(posts[0][1].ring[0].m, 'Somebody and Somebody Somebody Somebody Somebody'); eq(posts[0][1].msg, 'zz Somebody', 'the handler that fails has the name already');
+  const { A: H, posts: q } = posts198(); H.errRing.length = 0; H.startHotseat([{ name: 'Gwen' }, { name: 'Hal' }]); H.log('This is ' + H.net.room + ' for Gwen', true); H.onClientError('m', '', 0, 0, ''); assert(H.net.room && q[0][1].ring.slice(-1)[0].m === 'This is ' + H.net.room + ' for Seat 1', q[0][1].ring.slice(-1)[0].m);
+});
+test('v2.6.198 a report has the last ten lines and no more, a text without end does not hold the page up, and About and Settings are what they are wired to', () => {
+  const { A, posts } = posts198(); A.errRing.length = 0; for (let i = 0; i < 30; i++) A.log('line ' + i, true); A.errNote({ you: 'a.a' }); const t0 = Date.now(); A.onClientError('a.'.repeat(60000), '', 0, 0, 'a.'.repeat(60000)); assert(Date.now() - t0 < 1500, 'quick: ' + (Date.now() - t0)); eq(posts[0][1].ring.map(e => e.m).join(), Array.from({ length: 10 }, (_, i) => 'line ' + (20 + i)).join());
+  const html = require('fs').readFileSync(CLIENT, 'utf8'); assert(html.indexOf("_menuItems.push({label:'About', fn:aboutOpen});") > 0, 'the menu'); assert(/const e=\$\('#errHostName'\); if\(e && errHost\(\)\) e\.textContent=errHost\(\);/.test(html), 'Settings names the host');
+});
+test('v2.6.198 the line of an oust names whose card it was that went to its owner\'s ash heap (the move took the name off the card first)', () => {
+  const html = require('fs').readFileSync(CLIENT, 'utf8'); assert(/const whose=c\.owner; if\(move\(c,dest\)\) foreign\.set\(whose,\(foreign\.get\(whose\)\|\|0\)\+1\);/.test(html));
+});
+test('v2.6.198 nothing says anonymous any more: the notice, the setting and the report\'s own question name the server that receives it, and the notice says how to turn it off', () => {
+  const { A } = posts198(); A.crashNotice('TypeError: boom', 'https://elysium.cards/', true);
+  eq(A.toasts.length, 1); assert(/a short error report was sent to elysium\.cards, without the names of players or the room \(Settings turns this off\)/.test(A.toasts[0]), A.toasts[0]); assert(!/anonymous/i.test(A.toasts[0]));
+  const { A: B } = posts198(); B.crashNotice('TypeError: boom', 'https://elysium.cards/', false); assert(/under the hood\. If the table/.test(B.toasts[0]), 'nothing was sent, so nothing is said of it: ' + B.toasts[0]);
+  const html = require('fs').readFileSync(CLIENT, 'utf8'), row = /<label class="set-row">(?:(?!<\/label>)[\s\S])*id="convErrPing"/.exec(html)[0]; assert(!/anonymous/i.test(row), row); assert(/id="errHostName"/.test(row) && /with the names of players and the room replaced/.test(row) && /60 days/.test(row) && /Never chat/.test(row), row);
+});
+testA('v2.6.198 the report a player sends says before it goes who receives it and that the players\' names are in it; and they are, for whoever is to help', async () => {
+  const { A, posts } = posts198(); A.errRing.length = 0; Object.assign(A.net, { status: 'in', room: 'Friday', you: 'Bo', roster: [{ seat: 1, name: 'Bo' }] }); A.log('Bo hunts ' + 'y'.repeat(300), true);
+  let asked = '', yes = false; A.uiDialog = o => { if (o.kind === 'prompt') return Promise.resolve('it broke'); asked = o.message; return Promise.resolve(yes); }; await A.openErrReport();
+  assert(/^Send this report to elysium\.cards\?/.test(asked) && /with the players\u2019 names in them/.test(asked), asked); eq(posts.length, 0, 'no means no');
+  yes = true; await A.openErrReport(); eq(posts.length, 1); const b = posts[0][1]; eq(b.kind, 'report'); eq(b.note, 'it broke'); eq(b.ring[0].m, ('Bo hunts ' + 'y'.repeat(300)).slice(0, 200));
+});
+test('v2.6.198 About tells of the official server on elysium.cards only; any other host is named as itself, and a page opened as a file as a file', () => {
+  const at = (host, protocol) => { const { A } = posts198({ location: { protocol: protocol || 'https:', host, hostname: host.replace(/:.*/, ''), href: 'x' } }); const I = A.__doc._ids; ['aboutOfficial', 'aboutElsewhere', 'aboutHostName'].forEach(id => { I[id] = {}; }); A.aboutOpen(); return [I.aboutOfficial.hidden, I.aboutElsewhere.hidden, I.aboutHostName.textContent]; };
+  eq(at('elysium.cards').slice(0, 2).join(), 'false,true'); eq(at('www.elysium.cards').slice(0, 2).join(), 'false,true'); eq(at('192.168.1.7:8787').join(), 'true,false,192.168.1.7:8787'); eq(at('elysium.cards.example.com').join(), 'true,false,elysium.cards.example.com');
+  eq(at('', 'file:').join(), 'true,false,a file on this computer');
+  const html = require('fs').readFileSync(CLIENT, 'utf8'), about = html.slice(html.indexOf('id="aboutModal"'), html.indexOf('id="aboutClose"'));
+  assert(/<p class="note" id="aboutOfficial" hidden>[^\n]*Helsinki/.test(about), 'the official host\'s own paragraph, hidden until it is known to be the host'); eq((about.match(/Helsinki/g) || []).length, 1);
+  assert(!/never uploaded/.test(about), 'a report tells the names and sizes of the saved decks'); assert(/names included/.test(about) && /shared computer/.test(about) && /60 days/.test(about));
+  assert(/all of this but the chat goes to its disk/.test(about) && /its files tell what has left your library: whoever runs it could work a hand out/.test(about) && /Its log names rooms and players/.test(about) && /the log and the chat in them/.test(about) && /a page opened as a file sends nothing/.test(about) && /counted while the server runs/.test(about), 'what the files hold, and what the server writes about itself');
+});
+test('v2.6.198 the lobby marks a bot for everybody, and says whose browser it plays in where it is added', () => {
+  const { A } = posts198(); Object.assign(A.net, { status: 'in', lobby: true, room: 'R', you: 'Bo', roster: [], lobbyData: { seats: 2, players: [{ name: 'Bo', host: true }, { name: 'Botty', bot: true }], watchers: [] } }); A.__htmlRec.start(); A.renderLobby();
+  const rows = A.__htmlRec.stop().find(h => /class="lobpl"/.test(h)).split('<div class="lobpl">').slice(1); eq(rows.length, 2); assert(!/lobtag bot/.test(rows[0]) && /<span class="lobtag bot" title="[^"]*Whoever runs it can look at its cards[^"]*">bot<\/span>/.test(rows[1]), rows[1]);
+  const html = require('fs').readFileSync(CLIENT, 'utf8'); assert(/id="lobBotNote">[^\n]*plays in your browser, and you can look at its cards there/.test(html)); assert(/id="offAlphaNote"[^\n]*its tools can show their cards/.test(html));
+});
+
 /* ---------- async sections run after the sync battery, then the summary ---------- */
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was

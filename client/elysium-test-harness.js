@@ -97,6 +97,7 @@ function makeClock(start) {
   C.clearTimeout = C.clearInterval = h => { if (h != null) T.delete(typeof h === 'object' ? h.id : +h); };
   C.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(C.now); } static now() { return C.now; } };
   C.settle = () => new Promise(r => setImmediate(() => setImmediate(r)));
+  C.setBack = ms => { C.now -= ms; T.forEach(t => { t.at -= ms; }); };          // v2.6.198: somebody sets the machine's clock back; what waits goes by a clock of its own
   C.run = async ms => {
     const end = C.now + (ms || 0); await C.settle();
     for (;;) {
@@ -123,6 +124,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   env.windowStub.addEventListener = env.documentStub.addEventListener = (type, f) => { (heard[type] = heard[type] || []).push(f); };   // v2.6.197: kept, so that a test can let the page close (api.__fire('beforeunload'))
   if (opts && opts.local) { env.localStorageStub = opts.local; env.windowStub.localStorage = opts.local; }   // v2.6.196: the browser's own storage, kept over a reload
   if (opts && opts.storage) for (const k of Object.keys(opts.storage)) env.localStorageStub.setItem(k, opts.storage[k]);
+  if (opts && opts.window) Object.assign(env.windowStub, opts.window);   // v2.6.198: what the page's first script has left behind, before the main one starts
   if (opts && opts.location) env.windowStub.location = Object.assign({}, env.windowStub.location, opts.location);
   // exposes are appended IN the script's scope, so they close over the live module state
   const expose = `
@@ -372,6 +374,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   offlineSyncStart: (typeof offlineSyncStart!=='undefined'?offlineSyncStart:undefined),
   errKey: (typeof errKey!=='undefined'?errKey:undefined),                                    // v2.6.55: B-54 telemetry
   onClientError: (typeof onClientError!=='undefined'?onClientError:undefined),
+  errMask: (typeof errMask!=='undefined'?errMask:undefined), errNote: (typeof errNote!=='undefined'?errNote:undefined), aboutOpen: (typeof aboutOpen!=='undefined'?aboutOpen:undefined),   // v2.6.198
   log: (typeof log!=='undefined'?log:undefined),
   get errRing(){ return (typeof errRing!=='undefined')?errRing:undefined; },
   get RING_MAX(){ return (typeof RING_MAX!=='undefined')?RING_MAX:undefined; },                 // v2.6.60: B-63 dump family
@@ -585,7 +588,7 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
     readFileSync: (...a) => { try { return fs.readFileSync(...a); } catch (e) { return '{}'; } },
     writeFileSync(){}, existsSync: () => false, readdirSync: () => [], mkdirSync(){}, unlinkSync(){},
     writeFile(pth, d, cb){ if (typeof cb === 'function') cb(null); },   // srv-2.6.18 H1-d: the async persistence path must succeed as a no-op under the harness
-    appendFile(pth, d, cb){ if (typeof cb === 'function') cb(null); },   // srv-2.6.25 B-54: the error-log append, same no-op contract
+    appendFileSync() {}, appendFile(pth, d, cb){ if (typeof cb === 'function') cb(null); },   // srv-2.6.25 B-54: the error-log append, same no-op contract
     rename(a, b, cb){ if (typeof cb === 'function') cb(null); }, renameSync(){},
     statSync: () => ({ isFile: () => false, isDirectory: () => false, size: 0, mtimeMs: 0 })
   };
@@ -593,7 +596,8 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
     readFileSync: p => { if (base(p) in files) return files[base(p)]; throw Object.assign(new Error('ENOENT ' + p), { code: 'ENOENT' }); }, existsSync: p => base(p) in files,
     writeFileSync: (p, d) => { files[base(p)] = String(d); }, writeFile(p, d, cb) { files[base(p)] = String(d); if (typeof cb === 'function') cb(null); },
     rename(a, b, cb) { files[base(b)] = files[base(a)]; delete files[base(a)]; if (typeof cb === 'function') cb(null); }, renameSync(a, b) { files[base(b)] = files[base(a)]; delete files[base(a)]; },
-    unlinkSync: p => { delete files[base(p)]; }, statSync: p => ({ isFile: () => base(p) in files, isDirectory: () => false, size: (files[base(p)] || '').length, mtimeMs: clock ? clock.now : Date.now() })
+    appendFileSync: (p, d) => { files[base(p)] = (files[base(p)] || '') + d; },
+    unlinkSync: p => { delete files[base(p)]; }, statSync: p => ({ mode: 0o644, isFile: () => base(p) in files, isDirectory: () => false, size: (files[base(p)] || '').length, mtimeMs: clock ? clock.now : Date.now() })
   });
   const realReq = require;
   const req = (name) => name === 'http' ? httpStub : (name === 'fs' ? fsStub : realReq(name));
@@ -635,7 +639,7 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
   strikes: (typeof strikes!=='undefined'?strikes:undefined),
   saves: (typeof saves!=='undefined'?saves:undefined),
   buildSave: (typeof buildSave!=='undefined'?buildSave:undefined),
-  sweepSaves: (typeof sweepSaves!=='undefined'?sweepSaves:undefined),
+  sweepSaves: (typeof sweepSaves!=='undefined'?sweepSaves:undefined), errSweep: (typeof errSweep!=='undefined'?errSweep:undefined),   // srv-2.6.58
   GAME_HANDLERS_saveMatch: (typeof GAME_HANDLERS!=='undefined'?GAME_HANDLERS.saveMatch:undefined),
   MAX_WATCHERS: (typeof MAX_WATCHERS!=='undefined'?MAX_WATCHERS:undefined),
   SAVES_PER_GROUP: (typeof SAVES_PER_GROUP!=='undefined'?SAVES_PER_GROUP:undefined),
