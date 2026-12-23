@@ -158,7 +158,8 @@ Each round is a chat, a request and a page of figures. The predictions are writt
 - *What:* the generator, the schema and the check that writes the file again and compares. CI fetches KRCG's texts already; zero-vtes's definitions are fetched the same way, at the pin.
 - *Done when* the bots' old file comes out of the new one, equal key by key on those cards, and thirty cards have gone to the client half: drawn with a seed from the lines where something had to be translated, for
   the rest it can hold against its functions by machine.
-- *We need by then*, from the client half, `sentences(text)` and the function for `h` (part A, 3.9) in the rules file.
+- *We need by then*, from the client half, `sentences(text)` in the rules file, as it has promised (part A, 3.9). We have asked it to put the function for `h` beside it (part A, 2.7), and write that one
+  ourselves if it would rather not.
 - *We expect* some of today's keys to turn out to say two things at once. Fourteen are known (part A, 2.6).
 
 **Between rounds 3 and 4: one helper reads the file**, on a scratch copy (the 24 cards of the client half's W22), and says what it lacked. A format with one reader is that reader's format, and until round 4 a change

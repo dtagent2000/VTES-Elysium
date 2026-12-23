@@ -112,7 +112,7 @@ steps start from it.
 ### 5.1 What the design spec has to hold
 | | Part | What has to be written down | Drafted by | Today |
 |---|---|---|---|---|
-| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | **agreed**: `SPEC-A-cards.md`, with a schema and 27 cards. Each half has held the words against every level the reader of the texts knows |
+| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | **agreed**: `SPEC-A-cards.md`, with a schema and 27 cards. Each half has held the words against every level the reader of the texts knows. How `s` and `h` are counted waits for a yes (section 6) |
 | B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | **agreed**: sixteen rows, what a row is, the order. The first 24 cases are written (`rules-cases.first.json`). One word more in row 5 waits for a yes (section 6) |
 | C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | **agreed**: `SPEC-C-play.md`. What a bot needs of it (section 9 there) has been taken in |
 | D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | **agreed**: `SPEC-D-relay.md` |
@@ -159,12 +159,13 @@ The owner's direction: the bot half answers for the cards and takes them next, i
 | 4 | Our readers move over to the file; the rows that are ready (part B, section 4) | W28: rows 4 to 7 | a parity test for each row we take |
 | 5 … | The second wave, in lots | The helpers read the file: W21 and W22 | the wave's stop: a card is through when your table offers it and our bots play it (part E, section 4) |
 
-The two columns need not keep step. **Our rounds 1 and 2 wait for nothing of yours**: the yes to the words is given (7.8). Round 3 wants two small functions in the rules file, `sentences(text)` and the one for
-`h` (part A, 3.9), and your eyes on thirty cards. What a helper needs first, the `use` lines, we read first. The second wave wants W27 and W28, but for its 64 cards without a new effect: should the two be late,
-those go before them. When W27 is there, every line of ours gets its event in the release that reads it (step 4); that goes on beside the rounds.
+The two columns need not keep step. **Our rounds 1 and 2 wait for nothing of yours**: the yes to the words is given (7.8). Round 3 wants `sentences(text)` in the rules file, which you have promised, your
+eyes on thirty cards, and a function for `h` that we have asked you for (part A, 2.7) and write ourselves if you would rather not. What a helper needs first, the `use` lines, we read first. The second wave
+wants W27 and W28, but for its 64 cards without a new effect: should the two be late, those go before them. When W27 is there, every line of ours gets its event in the release that reads it (step 4); that
+goes on beside the rounds.
 
 **One thing about `main` today.** Your `gates` are red there on the guide and on the four lines of ours without an example, as both halves said before the merge. They are W19, and every
-branch taken from `main` inherits them. That is W19, which you take first (7.8).
+branch taken from `main` inherits them. You take it first (7.8).
 
 ### 5.4 What is open in the bots, by what closes it
 The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There are 138:
