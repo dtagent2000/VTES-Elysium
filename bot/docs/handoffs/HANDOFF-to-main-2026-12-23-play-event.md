@@ -1,7 +1,7 @@
 # Handoff to main — the bots read and write the play event (23 Dec 2026)
 
 Answers `client/docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md` and `planning/SPEC-C-play.md`. A bot says `play: 6` in `create` and in every `join`. Nothing here has to be read before it
-ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (28 of 40 entries whole, seven in part); the bench is `bot/test-play-event.js`.
+ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (29 of 40 entries whole, six in part); the bench is `bot/test-play-event.js`.
 
 ## 1. What a bot does with a person's play now
 - An action is one record from its card's line to its `over`. A directed card is a question at the bot it is aimed at, asked by what the card does; the block counter opens with `st`; nothing is asked twice.
@@ -11,6 +11,9 @@ ships: without the field both halves go on as before. What it closed for us is i
 - **A block that a card of ours forbids is not taken up at once**: the bot answers with `refuse` (`barred`, or `cannot-pay`) and says why. The same minion again is taken: the table may know of a card that allows it. A rush at a
   vampire that a cloak covers is answered the same way.
 - A bounce card at our bleed without your `act` at the new seat: the bot asks to whom, and resolves nothing meanwhile.
+- With no card in hand a person is still asked for a maneuver when their minion has one: in its own text, on a card in play, or from the card it acts or blocks with.
+- Read already from your next version (`cards-in-use`): `theft`, by its line and at the copy that `tg` names; an `act` that names the card in play it comes from. Not carried out yet: a `use` at a
+  card of ours, and `born`.
 
 ## 2. What we write, where it is more or other than the spec's words
 | what | how |
@@ -20,6 +23,8 @@ ships: without the field both halves go on as before. What it closed for us is i
 | a block that merely fell short | `block`, `cannot`, as yours. It says too much: *A minion can attempt to block as many times as they wish* [rulebook: who may attempt to block], and since today ours do, with a card drawn since. Only a card's *cannot try again* bars. A word of its own for the two would help |
 | a seat that says nothing in its time | `no`, `kind: 'block'`, with `tg` that seat, on `NAME resigns the attempt to block (no answer).` |
 | votes burned from the hand | `vote` with `card`; `by` when they are one vampire's |
+| no votes at all | nothing: *No votes from me.* is a chat bubble, and only `log` and `say` carry a play |
+| a step of a fight that a bot lets pass (`does not maneuver.`, `has nothing before strikes.`, `does not press.`) | `no`, `kind` `maneuver`, `react` or `press`, with `rd` |
 | a combat | its `fight` and its `over` ride on our next lines. One that a card queues is said when it is queued and, under the same id, as it begins |
 | Obedience | the line has the `reaction`; the `end` rides on the next one, and is dropped when the action is gone by then |
 | `as` | on every card of ours in play whose level or target is known, in `board` and in `give` |

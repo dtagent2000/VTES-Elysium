@@ -32,7 +32,7 @@ until then.
 | `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 10 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 14, then 13 |
+| `{bot}` | our own code: waits for nobody | 14, then 12 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
@@ -43,8 +43,8 @@ The word names what closes an entry for good.
 it: `test-cardfx.js` "the sweep register's card entries", `tests/v5-cases-register.js`. They were 1.4, 2.1–2.3, 3.1, 3.2, 3.4–3.6, 5.3, 7.4, 7.7–7.9, 8.1, 8.4, 8.5, 8.8, 9.3–9.5,
 9.7, 9.11, 9.12, 9.14, 9.15, 10.4, 10.19, 10.23, 10.27 and 10.28. The 16 left say why they are: the file still asks, a card is by hand, or a place in the engine is missing.
 
-**The play event closed 28 of its 40 entries whole and seven in part, and three of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
-4.6–4.8, 4.11, 4.12, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 4.4, 6.1 and 11.24. In part 4.9, 4.10, 4.13–4.15, 11.8 and 11.22:
+**The play event closed 29 of its 40 entries whole and six in part, and three of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
+4.6–4.8, 4.11, 4.12, 4.15, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 4.4, 6.1 and 11.24. In part 4.9, 4.10, 4.13, 4.14, 11.8 and 11.22:
 what is left of each stands in it. The other five wait for a strike in the event (4.27, 4.28, 12.10) or for a word that the page does not say (11.19, 11.23).
 
 **Migrated on 20 Nov** (each entry names its source): the pilot's riders (`history/specs/spec-sweep-pilot-2026-11-20.md` §6: *pilot*);
@@ -93,8 +93,6 @@ is a handoff first. Bot-to-bot gaps are marked.
   bot's: closed by the event.) [w5 §12.10] · human · a word of the page's between the block and the poll. {event}
 - **4.14 The end of a person's Week of Nightmares** for the bots' Ravnos, and a person's Ravnos, whose counters are read from their board only. (A person's counter move: closed by
   the event.) [w5 §12.10] · human · a word of the page's when the card has run out. {event}
-- **4.15 A person's pool for a bot's Terrifying Visage** — the bot tells the blocker's controller to burn 1 pool, and nothing checks that they do. (A directed action of unknown
-  kind: closed by the event.) [w4] · human · their board shows it. {bot}
 - **4.17 An opponent's Oblivion or Depravity** — the table model reads the printed disciplines (`_scanOpp`). [w4] · reachable
   (hecata and lasombra hold Oblivion, pathcaine Depravity; bot-to-bot too). {bot}
 - **4.18 A bot's frenzy combat card at my Salubri between bots** — only the rush is read. The card file has the word on the card; no reader of another seat's combat
