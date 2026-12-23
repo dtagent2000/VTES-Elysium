@@ -152,7 +152,7 @@
   "named": {"type": "string"},
   "left": {"type": ["string", "array"], "description": "words nobody understood: this filter never says no"},
   "notside": {"enum": ["prey", "predator", "actor"]},
-  "is": {"enum": ["you", "card", "bearer", "minion", "seat"], "description": "on a use line, always: who does it. you: the card's controller, no minion needed; card: the card is a minion and does it itself; bearer: the minion it lies on; minion: some other minion, said by the filters; seat: another Methuselah, said by side"},
+  "is": {"enum": ["you", "card", "bearer", "minion", "seat", "player", "chosen"], "description": "on a use line, always: who does it. you: the card's controller, no minion needed; card: the card is a minion and does it itself; bearer: the minion it lies on; minion: some other minion, said by the filters; seat: another Methuselah, said by side"},
   "acting": {"const": true},
   "foe": {"const": true}
  }},
@@ -192,7 +192,7 @@
  "cond": {"type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": false, "properties": {
   "act": {"type": ["string", "array"]},
   "dir": {"type": "boolean"},
-  "atMe": {"const": true},
+  "atMe": {"const": true}, "at": {"oneOf": [{"enum": ["card", "bearer", "aim", "chosen"]}, {"$ref": "#/$defs/filters"}], "description": "what the action is directed at"},
   "success": {"type": "boolean"},
   "passed": {"type": "boolean"},
   "blocked": {"type": "boolean"},
@@ -206,17 +206,17 @@
   "pool": {"type": "object", "additionalProperties": false, "required": ["of"], "properties": {"of": {"enum": ["me", "target", "prey", "predator", "others"]}, "min": {"type": "integer"}, "max": {"type": "integer"}}},
   "counters": {"type": "object", "additionalProperties": false, "properties": {"min": {"type": "integer"}, "max": {"type": "integer"}}},
   "count": {"type": "object", "required": ["of"], "properties": {"of": {}, "min": {"type": "integer"}, "max": {"type": "integer"}}},
-  "is": {"type": "object", "additionalProperties": false, "required": ["who"], "properties": {"who": {"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "bearerSeat", "whose", "chosen"]}, "a": {"$ref": "#/$defs/filters"}}},
+  "is": {"type": "object", "additionalProperties": false, "required": ["who"], "properties": {"who": {"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "bearerSeat", "whose", "chosen", "player"]}, "a": {"$ref": "#/$defs/filters"}}},
   "text": {"type": "string", "description": "a condition no key says, in the card's words: ask, never take it as true"}
  }},
  "conds": {"type": "array", "items": {"$ref": "#/$defs/cond"}, "minItems": 1},
  "effect": {"type": "object", "additionalProperties": false, "required": ["do"], "properties": {
-  "do": {"enum": ["stealth", "intercept", "bleed", "strength", "votes", "hand", "capacity", "level", "cost", "blood", "life", "pool", "counter", "move", "unlock", "lock", "wake", "torpor", "burn", "control", "rescue", "put", "draw", "discard", "show", "fight", "retarget", "cannot", "cancel", "goesOn", "attempt", "pass", "abstain", "strike", "ends", "maneuver", "press", "strikes", "prevent", "damage", "own"]},
+  "do": {"enum": ["stealth", "intercept", "bleed", "strength", "votes", "hand", "capacity", "level", "cost", "blood", "life", "pool", "counter", "move", "unlock", "lock", "wake", "torpor", "burn", "control", "rescue", "put", "draw", "discard", "show", "fight", "retarget", "cannot", "cancel", "goesOn", "attempt", "pass", "abstain", "strike", "ends", "maneuver", "press", "strikes", "prevent", "damage", "is", "play", "must", "mpa", "dpa", "transfers", "range", "own"]},
   "n": {"$ref": "#/$defs/amount"},
   "set": {"type": "integer"},
   "of": {},
-  "to": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "game", "bearerSeat", "whose", "chosen"]}, {"$ref": "#/$defs/filters"}]},
-  "from": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "torpor", "bearerSeat", "whose", "chosen"]}, {"$ref": "#/$defs/filters"}]},
+  "to": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "game", "bearerSeat", "whose", "chosen", "player"]}, {"$ref": "#/$defs/filters"}]},
+  "from": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "torpor", "bearerSeat", "whose", "chosen", "player"]}, {"$ref": "#/$defs/filters"}]},
   "for": {"enum": ["strike", "round", "combat", "action", "turn", "unlock", "play", "game"]},
   "when": {"$ref": "#/$defs/when"},
   "if": {"$ref": "#/$defs/conds"},
@@ -230,6 +230,10 @@
   "aggr": {"type": "boolean"},
   "first": {"type": "boolean"},
   "sure": {"type": "boolean", "description": "cannot be dodged"},
+  "a": {"$ref": "#/$defs/filters", "description": "on is: what it counts as while this holds (a sect, a clan, a title, a trait); titled: false for a title lost"},
+  "as": {"$ref": "#/$defs/filters", "description": "on play: as what it may play such cards (as a vampire, as a justicar)"},
+  "max": {"type": "integer", "description": "no more than so much, whatever the number says"},
+  "lim": {"$ref": "#/$defs/line/properties/lim", "description": "how often this effect alone"},
   "free": {"const": true, "description": "on cancel: and its cost is not paid"},
   "life": {"const": true, "description": "on blood: or life, when it is an ally ('burns 1 blood or life'); without it an ally has no blood to lose or gain"},
   "unpreventable": {"type": "boolean"},
@@ -240,7 +244,7 @@
   "queued": {"type": "boolean"},
   "name": {"type": "string"}
  }},
- "when": {"oneOf": [{"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "any"]}, {"type": "array", "items": {"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "any"]}, "minItems": 2}]},
+ "when": {"oneOf": [{"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "turnEnd", "any"]}, {"type": "array", "items": {"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "turnEnd", "any"]}, "minItems": 2}]},
  "line": {"type": "object", "additionalProperties": false, "required": ["on"], "properties": {
   "on": {"enum": ["play", "use", "then", "holds"]},
   "at": {"type": "array", "items": {"type": "string"}},
@@ -268,7 +272,7 @@
    "of": {"enum": ["card", "line", "word"]}
   }},
   "body": {"$ref": "#/$defs/body"},
-  "terms": {"type": "object", "additionalProperties": false, "properties": {"points": {"type": "integer"}, "among": {"type": "string"}, "choose": {"$ref": "#/$defs/filters"}}},
+  "terms": {"type": "object", "additionalProperties": false, "properties": {"points": {"type": "integer"}, "among": {"type": "string"}, "choose": {"oneOf": [{"$ref": "#/$defs/filters"}, {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2}]}}},
   "fx": {"type": "array", "items": {"$ref": "#/$defs/effect"}},
   "or": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["fx"], "properties": {"fx": {"type": "array", "items": {"$ref": "#/$defs/effect"}, "minItems": 1}}}, "minItems": 2},
   "rest": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "those of its sentences that say more than the line does, as places like s: a helper shows them, nobody takes the line as the whole of them; empty: some of it is unsaid and nobody has said where"},
