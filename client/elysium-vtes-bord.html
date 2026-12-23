@@ -18736,8 +18736,8 @@ function stgFeed(by, f){
   stgKick();
 }
 function stgLine(who, html, play){                                                // every public line, mine and everybody else's (beside bleedInTrack). play: the event that came with it (evFacts)
-  const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); cmbTold(seat, bleedInPlain(html)); useHeard(seat, bleedInPlain(html));
-  if(seat!==stgMe() && /^Undo\b/.test(bleedInPlain(html))) (stg.undid=stg.undid||{})[seat]=Date.now(); let f=RULES.read(bleedInPlain(html)); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null, said=f && f.card; if(ev) f=evFacts(seat, ev, f); if(!f){ if(ev) evAfter(seat, ev); else evBare(seat, null, null, html); return; } if(f.k==='phase' && inRoom()) f.keep=true;
+  const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); cmbTold(seat, bleedInPlain(html));
+  if(seat!==stgMe() && /^Undo\b/.test(bleedInPlain(html))) (stg.undid=stg.undid||{})[seat]=Date.now(); const tx=bleedInPlain(html); if(tx.length>1200) return; useHeard(seat, tx); let f=RULES.read(tx); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null, bare=!ev || ev.p==='over' || ev.p==='fight' ? evBare(seat, f, tx) : null, after=()=>{ if(ev) evAfter(seat, ev); if(bare) evKeep(Object.assign({ id:null, seat }, bare)); }; if(ev) f=evFacts(seat, ev, f); if(!f){ after(); return; } if(f.k==='phase' && inRoom()) f.keep=true;
   const m=/data-cid="([^"]+)"/.exec(String(html||'')), c=(f.name || m) ? stgCard(seat, m && m[1], f.name) : null; if(c && c.name===f.name && !f.cid) f.cid=c.id;
   if(f.k==='act' && !m && !(ev && ev.by && ev.by.cid) && c && stgCards(seat).filter(k=>k && k.name===f.name && k.zone==='ready' && !k.faceDown && !k.host).length>1) f.twin=true;   // two ready cards of one name, and the line does not say which: this is nobody's second bleed
   if(f.tref && !f.aimed){                                                        // 'Bob's Nana' names its Methuselah; a bare card name is the author's own card, or found on the table
@@ -18758,7 +18758,7 @@ function stgLine(who, html, play){                                              
     const md=stgModeOf(f.card, f.lvl); stg.pend={ by:seat, name:f.name, card:f.card, lvl:f.lvl, to:f.to, tseat:f.tseat, obj:f.obj, at:Date.now(), st:stgActStealth(f.card, md), kind:f.types.includes('Equipment') ? 'equip' : f.types.includes('Retainer') ? 'employ' : f.types.includes('Ally') ? 'recruit' : null };
   }
   if(stg.kept && (f.k==='act' || f.k==='passTurn')) stgKeptGo();                    // the table goes on: a combat whose counters were kept open for my question ends now
-  stgFeed(seat, f); if(ev) evAfter(seat, ev); else evBare(seat, f, said, html);
+  stgFeed(seat, f); after();
 }
 function stgIsCard(n){ return !!(cardInfo && cardInfo.get(norm(n))); }                // is there a card of this name? (RULES.cardNamed asks where one ends)
 /* What an action asks of those who answer it ('Some Card \u2014 minions burn 1 blood to attempt to block this action.', PROTOCOL section 12): said before the announcement or while the action is under way, kept with it in a.terms */
@@ -18821,10 +18821,12 @@ function evAt(t){                                                               
 function evOn(){ const a=stgAct(), L=a||stgS().act, X=evS(); return L ? (a && a.step==='fight' && X.fight[a.n]) || X.act[L.n] : undefined; }                       // the action, or the fight, that a play belongs to; unknown when its own side writes no events
 function evKeep(x){ const X=evS(), n=(stgS().act||{}).n|0; X.seen=X.seen.filter(y=>!(x.id && x.p==='act' && !y.id && y.p==='act' && y.seat===x.seat && y.n===n)).concat([Object.assign({ n, t:replTurn() }, x)]).slice(-160); }                       // in which turn and action it came. An action whose event comes a moment after its line (my own) stands there once
 function evSeen(v, seat){ if(!v || !v.id || evS().seen.some(x=>x.id===v.id && x.seat===seat)) return; evKeep({ id:v.id, seat, p:v.p, on:v.on, re:v.re, card:v.card && v.card.name || null }); }      // an id is its seat's: another seat that says it does not take its place
-const EV_MORE=/ plays (.+?)(?:: .+'s stealth is 0\.| \u2014 on .+, chosen: .+\.)$/;                                              // the two lines that say more of a card which has been played: they are no new play
-function evBare(seat, f, card, html){                                               // a play whose line has no event (by a bot of today, by an older page, by hand): kept without an id, so that an answer to it is not said to answer an older one. Whatever the grammar reads as a play is one: 'CARD was played.' as well
-  const t=bleedInPlain(html), act=!!f && f.k==='act', x=EV_MORE.exec(t), j=x && evLast(y=>y.seat===seat && y.card); if(!evTold() || /^Undo\b/.test(t) || !(act || (f && f.k==='play') || / plays \S/.test(t)) || (j && j.id && j.card.toLowerCase()===x[1].toLowerCase())) return;
-  evKeep({ id:null, seat, p:act ? 'act' : 'play', card:card||(act ? null : '?') });
+const EV_HAND=/ plays \S|^Plays \S|^A card was played face down\b| is put on \S/;             // a card on the table all the same, in words that the grammar does not read as one: by hand, face down, one of a bot's sentences
+function evBare(seat, f, t){                                                        // the play in a line that brings no event of it (by a bot of today, by an older page, by hand; what rides on such a line may be an `over` or a `fight` that was waiting for one): { p, card }, or null when it puts no card on the table.
+  if(!evTold() || /^Undo\b/.test(t)) return null; const k=f && f.k; if(k==='act') return { p:'act', card:f.card||null };      // It is kept without an id, so that an answer to it is not said to answer an older one; in doubt it is one: then the answer names nothing
+  const by=k==='play' ? f.card : k==='cmb' ? f.by||f.card||(f.what==='strike' && /\bstrikes(?: with|:) (?!hands\b|a weapon\b|combat ends\b|dodge\b|steals\b)/.test(t) ? f.lab.replace(/ \d+$/, '') : null) : null;
+  if(by && (k==='cmb' || f.chosen || /['\u2019]s stealth is 0$/.test(f.txt||''))){ const j=evLast(x=>x.seat===seat && x.card); if(j && j.id && j.card.toLowerCase()===String(by).toLowerCase()) return null; }      // it says more of a card which that seat has just played, with its event
+  return by || k==='play' || EV_HAND.test(t) ? { p:'play', card:by||'?' } : null;
 }
 function evNewest(){                                                                  // the card that somebody else has just played, if it has an id: in this turn, and in the action under way, or as the card that action is made with
   const me=stgMe(), n=(stgS().act||{}).n|0, j=evLast(x=>x.seat!==me && x.card); return j && j.id && j.t===replTurn() && (j.n===n || (j.p==='action' && j.on===evS().act[n])) ? j : null;
