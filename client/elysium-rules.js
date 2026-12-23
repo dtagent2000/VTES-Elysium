@@ -19,7 +19,7 @@
      node embed-rules.js            (and `node embed-rules.js --check` in CI)
    ============================================================ */
 const RULES=(function(){
-  const VERSION='1.4.0';
+  const VERSION='1.5.0';
   const int=v=>v|0, clamp=(v,lo,hi)=>Math.max(lo, Math.min(hi, v|0));
 
   /* ---------- 1. The turn ---------- */
@@ -2255,7 +2255,7 @@ const RULES=(function(){
        twin (another minion of its Methuselah has the same name), on:[{ text, seat, by }] (the cards on it one by one, whose they are, and the id of the minion that played them).
      act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
      T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
-  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0', bleedOf:'1.4.0', tally:'1.4.0', lands:'1.4.0', turn:'1.4.0', inStep:'1.4.0', unlockPhase:'1.4.0', holder:'1.4.0', contest:'1.4.0', contested:'1.4.0', trait:'1.4.0' };
+  const ROWS={ oust:'1.2.0', stands:'1.5.0', outcome:'1.5.0', mayAttempt:'1.5.0', awake:'1.5.0', mayReact:'1.4.0', goesOn:'1.5.0', combats:'1.4.0', bleedOf:'1.5.0', tally:'1.4.0', lands:'1.4.0', turn:'1.5.0', inStep:'1.5.0', unlockPhase:'1.4.0', holder:'1.4.0', contest:'1.5.0', contested:'1.4.0', trait:'1.4.0' };
   const { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }=(function(){
     const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
     const bench=P=>{ const R=[], bad=(c, t)=>{ R.push(no(c, t, P)); }, hazy=t=>{ R.push(dunno(t, P)); }; return { bad, hazy, say:(v, c, t, u)=>{ if(v===true) bad(c, t); else if(v===null) hazy(u||t); }, end:x=>{ const r=R.find(y=>y.ok===false)||R[0]; return r ? Object.assign(r, x) : yes(Object.assign({}, P, x)); } }; };   // the reasons as they are found; a no goes before what cannot be told
