@@ -51,7 +51,7 @@ const superior = d => ({ set: d === 'flight' ? 1 : 2 }), of = o => Object.assign
 /* ---- who: the minion a layer speaks of is the card itself (an ally, a card that became a minion) or the one it lies on ---- */
 const host = c => c.host, acts = who => is(who, { acting: true }), fights = who => is(who, { fight: true }), ready = who => is(who, { ready: true });
 const SEAT = side => ({ kind: 'seat', side });                                        // `foe`, `blocker`: who controls the opposing, the blocking minion
-const FOR = { Itself: 'card', Opponent: 'foe', Others: { kind: 'minion', other: true }, OthersControlled: { kind: 'minion', side: 'mine', other: true } };
+const FOR = { Itself: 'card', Opponent: 'foe', Others: { kind: 'minion' }, OthersControlled: { kind: 'minion', side: 'mine' } };      // no `other`: "Giovanni get +1 bleed against you" is theirs for the others, and two cards of forty print the word
 const toWhom = c => c.to !== undefined ? c.to : FOR[typeof c.toWhom === 'string' ? c.toWhom : 'Itself'] || 'card', one = c => { const t = toWhom(c); return typeof t === 'string' ? t : 'each'; };
 const STATS = { Bleed: 'bleed', Stealth: 'stealth', Intercept: 'intercept', Strength: 'strength', Votes: 'votes', HandSize: 'hand', Capacity: 'capacity' };
 const DURING = { Bleed: { act: 'bleed' }, Hunt: { act: 'hunt' }, Political: { act: 'political' }, Diablerie: { act: 'diab' }, Rescue: { act: 'rescue' }, LeaveTorpor: { act: 'rescue' }, Employ: { act: 'employ' }, Recruit: { act: 'recruit' }, Equip: { act: 'equip' }, EquipFrom: { act: 'equip' }, EquipFound: { act: 'equip' }, BecomeAnarch: { act: 'anarch' }, Directed: { dir: true }, Undirected: { dir: false } };
@@ -72,7 +72,7 @@ const TYPE = { Equipment: GEAR, Retainer: STAFF, Ally: { kind: 'ally' } }, typed
 const BREED = /^(Mortal|Animal|Ghoul|Zombie|Wraith|Werewolf|Mummy|Mage|Demon|Changeling)$/, label = l => l === 'Unique' ? { unique: true } : l === 'Gehenna' ? { gehenna: true } : l === 'Location' ? { kind: 'location' } : l === 'RequiresAnarch' ? { sects: ['Anarch'] } : BREED.test(l) ? { breeds: [spaced(l)] } : { words: [spaced(l)] };
 const HIRED = { any: [{ kind: 'ally' }, STAFF] }, aimed = a => ({ aim: a });
 const CardFilter = {
-  Any: aimed(of({})), Type: v => aimed(typed(v)), Labeled: v => aimed(Object.assign({}, typed(v[0]), label(v[1]))), HasLabel: v => aimed(Object.assign(BREED.test(v) ? {} : of({}), label(v))), Named: v => aimed(of({ named: v })), NamedAny: v => aimed(v.length > 1 ? { any: v.map(n => of({ named: n })) } : of({ named: v[0] })),
+  Any: aimed(of({})), Type: v => aimed(typed(v)), Labeled: v => aimed(Object.assign({}, typed(v[0]), label(v[1]))), HasLabel: v => aimed(Object.assign(BREED.test(v) ? {} : /^(Weapon|Gun|Melee|Vehicle|Electronic)$/.test(v) ? { kind: 'equipment' } : of({}), label(v))), Named: v => aimed(of({ named: v })), NamedAny: v => aimed(v.length > 1 ? { any: v.map(n => of({ named: n })) } : of({ named: v[0] })),
   AllyOrRetainer: aimed(HIRED), Location: aimed({ kind: 'location' }), MasterLocation: aimed({ kind: 'location', words: ['master'] }), MeleeWeapon: aimed(WEAPON('melee')), RangedWeapon: aimed(Object.assign(WEAPON(), { left: 'ranged' })),
   Discipline: v => aimed(needs(v)), RequiresDiscipline: aimed(DISCIPLINE), TypeRequiring: v => aimed(Object.assign({}, typed(v[0]), { disc: v[1] })), MinionCardRequiring: v => aimed(Object.assign(needs(v), { notwords: ['master', 'event'] })),
   Clan: v => aimed(of({ clans: [v] })), RequiresClan: aimed(of({ left: 'that requires a clan' })), NotClan: v => aimed(of({ notclans: [v] })), RequiresImbued: aimed(of({ left: 'that requires an imbued, a creed or a virtue' })),
@@ -84,7 +84,7 @@ function without(l){ const q = { kind: 'equipment' }, w = l.filter(x => x !== 'U
 /* one or more words about the card that is played, as one filter of cards; undefined where a word says something else */
 const PLAYED = { PlayedCard: v => (D().row('holds', 'CardFilter', v, { miss: [], L: {} }) || {}).aim, PlayedCardType: v => typed(v), PlayedNotCardType: v => of({ notwords: [spaced(v)] }), PlayedRequiresDiscipline: v => needs(v), PlayedAsCombat: () => of({ words: ['combat'] }), PlayedNotAsCombat: () => of({ notwords: ['combat'] }), PlayedAsReaction: () => of({ words: ['reaction'] }), PlayedInStrikeMode: () => of({ words: ['strike'] }),
   PlayedRequiresNone: v => of({ noDisc: [].concat(v).join(' ') }), PlayedPutsVampireInPlay: () => of({ words: ['action'], left: 'that puts a vampire in play' }) };
-const narrow = (a, b) => { const q = Object.assign({}, a); for (const k of Object.keys(b)) q[k] = k === 'kind' && q.kind && b.kind === 'card' ? q.kind : k === 'left' && q.left ? q.left + ', ' + b.left : k !== 'any' && Array.isArray(q[k]) && Array.isArray(b[k]) ? [...new Set(q[k].concat(b[k]))] : b[k]; if (q.any && q.kind === 'card') delete q.kind; return q; };
+const narrow = (a, b) => { if (a.any && b.any){ const { any: x, ...p } = a, { any: y, ...r } = b; return Object.assign({}, p, r, { any: [].concat(...x.map(i => y.map(j => narrow(i, j)))) }); } const q = Object.assign({}, a); for (const k of Object.keys(b)) q[k] = k === 'kind' && q.kind && b.kind === 'card' ? q.kind : k === 'left' && q.left ? q.left + ', ' + b.left : k !== 'any' && Array.isArray(q[k]) && Array.isArray(b[k]) ? [...new Set(q[k].concat(b[k]))] : b[k]; if (q.any && q.kind === 'card') delete q.kind; return q; };
 const alts = v => { const g = v.map(cardsIn); return g.every(x => x && !x.rest.length && x.a) ? { any: g.map(x => x.a) } : undefined; };
 function cardsIn(list){ let a = null; const rest = []; for (const r of [].concat(list || [])){ const w = D().head(r), v = D().load(r), q = PLAYED[w] ? PLAYED[w](v) : w === 'AnyOf' ? alts(v) : undefined; if (q) a = a ? narrow(a, q) : q; else rest.push(r); } return { a, rest }; }
 /* a printed number about cards ("Cards requiring Necromancy cost ..."): which cards; the frame is told which requirements are read (`_read`) */
@@ -181,7 +181,7 @@ const texts = {
   NoUndirectedButHunt: ban('act', {}, { dir: false }, but('hunt')),
   NoActionAfterAnother: ban('act', {}, T('any minion has already performed an action this turn')),
   NoActionCards: ban(of({ words: ['action'] })),
-  CannotPlay: onCards((a, c) => hold(cannot(a, toWhom(c)))),
+  CannotPlay: onCards((a, c) => hold(cannot(JSON.stringify(a) === '{"kind":"card","words":["reaction"]}' ? 'react' : a, toWhom(c)))),
   NoCombatEnds: ban('end'), NoPressToEnd: ban('press', { press: 'end' }), NoPressToContinue: ban('press', { press: 'continue' }), NoManeuverToLong: ban('maneuver', { range: 'long' }),
   NoEquipment: ban(GEAR), NoRetainers: ban(STAFF), CannotUseWeapons: ban(WEAPON()),
   NoEquipmentOrRetainers: (v, c) => hold([cannot(GEAR, toWhom(c)), cannot(STAFF, toWhom(c))]),
@@ -340,7 +340,7 @@ const printed = p => Array.isArray(p) ? Object.assign({}, p[0], laid(p.slice(1))
 const fleeting = c => /"Lasting(OnActor|OnChosen)"/.test(JSON.stringify((c.def.modes || [])[c.L._i] || {}));      // the card itself stays nowhere: what its layer says is an effect of the play
 const on = make => (v, c) => make(host(c), v, c);                                  // a row about the minion the card is or lies on
 const gone = (...ifs) => then('any', burn('card'), ...ifs), hostGone = (h, ...ifs) => then('any', burn(h), ...ifs);
-const AGAINST = 'the minion that played this card', clan = (x, o) => vamp(Object.assign({ clans: [x] }, o)), theirs = { kind: 'minion', side: 'others' }, AT_IT = T('the action is directed at this minion'), REMEMBERED = T('against the Methuselah this card was played against');
+const AGAINST = 'the minion that played this card', PLAYER = { kind: 'vampire', left: AGAINST }, clan = (x, o) => vamp(Object.assign({ clans: [x] }, o)), theirs = { kind: 'minion', side: 'others' }, AT_IT = T('the action is directed at this minion'), REMEMBERED = T('against the Methuselah this card was played against');
 const TARGETED = [{ kind: 'ally' }, { kind: 'vampire', younger: true }];              // "allies and younger vampires"
 const smaller = (n, what, ...ifs) => hold(toll(n, what, { any: TARGETED }), ...ifs);
 const statTo = (v, to, c, ...ifs) => { const q = during(v.during); return q === undefined ? { miss: 'Stat during ' + JSON.stringify(v.during) } : given(v.stat, v.n, to, c, q, ...ifs); };
@@ -391,7 +391,7 @@ const rows = {
   HostInterceptVsVampires: on((h, v) => { const w = whoIf(v.who, h); return w && hold(E('intercept', { n: v.n, to: h }), w, actor({ kind: 'vampire' })); }),
   HostInterceptVsActingClan: on((h, v) => hold(E('intercept', { n: v.n, to: h }), actor({ clans: [v.clan] }))),
   HostInterceptVsDirected: on((h, v) => hold(E('intercept', { n: v, to: h }), { dir: true })),
-  HostInterceptDirectedAtYou: on((h, v) => { const w = whoIf(v.who, h); return w && hold(E('intercept', { n: v.n, to: h }), w, { atMe: true }); }),
+  HostInterceptDirectedAtYou: on((h, v) => { const w = whoIf(v.who, h); return w && hold(E('intercept', { n: v.n, to: h }), w, h === 'bearer' ? target({ side: 'bearer' }) : { atMe: true }); }),
   HostInterceptOnBleedAtYou: on((h, v) => hold(E('intercept', { n: v, to: h }), { act: 'bleed' }, { atMe: true })),
   HostInterceptOnActionsRequiring: on((h, v) => hold(E('intercept', { n: v.n, to: h }), requires(v.disciplines))),
   HostInterceptVsChosen: on((h, v) => hold(E('intercept', { n: v, to: h }), is('chosen', { acting: true }))),
@@ -443,9 +443,9 @@ const rows = {
   // what others get for or against it
   YoungerInterceptAgainstBearer: on((h, v) => { const w = whoIf(v.who, h); return w && hold(E('intercept', { n: v.n, to: { any: TARGETED } }), acts(h), w); }),
   VampiresInterceptVsBearer: on((h, v) => { const a = bearerOf(v.who); return a === undefined ? undefined : hold(E('intercept', { n: v.n, to: vamp(a) }), acts(h)); }),
-  ByInterceptVsBearer: on((h, v) => hold(E('intercept', { n: v, to: { kind: 'minion', left: AGAINST } }), acts(h))),
-  ByInterceptVsBearerBleedingYou: on((h, v) => hold(E('intercept', { n: v, to: { kind: 'minion', left: AGAINST } }), acts(h), { act: 'bleed' }, { atMe: true })),
-  ByBleedAgainstHostController: on((h, v) => hold(E('bleed', { n: v, to: { kind: 'vampire', left: AGAINST } }), target({ side: 'bearer' }))),
+  ByInterceptVsBearer: on((h, v) => hold(E('intercept', { n: v, to: PLAYER }), acts(h))),
+  ByInterceptVsBearerBleedingYou: on((h, v) => hold(E('intercept', { n: v, to: PLAYER }), acts(h), { act: 'bleed' }, { atMe: true })),
+  ByBleedAgainstHostController: on((h, v) => hold(E('bleed', { n: v, to: PLAYER }), target({ side: 'bearer' }))),
   VampiresBleedAgainstHostController: on((h, v) => { const a = bearerOf(v.who); return a === undefined ? undefined : hold(E('bleed', { n: v.n, to: vamp(a) }), target({ side: 'bearer' })); }),
   CircleBleedWhileHostTorpid: on(h => hold(E('bleed', { n: 1, to: clan('Blood Brother', { left: 'of the chosen circle' }) }), is(h, { torpor: true }), target({ side: 'bearer' }))),
   ClanStrengthVsBearer: on((h, v) => hold(E('strength', { n: v.n, to: 'foe' }), foe({ clans: [v.clan] }))), TitledNonAnarchStrengthVsBearer: on((h, v) => hold(E('strength', { n: v, to: 'foe' }), foe({ kind: 'vampire', titled: true, notsects: ['Anarch'] }))),
@@ -565,7 +565,7 @@ const rows = {
   // costs for everybody, for some, for you
   ClanDisciplineBloodOff: v => hold(cost(-v.n, needs(v.discipline), 'blood', clan(v.clan, v.slave ? { words: ['slave'] } : {}))), ClanBlockToll: v => hold(cost(v.n, 'attempt', 'blood', clan(v.clan))), ClanBloodToUnlock: v => hold(cost(v.n, 'unlock', 'blood', clan(v.clan))),
   ActionKindToll: v => { const k = DURING[v.kind]; return k && k.act ? hold(cost(v.n, k.act, 'blood', 'each')) : undefined; }, LabelPoolSurcharge: (v, c) => hold(cost(v.pool, Object.assign({ kind: v.label === 'Weapon' ? 'equipment' : 'card' }, label(v.label)), 'pool', 'each'), v.while_host_ready ? ready(host(c)) : []),
-  CostMod: v => hold(cost(v.pool, of({ named: v.name }), 'pool', v.owner_only ? 'me' : 'each'), v.on_host_only ? T('it is played on this vampire') : []), NamedCardsCost: v => hold(cost(v[1], of({ named: v[0] }), 'blood', 'each')), RedirectCardsCost: v => hold(toll(v, of({ left: 'that changes the target of a bleed' }), 'each')),
+  CostMod: v => hold(cost(v.pool, of({ named: v.name }), 'pool', v.owner_only && !v.on_host_only ? 'me' : 'each'), v.on_host_only ? T('it is played on this vampire') : []), NamedCardsCost: v => hold(cost(v[1], of({ named: v[0] }), 'blood', 'each')), RedirectCardsCost: v => hold(toll(v, of({ left: 'that changes the target of a bleed' }), 'each')),
   StoredCardsCostBlood: v => hold(cost(v, of({ left: 'a copy of the card on this card' }), 'blood', vamp({}, true))), SuperiorCardsCost: v => also(hold(cost(v, of({ left: 'that requires a superior Discipline' }), 'blood', 'each')), MORE), ControllerMasterSurcharge: v => hold(cost(v, of({ words: ['master'] }), 'pool', 'me')),
   LocationDiscount: v => hold(cost(-v, { kind: 'location' }, null, 'me')), PlainEquipDiscount: v => hold(cost(-v, { kind: 'equipment', notwords: ['electronic', 'vehicle', 'weapon'] }, null, { kind: 'minion', side: 'mine' })), DiscardActionCostsPool: v => hold(cost(v, 'discard', 'pool', 'each'), T('a discard phase action is used to discard a card')),
   TorpidBlood: hold([cost(1, 'act', 'blood', vamp({ torpor: true })), cost(1, 'rescue', 'blood', { kind: 'vampire' }, { if: [aim({ kind: 'vampire', older: true })] })]), ContestCostPaidByPrey: { more: true },

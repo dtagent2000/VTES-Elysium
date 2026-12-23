@@ -71,7 +71,8 @@ function meet(x, y){   // -> [text's line, the definitions' line]
   return [a, b];
 }
 /* a witness's lines of one kind. What holds is cut into one effect a line: "cannot act or block" is one line with two effects for one of them and two lines for the other */
-function linesOf(w, on){ const L = ((w && w.lines) || []).filter(l => l.on === on); return on !== 'holds' ? L : [].concat(...L.map(l => (l.fx || []).length < 2 ? [l] : l.fx.map(e => Object.assign({}, l, { fx: [e] })))); }
+function linesOf(w, on){ const seen = new Set(), L = ((w && w.lines) || []).filter(l => { if (l.on !== on) return false; if (on === 'play') return true; const k = J(strip(Object.assign({}, l, { s: undefined, raw: undefined }))); if (seen.has(k)) return false; seen.add(k); return true; });      // their engine has a use for "votes for" and one for "votes against": the card prints one
+  return on !== 'holds' ? L : [].concat(...L.map(l => (l.fx || []).length < 2 ? [l] : l.fx.map(e => Object.assign({}, l, { fx: [e] })))); }
 function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...} } -> rows
   const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); let alone = false; if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ let m = loose(field, v.text, v.defs, on); if (Array.isArray(m)){ alone = true; m = m[0]; } if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
     const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
@@ -85,7 +86,7 @@ function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...
     for (const [i, j] of pairs){ let a = i === null ? null : A[i], b = j === null ? null : B[j]; if (a && b) [a, b] = meet(a, b); const fa = a ? facts(a) : {}, fb = b ? facts(b) : {}, at = i !== null ? i : 'd' + j; let c = null;
       if (on === 'play' && a && C.length){ const key = J((a.at || []).slice().sort()); c = C.find(x => J((x.at || []).slice().sort()) === key) || (C.length === 1 && !C[0].at ? C[0] : null); }
       const fc = c ? facts(c) : {};
-      if (!a || !b){ if (W.text && W.defs && !(on !== 'play' && W.noInPlay)) out.push({ id: card.id, name: card.name, on, line: at, field: 'line', state: 'one', [a ? 'text' : 'defs']: strip(a || b) }); continue; }
+      if (!a || !b){ if (W.text && !(on !== 'play' && W.noInPlay)) out.push({ id: card.id, name: card.name, on, line: at, field: 'line', state: 'one', [a ? 'text' : 'defs']: strip(a || b) }); continue; }
       if (b._seat && fa.aim === undefined) delete fb.aim;                                                       // a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
       const keys = new Set(FIELDS.concat(Object.keys(fa), Object.keys(fb), Object.keys(fc)));
       const any = f => f === 'when' && on !== 'play' && fa.when !== undefined && fb.when !== undefined && fa.when !== fb.when ? (fa.when === '"any"' ? 'text' : fb.when === '"any"' ? 'defs' : '') : '';      // 'any': no moment is printed, and the other one knows the moment the effect has
