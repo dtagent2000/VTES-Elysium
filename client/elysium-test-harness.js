@@ -119,7 +119,8 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   const m = html.match(/<script>([\s\S]*)<\/script>\s*<\/body>/) || html.match(/<script>([\s\S]*)<\/script>/);
   if (!m) throw new Error('Could not find a <script> block in ' + htmlPath);
   const src = m[1];
-  const env = makeEnv(), clock = (opts && opts.clock) || null;
+  const env = makeEnv(), clock = (opts && opts.clock) || null, heard = {};
+  env.windowStub.addEventListener = env.documentStub.addEventListener = (type, f) => { (heard[type] = heard[type] || []).push(f); };   // v2.6.197: kept, so that a test can let the page close (api.__fire('beforeunload'))
   if (opts && opts.local) { env.localStorageStub = opts.local; env.windowStub.localStorage = opts.local; }   // v2.6.196: the browser's own storage, kept over a reload
   if (opts && opts.storage) for (const k of Object.keys(opts.storage)) env.localStorageStub.setItem(k, opts.storage[k]);
   if (opts && opts.location) env.windowStub.location = Object.assign({}, env.windowStub.location, opts.location);
@@ -134,7 +135,12 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   serializeGame, restoreGame, buildPub, baseView, makeCard, move, place, attach, clearTable, pubXform, pubInv,
   serializeHand: (typeof serializeHand!=='undefined'?serializeHand:undefined), get lastHandSig(){ return (typeof lastHandSig!=='undefined')?lastHandSig:undefined; }, get pubLeftOutN(){ return (typeof _pubLeftOut!=='undefined')?_pubLeftOut:undefined; }, set pubLeftOutN(v){ if(typeof _pubLeftOut!=='undefined') _pubLeftOut=v; }, cardIdNo: (typeof cardIdNo!=='undefined'?cardIdNo:undefined),   // v2.6.196: an id belongs to one card, and the board's second lock
   get dbgBuf(){ return (typeof _dbgBuf!=='undefined')?_dbgBuf:undefined; },
-  mpCreate: (typeof mpCreate!=='undefined'?mpCreate:undefined), mpJoin: (typeof mpJoin!=='undefined'?mpJoin:undefined), giveCard: (typeof giveCard!=='undefined'?giveCard:undefined),
+  get curLines(){ return curLines; },
+  get tableKey(){ return (typeof tableKey!=='undefined')?tableKey:undefined; }, set tableKey(v){ if(typeof tableKey!=='undefined') tableKey=v; }, get tableWas(){ return (typeof tableWas!=='undefined')?tableWas:undefined; }, set tableWas(v){ if(typeof tableWas!=='undefined') tableWas=v; },   // v2.6.197: whose table lies on the felt
+  saveKey, seatNewer: (typeof seatNewer!=='undefined'?seatNewer:undefined), seatSame: (typeof seatSame!=='undefined'?seatSame:undefined), restoreSeat: (typeof restoreSeat!=='undefined'?restoreSeat:undefined), feltTake: (typeof feltTake!=='undefined'?feltTake:undefined), logClean: (typeof logClean!=='undefined'?logClean:undefined), logSettle: (typeof logSettle!=='undefined'?logSettle:undefined),
+  bumpPool: (typeof bumpPool!=='undefined'?bumpPool:undefined), updatePool: (typeof updatePool!=='undefined'?updatePool:undefined), restack: (typeof restack!=='undefined'?restack:undefined), layout: (typeof layout!=='undefined'?layout:undefined), findInspect: (typeof findInspect!=='undefined'?findInspect:undefined), clogAt: (typeof clogAt!=='undefined'?clogAt:undefined), spawnAshCard: (typeof spawnAshCard!=='undefined'?spawnAshCard:undefined), giveBack: (typeof giveBack!=='undefined'?giveBack:undefined), renderPlayed: (typeof renderPlayed!=='undefined'?renderPlayed:undefined), seenList: (typeof seenList!=='undefined'?seenList:undefined), takeBackHot: (typeof takeBackHot!=='undefined'?takeBackHot:undefined),
+  uiDialogReal: uiDialog, resumeSaved: (typeof resumeSaved!=='undefined'?resumeSaved:undefined), resetTable: (typeof resetTable!=='undefined'?resetTable:undefined), exportGame: (typeof exportGame!=='undefined'?exportGame:undefined),
+  openMP: (typeof openMP!=='undefined'?openMP:undefined), mpCreate: (typeof mpCreate!=='undefined'?mpCreate:undefined), mpJoin: (typeof mpJoin!=='undefined'?mpJoin:undefined), giveCard: (typeof giveCard!=='undefined'?giveCard:undefined),
   pushUndo: (typeof pushUndo!=='undefined'?pushUndo:undefined),   // v2.6.194
   dbg: (typeof dbg!=='undefined'?dbg:undefined), elysiumDbg: (typeof elysiumDbg!=='undefined'?elysiumDbg:undefined),
   mpOnMsg: (typeof mpOnMsg!=='undefined'?mpOnMsg:undefined), MP_HANDLERS: (typeof MP_HANDLERS!=='undefined'?MP_HANDLERS:undefined),
@@ -229,7 +235,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   get MOUSE_FIXED(){ return (typeof MOUSE_FIXED!=='undefined')?MOUSE_FIXED:undefined; },
   get brightVal(){ return (typeof brightVal!=='undefined')?brightVal:undefined; },
   get uiBrightVal(){ return (typeof uiBrightVal!=='undefined')?uiBrightVal:undefined; },
-  get autoSaveMode(){ return (typeof autoSaveMode!=='undefined')?autoSaveMode:undefined; },
+  get autoSaveMode(){ return (typeof autoSaveMode!=='undefined')?autoSaveMode:undefined; }, set autoSaveMode(v){ autoSaveMode=v; },
   renderOfflineSeats: (typeof renderOfflineSeats!=='undefined'?renderOfflineSeats:undefined),       // v2.6.93: the bot lock test needs to re-render seats
   syncOffTournament: (typeof syncOffTournament!=='undefined'?syncOffTournament:undefined),
   get localTable(){ return (typeof localTable!=='undefined')?localTable:undefined; },                 // v2.6.95: settable -- the hotseat bus gates on it
@@ -559,6 +565,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
     (opts && typeof opts.fetch === 'function') ? opts.fetch : (() => Promise.reject(new Error('harness: network disabled'))),   // v2.6.54: the address logic reads `location.protocol`; v2.6.74: the fetch stub; v2.6.139: opts.fetch serves chosen files (the bot loader's three JSONs)
     (opts && opts.indexedDB) || undefined,
     ...Object.values(held));   // v2.6.169: opts.indexedDB -- a fake IndexedDB, shared between two boots to test the cached copy; without it openImgDB rejects, as it always did here (no cache)
+  Object.defineProperty(api, '__fire', { value: (type, e) => { (heard[type] || []).forEach(f => f(e || {})); }, enumerable: false });
   // v2.6.51: the SHARED element stub every $() lookup resolves to — including #board. Tests seed
   // api.__stubEl.classList._t to turn a view mode on (e.g. 'l4mode' for the Classic free board).
   try { Object.defineProperty(api, '__stubEl', { value: env.documentStub.getElementById(), enumerable:false }); } catch (e) {}
@@ -623,7 +630,7 @@ function loadServer(serverPath, opts) {   // v2.6.196: opts.clock, as for loadCl
   humansLeft: (typeof humansLeft!=='undefined'?humansLeft:undefined),                         // srv-2.6.36: CLOSE TABLE -- the bot/human census and the teardown
   closeRoomNow: (typeof closeRoomNow!=='undefined'?closeRoomNow:undefined),
   conns: (typeof conns!=='undefined'?conns:undefined), LOBBY_CONNS: (typeof LOBBY_CONNS!=='undefined'?LOBBY_CONNS:undefined),   // v2.6.196: the loopback table's sockets are connections of the server's own list, or a takeover finds nobody
-  drop: (typeof dropPlayer!=='undefined'?(c)=>dropPlayer(c, false):undefined),                // a DISCONNECT (forGood=false), as the socket-close path calls it
+  connClosed: (typeof connClosed!=='undefined'?connClosed:undefined), drop: (typeof dropPlayer!=='undefined'?(c)=>dropPlayer(c, false):undefined),                // a DISCONNECT (forGood=false), as the socket-close path calls it
   BOT_ROOM_GRACE_MS: (typeof BOT_ROOM_GRACE_MS!=='undefined'?BOT_ROOM_GRACE_MS:undefined),
   strikes: (typeof strikes!=='undefined'?strikes:undefined),
   saves: (typeof saves!=='undefined'?saves:undefined),

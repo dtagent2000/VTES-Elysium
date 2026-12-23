@@ -89,6 +89,12 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
 
   /* HB2c (srv-2.6.28): the two bot-loader statics */
   const B = 'http://127.0.0.1:' + PORT;
+  /* srv-2.6.57 (#125, 02): the page is the page with a query too -- a join link (PROTOCOL §9), or a link that something has added its own marks to */
+  { const at = async u => { const r = await fetch('http://127.0.0.1:' + PORT + u); return { s: r.status, n: (await r.text()).length, h: r.headers.get('content-type') + r.headers.get('cache-control') + !!r.headers.get('x-content-type-options') }; }, page = await at('/');
+    let same = page.s === 200 && page.n > 1e5; for (const u of ['/index.html', '/?server=x&room=R&name=N', '/?utm_source=chat', '/?', '/index.html?mode=lite']) { const r = await at(u); same = same && r.s === 200 && r.n === page.n && r.h === page.h; }
+    ok(same, 'the page is served with or without a query, the same bytes and headers (srv-2.6.56 answered 404 to every address with one)');
+    let none = true; for (const u of ['/index.htmlx', '/index.html/', '/x?server=x', '//?x', '/elysium-saves.json?x']) none = none && (await at(u)).s === 404; ok(none, 'and no other address becomes the page'); }
+
   const g1 = await fetch(B + '/elysium-bot.js');
   ok(g1.status === 200 && /^application\/javascript/.test(g1.headers.get('content-type') || '')
        && g1.headers.get('x-content-type-options') === 'nosniff'

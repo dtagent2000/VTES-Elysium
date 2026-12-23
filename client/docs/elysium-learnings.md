@@ -1,8 +1,34 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.196 / server v2.6.56 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.197 / server v2.6.57 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later (THE SEAT COMES BACK — v2.6.197 / srv-2.6.57):**
+- **An open question is time in which everything else goes on.** While *Restore your board?* stood on the screen, the timers sent the empty board and the empty hand, and the server kept them. Take what is there first; ask, if at all, about what
+  can still be changed. The same dialog could be answered by a press that was meant for another one.
+- **Two readers of one thing drift apart.** The server's copy of a board had a reader of its own, and it had missed nine fields over a year, one release at a time. It is now put into the shape of a save and read by the reader of saves,
+  and a test sends a board with an unusual value in every field out and back.
+- **Two messages that are one picture go in one step.** The hand and the board belong together: a page that closed between them left a card on both sides or on neither. In one step the worst copy is an old one, never an impossible one.
+- **Never compare two clocks.** Which copy is newer is asked as *how long ago*: the server says its age in milliseconds by its clock, the page its own by its own. And ask first whether the copies are of the same match, then whether they
+  fit the piles, and only then how old they are.
+- **A name that is worked out when something is written belongs to whoever is there then.** The autosave took its name from the room at each write, so a lobby and a hotseat deleted the solo game. A record gets its name when the thing is made.
+- **Who is next, asked at the moment of telling, is wrong when two things happen at once.** Two ousts of one event are told one after the other; the first one is out when the second is told. Keep since when, and what has begun since.
+- **What comes back by itself must say everything it said the first time.** The page's own rejoin left out its version, so the server took it for an old page at the next loaded match and sent it away. The same rejoin brought a watcher back three seconds after the host
+  had removed them: a page needs to hear *you were sent away* apart from *the line is gone*.
+- **A guard belongs to every writer of the thing, not to the one that was found.** The autosave rested while the seat was open in another tab; the save at closing did not, and the tab that closed last won. Both now ask one function.
+- **A time window alone is no event.** Two ousts within five seconds were one event, until the host cleared two empty chairs, or two players gave up at the end of an evening. A window needs a second condition that says what the two have in common (here: both out of pool).
+- **A mark that says *this is the last word* outlives the moment it was true.** The save that a closing page wrote was marked as its last, so that it won over a server's copy that arrived a blink later. Ten seconds after the reload the mark still stood, and took back a card that had been played since. What the
+  mark was for can be asked of the two copies themselves: do they tell the same?
+- **An order beats a clock.** Which of two copies is newer was asked of the time since: when the line went, when the board came. But a page notices a dead line late, and saves an old table with the time of the saving. The server now numbers the lines of a seat, and a copy that came by an earlier line than the
+  server's is out of date. Where one side can count, let it count.
+- **Ask who else has it before you throw a copy away.** Two copies of a seat, the newer one counts -- and in a room without a password the newer one has no hand. The rule was right for the board and lost the hand.
+- **A mend is new code.** The second look at the mended draft found as much as the first look at the draft, and all of it in what the first one had led to. Give the mends to the same readers, with their own scripts, before anything is counted as done.
+- **"There is none" and "I do not know" are two answers.** A page that comes back is told when the shared counters are closed. After a restart the server had none to tell of and said *closed*, and that ended the combat on every screen. Whoever has just started, or could not open something, does not know: it says so, or nothing.
+- **Is it the same one? Ask for a mark, not for a time.** Board and hand are one copy, and one number said how old both were. A page that cannot open the hand sends boards; the number moved on, and the browser that did have the hand was told that its copy was old. The first mend gave the hand a number too, and a test for
+  something else showed the next hole: within one line the browser's copy can be the older one. Now the copy says *which* sealed hand it was made beside, and the server either still holds that one or it does not.
+- **Before you delete, ask whose word it was that made it worthless.** *The table is gone* and *your seat is somebody else's* both came as "you cannot rejoin", and the page threw its copy away in both cases. In the second one it can be the only copy there is.
+- **A test table that copies a rule of the server copies its fault.** The loopback table closed a line the way the server did, seat only, and so nobody saw that a watcher was never taken off the list. The table now calls the server's own function.
 
 **23 Dec 2026 (THE HAND STAYS HIDDEN — v2.6.196 / srv-2.6.56):**
 - **An id that two lists count up from one is two ids.** The board was numbered anew when it came back, the hand kept its numbers, and both began at c1. Whoever recreates things from a copy

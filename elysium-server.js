@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.56';   // srv-2.6.56 (22 Dec 2026, ONE WAY OUT OF THE HAND; ships with client v2.6.194): the helper policy knows one more key, 'replace' (HELPER_KEYS). Nothing else changed. A table on an older server leaves it to each player's own Settings.
+const VERSION = '2.6.57';   // srv-2.6.57 (23 Dec 2026, THE SEAT COMES BACK; ships with client v2.6.197): a named save is a copy, and says which seats it caught in the middle of a move (matchSaved.midMove) or without a copy of their hand (noHand); loading one keeps everybody in the room, on the same connection, in the seat their name holds in it or watching (a bot, and a page older than v2.6.197 with a seat in it, are sent away as before), and shows the loader the seats nobody has come to; a bot process that is not the one which sat there is refused a seat in a game that has begun; whoever returns to the host's seat by name and password is the host again, and a return in a lobby is told to everybody there; a returning page is told how old the server's copy of its board and hand is (joined.myPubAge), by which line of the seat it came (myPubLine; the lines have numbers that only grow: joined.line, took.line), and whether the room has a password (hasPass). The token of a seat that is no more is no wrong password (err.code seatGone). The counters of a block, a vote or a combat are in the snapshot, so a restart does not end it. A connection holds one place, a watcher whose connection closes is off the list, and a lobby that nobody is in is closed. A page whose seat has come in on another connection, or that the host has removed, is told so in a code (err.code moved, kicked), so that it does not come back by itself. Two Methuselahs ousted by one event: each one's own predator gets the victory point, and one who fell too gets no pool; when everybody who is left goes, nobody gets the point for being the last one; two that the host puts out by hand while they have pool share no event, nor do two who give up with pool left (bounty.pool). The page is served with or without a query in its address.
                                // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
                                // on the logTo relay -- the first server logic change since 2.5.30.
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
@@ -512,27 +512,42 @@ function nextLiveSeat(room, fromIdx){
    vacateSeat has handed the turn on in exactly this situation since it was written
    (below); an oust now does the same. The ousted seat's own late `pass` is refused by
    the v2.5.64 sender guard, so the turn can never be advanced twice. */
-function prevLiveSeat(room, fromIdx){
-  const n = room.players.length;
-  for(let k = 1; k < n; k++){ const c = ((fromIdx - k) % n + n) % n; const q = room.players[c]; if(q && !q.out) return c; }
-  return -1;
-}
 /* srv-2.6.48 (the 16 Oct review, B-8 + B-9): one body for both oust paths (a player's own `bounty`, the host's
    `hostOust`). The VP goes to the LIVE predator and the paying seat is remembered on the ousted one (`vpSeat`, a seat
    number -- stable now that a leave vacates), so an unoust takes back exactly what the oust gave. With the ousted
    player's automatic award off (`award` false) nothing moves and the table settles pool and VP by hand -- except under
    the tournament lock (every room the reference client creates since v2.6.116), where VP comes only from ousts: the
    VP is paid, the 6 pool stays manual. The predator's client adds the pool when it hears `bounty`. */
-function ousterPays(room, i, q, award, how){
-  const pi = prevLiveSeat(room, i), pred = pi > -1 ? room.players[pi] : null;   // srv-2.6.38: the LIVE predator (q.out is already set, so q is never its own)
+/* srv-2.6.57 (the rulebook, 'Ending the Game', the exception; the rules director in 1998, usenet.krcg.org/t/gc5dWGBM9Dk): Methuselahs ousted by one event go together, and each one's predator gets
+   the victory point even if it goes with them -- but no pool then. The server hears of it in two messages, and with the first of them out the second one's
+   point went to the seat before both, with 6 pool more. So an ousted seat stays the predator until the event is over: the next one was out of pool by then
+   (its board says since when: zeroAt), or ran out within SAME_EVENT_MS, and no action has begun between the two (a block or vote counter opened, a turn
+   passed: actAt). A seat whose board has not told of an empty pool counts from the moment its own oust is told; one that the host puts out by hand while it
+   still has pool, or that gives up with pool left (bounty.pool), goes by no event but that (`alone`). */
+const SAME_EVENT_MS = 5000;
+function oustedTogether(room, x, q, now, alone){
+  if(!x || !x.outAt || x.outAlone || (alone && !q.zeroAt)) return false;
+  const at = q.zeroAt ? Math.min(q.zeroAt, now) : now, act = room.actAt || 0;
+  return at <= x.outAt + SAME_EVENT_MS && !(act > x.outAt && at >= act);
+}
+function oustPredator(room, i, q, now, alone){
+  const n = room.players.length;
+  for(let k = 1; k < n; k++){ const c = ((i - k) % n + n) % n, x = room.players[c]; if(x && (!x.out || oustedTogether(room, x, q, now, alone))) return c; }
+  return -1;
+}
+function ousterPays(room, i, q, award, how, left){
+  const now = Date.now(), alone = !!how || !!left, pi = oustPredator(room, i, q, now, alone), pred = pi > -1 ? room.players[pi] : null;   // srv-2.6.38: the LIVE predator (q.out is already set, so q is never its own); srv-2.6.57: or the one who goes by the same event
+  q.outAt = now; q.outAlone = alone && !q.zeroAt;
   q.vpLast = 0;                                                     // srv-2.6.55
+  room.players.forEach(x => { if((x.vpLast | 0) !== i + 1 || !oustedTogether(room, x, q, now, alone)) return; x.vpLast = 0; q.vp = Math.max(0, (q.vp || 0) - 1);   // srv-2.6.57: paid as the last one, and gone by the same event
+    sys(room, q.name + ' was not the last one remaining: the same event ousted them both. 1 VP less.'); });
   if(!pred){ q.vpSeat = 0; sys(room, q.name + ' was ousted' + how + '.'); return; }
   const payVp = award || !!room.tournLock;
   q.vpSeat = payVp ? pi + 1 : 0;                                    // what THIS oust paid (the review: a stale seat from an earlier oust was taken back after one that paid nothing)
   if(payVp) pred.vp = Math.min(10, (pred.vp || 0) + 1);             // rulebook: 1 VP + 6 pool to the predator
-  const broke = award && !!pred.pub && pred.pub.pool != null && (pred.pub.pool | 0) <= 0;   // srv-2.6.55 (the rulebook, 'Ending the Game', the exception): ousted at the same moment as their prey, a Methuselah gets the VP but not the 6 pool
+  const broke = award && (!!pred.out || (!!pred.pub && pred.pub.pool != null && (pred.pub.pool | 0) <= 0));   // srv-2.6.55 (the rulebook, 'Ending the Game', the exception): ousted at the same moment as their prey, a Methuselah gets the VP but not the 6 pool
   if(award && !broke && pred.sock) wsSend(pred.sock, { t:'bounty', from: q.name });
-  sys(room, q.name + ' was ousted' + how + (broke ? ' — 1 VP goes to ' + pred.name + ', who is out of pool at the same moment: no 6 pool.' : award ? ' — the 6 pool bounty and 1 VP go to ' + pred.name + '.'
+  sys(room, q.name + ' was ousted' + how + (broke ? ' — 1 VP goes to ' + pred.name + ', who ' + (pred.out ? 'was ousted by the same event' : 'is out of pool at the same moment') + ': no 6 pool.' : award ? ' — the 6 pool bounty and 1 VP go to ' + pred.name + '.'
     : payVp ? ' — 1 VP goes to ' + pred.name + ' (tournament lock); the 6 pool is settled by hand.'
     : ' — the bounty is settled by hand.'));
   if(payVp) payLast(room, q);
@@ -540,17 +555,23 @@ function ousterPays(room, i, q, award, how){
 /* srv-2.6.55: the last Methuselah remaining receives one more victory point (the rulebook, 'Ending the Game'); until now a
    table had to add it by hand. Paid by the oust that leaves one seat in the game, and remembered on it (`vpLast`), so an
    un-oust takes it back with the predator's. A vacant seat is still in the game: its deck and board wait for somebody. */
-function payLast(room, q){
+function payLast(room, q, back){              // back: the one who is left has just been returned to the game -- the pool on its board is the one it went with
   const live = room.players.filter(x => x && !x.out); if(live.length !== 1 || room.players.length < 2) return;
+  if(!back && live[0].pub && live[0].pub.pool != null && (live[0].pub.pool | 0) <= 0) return;   // srv-2.6.57: out of pool at the same moment. Then nobody remains, and nobody gets the point (the rulebook, 'Ending the Game': 'if you are the last Methuselah remaining')
   live[0].vp = Math.min(10, (live[0].vp || 0) + 1); q.vpLast = room.players.indexOf(live[0]) + 1;
   sys(room, live[0].name + ' is the last Methuselah remaining: 1 more VP.');
 }
 function vpBack(room, q){                     // srv-2.6.48 (B-9): an unoust returns the VP its oust paid (once); the pool, client-authored, is settled by hand
-  const s = q.vpSeat | 0, l = q.vpLast | 0; q.vpSeat = 0; q.vpLast = 0;
-  const pr = s ? room.players[s - 1] : null, la = l ? room.players[l - 1] : null; let back = '';
+  const s = q.vpSeat | 0, pr = s ? room.players[s - 1] : null; q.vpSeat = 0; q.outAt = 0; q.zeroAt = 0; q.outAlone = false; let back = '';   // srv-2.6.57: zeroAt -- what emptied the pool then is not what empties it next time
   if(pr && pr.vp > 0){ pr.vp = Math.max(0, pr.vp - 1); back = ' The 1 VP goes back from ' + pr.name + '.'; }
-  if(la && la.vp > 0){ la.vp = Math.max(0, la.vp - 1); back += ' ' + la.name + ' is no longer the last one remaining: 1 VP less.'; }   // srv-2.6.55
+  room.players.forEach(x => { const la = x.vpLast ? room.players[(x.vpLast | 0) - 1] : null; x.vpLast = 0; if(!la || !(la.vp > 0)) return;   // srv-2.6.55. srv-2.6.57: whichever oust paid it -- somebody else is in the game again
+    la.vp = Math.max(0, la.vp - 1); back += ' ' + la.name + ' is no longer the last one remaining: 1 VP less.'; });
   return back;
+}
+function outBack(room, q, says){              // an unoust, the player's own or the host's
+  q.out = false; sys(room, says + vpBack(room, q));
+  const x = room.players.filter(y => y.out).sort((a, b) => (b.outAt || 0) - (a.outAt || 0))[0]; if(x && x.vpSeat) payLast(room, x, true);   // srv-2.6.57: everybody was out, and the one who returns is the only one
+  rosterUpd(room);
 }
 function turnOnFromOusted(room, idx){
   if(!room.started || room.turnSeat !== idx + 1) return;
@@ -573,7 +594,7 @@ function vacateSeat(room, q, toSpectator){
     const c = connOf(sock); if(c){ c.player = null; c.watch = true; c.wname = q.name; }
     wsSend(sock, { t:'demoted' });
   } else if(sock){
-    wsSend(sock, { t:'err', msg:'You were removed from the table by the host.' });
+    wsSend(sock, { t:'err', code:'kicked', msg:'You were removed from the table by the host.' });
     try{ wsClose(sock); }catch(err){}
   }
   if(room.turnSeat === idx + 1){            // the active seat was vacated — move the turn on
@@ -595,12 +616,21 @@ function sanHtml(s){                       // server-side twin of the client's s
 }
 function findByToken(room, tok){ return room.players.find(p => p.token === tok && !p.vacant); }
 function connOf(sock){ for(const c of conns){ if(c.sock === sock) return c; } return null; }
+function pageAtLeast(conn, v){                // srv-2.6.57: the version the page said at its create or join
+  const n = s => String(s || '').split('.').map(x => parseInt(x, 10) || 0), a = n(conn && conn.v), b = n(v);
+  for(let i = 0; i < 3; i++) if((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i];
+  return true;
+}
 function vWarn(conn, m){
+  if(conn && m && m.v) conn.v = cleanName(String(m.v)).slice(0, 12);
+  if(conn && conn.v && conn.player) conn.player.v = conn.v;   // srv-2.6.57: and for a page whose line is down when a match is loaded (loadMatch)
   const verMM = v => String(v||'').split('.').slice(0,2).join('.');   // "2.5.31" -> "2.5": compare only major.minor so a client-only patch bump does not warn (and needs no server restart); a real major/minor drift still warns
   if(m && m.v && verMM(m.v) !== verMM(VERSION))
     wsSend(conn.sock, { t:'sys', msg:'⚠ Version mismatch — client v' + cleanName(String(m.v)).slice(0,12) + ' / server v' + VERSION + '. Update the older one.' });
 }
 
+let lineLast = 0;
+function newLine(){ return lineLast = Math.max(lineLast + 1, Date.now()); }   // srv-2.6.57: a number for each line that a seat gets, greater than all before it, over a restart too. The copy of a seat keeps the number of the line it came by (pubLine), so a returning page can tell without any clock whether another one has played the seat since
 function joinReply(sock, room, p){
   const msg = { t:'joined', room: room.name, token: p.token, you: p.name,
                 seat: room.players.indexOf(p) + 1, players: roster(room) };
@@ -621,7 +651,9 @@ function joinReply(sock, room, p){
   if(room.escrowSalt) msg.escrowSalt = room.escrowSalt;
   msg.helperPolicy = room.helperPolicy || cleanHelperPolicy(null);
   if(p.handBlob) msg.handBlob = p.handBlob;     // your encrypted hand, restorable even after cleared storage
-  if(p.pubOwn || p.pub) msg.myPub = p.pubOwn || p.pub;
+  msg.hasPass = !!room.hasPass;                 // srv-2.6.57: a room without a password keeps no hand, and the page need not ask for one
+  msg.line = p.line = newLine(); if(p.pubLine) msg.myPubLine = p.pubLine;
+  if(p.pubOwn || p.pub){ msg.myPub = p.pubOwn || p.pub; if(p.pubAt) msg.myPubAge = Math.max(0, Date.now() - p.pubAt); }   // srv-2.6.57: how long ago this board came in, in ms -- the page may hold a newer copy of its own, or an older one
   wsSend(sock, msg);
   if(maintActive()) wsSend(sock, { t:'sys', msg: maintNotice() });   // v2.6.26: late joiners hear about the drain too
   if(room.botcfg) wsSend(sock, Object.assign({ t:'botcfg' }, room.botcfg));   // srv-2.6.43: the table's bot tempo reaches a late joiner -- a bot seated mid-game must get it, and bots are added in the LOBBY, so this sits before the lobby return
@@ -630,7 +662,24 @@ function joinReply(sock, room, p){
   room.players.forEach(q => {
     if(q !== p && q.pub) wsSend(sock, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub });
   });
-  if(room.tally) wsSend(sock, Object.assign({ t:'tally', who: '' }, room.tally));   // v2.6.11: a live resolver survives a reconnect / late join
+  if(room.tally || (room.tally === null && !p.bot)) wsSend(sock, Object.assign({ t:'tally', who: '' }, room.tally || { mode: null, a: 0, b: 0, ph: 0, rd: 1 }));   // v2.6.11: a live resolver survives a reconnect / late join. srv-2.6.57: and one that was closed while the line was down is closed on that page too; undefined: nobody knows, after a restart from an older snapshot (a bot keeps its own account of what it has begun, and hears what it always has)
+}
+
+/* srv-2.6.57: what somebody who watches is told -- at the join, and when a match is loaded into the lobby they were in */
+function watchReply(sock, room, w){
+  const msg = { t:'joined', room: room.name, spect: true, ref: w.ref || undefined, you: w.name,
+                players: roster(room), watchers: (room.watchers || []).length,
+                chat: room.chat !== false, specChat: room.specChat !== false, tournLock: room.tournLock || undefined, hasPass: !!room.hasPass,
+                srv: VERSION, reactSecs: room.reactSecs || 5, tableView: room.tableView || undefined, l3shape: room.l3shape || undefined, boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined, lobby: !room.started,
+                helperPolicy: room.helperPolicy || cleanHelperPolicy(null) };   // srv-2.6.55: a spectator hears the table's helper policy like a seated player -- without it their client fell back on its own Tournament mode setting (on in a fresh browser) and showed no action, block, vote or combat at all
+  if(room.escrowSalt) msg.escrowSalt = room.escrowSalt;
+  if(room.turnSeat) msg.turn = room.turnSeat;
+  if(room.matchEnd) msg.matchEnd = room.matchEnd;
+  wsSend(sock, msg);
+  if(maintActive()) wsSend(sock, { t:'sys', msg: maintNotice() });   // v2.6.26: late joiners hear about the drain too
+  if(!room.started){ wsSend(sock, lobbyState(room)); return; }
+  room.players.forEach(q => { if(q.pub) wsSend(sock, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub }); });
+  if(room.tally) wsSend(sock, Object.assign({ t:'tally', who: '' }, room.tally));   // srv-2.6.55: and the counts of what is going on, as a rejoining player gets them (v2.6.11)
 }
 
 /* ---------- Server-side game state (milestone 2B.1) ----------
@@ -962,7 +1011,7 @@ const GAME_HANDLERS = {
       const ni = nextLiveSeat(room, i);               // your prey is next, skipping ousted & vacant seats
       if(ni === i && n > 1 && room.players.every(q => q === p || q.out)) return;   // srv-2.6.51 (bot v0.6.221's ask): every OTHER seat is ousted -- the game is over and the turn stays where it is. It came straight back to the passer, whose bot (or client) then played a turn after the game had ended; turnOnFromOusted has left the marker alone in this case since srv-2.6.38. Silent, like the ousted seat's late pass above. A vacant seat beside the passer (still in the game) or a table of one keeps the turn coming back, as before
       room.turnSeat = ni + 1;
-      turnTallyClear(room); bcast(room, { t:'turn', seat: room.turnSeat, who: room.players[ni].name });
+      room.actAt = Date.now(); turnTallyClear(room); bcast(room, { t:'turn', seat: room.turnSeat, who: room.players[ni].name });
     }
   },
   /* ---- lobby: roll a die, claim a seat, start the game ---- */
@@ -1033,6 +1082,7 @@ const GAME_HANDLERS = {
        starts fresh -- stale ph/rd from a previous referendum must not leak into a
        new one. */
     const prev = (room.tally && room.tally.mode === mode) ? room.tally : null;
+    if(!prev && (mode === 'block' || mode === 'vote')) room.actAt = Date.now();   // srv-2.6.57: something new has begun (oustedTogether)
     const newRd = !!(mode === 'combat' && prev && ('rd' in m) && Math.max(1, Math.min(99, (m.rd | 0) || 1)) !== ((prev.rd | 0) || 1));   // srv-2.6.40: a/b are THIS ROUND's damage (v2.6.129) -- a new round zeroes them unless the write carries them (a bot writes rd:2 alone; round 1's damage must not become round 2's)
     const lo = (mode === 'block') ? -99 : 0;   // srv-2.6.48 (B-10, Johan 17 Oct): stealth and intercept can be decreased below 0 (the rulebook) -- a bare Christine Boscacci blocks with -1, and the 0 this clamp echoed back turned the bots' own 'fails' into 'succeeds'. Votes and damage stay >= 0
     const a  = ('a'  in m) ? Math.max(lo, Math.min(99, m.a | 0)) : ((prev && !newRd) ? prev.a : 0);
@@ -1200,9 +1250,10 @@ const GAME_HANDLERS = {
   },
   bounty(conn, room, p, m){
     if(p.out) return;                               // srv-2.6.48 (B-9): a seat already out pays no second bounty -- srv-2.6.47 paid one per message, so a double send was a second VP
-    const i = room.players.indexOf(p);
+    const i = room.players.indexOf(p), left = (parseInt(m.pool, 10) || 0) > 0;   // srv-2.6.57: given up with pool left: by no event but that. A page that does not say (a bot, an older one) goes by the clock
+    if(left) p.zeroAt = 0;
     p.out = true;                                   // ousted Methuselahs leave the rotation
-    if(room.players.length > 1 && i > -1) ousterPays(room, i, p, m.award !== false, '');   // srv-2.6.48 (B-8): award:false = the ousted player's automatic award is off (cli-2.6.164 sends the oust either way)
+    if(room.players.length > 1 && i > -1) ousterPays(room, i, p, m.award !== false, '', left);   // srv-2.6.48 (B-8): award:false = the ousted player's automatic award is off (cli-2.6.164 sends the oust either way)
     else sys(room, p.name + ' was ousted.');
     rosterUpd(room);
     if(i > -1) turnOnFromOusted(room, i);           // srv-2.6.38: after the roster, so every client knows WHY the turn moved
@@ -1231,7 +1282,7 @@ const GAME_HANDLERS = {
     if(!hostOrRef(conn, room, p)) return wsSend(conn.sock, { t:'err', msg:'Only the host can do that.' });
     const q = room.players[(m.seat | 0) - 1];
     if(!q) return wsSend(conn.sock, { t:'err', msg:'No such player.' });
-    if(q.out){ q.out = false; const back = vpBack(room, q); sys(room, q.name + ' was returned to the game by the host.' + back); rosterUpd(room); }   // srv-2.6.48 (B-9): the oust's VP goes back
+    if(q.out) outBack(room, q, q.name + ' was returned to the game by the host.');   // srv-2.6.48 (B-9): the oust's VP goes back
   },
   setHelperPolicy(conn, room, p, m){
     if(!hostOrRef(conn, room, p))
@@ -1256,7 +1307,7 @@ const GAME_HANDLERS = {
       return wsSend(conn.sock, { t:'err', msg:'That seat does not have the turn.' });
     const q = room.players[seat - 1];
     const ni = nextLiveSeat(room, seat - 1);
-    room.turnSeat = ni + 1;
+    room.turnSeat = ni + 1; room.actAt = Date.now();
     turnTallyClear(room); bcast(room, { t:'turn', seat: room.turnSeat, who: room.players[ni].name });
     sys(room, '\u23ed The host passed the turn for ' + (q ? q.name : ('seat ' + seat)) + '.');
   },
@@ -1303,7 +1354,7 @@ const GAME_HANDLERS = {
     if(!q || q === p) return wsSend(conn.sock, { t:'err', msg:'No such player.' });
     if(isWatcher){
       room.watchers = (room.watchers || []).filter(w => w !== q);
-      if(q.sock){ wsSend(q.sock, { t:'err', msg:'You were removed by the host.' }); try{ wsClose(q.sock); }catch(err){} }
+      if(q.sock){ wsSend(q.sock, { t:'err', code:'kicked', msg:'You were removed by the host.' }); try{ wsClose(q.sock); }catch(err){} }   // srv-2.6.57: the code, so that a page which comes back by itself stays away
     } else {
       if(q.vacant) return wsSend(conn.sock, { t:'err', msg:'That seat is already open.' });
       if(!q.sock && q.off && Date.now() - q.off < GRACE_MS)
@@ -1314,7 +1365,7 @@ const GAME_HANDLERS = {
       } else {
         room.players.splice(room.players.indexOf(q), 1);
         room.players.forEach(x => { if(x.seatPick > room.players.length) x.seatPick = null; });
-        if(q.sock){ wsSend(q.sock, { t:'err', msg:'You were removed by the host.' }); try{ wsClose(q.sock); }catch(err){} }
+        if(q.sock){ wsSend(q.sock, { t:'err', code:'kicked', msg:'You were removed by the host.' }); try{ wsClose(q.sock); }catch(err){} }
         sys(room, q.name + ' was removed by the host.');
       }
     }
@@ -1363,7 +1414,7 @@ const GAME_HANDLERS = {
       if(wc){ wc.watch = false; wc.wname = null; wc.player = target; }
       const seatNo = room.players.indexOf(target) + 1;
       if(w.sock) wsSend(w.sock, {
-        t:'took', token: target.token, seat: seatNo,
+        t:'took', token: target.token, seat: seatNo, line: target.line = newLine(),
         deckName: target.game ? target.game.deckName : '',
         lib: target.game ? target.game.lib.length : 0,
         crypt: target.game ? target.game.crypt.length : 0,
@@ -1371,7 +1422,7 @@ const GAME_HANDLERS = {
         hand: [],                                     // legacy shape; the real hand rides in handBlob below
         escrowSalt: room.escrowSalt || undefined,
         handBlob: target.handBlob || undefined,       // the AFK player's encrypted hand — restored on takeover
-        turn: room.turnSeat || null, matchEnd: room.matchEnd || undefined, reactSecs: room.reactSecs || 5,
+        turn: room.turnSeat || null, matchEnd: room.matchEnd || undefined, reactSecs: room.reactSecs || 5, hasPass: !!room.hasPass,
         boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined,
         srv: VERSION });
       sys(room, w.name + ' took over seat ' + seatNo + '. 🪑');
@@ -1418,7 +1469,7 @@ const GAME_HANDLERS = {
   unoust(conn, room, p, m){
     if(room.started && room.tournLock)                           // v2.5.64: under the lock only the host may reverse an oust (hostUnoust)
       return wsSend(conn.sock, { t:'err', msg:'Un-oust is host-only for this match (tournament lock).' });
-    if(p.out){ p.out = false; const back = vpBack(room, p); sys(room, p.name + ' returns to the game.' + back); rosterUpd(room); }   // srv-2.6.48 (B-9)
+    if(p.out) outBack(room, p, p.name + ' returns to the game.');   // srv-2.6.48 (B-9)
   },
   edgePass(conn, room, p, m){   // relay Edge handoff to the target player; sender already released it locally
     if(!room.started) return;
@@ -1434,12 +1485,13 @@ const GAME_HANDLERS = {
     p.pubOwn = sanitizePub(m.pub, true);
     const pub = sanitizePub(m.pub);
     if(!pub) return;
+    p.pubAt = Date.now(); p.pubLine = p.line; p.zeroAt = (m.pub.pool != null && pub.pool <= 0) ? (p.zeroAt || p.pubAt) : 0;   // srv-2.6.57: joinReply's myPubAge; and since when the seat is out of pool (oustedTogether)
     if(room.started){
       const rows = ledgerDiff(room, p, p.pub, pub, m.undo === true ? '↩ undo: ' : '');   // v2.5.65: server-authored resource ledger (lobby pushes are setup noise, skipped); v2.5.67: a client-claimed undo push prefixes the batch -- narrative aid, the deltas are true either way
       if(rows && rows.length)                           // v2.5.66: stream the SAME rows live to everyone else -- the opponents' running narration of your hard resources is now server-authored; the pusher keeps their own richer local lines (their client already narrated the action)
         bcast(room, { t:'ledgerLive', seat: room.players.indexOf(p) + 1, name: p.name, rows }, conn.sock);
     }
-    p.pub = pub;
+    p.pub = pub; if(p.handNew && p.pubAt - p.handNew < 1000) p.handFor = pub.counts.hand; p.handNew = 0;   // srv-2.6.57: the hand came just before this board, so it is the one this board counts (seatsNoHand)
     bcast(room, { t:'board', seat: room.players.indexOf(p) + 1, who: p.name, pub }, conn.sock);
   },
   handEscrow(conn, room, p, m){
@@ -1450,6 +1502,9 @@ const GAME_HANDLERS = {
        or to whoever takes the seat over / loads it. */
     if(typeof m.blob === 'string' && m.blob.length <= 200000) p.handBlob = m.blob;
     else if(m.blob === null) p.handBlob = undefined;     // explicit clear (empty hand)
+    else return;
+    if(p.pub && p.pub.counts) p.handFor = p.pub.counts.hand;             // srv-2.6.57: or just after it: a page older than v2.6.197 sends its hand when the table has been silent for a moment, and a seat that others keep busy has a copy from long ago
+    p.handNew = p.pubAt = Date.now(); p.pubLine = p.line;   // srv-2.6.57: board and hand are one copy, as old as the later of the two. A play that changes the hand alone (a card into the library, another one drawn) sends no board
   },
   tool(conn, room, p, m){
     if(m.kind === 'coin'){
@@ -1488,7 +1543,8 @@ const GAME_HANDLERS = {
     }
     saves.set(nm, buildSave(room, nm));
     persistSaves();
-    wsSend(conn.sock, { t:'matchSaved', name: nm, at: Date.now(), saves: saveList(room) });
+    const mid = seatsMidMove(room), bare = seatsNoHand(room);
+    wsSend(conn.sock, { t:'matchSaved', name: nm, at: Date.now(), saves: saveList(room), midMove: mid.length ? mid : undefined, noHand: bare.length ? bare : undefined });   // srv-2.6.57: midMove, noHand
     sys(room, p.name + ' saved the match as “' + nm + '”. 💾');
     console.log('[save] "' + room.name + '" saved as "' + nm + '" by ' + p.name);
   },
@@ -1505,33 +1561,46 @@ const GAME_HANDLERS = {
   loadMatch(conn, room, p, m){
     if(!hostOrRef(conn, room, p)) return wsSend(conn.sock, { t:'err', msg:'Only the host can load a saved match.' });
     if(room.started) return wsSend(conn.sock, { t:'err', msg:'Load into a fresh lobby — finish or leave the current game first.' });
-    const sv = saves.get(String(m.name || ''));
-    if(!sv) return wsSend(conn.sock, { t:'err', msg:'No such saved match.' });
+    const kept = saves.get(String(m.name || ''));
+    if(!kept) return wsSend(conn.sock, { t:'err', msg:'No such saved match.' });
+    const sv = deepCopy(kept);                            // srv-2.6.57: the room plays on with a copy
     if(!saveGroupOk(sv, room))                            // srv-2.6.52: the password AND the room name (a save from before srv-2.6.52 without a room name: the password alone)
       return wsSend(conn.sock, { t:'err', msg:'That match was saved in a room with another name or password. Create the room with the match\u2019s original name and password, then load.' });
     const myName = p.name.toLowerCase();
     const mine = (sv.players || []).find(sp => !sp.vacant && sp.name.toLowerCase() === myName);   // srv-2.6.48: an open seat is nobody's to load as
     if(!mine) return wsSend(conn.sock, { t:'err', msg:'Your name “' + p.name + '” wasn’t a player in this match. Rejoin the lobby as one of: ' + (sv.players || []).filter(s => !s.vacant).map(s => s.name).join(', ') + ' — then load.' });
-    sv.touchedAt = Date.now(); persistSaves();            // H1-e: an active campaign never expires -- the 90-day TTL counts from the last save OR load
+    kept.touchedAt = Date.now(); persistSaves();          // H1-e: an active campaign never expires -- the 90-day TTL counts from the last save OR load
 
-    /* any other sockets in this lobby lose their seats — they rejoin by name */
-    const others = [];
-    room.players.forEach(q => { if(q.sock && q.sock !== conn.sock) others.push(q.sock); });
-    (room.watchers || []).forEach(w => { if(w.sock && w.sock !== conn.sock) others.push(w.sock); });
-
-    const hostTok = p.token;
-    room.players = (sv.players || []).map(sp => {
+    /* srv-2.6.57: whoever is in this lobby stays in the room. One whose name holds a seat in the match has that seat at once, on the same line; the others
+       watch. Until srv-2.6.56 every other socket was closed: the pages tried to come back with a token that meant nothing any more, each try counted as a
+       wrong password, and where several players share one address the right password was refused after five of them. Two are sent away as before. A bot: it
+       keeps its hand in its own process, no save holds it, and so a saved game cannot be taken up by one. And a page older than v2.6.197 with a seat in the
+       match: such a page answers a seat it has not asked for by sending the server an empty one. */
+    const here = room.players.filter(q => q !== p && q.sock).concat((room.watchers || []).filter(w => w.sock && !w.ref)), stay = [], away = [], now = Date.now();
+    const hostTok = p.token, inMatch = q => (sv.players || []).some(sp => !sp.vacant && sp.name.toLowerCase() === q.name.toLowerCase());
+    const bots = here.filter(q => q.bot).map(q => q.name), old = here.filter(q => !q.bot && inMatch(q) && !pageAtLeast(connOf(q.sock), '2.6.197'));
+    const seats = (sv.players || []).map(sp => {
       const isMe = !sp.vacant && sp.name.toLowerCase() === myName;
-      return {
+      const k = (isMe || sp.vacant) ? null : (here.find(q => !q.bot && q.name.toLowerCase() === sp.name.toLowerCase() && !old.includes(q)) || null);
+      const lost = (isMe || sp.vacant || k) ? null : (room.players.find(q => q !== p && !q.sock && !q.bot && q.token && pageAtLeast(q, '2.6.197') && q.name.toLowerCase() === sp.name.toLowerCase()) || null);   // their line is down for a moment: their token opens the seat when they are back
+      const np = {
         name: sp.name, seatPick: sp.seatPick || null, vp: sp.vp || 0, out: !!sp.out, muted: !!sp.muted, vacant: !!sp.vacant, vpSeat: (sp.vpSeat | 0) || undefined, vpLast: (sp.vpLast | 0) || undefined,   // srv-2.6.48: an open seat stays open (its deck and board wait for the host's takeover)
         game: sp.game || null, pub: sp.pub || null, pubOwn: sp.pubOwn || sp.pub || null,
         handBlob: sp.handBlob || undefined,
-        token: isMe ? hostTok : token(),
-        sock: isMe ? conn.sock : null,
-        last: Date.now(), off: (isMe || sp.vacant) ? 0 : Date.now()   // srv-2.6.48: an open seat has no clock
+        token: isMe ? hostTok : ((k || lost) && (k || lost).token) || token(),
+        sock: isMe ? conn.sock : k ? k.sock : null,
+        last: now, off: (isMe || k || sp.vacant) ? 0 : now,   // srv-2.6.48: an open seat has no clock
+        anon: ((isMe ? p : k) || {}).anon || undefined,       // what somebody said when they joined holds while they stay
+        v: ((k || lost) || {}).v || (k && connOf(k.sock) || {}).v || (isMe ? p.v : undefined),
+        pubAt: now                                            // srv-2.6.57: the copy counts from this moment, whatever a page has kept of a later evening
       };
+      if(k) stay.push({ was: k, np });
+      return np;
     });
-    room.watchers = [];
+    const rest = here.filter(q => !stay.some(x => x.was === q)), extra = rest.filter(q => q.token && !q.bot && !old.includes(q));
+    rest.forEach(q => { if(q.bot || old.includes(q)) away.push(q.sock); });
+    room.players = seats;
+    room.watchers = (room.watchers || []).filter(w => w.sock && !stay.some(x => x.was === w) && !old.includes(w)).concat(extra.map(q => ({ name: q.name, sock: q.sock, muted: !!q.muted })));
     room.hostToken = hostTok;
     room.started = true;
     room.escrowSalt = sv.escrowSalt || room.escrowSalt || token();   // keep the salt the blobs were sealed under
@@ -1552,9 +1621,11 @@ const GAME_HANDLERS = {
     else { room.timeCalled = false; room.matchEnd = null; }
 
     const meP = room.players.find(q => q.token === hostTok);
-    conn.player = meP;
+    conn.player = meP; room.tally = null;
+    stay.forEach(x => { const c = connOf(x.np.sock); if(c){ c.room = room; c.player = x.np; c.watch = false; c.wname = null; } });
+    extra.forEach(q => { const c = connOf(q.sock); if(c){ c.player = null; c.watch = true; c.wname = q.name; } });
 
-    others.forEach(sk => {
+    away.forEach(sk => {
       const c = connOf(sk);
       if(c){ c.player = null; c.watch = false; c.room = null; }
       try{ wsSend(sk, { t:'err', msg:'The host loaded a saved match — rejoin with your name to take your seat.' }); }catch(e){}
@@ -1563,7 +1634,7 @@ const GAME_HANDLERS = {
 
     const seatNo = room.players.indexOf(meP) + 1;
     wsSend(conn.sock, {
-      t:'took', token: meP.token, seat: seatNo,
+      t:'took', token: meP.token, seat: seatNo, line: meP.line = newLine(),
       deckName: meP.game ? meP.game.deckName : '',
       lib:   meP.game && meP.game.lib   ? meP.game.lib.length   : 0,
       crypt: meP.game && meP.game.crypt ? meP.game.crypt.length : 0,
@@ -1572,12 +1643,19 @@ const GAME_HANDLERS = {
       escrowSalt: room.escrowSalt || undefined,
       handBlob: meP.handBlob || undefined,
       turn: room.turnSeat, matchEnd: room.matchEnd || undefined, reactSecs: room.reactSecs,
+      hasPass: !!room.hasPass,
       boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined,   // srv-2.6.46: tableLayout rides along. srv-2.6.44: this `took` never carried boardMode -- the client's handler defaults an absent one to 'structured', so the HOST of a Classic room saw a Structured board after loading a saved match (everyone else rejoins through `joined`, which carries it)
       loaded: sv.name, srv: VERSION
     });
-    sys(room, p.name + ' loaded the saved match “' + sv.name + '”. Other players: rejoin with your names to retake your seats. 💾');
+    wsSend(conn.sock, { t:'helperPolicy', policy: room.helperPolicy });   // srv-2.6.57: the match's own, as everybody else reads it in their `joined`; the loader's page kept the lobby's
+    room.players.forEach(q => { if(q !== meP && q.pub) wsSend(conn.sock, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub }); });   // srv-2.6.57: whoever loads the match sees the seats nobody has come to, as everybody else does
+    stay.forEach(x => joinReply(x.np.sock, room, x.np));
+    room.watchers.forEach(w => watchReply(w.sock, room, w));
+    { const miss = room.players.filter(q => !q.vacant && !q.sock).map(q => q.name);
+      sys(room, p.name + ' loaded the saved match “' + sv.name + '”. 💾' + (miss.length ? ' Not here yet: ' + miss.join(', ') + '. Join with that name and the room’s password to take the seat.' : '')
+        + (bots.length ? ' ' + bots.join(' and ') + ' left: a bot cannot take up a saved game.' : '')); }
     console.log('[save] "' + room.name + '" loaded match "' + sv.name + '" by ' + p.name);
-    rosterUpd(room);
+    rosterUpd(room); scheduleRoomList();
     snapshot();
   },
   leave(conn, room, p, m){
@@ -1659,6 +1737,7 @@ function handle(conn, raw){
                    hasPass: !!(m.pass),                        // v2.5.68 L2: the lobby list shows a lock icon without revealing anything else
                    ledger: [] };                               // v2.5.65: server-authored resource history (see ledgerDiff)
     const p = { name: pname, token: token(), sock: conn.sock, last: Date.now(), off: 0, seatPick: null };
+    connRelease(conn, room, null);
     room.hostToken = p.token;
     room.players.push(p); room.everPop = true;       // v2.6.22: the creator is a seated player -> a legit new room is 'real' at once; only ABANDONED empty shells become squatter targets
     rooms.set(name, room);
@@ -1680,7 +1759,8 @@ function handle(conn, raw){
     if(m.token){
       const p = findByToken(room, String(m.token));
       if(p){
-        if(p.sock && p.sock !== conn.sock) wsClose(p.sock);   // kick the stale socket
+        if(!connRelease(conn, room, p)) return wsSend(conn.sock, { t:'err', msg:'No such room.' });
+        if(p.sock && p.sock !== conn.sock){ wsSend(p.sock, { t:'err', code:'moved', msg:'Your seat is open in another window now.' }); wsClose(p.sock); }   // kick the stale socket. srv-2.6.57: and say why -- a page that is alive behind it came back at once and threw this one out, and so on for ever
         p.sock = conn.sock; p.last = Date.now(); p.off = 0; room.everPop = true;   // v2.6.22: a seated player marks the room real
         conn.room = room; conn.player = p;
         if(m.anon === true) p.anon = true;           // v2.5.68 L2
@@ -1688,9 +1768,11 @@ function handle(conn, raw){
         joinReply(conn.sock, room, p);
         vWarn(conn, m);
         sys(room, p.name + ' reconnected.');
-        rosterUpd(room);
+        rosterUpd(room); bcastLobby(room);
         return;
       }
+      if((room.hasPass && !m.pass) || !m.name)   // srv-2.6.57: a page that comes back by itself, with the token of a seat that is no more, or that has been taken by name since. It has guessed no password, so none is counted as wrong
+        return wsSend(conn.sock, { t:'err', code:'seatGone', msg:'Your seat at this table is no longer kept — join again with your name' + (room.hasPass ? ' and the room’s password.' : '.') });
     }
     // Brute-force throttle on the room password. Behind a Cloudflare tunnel every
     // player shows up as the same loopback address, so a per-IP limit would be useless
@@ -1727,25 +1809,11 @@ function handle(conn, raw){
         const clash = room.players.some(x => !x.vacant && x.name.toLowerCase() === lo) ||
                       room.watchers.some(w => w.name.toLowerCase() === lo);
         if(clash) return wsSend(conn.sock, { t:'err', msg:'That name is taken at this table.' }); }
-      room.watchers.push({ name: pname, sock: conn.sock, ref: refJoin || undefined });
+      if(!connRelease(conn, room, null)) return wsSend(conn.sock, { t:'err', msg:'No such room.' });
+      const w = { name: pname, sock: conn.sock, ref: refJoin || undefined };
+      room.watchers.push(w);
       conn.room = room; conn.watch = true; conn.wname = pname; conn.ref = refJoin;
-      const msg = { t:'joined', room: room.name, spect: true, ref: refJoin || undefined, you: pname,
-                    players: roster(room), watchers: room.watchers.length,
-                    chat: room.chat !== false, specChat: room.specChat !== false, tournLock: room.tournLock || undefined,
-                    srv: VERSION, reactSecs: room.reactSecs || 5, tableView: room.tableView || undefined, l3shape: room.l3shape || undefined, boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined, lobby: !room.started,
-                    helperPolicy: room.helperPolicy || cleanHelperPolicy(null) };   // srv-2.6.55: a spectator hears the table's helper policy like a seated player -- without it their client fell back on its own Tournament mode setting (on in a fresh browser) and showed no action, block, vote or combat at all
-      if(room.escrowSalt) msg.escrowSalt = room.escrowSalt;
-      if(room.turnSeat) msg.turn = room.turnSeat;
-      if(room.matchEnd) msg.matchEnd = room.matchEnd;
-      wsSend(conn.sock, msg);
-      if(maintActive()) wsSend(conn.sock, { t:'sys', msg: maintNotice() });   // v2.6.26: late joiners hear about the drain too
-      if(!room.started) wsSend(conn.sock, lobbyState(room));
-      else {
-        room.players.forEach(q => {
-          if(q.pub) wsSend(conn.sock, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub });
-        });
-        if(room.tally) wsSend(conn.sock, Object.assign({ t:'tally', who: '' }, room.tally));   // srv-2.6.55: and the counts of what is going on, as a rejoining player gets them (v2.6.11)
-      }
+      watchReply(conn.sock, room, w);
       vWarn(conn, m);
       sys(room, pname + ' is watching. 👁');
       rosterUpd(room);
@@ -1758,9 +1826,12 @@ function handle(conn, raw){
     if(ex){
       if(ex.sock && !ex.off)
         return wsSend(conn.sock, { t:'err', msg:'That name is taken in this room.' });
+      if(m.bot === true && room.started && ex.game)       // srv-2.6.57: a bot process that is not the one which sat here (that one has its token). The hand was in the other one; let in, it emptied the seat at its first turn
+        return wsSend(conn.sock, { t:'err', msg:'A bot cannot take up a seat in a game that has begun: the hand was in the process that left.' });
       /* The seat's owner is back without their token (new tab, cleared storage):
          the name + the room password is enough to reclaim an offline seat.   */
-      ex.token = token();                      // fresh credential — the old one is dead
+      if(!connRelease(conn, room, ex)) return wsSend(conn.sock, { t:'err', msg:'No such room.' });
+      { const host = ex.token === room.hostToken; ex.token = token(); if(host) room.hostToken = ex.token; }   // fresh credential — the old one is dead. srv-2.6.57: whoever held the table holds it again; the role stayed with the dead token, and then nobody could start, save or close
       ex.sock = conn.sock; ex.last = Date.now(); ex.off = 0; room.everPop = true;   // srv-2.6.43: a reclaimed seat marks the room real too (the token path always did)
       conn.room = room; conn.player = ex;
       if(m.anon === true) ex.anon = true;            // v2.5.68 L2
@@ -1768,11 +1839,12 @@ function handle(conn, raw){
       joinReply(conn.sock, room, ex);
       vWarn(conn, m);
       sys(room, ex.name + ' reconnected.');
-      rosterUpd(room);
+      rosterUpd(room); bcastLobby(room);       // srv-2.6.57: a lobby's list says at once that they are back
       return;
     }
     if(room.players.length >= MAX_PLAYERS)
       return wsSend(conn.sock, { t:'err', msg:'The room is full ('+MAX_PLAYERS+' seats).' });
+    if(!connRelease(conn, room, null)) return wsSend(conn.sock, { t:'err', msg:'No such room.' });
     const p = { name: pname, token: token(), sock: conn.sock, last: Date.now(), off: 0, seatPick: null };
     room.players.push(p);
     conn.room = room; conn.player = p;
@@ -1824,6 +1896,13 @@ function handle(conn, raw){
   }
 }
 
+/* srv-2.6.57: a connection holds one place. One that creates or joins a room while it still sits somewhere gives that place up first: a lobby seat goes, a
+   seat in a running game is kept as after a lost connection (its player can come back to it by name). False when that was the last one in the very room
+   it is joining, which closed with it. */
+function connRelease(conn, room, p){
+  if(conn.room && !(p && conn.room === room && conn.player === p)) dropPlayer(conn, !conn.room.started);
+  return rooms.get(room.name) === room;
+}
 function dropWatcher(conn){
   scheduleRoomList();                                                          // v2.5.68 L2: spectator counts change
   const room = conn.room;
@@ -2119,7 +2198,7 @@ const srv = http.createServer((req, res) => {
     });
     return;
   }
-  if(req.method === 'GET' && (req.url === '/' || req.url === '/index.html')){
+  if(req.method === 'GET' && /^\/(?:index\.html)?(?:\?|$)/.test(req.url)){   // srv-2.6.57: with or without a query -- PROTOCOL §9's links (/?server=&room=&name=) and every link that something had added to answered 404
     fs.readFile(CLIENT_FILE, (err, data) => {
       if(err){
         res.writeHead(500, { 'Content-Type': 'text/plain' });
@@ -2196,16 +2275,21 @@ srv.on('upgrade', (req, sock) => {
     },
     ctrl: () => connRateOk(conn),                                   // srv-2.6.47: pings and pongs count too
     alive: ()  => { conn.last = Date.now(); if(conn.player) conn.player.last = conn.last; },
-    close: ()  => {
-      if(conn.closed) return;
-      conn.closed = true;
-      LOBBY_CONNS.delete(conn);   // v2.6.8: the debounced roomList push only self-prunes when a ROOM event schedules it — on a quiet server, hello'd-then-closed browsers otherwise accumulate forever (each holding a socket reference). Deleting here makes close the primary cleanup; the prune in scheduleRoomList stays as belt-and-braces for any path that misses this.
-      if(conn.player && conn.player.sock === conn.sock) dropPlayer(conn, false);
-    }
+    close: ()  => connClosed(conn)
   });
   conns.add(conn);
   sock.on('close', () => conns.delete(conn));
 });
+
+/* The line is gone, by the browser's word or because it fell silent (below). A seat is kept for its player; srv-2.6.57: whoever watched is taken off the list.
+   Until srv-2.6.56 they stayed on it for as long as the room lived: the count was wrong, their place under the cap was taken, and so was their name when
+   they came back. */
+function connClosed(conn){
+  if(conn.closed) return;
+  conn.closed = true;
+  LOBBY_CONNS.delete(conn);   // v2.6.8: the debounced roomList push only self-prunes when a ROOM event schedules it — on a quiet server, hello'd-then-closed browsers otherwise accumulate forever (each holding a socket reference). Deleting here makes close the primary cleanup; the prune in scheduleRoomList stays as belt-and-braces for any path that misses this.
+  if(conn.watch || (conn.player && conn.player.sock === conn.sock)) dropPlayer(conn, false);
+}
 
 /* ---------- Keepalive & cleanup ----------
    Every 30s we (a) reap any socket we haven't heard from in 75s and (b) send a
@@ -2234,6 +2318,11 @@ setInterval(() => {
     if(!room.everPop && now - room.created > NEVER_POP_GRACE_MS){   // v2.6.22: never-seated shell -> short grace, then vac it (squatter sweep)
       rooms.delete(name); scheduleRoomList();
       console.log('[room] "' + name + '" reaped (never seated anyone in ' + Math.round(NEVER_POP_GRACE_MS/60000) + ' min)');
+      return;
+    }
+    if(!room.players.length && !(room.watchers || []).some(w => w.sock)){   // srv-2.6.57: a lobby whose last player was moved out of it, and nobody else is there
+      rooms.delete(name); scheduleRoomList();
+      console.log('[room] "' + name + '" closed (nobody in it)');
       return;
     }
     const allOff = room.players.every(p => !p.sock);
@@ -2292,9 +2381,11 @@ function roomSnap(r){
     tableSetup: !!r.tableSetup,
     tableLayout: r.tableLayout || null,   // srv-2.6.46
     botcfg: r.botcfg || null,
+    tally: r.tally,                       // srv-2.6.57: the counters of a block, a vote or a combat. The server had none after a restart, and the first strike threw the table back to the range, with one combatant
     players: r.players.map(p => ({ name: p.name, token: p.token, seatPick: p.seatPick || null, muted: !!p.muted, vacant: !!p.vacant, anon: !!p.anon || undefined,
       bot: p.bot ? true : undefined,
       vp: p.vp || 0, out: !!p.out, vpSeat: p.vpSeat || undefined, vpLast: p.vpLast || undefined, game: p.game || null, handBlob: p.handBlob || null,   // srv-2.6.48: + vpSeat
+      pubAt: p.pubAt || undefined, pubLine: p.pubLine || undefined, v: p.v || undefined, handFor: p.handFor,   // srv-2.6.57
       pubOwn: p.pubOwn || null }))   // srv-2.6.52: the seat's own board (hidden names kept, like a named save's pubOwn) -- a restart kept the decks and lost the boards, so a player back on another device, or after clearing the browser, had nothing to restore
   };
 }
@@ -2306,6 +2397,7 @@ function roomUnsnap(r){
   const players = (r.players || []).map(p => ({ name: cleanName(p.name), token: p.token, seatPick: p.seatPick || null, muted: !!p.muted, vacant: !!p.vacant, anon: !!p.anon,   // srv-2.6.47: cleanName -- a name stored by srv-2.6.46 may carry a quote, and every lookup now cleans what it is given. srv-2.6.48: that comment had been put IN FRONT of seatPick / muted / vacant / anon, so srv-2.6.47 restored none of them (an open seat came back as an offline seat its old name could reclaim; a muted player came back unmuted)
     sock: null, last: Date.now(), off: Date.now(), bot: p.bot === true ? true : undefined,
     vp: p.vp || 0, out: !!p.out, vpSeat: (p.vpSeat | 0) || undefined, vpLast: (p.vpLast | 0) || undefined, game: p.game || null, handBlob: p.handBlob || null,   // srv-2.6.48: + vpSeat
+    pubAt: Number.isFinite(p.pubAt) && p.pubAt > 0 ? p.pubAt : undefined, pubLine: Number.isFinite(p.pubLine) && p.pubLine > 0 ? (lineLast = Math.max(lineLast, p.pubLine), p.pubLine) : undefined, v: typeof p.v === 'string' ? cleanName(p.v).slice(0, 12) : undefined, handFor: Number.isFinite(p.handFor) ? p.handFor : undefined,
     ...seatBoards(p.pubOwn) }));   // srv-2.6.52: the own board back, and the public one others are sent (joinReply) made from it
   const bc = (r.botcfg && typeof r.botcfg === 'object') ? botcfgMerge(r.botcfg.tempo, r.botcfg.waitSecs, null) : null;
   const mm = r.matchMins | 0;
@@ -2315,7 +2407,7 @@ function roomUnsnap(r){
     matchEnd: r.matchEnd || null, reactSecs: r.reactSecs || 5, escrowSalt: r.escrowSalt || token(),
     helperPolicy: cleanHelperPolicy(r.helperPolicy),
     chat: r.chat !== false, specChat: r.specChat !== false, started: r.started !== false, tournLock: !!r.tournLock, hasPass: !!r.hasPass, ledger: Array.isArray(r.ledger) ? r.ledger.slice(-800) : [],
-    timeCalled: !!r.timeCalled, watchers: [],
+    timeCalled: !!r.timeCalled, watchers: [], tally: r.tally === null ? null : r.tally && typeof r.tally === 'object' && ['block', 'vote', 'combat', 'free'].includes(r.tally.mode) ? r.tally : undefined,
     boardMode: r.boardMode === 'classic' ? 'classic' : 'structured', refHash: (typeof r.refHash === 'string' && r.refHash) ? passUpgrade(r.refHash) : null,
     tableSetup: r.boardMode === 'classic' && r.tableSetup === true,   // srv-2.6.44: re-validated as the create path stores it
     tableLayout: (r.boardMode === 'classic' && r.tableLayout === 'large') ? 'large' : null,   // srv-2.6.46: re-validated the same way
@@ -2343,9 +2435,9 @@ function snapshot(sync){
    from a socket that is not at a table schedules nothing. What is left: a hard crash inside those 250 ms (or 2 s for a
    board) -- the draw has reached the player by then. */
 const SNAP_FAST_MS = 250, SNAP_SLOW_MS = 2000;
-const SNAP_SKIP = new Set(['hello', 'log', 'chat', 'say', 'decide', 'tally', 'fx', 'revealHand', 'logTo', 'openHand', 'tool', 'roll',
+const SNAP_SKIP = new Set(['hello', 'log', 'chat', 'say', 'decide', 'fx', 'revealHand', 'logTo', 'openHand', 'tool', 'roll',
                            'ledgerGet', 'listSaves', 'browse', 'edgePass', 'edgeTake', 'give', 'recall', 'recalled', 'ctrl']);
-const SNAP_SLOW = new Set(['board', 'handEscrow']);
+const SNAP_SLOW = new Set(['board', 'handEscrow', 'tally']);
 let snapT = null, snapAt = 0, snapN = 0;
 function scheduleSnapshot(ms){
   const at = Date.now() + ms;
@@ -2358,7 +2450,7 @@ function scheduleSnapshot(ms){
 function snapAfter(conn, m, hadRoom){
   if(!m || SNAP_SKIP.has(m.t)) return;
   if(!(hadRoom || (conn && conn.room))) return;           // a socket that is not at a table changed no table
-  scheduleSnapshot(SNAP_SLOW.has(m.t) ? SNAP_SLOW_MS : SNAP_FAST_MS);
+  scheduleSnapshot(SNAP_SLOW.has(m.t) && !(m.t === 'tally' && conn.room && !conn.room.tally) ? SNAP_SLOW_MS : SNAP_FAST_MS);   // srv-2.6.57: that a combat is over is written at once, or a server that is killed just then begins it again on every page
 }
 function restore(){
   try{
@@ -2428,9 +2520,11 @@ function saveUnsnap(s){
   });
   return s;
 }
-/* a self-contained snapshot of a started game, including every seat's public board */
+/* a self-contained snapshot of a started game, including every seat's public board. srv-2.6.57: a copy through and through -- a save held the live piles
+   themselves, so every card drawn after it left it too, on disk at the next write, and a room loaded from it went on taking from it */
+const deepCopy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
 function buildSave(room, name){
-  return {
+  return deepCopy({
     name, savedAt: Date.now(), touchedAt: Date.now(), roomName: room.name, passHash: room.passHash,   // H1-e: touchedAt drives the 90-day TTL; save AND load refresh it
     started: true, turnSeat: room.turnSeat || 1,
     escrowSalt: room.escrowSalt || null,
@@ -2448,7 +2542,20 @@ function buildSave(room, name){
       game: q.game || null, pub: q.pub || null, pubOwn: q.pubOwn || q.pub || null,
       handBlob: q.handBlob || null
     }))
-  };
+  });
+}
+/* srv-2.6.57: whom the save caught in the middle of a move. The piles are the server's and change at once; the board and the hand that belong to them come
+   from the page about a second later. Every board says how many cards its page believes are in its two piles, so a seat whose numbers are not the piles' is
+   on its way: a card may be missing from its hand in the save. Not a bot's (it keeps its hand itself), nor an open or an ousted seat's. */
+function seatsMidMove(room){
+  return room.players.filter(q => !q.vacant && !q.out && !q.bot && q.game && q.game.lib && q.game.crypt && q.pub && q.pub.counts
+    && (q.pub.counts.library !== q.game.lib.length || q.pub.counts.crypt !== q.game.crypt.length)).map(q => q.name);
+}
+/* srv-2.6.57: whose hand the save does not hold as it is now: the board says that there is one, and no sealed copy of it has come, or one that came with a
+   board that counted another number (handFor) (a page older than v2.6.197 that came back once
+   sends it only when it changes; a player who goes on without a copy; another client that keeps none). */
+function seatsNoHand(room){
+  return room.players.filter(q => !q.vacant && !q.out && !q.bot && q.pub && q.pub.counts && q.pub.counts.hand > 0 && (!q.handBlob || (q.handFor !== undefined && q.handFor !== q.pub.counts.hand))).map(q => q.name);
 }
 /* srv-2.6.52 (the hosting plan's D4 said 'per room'; the code counted per password): a save belongs to the room NAME and
    the password it was saved under. Two groups that happen to share a password ('vtes') saw, overwrote and deleted each
@@ -2467,7 +2574,7 @@ function saveList(room){
     .filter(s => saveGroupOk(s, room))
     .sort((a, b) => b.savedAt - a.savedAt)
     .map(s => ({ name: s.name, savedAt: s.savedAt, roomName: s.roomName,
-                 turn: s.turnSeat || 1, players: (s.players || []).filter(q => !q.vacant).map(q => q.name) }));   // srv-2.6.48: an open seat is nobody's
+                 turn: s.turnSeat || 1, turnOf: ((s.players || [])[(s.turnSeat || 1) - 1] || {}).name || undefined, players: (s.players || []).filter(q => !q.vacant).map(q => q.name) }));   // srv-2.6.48: an open seat is nobody's
 }
 
 /* Match clocks: call time once when a room's clock runs out */
