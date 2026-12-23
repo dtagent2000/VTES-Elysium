@@ -211,13 +211,16 @@ function inWords(l){ const out = [], put = (k, w) => out.push({ k, w });
 const PLUS = /^(?:blood|life|pool|stealth|intercept|bleed|strength|votes|capacity|hand|hunt|mpa|dpa|transfers|counter)$/, GIFT = /^(?:unlock|rescue|wake|level|prevent|maneuver|press|strikes|strike|play|attempt|retarget)$/, HARM = /^(?:lock|torpor|burn|damage|must|fight|diab|control|abstain)$/;
 const sign = n => typeof n === 'number' ? Math.sign(n) : isObj(n) ? sign(typeof n.n === 'number' ? n.n : typeof n.upTo === 'number' ? n.upTo : 1) : 1;
 function does(e, ref){   // 1 good for `ref`, -1 bad, 0 nothing that tells
+  if (ref === 'bearer' && isObj(e.to) && e.to.side === 'bearer' && HARM.test(e.do)) return -1;                                   // what the card does to the others of the bearer's Methuselah (Mind of a Killer)
   if (e.do === 'move') return e.to === ref ? 1 : e.from === ref ? -1 : 0; if (e.of === ref) return e.do === 'put' ? (/^(?:ready|play)$/.test(e.to) ? 1 : -1) : e.do === 'control' ? -1 : 0; if (e.to !== ref) return 0;
   if (PLUS.test(e.do)) return e.n === undefined ? 0 : e.do === 'counter' && !/^(?:blood|life)$/.test(e.of || '') ? 0 : sign(e.n); if (GIFT.test(e.do)) return 1; if (HARM.test(e.do)) return -1; if (e.do === 'cannot') return e.of === 'target' || e.of === 'burn' ? 1 : -1;
   if (e.do === 'is' && isObj(e.a)) return e.a.titled === false ? -1 : e.a.titled || e.a.titles ? 1 : 0; return 0;
 }
+const acts = x => (x.if || []).some && (x.if || []).some(c => isObj(c) && isObj(c.is) && c.is.who === 'bearer' && isObj(c.is.a) && c.is.a.acting === true);
 function helps(lines, l, k){
   const all = x => [].concat(x.fx || [], ...(Array.isArray(x.or) ? x.or.map(o => o.fx || []) : [])).filter(e => !e['?']); let good = 0, bad = 0; const see = v => { if (v > 0) good++; else if (v < 0) bad++; };
-  all(l).forEach(e => see(does(e, k))); if (k === 'aim' && l.goes && l.goes.to === 'aim') for (const x of lines) if (x.on !== 'play' && (!x.at || !l.at || J(x.at) === J(l.at))){ if (x.on === 'use' && x.who && x.who.is === 'bearer') good++; all(x).forEach(e => see(does(e, 'bearer'))); }
+  all(l).forEach(e => see(does(e, k))); if (k === 'aim' && l.goes && l.goes.to === 'aim') for (const x of lines) if (x.on !== 'play' && (!x.at || !l.at || J(x.at) === J(l.at))){ const E = all(x), rid = E.length && E.every(e => e.do === 'burn' && e.to === 'card'); if (x.on === 'use' && x.who && x.who.is === 'bearer'){ if (rid && (x.act || x.price)) bad++; else if (!rid) good++; }
+    if (acts(x) && E.some(e => e.do === 'intercept' && e.to !== 'bearer' && sign(e.n) > 0)) bad++; E.forEach(e => see(does(e, 'bearer'))); }   // what the bearer may pay to be rid of is no gift, nor what helps those who block him (Soul Painting)
   return bad ? false : good ? true : undefined;
 }
 /* ---- two lists of lines set beside each other: the pairing that agrees most ---- */
