@@ -84,7 +84,7 @@ jobs:
       - name: The bot bundle beside the suite (the root release; never committed under client/)
         run: |
           cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
-          for f in elysium-cards.js elysium-cards.json; do if [ -f "../$f" ]; then cp "../$f" .; fi; done      # the shared card file, once a bot release has it (client v2.7.1 works without)
+          for f in elysium-cards.js elysium-cards.json; do if [ -f "../$f" ]; then cp "../$f" .; fi; done      # the shared card file, once a bot release has it (client v2.7.5 works without)
       - name: The public repository's name and quote scan on the lines this pull request adds (client v2.6.190)
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: python3 tools/public-scan.py --diff HEAD^1..HEAD

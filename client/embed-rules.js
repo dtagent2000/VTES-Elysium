@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   embed-rules.js v1.1.0 (client v2.7.1; v1.0.0 at v2.6.193) -- the rules module INTO the client
+   embed-rules.js v1.1.0 (client v2.7.5; v1.0.0 at v2.6.193) -- the rules module INTO the client
    ------------------------------------------------------------
    elysium-rules.js is the source of the rules engine (its suite is test-rules.js). The client is one file with no
    network dependencies, so it carries the engine as a block of its main <script>, between the markers

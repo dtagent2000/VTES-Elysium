@@ -435,7 +435,7 @@ function pubOf(r, c){
     cards: T.map((t, i) => ({ id: t.id, name: t.n, kind: t.kind, zone: t.zone, x: r.int(1000), y: r.int(600), locked: r.p(0.3), faceDown: t.fd, blood: t.b || 0, blue: 0, green: r.int(3), counters: r.p(0.1) ? ['+1 stealth'] : [], owner: r.p(0.1) ? X.who(r, c) : undefined,
       host: i && r.p(0.1) ? T[0].id : undefined, attached: i ? undefined : T.slice(1, 3).map(q => q.id), actSt: r.p(0.1) ? 'played' : undefined, _avSeq: r.p(0.2) ? 1e12 + r.int(1e6) : undefined, path: r.p(0.05) ? 'Caine' : undefined, sup: r.p(0.1) ? 'dom' : undefined, born: r.p(0.08) ? bornOf(r) : undefined })) };
 }
-const bornOf = r => ({ kind: r.of(['vampire', 'ally']), cap: r.of([undefined, 1, 4]), clan: r.of([undefined, 'Ventrue', 'Banu Haqim']), sect: r.of([undefined, 'Camarilla']), disc: r.p(0.3) ? ['dom', 'FOR'] : undefined });      // srv-2.7.1: a library card that has become a minion
+const bornOf = r => ({ kind: r.of(['vampire', 'ally']), cap: r.of([undefined, 1, 4]), clan: r.of([undefined, 'Ventrue', 'Banu Haqim']), sect: r.of([undefined, 'Camarilla']), disc: r.p(0.3) ? ['dom', 'FOR'] : undefined });      // srv-2.7.4: a library card that has become a minion
 const cardsOf = (r, c) => c.hand.slice(0, 8).map(n => ({ name: n, kind: 'lib' }));
 const MAKE = {
   board: (r, c) => { moveCards(r, c); return { pub: pubOf(r, c), undo: r.p(0.1) || undefined }; }, botcfg: r => ({ tempo: r.of(['standard', 'adaptive', 'turn']), waitSecs: r.span(1, 8) }),

@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.7.1';   // srv-2.7.1 (23 Dec 2026, WHAT LIES IN PLAY; ships with client v2.7.1): hands out `/elysium-cards.json` and `/elysium-cards.js`, the shared card file, beside the bots' files when they are there. A card in a pub and in a give keeps `born`, what a library card has become (kind, capacity, clan, sect, Disciplines), cleaned key by key. No new verb; a client of 2.7.0 plays on as before.
+const VERSION = '2.7.4';   // srv-2.7.4 (23 Dec 2026, WHAT LIES IN PLAY; ships with client v2.7.5): hands out `/elysium-cards.json` and `/elysium-cards.js`, the shared card file, beside the bots' files when they are there. A card in a pub and in a give keeps `born`, what a library card has become (kind, capacity, clan, sect, Disciplines), cleaned key by key. No new verb; a client of 2.7.0 plays on as before.
 /*@@CORE-BEGIN@@ elysium-core.js, written here by embed-core.js: edit that file and run the tool, never this copy */
 const CORE=(function(){
   const VERSION='1.0.0', PLAY_V=1, PLAY_MAX=600;                                            // PLAY_MAX: a modifier with a target is about 220 characters; a field longer than this after the cleaning is dropped, and the line goes on without it
@@ -857,7 +857,7 @@ function watchReply(sock, room, w){
 const MAX_PILE = 250, MAX_PUB_CARDS = 400;
 
 function cleanSym(s){ return cleanCard(String(s || '').replace(/["']/g,'')); }   // srv-2.6.47: a clan or path name never holds a quote
-function cleanBorn(b){                                             // srv-2.7.1: { kind: 'vampire' | 'ally', cap, clan, sect, disc }, on a card of a board and on one that is given
+function cleanBorn(b){                                             // srv-2.7.4: { kind: 'vampire' | 'ally', cap, clan, sect, disc }, on a card of a board and on one that is given
   if(!b || typeof b !== 'object' || Array.isArray(b) || !/^(?:vampire|ally)$/.test(b.kind)) return undefined;
   const word = s => typeof s === 'string' ? cleanSym(s).slice(0, 40).trim() || undefined : undefined;
   return { kind: b.kind, cap: Number.isFinite(+b.cap) && b.cap !== null ? Math.max(0, Math.min(20, Math.round(+b.cap))) : undefined, clan: word(b.clan), sect: word(b.sect),
@@ -951,7 +951,7 @@ function sanitizePub(pub, keepHidden){
       actSt: (c.actSt === 'played' || c.actSt === 'resolved') ? c.actSt : undefined,             // v2.5.62: Played-tab action batching for opponents' cards (client sent it; whitelist dropped it)
       _avSeq: (+c._avSeq > 0 && +c._avSeq < 1e15) ? Math.round(+c._avSeq) : undefined, // v2.5.62: wall-clock play order — the cross-seat Played-tab interleave was broken online without it
       path: c.path ? (cleanSym(String(c.path)).slice(0, 40).trim() || undefined) : undefined,          // v2.5.62: chosen-path badge on remote cards (crypt-only + chosen-only enforced client-side per the v2.5.72 merge decision)
-      born: (c.faceDown && !keepHidden) ? undefined : cleanBorn(c.born),                         // srv-2.7.1: a library card that has become a minion (The Embrace): what it counts as
+      born: (c.faceDown && !keepHidden) ? undefined : cleanBorn(c.born),                         // srv-2.7.4: a library card that has become a minion (The Embrace): what it counts as
       sup: (typeof c.sup === 'string' && /^[a-z]{3}$/i.test(c.sup)) ? c.sup.toLowerCase() : undefined, // v2.5.62: superior-discipline trigram badge on remote library cards
       as: (c.as === undefined || (c.faceDown && !keepHidden)) ? undefined : CORE.cleanAs(AS_ROOM, 1, c.as)   // srv-2.7.0: how the card on the table was played, in the play event's words; it goes the way of the name
     });
@@ -1388,7 +1388,7 @@ const GAME_HANDLERS = {
       counters: Array.isArray(card.counters) ? card.counters.slice(0, 12).map(cleanCard).filter(Boolean) : [],
       as: card.faceDown ? undefined : CORE.cleanAs(coreRoom(room), room.players.indexOf(p) + 1, card.as),   // srv-2.7.0: how it was played
       owner: cleanName(card.owner) || p.name,                       // auto-stamp the giver (srv-2.6.47: a name, cleaned like one)
-      born: cleanBorn(card.born),                                   // srv-2.7.1
+      born: cleanBorn(card.born),                                   // srv-2.7.4
       attachTo: m.attachTo ? (cleanId(String(m.attachTo)) || null) : null,   // srv-2.6.47: a card id
       rx: typeof m.rx === 'number' ? Math.max(0, Math.min(1, m.rx)) : null,
       ry: typeof m.ry === 'number' ? Math.max(0, Math.min(1, m.ry)) : null
@@ -2398,7 +2398,7 @@ const srv = http.createServer((req, res) => {
        elysium-twd-archetypes.json. In node the bot reads them beside itself; in a browser the client fetches
        them from here and hands them to the bot (twdProfile / twdArchetypes). Still an exact Set.has(req.url) --
        nothing decoded, nothing pattern-matched -- and still purged at the edge on deploy (four URLs now).
-       srv-2.7.1: + the shared card file, elysium-cards.json (what every card does, line by line, from the bot
+       srv-2.7.4: + the shared card file, elysium-cards.json (what every card does, line by line, from the bot
        project's release): the page asks for it when cards lie on a table, bots or no bots, and works without it.
        Its .js twin is what a page opened from disk reads. */
     const nm = req.url.slice(1);

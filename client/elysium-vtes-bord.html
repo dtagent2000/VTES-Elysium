@@ -272,7 +272,7 @@ body.stgon #playedOverlay{top:calc(var(--stg-bottom,150px) - 5px) !important; mi
 #stage .stgDeck.on{top:calc(100% + var(--stg-tray,0px) - 3px)}
 body.stgon #playedOverlay #avResolver{display:none}
 .card.stgcan{outline:1.5px solid rgba(214,181,106,.72); outline-offset:2px; border-radius:7px}
-.usem{position:absolute; left:5px; top:5px; width:9px; height:9px; border-radius:50%; z-index:6; background:radial-gradient(circle at 35% 30%, #f6e3a8, #b88d3c 70%); box-shadow:0 0 0 1.5px rgba(20,14,8,.8); cursor:help}   /* v2.7.1: this card can be used now (useMarks) */
+.usem{position:absolute; left:5px; top:5px; width:9px; height:9px; border-radius:50%; z-index:6; background:radial-gradient(circle at 35% 30%, #f6e3a8, #b88d3c 70%); box-shadow:0 0 0 1.5px rgba(20,14,8,.8); cursor:help}   /* v2.7.5: this card can be used now (useMarks) */
 .card.down > .usem{display:none}
 .card.kbcur{outline:3px solid var(--brass) !important; outline-offset:3px}   /* the keyboard's mark (kbShow) */
 .rh.stgcan, .card.stguse{box-shadow:0 0 0 2px #8fae7a, 0 0 14px rgba(143,174,122,.6)}
@@ -1068,7 +1068,7 @@ body.lite #emptyToolRow, body.lite #emptyPlayLine, body.lite #btnEmptyOffline, b
 #menu .mi.tuthi,#submenu .mi.tuthi,#submenu2 .mi.tuthi{ background:#3a2a12; box-shadow:inset 0 0 0 1.5px var(--brass,#b08d4f), 0 0 12px 1px rgba(212,164,90,.45); }
 #menu .sep,#submenu .sep,#submenu2 .sep{height:1px; background:#2b2110; margin:4px 0}
 .mi.has-sub::after{content:'▸'; float:right; margin-left:16px; color:var(--brass2)}
-#menu .mi.use,#submenu .mi.use,#submenu2 .mi.use{white-space:normal; max-width:min(400px,calc(100vw - 40px)); line-height:1.32}   /* v2.7.1: what a card in play lets one do, in its own words */
+#menu .mi.use,#submenu .mi.use,#submenu2 .mi.use{white-space:normal; max-width:min(400px,calc(100vw - 40px)); line-height:1.32}   /* v2.7.5: what a card in play lets one do, in its own words */
 .mi.use small{display:block; margin-top:2px; font-size:11.5px; color:#d99a80} .mi.use.no{color:var(--bone2)} .mi.use.two small{color:var(--bone2)}
 #overlay{position:fixed; inset:0; background:rgba(5,4,2,.78); z-index:20000; display:none; align-items:center; justify-content:center}   /* v2.6.0: was 800 -- an old, isolated number nothing else referenced. Board chrome (docks/pool-globe/tooltips/drag-ghosts) grew up to z:9999 over many versions without anyone revisiting this; l4mode boards ALSO carry the l3mode class (added together, not swapped -- see l4on()/the 'l2mode l3mode l4mode l2cols' class lists), so #edge's L3 z:4700 rule rides along onto the L4 board too, and 4700 > 800 let it visually sit over the tutorial's "continue to next section?" uiConfirm. 20000 clears the entire board-chrome cluster with headroom, while staying well below the tutorial-overlay tier (#tutEnd/#helpOverlay etc. at 100000+), which is deliberately always on top, even over modals. */
 #overlay.duo{ gap:16px; }
@@ -3611,7 +3611,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.7.2';   // v2.7.2 (23 Dec 2026, THE PAGE ASKS THE RULES; pure client, srv-2.7.1 unchanged -- purge the client; no new verb or field; rules engine 1.5.0; bot v0.7.3 beside): what the rulebook says between the cards stands once, in the rules file, and the Stage asks it. A minion whose attempt to block has failed may try again, with the intercept it was given. What an attempt costs is asked for and paid, also when the price is printed on the acting minion or told while the attempt stands; it can be paid by hand, and block and price are one step back. What is printed on your own acting minion is told to a bot. A bleed is one sum, worked out anew when something it hangs on changes. A title is worth nothing at least, a vampire's votes may stand below nothing, and what a referendum takes from a group is counted. Two of your own who contest one title settle it between them. After an action that a card has ended nothing more is offered, after one that was blocked or failed it is. An action whose minion is gone, or whose target is, asks what becomes of it. A strike that cannot be dodged lands on the one who dodges. A new table forgets the old one
+const VERSION='2.7.6';   // v2.7.6 (23 Dec 2026, THE PAGE ASKS THE RULES; pure client, srv-2.7.4 unchanged -- purge the client; no new verb or field; rules engine 1.5.0; bot v0.7.3 beside): what the rulebook says between the cards stands once, in the rules file, and the Stage asks it. A minion whose attempt to block has failed may try again, with the intercept it was given. What an attempt costs is asked for and paid, also when the price is printed on the acting minion or told while the attempt stands; it can be paid by hand, and block and price are one step back. What is printed on your own acting minion is told to a bot. A bleed is one sum, worked out anew when something it hangs on changes. A title is worth nothing at least, a vampire's votes may stand below nothing, and what a referendum takes from a group is counted. Two of your own who contest one title settle it between them. After an action that a card has ended nothing more is offered, after one that was blocked or failed it is. An action whose minion is gone, or whose target is, asks what becomes of it. A strike that cannot be dodged lands on the one who dodges. A new table forgets the old one
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.5.0';
@@ -8785,7 +8785,7 @@ function handMax(){ return Math.max(0, state.maxHand+handGives().n); }          
 function handGives(){                                                              // the cards of hand size that cards in play give or take: { n, by:[[name, n]] }. Read from the table every time and stored nowhere, so it is right when such a card comes, goes, is stolen or is taken back with Undo [rulebook:drawing-cards] [advanced:6.8.1]
   const o={ n:0, by:[] }, me=stgMe(), T=stgT(); if(!me || !replOn()) return o; T.live.concat(T.live.indexOf(me)<0 ? [me] : []).forEach(s=>stgCards(s).forEach(k=>{ const i=stgInfo(k); if(!i || !/hand size/.test(i.text) || stgHalf(k, s) || useKnown(k, s, 'hand')) return;
     const h=k.host ? stgCards(s).find(x=>x && x.id===k.host) : k; if(!h || h.faceDown || (h.zone!=='ready' && h.zone!=='torpor') || !stgInPlay(k, s)) return;
-    stgRead('handSize', stgText(k, s)).forEach(g=>{ if((g.ready && h.zone!=='ready') || (g.fewer && !(stgStanding(RULES.predatorOf(T, s))>stgStanding(s))) || !(g.who==='all' || (g.who==='me' ? s===me : RULES.preyOf(T, s)===me))) return; const n=g.per ? g.n*stgCtrs(k) : g.n; if(n){ o.n+=n; o.by.push([k.name, n]); } }); })); useSeat('hand').map(N=>[N.from.name, N.n]).concat(useHand()).forEach(x=>{ o.n+=x[1]; o.by.push(x); }); return o;   // v2.7.1: '+2 hand size until the end of the turn'
+    stgRead('handSize', stgText(k, s)).forEach(g=>{ if((g.ready && h.zone!=='ready') || (g.fewer && !(stgStanding(RULES.predatorOf(T, s))>stgStanding(s))) || !(g.who==='all' || (g.who==='me' ? s===me : RULES.preyOf(T, s)===me))) return; const n=g.per ? g.n*stgCtrs(k) : g.n; if(n){ o.n+=n; o.by.push([k.name, n]); } }); })); useSeat('hand').map(N=>[N.from.name, N.n]).concat(useHand()).forEach(x=>{ o.n+=x[1]; o.by.push(x); }); return o;   // v2.7.5: '+2 hand size until the end of the turn'
 }
 function stgStanding(s){ return s ? stgCards(s).filter(k=>k && k.zone==='ready' && !k.faceDown && !k.host && isMinionPub(k) && !stgHalf(k, s)).length : 0; }   // how many ready minions a Methuselah controls
 function handWatch(){                                                              // a card in play has changed my hand size: the hand is filled to it, or its player is told to discard down to it -- 'immediately' [rulebook:drawing-cards]
@@ -9162,7 +9162,7 @@ function playSheetPaint(){
   el.style.width=small ? (w-16)+'px' : ''; const b=el.getBoundingClientRect(), bw=b.width||300, bh=b.height||180, pt=_psPt||{ x:X0+w/2, y:Y0+h*.6 }, up=pt.y>Y0+h/2, x=small ? X0+8 : Math.max(X0+8, Math.min(X0+w-bw-8, pt.x-bw/2)), y=small ? Y0+h-bh-8 : Math.max(Y0+56, Math.min(Y0+h-bh-8, up ? pt.y-bh-22 : pt.y+22)); el.style.left=Math.round(x)+'px'; el.style.top=Math.round(Math.max(Y0+4, y))+'px';
   const f=el.querySelector && (el.querySelector('.pri') || el.querySelector('[data-ps="x"]') || el.querySelector('button')); if(f && f.focus) f.focus({ preventScroll:true });   // Enter is the red answer; where there is none -- a warning -- it is Cancel
 }
-/* ===== USING A CARD IN PLAY (v2.7.1) =====
+/* ===== USING A CARD IN PLAY (v2.7.5) =====
    What a card that lies on the table lets somebody do, and what it does by itself. RULES.inplay knows it (section 16 of elysium-rules.js): from the shared card file, where an entry was read from the very
    words KRCG has for the card now, else out of those words. This is the page's half: the table as that section reads it (useTable), the rows of a card's menu (useItems), the buttons of the Stage (useBtns), the
    quiet mark on a card of mine that can be used now (useMarks), what is due in a phase (useRem), the questions (useGo) and the doing (useDo).
@@ -9893,7 +9893,7 @@ function cardMenu(c,x,y){
   } else {
     if((c.owner||'') && (c.owner||'')!==(net.you||'') && ((net.hot&&!inRoom())||(inRoom()&&!net.spect)))
       items.push({label:'\u21aa Give back to '+(c.owner||''), fn:()=>giveBack(c)});   // v2.5.62 (2.4.a): the holder-side mirror of the owner's "Take back"
-    { const U=useItems(stgMe(), c); if(U.length) items.push(...U, '-'); }   // v2.7.1: what the card, and what lies on it, lets me do
+    { const U=useItems(stgMe(), c); if(U.length) items.push(...U, '-'); }   // v2.7.5: what the card, and what lies on it, lets me do
     if(c.zone==='ready' && isMinion(c)){
       const act=(verb,fxv,resolve=true,undir=false)=>()=>minionAct(c, verb, fxv, resolve, undir);   // v2.6.187: the four bodies are minionAct / minionBleed / minionBleedAdd / minionReduce now -- one path for this menu and the bot ring
       const actBleed=n=>()=>minionBleed(c, n);
@@ -9933,7 +9933,7 @@ function cardMenu(c,x,y){
         {label:'Undirected card action', title:'Equip, recruit, employ and other undirected actions: +1 stealth, and both predator and prey may block', fn:act('takes an undirected action.','acts',true,true)}
       ]});
       items.push({label:'Combat', sub:cmbMenu(c)});   // v2.6.129: range / strike / press as log lines + the shared combat state -- not actions (no lock, no batch close), like Cast votes
-      { const U=useItemsBy(c); if(U.length) items.push({ label:'With other cards in play', sub:U }); }   // v2.7.1: what it can do with a card that lies elsewhere
+      { const U=useItemsBy(c); if(U.length) items.push({ label:'With other cards in play', sub:U }); }   // v2.7.5: what it can do with a card that lies elsewhere
     } else if(COUNTER_ZONES.includes(c.zone)){
       items.push({label:'Card action', fn:()=>{
         dfxCancel();   // v2.6.115: a counter-zone card action is an action like any other
@@ -10192,7 +10192,7 @@ function snapshot(){
     drawHistory:[...state.drawHistory],
     cryptDrawHistory:[...state.cryptDrawHistory], discardHistory:[...state.discardHistory],   // v2.5.46: symmetric with drawHistory - keeps "Undo last influence/discard" exact after snapshot-undos (JSON.stringify deep-copies, so entries never alias live state)
     owed:(state.owed||[]).map(e=>({ ...e })),   // v2.6.194: undoing a play also undoes its waiting replacement
-    uses:(state.uses||[]).slice(),   // v2.7.1: and a use that is taken back has not been used
+    uses:(state.uses||[]).slice(),   // v2.7.5: and a use that is taken back has not been used
     target:state.target||null, targetUsed:state.targetUsed||undefined,   // v2.6.175: undo puts back the flag the aim had before the undone line
     edgeTok:edgeTokNow(),   // v2.5.46: the FREE Edge token's felt position - mirrors serializeGame's edgeTok (the state.target dual-transport lesson, now applied to tokens)
     zones:Object.fromEntries(Object.entries(state.zones).map(([k,v])=>[k,[...v]])),
@@ -10224,7 +10224,7 @@ function undoStep(){                // the step that what happens now belongs to
   pushUndo(); const e=undoTop(); if(e && e.s!==undefined) return e; const n={ s:snapshot(), label:'', at:Date.now(), m:stgMemo() }; undoStack.push(n); return n;
 }
 function undoNote(k, v){ const e=undoTop(), j=e && e.s!==undefined && (e.j=e.j||{}); if(j) j[k]=typeof v==='number' && k!=='act' ? (j[k]|0)+v : v; }   // what a step has told the table besides moving my cards, for stgUndone: play (a card), act (the action it began) and did, add / red (the bleed), a / b and try (the block's counters), blk (the attempt a card made by itself), to (a bounce), avr (a combat's counters after it)
-function undoMore(k, v){ const e=undoTop(), j=e && e.s!==undefined && (e.j=e.j||{}); if(j) (j[k]=j[k]||[]).push(v); return v; }   // v2.7.1: ... and of what there may be several in one step: dues (what waits for a moment of this action), fell (a row under the Stage that was pressed), owe (what somebody else was asked to pay)
+function undoMore(k, v){ const e=undoTop(), j=e && e.s!==undefined && (e.j=e.j||{}); if(j) (j[k]=j[k]||[]).push(v); return v; }   // v2.7.5: ... and of what there may be several in one step: dues (what waits for a moment of this action), fell (a row under the Stage that was pressed), owe (what somebody else was asked to pay)
 function undoDrawn(e){ undoStack.push(Object.assign(e, { auto:1 })); if(undoStack.length>60) undoStack.shift(); updateUndoBtn(); }
 function undoAgain(r){ if(!r || !r.e) return; net.undoing=0; if(!undoStack.includes(r.e)) undoStack.splice(r.n, 0, r.e); updateUndoBtn(); }   // online: the step could not be undone (the holder is away, the line went down): it lies where it lay
 function undoLate(r){ const L=undoStack.splice(r.n), K=[]; while(L.length){ const x=L.pop(); if(x.gives) x.s=r.e.s; if(x.gives || x.s===undefined) K.unshift(x); else stgUndone(x, []); } undoStack.push(...K); }   // online: what was done while the undone card was still on its way back is undone with it; a card given meanwhile stays a step, back to the same table
@@ -15641,7 +15641,7 @@ const MP_HANDLERS = {
     const c=makeCard(String(m.name||'Card'), m.kind==='crypt'?'crypt':'lib', m.gid?String(m.gid):undefined);   // use the giver-assigned id (recall / undo of the give both reference it)
     c.blood=Math.max(0,m.blood|0); c.blue=Math.max(0,m.blue|0); c.green=Math.max(0,m.green|0);
     c.counters=(Array.isArray(m.counters)?m.counters:[]).slice(0,12).map(String);
-    if(m.born && typeof m.born==='object'){ c.born=m.born; if(c.kind==='crypt') c.converted=true; }   // v2.7.1: a library card that has become a minion
+    if(m.born && typeof m.born==='object'){ c.born=m.born; if(c.kind==='crypt') c.converted=true; }   // v2.7.5: a library card that has become a minion
     c.locked=!!m.locked; c.as=m.faceDown ? null : evAsIn(m.as);
     c.owner=String(m.owner||m.from||'').slice(0,24)||null;
     move(c,'ready',{ faceDown:!!m.faceDown });                         // v2.6.149: the face goes IN with the move, so the free board's face rule (K1) sees it -- it was set after
@@ -19483,7 +19483,7 @@ function stgCard(s, cid, name){                                                 
   const M=L.filter(k=>k && k.name===name && !k.faceDown && (k.zone==='ready' || k.zone==='torpor')); return M.find(k=>k.kind==='crypt')||M[0]||null;
 }
 function stgOwnerOf(name){ const T=stgT(); return T.live.find(s=>!!stgCard(s, null, name))||0; }
-function stgInfo(c){ const i=(c && !c.faceDown && cardInfo && cardInfo.get(norm(c.name))) || null; return i && useIsBorn(c, i) ? useBornInfo(c, i) : i; }   // v2.7.1: a library card that has become a minion is what it has become
+function stgInfo(c){ const i=(c && !c.faceDown && cardInfo && cardInfo.get(norm(c.name))) || null; return i && useIsBorn(c, i) ? useBornInfo(c, i) : i; }   // v2.7.5: a library card that has become a minion is what it has become
 function stgTypes(name){ return (cardTypes && cardTypes.get(norm(name))) || []; }
 function stgIsVamp(c){ return !!c && c.kind==='crypt' && !stgImbued(c); }
 function stgImbued(c){ return !!c && c.kind==='crypt' && !!c.name && /\bImbued\b/.test(stgTypes(c.name).join()); }   // [rulebook:1-imbued]: a crypt card, but a mortal ally -- life and not blood, no hunt, no title, no votes; at no life it is incapacitated, and lies where the torpid vampires lie [rulebook:5-incapacitated]
@@ -20193,7 +20193,7 @@ function stgOutcome(a, me, mine, key, T){                                       
   }
   if(won && !mine && a.card && a.obj && a.tg[0]===me && stgOnce(key+'stun') && RULES.stuns((playFace(a.card)||{}).text, a.lvl ? a.lvl.split('][') : null)){ const t=stgCard(me, null, a.obj); if(t && t.zone==='ready' && !t.locked) stgStun(t, a.card); }   // somebody else's 'Stun an unlocked vampire.': one that is locked by now is no target any more
   if(won && !mine && a.kind==='rescueO' && a.tg[0]===me && stgOnce(key+'rescued')){ const t=stgTorpid(me, a.obj); if(t){ pushUndo(); stgReady(t); const n=a.tpay ? -stgBloodBy(t, -a.tpay, 'the rescue') : 0; stgNote(t.name+' leaves torpor'+(n ? ' and pays '+n+' blood' : ''), true); } }
-  if(won && mine && c && !short && !/^(?:equip|employ|recruit)$/.test(a.kind)) stgPutDeed(a, c, key); if((won || (a.ref && !held && a.out==='success' && !a.dud)) && mine && c && !short) useBooked(a, c, key); if(won && !mine && a.kind==='theft' && a.tg[0]===me && a.obj && stgOnce(key+'theft')) useTaken(a);   // v2.7.1
+  if(won && mine && c && !short && !/^(?:equip|employ|recruit)$/.test(a.kind)) stgPutDeed(a, c, key); if((won || (a.ref && !held && a.out==='success' && !a.dud)) && mine && c && !short) useBooked(a, c, key); if(won && !mine && a.kind==='theft' && a.tg[0]===me && a.obj && stgOnce(key+'theft')) useTaken(a);   // v2.7.5
   if(a.never && mine && a.card && a.why===a.card && stgOnce(key+'paid')){ const d=stgDeed(a); if(d && !d.ability) stgPay(playFace(d.name), c, d.x, { p:'action', md:d.md, tg:d.tg, self:d.cid }); }                                                         // '... is cancelled (its cost is still paid)': the card's own price, not what others charge for an action that never was
   if((short || a.out==='blocked' || !held || a.never || a.dud) && mine && a.card && stgOnce(key+'ash')){ const k=stgDeedCard(a); if(k && !k.host) stgUse(k.id, stgEndsIn()); }    // [rulebook:3-resolve-the-action]: a blocked action's card is burned and its cost is not paid
   { const d=stgDeed(a); if(d) d.over=a.out||true; }
@@ -20589,7 +20589,7 @@ async function stgDo(verb, arg, e){
     case 'attemptNo': if(a && a.att && a.att.by===me){ log('withdraws the block.', false, false, { play:evResign() }); avrShut(); } return;
     case 'blockMenu': showMenu(stgBlockers(a).map(c=>({ label:c.name+(stgIsVamp(c) ? '  \u00b7  '+(c.blood|0)+' blood' : '')+stgTermCost(c), noUndo:true, fn:()=>stgBlock(c) })), e.clientX, e.clientY); return;
     case 'verdict': stgVerdict(); return;
-    case 'perhaps': return usePerhapsDo(arg); case 'use': { const u=useFind(arg); if(u) return useGo(u); stgKick(); return; }   // v2.7.1: a card in play answers
+    case 'perhaps': return usePerhapsDo(arg); case 'use': { const u=useFind(arg); if(u) return useGo(u); stgKick(); return; }   // v2.7.5: a card in play answers
     case 'useMore': showMenu(useFor(arg).map(u=>useRow(u, true)), e.clientX, e.clientY); return;
     case 'due': return useDuePress(String(arg), e);
     case 'botStep': { const b=stgBots().find(x=>x.bot && x.seat===+arg); if(b){ try{ b.bot.step(); }catch(_e){ dbg('stgBotStep', _e); } } stgKick(); return; }
@@ -20981,7 +20981,7 @@ function stgActs(c, P){                                                         
     const twice=stgDid(c, 'bleed'), slave=stgSlave(c); if(prey && (bl>0 || v)) B.push({ do:'act', arg:'bleed,'+c.id+','+bl, label:twice ? 'Bleed again' : 'Bleed '+T.name[prey]+' for '+bl, pri:!twice && bl>0 && !slave, txt:twice || !bl || !!slave, title:slave ? c.name+' '+slave : twice ? c.name+' has bled this turn. One bleed a turn, unless a card says otherwise' : bl ? '' : 'Any ready minion may bleed; for 0 it takes nothing unless a card adds to it' });   // [rulebook:who-can-bleed]
     if(v && !stgRead('barred', stgSays(c)).hunt) B.push({ do:'act', arg:'hunt,'+c.id, label:'Hunt' });   // 'cannot hunt as normal': its own way of hunting is under Other
     if(stgRushes(c).length) B.push({ do:'act', arg:'rush,'+c.id, label:'Rush', car:true, pri:!B.some(b=>b.pri), title:'Enter combat with a minion: a directed action, from its own ability or a card in play' });
-    B.push(...useActBtns(c));   // v2.7.1: the other actions its own text, or a card on it, gives it
+    B.push(...useActBtns(c));   // v2.7.5: the other actions its own text, or a card on it, gives it
     B.push({ do:'act', arg:'more,'+c.id, label:'Other', car:true });
   }
   return { ph:'Minion', c, line:'<b>'+esc(c.name)+'</b>'+' <span class="stgCap">'+(c.blood|0)+(v ? (stgCap(c) ? '/'+(stgCap(c)|0) : '')+' blood' : ' life')+'</span>'+(F && F.forced ? ' must bleed first: you control a locked minion.' : ''), B:B.concat([{ do:'phase', arg:3, label:stgPhaseTo(3), txt:true }]) };
@@ -21110,7 +21110,7 @@ function stgAskView(a, T, me, tl){                                              
       if(a.by!==me){ const w=stgWaitFor([a.by], T, 'may add stealth, or is blocked'), ib=stgIdleBot(a, T); if(ib) w.more=[stgGoOn(ib)]; if(T.bot[a.by] && !bot.length && a.att && a.att.by===me) w.more=[{ do:'verdict', label:'The block holds', txt:true }]; return w; }
       const O=stgCan('modifier', (M,md,m,F)=>{ if(stgFails(M, a, m)) return 9; if(M.minus) return M.minus; const n=stgTakes(F, md, a); return n || m!==A ? n+(md.st|0) : 0; }), H=stgHandFor(['Action Modifier'], A, 'st').filter(x=>!O.some(y=>y.c.name===x.c.name && y.n>=x.n)), P=O.filter(x=>!H.some(y=>y.c.name===x.c.name)); return { q:'<b>'+esc(blk)+'</b> blocks you unless you add <b>'+Q.need+'</b> stealth.', B:stgHandBtns(H, A, stgPlus).concat(stgCanBtns(P, x=>{ const M=RULES.moment((stgInfo(x.c)||{}).text, x.mode); return M.fails ? x.c.name : M.minus || !(x.mode.st|0) ? x.c.name+': \u2212'+x.n+' intercept' : stgPlus(x); }, A), useBtns('stealth'), [...stgByHand(['stealth']), { do:'verdict', label:'Accept the block', pri:true }]) };
     }
-    const m=a.att && a.att.by===me; if(!m){ const ib=stgIdleBot(a, T); const hp=useBtns('intercept', true).concat(ib ? [stgGoOn(ib)] : []); return Object.assign(stgWaitFor([a.att ? a.att.by : 0], T, 'needs '+Q.need+' more intercept'), hp.length ? { more:hp } : {}); }   // v2.7.1: 'give a minion controlled by another Methuselah +1 intercept'
+    const m=a.att && a.att.by===me; if(!m){ const ib=stgIdleBot(a, T); const hp=useBtns('intercept', true).concat(ib ? [stgGoOn(ib)] : []); return Object.assign(stgWaitFor([a.att ? a.att.by : 0], T, 'needs '+Q.need+' more intercept'), hp.length ? { more:hp } : {}); }   // v2.7.5: 'give a minion controlled by another Methuselah +1 intercept'
     const b=stgCard(me, a.att.cid, a.att.name), W=b && playMinion(b), to=(g, m)=>!(g.other && m===b) && RULES.suits(Object.assign({}, g, { other:false }), W, 'mine', null), O=b ? stgCan('reaction', (M,md,m)=>M.gives && to(M.gives, m) ? md.ic|0 : M.zero==='st' ? Math.max(0, avr.a|0) : 0) : [], H=stgHandFor(['Reaction'], b, 'ic').filter(x=>!RULES.moment((stgInfo(x.c)||{}).text, x.mode).gives); return { q:'<b>'+esc(blk)+'</b> needs <b>'+Q.need+'</b> more intercept to block.', B:stgHandBtns(H, b, stgPlus).concat(stgCanBtns(O, x=>x.mode.zero==='st' ? x.c.name+': stealth 0' : stgPlus(x), b), useBtns('intercept'), [...stgByHand(['intercept']), { do:'verdict', label:'The block fails', pri:true }]) };
   }
   const bnc=!!(stg.bounce && stg.bounce.n===a.n && a.kind==='bleed' && tgt===me && T.live.some(s=>s!==me && s!==a.by));   // my bounce is on the table: it is aimed before anything else happens
@@ -21291,7 +21291,7 @@ function stgModelNow(){
   const a=stgS().act, T=stgT(), me=stgMe(); if(!hx('on') || !(state.cards.size || tableView() || (net.spect && inRoom()))) return null;   // a spectator has no cards of their own, and sees it from every view
   if(a && a.step!=='over'){ if(stgWanted(a)) return stgActView(a, T, me); }
   const Q=net.spect ? null : stgBotAsks(['pool','poolN']), K=Q && stgPoolAsk(Q), N=net.spect ? null : K ? { ph:'Question', line:K.q, B:K.B } : stgNext(a, me), G=N||stgGuide(), /* a bot's question waits for its answer after the action too, and may hold the next turn: it stands here until it has one */ O=!N && !(G && G.c) && stg.over && a && a.step==='over' && stg.over.n===a.n && Date.now()-stg.over.at<STG_OVER_MS;   // what just happened stands for a few seconds, until the player goes on
-  if(a && a.step==='over') stg.hand={}; const aft=N ? [] : stgCanBtns(stgBehind(a, me), null, stgOwnIn(a, me)).concat(a && a.step==='over' && !stgLate(a) && !stgShut(a) ? useBtns('after') : []); if(!O && !G && !aft.length){ const h=useByRows(); return h ? { slim:true, cls:'guide', sa:me, sb:0, html:h } : null; }      // what may still be played on it stays on offer for as long as its window is open; what a card does by itself waits for its press (v2.7.1)
+  if(a && a.step==='over') stg.hand={}; const aft=N ? [] : stgCanBtns(stgBehind(a, me), null, stgOwnIn(a, me)).concat(a && a.step==='over' && !stgLate(a) && !stgShut(a) ? useBtns('after') : []); if(!O && !G && !aft.length){ const h=useByRows(); return h ? { slim:true, cls:'guide', sa:me, sb:0, html:h } : null; }      // what may still be played on it stays on offer for as long as its window is open; what a card does by itself waits for its press (v2.7.5)
   const N0=O ? (stg.notes||[]).filter(x=>x.seat===me) : [], notes=N0.map(x=>esc(x.txt)).filter(Boolean).join(' \u00b7 '), und=O && !stgOut(me) && N0.some(x=>x.undo) && !!(stg.over.e||{})[me] && stg.over.e[me]===undoTop();   // what was done for the player in the chair
   if(aft.length && !G) return { slim:true, cls:'over', sa:a.by, sb:a.tg[0]||0, html:'<div class="stgRow"><span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+'</span>'+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+aft.map(stgBtn).join('')+'</div>'+stgLeftHtml() }; if(aft.length) G.B=aft.concat(G.B);
   return { slim:true, cls:O ? 'over' : 'guide', sa:O ? a.by : me, sb:O ? a.tg[0]||0 : 0, html:'<div class="stgRow">'+(G ? '<span class="stgPh">'+esc(G.ph)+'</span><span class="stgSep"></span>' : '')+(O ? '<span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+(G && /^(?:Ousted|Game over)$/.test(G.ph) ? '<span class="stgCap">'+G.line+'</span>' : '')+'</span>' : (G.c ? stgPort(me, G.c, G.c.name) : '')+'<span class="stgLine">'+G.line+stgRemHtml(G.R)+'</span>')+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+(G ? G.B.map(stgBtn).join('') : '')+'</div>'+stgLeftHtml() };
@@ -21685,7 +21685,7 @@ function attach(c, host){
 }
 
 function move(c, zone, opts={}){
-  if(c.born || (c.converted && c.kind==='crypt')){ if(zone==='burned' || zone==='crypt') zone='ash'; if(!COUNTER_ZONES.includes(zone)) useUnborn(c); }   // v2.7.1: a card that had become a minion is a library card in the ash heap [LSJ 20020115], and is burned where it would go to the crypt [LSJ 20041201-2]
+  if(c.born || (c.converted && c.kind==='crypt')){ if(zone==='burned' || zone==='crypt') zone='ash'; if(!COUNTER_ZONES.includes(zone)) useUnborn(c); }   // v2.7.5: a card that had become a minion is a library card in the ash heap [LSJ 20020115], and is burned where it would go to the crypt [LSJ 20041201-2]
   if(zone==='ash' && c.kind==='crypt'){
     logCo('noash',()=>log('Vampires never go to the ash heap — burn them or send them to torpor instead.', true));
     return false;
@@ -21833,7 +21833,7 @@ function restoreGameNow(json, opts){
   state.turn=d.turn||1;
   if(!opts.keepLog) state.turnLogs=(Array.isArray(d.turnLogs)?d.turnLogs:[]).filter(b=>b && Array.isArray(b.lines)).map(b=>({ turn:b.turn|0, lines:b.lines.map(logClean) }));   // v2.6.197: logClean, below too.   hotseat swap keeps the SHARED turn-history (like curLines below) - otherwise each seat's blob clobbers it and only the creator's turns survive a lap
   state.drawHistory=Array.isArray(d.drawHistory)?[...d.drawHistory]:[]; state.owed=Array.isArray(d.owed)?d.owed.filter(e=>e && typeof e==='object' && typeof e.name==='string').slice(0,30):[]; state.replHold=!!d.replHold; state.replN=Math.max(0, Math.min(20, d.replN|0)); if(state.replN) replSoon(500);
-  state.uses=Array.isArray(d.uses)?d.uses.filter(e=>e && typeof e==='object' && typeof e.cid==='string' && typeof e.key==='string').slice(-60):[];   // v2.7.1: what cards in play have been used for, this turn and once in the game
+  state.uses=Array.isArray(d.uses)?d.uses.filter(e=>e && typeof e==='object' && typeof e.cid==='string' && typeof e.key==='string').slice(-60):[];   // v2.7.5: what cards in play have been used for, this turn and once in the game
   state.cryptDrawHistory=Array.isArray(d.cryptDrawHistory)?[...d.cryptDrawHistory]:[];
   state.discardHistory=Array.isArray(d.discardHistory)?[...d.discardHistory]:[];
   state.masterBonus=d.masterBonus||0; state.due=dueOf(d.due);
@@ -22858,7 +22858,7 @@ function addRCard(host,c,x,y,zi,rot,ctx,scale){
             if(typeof uiConfirm==='function') uiConfirm('Burn '+(c.faceDown?'this card':(c.name||'this card'))+' from '+(ctx.who||'this')+'\u2019s board? (diablerie / final death)').then(ok=>{ if(ok) _go(); });
             else _go(); } });
         }
-        { const U=useItems(ctx.seat, c); if(U.length) items.splice(0, 0, ...U, '-'); }   // v2.7.1: what somebody else's card lets ME do
+        { const U=useItems(ctx.seat, c); if(U.length) items.splice(0, 0, ...U, '-'); }   // v2.7.5: what somebody else's card lets ME do
         items.push({label:'Visit this board', fn:()=>jumpSeat(ctx.seat)});
         showMenu(items, ev.clientX, ev.clientY);
       });
@@ -25458,7 +25458,7 @@ function toggleLockSelected(){
   state.selected.forEach(id=>{ const c=state.cards.get(id); if(c && COUNTER_ZONES.includes(c.zone) && !c.locked) anyUnlocked=true; });
   groupLock(anyUnlocked);
 }
-function convertCardKind(c, toCrypt){                     // by hand. v2.7.1: what the card says of the minion it becomes, with the clan and the sect of the vampire that is selected
+function convertCardKind(c, toCrypt){                     // by hand. v2.7.5: what the card says of the minion it becomes, with the clan and the sect of the vampire that is selected
   pushUndo(); const n=cardRefCap(c), F=toCrypt ? useCard(c.name) : null, b=F && RULES.inplay.becomes(_useF.lib, Object.assign(F, { at:useLevel(c) })), s=stgPick();
   if(toCrypt && b){ useBear(c, b, s && s!==c ? s : null); return; }
   if(toCrypt) useKind(c, 'crypt'); else useUnborn(c);
