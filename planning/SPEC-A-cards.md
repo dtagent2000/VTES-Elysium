@@ -341,32 +341,28 @@ that becomes a weapon.
 |---|---|---|
 | `text` | level, player, requirement, price, target, where the card goes, when it is replaced, direction, stealth, the plain numbers | `elysium-rules.js` reading KRCG's text |
 | `defs` | nearly everything, as far as our table of its words goes (section 7) | zero-vtes's exported definitions at a pinned version |
-| `hand` | whatever somebody has read and written down | today's 365 library cards and 90 vampires, and every verdict |
+| `hand` | what somebody had read and written down for the bots | today's 365 library cards |
 
-**For each fact (card, line, field):**
-1. The witnesses that speak agree: the value is written.
-2. They differ, and a verdict holds for them (below): the verdict's value is written.
-3. They differ, and the difference is listed as *open*: the fact is left out and `ask` names it.
-4. They differ and nobody has listed it: **the build stops** and prints the card's text, the values and the rulings that name the card.
-5. Only one witness speaks: the value is written, and the build's report counts it. That number has to fall from wave to wave, and these facts have a sample of their own (part E, section 5).
+**What the witnesses are worth was measured on the V5 decks** (494 cards, read whole by five readers on 23 December). Of 2,730 facts that two of them had alike, about ten were wrong (0.4 %), nearly all by two rules both readers had misunderstood. Of 1,125
+facts that only one of them had, 224 were (20 %). Two readings that agree can be trusted and sampled; one alone has to be read.
 
-**A verdict** *(on a line since 23 December, and no longer on a single fact: whoever reads a card reads the line whole)* is `{ card, was, is, why, by, on }`. `was` is the line as the witnesses made it, where a fact on which they
-differ stands as `{ "?": [every value, once] }`; `is` the line as it has to be, `null` when there is no such line; `was: null` a line that no witness had. `why` is the sentence of the card or the id of the ruling, never a
-witness's name: the sheet a reader gets does not say who said what. A witness may move later:
-- *Every fact of the line is what it was, or what the verdict says:* the verdict holds. When all of them have come round to it, it is **fulfilled**, and stays as the record of why.
-- *One says a third thing:* the verdict is **void**, and the build stops until somebody has read the card again.
+**So an entry is one of two things** *(changed on 23 December: the plan spoke of a verdict for each fact)*:
+- **A card that has been read.** Somebody who wrote none of the readings has held every line of it against KRCG's text, the rulings and the rulebook. It stands in `bot/cards/settled.json` as he left it: `{ h, by, on, raw, lines, why, ask }`, with the sentence of the
+  card or the id of the ruling (`why`) for each line he changed, and never a witness's name: the sheet does not tell him who said what. No witness changes it any more. When both have moved since and now agree on something else, the
+  generator names the fact (`--moved`), and somebody looks again.
+- **A card that nobody has read.** Where the witnesses that speak agree, or only one speaks, the value is written; where they differ, the fact is left out and the card's `ask` names it. The generator's report counts these cards by wave, and the facts on them
+  that have one witness.
 
-**Where they are kept** *(changed on 23 December, when the bot half took on the cards).* In one list, `bot/cards/verdicts.json`. The client half overrules a verdict with a sentence of the card
-or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
+**When KRCG corrects a text**, the entry keeps the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone, and the generator names it for the next reading.
+
+**Where it is kept:** in one list, the bot half's. The client half overrules an entry with a sentence of the card or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
 ## 7. The generator
-- **Reads, all of it at pins:** *KRCG's texts*, by the `h` of each card, for KRCG numbers no versions; *the reader of them*, `elysium-rules.js`, as the copy that the bots carry (part B, section 5), so that one pin
-  serves the reader and the rows; *zero-vtes's `defs.json`* at a commit. The hand-written entries and the list of verdicts lie in `bot/` and move with a commit. The pins stand in one file, `bot/cards/pins.json`, and
-  move with a lot, in that lot's request, never by themselves; the definitions' only with the first lot of a wave (part E, 5). The texts and the definitions are fetched as KRCG's files are today and are never committed.
-- **A text that KRCG has changed since the pin** no longer has its `h`. The build names the card, carries its entry over as it stands and compares nothing; the next lot reads it anew. So neither a release of the
-  client half's nor a correction at KRCG turns a request red that has nothing to do with it.
-- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `hand.js`, `readings.js` (the table of what they say), `build.js` (the generator), `read.js` (the sheets for a reader, and the
-  way of the answers into the list), `waves.json`.
+- **Reads:** `bot/cards/settled.json` for the cards that have been read, and for the others, *all of it at pins*, KRCG's texts, the reader of them (`elysium-rules.js`, as the copy that the bots carry; part B, section 5) and zero-vtes's `defs.json` at a commit. The
+  pins stand in `bot/cards/pins.json` and move with a lot, in that lot's request, never by themselves. The texts and the definitions are fetched as KRCG's files are today and are never committed. When every card has been read, the file hangs on nothing but
+  the list, and the witnesses only read what is printed next.
+- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `hand.js`, `readings.js` (the table of what they say), `build.js` (the generator; `--against` holds one witness against the cards that
+  have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
 - **`--check`** writes them again from the pins and compares, in CI. A run on the same inputs gives the same bytes.

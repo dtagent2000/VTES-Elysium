@@ -112,8 +112,8 @@ every model.
 ## Reading cards (the card file; planning/SPEC-A-cards.md, SPEC-E-joint-pass.md)
 Every entry of `elysium-cards.json` is read whole, line by line, against KRCG's text and the rulings, by a fresh agent that wrote none
 of the readings (`bot-card-reader`): the sheet shows each fact on which they differ and each that only one of them has, never who said
-what. Its answers become verdicts (HOWTO, "The card file"); a mistake it met again and again is mended in the reader, for the whole
-library. A sample drawn from what was read already goes to a second reader, who does not know what the first one answered, and what
+what. The card then stands as it left it (HOWTO, "The card file"); a mistake it met again and again is mended in the pattern, for all
+cards. A sample drawn from what was read already goes to a second reader, who does not know what the first one answered, and what
 the two disagree on goes to the lead. An entry that a mended reader has changed since is read again (`--what moved`). Only what text,
 rulings and rulebook leave open goes to the owner. A hand entry of the bots' own is owed the same reading. The five playability
 layers are the checklist: source region legal · phase / type / actor gates · requirements met and costs payable · the timing window
