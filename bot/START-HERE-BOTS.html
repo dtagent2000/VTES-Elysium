@@ -103,7 +103,7 @@ footer{max-width:960px;margin:0 auto;padding:20px;color:var(--ink-mute);font-siz
   <li><a href="#setup">Setting up a table</a></li>
   <li><a href="#play">How a bot plays</a></li>
   <li><a href="#controls">Controls</a></li>
-  <li class="ver">bot v0.7.3 · client v2.6.179</li>
+  <li class="ver">bot v0.7.4 · client v2.6.179</li>
 </ul></nav>
 
 <header class="hero">
@@ -379,8 +379,8 @@ footer{max-width:960px;margin:0 auto;padding:20px;color:var(--ink-mute);font-siz
     <tr><td><span class="phrase">No block</span></td><td>Declines the <em>block only</em> on the bot's action. After it, the bot may still pump the bleed and asks for reactions. Also releases a hold.</td></tr>
     <tr><td><span class="phrase">Block!</span></td><td>You attempt to block the bot's action. Follow with right-click your minion → <span class="menu">Block</span> so it knows which vampire (it asks “Who blocks?” after 2.5 s otherwise), then play intercept onto the counter or type the number. Also releases a hold.</td></tr>
     <tr><td><span class="phrase">No reaction</span></td><td>Declines everything on the bot's action: no block, no bounce, no reduction. Closes the window at once. Also releases a hold.</td></tr>
-    <tr><td><span class="phrase">It resolves</span></td><td>Says the table has moved on. Ends the bot's current action window, ends its vote poll (it announces the result), <strong>releases any hold</strong>, and — when it is <em>your</em> action — tells the bot to apply your resolved bleed or damage to its pool. While a bot's block on your action is open it first declares the verdict from the counter; when the block fails, your action lands at once.</td></tr>
-    <tr><td><span class="phrase">Yes</span></td><td>Answers the bot's pool question (“Will this action cause me to lose pool?”). On a reactions-only question (“Any reaction?” after a bleed total) it means <em>“wait, I am reacting”</em> — the bot holds until you play and say <span class="phrase">It resolves</span> or <span class="phrase">No reaction</span>.</td></tr>
+    <tr><td><span class="phrase">It resolves</span></td><td>Says the table has moved on. It <strong>releases any hold</strong> and ends a bot's vote poll (the bot announces the result). When it is <em>your</em> action it also tells the bots that the action is over, and they apply your resolved bleed or damage to their pool; while a bot's block on it is open the bot first declares the verdict from the counter, and when the block fails your action lands at once. It does not answer a question about <em>a bot's</em> action: say <span class="phrase">No block</span> or <span class="phrase">Pass</span>.</td></tr>
+    <tr><td><span class="phrase">Yes</span></td><td>Answers the bot's pool question (“Will this action cause me to lose pool?”). On a reactions-only question (“Any reaction?” after a bleed total) it means <em>“wait, I am reacting”</em> — the bot waits, without a clock, until you have played and say <span class="phrase">No reaction</span> or <span class="phrase">Pass</span>.</td></tr>
     <tr><td><span class="phrase">No</span></td><td>Answers the pool question with “no”. At the bot's <span class="phrase">Block?</span> it declines your block, as <span class="phrase">Pass</span> does; on a reactions-only question it closes the window at once.</td></tr>
     <tr><td><span class="phrase">Pass</span></td><td>“Nothing more from me.” Declines a block, ends your intercept adds in a live contest — or your stealth adds when a bot blocks you — (the bot then declares the verdict from the counter), and means “no votes from me” during a bot's referendum. Also releases a hold.</td></tr>
     <tr><td><span class="phrase">Any blocks?</span></td><td>Prompts the bot about <em>your</em> action. If it can read the action it answers with its block decision; if it cannot, it asks the pool question.</td></tr>
@@ -490,7 +490,7 @@ footer{max-width:960px;margin:0 auto;padding:20px;color:var(--ink-mute);font-siz
 </main>
 
 <footer>
-  Elysium bots — start here · bot <b>v0.7.3</b>, client <b>v2.6.179</b> / server srv-2.6.51, cardfx 455 curated / 1,673 modelled library effects, TWDA profile of 4,672 decks and 42 archetype signatures · 23 December 2026. Bots are pre-alpha; report what looks wrong through <em>Report a problem</em> or the Tools feedback channel on the V:TES Discord.
+  Elysium bots — start here · bot <b>v0.7.4</b>, client <b>v2.6.179</b> / server srv-2.6.51, cardfx 455 curated / 1,673 modelled library effects, TWDA profile of 4,672 decks and 42 archetype signatures · 23 December 2026. Bots are pre-alpha; report what looks wrong through <em>Report a problem</em> or the Tools feedback channel on the V:TES Discord.
 </footer>
 
 <script>

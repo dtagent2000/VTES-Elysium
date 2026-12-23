@@ -4,19 +4,13 @@ problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
-## The cards (D-154: next, in a session of its own beside main's #123–#125; the rounds in full: the shared plan, #128, part E §10)
-- **Round 1, the readings side by side**: one tool sets main's reader of the texts, zero-vtes's definitions and our library beside each other,
-  fact by fact, for the 308 cards and 186 vampires of the V5 decks (840 printed lines), the price and the condition too (C1c); first what a
-  card in play lets one do, for main's helpers. *Done when* the differences stand in one list, counted by field and witness, and a fault
-  planted in each witness is found.
-- **Round 2, the verdicts**: each difference read by somebody who wrote none of the readings; then 120 lines on which all agree, and 120 where
-  one witness speaks alone. *Done when* each has a verdict or is listed as open, main has its reader's faults as cases, and ours are mended in
-  a release.
-- **Round 3, the file**: the generator writes part A's format, and today's cardfx out of it. *Done when* the two are equal, key by key, for
-  those cards and `--check` runs in CI.
-- **Round 4, our readers move over**, a word at a time (part A §8). *Done when* the last old key is gone.
-- **Round 5 on, the second wave** in lots of 20 to 30, first the 64 cards that need no new effect; C's riders with them (the title family, the
-  ledger's grade column). The other 61 need main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
+## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
+- **The bots read the card file** (`cards/`, `elysium-cards.json`): a kind of line at a time, first what lies in play; what today's readers do right stays
+  right (their rows and the V5 series before and after). *Done when* the last key of the old library that the file says is gone.
+- **What the file says in words**: 204 lines with a part in `rest` or as text, 55 cards with a sentence in no line. *Done when* each has its word, or is
+  ruled to stay a question to the player.
+- **What an engine has to do between the cards**: 57 points from the director's answers since 2023, of which the file can say none
+  (the shared plan, part B §8). *Done when* each is a row's case, on both sides.
 
 ## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`, and one of ours)
 - **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process

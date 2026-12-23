@@ -185,6 +185,6 @@
   "NOT RUN": 0
  },
  "seconds": 1076,
- "egress": "(pending)",
- "note": "doc-budget: two lines pending then; CI's suite on bbe126c: 3019/0 ×3"
+ "egress": "15 findings in 4 passes (Opus 11, Fable 3, 1, 0), 15 fixed",
+ "note": "doc-budget: two lines pending then"
 }
