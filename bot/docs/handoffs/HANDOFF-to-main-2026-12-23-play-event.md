@@ -7,8 +7,8 @@ ships: without the field both halves go on as before. What it closed for us is i
 - An action is one record from its card's line to its `over`. A directed card is a question at the bot it is aimed at, asked by what the card does; the block counter opens with `st`; nothing is asked twice.
 - A card counts for what it does: Mirror Walk, Change of Target, Haven Uncovered, Priority Contract, a steal, Yawp Court, a nightmare counter, One With the Land, Carrion Crows, a term by its minion's id, a Sudden
   Reversal at our master (`re`).
-- **A bounce of ours names the bleed as it stands.** What a card of the acting side gives against its first target alone (Foreshadowing Destruction [DOM]) is the acting side's to take off [PIB 20110817], and your `stgBlAgain`
-  does. With the helper off nobody does: the bot says whose it is (register 4.30).
+- **A bounce of ours names the bleed as it stands.** What a card of the acting side gives against its first target alone (Foreshadowing Destruction [DOM]) is the acting side's to take off [PIB 20110817], and your page
+  does (`stgBlAgain`; in v2.7.6 the sum of the parts, `stgBlWatch`). With the helper off nobody does: the bot says whose it is (register 4.30).
 - **A rescue of our vampire** costs us nothing: your page takes the 2 blood from the rescuer, then sends `ctrl untorpor`. Only a line that names a split asks ours.
 - **A card of ours that a person cancels** (your `master` with `re` and `tg: [{k:'play'}]`) is taken back: a term, stealth, a bleed (we say the total, `adds +0 bleed (= n)`), its place under the limit, an intercept
   card, a wake, an unlock, a reduction, a bounce (the same `act` at our own seat again), a vote card; and the price, where the cancelling card says that it is not paid. The card of an action, while its
@@ -23,8 +23,8 @@ ships: without the field both halves go on as before. What it closed for us is i
   vampire that a cloak covers is answered the same way.
 - A bounce card at our bleed without your `act` at the new seat: the bot asks to whom, and resolves nothing meanwhile.
 - With no card in hand a person is still asked for a maneuver when their minion has one: in its own text, on a card in play, or from the card it acts or blocks with.
-- Read already from your next version (`cards-in-use`): `theft`, by its line and at the copy that `tg` names; an `act` that names the card in play it comes from. Not carried out yet: a `use` at a
-  card of ours, and `born`.
+- Read already from your v2.7.5: `theft`, by its line and at the copy that `tg` names; an `act` that names the card in play it comes from. Not carried out yet: a `use` at a card of ours, and `born`.
+  Our bench passes beside the page and the contract of v2.7.6 as beside v2.7.0's.
 
 ## 2. What we write, where it is more or other than the spec's words
 | what | how |

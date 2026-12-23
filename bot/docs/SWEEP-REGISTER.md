@@ -86,7 +86,7 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.5 The ban on the opponent's side, from a card of the hand** — Mind of the Wilds [ANI][AUS] (the action), Sanguine Entrapment (the round): the banned side does
   not read it, so both levels are closed to the bots. (What lies on the table is read: Dog Pack.) [pilot] · latent (no deck holds them). {card}
 - **4.9 What a bot's card asks of a person** — the payments of Tension in the Ranks and Anarch Revolt are chat reminders, and a human's Rack is not read (`memo.human: false`). (A
-  person's steal, burn and Privileged Position: closed by the event.) [w5 §10] · human · the page pays what a card in play asks from client v2.7.1. {event}
+  person's steal, burn and Privileged Position: closed by the event.) [w5 §10] · human · the page pays what a card in play asks from client v2.7.5. {event}
 - **4.10 True Love's Face at a human blocker** — the card's 'as played' window passes, and the blocker's controller has no way to say that they burn 1 pool to cancel it.
   (Night Terrors and One With the Land [PRO]: closed by the event.) [w6 §8] · human · the event has no word for a price that somebody else pays. {event}
 - **4.13 A bot's Yawp Court at a person's referendum** — nothing says that a person's political action has succeeded before the polling opens. (A person's Yawp Court at a
