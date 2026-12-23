@@ -286,6 +286,17 @@ function lines(){ try { return fs.readFileSync(LOG, 'utf8').trim().split('\n').f
     const end = new Promise(r => c52.on('exit', r)); c52.kill('SIGTERM'); await Promise.race([end, sleep(2000)]); try { c52.kill('SIGKILL'); } catch (e) {}
     try { fs.rmSync(DATA52, { recursive: true, force: true }); } catch (e) {}
   } else console.log('  (the srv-2.6.52 crash checks need Node 22\'s WebSocket -- skipped here)');
+  /* srv-2.6.59: a line that ends without a close frame (a proxy can hang up like that for a browser that is gone): the table is told at once, not when a ping has failed. srv-2.6.58 took up to a minute */
+  if (typeof WebSocket === 'function'){
+    const D59 = fs.mkdtempSync(path.join(os.tmpdir(), 'ely-errtest59-')), P59 = 20000 + Math.floor(Math.random() * 20000), c59 = spawn(process.execPath, [SRV, String(P59), '--data-dir', D59], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out59 = ''; c59.stdout.on('data', d => { out59 += d; }); c59.stderr.on('data', () => {}); for (const t = Date.now(); !/Data:/.test(out59) && Date.now() - t < 8000;) await sleep(50);
+    const raw = m => new Promise((res, rej) => { let head = ''; const s = require('net').connect(P59, '127.0.0.1', () => s.write('GET / HTTP/1.1\r\nHost: 127.0.0.1:' + P59 + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n'));
+      s.on('error', rej); s.on('data', d => { if (head === null) return; head += d.toString('latin1'); if (!/\r\n\r\n/.test(head)) return; head = null; const p = Buffer.from(JSON.stringify(m)); s.write(Buffer.concat([p.length < 126 ? Buffer.from([0x81, 0x80 | p.length, 0, 0, 0, 0]) : Buffer.from([0x81, 0xFE, p.length >> 8, p.length & 255, 0, 0, 0, 0]), p])); setTimeout(() => res(s), 300); }); });
+    const ann = await raw({ t: 'create', room: 'End59', name: 'Ann', pass: 'pw', lobby: true }), bob = new WebSocket('ws://127.0.0.1:' + P59), got = []; bob.onmessage = ev => { try { got.push(JSON.parse(String(ev.data))); } catch (e) {} }; await new Promise(r => { bob.onopen = r; bob.onerror = r; });
+    bob.send(JSON.stringify({ t: 'join', room: 'End59', name: 'Bob', pass: 'pw' })); for (const t = Date.now(); !got.some(m => m.t === 'joined') && Date.now() - t < 4000;) await sleep(20); const at = Date.now(), gone = () => got.some(m => m.t === 'sys' && /^Ann disconnected\.$/.test(m.msg)); ok(got.some(m => m.t === 'joined') && !gone(), 'a table of two, one of them on a line of its own making');
+    ann.end(); while (!gone() && Date.now() - at < 3000) await sleep(20); ok(gone(), 'the line ends without a word: the table hears of it at once (' + (gone() ? (Date.now() - at) + ' ms' : 'not within 3 s') + ')');
+    try { bob.close(); ann.destroy(); } catch (e) {} const end = new Promise(r => c59.on('exit', r)); c59.kill('SIGTERM'); await Promise.race([end, sleep(2000)]); try { c59.kill('SIGKILL'); } catch (e) {} try { fs.rmSync(D59, { recursive: true, force: true }); } catch (e) {}
+  } else console.log('  (the srv-2.6.59 check needs Node 22\'s WebSocket -- skipped here)');
   /* 9) v2.6.198 (#124, the owner's decision on Q7): the digest tells the channel how many and of which versions, never what anybody wrote; #125: and when the watchdog last ran */
   {
     const cp = require('child_process'), http = require('http'), D = fs.mkdtempSync(path.join(os.tmpdir(), 'ely-digest-')), DIG = process.env.ELY_DIGEST || path.resolve(__dirname, 'elysium-error-digest.js');

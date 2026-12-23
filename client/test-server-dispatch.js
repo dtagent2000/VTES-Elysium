@@ -2177,5 +2177,11 @@ test('srv-2.7.0 how a card on the table was played (`as`) goes with it, in a boa
   const w = conn57('10.70.3.1'); VERB(w, { t:'join', room:'R57', name:'Wim', pass:'pw', spect:true, v:'2.7.0' }); eq(of(w), want + ' | - | -', 'who comes later'); cs.concat(w).forEach(c => S.conns.delete(c)); S.rooms.clear();
 });
 
+test('srv-2.6.59 when the host leaves, the table is told who is host now, after the line that they left; not when somebody else leaves, nor when only bots are left', () => {
+  let { cs } = room57(['Ann', 'Bob', 'Cy'], 'pw'); const sys = c => c.sock.msgs.filter(m => m.t === 'sys').map(m => m.msg); cs[1].sock.msgs.length = 0; VERB(cs[2], { t:'leave' }); eq(sys(cs[1]).join(' | '), 'Cy left the lobby.'); VERB(cs[0], { t:'leave' }); eq(sys(cs[1]).slice(1).join(' | '), 'Ann left the lobby. | Bob is the host now.'); S.rooms.clear();
+  ({ cs } = room57(['Ann', 'Bob', 'Cy'], 'pw')); DEAL57(cs); cs[1].sock.msgs.length = 0; VERB(cs[0], { t:'leave' }); assert(/^Ann left the table .*\| Bob is the host now\.$/.test(sys(cs[1]).join(' | ')), sys(cs[1]).join(' | ')); S.rooms.clear();
+  const src = require('fs').readFileSync(SRV, 'utf8'); assert(/if\(!nh\.bot\) nowHost = nh\.name;/.test(src), 'a bot holds a table in name only');
+});
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed' + (fail ? '  - ' + failed.join(', ') : ''));
 process.exit(fail ? 1 : 0);
