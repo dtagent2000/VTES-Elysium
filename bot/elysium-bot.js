@@ -6869,9 +6869,9 @@ class Bot {
     const at = this._oppAt(), c = at && at.card; if(!c || (c.zone !== 'ready' && c.zone !== 'torpor')) return null;
     const o = this._opp(at.seat), rec = (o.recs || {})[c.id || c.name]; return { seat: at.seat, o, rec: (rec && !rec.ally ? rec : (o.vamps || {})[at.name]) || null, name: at.name, card: c };
   }
-  _oppPaid(past){                    // v0.7.3: the blood that the opposing seat's combat cards have cost since `past` (a test on the event), by their clones: a strike is paid for as it is played, and the board that says so comes after its line
-    const c = this._combatOpp(), L = []; if(!c || !this.ev) return 0;
-    for(let i = this.ev.ev.length - 1; i >= 0 && past(this.ev.ev[i]); i--){ const e = this.ev.ev[i]; if(e.kind === 'card-played' && (e.seat | 0) === c.seat && !L.some(x => x.card === e.card && x.t - e.t < 3000)) L.push(e); }
+  _oppPaid(past, board){             // v0.7.3: the blood that the opposing seat's combat cards have cost since `past` (a test on the event), by their clones: a strike is paid for as it is played, and the board that says so comes after its line. board: what their board says already is not counted again -- a card in their ash heap there is paid for there (a card played before range can lie on the board before its clone is heard)
+    const c = this._combatOpp(), L = [], at = (c && c.o.ashAt) || {}; if(!c || !this.ev || (board && this._humanAt(c.seat))) return 0;   // a person's client: its board as it stands
+    for(let i = this.ev.ev.length - 1; i >= 0 && past(this.ev.ev[i]); i--){ const e = this.ev.ev[i]; if(e.kind === 'card-played' && (e.seat | 0) === c.seat && !(board && at[e.card] >= e.t - 3000) && !L.some(x => x.card === e.card && x.t - e.t < 3000)) L.push(e); }
     return L.reduce((n, e) => { const h = this.fxLookup(e.card); return n + (h && h.kind === 'lib' && (h.e.t || []).includes('combat') ? (h.e.cost && h.e.cost.blood) | 0 : 0); }, 0); }
   _stealAvail(){                     // v0.6.196 (two-sided ledger, the fix series): what a steal can take -- the rulebook's Steal Blood "moves blood counters ... from the target to the striking minion", so never more than the opposing minion holds (its board's count: a vampire's blood, v0.7.3 an ally's life, or its printed life when its seat shows none); unknown (a human table before any scan) -> the card's own number, as before
     const c = this._combatOpp(); if(!c) return Infinity;
@@ -6884,7 +6884,7 @@ class Bot {
     const lt = this._oppLastTaken;
     const fresh = lt && lt.now != null && lt.vamp === c.name && lt.at >= (this._combatAt || 0) && (board == null || lt.at > ((r && r.bloodAt) || 0));
     if(fresh) return Math.max(0, (lt.now | 0) - this._oppPaid(e => e.t > lt.at));
-    const at = Math.max(this._combatAt || 0, (r && r.bloodAt) || 0); return board == null ? Infinity : Math.max(0, board - this._oppPaid(e => e.t > at));
+    const at = Math.max(this._combatAt || 0, (r && r.bloodAt) || 0); return board == null ? Infinity : Math.max(0, board - this._oppPaid(e => e.t > at, true));
   }
   _oppShown(cat){ const c = this._combatOpp(); return c ? ((c.o.seen || {})[cat] | 0) : 0; }   // combat cards this seat has shown (table model categories: dodge = dodge OR combat ends, strike, stealBlood, press, maneuver, aggr)
   _oppExpectedDmg(){                 // what this seat's minions have dealt me per combat, else the disciplines/weapons prior, else the rulebook fist (1)
@@ -8743,7 +8743,7 @@ class Bot {
       if(t.seeded && m.seat !== this.seat && !c.faceDown && c.name && c.kind !== 'crypt' && c.zone === 'ready')
         fresh.push({ seat: m.seat, c });
       else if(t.seeded && m.seat !== this.seat && !c.faceDown && c.name && c.kind !== 'crypt' && c.zone === 'ash')
-        this._noteObserved(m.seat, c.name, true);   // v0.6.118: THE ASH DIFF -- a card that went hand -> ash (reaction, combat, discard) never shows as a ready card; the ash heap is public and never misses a play
+        { const o = this._opp(m.seat); (o.ashAt = o.ashAt || {})[c.name] = Date.now(); this._noteObserved(m.seat, c.name, true); }   // v0.6.118: THE ASH DIFF -- a card that went hand -> ash (reaction, combat, discard) never shows as a ready card; the ash heap is public and never misses a play
     });
     if(m.seat !== this.seat && t.pub && t.seeded) this._w5PubDiff(m.seat, t.pub, m.pub);   // v0.6.230 (V5 wave 5): a seat's ready minions lost since its last push
     t.pub = m.pub; t.seeded = true; if(m.seat === this.preySeat()) this._v5AuguryCheck();   // V5C
