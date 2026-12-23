@@ -3,8 +3,8 @@
  "tool": "tools/gates.sh",
  "date": "2026-12-23",
  "branch": "bot-v0.7.3",
- "head": "bbe126c",
- "dirty": true,
+ "head": "60b7931",
+ "dirty": false,
  "base": "origin/main",
  "merge_base": "5a5333c",
  "flags": [
@@ -12,12 +12,12 @@
   "smokes"
  ],
  "changed": {
-  "all": 23,
-  "bot": 20
+  "all": 24,
+  "bot": 21
  },
  "bytes": {
   "elysium-bot.js": "55086894",
-  "test-bot-logic.js": "2f2df9b7",
+  "test-bot-logic.js": "a19f7dd4",
   "elysium-cardfx.json": "c86b6fa8"
  },
  "gates": [
@@ -31,7 +31,7 @@
    "gate": "lint",
    "result": "PASS",
    "count": "lint: clean",
-   "seconds": 6
+   "seconds": 7
   },
   {
    "gate": "canary",
@@ -49,7 +49,7 @@
    "gate": "cardfx",
    "result": "PASS",
    "count": "535/0",
-   "seconds": 3
+   "seconds": 4
   },
   {
    "gate": "precon",
@@ -84,14 +84,14 @@
   {
    "gate": "table-self",
    "result": "PASS",
-   "count": "abstract table 1.2.0: 6/0 (216 ms)",
+   "count": "abstract table 1.2.0: 6/0 (251 ms)",
    "seconds": 0
   },
   {
    "gate": "reader",
    "result": "PASS",
    "count": "871 rows, 359 gated, 282 read, 60 unread (60 listed, 0 new), 0 stale, 17 no value · self-test 9/0",
-   "seconds": 1
+   "seconds": 0
   },
   {
    "gate": "bench",
@@ -102,14 +102,14 @@
   {
    "gate": "v5-cards",
    "result": "PASS",
-   "count": "V5 card bench: 662/662 (299 cards)",
-   "seconds": 22
+   "count": "V5 card bench: 665/665 (300 cards)",
+   "seconds": 29
   },
   {
    "gate": "ana-gates-self",
    "result": "PASS",
    "count": "47/0",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "ana-req-self",
@@ -121,19 +121,19 @@
    "gate": "ana-hindsight-self",
    "result": "PASS",
    "count": "ana-hindsight self-test: ok",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "coin-self",
    "result": "PASS",
    "count": "5/0",
-   "seconds": 1
+   "seconds": 0
   },
   {
    "gate": "hb1",
    "result": "PASS",
    "count": "11/0 (0 skip)",
-   "seconds": 1
+   "seconds": 2
   },
   {
    "gate": "hotseat",
@@ -143,9 +143,9 @@
   },
   {
    "gate": "doc-budget",
-   "result": "FAIL",
-   "count": "doc-budget: FAIL",
-   "seconds": 0
+   "result": "PASS",
+   "count": "bootstrap 36200 / 50000 · standing pages 186496 / 187000",
+   "seconds": 1
   },
   {
    "gate": "public-scan-self",
@@ -168,23 +168,31 @@
   {
    "gate": "sim-240",
    "result": "PASS",
-   "count": "240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 2f2df9b7 c86b6fa8",
-   "seconds": 630
+   "count": "240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 a19f7dd4 c86b6fa8",
+   "seconds": 1093
   },
   {
    "gate": "v5-smokes",
    "result": "PASS",
    "count": "14 of 14 smokes PASS",
-   "seconds": 266
+   "seconds": 744
   }
  ],
  "totals": {
-  "PASS": 25,
-  "FAIL": 1,
+  "PASS": 26,
+  "FAIL": 0,
   "SKIPPED": 0,
   "NOT RUN": 0
  },
- "seconds": 1076,
- "egress": "15 findings in 4 passes (Opus 11, Fable 3, 1, 0), 15 fixed",
- "note": "doc-budget: two lines pending then"
+ "seconds": 2029,
+ "ci": {
+  "head": "60b7931",
+  "runs": [
+   "3021/0",
+   "3021/0",
+   "3021/0"
+  ],
+  "gates": "success"
+ },
+ "egress": "15 findings in 4 passes (Opus 11, Fable 3, 1, 0), 15 fixed"
 }
