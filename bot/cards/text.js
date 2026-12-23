@@ -90,9 +90,17 @@ function playLines(R, card){
         paysFor(R.said(t, lv).join(' '), mo, cost, types, !!U);
         if (mo.pays) for (const k of ['blood', 'pool', 'edge']) if (mo.pays[k]) cost[k] = k === 'edge' ? true : (typeof cost[k] === 'number' ? cost[k] : 0) + mo.pays[k]; if (Object.keys(cost).length) l.price = Object.assign(cost, p === 'action' ? { late: true } : {});
       } catch (e){ errs.push(p + ' ' + i + ': ' + e.message); }
-      out.push(l); });
+      const P = R.plays ? comes(R, t, lv, p, types, card.printed_name || card.name, l, errs) : null; if (P) out.push(...P); else out.push(l); });
   }
   return { lines: out, errs };
+}
+/* what comes of playing it, from the engine's reading of the sentences (plays(), 1.4.0): the effects with their conditions, moments and prices, and what no word says (`rest`). Who may play it, what is asked for, where the card goes and when it is replaced stay as
+   the engine's older functions have them. A choice whose halves have different moments comes back as two lines */
+function comes(R, t, lv, p, types, name, l, errs){
+  let L; try { L = R.plays(t, lv, p, types, name); } catch (e){ errs.push('plays: ' + e.message); return null; } if (!L || !L.length) return null;
+  return L.map(x => { const q = Object.assign({}, l); for (const k of ['fx', 'or', 'if', 'lim', 'terms']){ if (x[k] !== undefined) q[k] = x[k]; else if (k !== 'lim') delete q[k]; } if (l.if && l.if.some(c => c.range || c.round)) q.if = (q.if || []).concat(l.if.filter(c => (c.range || c.round) && !(q.if || []).some(d => JSON.stringify(d) === JSON.stringify(c))));
+    if (x.when !== undefined) q.when = x.when; if (x.act !== undefined && p === 'action' && (l.act === 'card' || l.act === undefined)) q.act = x.act; if (x.aim){ const { raw, for: f, may } = l.aim || {}, same = l.aim && (l.aim.kind === x.aim.kind || !x.aim.kind || !l.aim.kind); q.aim = Object.assign({}, same && raw ? { raw } : {}, x.aim, same && f ? { for: true } : {}, same && may ? { may: true } : {}); }
+    if (x.price){ const pr = Object.assign({}, l.price || {}); for (const k of Object.keys(x.price)) if (pr[k] === undefined) pr[k] = x.price[k]; q.price = pr; } if (Array.isArray(x.rest)) q.more = true, q._rest = x.rest; q._whole = true; for (const k of Object.keys(q)) if (q[k] === undefined || (Array.isArray(q[k]) && !q[k].length && k !== 'at')) delete q[k]; return q; });
 }
 /* what the engine reads of a level's effects: the plain numbers, the strike, and the few words it has a mark for. A number under a condition (`hangs`) is no plain number: the
    engine keeps it apart, and so it is left out here. On the play of a card that stays in play the numbers in its text are the card's, not the play's: they come from inPlay() */
