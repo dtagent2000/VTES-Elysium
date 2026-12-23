@@ -148,6 +148,13 @@ function ruled(l, T, v){   // T: the sentences of this line; v: KRCG's record
   if (Array.isArray(q.fx)){ const x = lost(q.fx); if (x.some((e, i) => e !== q.fx[i])) set('fx', x); } if (Array.isArray(q.or)){ const x = q.or.map(o => { const y = lost(o.fx || []); return y.some((e, i) => e !== o.fx[i]) ? Object.assign({}, o, { fx: y }) : o; }); if (x.some((o, i) => o !== q.or[i])) set('or', x); }
   /* what somebody becomes, and a level that he gains, is for good where nothing is said and the card does not go on saying it (a `holds` line) [advanced:5.9.1] */
   const good = e => own(e) && (e.do === 'is' || e.do === 'level') && !e.for ? Object.assign({}, e, { for: 'game' }) : e; if (l.on !== 'holds'){ if (Array.isArray(q.fx) && q.fx.some(e => good(e) !== e)) set('fx', q.fx.map(good)); if (Array.isArray(q.or) && q.or.some(o => (o.fx || []).some(e => good(e) !== e))) set('or', q.or.map(o => Object.assign({}, o, { fx: (o.fx || []).map(good) }))); }
+  /* a card that requires a baron counts as requiring an Anarch [LSJ 20080603] [LSJ 20050128]; the action of a card in play requires the clan, sect, capacity and title that it asks of the one who takes it [LSJ 20080604] */
+  if (isObj(q.req) && !q.req['?'] && !q.req.sects && [].concat(q.req.titles || []).length && [].concat(q.req.titles).every(x => x === 'baron')) set('req', Object.assign({}, q.req, { sects: ['Anarch'] }));
+  if (l.on === 'use' && l.act && isObj(l.who) && !(isObj(q.req) && q.req['?'])){ const w = l.who, r = {}; for (const k of ['clans', 'sects', 'titles', 'titled', 'min']) if (w[k] !== undefined && w[k] !== false) r[k] = w[k]; if (Array.isArray(w.any) && w.any.every(x => x.clans || x.sects || x.titles)) r.any = w.any; if (Object.keys(r).length){ if (w.kind) r.kind = w.kind; const x = Object.assign(r, q.req); if (J(x) !== J(q.req)) set('req', x); } }
+  /* the part of a price that the text asks for, beside the printed cost: nothing that reduces the cost touches it [ANK 20210226] */
+  if (l.on === 'play' && isObj(l.price) && !l.price['?'] && v && 'blood_cost' in v){ const P = l.price, print = k => { const x = v[k + '_cost']; return x === undefined || x === null || x === '' ? 0 : /^\d+$/.test(x) ? +x : x; }; let f; for (const k of ['blood', 'pool']) if (typeof P[k] === 'number' && typeof print(k) === 'number' && P[k] > print(k)) f = (f || 0) + P[k] - print(k); if (P.x && !['blood', 'pool', 'conviction'].some(k => print(k) === 'X')) f = 'X'; if (f !== undefined && P.fixed === undefined) set('price', Object.assign({}, P, { fixed: f })); }
+  /* a card that a strike puts on the opposing minion is part of the strike: a dodge keeps it off [LSJ 19990106-2] [RTR 20041202] */
+  if (l.on === 'play' && isObj(q.goes) && q.goes.to === 'foe' && F.some(e => own(e) && e.do === 'strike') && !F.some(e => e.sure) && !said(q.goes.if, 'dodged') && !(isObj(q.goes.if) && q.goes.if['?'])) set('goes', Object.assign({}, q.goes, { if: [{ dodged: false }].concat(q.goes.if || []) }));
   /* the sign printed before a power of an imbued says as what it is used: a [REACTION] only when a reaction could be played [advanced:1.5.1] */
   if (l.on === 'use' && l.as === undefined && l.act === undefined){ const m = T.map(t => /^\s*\[(REACTION|ACTION MODIFIER|COMBAT)\]/.exec(t)).find(Boolean); if (m) set('as', { REACTION: 'reaction', 'ACTION MODIFIER': 'modifier', COMBAT: 'combat' }[m[1]]); }
   /* an equipment card that represents a location is one while it is in play */
@@ -160,7 +167,7 @@ function given(lines){
   return l ? [{ on: 'then', s: l.s, when: 'any', if: [{ changes: { who: 'card', what: 'controller' } }], fx: [{ do: 'put', of: 'card', to: any, if: [{ count: { of: any, min: 1 } }] }, { do: 'burn', to: 'card', if: [{ count: { of: any, max: 0 } }] }] }] : [];
 }
 /* An action is directed when it targets another Methuselah or what another Methuselah controls, whatever the card prints: the \u24b9 is a reminder [rulebook:who-may-attempt-to-block] [rulebook:directed-action]. So `dir` of an action whose target may be anybody's
-   is 'aim' (as the one it is aimed at is somebody else's or one's own); a hand, a library and the uncontrolled region count, an ash heap never does [advanced:3.1.5]. A political action is never directed. What is only chosen for later while something is equipped,
+   is 'aim' (as the one it is aimed at, or the card that gives the action, is somebody else's or one's own); a hand, a library and the uncontrolled region count, an ash heap never does [advanced:3.1.5]. A political action is never directed. What is only chosen for later while something is equipped,
    employed or recruited (Baleful Doll) is no target of the action, and 'never' is printed ("this action is undirected, no matter who controls the event"). */
 const OWN = { mine: 1 }, OTHERS = { others: 1, prey: 1, predator: 1, beside: 1, target: 1 };
 function whoseAim(a){   // 'own' | 'others' | 'open' | 'nobody'
@@ -170,7 +177,10 @@ function whoseAim(a){   // 'own' | 'others' | 'open' | 'nobody'
 function directed(l){
   if (!l.act || typeof l.dir !== 'boolean' || l.act === 'political') return l.dir; if (l.act === 'rush' || l.act === 'bleed') return true;       // one enters combat with another Methuselah's minion, and bleeds another Methuselah [rulebook:bleed]
   const F = [].concat(l.fx || [], ...(Array.isArray(l.or) ? l.or.map(o => o.fx || []) : [])), reached = k => (l.goes && l.goes.to === k) || JSON.stringify(F).includes('"' + k + '"') || !/^(?:equip|employ|recruit)$/.test(l.act), W = ['aim', 'aim2'].filter(k => isObj(l[k]) && reached(k)).map(k => whoseAim(l[k]));
-  return W.includes('others') ? true : W.includes('open') ? 'aim' : l.dir;
+  if (W.includes('others')) return true; if (W.includes('open')) return 'aim';
+  if (l.on === 'use' && !W.length && F.some(e => (e.to === 'card' || e.of === 'card') && !/^(?:stealth|intercept|bleed|strength|cannot|must|is|votes)$/.test(e.do))){      // aimed at the card that gives it ('Minions can burn this card'): directed at whoever controls that card, and undirected when it is one's own [LSJ 19990812] [LSJ 20010328]; then 'aim' speaks of the card
+    const w = l.who || {}; if (w.side === 'others') return true; if (!/^(?:card|you|seat)$/.test(w.is || '') && w.side !== 'mine') return 'aim'; }
+  return l.dir;
 }
 /* ---- what is still said in words ------------------------------------------------------------------------------------------------
    A reader of the file can only ask about it: a condition as `text`, a filter's `left`, an amount or the thing an effect is said of that is no word of the closed lists (SPEC-A 2.5, 2.6). -> [{ k, w }] */
