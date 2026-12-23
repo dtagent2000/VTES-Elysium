@@ -17956,7 +17956,7 @@ async function connectWithRetry(client, tries = 30){
        outside debug; (l) a queued combat that begins right after one a card has ended;
        (m) a combat ended before range while this side was not waiting; (n, o) an attempt refused or beaten before it has named its minion;
        (p) one card, one attempt; (q) a typed word that is no decline; (r) a bleed that is over though nobody said so, and one that is not;
-       (s) a note is no line.
+       (s) a note is no line; (t) "It resolves" from a seat that does not act.
        LAST LINE OF 195 is the closing brace below. */
     {
       console.log('\n[195] v0.7.3 -- two minions of one name, a steal from an ally, an attempt that is not taken up, the console');
@@ -18017,6 +18017,9 @@ async function connectWithRetry(client, tries = 30){
           hear('Hanna', 'Anson (G1) bleeds for 4.'); hear('Hanna', 'Anson (G1) adds +2 bleed (= 6).'); between(u, hear); u._onSay({ who: 'Viktor', i: SI('Pass') }); return +told(u).some(t => t.includes(S)); };
         const L = [run(() => {}), run(u => u._onSay({ who: 'Viktor', i: SI('It resolves') })), run(u => u._onSay({ who: 'Hanna', i: SI('It resolves') })), run((u, hear) => hear('Hanna', A + ' hunts.')), run(u => pubs(u, 3, [], 2), 8), run(u => { u.tally = { mode: 'combat', a: 0, b: 0 }; }), run((u, hear) => hear('Viktor', 'Viktor reduces the bleed by 3.'))];
         ok(L.join() === '1,1,0,0,0,0,0', "195r the target's word opens a bleed to Eagle's Sight, also when it has ended a hold of its own with \"It resolves\"; not when the acting seat has said that, has gone on to its next action, is in combat, or the target has taken the bleed or cut it (got " + L.join() + ')'); }
+      { const u = mk5(false), hear = (who, t) => u._dispatch({ t: 'log', who, html: t }), say = p => u._onSay({ who: 'Viktor', i: SI(p) }), w = () => (u.pending || {}).waitingFor || 'nobody', L = []; u.players[2].bot = false; u.turnSeat = 2; u.board = [vamp(A, 4)]; pubs(u, 2, [vamp('Anson (G1)', 4, { locked: true })]); pubs(u, 3, [vamp('Abiku (G4)', 5)]); u._reactWindow = () => {};
+        hear('Hanna', 'Anson (G1) hunts.'); L.push(w()); hear('Viktor', 'Abiku (G4) attempts to block.'); say('Hold on\u2026'); say('It resolves'); say('Pass'); L.push(w()); hear('Hanna', 'Block: Stealth 1 vs Intercept 0 \u2014 block fails.'); L.push(w()); say('No block'); L.push(w()); u.pending = null; u._clearHold && u._clearHold();
+        ok(L.join() === 'Viktor,Viktor,Viktor,nobody', '195t "It resolves" from a seat that does not act ends its hold and not the action: its attempt stands, its Pass is a word on that attempt, and the predator waits for its decline (got ' + L.join() + ')'); }
       { const { L12, V5_GRAMMAR } = require('./elysium-bot.js'), run = contested => { const u = mk5(true, { askSecs: 30 }), v = vamp(A, 4); u._tempoSet({ tempo: 'turn' }, true); u.board = [v]; pubs(u, 2, [vamp('Anson (G1)', 5)]); u._actingVamp = { v, n: 1, target: 2, played: new Set(), kind: 'bleed', asked: true }; u._writeTally({ mode: 'block', a: 1, b: 0 }); u._askBlock('x'); if(contested) Object.assign(u._ask, { contested: true, attemptBy: 'Hanna' }); u.sent = []; u._askTimeout(); const n = told(u).filter(t => /no answer in 4 min/.test(t)); if(u._ask) u._answer('no', null);
           return n.length + ' ' + n.flatMap(t => [L12, V5_GRAMMAR].flatMap(G => Object.keys(G).filter(k => G[k] instanceof RegExp && G[k].test(t)))).join(); }, L = [run(false), run(true)];
         ok(L.join('|') === '1 |1 ', "195s the note that a turn-based wait has run out has the shape of no line: \"... as if nobody blocks.\" was a block of the acting seat's to every other bot (got " + JSON.stringify(L) + ')'); }

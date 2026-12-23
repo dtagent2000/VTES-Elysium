@@ -12221,9 +12221,10 @@ class Bot {
     this._holdHook(m.who, m.i, null);                                // v0.6.95: the general table hold -- runs for EVERY say, never returns early (the ask-window protocol below stays byte-untouched)
     if(phrase === 'It resolves' && this._refActor && this._refActor.who === m.who) this._refActor = null;   // v0.6.127
     if(phrase === 'It resolves' && this._blockBar && this._blockBar.who === m.who) this._blockBar = null;   // v0.6.127: the bar dies with its action
-    if(phrase === 'It resolves'){ this._atEnd(m.who); if(this._caOwed || (this.pending && this.pending.ca)) setTimeout(() => this._caResolve(m.who), 0); }   // V5C: so do its terms; a card action at me takes effect
+    const ends = phrase === 'It resolves' && (!this.turnSeat || this._seatOfName(m.who) === this.turnSeat);   // v0.7.3: the action is over on the acting seat's word alone: from any other seat it ends a hold of theirs, as the bots tell them to (_holdHook)
+    if(ends){ this._atEnd(m.who); if(this._caOwed || (this.pending && this.pending.ca)) setTimeout(() => this._caResolve(m.who), 0); }   // V5C: so do its terms; a card action at me takes effect
     if(phrase === 'It resolves' && this._refT && this._refT.who === m.who) this._refT = null;   // v0.6.124: the caller's action is over -- so are its terms (the result line normally got here first)
-    if(phrase === 'It resolves'){ this._standing = null; this._noteOwed = null; }   // v0.6.245 (11.11): the action is over, and with it any attempt that stood (and a superseded record's owed phrase: pass 5)
+    if(ends){ this._standing = null; this._noteOwed = null; }   // v0.6.245 (11.11): the action is over, and with it any attempt that stood (and a superseded record's owed phrase: pass 5)
     if(phrase === 'Pass' || phrase === 'No block' || phrase === 'No reaction') this._noteDecline(m.who);   // v0.6.245 (11.11): a seat's last decline -- a predator window born after its prey's word reads it (_openAskedWindow); one said inside the seat's own attempt declines nothing (the egress review, pass 2)
     if(/^(Pass|No|No block|No reaction)$/.test(phrase)) this._v5EagleAt(m.who);
     if(phrase === 'Block!' && this._isHumanName(m.who)) this._noteStanding(m.who, null);   // v0.6.245 (11.11): a human's shout is an attempt before its line names the minion (a bot always sends its line; its shout alone may end in a Pass when its route failed)
@@ -14815,7 +14816,7 @@ const V5C = {
       this._emit('attempt-refused', { vamp: c.name, by: who, standing: p._refused }); this._reactWindow(); return; }
     if(this._standing && this._standing.who === who){ this._standing = null; this._standingEnded(); }
     const a = this._ask; if(a && a.contested && this._actingVamp && (!a.attemptBy || a.attemptBy === who)){ a.contested = false; this._attemptOver(a); this._restartAskTimer(); } },
-  _atEnd(who){ if(this._atrm && (!who || this._atrm.who === who)) this._atrm = null; if(this._bleedAnn && (!who || !this.turnSeat || this._seatOfName(who) === this.turnSeat)) this._bleedAnn.over = true; this._v5Carry = null; if(!this._v5AtPost) this._atFree(); },   // the action is over: It resolves (a bleed only on the acting seat's word: another's 'It resolves' ends a hold of its own), a block that succeeded, the next turn
+  _atEnd(who){ if(this._atrm && (!who || this._atrm.who === who)) this._atrm = null; if(this._bleedAnn) this._bleedAnn.over = true; this._v5Carry = null; if(!this._v5AtPost) this._atFree(); },   // the action is over: It resolves, a block that succeeded, the next turn
   _atOver(){ this._atEnd(null); this._blockBar = null; },   // an action was blocked, by whoever: its terms and its bar went with it (the blocker's own hold until its combat is over: _v5AtPost)
   _atFree(){ if(this._releaseHolds('theirs')) setTimeout(() => { if(!this.out) this._replaceLate(); }, 0); },   // Consign to Oblivion [OBL]: 'those cards are not replaced until the end of the action'
   _atHeard(who, html){               // 'the next reaction card played this action costs more': another seat played it, so mine costs the usual
