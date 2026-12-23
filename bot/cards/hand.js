@@ -17,7 +17,8 @@ function readEntry(name, e){
   const inPlay = !!e.persistent && !isAct;                                           // a master or an event in play: its modes are what it does while it lies there, not the play
   for (const m of (e.modes || []).length ? e.modes : [{ at: null, fx: {} }]){ if (m.src === 'unmodelled') continue; const f = m.fx || {}, L = Object.assign({ on: 'play' }, levels(m.at)), fx = [];
     if (Object.keys(price).length) L.price = Object.assign({}, price); const q = reqOf(e.req); if (q) L.req = q;
-    if (isAct){ if (m.dir || t.every(x => ACTION.includes(x))) L.dir = !!m.dir; L.st = num(f.actStealth) ? f.actStealth : undefined; }
+    // on a card that stays in play the library's `dir` was compiled from the whole text, what it lets others do later included: no witness of the play
+    if (isAct){ if (!e.persistent && t.every(x => /^(action|political)$/.test(x))) L.dir = !!m.dir; L.st = num(f.actStealth) ? f.actStealth : undefined; }
     const lim = e.limited || m.limited || f.limited;
     if (!inPlay && !(e.persistent && isAct && !/^(action|political)$/.test(t[0]))){                 // an equipment's or an ally's numbers are the bearer's, not the play's
       if (num(f.stealth)) fx.push({ do: 'stealth', n: f.stealth }); if (num(f.intercept)) fx.push({ do: 'intercept', n: f.intercept }); if (num(f.bleed)) fx.push(Object.assign({ do: 'bleed', n: f.bleed }, lim ? { limited: true } : {})); if (num(f.votes)) fx.push({ do: 'votes', n: f.votes }); }

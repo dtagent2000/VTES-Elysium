@@ -23,9 +23,14 @@ function normName(s){   // zero-defs.js's, kept identical (its self-test compare
    - `raw` is the text and no fact; an empty key, `false` for "not said", 0 stealth of an undirected ... stay as they are printed.
    - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path) is `vampire`;
      `ready:true` is dropped in an aim (whoever may be chosen is ready unless the text says otherwise; torpor and `where` are kept).
+     every sect but one is `notsects` with that one.
+   - requirements: `ready:true` is dropped (who plays a card, or is asked for by one, is ready unless the text says torpor); a blocker is not said to be locked as well;
+     `kind:'vampire'` alone is dropped where the line has a Discipline (only a vampire has one, or an ally that plays such cards as a vampire).
    - effects: `to: 'self'` is what is meant when nothing is said.
+   - `there`: a Gehenna event that must lie in play is another one (`of:'others'` goes without saying: the card that asks is in the hand).
    - conditions: one object with many keys becomes many objects with one key; the list is sorted. */
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const SECTS = ['Anarch', 'Camarilla', 'Independent', 'Laibon', 'Sabbat'];
 const VAMP = ['clans', 'notclans', 'sects', 'notsects', 'titled', 'titles', 'nottitles', 'min', 'max', 'path', 'younger', 'older'];
 function sortKeys(o){ if (Array.isArray(o)) return o.map(sortKeys); if (!isObj(o)) return o; const q = {}; Object.keys(o).sort().forEach(k => { if (o[k] !== undefined) q[k] = sortKeys(o[k]); }); return q; }
 const J = v => JSON.stringify(sortKeys(v));
@@ -36,25 +41,28 @@ function canonFilter(f, o){
     else if (k === 'on' && isObj(v)) v = canonFilter(v, o);
     else if (Array.isArray(v)){ v = [...new Set(v.map(x => typeof x === 'string' ? x : x))]; if (v.every(x => typeof x === 'string')) v.sort(); if (!v.length) continue; }
     q[k] = v; }
-  if ((q.kind === 'minion' || q.kind === undefined) && VAMP.some(k => q[k] !== undefined) && !q.any && q.kind !== 'ally') q.kind = 'vampire';
+  if (q.words) q.words = q.words.map(w => typeof w === 'string' ? w.toLowerCase() : w); if (q.notwords) q.notwords = q.notwords.map(w => typeof w === 'string' ? w.toLowerCase() : w);
+  if ((q.kind === 'minion' || q.kind === undefined) && (VAMP.some(k => q[k] !== undefined) || (q.words || []).some(w => /^(black hand|seraph)$/.test(w))) && !q.any && q.kind !== 'ally') q.kind = 'vampire';
   if (o && o.aim && q.ready === true) delete q.ready;
+  for (const [k, n] of [['sects', 'notsects'], ['notsects', 'sects']]) if (q[k] && q[k].length === SECTS.length - 1 && !q[n]){ const r = SECTS.filter(s => !q[k].includes(s)); if (r.length === 1 && k === 'sects'){ delete q[k]; q[n] = r; } }
   if (q.other === false) delete q.other;
   return q;
 }
-function canonIf(list){ const out = []; [].concat(list || []).forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); out.push({ [k]: v }); }); });
+function canonIf(list){ const out = []; [].concat(list || []).forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); if (k === 'is' && isObj(v) && isObj(v.a) && (v.a.kind === 'minion' && Object.keys(v.a).length === 1)) return; out.push({ [k]: v }); }); });      // 'the acting minion is a minion' says nothing
   const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
 function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); if (isObj(q.of)) q.of = canonFilter(q.of); return q; }); }
 function canon(line){
   const l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
   if (l.at && !l.at.length) delete l.at; if (l.at) l.at = l.at.slice().sort();
   if (l.who){ l.who = canonFilter(l.who); if (!Object.keys(l.who).length) delete l.who; }
-  if (l.req){ l.req = canonFilter(l.req); if (!Object.keys(l.req).length) delete l.req; }
+  if (l.who && l.who.blocker === 'only' && l.who.locked === 'too') delete l.who.locked;
+  if (l.req){ l.req = canonFilter(l.req); if (l.req.ready === true){ delete l.req.ready; if (l.who && l.who.torpor === 'too'){ delete l.who.torpor; if (!Object.keys(l.who).length) delete l.who; } } if (l.at && l.req.kind === 'vampire' && Object.keys(l.req).length === 1) delete l.req; else if (!Object.keys(l.req).length) delete l.req; }
   if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r, { aim: true }); if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
   if (l.if){ l.if = canonIf(l.if); if (!l.if.length) delete l.if; }
   if (l.fx) l.fx = canonFx(l.fx);
   if (l.or) l.or = l.or.map(x => ({ fx: canonFx(x.fx) }));
   if (l.when && Array.isArray(l.when)) l.when = l.when.length === 1 ? l.when[0] : l.when.slice().sort();
-  if (l.there) l.there = l.there.map(sortKeys).sort((a, b) => J(a) < J(b) ? -1 : 1);
+  if (l.there) l.there = l.there.map(x => { const q = Object.assign({}, x); if (q.gehenna && q.of === 'others') delete q.of; return sortKeys(q); }).sort((a, b) => J(a) < J(b) ? -1 : 1);
   if (l.goes && l.goes.if) l.goes = Object.assign({}, l.goes, { if: canonIf(l.goes.if) });
   return l;
 }

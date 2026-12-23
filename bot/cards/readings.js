@@ -12,7 +12,7 @@
                       node cards/readings.js --self-test                 [--zero DIR] [--rules FILE] */
 const fs = require('fs'), path = require('path'), os = require('os');
 const L = require('./lines.js'), T = require('./text.js'), D = require('./defs.js'), H = require('./hand.js');
-const { J, normName, facts, align, FIELDS } = L;
+const { J, normName, facts, align, FIELDS, isObj } = L;
 
 /* what a witness can speak of. On a line it has read whole, an absent value is "none"; on one it has read in part (`_more`, `more`) an absent value is silence */
 const PLAY = { text: ['at', 'any', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'dir', 'st', 'early'], defs: ['at', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'st', 'early', 'when', 'if', 'lim'] };
@@ -27,8 +27,10 @@ function level(l, w, card){
   const q = Object.assign({}, l);
   if (q.on === 'play'){
     if (q.act && q.act !== 'card' && q.act !== 'bleed') delete q.if;                                            // the action's kind says it
-    if (w === 'defs' && q.aim && (q.aim.kind === 'seat')) delete q.aim;                                       // whom a bleed is sent on to, a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
-    if (w === 'defs' && /^(equip|employ)$/.test(q.act || '') && !q.goes) q.goes = { to: 'self' }; if (w === 'defs' && q.act === 'recruit' && !q.goes) q.goes = { to: 'play' };      // the action's kind says where such a card lies
+    if (w === 'defs' && q.aim && q.aim.kind === 'seat') q._seat = true;                                       // whom a bleed is sent on to, a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
+    if (w === 'defs' && /^(equip|employ)$/.test(q.act || '') && !q.goes) q.goes = { to: q.aim && q.aim.kind !== 'seat' ? 'aim' : 'self' }; if (w === 'defs' && q.early && !(q.fx || []).some(e => /^(stealth|intercept)$/.test(e.do))) delete q.early;      // their mark for any play that need not wait for a need, a block attempt too; ours is for the printed exception
+    if (w === 'defs' && q.act === 'recruit' && !q.goes) q.goes = { to: 'play' };      // the action's kind says where such a card lies
+    if (q.there) q.there = q.there.map(x => x.of ? Object.assign({}, x, { of: normName(x.of) === normName(card.name) ? 'card' : x.of.toLowerCase() }) : x);                      // the card's own name is the card
     if (q.price && q.price.xIs) { q.price = Object.assign({}, q.price); delete q.price.xIs; }
     if (q.later && q.later.raw) q.later = { when: q.later.when };
     if (q.aim){ q.aim = Object.assign({}, q.aim); delete q.aim.for; delete q.aim.may; }                          // for whom it is good, and whether it may be left out: the text's own judgement
@@ -39,7 +41,9 @@ function level(l, w, card){
 /* two values that say one thing in two ways: a condition in the card's own words (`text`) beside the same number under a condition in ours; an effect whose target one of the readers cannot
    name. The fuller one stands. -> the value both mean, or undefined */
 function loose(field, x, y){
-  if (x === y) return x; if (!/^fx:|^if$/.test(field) || x === undefined || y === undefined) return undefined;
+  if (x === y) return x; if (x === undefined || y === undefined) return undefined;
+  if (field === 'there'){ const A = JSON.parse(x), B = JSON.parse(y), plain = L => J(L.map(e => isObj(e.one) && Object.keys(e.one).every(k => k === 'kind') ? Object.assign({}, e, { one: 'minion' }) : e).sort((p, q) => J(p) < J(q) ? -1 : 1)); return plain(A) === plain(B) ? x : undefined; }      // 'a vampire can have only one' beside 'a minion ...': the text's word, for the other reader has one word for both
+  if (!/^fx:|^if$/.test(field)) return undefined;
   const A = [].concat(JSON.parse(x)), B = [].concat(JSON.parse(y)); if (A.length !== B.length) return undefined; const bare = e => { const q = Object.assign({}, e); if (q.if && q.if.some(c => c.text)) q.if = '*'; return q; }, out = [], left = B.slice();
   for (const e of A){ const i = left.findIndex(f => { const p = bare(e), q = bare(f); if (p.if === '*' && q.if) q.if = '*'; if (q.if === '*' && p.if) p.if = '*'; if (field === 'fx:retarget'){ delete p.to; delete q.to; } if (field === 'if' && (p.text || q.text)) return !!p.text && !!q.text; return J(p) === J(q); }); if (i < 0) return undefined; const f = left.splice(i, 1)[0]; out.push((e.if && e.if.some(c => c.text)) || (f.to && !e.to) || e.text ? f : e); }
   return out.length === 1 && !Array.isArray(JSON.parse(x)) ? J(out[0]) : J(out);
@@ -58,9 +62,10 @@ function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...
       if (on === 'play' && a && C.length){ const key = J((a.at || []).slice().sort()); c = C.find(x => J((x.at || []).slice().sort()) === key) || (C.length === 1 && !C[0].at ? C[0] : null); }
       const fc = c ? facts(c) : {};
       if (!a || !b){ if (W.text && W.defs && !(on !== 'play' && W.noInPlay)) out.push({ id: card.id, name: card.name, on, line: at, field: 'line', state: 'one', [a ? 'text' : 'defs']: strip(a || b) }); continue; }
+      if (b._seat && fa.aim === undefined) delete fb.aim;                                                       // a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
       const keys = new Set(FIELDS.concat(Object.keys(fa), Object.keys(fb), Object.keys(fc)));
       for (const f of keys){ const say = { text: fa[f] !== undefined || speaks('text', a, f), defs: fb[f] !== undefined || speaks('defs', b, f), hand: c ? fc[f] !== undefined || (H.speaks(W.hand, f) && !/^fx:|^(at|any|req)$/.test(f)) : false }; if (/^fx:/.test(f)) say.hand = fc[f] !== undefined;
-        const v = { text: fa[f], defs: fb[f], hand: fc[f] }; if (f === 'price' && say.hand){ const cut = x => { if (x === undefined) return x; const p = JSON.parse(x); delete p.late; delete p.x; return Object.keys(p).length ? J(p) : undefined; }; if (cut(v.text) === cut(v.hand) || cut(v.defs) === cut(v.hand)) v.hand = cut(v.text) === cut(v.hand) ? v.text : v.defs; }
+        const v = { text: fa[f], defs: fb[f], hand: fc[f] }; if (f === 'price' && say.hand){ const cut = x => { if (x === undefined) return x; const p = JSON.parse(x); delete p.late; delete p.x; return Object.keys(p).length ? J(p) : undefined; }; if (v.hand === card.cost || (v.hand === undefined && !card.cost)) say.hand = false; else if (cut(v.text) === cut(v.hand) || cut(v.defs) === cut(v.hand)) v.hand = cut(v.text) === cut(v.hand) ? v.text : v.defs; }
         if (/^fx:/.test(f)){ const n = x => x === undefined ? undefined : x; v.text = n(v.text); } add(on, at, f, v, say); } }
   }
   return out;
@@ -74,7 +79,8 @@ function readAll(o){
   const all = [];
   for (const c of V){ const crypt = c.types.some(t => /Vampire|Imbued/.test(t)), wv = wave.get(c.id) || 5; if (o.part && (o.part === 'crypt') !== crypt) continue; if (o.only ? wv !== o.only : wv > (o.wave || 5)) continue; if (o.card && normName(c.name) !== normName(o.card) && normName(c.printed_name) !== normName(o.card)) continue;
     const W = { text: T.readText(R, c), defs: defs.byId.get(c.id) || null, hand: crypt ? null : hand.get(normName(c.name)) || hand.get(normName(c._name)) || null, noInPlay: !R.inPlay }; if (!R.inPlay && W.defs) W.defs = Object.assign({}, W.defs, { lines: W.defs.lines.filter(l => l.on === 'play') });
-    const rows = rowsOf({ id: c.id, name: c.printed_name }, W); all.push({ card: { id: c.id, name: c.printed_name, types: c.types, text: c.card_text, rulings: c.rulings }, wave: wv, crypt, W, rows, pairs: W.pairs, unread: W.text.unread, miss: W.defs ? W.defs.miss : [] }); }
+    const printed = {}; for (const [k, w] of [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conv']]) if (c[k] !== undefined && c[k] !== null && c[k] !== '' && String(c[k]) !== 'X' && +c[k]) printed[w] = +c[k];
+    const rows = rowsOf({ id: c.id, name: c.printed_name, cost: Object.keys(printed).length ? J(printed) : undefined }, W); all.push({ card: { id: c.id, name: c.printed_name, types: c.types, text: c.card_text, rulings: c.rulings }, wave: wv, crypt, W, rows, pairs: W.pairs, unread: W.text.unread, miss: W.defs ? W.defs.miss : [] }); }
   return { all, commit: defs.commit, reader: R.VERSION };
 }
 function table(rows){ const m = new Map(); for (const r of rows){ const k = r.on + ' ' + r.field; const e = m.get(k) || { agree: 0, differ: 0, one: 0, alone: {} }; e[r.state]++; if (r.state === 'one'){ const w = ['text', 'defs', 'hand'].find(x => r[x] !== undefined); e.alone[w] = (e.alone[w] || 0) + 1; } m.set(k, e); } return m; }
