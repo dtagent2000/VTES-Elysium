@@ -1,7 +1,7 @@
 'use strict';
 /* cards/words-fx-one.js -- the effects that one card alone has in zero-vtes's definitions, in part A's forty words. The rules of words-fx.js hold here too, and its helpers
    come in as the argument. The card a row speaks for stands in the comment at its end; the rows go by what they say, as there. */
-module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words, pick, picked, NEXT, discs, inner, raw, host, actor, from, mate, phase, SEAT, voters, several, lasting, LAST, onto, each, onStrike, cards, turns, places }) => ({
+module.exports = ({ F, noR, later, heldLock, STUN, LOOK, SEEN, seen, STOP, PAID, kindOf, fromAsh, unit, is, words, pick, picked, NEXT, discs, inner, raw, host, actor, from, mate, phase, SEAT, voters, several, lasting, LAST, onto, each, onStrike, cards, turns, places }) => ({
   // ---- where the card goes ----
   PutOnActorIfBleedSuccessful: { goes: { to: 'self', if: [{ success: 'bleed' }] }, more: true },   // Fever Pitch: "you can"
   PutOnActorIfOpposingNotReadyAfterCombat: { goes: { to: 'self', if: [{ is: { who: 'foe', a: { ready: false } } }] }, more: true },   // Pillars Fall: "at the end of that combat … you can"
@@ -18,7 +18,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   EnterWithCountersPerOwnAnarch: () => F('counter', { n: { per: 'Anarch you control', n: 1 }, to: 'card' }),   // Hackerspace
   EntryRemoveForLife: { then: { when: 'enter', fx: [{ do: 'put', n: { upTo: 'any' }, of: { any: [{ kind: 'ally' }, { kind: 'retainer' }, { kind: 'vampire' }], left: 'from your ash heap or hand' }, to: 'game', opt: true }, { do: 'life', n: { per: 'card removed this way', n: 1 }, to: 'card' }] } },   // Corrupt Construction
   PutOnEquippedIfSuccessful: () => F('put', { of: 'card', to: { kind: 'equipment', left: 'the weapon this action equips' }, when: 'after', if: [{ success: true }] }),   // Forger's Hammer
-  RaiseAshAllyWithThis: (v, c) => { const it = pick(c, { kind: 'ally', left: 'that ally' }); return { fx: [{ do: 'put', ...picked(c, { kind: 'ally', where: 'ash', left: 'burned from play' }), from: 'ash', to: 'ready' }, { do: 'put', of: 'card', to: it }].concat(v.extra ? [{ do: 'life', n: v.extra, to: it }] : []) }; },   // Pressing Flesh
+  RaiseAshAllyWithThis: (v, c) => { const it = pick(c, { kind: 'ally', left: 'that ally' }); return { fx: [{ do: 'put', ...picked(c, { kind: 'ally', where: 'ash', left: 'burned from play' }), from: 'ash', to: 'ready', with: { life: 'start' } }, { do: 'put', of: 'card', to: it }].concat(v.extra ? [{ do: 'life', n: v.extra, to: it }] : []) }; },   // Pressing Flesh
   ActingSeatTakesCard: { goes: { to: 'actorSeat' } },   // Extortion
   ActionEquipmentToTarget: () => F('put', { of: { kind: 'equipment', left: 'the one this action equipped' }, to: 'aim' }),   // Reg Driscoll
   BaronOfActorCity: { goes: { to: 'self', if: [{ text: 'he or she had a city title' }] }, holds: { fx: [{ do: 'is', a: { titles: ['baron'] }, name: 'the same city', to: 'bearer' }] } },   // Anarch Secession
@@ -29,7 +29,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   EntryDisciplineMasterFromHandOrBurn: (v, c) => ({ then: { when: 'enter', or: [{ fx: [{ do: 'put', n: 1, of: cards([{ Type: 'Master' }, { HasLabel: 'Discipline' }], c), from: 'hand', to: 'card' }] }, { fx: [{ do: 'burn', to: 'card' }] }] } }),   // Bima
   EntryRemoveAshCardsOrBurn: v => ({ then: { when: 'enter', or: [{ fx: [{ do: 'put', n: v, of: { kind: 'card' }, from: 'ash', to: 'game' }] }, { fx: [{ do: 'burn', to: 'card' }] }] } }),   // Mulher de Branco
   EntryRemoveClanVampireOrBurn: v => { const it = { kind: 'vampire', clans: [v.clan], side: 'mine' }; return { then: { when: 'enter', or: [{ fx: [{ do: 'put', n: 1, of: { ...it, where: 'ash' }, from: 'ash', to: 'game' }] }, { fx: [{ do: 'put', n: 1, of: { ...it, where: 'uncontrolled' }, from: 'uncontrolled', to: 'game', pay: { pool: v.uncontrolled_pool } }] }, { fx: [{ do: 'burn', to: 'card' }] }] } }; },   // Reliquary: Shango Remains
-  EntryStoreEquipmentUpTo: v => ({ then: { when: 'enter', fx: [{ do: 'put', n: { upTo: v }, of: { kind: 'equipment', left: 'from your hand and/or ash heap' }, to: 'card' }] } }),   // Aaron Fletcher, Silent Investor
+  EntryStoreEquipmentUpTo: v => ({ then: { when: 'enter', fx: [{ do: 'put', n: { upTo: v }, of: { kind: 'equipment', left: 'from your hand and/or ash heap' }, to: 'card', down: true }] }, ...LOOK }),   // Aaron Fletcher, Silent Investor
   EntryStoreFromHand: (v, c) => ({ use: { who: { is: 'you' }, when: 'enter', fx: [{ do: 'put', n: 1, of: cards(v, c), from: 'hand', to: 'card' }] } }),   // Shadow Court Satyr
   MayMoveOffBurnedBearer: { _who: { is: 'seat', side: 'bearer' }, fx: { do: 'put', of: 'card', to: { kind: 'minion', left: 'another one' }, opt: true } },   // Charnas the Imp: "their controller can"
   MoveSelfToTarget: () => F('put', { of: 'card', to: 'aim' }),   // Tragic Love Affair
@@ -89,7 +89,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   BleedIfTargetHasNoReadyUnlocked: v => F('bleed', { n: v, if: [{ count: { of: { kind: 'minion', side: 'target', ready: true, locked: false }, max: 0 } }] }),   // Codex of the Edenic Groundskeepers
   HostBleedThisTurn: (v, c) => F('bleed', { n: v, for: 'turn' }, host(c)),   // Andre LeRoux
   PoolIfSuccessful: v => F('pool', { n: v, to: 'me', when: 'after', if: [{ success: true }] }),   // I am Legion
-  NoOtherEquipmentBleed: () => F('cannot', { of: 'increase this bleed', to: { kind: 'equipment', other: true }, for: 'action' }),   // Camera Phone
+  NoOtherEquipmentBleed: () => ({ ...F('cannot', { of: 'increase this bleed', to: { kind: 'equipment', other: true }, for: 'action' }), more: true }),   // Camera Phone
   AddInterceptX: () => F('intercept', { n: 'X' }),   // Angelica, The Canonicus
   AddVotesXLinear: v => ({ fx: [{ do: 'votes', n: v.mul === 1 ? 'X' : { per: 'X', n: v.mul } }, { do: 'votes', n: v.plus }] }),   // Awe: X+1, 2X+1
   GrantVotesAll: v => F('votes', { n: v.n, to: voters(v.voters, true) }),   // The Eldest Are Kholo
@@ -99,7 +99,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   SectInterceptThisAction: v => F('intercept', { n: v[1], to: { sects: [v[0]] } }),   // Fiendish Tongue
   StealthForNextActions: (v, c) => { const p = c.L.price || {}; delete p.x; if (!Object.keys(p).length) delete c.L.price; return F('stealth', { n: 1, for: 'turn', to: { kind: 'minion', side: 'mine', left: 'performing one of the next X actions' }, opt: true, pay: { x: 'blood' } }); },   // Veil the Legions: X buys this alone, not the acting minion's stealth
   SetStrength: v => F('strength', { set: v }),   // Torn Signpost
-  HandSizeUntilDiscard: v => Object.assign(F('hand', { n: v, to: 'me' }), { more: true }),   // Fotini Katsikaris: until your next discard phase begins, for which there is no `for`
+  HandSizeUntilDiscard: v => F('hand', { n: v, to: 'me', for: 'discard' }),   // Fotini Katsikaris
   NotPathVotesMinus: v => F('votes', { n: -v[1], to: { kind: 'vampire', none: [{ path: v[0] }] } }),   // Absolute Tyranny
   TargetVotesPerCounter: () => F('votes', { n: { per: 'counter', n: 1 }, to: 'aim' }),   // Powerbase: Madrid
   AllMinionsThisAction: v => ({ fx: [{ do: 'bleed', n: v.bleed, to: { kind: 'minion', n: 'all' }, for: 'action' }, { do: 'strength', n: v.strength, to: { kind: 'minion', n: 'all' }, for: 'action' }].concat(v.no_weapons ? [{ do: 'cannot', of: { kind: 'equipment', words: ['weapon'] }, to: { kind: 'minion', n: 'all' }, for: 'action' }] : []) }),   // Peacemaker
@@ -125,14 +125,14 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   BleedPerTargetAshTens: () => F('bleed', { n: { per: "10 cards in the target Methuselah's ash heap", n: 1 }, limited: true }),   // Inevitability of the Void
   ClanBleedThisTurn: v => F('bleed', { n: v[1], to: { kind: 'vampire', clans: [v[0]] }, for: 'turn' }),   // Annabelle Triabell
   CoinFlipBleed: v => F('bleed', { n: v, if: [{ text: 'the coin you flip is heads' }] }),   // Esau
-  GainNamedDiscipline: () => F('level', { n: 1, of: 'a Discipline that another ready vampire you control has at superior' }),   // Nickolai, The Survivor
+  GainNamedDiscipline: () => ({ pick: { of: 'discipline' }, ...F('level', { n: 1, of: 'picked', if: [{ text: 'another ready vampire you control has it at superior' }] }) }),   // Nickolai, The Survivor
   GainVictimDiscipline: () => F('level', { n: 1, of: 'a Discipline the victim had', opt: true }),   // Cloak of Blood
   HandSizeIfNewRound: v => F('hand', { n: v, to: 'me', for: 'combat', if: [{ text: 'another round of combat starts' }] }),   // Relentless Pursuit
   HandSizePerActiveReadyMinions: () => F('hand', { n: { per: 'ready minion that Methuselah controls', n: 1 }, to: 'me', for: 'turn' }),   // Shahid
   HandSizeThisAction: v => F('hand', { n: v, to: 'me', for: 'action' }),   // High Orun
-  HostChosenLevelUntilUnlock: () => F('level', { n: 1, of: 'any one Discipline they do not already have at superior', for: 'unlock' }),   // Vial of Elder Vitae
+  HostChosenLevelUntilUnlock: () => ({ pick: { of: 'discipline' }, ...F('level', { n: 1, of: 'picked', for: 'unlock', if: [{ text: 'they do not already have it at superior' }] }) }),   // Vial of Elder Vitae
   HostGainsLevel: (v, c) => F('level', { n: 1, of: v, to: c.host }),   // Aimee Laroux
-  HostSuperiorChosenUntilMaster: (v, c) => Object.assign(F('level', { n: 1, of: 'a Discipline they have at inferior', to: c.host }), { more: true }),   // Camarilla Vitae Slave: until their next master phase
+  HostSuperiorChosenUntilMaster: (v, c) => ({ pick: { of: 'discipline' }, ...F('level', { n: 1, of: 'picked', to: c.host, for: 'master', if: [{ text: 'they have it at inferior' }] }) }),   // Camarilla Vitae Slave
   HuntStealthUntilUnlock: v => F('stealth', { n: v, to: { kind: 'vampire', n: 'all' }, for: 'unlock', if: [{ act: 'hunt' }] }),   // Sunset Strip, Hollywood
   IfAttemptingBlocks: v => F('hand', { n: v.HandSize, to: 'me', for: 'combat', if: [{ text: 'that minion blocks' }] }),   // Destilaria Estrela da Paraíba
   InitialStrikeStrengthThisRound: v => F('strength', { n: v, of: 'the initial strike', for: 'round' }),   // Swoop
@@ -149,7 +149,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   ReduceBleedForPoolX: v => ({ fx: [{ do: 'bleed', n: { per: 'X', n: -v.mul }, to: 'actor' }, { do: 'bleed', n: -v.plus, to: 'actor' }] }),   // Aversion
   ReduceBleedPerActingHandCard: v => F('bleed', { n: { per: words(v) + ' card in their hand', n: -1 }, to: 'actor' }),   // Glare of Lies
   RevealCryptTopForCopy: v => ({ fx: [{ do: 'show', of: 'crypt', n: 1, from: 'me', to: 'each' }, { do: 'stealth', n: v.stealth, if: [{ text: 'that card is a copy of this vampire' }] }, { do: 'strength', n: v.strength, for: 'action', if: [{ text: 'that card is not a copy of this vampire' }] }] }),   // Bolesław Gutowski
-  StealthIfTargetBurnsBlood: v => ({ fx: [{ do: 'blood', n: -v.blood, to: 'aim' }, { do: 'stealth', n: v.stealth, if: [{ text: 'the chosen vampire burned the blood' }] }] }),   // Stealth Ritus
+  StealthIfTargetBurnsBlood: v => ({ fx: [{ do: 'blood', n: -v.blood, to: 'aim' }, { do: 'stealth', n: v.stealth, early: true, if: [{ text: 'the chosen vampire burns ' + v.blood + ' blood' }] }] }),   // Stealth Ritus
   StealthOnNextAction: v => F('stealth', { n: v, for: 'turn', if: [{ text: 'during their next action this turn' }] }),   // Tangle Atropos' Hand
   StrengthGrowingThisCombat: v => ({ fx: [{ do: 'strength', n: v }, { do: 'strength', n: v, when: 'beforeRange', for: 'combat', if: [{ round: 'later' }] }] }),   // Fire in the Blood: one more each round
   StrengthThisRoundVotes: () => F('strength', { n: { per: 'vote that vampire has', n: 1 }, to: 'aim', for: 'strike' }),   // Island of Yiaros
@@ -203,9 +203,9 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   BurnAtInfluencePerPreyReady: { then: { when: 'influence', whose: 'mine', fx: [{ do: 'burn', to: 'card' }, { do: 'pool', n: { per: 'ready minion controlled by your prey', n: -1 }, to: 'me' }] } },   // Frontal Assault
   ControllerGainsPoolIfPrey: v => F('pool', { n: v, to: 'me' }),   // Frontal Assault: whose minion it was is a condition of the line
   OpposingBurnsPoolIfOneReadyAfterCombat: v => F('pool', { n: -v, to: SEAT.aim, when: 'combatEnd', if: [{ text: 'only one combatant is ready' }] }),   // Abuse of Power
-  PoolOrAshCardsPerCounter: () => ({ or: [{ fx: [{ do: 'pool', n: { per: 'counter', n: -1 }, to: 'prey' }] }, { fx: [{ do: 'put', n: { per: 'counter', n: 1 }, of: { kind: 'card', side: 'prey', left: 'a library card' }, random: true, from: 'ash', to: 'game' }] }], more: true }),   // The Gate of Acheron: chosen anew for each counter
-  PoolOrBloodPerCounter: () => ({ or: [{ fx: [{ do: 'pool', n: { per: 'counter', n: -1 }, to: 'whose' }] }, { fx: [{ do: 'blood', n: { per: 'counter', n: -1 }, to: { kind: 'vampire', side: 'whose' } }] }], more: true }),   // Smiling Jack, The Anarch: chosen anew for each counter
-  PoolOrRandomCardsPerCounter: () => ({ or: [{ fx: [{ do: 'pool', n: { per: 'counter', n: -1 }, to: 'whose' }] }, { fx: [{ do: 'discard', n: { per: 'counter', n: 1 }, random: true, to: 'whose' }] }], more: true }),   // Constant Revolution: "and/or"
+  PoolOrAshCardsPerCounter: () => ({ times: { per: 'counter' }, or: [{ fx: [{ do: 'pool', n: -1, to: 'whose' }] }, { fx: [{ do: 'put', n: 1, of: { kind: 'library', side: 'whose', where: 'ash' }, random: true, from: 'ash', to: 'game' }] }] }),   // The Gate of Acheron
+  PoolOrBloodPerCounter: () => ({ times: { per: 'counter' }, or: [{ fx: [{ do: 'pool', n: -1, to: 'whose' }] }, { fx: [{ do: 'blood', n: -1, to: { kind: 'vampire', side: 'whose' } }] }] }),   // Smiling Jack, The Anarch
+  PoolOrRandomCardsPerCounter: () => ({ times: 'X', xIs: 'the number of counters on this card', or: [{ fx: [{ do: 'pool', n: -1, to: 'whose' }] }, { fx: [{ do: 'discard', n: 1, random: true, to: 'whose' }] }] }),   // Constant Revolution: "and/or"
   PoolWhenHostLeaves: v => ({ use: { who: { is: 'you' }, when: 'leave', if: [{ text: 'the attached minion is about to leave the ready region' }], price: { burn: true }, fx: [{ do: 'pool', n: v, to: 'me' }] } }),   // Priority Contract
   PreyBurnsPoolPerTorpor: () => ({ fx: { do: 'pool', n: { per: 'vampire in torpor they control', n: -1 }, to: 'prey' }, then: { when: 'any', if: [{ count: { of: { kind: 'vampire', side: 'prey', torpor: true }, max: 0 } }], fx: [{ do: 'burn', to: 'card' }] } }),   // Augury of Doom: no moment is printed for the burning
   UnlockBurnPoolUnlessReady: (v, c) => ({ if: [{ count: { of: { kind: 'vampire', side: 'whose', ready: true, sects: [v.sect] }, max: 0 } }], fx: { do: 'pool', n: -v.pool, to: phase(c) } }),   // Anarch Revolt
@@ -247,14 +247,14 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   BankBloodAmongUncontrolled: v => F('blood', { n: v.n, to: { kind: 'vampire', side: 'mine', where: 'uncontrolled', clans: [v.clan], left: 'shared out as you like' } }),   // Great Symposium
   BankBloodToNew: v => F('blood', { n: v, to: 'card' }),   // Hatchling
   BearerBloodIfBledPrey: v => F('blood', { n: v, to: 'bearer', if: [{ is: { who: 'target', a: { kind: 'seat', side: 'prey' } } }] }),   // Capitalist
-  BleedBurnsNoPool: () => F('cannot', { of: 'burn pool by this bleed', to: 'me', for: 'action' }),   // Strix: it is successful still
-  BleedToRemembered: () => ({ fx: [{ do: 'cannot', of: 'burn pool by this bleed', to: 'me', for: 'action' }, { do: 'pool', n: { per: 'pool you would have burned', n: -1 }, to: 'chosen' }] }),   // Major Boon
+  BleedBurnsNoPool: () => ({ ...F('cannot', { of: 'burn pool by this bleed', to: 'me', for: 'action' }), more: true }),   // Strix: it is successful still
+  BleedToRemembered: () => ({ fx: [{ do: 'cannot', of: 'burn pool by this bleed', to: 'me', for: 'action' }, { do: 'pool', n: { per: 'pool you would have burned', n: -1 }, to: 'chosen' }], more: true }),   // Major Boon
   BloodByPoolParity: v => ({ fx: [{ do: 'blood', n: v.even, to: 'card', if: [{ text: 'your pool total is even' }] }, { do: 'blood', n: -v.odd, to: 'card', if: [{ text: 'your pool total is odd' }] }] }),   // Jeremy Talbot
   BloodMovesFromActing: () => ({ fx: [{ do: 'move', of: 'blood', n: { upTo: 'any' }, life: true, from: 'self', to: { kind: 'vampire', side: 'mine', ready: true } }, { do: 'move', of: { kind: 'equipment' }, n: { upTo: 'any' }, from: 'self', to: { kind: 'vampire', side: 'mine', ready: true } }] }),   // Rave
   BloodMovesFromTarget: () => F('move', { of: 'blood', n: { upTo: 'any' }, from: 'aim', to: { kind: 'vampire', side: 'mine', ready: true, other: true } }),   // Sermon of Caine
   BloodToTargets: v => F('blood', { n: v, to: 'aim' }),   // Esbat
-  BloodToUncontrolledCircle: () => F('blood', { n: 1, to: { kind: 'vampire', side: 'mine', where: 'uncontrolled', clans: ['Blood Brother'], n: 'all', left: 'of the same circle' } }),   // Unwholesome Bond
-  BurnActingAfterZeroBleed: v => F('blood', { n: -v, life: true, to: 'actor', when: 'after', if: [{ text: 'the bleed resolved for 0 (or less)' }] }),   // Ecstasy
+  BloodToUncontrolledCircle: () => F('blood', { n: 1, to: { kind: 'vampire', side: 'mine', where: 'uncontrolled', clans: ['Blood Brother'], n: 'all', same: 'circle' } }),   // Unwholesome Bond
+  BurnActingAfterZeroBleed: v => F('blood', { n: -v, life: true, to: 'actor', when: 'after', if: [{ success: true }, { bleed: { max: 0 } }] }),   // Ecstasy: "if the bleed resolved for 0 (or less)"
   BurnActorConvictions: () => F('counter', { set: 0, of: 'conviction' }),   // Leech
   BurnActorSeduction: () => F('counter', { n: -1, of: 'seduction' }),   // Makarios, The Seducer
   BurnAfterCombat: v => F('blood', { n: -v, life: true, to: 'foe', when: 'after' }),   // Oubliette
@@ -284,16 +284,16 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   CountersWhenAwarded: v => ({ then: { when: 'any', if: [{ text: 'this card is placed on a vampire' }], fx: [{ do: 'counter', n: v, to: 'card' }] } }),   // Trophy: Wealth
   CountersXToActorBlood: () => F('blood', { n: 'X' }),   // The Ghouls of Plaza Morería: the counters are its price
   CountersXToUncontrolledTarget: () => F('blood', { n: 'X', to: 'aim' }),   // Heartblood of the Clan: "move any amount of blood from this card to …", and the counters are its price
-  DiseaseTarget: () => { const ill = 'with a disease counter'; return { fx: [{ do: 'counter', n: 1, of: 'disease', max: 1, to: 'aim' }], holds: { fx: [{ do: 'cannot', of: 'gain blood by hunting', to: { kind: 'vampire', left: ill } }] },
+  DiseaseTarget: () => { const ill = 'with a disease counter'; return { fx: [{ do: 'counter', n: 1, of: 'disease', max: 1, to: 'aim' }], holds: { fx: [{ do: 'hunt', set: 0, to: { kind: 'vampire', n: 'all', left: ill } }] },
     then: [{ when: 'beforeStrikes', if: [{ range: 'close' }, { text: 'a vampire with a disease counter is in combat with another vampire' }], fx: [{ do: 'counter', n: 1, of: 'disease', max: 1, to: { kind: 'vampire', fight: true, left: 'the other one' } }] }, { when: 'unlock', whose: 'any', if: [{ text: 'a vampire with a disease counter unlocks' }], or: [{ fx: [{ do: 'blood', n: -1, to: { kind: 'vampire', left: ill } }] }, { fx: [{ do: 'counter', n: -1, of: 'disease', to: { kind: 'vampire', left: ill + ' and no blood' } }] }] }] }; },   // Vampiric Disease: the definition has these in the engine
   EachMethuselahBurnsPool: v => F('pool', { n: -v, to: 'each' }),   // Sylvester Simms
   EatAshPick: () => ({ fx: [{ do: 'put', of: 'aim', from: 'ash', to: 'game' }, { do: 'blood', n: { per: 'capacity of that vampire, or starting life of that ally or retainer', n: 1 } }] }),   // Ghost-Eater
   EnterWithCountersPerMethuselah: (v, c) => F('counter', { n: { per: 'Methuselah in the game', n: 1 }, to: 'card' }, unit(c) === 'blood' ? { of: 'blood' } : {}),   // Slave Auction
-  GainEdgeOrBurnItForPool: v => ({ fx: [{ do: 'control', of: 'the Edge', to: 'me', if: [{ text: 'you do not have the Edge' }] }, { do: 'pool', n: v, to: 'me', opt: true, pay: { edge: true }, if: [{ edge: 'me' }] }] }),   // Off Kilter
+  GainEdgeOrBurnItForPool: v => ({ fx: [{ do: 'control', of: 'edge', to: 'me', if: [{ text: 'you do not have the Edge' }] }, { do: 'pool', n: v, to: 'me', opt: true, pay: { edge: true }, if: [{ edge: 'me' }] }] }),   // Off Kilter
   GainPerUnlockedCircleMember: { fx: [{ do: 'blood', n: { per: 'ready, unlocked Blood Brother of the same circle', n: 1 } }, { do: 'blood', n: 1 }] },   // Unwholesome Bond: X + 1
   GainPoolByOwnPool: v => ({ fx: [{ do: 'pool', n: v.then, to: 'me', if: [{ pool: { of: 'me', max: v.at_most } }] }, { do: 'pool', n: v.otherwise, to: 'me', if: [{ pool: { of: 'me', min: v.at_most + 1 } }] }] }),   // King's Rising
   GainPoolIfTargetScarcePaid: v => F('pool', { n: v.n, to: 'me', if: [{ text: 'you burned ' + v.min + ' or more pool for the scarce penalty for this vampire' }] }),   // The Path of Tears
-  GehennaPlayerBurnsPool: v => F('pool', { n: -v, to: { kind: 'seat', left: 'who played the Gehenna event' } }),   // Cyscek
+  GehennaPlayerBurnsPool: v => F('pool', { n: -v, to: 'caster' }),   // Cyscek
   GiveBloodToOthers: () => F('move', { of: 'blood', n: 1, from: 'aim', to: { kind: 'vampire', side: 'others' } }),   // Blood Trade
   GiveBloodToOwnAnarch: () => F('move', { of: 'blood', n: 1, from: 'aim', to: { kind: 'vampire', sects: ['Anarch'], ready: true, left: 'another one' } }),   // The Status Perfectus: "another ready anarch", whoever controls them
   GivePoolToAgainst: v => F('move', { of: 'pool', n: v, from: 'me', to: 'chosen' }),   // Extremis Boon
@@ -342,20 +342,20 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   RetainerToStartingLife: () => F('life', { n: { per: 'life it lacks to its starting life', n: 1 }, to: 'aim' }),   // Renewed Vigor
   SeatCounterOnLastOpponent: v => ({ fx: [{ do: 'counter', n: 1, of: 'transfusion', to: 'foe' }, { do: 'control', of: 'foe', to: 'me', pay: { counter: v.steal_at }, if: [{ text: 'they have ' + v.steal_at + ' of your transfusion counters' }] }] }),   // Transfusion
   ShatterAtCopies: (v, c) => ({ then: [{ when: 'any', if: [{ text: 'this Baali has three copies of this card' }], fx: [{ do: 'burn', to: { kind: 'card', named: c.card.name, left: 'those copies' } }, { do: 'counter', n: 1, of: 'shattered', to: { kind: 'seat', side: 'others', n: 'all', left: 'who has no shattered counters' } }] }, { when: 'unlock', whose: 'any', if: [{ text: 'that Methuselah has a shattered counter' }], fx: [{ do: 'pool', n: -v.burn, to: 'whose' }] }] }),   // Shatter the Gate
-  SplitBloodGain: { fx: [{ do: 'cannot', of: 'gain that blood', to: 'actor' }, { do: 'blood', n: 1, to: 'actor' }, { do: 'blood', n: 1 }] },   // Final Loosening
+  SplitBloodGain: { fx: [{ do: 'cannot', of: 'gain that blood', to: 'actor' }, { do: 'blood', n: 1, to: 'actor' }, { do: 'blood', n: 1 }], more: true },   // Final Loosening
   StealBloodToHostX: (v, c) => F('move', { of: 'blood', n: 'X', from: 'aim', to: c.host, max: 'start' }),   // The Vozhd of Juiz de Fora: it becomes life
   StealFromTargetSeatSlot: v => F('move', { of: 'blood', n: { upTo: v }, from: { kind: 'minion', side: 'predator', where: 'uncontrolled' } }),   // San Lorenzo de El Escorial, Spain
   StealFromTorpid: v => ({ fx: [{ do: 'move', of: 'blood', n: v.steal, from: { kind: 'vampire', torpor: true, n: 'all', left: 'each one you choose, younger if there are no Gehenna events in play' } }, { do: 'put', n: { per: 'blood stolen', n: 1 }, of: { kind: 'card' }, from: 'ash', to: 'hand', opt: true, if: [{ is: { who: 'self', a: { clans: [v.clan] } } }] }] }),   // Siphon
   StealPoolFromControllerX: () => F('move', { of: 'pool', n: 'X', from: { kind: 'seat', left: 'who controls this card' }, to: 'me' }),   // Extremis Boon
   StealTargetRetainerLife: () => F('move', { of: 'life', n: 'all', from: 'aim' }),   // Virgil: it becomes blood
   TaintTarget: () => { const two = { to: 'aim', if: [{ text: 'the minion has 2 taint counters' }] }; return { fx: [{ do: 'counter', n: 1, of: 'taint', to: 'aim' }, { do: 'counter', set: 0, of: 'taint', ...two }, { do: 'is', a: { words: ['infernal'] }, ...two }] }; },   // Barbaro Lucchese
-  TakeBleedForTarget: () => ({ fx: [{ do: 'cannot', of: 'burn pool by this bleed', to: 'target', for: 'action' }, { do: 'pool', n: { per: 'pool that Methuselah would have burned', n: -1 }, to: 'me' }, { do: 'burn', to: 'card', if: [{ text: "you don't burn at least 1 pool" }] }] }),   // Major Boon
+  TakeBleedForTarget: () => ({ fx: [{ do: 'cannot', of: 'burn pool by this bleed', to: 'target', for: 'action' }, { do: 'pool', n: { per: 'pool that Methuselah would have burned', n: -1 }, to: 'me' }, { do: 'burn', to: 'card', if: [{ text: "you don't burn at least 1 pool" }] }], more: true }),   // Major Boon
   TallyBloodBySide: v => { const it = { when: 'counted' }, who = t => ({ kind: 'vampire', n: 'all', left: 'each that cast votes or ballots in ' + t + ' this vampire' }); return { fx: [{ do: 'blood', n: v.gain, to: who('agreement with'), ...it }, { do: 'blood', n: -v.burn, to: who('opposition to'), ...it }] }; },   // Madrigal
   TallyBonusForOthers: v => F('pool', { n: v, to: { kind: 'seat', side: 'others', n: 'all', left: 'who cast votes or ballots in favor of the referendum and none against it' }, when: 'counted' }),   // Bribes
   TallyPenaltyAgainst: v => F('pool', { n: -v, to: { kind: 'seat', n: 'all', left: 'who cast votes or ballots against the referendum' }, when: 'counted' }),   // Scorn of Adonis
   TallyPenaltyFavorOthers: v => F('pool', { n: -v, to: { kind: 'seat', n: 'all', left: 'any other than the caller who cast votes or ballots in favor of the referendum' }, when: 'counted' }),   // Treachery
   TargetBloodToReadyOfClan: v => F('move', { of: 'blood', n: v.n, from: 'aim', to: { kind: 'vampire', ready: true, clans: [v.clan] } }),   // Glass Walker Pact
-  TargetBurnsBloodUpTo: v => F('blood', { n: -v, to: 'aim', opt: true }),   // Lazarene Inquisitor: "up to 2", and an amount within bounds has no minus
+  TargetBurnsBloodUpTo: v => F('blood', { n: { upTo: -v }, to: 'aim' }),   // Lazarene Inquisitor
   TargetCardHostBurnsBlood: v => F('blood', { n: -v, to: { kind: 'vampire', left: 'who had that card' } }),   // Mehemet of the Ahl-i-Batin
   TargetCardHostGainsCostAsBlood: v => F('blood', { n: { per: 'blood or pool that equipment costs, ' + v.no_cost + ' if it has no cost', n: 1 }, to: { kind: 'vampire', left: 'who had that card' } }),   // Tara, The Hollow One
   TargetGainsAfterCombat: v => F('blood', { n: v, to: 'aim', when: 'after', if: [{ is: { who: 'aim', a: { ready: true } } }] }),   // Save Face
@@ -368,23 +368,23 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   LockMinionOfTarget: () => F('lock', { to: { kind: 'minion', side: 'target' }, opt: true }),   // Break the Bonds
   LockPreyVampires: v => ({ aim: { kind: 'vampire', side: 'prey', n: { upTo: v } }, fx: { do: 'lock', to: 'aim' } }),   // Anarch Troublemaker
   LockMinionOfPrey: () => ({ aim: { kind: 'minion', side: 'prey', ready: true }, ...F('lock', { to: 'aim' }) }),   // Spirit Marionette
-  LockOldestOfClan: v => F('lock', { to: { kind: 'vampire', clans: [v], left: 'one of the oldest that Methuselah controls' } }),   // Brujah Debate
+  LockOldestOfClan: v => F('lock', { to: { kind: 'vampire', clans: [v], side: 'whose', left: 'one of the oldest' }, by: 'whose' }),   // Brujah Debate
   RotschreckEndsCombat: () => ({ fx: [{ do: 'ends' }, { do: 'lock', to: 'aim' }, { do: 'torpor', to: 'aim' }] }),   // Rötschreck
-  Purge: { fx: [{ do: 'burn', to: 'card' }, { do: 'torpor', to: 'bearer' }, { do: 'torpor', to: { kind: 'vampire', side: 'others', ready: true, left: 'one from each other Methuselah, not older than this vampire' } }], more: true },   // Baltimore Purge: who chooses them
+  Purge: { fx: [{ do: 'burn', to: 'card' }, { do: 'torpor', to: 'bearer' }, { do: 'torpor', to: { kind: 'vampire', side: 'others', ready: true, none: [{ older: true }], left: 'one from each other Methuselah' }, by: { kind: 'seat', side: 'others' } }], more: true },   // Baltimore Purge; more: with a ready Lasombra you choose them
   HostAsIfUnlockedForAuspex: () => ({ when: ['action', 'polling', 'after', 'asPlayed'], ...F('wake', { of: { kind: 'card', disc: 'aus' }, for: 'action' }) }),   // Helena
   LockFailedBlockers: () => F('lock', { to: { kind: 'minion', left: 'who attempt to block this action and fail' }, when: 'resolve' }),   // Faceless Night
   AllySkipsNextUnlock: () => ({ fx: NEXT({ if: [{ is: { who: 'self', a: { kind: 'ally' } } }] }) }),   // On the Qui Vive
   NoUnlockThisAction: () => F('cannot', { of: 'unlock', to: { kind: 'minion' }, for: 'action' }),   // The Sleeping Mind
-  StunAfterCombatIfClose: () => { const near = { to: 'foe', if: [{ range: 'close' }] }; return { fx: [{ do: 'lock', ...near, when: 'after' }, NEXT(near)] }; },   // Kiss of Cathari
+  StunAfterCombatIfClose: () => ({ fx: STUN({ to: 'foe', if: [{ range: 'close' }], when: 'after' }) }),   // Kiss of Cathari
   UnlockForCorruption: v => F('unlock', { opt: true, when: 'resolve', if: [{ success: 'bleed' }, { text: 'they burn ' + v + ' of your corruption counters from a minion controlled by the target Methuselah' }] }),   // Revelation of the Serpent
   DiscardUnlockIfBleedSuccessful: v => F('unlock', { opt: true, pay: { blood: v.blood }, when: 'discard', if: [{ is: { who: 'self', a: { clans: [v.clan] } } }, { success: 'bleed' }] }),   // Fiendish Tongue
   UnlockActingForActorBlood: v => F('unlock', { to: 'actor', opt: true, pay: { blood: v }, when: 'after' }),   // Gifts From Hereafter
   UnlockActingIfSuccessful: () => F('unlock', { to: 'actor', when: 'after', if: [{ success: true }] }),   // Warsaw Station
   TorporIfReferendumFails: () => F('torpor', { when: 'counted', if: [{ passed: false }] }),   // Theo Bell
   StolenToReadyForBlood: v => F('rescue', { to: 'aim', opt: true, pay: { blood: v } }),   // Graverobbing
-  LockHostHeldX: (v, c) => Object.assign(F('lock', { n: 'X', to: Object.assign(cards(v, c), { on: 'self' }) }), { more: true }),   // Jibade el-Bahrawi: a price paid by locking other cards has no key
+  LockHostHeldX: (v, c) => ({ price: heldLock(v, 'X', c) }),   // Jibade el-Bahrawi
   BurnedSendsBearerToTorpor: { then: { when: 'leave', if: [{ text: 'this equipment is burned' }], fx: [{ do: 'torpor', to: 'bearer' }] } },   // Vial of Zapathasura's Vitae
-  PinnedAlways: { holds: { fx: [{ do: 'cannot', of: 'be moved or stolen', to: 'card' }] } },   // Vial of Zapathasura's Vitae
+  PinnedAlways: { holds: { fx: [{ do: 'cannot', of: 'move', to: 'card' }] } },   // Vial of Zapathasura's Vitae
   LockFoe: () => F('lock', { to: 'foe' }),   // Gift of Sleep
   PicksLasting: (v, c) => onto('aim', lasting([inner('Lasting', v[0], c)], { for: LAST(v[1]) })),   // Shared Nightmare
   UnlockActorIfHuntSuccessful: () => F('unlock', { when: 'after', if: [{ success: 'hunt' }] }),   // Vulture's Buffet
@@ -392,7 +392,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   ActorToTorporAfterCombat: () => F('torpor', { when: 'after' }),   // Mummify: he stays out of it if the combat goes on [RTR 20020501]
   LockPicks: () => F('lock', { to: { kind: 'vampire', side: 'mine', left: 'the X chosen Blood Brothers' } }),   // Shell Game
   LockVampiresAsTheyVote: v => F('lock', { to: { kind: 'vampire', ...(v.spare_own ? { side: 'others' } : {}), left: 'each that votes in this referendum' }, when: 'polling' }),   // Disarming Presence
-  LockYoungerOfChosenClan: v => { const to = { kind: 'vampire', younger: true, n: 'all', left: 'of the chosen clan' }; return { fx: [{ do: 'lock', to }].concat(v.burn ? [{ do: 'blood', n: -v.burn, to }] : []) }; },   // Condemn the Sins of the Father
+  LockYoungerOfChosenClan: v => { const to = { kind: 'vampire', younger: true, n: 'all', clans: ['picked'] }; return { fx: [{ do: 'lock', to }].concat(v.burn ? [{ do: 'blood', n: -v.burn, to }] : []) }; },   // Condemn the Sins of the Father
   TorporAfterResolution: () => F('torpor', { when: 'after' }),   // Day Operation
   TorporAtCombatDamage: v => F('torpor', { if: [{ text: 'this striking minion takes ' + v + ' or more damage this combat' }] }),   // Kraken's Kiss
   TorporInsteadOfBurning: () => F('torpor'),   // Reform Body: instead of being burned
@@ -405,29 +405,29 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   EquipActionUnlocksAtDiscard: () => F('unlock', { when: 'discard', if: [{ success: true }] }),   // Powder of Rigidity
   HostGoesToTorpor: (v, c) => F('torpor', { to: c.host }),   // Cobra Fangs
   HostMayUnlockForBlood: (v, c) => F('unlock', { to: c.host, opt: true, pay: { blood: v } }),   // Carrion Coffin
-  LockActorHeldX: (v, c) => Object.assign(F('lock', { n: 'X', opt: true, to: Object.assign(cards(v, c), { on: 'self' }) }), { more: true }),   // Brutal Influence: a price paid by locking other cards has no key
+  LockActorHeldX: (v, c) => { c.lockX = heldLock(v, 'X', { ...c, L: {} }); return { none: true }; },   // Brutal Influence: what the additional bleed costs
   LockAllAllies: () => F('lock', { to: { kind: 'ally', n: 'all' } }),   // Wave of Insanity
   LockCanceledActor: () => F('lock', { to: 'actor' }),   // Evil Eye
   LockChosen: () => F('lock', { to: 'chosen' }),   // Blessing of the Name
   LockFailedBlockerIfSuccessful: () => F('lock', { to: 'blocker', when: 'after', if: [{ success: true }] }),   // Phantom Speaker
-  LockHeldForUncontrolledBloodX: (v, c) => ({ fx: [{ do: 'lock', n: 'X', to: Object.assign(cards(v, c), { on: 'self' }) }, { do: 'blood', n: 'X', to: 'aim' }], more: true }),   // Brutal Influence: a price paid by locking other cards has no key
-  LockHeldToUncontrolledX: (v, c) => ({ fx: [{ do: 'lock', n: 'X', to: Object.assign(cards(v, c), { on: 'self' }) }, { do: 'put', of: 'aim', to: 'uncontrolled' }], more: true }),   // Exile: the same
-  LockHeldToUnlock: (v, c) => ({ fx: [{ do: 'lock', n: 1, to: Object.assign(cards(v, c), { on: 'self' }) }, { do: 'unlock' }], more: true }),   // Devil-Channel: Feet: the same
-  LockHostHeld: (v, c) => Object.assign(F('lock', { n: v[1], to: Object.assign(cards(v[0], c), { on: 'self' }) }), { more: true }),   // Aye: the same
+  LockHeldForUncontrolledBloodX: (v, c) => ({ price: heldLock(v, 'X', c), fx: { do: 'blood', n: 'X', to: 'aim' } }),   // Brutal Influence
+  LockHeldToUncontrolledX: (v, c) => ({ price: heldLock(v, 'X', c), fx: { do: 'put', of: 'aim', to: 'uncontrolled' } }),   // Exile
+  LockHeldToUnlock: (v, c) => F('unlock', { pay: heldLock(v, 1, c) }),   // Devil-Channel: Feet
+  LockHostHeld: (v, c) => ({ price: heldLock(v[0], v[1], c, { bearer: true }) }),   // Aye
   LockHostSkipNextUnlock: v => { const it = { to: 'bearer', if: [{ is: { who: 'bearer', a: { sects: [v.Sect] } } }] }; return { fx: [{ do: 'lock', ...it }, NEXT(it)] }; },   // Stolen Police Cruiser
-  LockOtherAnarch: () => Object.assign(F('lock', { to: { side: 'mine', ready: true, locked: false, other: true, sects: ['Anarch'] } }), { more: true }),   // Power of All: the same
+  LockOtherAnarch: () => ({ price: { lockOf: { kind: 'minion', side: 'mine', ready: true, locked: false, other: true, sects: ['Anarch'], n: 1 } } }),   // Power of All
   LockOwnCopies: (v, c) => F('lock', { to: { kind: 'ally', side: 'mine', named: c.card.name, n: 'all' } }),   // Marijava Thuggee
   LockOwnReadyOfClan: v => F('lock', { to: { kind: 'vampire', side: 'mine', ready: true, clans: [v], n: 'all' } }),   // Ensemble
   LockReadyOfClan: v => F('lock', { to: { kind: 'vampire', ready: true, clans: [v], n: 'all' } }),   // Letter from Vienna
   LockTargetAtEndIfReferendumPasses: () => F('lock', { to: 'aim', when: 'after', if: [{ passed: true }] }),   // Under the Skin
   LockTargetCardHost: () => F('lock', { to: { kind: 'vampire', left: 'who had that card' } }),   // Threading the Path of Orpheus
   LockTargets: () => F('lock', { to: 'aim' }),   // Sires Command, Childer Inherit
-  LockUnlessDiscard: { or: [{ fx: [{ do: 'lock', to: { kind: 'minion', side: 'whose', left: 'except mortal allies, and vampires with capacity greater than the number of Gehenna events in play' } }] }, { fx: [{ do: 'discard', n: 1, to: 'whose' }] }], more: true },   // Nightmares upon Nightmares: chosen anew for each minion, and those cards are replaced in the master phase
+  LockUnlessDiscard: { times: { per: 'minion they control' }, or: [{ fx: [{ do: 'lock', to: { kind: 'minion', side: 'whose', left: 'except mortal allies, and vampires with capacity greater than the number of Gehenna events in play' } }] }, { fx: [{ do: 'discard', n: 1, to: 'whose' }] }], more: true },   // Nightmares upon Nightmares: chosen anew for each minion, and those cards are replaced in the master phase
   RecruiterUnlocksAtEndOfTurn: () => F('unlock', { when: 'turnEnd', if: [{ success: true }] }),   // Repo Man
-  SaveFromTorpor: () => F('cannot', { of: 'go to torpor', to: 'aim' }),   // Minor Boon: this once
+  SaveFromTorpor: () => F('cannot', { of: 'torpor', to: 'aim' }),   // Minor Boon: this once
   SpendOffActionEquip: { none: true },   // Synner-G: the line's condition says what it is for
-  StunHost: (v, c) => ({ fx: [{ do: 'lock', to: c.host }, NEXT({ to: c.host })] }),   // Hellene Panhard
-  StunOpponentOnHit: () => { const it = { to: 'foe', if: [{ landed: true }] }; return { fx: [{ do: 'lock', ...it }, NEXT(it)] }; },   // Father Anthony
+  StunHost: (v, c) => ({ fx: STUN({ to: c.host }) }),   // Hellene Panhard
+  StunOpponentOnHit: () => { return { fx: STUN({ to: 'foe', if: [{ landed: true }] }) }; },   // Father Anthony
   StunsAfterCombat: () => { const foe = { to: 'foe', if: [{ is: { who: 'foe', a: { kind: 'vampire' } } }] }, me = { to: 'self', if: [{ range: 'close' }, { is: { who: 'self', a: { kind: 'vampire' } } }] }; return { fx: [{ do: 'lock', ...foe }, NEXT(foe), { do: 'lock', ...me }, NEXT(me)] }; },   // Flash Grenade
   TargetBurnsBloodToUnlock: () => F('unlock', { to: 'aim', opt: true, pay: { blood: 1 }, by: 'aim' }),   // Children of Osiris: the Ministry burns it
   TargetLeavesIncapacitated: { fx: [{ do: 'rescue', to: 'aim' }, { do: 'life', n: 1, to: 'aim', max: 'start' }] },   // Bond
@@ -448,11 +448,11 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   RemoveActorToBurnTarget: () => ({ fx: [{ do: 'put', of: 'card', to: 'game' }, { do: 'burn', to: 'aim' }] }),   // Heartrender
   TargetToUncontrolled: () => F('put', { of: 'aim', to: 'uncontrolled' }),   // Pit of Contemplation
   UncontrolledTargetToReadyIfFull: () => F('put', { of: 'aim', to: 'ready', if: [{ text: 'the amount of blood equals or exceeds their capacity' }] }),   // Undue Influence
-  TakeControlOfTargetUntilNextActionEnd: () => ({ act: 'theft', fx: [{ do: 'control', of: 'aim', to: 'me' }, { do: 'must', of: 'bleed', to: 'aim', if: [{ text: 'they do not have to hunt' }] }], more: true }),   // Spirit Marionette: until the end of the next action
+  TakeControlOfTargetUntilNextActionEnd: () => ({ act: 'theft', fx: [{ do: 'control', of: 'aim', to: 'me', for: 'nextAction' }, { do: 'must', of: 'bleed', to: 'aim', if: [{ text: 'they do not have to hunt' }] }], more: true }),   // Spirit Marionette; more: "your prey"
   RemoveSelfWithoutCounters: { then: { when: 'any', if: [{ counters: { max: 0 } }], fx: [{ do: 'put', of: 'card', to: 'game' }] } },   // Reanimated Corpse
   RemovedAfterSuccessOrWithoutInfernal: { then: [{ when: 'any', if: [{ count: { of: { kind: 'vampire', side: 'mine', words: ['infernal'] }, max: 0 } }], fx: [{ do: 'put', of: 'card', to: 'game' }] }, { when: 'after', if: [{ success: true }, { text: 'this ally performed the action' }], fx: [{ do: 'put', of: 'card', to: 'game' }] }] },   // Infernal Servitor
   RemoveUncontrolledForBlood: v => ({ aim2: { kind: 'vampire', where: 'uncontrolled', side: 'mine', other: true }, fx: [{ do: 'put', of: 'aim', to: 'game' }, { do: 'blood', n: v, to: 'aim2' }] }),   // Malgorzata
-  AshurTablets: { then: { when: 'enter', if: [{ count: { of: { kind: 'card', named: 'Ashur Tablets', side: 'mine' }, min: 3 } }], fx: [{ do: 'put', of: { kind: 'card', named: 'Ashur Tablets', n: 'all' }, from: 'play', to: 'game' }, { do: 'pool', n: 3, to: 'me' }, { do: 'put', n: 1, of: { kind: 'card', none: [{ kind: 'vampire' }, { kind: 'imbued' }] }, from: 'ash', to: 'hand' }, { do: 'put', n: { upTo: 12 }, of: { kind: 'card', none: [{ kind: 'vampire' }, { kind: 'imbued' }] }, from: 'ash', to: 'library', place: 'shuffled' }] } },   // Ashur Tablets: up to thirteen, one of them to the hand
+  AshurTablets: { then: { when: 'enter', if: [{ count: { of: { kind: 'card', named: 'Ashur Tablets', side: 'mine' }, min: 3 } }], fx: [{ do: 'put', of: { kind: 'card', named: 'Ashur Tablets', n: 'all' }, from: 'play', to: 'game' }, { do: 'pool', n: 3, to: 'me' }, { do: 'put', n: 1, of: { kind: 'library' }, from: 'ash', to: 'hand' }, { do: 'put', n: { upTo: 12 }, of: { kind: 'library' }, from: 'ash', to: 'library', place: 'shuffled' }] } },   // Ashur Tablets: up to thirteen, one of them to the hand
   BurnPreyAllyUpToBleed: () => F('burn', { to: { kind: 'ally', side: 'prey', left: 'whose cost is not greater than the bleed amount' }, opt: true }),   // Keystone Kine
   RemoveTargetFromGame: () => F('put', { of: 'aim', to: 'game' }),   // Chair of Hades
   BurnIfDamagePrevented: () => F('burn', { to: 'card', when: 'strike', if: [{ text: 'any damage from it is prevented' }] }),   // Dagger
@@ -468,7 +468,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
     use: { who: { is: 'minion', breeds: ['mummy'], left: 'put in play by this card' }, act: 'rush', st: 0, dir: true, aim: { kind: 'minion' }, fx: [{ do: 'fight', to: 'aim' }] } }; },   // Spell of Life
   BurnCopiesYouControl: (v, c) => F('burn', { to: { kind: 'card', named: c.card.name, side: 'mine', n: 'all' } }),   // Extortion
   BurnDiablerist: () => ({ fx: [{ do: 'burn', to: { kind: 'vampire', left: 'the diablerist' } }, { do: 'burn' }] }),   // Crimson Fury
-  BurnEdgeIfBlocked: () => F('burn', { to: { kind: 'other', left: 'the Edge' }, when: 'blocked', if: [{ blocked: true }] }),   // Powerbase: Zürich
+  BurnEdgeIfBlocked: () => F('control', { of: 'edge', to: 'nobody', when: 'blocked', if: [{ blocked: true }] }),   // Powerbase: Zürich
   BurnElectronicOnCombatants: () => F('burn', { to: { kind: 'equipment', words: ['electronic'], on: { fight: true }, n: 'all' } }),   // Smite
   BurnHostMinion: (v, c) => F('burn', { to: c.host }),   // Left for Dead
   BurnHostUnlessUnlockPaid: (v, c) => F('burn', { to: c.host, if: [{ text: 'he or she did not burn 1 blood to unlock' }] }),   // Obsession
@@ -489,8 +489,8 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   ControllerGivesCard: () => F('control', { of: 'card', to: { kind: 'seat', left: 'whom the current controller of this card chooses' } }),   // Curse of Nitocris
   TargetSeatTakesCard: { goes: { to: 'seat' } },   // Curse of Nitocris
   ContestTargetCard: { more: true },   // Political Seizure
-  CryptSearchOnEntry: v => F('put', { n: 1, of: { kind: 'vampire', clans: [v] }, from: 'crypt', to: 'uncontrolled', opt: true }),   // Verbruch
-  CryptVampireToReady: v => { const it = { kind: 'vampire', left: 'that vampire' }; return { fx: [{ do: 'burn', to: 'card' }, { do: 'put', n: 1, of: { kind: 'vampire', max: v.below - 1 }, from: 'crypt', to: 'ready' }, { do: 'blood', n: v.blood, to: it }, { do: 'cannot', of: 'act', to: it, for: 'turn' }] }; },   // Virolax Facility
+  CryptSearchOnEntry: v => ({ fx: [{ ...SEEN, opt: true }, { do: 'put', n: 1, of: { kind: 'vampire', clans: [v] }, from: 'crypt', to: 'uncontrolled', opt: true }] }),   // Verbruch
+  CryptVampireToReady: v => { const it = { kind: 'vampire', left: 'that vampire' }; return { fx: [{ do: 'burn', to: 'card' }, { do: 'put', n: 1, of: { kind: 'vampire', max: v.below - 1 }, from: 'crypt', to: 'ready', with: { blood: v.blood } }, { do: 'cannot', of: 'act', to: it, for: 'turn' }] }; },   // Virolax Facility
   DiablerieUndone: () => { const it = { kind: 'vampire', left: 'the victim' }; return { fx: [{ do: 'put', of: it, from: 'ash', to: 'ready' }, { do: 'move', of: 'blood', n: 'all', from: 'diablerist', to: it }, { do: 'put', of: 'diablerist', to: 'game' }] }; },   // Subdued by the Blood
   FledglingFromNamedMaster: (v, c) => { const it = { kind: 'vampire', left: 'the fledgling' }, no = of => ({ do: 'cannot', of, to: it }); return { ...places(['hand', 'ash'], { do: 'put', n: 1, of: cards([{ Type: 'Master' }, { HasLabel: 'Discipline' }], c), to: 'play' }), fx: [{ do: 'is', a: { kind: 'vampire', min: 1, max: 1, unique: false, left: 'of the same clan and sect as this vampire, with 1 level of that Discipline' }, to: { left: 'that card' } }, { do: 'discard', n: 'all' }],
     holds: { fx: [no('act'), no('block'), no({ kind: 'card' })], if: [{ is: { who: 'bearer', a: { ready: false } } }] } }; },   // Legion
@@ -498,104 +498,104 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   GhoulFromLibraryTop: v => { const it = { kind: 'card', left: 'that card' }; return { fx: [{ do: 'put', n: 1, of: 'card', from: 'library', to: 'play' }, { do: 'is', a: { kind: 'ally', breeds: ['ghoul'], left: 'nameless and textless' }, to: it }, ...['life', 'strength', 'bleed'].map(w => ({ do: w, set: v[w], to: it }))], then: { when: 'leave', if: [{ text: 'that ally is burned, or this event leaves play' }], fx: [{ do: 'put', of: 'that ally', to: 'game' }] } }; },   // Absimiliard's Army
   HeldVampireBecomesGargoyle: { fx: [{ do: 'put', of: 'the vampire on this card', from: 'card', to: 'game' }, { do: 'is', a: { kind: 'vampire', clans: ['Gargoyle'], disc: ['for', 'pot', 'vis'], words: ['slave', 'flight'], left: "with the same capacity as that vampire, enslaved to the acting vampire's clan and of the same sect as this Gargoyle" }, to: 'card' }] },   // Raw Recruit
   HeldVampireToReadyAtCapacity: () => { const full = { if: [{ text: "the blood on the vampire equals the vampire's capacity" }] }; return { fx: [{ do: 'put', of: 'the vampire on this card', from: 'card', to: 'ready', ...full }, { do: 'burn', to: 'card', ...full }] }; },   // Père Lachaise, France
-  HoldNamedAshVampire: () => F('put', { of: 'aim', from: 'ash', to: 'card' }),   // Père Lachaise, France
+  HoldNamedAshVampire: () => F('put', { of: 'aim', from: 'ash', to: 'card', down: true }),   // Père Lachaise, France
   HoldTargetVampire: () => F('put', { of: 'aim', from: 'torpor', to: 'card' }),   // Raw Recruit
-  MayBurnInsteadOfOwnLocation: { use: { who: { is: 'you' }, when: 'any', if: [{ text: 'a card played or controlled by another Methuselah would burn a location you control' }], price: { burn: true }, fx: [{ do: 'cannot', of: 'be burned', to: { kind: 'location', left: 'that location' } }] } },   // Guardian Ghoul
+  MayBurnInsteadOfOwnLocation: { use: { who: { is: 'you' }, when: 'any', if: [{ text: 'a card played or controlled by another Methuselah would burn a location you control' }], price: { burn: true }, fx: [{ do: 'cannot', of: 'burn', to: { kind: 'location', left: 'that location' } }] } },   // Guardian Ghoul
   PassesToSect: v => ({ fx: [{ do: 'control', of: 'card', to: { kind: 'seat', left: 'the next one counter-clockwise who controls a ready ' + v + ' vampire' } }, { do: 'burn', to: 'card', if: [{ count: { of: { kind: 'vampire', ready: true, sects: [v] }, max: 0 } }] }] }),   // The Admonitions
-  PickedUncontrolledToReady: () => F('put', { n: 1, of: { kind: 'vampire', unique: true, clans: ['Blood Brother'], side: 'mine', where: 'uncontrolled', left: 'of the same circle' }, from: 'uncontrolled', to: 'ready', if: [{ text: 'they would not contest a card in play' }] }),   // Thicker than Blood
-  PinnedWhileBearerReady: { holds: { fx: [{ do: 'cannot', of: 'be moved or stolen', to: 'card' }], if: [{ is: { who: 'bearer', a: { ready: true } } }] } },   // Eye of Hazimel
-  PreyMayTakeFreeEdge: () => F('control', { of: 'the Edge', to: 'prey', opt: true, if: [{ edge: 'nobody' }] }),   // Instability
+  PickedUncontrolledToReady: () => F('put', { n: 1, of: { kind: 'vampire', unique: true, clans: ['Blood Brother'], side: 'mine', where: 'uncontrolled', same: 'circle' }, from: 'uncontrolled', to: 'ready', if: [{ text: 'they would not contest a card in play' }] }),   // Thicker than Blood
+  PinnedWhileBearerReady: { holds: { fx: [{ do: 'cannot', of: 'move', to: 'card' }], if: [{ is: { who: 'bearer', a: { ready: true } } }] } },   // Eye of Hazimel
+  PreyMayTakeFreeEdge: () => F('control', { of: 'edge', to: 'prey', opt: true, if: [{ edge: 'nobody' }] }),   // Instability
   RaiseAshMinionRepresented: v => { const it = { kind: 'minion', left: 'that minion' }; return { fx: [{ do: 'put', n: 1, of: { kind: 'minion', where: 'ash' }, from: 'ash', to: 'ready' }, { do: 'is', a: { kind: 'ally', breeds: [words(v.subtype)] }, to: it }, ...['life', 'strength', 'bleed'].map(w => ({ do: w, set: v[w], to: it }))].concat(v.stealth ? { do: 'stealth', n: v.stealth, to: it, for: 'game' } : []) }; },   // Khazar's Diary (Endless Night)
   RearrangeEquipment: () => F('move', { of: { kind: 'equipment' }, n: { upTo: 'any' }, from: { kind: 'minion', ready: true, left: 'of each Methuselah in turn' }, to: { kind: 'minion', ready: true, left: 'of the same Methuselah' } }),   // Nod
   RemoveActorFromGame: () => F('put', { of: 'self', to: 'game' }),   // Abandoning the Flesh: "instead"
   RemoveBurningFromGame: v => { const it = { left: 'that minion or retainer' }, ally = { if: [{ text: 'it was an ally or a retainer' }] }; return { fx: [{ do: 'put', of: it, to: 'game' }, { do: 'blood', n: v.vampire_blood, if: [{ text: 'it was a vampire' }] }, { do: 'blood', n: { per: 'blood or pool that ally or retainer costs', n: 1 }, ...ally }, { do: 'blood', n: v.cost_plus, ...ally }] }; },   // Consume the Dead
   RemoveUncontrolledTarget: () => F('put', { of: 'aim', from: 'uncontrolled', to: 'game' }),   // Inconnu Tutelage
   StealHostToReady: () => ({ fx: [{ do: 'control', of: 'card', to: 'me' }, { do: 'put', of: 'card', to: 'ready' }] }),   // Sonja Blue
-  SpareNamedAtInfluence: v => F('cannot', { of: 'be burned', to: { kind: 'card', named: v, n: 'all' }, when: 'influence', for: 'turn' }),   // Hanging Fermata: during this influence phase
-  SparedByCleave: { holds: { fx: [{ do: 'cannot', of: 'be burned by the use of <Cleave> with it', to: 'card' }] } },   // Living Wood Staff
+  SpareNamedAtInfluence: v => F('cannot', { of: 'burn', to: { kind: 'card', named: v, n: 'all' }, when: 'influence', for: 'turn' }),   // Hanging Fermata: during this influence phase
+  SparedByCleave: { holds: { fx: [{ do: 'cannot', of: 'be burned by the use of <Cleave> with it', to: 'card' }], _more: true } },   // Living Wood Staff
   StealReplacedByBurnNow: v => ({ fx: [{ do: 'burn', to: 'aim' }, { do: 'damage', env: true, n: v, unpreventable: true, to: 'actor' }] }),   // Sound of a Breaking Oath: "instead"
   StealTargetCardOnHit: () => F('put', { of: 'aim', to: 'self', if: [{ landed: true }] }),   // Absorb the Mind
-  StopControlChange: () => F('cannot', { of: 'change control', to: 'aim' }),   // The Diamond Thunderbolt: this once
+  StopControlChange: () => F('cannot', { of: 'move', to: 'aim' }),   // The Diamond Thunderbolt: this once
   TakeControlOfAllRequiring: v => ({ act: 'theft', fx: [{ do: 'control', of: { kind: 'card', disc: v, n: 'all' }, to: 'me' }] }),   // Shepherd's Innocence
   TakeControlOfSourceUnlessKept: () => F('control', { of: 'card', to: 'me', if: [{ text: 'its controller does not discard a master card to keep it' }] }),   // Brothers Grimm
   TakeControlOfTargetCard: () => ({ act: 'theft', fx: [{ do: 'control', of: 'aim', to: 'me' }] }),   // Shepherd's Innocence
   TakeControlOfTargetUntilMinionPhaseEnd: (v, c) => Object.assign(F('control', { of: c.host, to: 'me' }), { more: true }),   // Miguel Cordovera: until the end of the minion phase
-  TakeControlOfTargetUntilNextTurn: () => ({ act: 'theft', fx: [{ do: 'control', of: 'aim', to: 'me' }], more: true }),   // Ayelea, The Manipulator: until the end of your next turn
+  TakeControlOfTargetUntilNextTurn: () => ({ act: 'theft', fx: [{ do: 'control', of: 'aim', to: 'me', for: 'nextTurn' }] }),   // Ayelea, The Manipulator
   TakeControlOfTargetUntilUnlock: () => F('control', { of: 'aim', to: 'me', for: 'unlock' }),   // Malkavian Dementia
   TakeLastCombatOpponent: v => ({ fx: [{ do: 'control', of: 'foe', to: 'me' }, { do: 'put', of: 'foe', to: 'ready' }, { do: 'life', set: v.ally_life, to: 'foe', if: [{ is: { who: 'foe', a: { kind: 'ally' } } }, { text: 'it has no life' }] }] }),   // Lorenzo Detuono
   TargetCardToOwnersLibraryForCost: () => ({ fx: [{ do: 'put', of: 'chosen', to: 'library', place: 'shuffled' }, { do: 'pool', n: { per: 'pool that location costs', n: 1 }, to: { kind: 'seat', left: 'who controlled it' } }] }),   // Zoning Board
   TargetHostControllerTakesControl: () => F('control', { of: 'card', to: SEAT.that }),   // Smear Campaign
   TargetRetainerRepresents: v => { const [at, more] = v.strength_at_life; return { fx: [{ do: 'put', of: 'aim', to: 'ready' }, { do: 'is', a: { kind: 'ally', breeds: [words(v.of.subtype)] }, to: 'aim' }, { do: 'strength', set: v.of.strength, to: 'aim' }, { do: 'bleed', set: v.of.bleed, to: 'aim' }, { do: 'strength', n: more, to: 'aim', for: 'game', if: [{ text: 'it has ' + at + ' or more life' }] }] }; },   // Demdemeh
-  TargetSeatBurnsEdge: () => F('burn', { to: { kind: 'other', left: 'the Edge' } }),   // Edge Vitiation
+  TargetSeatBurnsEdge: () => F('control', { of: 'edge', to: 'nobody' }),   // Edge Vitiation
   TargetSeatTakesSourceAlly: () => F('control', { of: 'card', to: 'aim' }),   // Vivienne Géroux
   TargetSeatYieldsContestedVampire: () => ({ fx: [{ do: 'burn', to: { kind: 'vampire', side: 'chosen', left: 'their copy of the contested vampire' } }, { do: 'unlock', to: { kind: 'vampire', side: 'mine', left: 'your copy, turned face up' }, if: [{ text: 'no other Methuselah is contesting the vampire' }] }] }),   // Clio's Kiss: the copy is yielded
   TargetYieldsTitle: () => F('is', { a: { titled: false }, to: 'aim' }),   // Ephor: the contested title is yielded
-  ToPredatorUntilYourUnlock: () => F('control', { of: 'card', to: 'predator', for: 'unlock' }),   // Parmenides
+  ToPredatorUntilYourUnlock: () => ({ ...F('control', { of: 'card', to: 'predator' }), more: true }),   // Parmenides: "until your next unlock phase", and it is not the one who controls him then
   TorporMassacre: (v, c) => { const all = { do: 'burn', to: { kind: 'vampire', torpor: true, n: 'all' } }; return { fx: [{ do: 'burn', to: 'card' }], or: [{ fx: [{ do: 'burn', to: { kind: 'vampire', torpor: true }, opt: true }] }, { fx: [{ do: 'lock', to: { kind: 'ally', side: 'mine', ready: true, breeds: ['werewolf'] } }, all] }, { fx: [{ ...all, pay: { discard: 1, discardOf: { named: c.card.name } } }] }] }; },   // White Nights Massacre
   UserTakesThisCard: () => F('control', { of: 'card', to: 'me' }),   // Powerbase: Zürich
 
   // ---- cards ----
   ExchangeForAnarchCard: () => ({ fx: [{ do: 'put', n: 1, of: { kind: 'card' }, from: 'hand', to: 'ash' }, { do: 'put', n: 1, of: { kind: 'card', sects: ['Anarch'] }, from: 'ash', to: 'hand' }] }),   // Garibaldi-Meucci Museum
-  StoreTopCards: (v, c) => Object.assign(F('put', { n: v, of: 'card', from: 'library', to: 'card' }), c.on === 'play' ? { more: true } : {}),   // Shilmulo Tarot: face down, out of play, and you may look at them
-  StoreFromOwnHand: () => F('put', { n: 1, of: { kind: 'card' }, from: 'hand', to: 'card' }),   // Storage Annex
+  StoreTopCards: (v, c) => c.on === 'play' ? { ...F('put', { n: v, of: 'card', from: 'library', to: 'card', down: true }), ...LOOK } : F('put', { n: v, of: 'card', from: 'library', to: 'card' }),   // Shilmulo Tarot: the later cards are not said to lie face down
+  StoreFromOwnHand: () => ({ ...F('put', { n: 1, of: { kind: 'card' }, from: 'hand', to: 'card', down: true }), ...LOOK }),   // Storage Annex
   SwapPickedWithStored: () => ({ fx: [{ do: 'put', n: 1, of: { kind: 'card' }, from: 'hand', to: 'card' }, { do: 'put', n: 1, of: 'the card on this card', from: 'card', to: 'hand' }] }),   // Storage Annex
-  StoreFromPreyAsh: () => ({ aim: { kind: 'card', where: 'ash', side: 'prey', none: [{ kind: 'vampire' }, { kind: 'imbued' }] }, ...F('put', { of: 'aim', from: 'ash', to: 'card' }), use: { who: { is: 'you' }, when: 'any', fx: [{ do: 'show', of: 'the card on this card', from: 'card', to: 'me' }] } }),   // The Erciyes Fragments
+  StoreFromPreyAsh: () => ({ aim: { kind: 'library', where: 'ash', side: 'prey' }, ...F('put', { of: 'aim', from: 'ash', to: 'card', down: true }), ...LOOK }),   // The Erciyes Fragments
   StoredRemovedWhenBurned: { then: { when: 'leave', if: [{ text: 'the card played from here is burned' }], fx: [{ do: 'put', of: 'that card', to: 'game' }] } },   // The Erciyes Fragments
   AshCardToHandNamed: (v, c) => fromAsh(c, 1, { kind: 'card' }, { to: 'hand' }),   // The Sargon Fragment
-  AllyFromAshLocked: (v, c) => { const p = fromAsh(c, 1, { kind: 'ally', any: [{ clans: ['Hecata'] }, { disc: 'obl' }] }, { to: 'ready' }); return Object.assign(p, { fx: [p.fx].concat(['lock', 'life'].map(d => ({ do: d, ...(d === 'life' ? { n: { per: 'its starting life', n: 1 } } : {}), to: p.fx.of === 'aim' ? 'aim' : { kind: 'ally', left: 'the ally that was moved' } }))) }); },   // Hel-Blá
-  RaiseNamedAllyFromAsh: v => F('put', { n: 1, of: { kind: 'ally', named: v }, from: 'ash', to: 'ready' }),   // Emerald Legionnaire
-  RaiseAllyWhenEmpty: { then: { when: 'any', if: [{ counters: { max: 0 } }], fx: [{ do: 'burn', to: 'card' }, { do: 'put', n: 1, of: { kind: 'ally', breeds: ['wraith', 'zombie'] }, from: 'ash', to: 'ready' }] } },   // Split the Veil
-  SearchPutInPlayUpToX: v => places([v.vampire ? 'crypt' : 'library', 'ash'], { do: 'put', n: 1, of: v.vampire ? { kind: 'vampire', notwords: ['scarce'], left: 'with capacity X or less' } : { any: [{ kind: 'ally' }, { kind: 'retainer' }, { kind: 'equipment' }], left: 'costing X or less' }, to: v.vampire ? 'ready' : 'play' }),   // Summon History
-  SearchMageAlly: () => places(['library', 'hand'], { do: 'put', n: 1, of: { kind: 'ally', breeds: ['mage'], left: 'he could play' }, to: 'play', ...PAID }),   // Antonio d'Erlette: "he could play" are the requirements, and its cost is paid
+  AllyFromAshLocked: (v, c) => { const p = fromAsh(c, 1, { kind: 'ally', any: [{ clans: ['Hecata'] }, { disc: 'obl' }] }, { to: 'ready', with: { life: 'start' } }); return Object.assign(p, { fx: [p.fx, { do: 'lock', to: p.fx.of === 'aim' ? 'aim' : { kind: 'ally', left: 'the ally that was moved' } }] }); },   // Hel-Blá
+  RaiseNamedAllyFromAsh: v => F('put', { n: 1, of: { kind: 'ally', named: v }, from: 'ash', to: 'ready', with: { life: 2 } }),   // Emerald Legionnaire
+  RaiseAllyWhenEmpty: { then: { when: 'any', if: [{ counters: { max: 0 } }], fx: [{ do: 'burn', to: 'card' }, { do: 'put', n: 1, of: { kind: 'ally', breeds: ['wraith', 'zombie'] }, from: 'ash', to: 'ready', with: { life: 'start' } }] } },   // Split the Veil
+  SearchPutInPlayUpToX: v => places([v.vampire ? 'crypt' : 'library', 'ash'], { do: 'put', n: 1, of: v.vampire ? { kind: 'vampire', notwords: ['scarce'], left: 'with capacity X or less' } : { any: [{ kind: 'ally' }, { kind: 'retainer' }, { kind: 'equipment' }], left: 'costing X or less' }, to: v.vampire ? 'ready' : 'play', with: v.vampire ? { blood: 0 } : { life: 'start' } }),   // Summon History
+  SearchMageAlly: () => places(['library', 'hand'], { do: 'put', n: 1, of: { kind: 'ally', breeds: ['mage'], left: 'he could play' }, to: 'play', with: { life: 'start' }, paid: 'cost' }),   // Antonio d'Erlette: "he could play" are the requirements, and its cost is paid
   HandToBottomX: () => F('put', { n: 'X', of: { kind: 'card' }, from: 'hand', to: 'library', place: 'bottom' }),   // Nehemiah
   ShuffleHandDrawUp: () => F('put', { n: 'all', of: { kind: 'card' }, from: 'hand', to: 'library', place: 'shuffled' }),   // Nicomedes
   ExtraDrawPerReplacementThisCombat: () => { const q = { for: 'combat', if: [{ text: 'each time you replace a card (including when you draw to replace this card)' }] }; return { fx: [{ do: 'draw', n: 1, ...q }, { do: 'discard', n: { per: 'card above your hand size', n: 1 }, to: 'me', ...q }] }; },   // Infernal Pursuit
   OpponentOpenHandThisCombat: () => F('show', { of: 'hand', from: SEAT.foe, to: 'each', for: 'combat' }),   // Aura Reading
-  BarCanceledThisTurn: () => F('cannot', { of: 'play the canceled card again', to: 'each', for: 'turn' }),   // Dark Influences
+  BarCanceledThisTurn: () => F('cannot', { of: { kind: 'card', left: 'the one that was canceled' }, to: 'each', for: 'turn' }),   // Dark Influences
   RevealTopCard: (v, c) => ({ fx: [{ do: 'show', of: 'library', n: 1, from: 'me', to: 'each' }, { do: 'blood', n: -v.burn, to: c.host, if: [{ text: 'it is a master card' }] }, { do: 'stealth', n: v.stealth, to: c.host, if: [{ text: 'it is no master card' }, { text: 'stealth is needed' }] }] }),   // Gathii [ANK 20231031]
-  DrawThenBottom: () => ({ fx: [{ do: 'draw', n: 'X' }, { do: 'put', n: { per: 'card drawn', n: 1 }, of: { kind: 'card' }, from: 'hand', to: 'library', place: 'bottom' }], more: true }),   // Heart of Nizchetus: "without discarding" in between
+  DrawThenBottom: () => ({ fx: [{ do: 'draw', n: 'X', keep: true }, { do: 'put', n: { per: 'card drawn', n: 1 }, of: { kind: 'card' }, from: 'hand', to: 'library', place: 'bottom' }] }),   // Heart of Nizchetus
   DrawCryptThenRemove: () => ({ fx: [{ do: 'draw', n: 1, from: 'crypt' }, { do: 'put', n: 1, of: 'a crypt card', from: 'uncontrolled', to: 'game' }] }),   // Wider View
   DrawCryptOnEntry: () => F('draw', { n: 1, from: 'crypt', to: 'me' }),   // New Blood
   BurnHostCryptTopOut: (v, c) => ({ fx: [{ do: 'burn', to: c.host }, { do: 'draw', n: 1, from: 'crypt', to: 'me' }] }),   // Tupdog
   RemoveCryptTopAnarch: v => ({ fx: [{ do: 'show', of: 'crypt', n: 1, from: 'me', to: 'each' }, { do: 'put', n: 1, of: 'card', from: 'crypt', to: 'game' }, { do: 'is', a: { sects: ['Anarch'] }, to: { kind: 'vampire', side: 'mine', titled: false }, if: [{ text: 'that card is a ' + v }] }] }),   // Gilbert Duane
   LaibonOrCryptDraw: v => { const no = a => [{ is: { who: 'self', a: { notsects: ['Laibon'], ...a } } }]; return { fx: [{ do: 'draw', n: 1, from: 'crypt', if: [{ is: { who: 'self', a: { sects: ['Laibon'] } } }] }, { do: 'is', a: { sects: ['Laibon'] }, if: no() }, { do: 'unlock', if: no({ clans: v }) }] }; },   // Mozambique Allure
-  SoulGemDraw: () => { const it = { kind: 'vampire', left: 'that vampire' }, young = { if: [{ text: 'that vampire is younger' }] }; return { fx: [{ do: 'draw', n: 1, from: 'crypt', to: 'me' }, { do: 'put', of: 'card', to: it, ...young }, { do: 'put', of: 'that vampire', from: 'uncontrolled', to: 'ready', ...young }, { do: 'blood', n: { per: 'capacity of that vampire', n: 1 }, to: it, ...young }, { do: 'burn', to: 'card', if: [{ text: 'that vampire is not younger' }] }] }; },   // Soul Gem of Etrius
+  SoulGemDraw: () => { const it = { kind: 'vampire', left: 'that vampire' }, young = { if: [{ text: 'that vampire is younger' }] }; return { fx: [{ do: 'draw', n: 1, from: 'crypt', to: 'me' }, { do: 'put', of: 'card', to: it, ...young }, { do: 'put', of: 'that vampire', from: 'uncontrolled', to: 'ready', with: { blood: 'full' }, ...young }, { do: 'put', of: 'that vampire', to: 'uncontrolled', if: [{ text: 'that vampire is not younger' }] }, { do: 'burn', to: 'card', if: [{ text: 'that vampire is not younger' }] }] }; },   // Soul Gem of Etrius
   CryptForBloodIfBleedSuccessful: v => F('draw', { n: 1, from: 'crypt', opt: true, pay: { blood: v }, when: 'resolve', if: [{ success: 'bleed' }] }),   // Enthrall
   ActingControllerDiscardsAtRandom: () => ({ fx: [{ do: 'show', of: 'hand', from: SEAT.actor }, { do: 'discard', n: 1, random: true, to: SEAT.actor, opt: true }] }),   // Ilonka
   TargetMethuselahDiscards: v => F('discard', { n: v, to: 'target' }),   // Shroud of Decay
   RemovePreyAshToBurnPool: v => ({ fx: [{ do: 'put', n: v.remove, of: { kind: 'card', side: 'prey', where: 'ash' }, from: 'ash', to: 'game' }, { do: 'pool', n: -v.pool, to: 'prey' }] }),   // Shroud of Decay
-  DeferReactionReplacement: () => F('cannot', { of: 'replace reaction cards', to: 'each', for: 'action' }),   // Consign to Oblivion
+  DeferReactionReplacement: () => F('cannot', { of: 'replace', via: { kind: 'card', words: ['reaction'] }, to: 'each', for: 'action' }),   // Consign to Oblivion
   AshRetainersOnActor: (v, c) => (c.L.aim || {}).where === 'ash' ? { aim: { n: { upTo: 'any' } }, fx: { do: 'put', n: 'X', of: 'aim', from: 'ash' }, more: true } : Object.assign(F('put', { n: 'X', of: { kind: 'retainer', breeds: ['animal'], side: 'mine', where: 'ash' }, from: 'ash' }), { more: true }),   // Summon Spirit Beast; more: they are burned when a minion phase ends
   AshEquipmentMovedToActor: (v, c) => { const it = { kind: 'equipment', left: 'that equipment' }; return { fx: [{ do: 'put', ...picked(c, { kind: 'equipment', side: 'others', where: 'ash', unique: raw(c).terms.AnyAshPick.OthersNonLocationEquipment.unique, notwords: ['location'] }), from: 'ash' }, { do: 'counter', n: 3, of: 'pathos', to: it }], then: [{ when: 'unlock', whose: 'mine', fx: [{ do: 'counter', n: -1, of: 'pathos', to: it }] }, { when: 'any', if: [{ text: 'the equipment has no pathos counters' }], fx: [{ do: 'put', of: 'that equipment', to: 'game' }] }] }; },   // Grasp the Ghostly
   AshPickSeatTakesCard: () => Object.assign({ goes: { to: 'seat' } }, F('control', { of: 'card', to: { kind: 'seat', left: 'from whose ash heap the vampire was removed' } })),   // Lifeless Tongues
-  AshPickToReady: (v, c) => { const it = pick(c, { kind: 'minion', left: 'that minion' }); return { fx: [{ do: 'put', ...picked(c, { kind: 'minion', side: 'others', where: 'ash', left: 'burned since your last turn' }), from: 'ash', to: 'ready' }, { do: 'blood', set: 1, life: true, to: it }].concat(v.lock ? [{ do: 'lock', to: it }] : []) }; },   // Daemonic Possession
+  AshPickToReady: (v, c) => { const it = pick(c, { kind: 'minion', left: 'that minion' }); return { fx: [{ do: 'put', ...picked(c, { kind: 'minion', side: 'others', where: 'ash', left: 'burned since your last turn' }), from: 'ash', to: 'ready', with: { blood: 1, life: 1 } }].concat(v.lock ? [{ do: 'lock', to: it }] : []) }; },   // Daemonic Possession
   AshToLibraryTopAfterResolution: v => F('put', { of: v.any_played ? 'a card played during this action' : 'the action card used for this action', from: 'ash', to: 'library', place: 'top', opt: true, when: 'after' }),   // Shroudsight
   BlockerControllerDiscardsAtRandomHeld: v => Object.assign(F('discard', { n: v, random: true, to: SEAT.blocker, when: 'blocked', if: [{ blocked: true }] }), { more: true }),   // Truth of Blood: replaced only after the action
-  CommandUncontrolled: v => { const it = { kind: 'vampire', left: 'each of them' }; return { fx: [{ do: 'put', n: v.more ? { per: 'X, and one more', n: 1 } : 'X', of: { kind: 'vampire', side: 'mine', younger: true, where: 'uncontrolled' }, from: 'uncontrolled', to: 'ready' }, { do: 'blood', n: v.blood, to: it }, { do: 'must', of: 'bleed', to: it }], then: { when: 'any', if: [{ text: 'one of them bleeds successfully, or all that can bleed have' }], fx: [{ do: 'put', of: it, to: 'crypt', place: 'bottom' }] } }; },   // Chain of Command
+  CommandUncontrolled: v => { const it = { kind: 'vampire', left: 'each of them' }; return { fx: [{ do: 'put', n: v.more ? { per: 'X, and one more', n: 1 } : 'X', of: { kind: 'vampire', side: 'mine', younger: true, where: 'uncontrolled' }, from: 'uncontrolled', to: 'ready', with: { blood: v.blood } }, { do: 'must', of: 'bleed', to: it }], then: { when: 'any', if: [{ text: 'one of them bleeds successfully, or all that can bleed have' }], fx: [{ do: 'put', of: it, to: 'crypt', place: 'bottom' }] } }; },   // Chain of Command
   BurnTopCardByDiscipline: v => ({ fx: [{ do: 'put', n: 1, of: 'card', from: 'library', to: 'ash' }, { do: 'stealth', n: v.stealth, if: [{ text: 'the burned card requires Obfuscate [obf]' }] }, { do: 'blood', n: -v.burn, if: [{ text: 'the burned card does not require Obfuscate [obf]' }] }] }),   // Tusk, The Talebearer
   DiscardUpToIfSuccessful: v => F('discard', { n: { upTo: v }, when: 'after', if: [{ success: true }] }),   // High Aye
   DrawAfterOthers: v => ({ fx: [{ do: 'draw', n: v.n }].concat(v.may_top ? [{ do: 'put', n: { upTo: 'any' }, of: { kind: 'card', left: 'of those you discard this way' }, to: 'library', place: 'top', opt: true }] : []) }),   // Pandora's Whisper
   EachOtherMayDraw: v => F('draw', { n: v, to: { kind: 'seat', side: 'others', n: 'all' }, opt: true }),   // Pandora's Whisper
   EquipFirstWeaponFound: v => { const it = { kind: 'equipment', words: ['weapon'], left: 'that weapon' }; return { fx: [{ do: 'put', n: 1, of: { kind: 'equipment', words: ['weapon'], left: 'the first you find' }, from: 'library' }, v.shuffle_back ? { do: 'put', of: it, to: 'library', place: 'shuffled', when: 'combatEnd' } : { do: 'burn', to: it, when: 'combatEnd' }] }; },   // Horrid Reality
   EquipFromHandOnEntry: () => F('put', { n: 1, of: { kind: 'equipment', words: ['weapon'] }, from: 'hand', to: 'card', opt: true }, PAID),   // Jack Dawson
-  NamedAshVampireTo: (v, c) => ({ fx: [{ do: 'put', ...picked(c, { kind: 'vampire', side: 'mine', where: 'ash' }), from: 'ash', to: v.ready_blood ? 'ready' : 'uncontrolled' }].concat(v.ready_blood ? [{ do: 'blood', set: v.ready_blood, to: pick(c, { kind: 'vampire', left: 'that vampire' }) }] : []) }),   // Possession
+  NamedAshVampireTo: (v, c) => ({ fx: [{ do: 'put', ...picked(c, { kind: 'vampire', side: 'mine', where: 'ash' }), from: 'ash', to: v.ready_blood ? 'ready' : 'uncontrolled', ...(v.ready_blood ? { with: { blood: v.ready_blood } } : {}) }] }),   // Possession
   LookAtLibraryTopPerGehenna: () => F('show', { of: 'library', n: { per: 'Gehenna card in play', n: 1 }, from: 'me' }),   // Reverend Adams
   PeekCardControllersHand: () => F('show', { of: 'hand', from: { kind: 'seat', left: 'who controls this card' } }),   // Lifeless Tongues
   SearchEquipOntoTarget: (v, c) => F('put', { n: 1, of: Object.assign(cards(v, c), { kind: 'equipment', notwords: ['location'] }), from: 'library', to: 'aim' }),   // Bauble
-  SearchLibraryToTop: (v, c) => F('put', { n: 1, of: cards(v, c), from: 'library', to: 'library', place: 'top' }),   // Scarlet Lore
+  SearchLibraryToTop: (v, c) => seen(F('put', { n: 1, of: cards(v, c), from: 'library', to: 'library', place: 'top' })),   // Scarlet Lore
   ShowHandButOne: v => F('show', { of: 'hand', n: { per: 'card in that hand but one', n: 1 }, from: v.every ? 'each' : 'aim', by: v.every ? 'each' : 'aim' }),   // Celestial Harmony: "selects all but one of the cards in his or her hand and shows them to you"
-  StoreActionCardOnActor: () => ({ fx: [{ do: 'put', of: 'the political action card that was played', from: 'ash' }, { do: 'play', of: { kind: 'card', left: 'that card' }, from: 'self' }] }),   // Echo of Harmonies
-  StoreOneFromHand: (v, c) => F('put', { n: 1, of: cards(v, c), from: 'hand', to: 'card' }),   // Persistent Echo
-  StoreOneFromHandPaid: (v, c) => Object.assign(F('put', { n: 1, of: cards(v, c), from: 'hand', to: 'card' }), { more: true }),   // Inscription: its cost is paid
+  StoreActionCardOnActor: () => ({ fx: [{ do: 'put', of: 'the political action card that was played', from: 'ash', down: true }, { do: 'play', of: { kind: 'card', left: 'that card' }, from: 'self' }] }),   // Echo of Harmonies
+  StoreOneFromHand: (v, c) => ({ ...F('put', { n: 1, of: cards(v, c), from: 'hand', to: 'card', down: true }), ...LOOK }),   // Persistent Echo
+  StoreOneFromHandPaid: (v, c) => F('put', { n: 1, of: cards(v, c), from: 'hand', to: 'card', paid: 'cost' }),   // Inscription
   SearchEquipFree: (v, c) => ({ act: 'equip', fx: [{ do: 'put', n: 1, of: Object.assign(cards(v, c), { kind: 'equipment' }), from: 'library', ...PAID }, { do: 'cost', set: 0, of: 'that equipment' }] }),   // Lambach: "at no cost"
-  TargetDiscardsNamed: v => ({ fx: [{ do: 'discard', n: 1, of: 'the chosen card', to: 'aim' }].concat(v.then ? [{ do: 'pool', n: -v.then[1], to: 'aim', opt: true, pay: { blood: v.then[0] }, if: [{ text: 'your prey discards a copy' }] }] : []) }),   // Precision
+  TargetDiscardsNamed: v => ({ fx: [{ do: 'discard', n: 1, of: { kind: 'card', named: 'picked' }, to: 'aim' }].concat(v.then ? [{ do: 'pool', n: -v.then[1], to: 'aim', opt: true, pay: { blood: v.then[0] }, if: [{ text: 'your prey discards a copy' }] }] : []) }),   // Precision
   TargetSeatDiscardsAtRandomBurnsTop: v => ({ fx: [{ do: 'discard', n: v.n, random: true, to: 'aim' }].concat(v.burn ? [{ do: 'put', n: v.burn, of: { kind: 'card', side: 'chosen' }, from: 'library', to: 'ash' }] : []) }),   // Feline Saboteur
   ActionCardToLibraryShuffled: () => F('put', { of: 'the action card that was played', from: 'ash', to: 'library', place: 'shuffled' }),   // Epikasta Rigatos
   ActorDiscardsXAtRandom: () => F('discard', { n: 'X', random: true }),   // Eruption of Vitae
   ActorLooksAtLibraryTop: v => F('show', { of: 'library', n: v, from: 'me' }),   // Augur
   AshCardOfToLibraryTop: (v, c) => fromAsh(c, 1, cards(v, c), { to: 'library', place: 'top' }),   // Scarlet Lore
-  AshCardToHandOnSuccess: (v, c) => F('put', { n: 1, of: cards(v, c), from: 'ash', to: 'hand', opt: true, when: 'after', if: [{ success: true }] }),   // Tye Cooper
-  AshEquipmentToActor: (v, c) => Object.assign(F('put', { ...picked(c, { kind: 'equipment', unique: false, where: 'ash' }), from: 'ash' }), { more: true }),   // Kiss of Lachesis: at half its cost from your own ash heap, at none from another
+  AshCardToHandOnSuccess: (v, c) => F('put', { n: 1, of: Object.assign(cards(v, c), { kind: 'library' }), from: 'ash', to: 'hand', opt: true, when: 'after', if: [{ success: true }] }),   // Tye Cooper
+  AshEquipmentToActor: (v, c) => { const it = pick(c, { kind: 'equipment', left: 'that card' }), mine = side => ({ if: [{ is: { who: 'aim', a: { side } } }] }); return { fx: [{ do: 'put', ...picked(c, { kind: 'equipment', unique: false, where: 'ash' }), from: 'ash', paid: 'cost' }, { do: 'cost', n: { per: '2 it costs, rounded up', n: -1 }, of: it, ...mine('mine') }, { do: 'cost', set: 0, of: it, ...mine('others') }] }; },   // Kiss of Lachesis
   AshRetainerOntoTarget: v => { const it = { kind: 'retainer', left: 'that retainer' }; return { fx: [{ do: 'put', n: 1, of: { kind: 'retainer', side: 'mine', where: 'ash' }, from: 'ash', to: 'aim' }, { do: 'counter', n: v, of: 'pathos', to: it }], then: [{ when: 'unlock', whose: 'mine', fx: [{ do: 'counter', n: -1, of: 'pathos', to: it }] }, { when: 'any', if: [{ text: 'the retainer has no pathos counters' }], fx: [{ do: 'put', of: 'that retainer', to: 'game' }] }] }; },   // Ambrosius, The Ferryman
   AshVampireToReadyWithActorBlood: (v, c) => ({ fx: [{ do: 'put', ...picked(c, { kind: 'vampire', unique: true, where: 'ash' }), from: 'ash', to: 'ready' }, { do: 'move', of: 'blood', n: { upTo: 'any' }, from: 'self', to: pick(c, { kind: 'vampire', left: 'that vampire' }) }] }),   // The Eternal Mask
   AshVampireToUncontrolled: (v, c) => fromAsh(c, 1, { kind: 'vampire' }, { to: 'uncontrolled' }),   // Hand of Conrad
@@ -607,24 +607,24 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   DisciplineMastersOnEntry: (v, c) => F('put', { n: { upTo: v }, of: Object.assign(cards([{ Type: 'Master' }, { HasLabel: 'Discipline' }], c), { left: 'from your hand, ash heap and/or library' }), to: 'card' }),   // Seterpenre
   DiscardFromAllHands: { fx: [{ do: 'show', of: 'hand', from: 'each' }, { do: 'discard', n: 1, of: 'a card of your choice from among all those hands', to: { kind: 'seat', left: 'whose card you choose' } }] },   // Vaticination
   DiscardOwnHandReplaced: { fx: [{ do: 'discard', n: 'all' }, { do: 'draw', n: { per: 'card discarded this way', n: 1 } }] },   // Deal with the Devil
-  DiscardRandomReplaceFromAsh: { fx: [{ do: 'discard', n: 1, random: true }, { do: 'put', n: 1, of: { kind: 'card', left: 'another one than the card you discarded' }, from: 'ash', to: 'hand' }] },   // Lady Constancia: in place of the draw
+  DiscardRandomReplaceFromAsh: { fx: [{ do: 'discard', n: 1, random: true }, { do: 'put', n: 1, of: { kind: 'library', left: 'another one than the card you discarded' }, from: 'ash', to: 'hand' }] },   // Lady Constancia: in place of the draw
   DiscardUpToFromTargetHand: (v, c) => ({ fx: [{ do: 'show', of: 'hand', from: 'aim' }, { do: 'discard', n: { upTo: v[0] }, of: cards(v[1], c), to: 'aim' }] }),   // Alicia Barrows
   DrawCryptBloodIfBlackHand: v => ({ fx: [{ do: 'draw', n: 1, from: 'crypt' }, { do: 'show', of: 'that card', to: 'each' }, { do: 'blood', n: v, to: { kind: 'vampire', left: 'that vampire' }, if: [{ text: 'it is a Black Hand vampire' }] }] }),   // Recruitment Exercise
   DrawIfReferendumPasses: () => F('draw', { n: 1, opt: true, when: 'after', if: [{ passed: true }] }),   // Deadly Secrets
   DrawThenHandCardAway: () => { const q = { do: 'put', n: 1, of: { kind: 'card' }, from: 'hand' }; return { fx: [{ do: 'draw', n: 1 }], or: [{ fx: [{ ...q, to: 'ash' }] }, { fx: [{ ...q, to: 'library', place: 'top' }] }] }; },   // Aisata Swanou
-  DrawThenHandToTop: v => ({ fx: [{ do: 'draw', n: v }, { do: 'put', n: v, of: { kind: 'card' }, from: 'hand', to: 'library', place: 'top' }], more: true }),   // Hourglass of the Mind: "without discarding" in between
+  DrawThenHandToTop: v => ({ fx: [{ do: 'draw', n: v, keep: true }, { do: 'put', n: v, of: { kind: 'card' }, from: 'hand', to: 'library', place: 'top' }] }),   // Hourglass of the Mind
   DrawUpToThenDiscardDown: v => F('draw', { n: { upTo: v } }),   // La Viuda Blanca
   EachCryptTopPick: { fx: [{ do: 'draw', n: 1, of: 'one of the top 3 cards', from: 'crypt', to: 'each' }, { do: 'put', of: 'the others of those cards', from: 'crypt', to: 'crypt', place: 'bottom' }] },   // Porto de Santos
   EachMethuselahDiscardsThenDrawsUp: v => ({ fx: [{ do: 'discard', n: v, to: 'each' }, { do: 'draw', n: { per: 'card below their hand size', n: 1 }, to: 'each' }] }),   // Lupine Assault
   EachOtherDiscardsAtRandom: v => F('discard', { n: v, random: true, to: { kind: 'seat', side: 'others', n: 'all' } }),   // Border Skirmish
   EmployFromOwnAsh: (v, c) => Object.assign(fromAsh(c, 1, Object.assign(cards(v, c), { kind: 'retainer' }), PAID), { act: 'employ' }),   // Patrizia Giovanni, Collector of Secrets
   EquipFromAnyAsh: (v, c) => { const p = fromAsh(c, 1, { kind: 'equipment', notwords: ['location'], side: 'any' }, PAID); return Object.assign(p, { fx: [p.fx, { do: 'cost', n: 1, of: 'that card', pay: { pool: 1 }, if: [{ text: 'it is in your own ash heap' }] }, { do: 'cost', n: -1, of: 'that card', if: [{ text: "it is in another Methuselah's ash heap" }] }] }); },   // Filchware's Pawn Shop
-  ExchangeRandomHandForNamedAsh: { fx: [{ do: 'put', n: 1, of: { kind: 'card', side: 'target' }, from: 'hand', to: 'ash', random: true }, { do: 'put', n: 1, of: { kind: 'card', side: 'target' }, from: 'ash', to: 'hand' }] },   // Imogen
+  ExchangeRandomHandForNamedAsh: { fx: [{ do: 'put', n: 1, of: { kind: 'card', side: 'target' }, from: 'hand', to: 'ash', random: true }, { do: 'put', n: 1, of: { kind: 'library', side: 'target' }, from: 'ash', to: 'hand' }] },   // Imogen
   FetchHeldOntoTarget: (v, c) => ({ or: v.map(x => ({ fx: [{ do: 'put', n: 1, of: Object.assign(cards(x, c), { left: 'from your hand or library' }), to: 'aim', opt: true }] })), more: true }),   // Static Virtue: one of each for every 2 capacity above 4, when the Laibon has just been influenced
   HandSeenByReadyClanControllers: v => ({ _who: { is: 'seat', left: 'who controls a ready ' + v }, fx: { do: 'show', of: 'hand', from: 'me', opt: true } }),   // Informant
   HiresOnSuccessX: () => F('put', { n: 'X', opt: true, of: { any: [{ kind: 'ally' }, { kind: 'retainer' }] }, from: 'hand', to: 'play', when: 'after', if: [{ success: true }] }, PAID),   // Zhenga: "up to X additional allies and retainers"
   HostControllerBurnsLibraryTop: v => F('put', { n: v, of: { kind: 'card', side: 'bearer' }, from: 'library', to: 'ash' }),   // Condemnation: Betrayed
-  IncomingCopyBurns: { holds: { fx: [{ do: 'cannot', of: 'be contested', to: 'card' }] }, then: { when: 'any', if: [{ text: 'a card would contest this location' }], fx: [{ do: 'burn', to: { kind: 'card', left: 'that card' } }] } },   // San Nicolás de los Servitas
+  IncomingCopyBurns: { holds: { fx: [{ do: 'cannot', of: 'contest', to: 'card' }] }, then: { when: 'any', if: [{ text: 'a card would contest this location' }], fx: [{ do: 'burn', to: { kind: 'card', left: 'that card' } }] } },   // San Nicolás de los Servitas
   LoadGunFromStore: () => F('play', { of: { kind: 'card', words: ['ammo'] }, from: 'card' }),   // Magazine: "as if it were played from your hand"
   LockTargetMergeFromCrypt: () => ({ fx: [{ do: 'lock', to: 'aim' }, { do: 'put', n: 1, of: { kind: 'vampire', left: 'the advancement card of that vampire, or the base vampire if an advancement was chosen' }, from: 'crypt', to: 'aim' }] }),   // Gift of Experience
   LookAtPreyUncontrolled: () => F('show', { of: 'uncontrolled', n: 1, from: 'prey' }),   // Harrod
@@ -654,10 +654,10 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   PlayFirstLibraryAim: () => F('play', { of: { kind: 'card', words: ['aim'], left: 'the first you find' }, from: 'library' }),   // Mikael Birkholm
   PlayStrikeFromHandAsRanged: v => F('play', { of: { kind: 'card', words: ['strike'], disc: v, left: 'not a ranged one' }, from: 'hand', as: { left: 'a ranged strike' } }),   // Blood of the Cobra
   PlayedCardToHandIfSuccessful: () => F('put', { n: 1, of: { kind: 'card', left: 'played by this vampire during this action' }, from: 'ash', to: 'hand', when: 'after', if: [{ success: true }] }),   // The Art of Memory
-  PreyAshToLibraryTop: () => ({ _who: { is: 'seat', side: 'prey' }, fx: { do: 'put', n: 1, of: { kind: 'card', side: 'prey', where: 'ash' }, from: 'ash', to: 'library', place: 'top', opt: true } }),   // Schuyler: "your prey can"
+  PreyAshToLibraryTop: () => ({ _who: { is: 'seat', side: 'prey' }, fx: { do: 'put', n: 1, of: { kind: 'library', side: 'prey', where: 'ash' }, from: 'ash', to: 'library', place: 'top', opt: true } }),   // Schuyler: "your prey can"
   RandomTargetHandCardOntoActor: { fx: [{ do: 'show', of: 'hand', n: 1, from: 'aim', random: true }, { do: 'put', of: 'that card', from: 'hand', to: 'self', if: [{ text: 'it is an equipment or retainer card' }] }] },   // Darius Styx: its requirements and cost are ignored, so it is not `paid`
   RemoveBledCryptTop: () => F('put', { n: 1, of: { kind: 'card', side: 'target' }, from: 'crypt', to: 'game' }),   // Innocent Bystander
-  RemoveNamedFromPreyAsh: v => ({ fx: [{ do: 'put', n: v.copies, of: { kind: 'card', side: 'prey', where: 'ash', left: 'copies of the chosen card' }, from: 'ash', to: 'game' }, { do: 'pool', n: -v.pool, to: 'prey', if: [{ text: 'all ' + v.copies + ' were removed' }] }] }),   // Victim of Habit
+  RemoveNamedFromPreyAsh: v => ({ fx: [{ do: 'put', n: v.copies, of: { kind: 'card', side: 'prey', where: 'ash', named: 'picked' }, from: 'ash', to: 'game' }, { do: 'pool', n: -v.pool, to: 'prey', if: [{ text: 'all ' + v.copies + ' were removed' }] }] }),   // Victim of Habit
   ResolvedModifierToHand: v => F('put', { of: { kind: 'card', words: ['action modifier'], disc: v, left: 'that card' }, from: 'ash', to: 'hand' }),   // Permanency
   ReturnsHostCardToHand: { then: { when: 'leave', if: [{ text: 'the attached card would be burned' }], fx: [{ do: 'put', of: 'the attached card', to: 'hand' }] } },   // Permanency: "instead"
   RevealCryptTopVoteIfOlder: { fx: [{ do: 'show', of: 'crypt', n: 1, from: 'me', to: 'each' }, { do: 'put', of: 'that card', from: 'crypt', to: 'crypt', place: 'bottom' }, { do: 'votes', n: 1, if: [{ text: 'that card is an older vampire' }] }] },   // Tubarão
@@ -668,15 +668,15 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   SearchArchetypeOntoActor: (v, c) => ({ price: { pool: 'X', xIs: 'the number of copies of that card on minions you control', late: true }, fx: [{ do: 'put', n: 1, of: cards([{ Type: 'Master' }, { HasLabel: 'Archetype' }], c), from: 'library', ...PAID }, { do: 'blood', n: 1 }] }),   // Guide and Mentor
   SearchDisciplineMasterOntoActor: (v, c) => F('put', { n: 1, of: Object.assign(cards([{ Type: 'Master' }, { HasLabel: 'Discipline' }], c), { left: v.join(' or ').replace(' or ', ', ') }), from: 'library' }),   // Lord Ashton
   SearchEquipForTarget: () => places(['library', 'hand'], { do: 'put', n: 1, of: { kind: 'equipment' }, to: 'aim', ...PAID }),   // Moise Kasavubu
-  SearchLibraryOnEntry: (v, c) => F('put', { n: 1, of: cards(v.filter, c), from: 'library', to: 'hand', opt: true }),   // Porphyrion
-  SearchLibraryToHandOrHavenOnActor: { or: [{ fx: [{ do: 'put', n: 1, of: { kind: 'location' }, from: 'library', to: 'hand' }] }, { fx: [{ do: 'put', n: 1, of: { kind: 'location', words: ['haven'] }, from: 'library', ...PAID }] }] },   // Goblinism
-  SearchLibraryToResearch: v => F('put', { n: v, of: { kind: 'card' }, from: 'library', to: { left: 'your research area' } }),   // Research
-  SearchPutInPlayPaid: (v, c) => Object.assign(F('put', { n: 1, of: { any: v.map(x => cards(x, c)) }, from: 'library', to: 'play' }), { more: true }),   // Bindusara, Historian of the Kindred: the cost is paid, the requirements are not asked for [advanced:1.6.3]
+  SearchLibraryOnEntry: (v, c) => ({ fx: [{ ...SEEN, opt: true }, { do: 'put', n: 1, of: cards(v.filter, c), from: 'library', to: 'hand', opt: true }] }),   // Porphyrion
+  SearchLibraryToHandOrHavenOnActor: seen({ or: [{ fx: [{ do: 'put', n: 1, of: { kind: 'location' }, from: 'library', to: 'hand' }] }, { fx: [{ do: 'put', n: 1, of: { kind: 'location', words: ['haven'] }, from: 'library', ...PAID }] }] }),   // Goblinism
+  SearchLibraryToResearch: v => F('put', { n: v, of: { kind: 'card' }, from: 'library', to: { left: 'your research area' }, down: true }),   // Research
+  SearchPutInPlayPaid: (v, c) => Object.assign(F('put', { n: 1, of: { any: v.map(x => cards(x, c)) }, from: 'library', to: 'play', paid: 'cost' })),   // Bindusara, Historian of the Kindred: the cost is paid, the requirements are not asked for [advanced:1.6.3]
   SearchRecruit: () => ({ act: 'recruit', fx: [{ do: 'put', n: 1, of: { kind: 'ally' }, from: 'library', to: 'play', ...PAID }] }),   // The Summoning
   ShuffleAshIntoLibraryUpTo: (v, c) => fromAsh(c, { upTo: v }, { kind: 'card' }, { to: 'library', place: 'shuffled' }),   // Summon Soul
   ShuffleLibraryTop: { more: true },   // Anatole, Prophet of Gehenna: only those five are shuffled
-  StoreFromOwnAsh: () => F('put', { n: 1, of: { kind: 'card', side: 'mine', where: 'ash' }, from: 'ash', to: 'card' }),   // Maabara
-  StorePickedOnHost: { fx: [{ do: 'put', n: 1, of: { kind: 'card' }, from: 'hand', to: 'card' }], holds: { fx: [{ do: 'play', of: { kind: 'card' }, from: 'card', to: 'card' }] } },   // Hukros: "as if from your hand"
+  StoreFromOwnAsh: () => F('put', { n: 1, of: { kind: 'library', side: 'mine', where: 'ash' }, from: 'ash', to: 'card', down: true }),   // Maabara
+  StorePickedOnHost: { fx: [{ do: 'put', n: 1, of: { kind: 'card' }, from: 'hand', to: 'card', down: true }], ...LOOK, holds: { fx: [{ do: 'play', of: { kind: 'card' }, from: 'card', to: 'card' }] } },   // Hukros: "as if from your hand"
   StoredToLibraryTop: () => F('put', { n: 1, of: { kind: 'card' }, from: 'card', to: 'library', place: 'top' }),   // Maabara
   SudarioRefraction: { fx: [{ do: 'put', of: 'aim', from: 'ash', to: 'library', place: 'top' }, { do: 'discard', n: 3, random: true }] },   // Sudario Refraction
   UsesStoredCard: { use: { who: { is: 'card' }, when: 'combat', lim: { n: 1, per: 'combat' }, fx: [{ do: 'play', of: { kind: 'card', words: ['combat'] }, from: 'card', as: { kind: 'vampire', left: 'with the basic level of the Disciplines it requires' } }] } },   // Shadow Court Satyr
@@ -686,7 +686,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   AlliesCannotBlockUnless: v => F('cannot', { of: 'block', to: { kind: 'ally', none: [{ breeds: [v.toLowerCase()] }] }, for: 'action' }),   // Force of Personality
   MayJoinCombat: () => F('fight', { to: 'foe' }),   // Marie-Pierre
   CancelShield: { then: { when: 'asPlayed', if: [{ text: "a card is played that would cancel another Methuselah's minion card as it is played" }], fx: [{ do: 'cancel', of: 'card', free: true }, { do: 'burn', to: 'card' }], _more: true } },   // Dark Influences
-  NoEdgeThisAction: () => F('cannot', { of: 'gain the Edge', to: 'me', for: 'action' }),   // Leverage
+  NoEdgeThisAction: () => ({ fx: [{ do: 'cannot', of: 'gain edge', to: 'me', for: 'action' }, { do: 'control', of: 'edge', to: 'nobody', for: 'action', if: [{ text: 'you would get the Edge' }] }] }),   // Leverage: "it is burned instead"
   BlockToll: v => F('cost', { n: v, of: 'attempt', pay: { blood: v, life: v }, to: { kind: 'minion' }, for: 'action' }),   // Unthinkable Humiliation
   BlockTollBlood: v => F('cost', { n: v, of: 'attempt', pay: { blood: v }, to: { kind: 'minion' }, for: 'action' }),   // Seeds of Terror: an ally has no blood to burn
   NextReactionCosts: v => F('cost', { n: v, of: 'the next reaction card', pay: { blood: v, life: v }, to: { kind: 'minion' }, for: 'action' }),   // Unleashing the Bestial Soul
@@ -695,14 +695,14 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   ActingNoCombatCardsRequiring: v => F('cannot', { of: { kind: 'card', words: ['combat'], disc: discs(v) }, to: 'actor', for: 'action' }),   // Valerius Maior, Hell's Fool
   AttemptFailsBarSeat: () => ({ fx: [{ do: 'cancel', of: 'attempt' }, { do: 'cannot', of: 'block', to: { kind: 'minion', side: 'blocker' }, for: 'action' }] }),   // Crocodile's Tongue
   AnimalBoostIfSuccessful: v => { const it = { left: 'the animal this action recruits or employs' }, q = { when: 'after', if: [{ success: true }] }; return { fx: [{ do: 'strength', n: v.n, to: { kind: 'ally', ...it }, for: 'play', ...q }, { do: 'damage', n: v.n, from: { kind: 'retainer', ...it }, to: 'foe', for: 'play', ...q }].concat(v.life ? [{ do: 'life', n: v.life, to: it, ...q }] : []) }; },   // Tainted Spring
-  BarCanceledForActorThisAction: (v, c) => F('cannot', { of: 'play the canceled card again', to: c.actor === 'ReactingMinion' ? 'actor' : 'foe', for: 'action' }),   // Shape Mastery
-  BarSameActionForOwnVampires: () => F('cannot', { of: 'the same action', to: { kind: 'vampire', side: 'mine' }, for: 'turn' }),   // Red Herring
+  BarCanceledForActorThisAction: (v, c) => F('cannot', { of: { kind: 'card', left: 'the one that was canceled' }, to: c.actor === 'ReactingMinion' ? 'actor' : 'foe', for: 'action' }),   // Shape Mastery
+  BarSameActionForOwnVampires: () => F('cannot', { of: 'again', to: { kind: 'vampire', side: 'mine' }, for: 'turn' }),   // Red Herring
   BlockedActionSucceedsForBlocker: () => ({ fx: [{ do: 'control', of: 'the retainer or ally of that action', to: 'me' }, { do: 'cancel', of: 'combat' }], more: true }),   // Set's Call: the action succeeds, its cost is paid
   FailsIntoCombatWithActor: () => ({ fx: [STOP('failed'), { do: 'fight', to: 'actor' }] }),   // Ensconced
   FollowActing: v => ({ fx: [{ do: 'lock' }, { do: 'fight', to: 'actor' }, { do: v.maneuver ? 'maneuver' : 'press', n: 1, opt: true, for: 'combat' }] }),   // Follow the Blood
   OwnMinionsCannotBleedThisTurn: () => F('cannot', { of: 'bleed', to: { kind: 'minion', side: 'mine', n: 'all' }, for: 'turn' }),   // Enticement
   PerfectClarity: v => ({ fx: [{ do: 'cannot', of: 'target', from: { kind: 'card', words: ['reaction'], disc: ['dom', 'pre'] }, for: 'action' }].concat(v.superior ? [{ do: 'cannot', of: { kind: 'card', disc: ['dom', 'pre'] }, to: 'foe', for: 'action' }] : []) }),   // Perfect Clarity
-  SidelineTargetThisTurn: { fx: [{ do: 'cannot', of: 'fight', to: 'aim', for: 'turn' }, { do: 'cannot', of: 'act', to: 'aim', for: 'turn' }, { do: 'cannot', of: 'block', to: 'aim', for: 'turn' }] },   // Heaven's Gate
+  SidelineTargetThisTurn: { fx: [{ do: 'cannot', of: 'fight', to: 'aim', for: 'turn' }, { do: 'cannot', of: 'act', to: 'aim', for: 'turn' }, { do: 'cannot', of: 'block', to: 'aim', for: 'turn' }], more: true },   // Heaven's Gate
   TakeOverAction: { fx: [{ do: 'unlock', to: 'actor' }, { do: 'lock' }], more: true },   // Mask of a Thousand Faces: this vampire is the acting minion now
   TargetNoReactionsOrPowers: () => F('cannot', { of: 'react', to: 'aim', for: 'action' }),   // Psalm of the Damned
   TitledCannotBlock: () => F('cannot', { of: 'block', to: { kind: 'vampire', titled: true }, for: 'action' }),   // Propaganda
@@ -711,8 +711,8 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   AttemptingMayCancel: () => F('cancel', { of: 'attempt', opt: true, if: [{ text: 'the minion attempting to block chooses not to' }] }),   // Burning Touch
   BarBlockersClanThisTurn: () => F('cannot', { of: 'block', to: { kind: 'vampire', left: "of the blocking vampire's clan" }, for: 'turn' }),   // Clan Loyalty: block this acting vampire
   BlockVoided: () => F('goesOn'),   // Lesser Boon
-  BlockerNotLockedForBlock: () => F('cannot', { of: 'lock for blocking this action', for: 'action' }),   // Minor Irritation
-  CancelCombatIfBlocked: () => ({ fx: [{ do: 'cancel', of: 'combat', when: 'blocked', if: [{ blocked: true }] }, { do: 'cannot', of: 'lock for blocking this action', to: 'blocker', for: 'action' }] }),   // Ghoul Messenger
+  BlockerNotLockedForBlock: () => F('cannot', { of: 'lock', when: 'blocked', for: 'action' }),   // Minor Irritation
+  CancelCombatIfBlocked: () => ({ fx: [{ do: 'cancel', of: 'combat', when: 'blocked', if: [{ blocked: true }] }, { do: 'cannot', of: 'lock', when: 'blocked', to: 'blocker', for: 'action' }] }),   // Ghoul Messenger
   CancelDiablerie: v => ({ fx: [{ do: 'cancel', of: 'the diablerie' }, { do: 'blood', n: -v.diablerist_burns, to: { kind: 'vampire', left: 'the diablerist' } }] }),   // Crimson Fury
   ChooseBlindSpot: () => { const q = { to: 'aim2', for: 'turn', if: [{ is: { who: 'aim', a: { acting: true } } }] }; return { aim2: { side: 'prey', any: [{ kind: 'ally' }, { kind: 'vampire', younger: true }] }, fx: [{ do: 'cannot', of: 'block', ...q }, { do: 'cannot', of: { kind: 'card', words: ['reaction'] }, ...q }] }; },   // Blind Spot
   ClanBlocksItsBurn: v => ({ use: { who: { is: 'minion', open: true, kind: 'vampire', clans: [v] }, when: 'attempt', if: [{ at: 'card' }], fx: [{ do: 'attempt' }] } }),   // Madness Network
@@ -722,16 +722,16 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   FailOrFightBond: () => ({ fx: [{ ...STOP('failed'), by: 'actor', opt: true, if: [{ text: 'this block fails' }] }, { do: 'fight', to: 'actor', opt: true, pay: { lockSelf: true }, when: 'after', if: [{ success: true }] }] }),   // Familial Bond
   FailsIntoCombatWithHost: () => ({ fx: [STOP('failed'), { do: 'fight', to: 'actor' }] }),   // Champion
   FailsIntoCombatWithTarget: () => ({ fx: [STOP('ended'), { do: 'lock', to: 'aim' }, { do: 'fight', from: 'aim', to: 'actor' }] }),   // Brujah Frenzy
-  HandOffAction: { fx: [{ do: 'put', of: { kind: 'card', side: 'mine', where: 'ash', left: 'any other cards this Osebo played this action' }, from: 'ash', to: 'card' }, { do: 'must', of: 'the same action, with the same target', to: 'aim', when: 'after' }], then: { when: 'after', if: [{ text: 'that action is over, or it is not possible' }], fx: [{ do: 'burn', to: 'card' }] } },   // Massassi's Honor
+  HandOffAction: { fx: [{ do: 'put', of: { kind: 'card', side: 'mine', where: 'ash', left: 'any other cards this Osebo played this action' }, from: 'ash', to: 'card' }, { do: 'must', of: 'again', to: 'aim', when: 'after' }], then: { when: 'after', if: [{ text: 'that action is over, or it is not possible' }], fx: [{ do: 'burn', to: 'card' }] } },   // Massassi's Honor
   HostCannotBlockThisAction: () => F('cannot', { of: 'block', to: 'bearer', for: 'action' }),   // Creeping Infection
-  HostImmuneToPlayed: () => F('cannot', { of: 'be affected by that card' }),   // Resilient Mind
+  HostImmuneToPlayed: () => ({ ...F('cannot', { of: 'be affected by that card' }), more: true }),   // Resilient Mind
   JointAttemptBlock: () => { const won = { if: [{ text: 'the block succeeds' }] }; return { fx: [{ do: 'attempt' }, { do: 'intercept', n: { per: 'intercept of the other vampire', n: 1 } }, { do: 'lock', to: 'aim', ...won }], more: true }; },   // Coterie Tactics: "then you choose one to be the blocking vampire"
   LiftBloodCurse: { more: true },   // Tajdid
   NoActionModifiersRestOfAction: () => F('cannot', { of: { kind: 'card', words: ['action modifier'] }, to: 'each', for: 'action' }),   // Blood Siege
   NoMoreModifiers: () => F('cannot', { of: { kind: 'card', words: ['action modifier'] }, to: 'each', for: 'action' }),   // Approximation of Loyalty
-  NoBloodHuntThisAction: () => F('cannot', { of: 'call a blood hunt', to: 'each', for: 'action' }),   // Rebirth
-  NoGearIntercept: () => F('cannot', { of: 'gain intercept from equipment or conviction cards', to: 'each', for: 'action' }),   // Din of the Damned
-  NoEntryConviction: () => F('cannot', { of: 'gain a conviction for entering play', to: 'card' }),   // Liz "Ticket312" Thornton
+  NoBloodHuntThisAction: () => F('cannot', { of: 'bloodhunt', to: 'each', for: 'action' }),   // Rebirth
+  NoGearIntercept: () => ({ ...F('cannot', { of: 'gain intercept from equipment or conviction cards', to: 'each', for: 'action' }), more: true }),   // Din of the Damned
+  NoEntryConviction: () => ({ ...F('cannot', { of: 'gain a conviction for entering play', to: 'card' }), more: true }),   // Liz "Ticket312" Thornton
   PicksCannotBlockOrReact: () => ({ fx: ['block', 'react'].map(of => ({ do: 'cannot', of, to: 'aim', for: 'action' })) }),   // Will-o'-the-Wisp
   RedirectBleedToActingPrey: () => ({ fx: [{ do: 'retarget', to: { kind: 'seat', left: "the prey of the acting minion's controller" } }, { do: 'cancel', of: 'the next card that would change the target of this bleed', when: 'asPlayed', for: 'action' }] }),   // Two Wrongs
   SmallMonstersCannotBlock: v => F('cannot', { of: 'block', to: { any: [{ kind: 'vampire', max: v.capacity_below - 1 }, { kind: 'ally', left: 'monsters that cost less than ' + v.ally_pool_below + ' pool' }] }, for: 'action' }),   // Project
@@ -748,8 +748,8 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   OnlyHandStrikes: () => F('cannot', { of: 'strike', to: 'each', for: 'round', but: 'hand' }),   // Immortal Grapple
   StrikeTollIfBlocks: v => F('cost', { n: v, of: 'strike cards', pay: { blood: v, life: v }, to: 'actor', for: 'combat', if: [{ blockedBy: 'self' }] }),   // Ensnare a Beast
   PreventXPlus: v => ({ fx: [{ do: 'prevent', n: 'X' }, { do: 'prevent', n: v }] }),   // Hidden Strength: X+1
-  PreventGunStrikeAllowance: (v, c) => { delete c.L.if; return { fx: [{ do: 'prevent', n: v, of: 'gun strikes' }, { do: 'prevent', n: 1, of: 'any other source' }] }; },   // Kevlar Vest: one use each combat, against either source; the row below says the same line again
-  PreventNonGun: (v, c) => { delete c.L.if; return { fx: [{ do: 'prevent', n: 2, of: 'gun strikes' }, { do: 'prevent', n: v, of: 'any other source' }] }; },   // Kevlar Vest
+  PreventGunStrikeAllowance: (v, c) => { delete c.L.if; return { or: [{ fx: [{ do: 'prevent', n: v, of: 'gun strikes' }] }, { fx: [{ do: 'prevent', n: 1, of: 'any other source' }] }] }; },   // Kevlar Vest: one use each combat, against either source; the row below says the same line again
+  PreventNonGun: (v, c) => { delete c.L.if; return { or: [{ fx: [{ do: 'prevent', n: 2, of: 'gun strikes' }] }, { fx: [{ do: 'prevent', n: v, of: 'any other source' }] }] }; },   // Kevlar Vest
   MayBurnToPreventInitialStrikes: v => F('prevent', { n: 'all', of: "the opposing minion's initial strike", opt: true, pay: { blood: v }, when: 'prevent', for: 'combat', lim: { n: 1, per: 'round' } }),   // Superior Mettle
   FleshOfMarble: v => F('prevent', { n: 'all', of: 'damage after the first in the same round', when: 'prevent', for: 'combat' }, v.aggravated ? {} : { aggr: false }),   // Flesh of Marble
   DrawOutBeast: v => ({ fx: [{ do: 'strength', n: 1, to: 'foe' }, { do: 'cannot', of: 'maneuver', range: 'long', to: 'foe', for: 'combat' }, { do: 'cannot', of: 'press', press: 'end', to: 'foe', for: 'combat' }, { do: 'cannot', of: { kind: 'equipment' }, to: 'foe', for: 'combat' }].concat(v.damage ? [{ do: 'damage', env: true, n: 1, unpreventable: true, to: 'foe', when: 'press', for: 'combat' }] : []) }),   // Drawing Out the Beast
@@ -771,12 +771,12 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   BeastPresses: v => ({ goes: { to: 'play' }, fx: [{ do: 'counter', n: 3, to: 'card' }, { do: 'cannot', of: { kind: 'equipment' }, for: 'combat' }], then: later({ to: 'player', ...(v.optional ? { opt: true } : {}) }) }),   // Conquer the Beast
   BlockRiderBoth: (v, c) => onto({ kind: 'minion', fight: true, n: 'all' }, several([inner('BlockRider', v, c)], { for: 'combat' })),   // Bar Último Trago, Campina Grande
   AdditionalStrikeWithUsedWeapon: () => F('strikes', { n: 1, limited: true, of: 'a weapon he used this round' }),   // Jack Dawson
-  CleaveWeapon: () => ({ fx: [{ do: 'damage', n: 1, of: 'strikes with that melee weapon', from: 'self', to: 'foe', for: 'action' }, { do: 'burn', to: { kind: 'equipment', words: ['melee', 'weapon'], left: 'that weapon' }, when: 'after' }, { do: 'cannot', of: 'be immune to non-aggravated damage from that weapon', to: 'foe', for: 'action' }] }),   // Cleave
+  CleaveWeapon: () => ({ fx: [{ do: 'damage', n: 1, of: 'strikes with that melee weapon', from: 'self', to: 'foe', for: 'action' }, { do: 'burn', to: { kind: 'equipment', words: ['melee', 'weapon'], left: 'that weapon' }, when: 'after' }, { do: 'cannot', of: 'be immune to non-aggravated damage from that weapon', to: 'foe', for: 'action' }], more: true }),   // Cleave
   ContinuePressForBloodThisRound: v => F('press', { n: 1, press: 'continue', opt: true, pay: { blood: v }, for: 'round' }),   // Lead Fist
   DisciplineStrikeDamageThisCombat: v => F('damage', { n: v.n, of: 'strikes that require Potence [pot]', from: 'self', to: 'foe', for: 'combat' }),   // Increased Strength
   EndPressEachRoundThisCombat: () => F('press', { n: 1, press: 'end', opt: true, when: 'press', for: 'combat', lim: { n: 1, per: 'round' } }),   // Fear of the Void Below
-  EnvironmentalDamageWhileTarget: v => F('damage', { env: true, n: v, to: 'foe', when: 'strike', for: 'combat', if: [{ text: 'the chosen retainer is ready' }] }),   // Bestial Vengeance
-  EquipmentProofStrike: () => F('cannot', { of: 'prevent with equipment', to: 'foe', for: 'strike' }),   // Personal Scourge
+  EnvironmentalDamageWhileTarget: v => F('damage', { env: true, n: v, to: 'foe', when: 'strike', for: 'combat', if: [{ is: { who: 'aim', a: { ready: true } } }] }),   // Bestial Vengeance
+  EquipmentProofStrike: () => F('cannot', { of: 'prevent', via: { kind: 'equipment' }, to: 'foe', for: 'strike' }),   // Personal Scourge
   FreeFight: { fx: [{ do: 'lock' }, { do: 'lock', to: { kind: 'vampire', side: 'mine', locked: false, ready: true, left: 'any number of members of this circle' }, opt: true }], more: true },   // Free Fight: one of them may take the combatant's place
   HandHitsSendDownThisRound: v => { const hit = kind => [{ text: "any damage is successfully inflicted from this vampire's hand strikes this round" }, { is: { who: 'foe', a: { kind } } }]; return { fx: [{ do: 'torpor', to: 'foe', if: hit('vampire') }, { do: 'burn', to: 'foe', if: hit('ally') }].concat(v.burn_blood ? [{ do: 'blood', n: -v.burn_blood, to: 'foe', if: hit('vampire') }] : []) }; },   // Basilisk's Touch
   HandMeleeFirstStrikeThisRound: { fx: [{ do: 'strike', kind: 'hand', first: true, for: 'round' }, { do: 'strike', kind: 'weapon', of: 'melee weapons', first: true, for: 'round' }] },   // Silence of Death
@@ -788,7 +788,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   InitialFirstStrikeThisRound: () => F('strike', { first: true, of: 'the initial strike', for: 'round' }),   // Backstab
   NamedCardNoEffect: v => F('cannot', { of: 'target', from: { kind: 'card', named: v.name }, for: v.combat ? 'combat' : 'round' }),   // Penitent Resilience: they "have no effect on this vampire"
   NeverAggravatedStrike: onStrike({ aggr: false }),   // Psychic Assault: whatever would make it aggravated
-  NoFrenzyCancelNorEndPress: { fx: [{ do: 'cannot', of: 'cancel frenzy cards', for: 'combat' }, { do: 'cannot', of: 'press', press: 'end', for: 'combat' }] },   // Taming the Beast
+  NoFrenzyCancelNorEndPress: { fx: [{ do: 'cannot', of: { kind: 'card', left: 'that cancels a frenzy card' }, for: 'combat' }, { do: 'cannot', of: 'press', press: 'end', for: 'combat' }] },   // Taming the Beast
   OpposingBarredLabelThisCombat: v => F('cannot', { of: { kind: 'card', words: [String(v).toLowerCase()] }, to: 'foe', for: 'combat' }),   // Immense Size
   OpposingCardsCostThisRound: v => { const q = { pay: { blood: 1 }, to: 'foe', for: 'round', if: [{ is: { who: 'foe', a: { kind: 'vampire' } } }] }; return { fx: [{ do: 'cost', n: 1, of: 'cards providing maneuvers and/or presses', ...q }].concat(v.strike_cards ? [{ do: 'cost', n: 1, of: { kind: 'card', words: ['strike'] }, ...q }] : []) }; },   // Wave of Lethargy
   OpposingCelerityMayBurnToPrevent: v => F('prevent', { n: 'all', of: 'strike', to: 'foe', opt: true, pay: { blood: v }, by: 'foe', if: [{ is: { who: 'foe', a: { disc: 'cel' } } }] }),   // Stunt Cycle
@@ -797,7 +797,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   PreventHalfStrike: () => F('prevent', { n: { per: '2 damage, rounded up', n: 1 }, of: 'strike' }),   // Rockheart
   PreventNonAggravatedEachRound: v => F('prevent', { n: v, aggr: false, opt: true, when: 'prevent', for: 'combat', lim: { n: 1, per: 'round' } }),   // Mythic Form
   PreventStrikeEachRound: v => F('prevent', { n: v, of: 'strike', opt: true, when: 'prevent', for: 'combat', lim: { n: 1, per: 'round' } }),   // Armor of Caine's Fury
-  PreventableOnlyByStrike: () => F('cannot', { of: 'prevent, except with cards that require Fortitude [for] or Visceratika [vis]', to: 'foe', for: 'strike' }),   // Death of the Drum
+  PreventableOnlyByStrike: () => F('cannot', { of: 'prevent', except: { disc: ['for', 'vis'] }, to: 'foe', for: 'strike' }),   // Death of the Drum
   ReflectsLandedStrikeDamageThisRound: v => F('damage', { n: { per: 'damage they successfully inflict on this vampire', n: 1 }, env: true, ...(v.aggravated ? { aggr: true } : {}), to: 'foe', when: 'strike', for: 'round' }),   // Blood of Acid
   ShieldFromOpposingStrike: v => F('prevent', { n: v, of: 'strike' }),   // Stunt Cycle
   StrikePlusX: () => F('damage', { n: 'X', of: 'this strike', to: 'foe' }),   // Eldritch Glimmer
@@ -835,18 +835,18 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   DamageSeatSectVampires: v => F('damage', { n: v.n, to: { kind: 'vampire', side: 'prey', sects: [v.sect], n: 'all' } }),   // Jaroslav Pascek
   DamageTargetCardHost: v => F('damage', { n: v, to: { kind: 'minion', left: 'who had that card' } }),   // Brick Laying
   DamageUnbledThisTurn: v => F('damage', { env: true, n: v.n, unpreventable: true, to: { side: 'mine', any: [{ kind: 'vampire', clans: [v.clan] }, { kind: 'ally', breeds: [words(v.label)] }], n: 'all', left: 'who did not successfully bleed this turn' } }),   // Song of Pan
-  DiablerizeOnHit: { more: true },   // Liquefy the Mortal Coil
+  DiablerizeOnHit: () => F('diab', { to: 'foe' }),   // Liquefy the Mortal Coil
   DistillOnHit: v => { const hit = { to: 'foe', if: [{ landed: true }] }; return { fx: [{ do: 'blood', n: -v, ...hit }, { do: 'capacity', n: -1, ...hit }, { do: 'burn', to: 'card', when: 'strike' }], more: true }; },   // Elixir of Distillation: until that vampire's controller uses a master phase action to lock that vampire
   EnterCombatWithActing: () => F('fight', { to: 'actor' }),   // The Guardian
   EnterCombatWithRandomPreyMonster: () => ({ act: 'rush', fx: [{ do: 'fight', to: { kind: 'minion', side: 'prey', left: 'a monster' }, random: true }] }),   // Muse of Flame
   EnvironmentalDamageBeforeRange: (v, c) => F('damage', { n: v, env: true, to: c.host, when: 'beforeRange' }),   // Portia
   EnvironmentalDamageThisRoundX: () => F('damage', { n: 'X', env: true, ranged: true, to: 'foe', when: 'strike', opt: true }),   // Call the Wild Hunt
-  EquipActionWeaponNow: () => ({ fx: [{ do: 'put', of: { kind: 'equipment', words: ['weapon'], left: 'the one this action was to equip' }, from: 'hand', ...PAID }, { do: 'cannot', of: 'use that weapon', for: 'combat', if: [{ round: 1 }] }] }),   // Gift of Bellona
+  EquipActionWeaponNow: () => ({ fx: [{ do: 'put', of: { kind: 'equipment', words: ['weapon'], left: 'the one this action was to equip' }, from: 'hand', ...PAID }, { do: 'cannot', of: { kind: 'equipment', words: ['weapon'], left: 'that weapon' }, for: 'combat', if: [{ round: 1 }] }] }),   // Gift of Bellona
   Expiate: () => { const now = { when: 'press', if: [{ text: 'two consecutive rounds of combat have been at close range, and this imbued is still ready' }] }; return { fx: [{ do: 'counter', n: -5, of: 'conviction', ...now }, { do: 'burn', to: 'self', ...now }, { do: 'burn', to: 'foe', ...now }, { do: 'counter', n: -1, of: 'conviction', when: 'combatEnd', if: [{ text: 'otherwise' }] }] }; },   // Expiate
   FightActingAtResolution: () => F('fight', { to: 'actor' }),   // Strix
   FirstStrikeNextRound: () => F('strike', { first: true, of: 'the initial strike', if: [{ text: 'another round of combat occurs' }] }),   // Forearm Block
   FramesBlocker: () => ({ fx: [{ do: 'burn', to: 'card' }, { do: 'cancel', of: 'combat' }, { do: 'fight', from: 'blocker', to: 'chosen' }] }),   // The Framing: "instead of this anarch"
-  FrenzyRound: { fx: [{ do: 'cannot', of: { kind: 'equipment' }, to: 'aim', for: 'round' }, { do: 'cannot', of: 'press to end combat', to: 'aim', for: 'round' }, { do: 'press', n: 1, press: 'continue', to: { left: 'nobody: the round itself has it' }, for: 'round' }] },   // Frenzy
+  FrenzyRound: { fx: [{ do: 'cannot', of: { kind: 'equipment' }, to: 'aim', for: 'round' }, { do: 'cannot', of: 'press', press: 'end', to: 'aim', for: 'round' }, { do: 'press', n: 1, press: 'continue', to: { left: 'nobody: the round itself has it' }, for: 'round' }] },   // Frenzy
   FrenzyStrikesEachRound: v => ({ fx: [{ do: 'strikes', n: 1, to: 'aim', for: 'combat', lim: { n: 1, per: 'round' } }].concat(v.press_burn ? { do: 'blood', n: -v.press_burn, to: 'aim', when: 'press', for: 'combat' } : []) }),   // Battle Frenzy
   GrappleDamage: v => ({ fx: [{ do: 'damage', env: true, n: v, to: 'foe', if: [{ is: { who: 'self', a: { ready: true } } }] }, { do: 'cannot', of: 'press', to: 'foe', for: 'round' }] }),   // Shoulder Drop
   GuardNextHandOrMeleeStrike: (v, c) => { noR(c); return F('prevent', { n: v, of: "the opposing minion's next hand or melee weapon strike this round" }); },   // Nightstick
@@ -866,7 +866,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   MayCancelOpposingManeuverEachRound: () => F('cancel', { of: 'a maneuver used by the opposing minion', opt: true, for: 'combat', lim: { n: 1, per: 'round' } }),   // Rigor Mortis
   NextRoundOnlyHandStrikes: () => F('cannot', { of: 'strike', but: 'hand', to: 'each', if: [{ text: 'another round of combat occurs: in that round' }] }),   // Grasp of the Python
   NoEquipmentThisCombat: () => F('cannot', { of: { kind: 'equipment' }, for: 'combat' }),   // Vial of Garou Blood
-  OpponentChoosesStrikeFirst: () => F('must', { of: 'choose its strike first', to: 'foe' }),   // Rapid Thought
+  OpponentChoosesStrikeFirst: () => ({ ...F('must', { of: 'choose its strike first', to: 'foe' }), more: true }),   // Rapid Thought
   OpponentEntersCombatWithTarget: () => F('fight', { from: 'foe', to: 'aim', when: 'combatEnd' }),   // Blissful Agony
   OpposingBarredDisciplines: v => F('cannot', { of: { kind: 'card', disc: discs(v) }, to: 'foe', for: 'combat' }),   // Powder of Rigidity
   OpposingBurnsOrNoStrikeThisRound: v => ({ or: [{ fx: [{ do: 'cannot', of: 'strike', to: 'foe', for: 'round' }] }, { fx: [{ do: 'blood', n: -v, to: 'foe' }] }] }),   // Skin Trap: the opposing minion chooses
@@ -876,7 +876,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   OpposingMayEndBeforeRangeTakingCard: { use: { who: { is: 'minion', foe: true }, when: 'beforeRange', if: [{ round: 1 }], fx: [{ do: 'ends' }, { do: 'put', of: 'card', to: 'self' }] } },   // Monomancy
   OpposingNoAdditionalStrikes: () => ({ fx: [{ do: 'cannot', of: 'strikes', to: 'foe', for: 'combat' }, { do: 'cannot', of: 'press', press: 'continue', to: 'foe', for: 'combat' }] }),   // Blight
   OpposingNoCloseNorContinue: () => ({ fx: [{ do: 'cannot', of: 'maneuver', range: 'close', to: 'foe', for: 'combat' }, { do: 'cannot', of: 'press', press: 'continue', to: 'foe', for: 'combat' }] }),   // Olid Loa
-  OpposingNoInitialStrikeThisRound: () => F('cannot', { of: 'strike during the initial strike step', to: 'foe', for: 'round' }),   // Lapse
+  OpposingNoInitialStrikeThisRound: () => ({ ...F('cannot', { of: 'strike during the initial strike step', to: 'foe', for: 'round' }), more: true }),   // Lapse
   OpposingNoManeuverThisRound: () => F('cannot', { of: 'maneuver', to: 'foe', for: 'round' }),   // Lapse
   OpposingNoStrikeCardsThisCombat: () => F('cannot', { of: { kind: 'card', words: ['strike'] }, to: 'foe', for: 'combat' }),   // Thoughts Betrayed
   OpposingNoStrikeRestOfRound: () => F('cannot', { of: 'strike', to: 'foe', for: 'round', if: [{ text: 'after the current strike resolution' }] }),   // Pounce
@@ -893,7 +893,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   PreventNonAggravatedOnTarget: v => F('prevent', { n: v, aggr: false, to: 'aim' }),   // Randall
   PreventRetainerDamageThisRound: v => F('prevent', { n: v, of: 'damage from a retainer', opt: true, for: 'round' }),   // Eyes of Blades
   QueueCombatWithLast: () => F('fight', { to: 'foe', queued: true }),   // Pocket Out of Time
-  RechooseOwnStrike: () => ({ fx: [{ do: 'cancel', of: "this vampire's strike" }, { do: 'must', of: 'choose a new strike' }] }),   // Primal Instincts
+  RechooseOwnStrike: () => ({ fx: [{ do: 'cancel', of: "this vampire's strike" }, { do: 'must', of: 'strike' }] }),   // Primal Instincts
   ReflectsDamageThisCombat: () => F('damage', { n: { per: 'damage inflicted on this imbued by hand strikes, melee weapon strikes or retainers, prevented or not', n: 1 }, to: { left: 'the striking minion, or the retainer that dealt it' }, when: 'strike', for: 'combat' }),   // Inflict
   ReflectsHandDamageThisRound: () => F('damage', { env: true, n: { per: 'damage the opposing minion inflicts with a hand strike, prevented or not', n: 1 }, to: 'foe', when: 'strike', for: 'round' }),   // King of the Mountain
   ResolutionDamageEachRoundIfClose: v => F('damage', { n: v, env: true, unpreventable: true, to: 'foe', when: 'strike', for: 'combat', if: [{ range: 'close' }] }),   // Blissful Agony
@@ -930,13 +930,13 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   ActorDamagedIfReferendumFails: v => F('damage', { env: true, n: v, unpreventable: true, when: 'counted', if: [{ passed: false }] }),   // Rant!
   BarCorruptedVotes: () => F('cannot', { of: 'vote', to: { kind: 'minion', left: 'with any corruption counters' }, for: 'action' }),   // Velvet Tongue
   BloodForVotesRound: v => { const to = { kind: 'vampire', min: v.min + 1, n: 'all' }; return { fx: [{ do: 'votes', n: { per: 'blood burned', n: v.votes }, to, opt: true, pay: { blood: 'X' }, by: to }, { do: 'votes', n: { per: 'blood burned', n: v.extra }, to: { kind: 'vampire', min: v.more + 1, n: 'all' } }] }; },   // Mob Rule: the second beside the first
-  BloodHuntFavorOnlyClans: v => F('cannot', { of: 'vote in favor of the blood hunt', to: { kind: 'vampire', notclans: v } }),   // Warding the Beast
+  BloodHuntFavorOnlyClans: v => F('cannot', { of: 'vote', to: { kind: 'vampire', notclans: v }, if: [{ text: 'in favor of the blood hunt' }] }),   // Warding the Beast
   BloodHuntVotesForAnarchs: v => F('votes', { n: v, to: { kind: 'vampire', sects: ['Anarch'], n: 'all' }, if: [{ text: 'in the resulting blood hunt referendum' }] }),   // Stealing Years
   CancelChosenVotes: () => F('cancel', { of: 'the votes and ballots of the chosen vampire' }),   // Emissary
   ChosenControllerVotesPerRedList: v => F('votes', { n: { per: 'Red List minion in play', n: v }, to: SEAT.aim }),   // Trumped-Up Charges
   ChosenGainsHostVotes: () => F('votes', { n: { per: 'non-contested vote of the attached vampire', n: 1 }, to: 'player', for: 'game' }),   // Political Struggle
   ClanCoalition: v => Object.assign(F('votes', { n: 1, to: { kind: 'vampire', clans: [v], n: 'all' } }), { more: true }),   // Unexpected Coalition: none of them count if this vampire abstains or one of them votes against him
-  CoercePicks: () => Object.assign(F('abstain', { to: 'aim', opt: true }), { more: true }),   // Kindred Coercion: "or change their votes and ballots to votes and ballots of your choice"
+  CoercePicks: () => ({ or: [{ fx: [{ do: 'abstain', to: 'aim' }] }, { fx: [{ do: 'control', of: 'votes', from: 'aim', to: 'me' }] }] }),   // Kindred Coercion
   PicksLoseTitle: () => F('is', { a: { titled: false }, to: 'aim' }),   // Inquisition
   FavorAuction: { more: true },   // Igoli's Loyalty
   FavorIgnoredFromTitled: v => F('cancel', { of: 'votes and ballots in favor that any ' + words(v[0]) + ' has cast', when: 'counted' }),   // Overseer
@@ -961,11 +961,11 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   CancelableForPool: v => F('cancel', { of: 'card', by: SEAT.blocker, opt: true, pay: { pool: v }, when: 'asPlayed' }),   // True Love's Face
   CancelableForPoolByTargetController: v => ({ use: { who: { is: 'seat', side: 'chosen' }, when: 'asPlayed', price: { pool: v }, fx: [{ do: 'cancel', of: 'card' }] } }),   // Golconda: Inner Peace
   BecomesGun: { none: true },   // Zip Gun: BecomesWeapon has said it
-  ChooseCircleOnEntry: { more: true },   // New Blood
-  DiablerizeOpponentInsteadOfTorpor: { more: true },   // Amaranth
+  ChooseCircleOnEntry: { pick: { of: 'circle' }, holds: { fx: [{ do: 'is', a: { circle: 'picked' }, to: 'card' }] } },   // New Blood
+  DiablerizeOpponentInsteadOfTorpor: () => F('diab', { to: 'foe' }),   // Amaranth
   MayRepeatThisTurn: { more: true },   // Nocturn
   MergeWithBase: () => Object.assign(F('unlock'), { more: true }),   // Legacy
-  NotTakenByDiablerie: { holds: { fx: [{ do: 'cannot', of: 'take this card', to: 'diablerist' }] } },   // Soul Gem of Etrius
+  NotTakenByDiablerie: { holds: { fx: [{ do: 'cannot', of: 'take this card', to: 'diablerist' }], _more: true } },   // Soul Gem of Etrius
   PetraResonance: () => { const tie = 'there is a tie for highest or lowest cost among the revealed cards'; return { fx: [{ do: 'show', of: 'crypt', n: 1, from: 'each', to: 'each' }, { do: 'pool', n: -1, to: 'each', if: [{ text: tie }] }, { do: 'move', of: 'pool', n: 3, from: { kind: 'seat', left: 'who revealed the lowest cost' }, to: { kind: 'seat', left: 'who revealed the highest cost' }, if: [{ text: 'there is no such tie' }] }, { do: 'put', of: 'those cards', from: 'crypt', to: 'crypt', place: 'shuffled' }] }; },   // Petra Resonance
   TakeAnyAction: { more: true },   // Enkil Cog: "take an action"
   DueThisMinionPhase: (v, c) => { const L = c.L; L.on = 'then'; L.if = [{ text: 'it is your next minion phase after this card was played' }]; L.fx = [{ do: 'burn', to: 'card' }].concat(L.fx || []); delete L.who; delete L.price; return { none: true }; },   // Puppet Master: no "can" is printed, it has to be done in that phase [LSJ 20001201]; when in the phase, its controller chooses
@@ -975,8 +975,8 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   AuctionAmongOthers: { more: true },   // Malkavian Time Auction
   BearerUsesStoredAsIf: v => ({ use: { who: { is: 'bearer' }, when: 'any', price: { burn: true }, fx: [{ do: 'play', of: { kind: 'card' }, from: 'card', as: { disc: v.superior ? v.discipline.toUpperCase() : v.discipline } }] } }),   // Inscription
   CancelableForBlockerBlood: v => ({ use: { who: { is: 'minion', blocker: 'only' }, when: 'asPlayed', price: { blood: v, life: v }, fx: [{ do: 'cancel', of: 'card' }] } }),   // Crocodile's Tongue
-  CastChosenVotes: { more: true },   // Distant Friend
-  ChangeChosenVotes: { more: true },   // Distant Friend
+  CastChosenVotes: () => F('control', { of: 'votes', from: 'chosen', to: 'me', force: true }),   // Distant Friend
+  ChangeChosenVotes: () => F('control', { of: 'votes', from: 'chosen', to: 'me' }),   // Distant Friend
   DescendActor: { more: true },   // Descent into Darkness: the vampire goes out of play, but not out of the game
   LongRangeDefaultThisCombat: { more: true },   // Fear of the Void Below
   MayBleedAgainThisTurn: { more: true },   // Taking the Skin: Minion
@@ -986,7 +986,7 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   ActorBecomesBlackHand: () => F('is', { a: { words: ['Black Hand'] } }),   // Mateusz Kazimirski, Biker of Blood
   ActorBecomesClan: v => F('is', { a: { clans: [v] } }),   // Barbaro Lucchese
   ActorBecomesNamedClan: () => F('is', { a: { left: 'of any other clan' } }),   // Qadir ul-Ghani
-  ActorClanFromTerms: { holds: { fx: [{ do: 'is', a: { left: 'of the chosen clan instead of his or her original one' }, to: 'bearer' }] } },   // Clan Impersonation
+  ActorClanFromTerms: { holds: { fx: [{ do: 'is', a: { clans: ['picked'] }, to: 'bearer' }] } },   // Clan Impersonation
   ActorFreedFromSlavery: () => F('is', { a: { notwords: ['slave'], sects: ['Independent'] } }),   // Virstania, The Great Mother
   ActorTakesAnyAction: { more: true },   // Madness Network
   ActsAsMortalAlly: () => Object.assign(F('is', { a: { kind: 'ally', breeds: ['mortal'] }, for: 'action' }), { more: true }),   // The Grandest Trick: their blood is their life for so long
@@ -999,11 +999,11 @@ module.exports = ({ F, noR, later, STOP, PAID, kindOf, fromAsh, unit, is, words,
   BuyTitleOnEntry: v => ({ or: v.map(([n, t]) => { const w = typeof t === 'string' ? t : Object.keys(t)[0]; return { fx: [{ do: 'is', a: { titles: [words(w)] }, ...(t === w ? {} : { name: t[w] }), to: 'card', opt: true, pay: { pool: n } }] }; }) }),   // Victor Pelletier
   CancelableForPoolByAny: v => ({ use: { who: { is: 'seat' }, when: 'asPlayed', price: { pool: v }, fx: [{ do: 'cancel', of: 'card', free: true }] } }),   // Personal Involvement
   ChooseBlockMark: { aim: { kind: 'minion', ready: true } },   // Christopher Houghton: the minion his intercept is against
-  ChooseCardCircle: { more: true },   // Achilles' Heel
-  ChooseCardDiscipline: { more: true },   // Reliquary: Akunanse Remains
+  ChooseCardCircle: { pick: { of: 'circle' } },   // Achilles' Heel
+  ChooseCardDiscipline: { pick: { of: 'discipline', among: ['abo', 'ani', 'for'] } },   // Reliquary: Akunanse Remains
   ChooseInPlayCopyOfTarget: { more: true },   // Betrayer
   ClanSectChosenForContract: v => ({ holds: { fx: [{ do: 'is', a: { left: 'chosen for this contract' }, to: { kind: 'vampire', clans: [v.clan], sects: v.sects } }] } }),   // Haqim's Law: Judgment
   GameOfMalkav: { more: true },   // Game of Malkav
   GuessSecretNumbers: { more: true },   // Malkavian Prank
-  LoseVictoryPoints: { more: true },   // Gambit Accepted
+  LoseVictoryPoints: v => F('vp', { n: -v, to: 'me' }),   // Gambit Accepted
 });

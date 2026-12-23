@@ -202,12 +202,13 @@
   "ash": {"$ref": "#/$defs/amount", "description": "so many cards of one's own ash heap removed from the game"},
   "ashOf": {"$ref": "#/$defs/filters"},
   "from": {"oneOf": [{"const": "card"}, {"$ref": "#/$defs/filters"}], "description": "who pays the blood or the life, when it is not the one who uses the line: card: this card (a retainer its own life); filters: a ready Tremere you control"},
-  "lockOf": {"$ref": "#/$defs/filters", "description": "other cards that are locked for it, with n (an Aye on this Laibon)"}
+  "lockOf": {"$ref": "#/$defs/filters", "description": "other cards that are locked for it, with n (an Aye on this Laibon)"},
+  "random": {"const": true, "description": "on discard: at random"}
  }},
  "cond": {"type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": false, "properties": {
   "act": {"type": ["string", "array"]},
   "dir": {"type": "boolean"},
-  "atMe": {"const": true}, "at": {"oneOf": [{"enum": ["card", "bearer", "aim", "chosen"]}, {"$ref": "#/$defs/filters"}], "description": "what the action is directed at"},
+  "atMe": {"const": true}, "at": {"oneOf": [{"enum": ["card", "bearer", "aim", "chosen", "self"]}, {"$ref": "#/$defs/filters"}], "description": "what the action is directed at"},
   "success": {"oneOf": [{"type": "boolean"}, {"enum": ["bleed", "hunt"]}], "description": "true: the action succeeded; bleed: the bleed did, which takes an amount of 1 or more as well [rulebook:effect]; hunt: the hunt did [LSJ 20050720-2]"},
   "bleed": {"type": "object", "additionalProperties": false, "properties": {"min": {"type": "integer"}, "max": {"type": "integer"}}, "description": "the amount of the bleed: bleeds you for 4 or more"},
   "passed": {"type": "boolean"},
@@ -224,7 +225,8 @@
   "count": {"type": "object", "required": ["of"], "properties": {"of": {}, "min": {"type": "integer"}, "max": {"type": "integer"}}},
   "is": {"type": "object", "additionalProperties": false, "required": ["who"], "properties": {"who": {"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist", "caster"]}, "a": {"$ref": "#/$defs/filters"}}},
   "text": {"type": "string", "description": "a condition no key says, in the card's words: ask, never take it as true"},
-  "inReferendum": {"type": "boolean"}
+  "inReferendum": {"type": "boolean"},
+  "blocking": {"type": "boolean", "description": "false: no block is being attempted, and none has succeeded"}
  }},
  "conds": {"type": "array", "items": {"$ref": "#/$defs/cond"}, "minItems": 1},
  "effect": {"type": "object", "additionalProperties": false, "required": ["do"], "properties": {
@@ -255,7 +257,7 @@
   "paid": {"enum": [true, "cost", "req"], "description": "on what brings a card into play: requirements and cost as normal; cost: only the cost is paid; req: only the requirements are asked"},
   "place": {"enum": ["top", "bottom", "shuffled"], "description": "where in a library or a crypt"},
   "random": {"const": true, "description": "nobody chooses which"},
-  "how": {"enum": ["ended", "failed", "cancelled"], "description": "on cancel of an action: what becomes of it, in the words of outcome (part B, 6.5)"},
+  "how": {"enum": ["ended", "failed", "cancelled", "play", "use", "have"], "description": "on cancel of an action: what becomes of it, in the words of outcome (part B, 6.5); on cannot with filters: playing, using or having such cards"},
   "lim": {"$ref": "#/$defs/line/properties/lim", "description": "how often this effect alone"},
   "free": {"const": true, "description": "on cancel: and its cost is not paid"},
   "life": {"const": true, "description": "on blood: or life, when it is an ally ('burns 1 blood or life'); without it an ally has no blood to lose or gain"},
@@ -273,7 +275,9 @@
   "force": {"const": true, "description": "on control of votes: and they have to be cast now"},
   "anyone": {"const": true, "description": "on attempt: whoever the action is directed at, whatever the order of the seats"},
   "via": {"$ref": "#/$defs/filters", "description": "on cannot: only by such cards (prevent with Fortitude)"},
-  "except": {"$ref": "#/$defs/filters", "description": "on cannot: except by such cards"}
+  "except": {"$ref": "#/$defs/filters", "description": "on cannot: except by such cards"},
+  "min": {"type": "integer", "description": "no less than so much, whatever the number says: the twin of max"},
+  "shown": {"const": true, "description": "on put and draw: and shows it to everybody (\"reveal it\")"}
  }},
  "when": {"oneOf": [{"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "turnEnd", "any"]}, {"type": "array", "items": {"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "turnEnd", "any"]}, "minItems": 2}]},
  "line": {"type": "object", "additionalProperties": false, "required": ["on"], "properties": {
@@ -290,7 +294,7 @@
   "aim2": {"$ref": "#/$defs/aim", "description": "a second one chosen at the same moment: a vampire you control and a minion of your prey"},
   "goes": {"$ref": "#/$defs/goes"},
   "later": {"$ref": "#/$defs/later"},
-  "act": {"enum": ["bleed", "hunt", "equip", "employ", "recruit", "political", "rescue", "diab", "anarch", "rush", "theft", "card"]},
+  "act": {"enum": ["bleed", "hunt", "equip", "employ", "recruit", "political", "leave", "rescue", "diab", "anarch", "rush", "theft", "card"]},
   "st": {"type": "integer"},
   "dir": {"type": "boolean"},
   "when": {"$ref": "#/$defs/when"},

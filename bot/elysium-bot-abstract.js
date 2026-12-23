@@ -52,6 +52,7 @@ function bot(){ if(!BOT) BOT = require(BOT_PATH); return BOT; }
 function lift(){ if(!LIFT) LIFT = HS.liftBridge(path.join(__dirname, 'elysium-vtes-bord.html')); return LIFT; }
 let CARDS = null;
 function cardFile(){ if(!CARDS){ try { CARDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'elysium-cards.json'), 'utf8')); } catch(e){ CARDS = { cards: {} }; } } return CARDS; }   // the card file the bots read (v1.3.0): a vampire with a line in it has a text
+const wordsOf = id => { const c = id !== undefined && cardFile().cards[id]; return ((c && c.words) || []).map(x => String(x).toLowerCase()); };
 const hasLines = id => { const c = id !== undefined && cardFile().cards[id]; return !!(c && (c.lines.length || (c.words || []).some(x => !/^(?:black hand|seraph|flight|red list)$/i.test(x)))); };
 function fxData(){ if(!FXDATA) FXDATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'elysium-cardfx.json'), 'utf8')); return FXDATA; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -76,6 +77,7 @@ function pickVampire(want){
     if(w.without && w.without.some(x => (d.all || []).includes(String(x).toLowerCase()))) continue;   // none of these disciplines at any level
     if(w.clan && ![].concat(w.clan).some(c => String(e.clan || '').split('/').includes(c))) continue;   // a clan, or any of a list
     if(w.sect && e.sect !== w.sect) continue;
+    if(w.words && !w.words.every(x => wordsOf(e.id).includes(String(x).toLowerCase()))) continue;   // a trait the card file has on it ('Black Hand')
     if(w.path && e.path !== w.path) continue;   // v1.1.0: a follower of this Path
     if(w.maxCap && !((e.cap | 0) <= w.maxCap)) continue;
     if(w.titled === true && !e.title) continue;

@@ -15,9 +15,11 @@
    node cardfx-file.js --left [WORD]     what this format cannot say, counted
    node cardfx-file.js --compare [KEY]   the file held against the hand entries (compare, below)                                                                                                                                             */
 
+const { sentences } = require('./elysium-rules.js');
+const IDLE = /\breplace this card,? (?:instead )?you (?:can|may)\b/i;      // a sentence of `rest` that offers its player something and asks nothing: what may become of the card where it would be replaced
 const TYPE = { master: 'master', event: 'event', action: 'action', political: 'political', equip: 'equip', retain: 'retainer', ally: 'ally', mod: 'mod', react: 'react', combat: 'combat', power: 'power', conviction: 'conviction' };
 const FACE = { modifier: 'mod', reaction: 'react', combat: 'combat', action: 'action', master: 'master' };
-const NOBLEED = ['anarch', 'card', 'diab', 'employ', 'equip', 'hunt', 'political', 'recruit', 'rescue', 'rush', 'theft'];
+const NOBLEED = ['anarch', 'card', 'diab', 'employ', 'equip', 'hunt', 'leave', 'political', 'recruit', 'rescue', 'rush', 'theft'];
 const LATER = { combat: 'combat', action: 'action', discard: 'discard', unlock: 'unlock', influence: 'influence' };
 const TITLES = ['prince', 'justicar', 'primogen', 'bishop', 'archbishop', 'cardinal', 'inner circle', 'regent', 'seneschal', 'baron', 'imperator', 'magaji', 'prime minister', 'priscus', 'kholo'];
 const arr = x => (x === undefined || x === null ? [] : Array.isArray(x) ? x : [x]), isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v);
@@ -48,6 +50,7 @@ function lineConds(l, x){
     if (k === 'pool' && v.of === 'target' && num(v.max) && v.min === undefined){ x.mo.req = Object.assign(x.mo.req || {}, { targetPoolMax: v.max }); continue; }
     if (k === 'is' && v.who === 'actor' && only(v.a, 'kind', 'side') && v.a.side === 'predator'){ x.mo.onlyPredatorActs = true; if (v.a.kind && v.a.kind !== 'minion') later(x, { is: { who: 'actor', a: { kind: v.a.kind } } }, 'if is actor ' + v.a.kind); continue; }
     if (k === 'is' && v.who === 'actor' && only(v.a, 'noDisc', 'kind') && v.a.noDisc && (!v.a.kind || v.a.kind === 'minion')){ x.mo.notActorDisc = v.a.noDisc; continue; }
+    if (k === 'text'){ const m = /^(?:this (?:vampire|minion) has not played a card named (.+?) during this action|no card named (.+?) has been played during this action)$/.exec(v); if (m){ x.e.notWith = uniq(arr(x.e.notWith).concat([m[1] || m[2]])); continue; } }      // 'cannot play both X and Y during the same action'
     if (k === 'is' && v.who === 'self' && only(v.a, 'ready') && v.a.ready === true) continue;                                                              // whoever plays a card is ready
     later(x, c, 'if ' + k + (k === 'is' ? ' ' + v.who : k === 'text' ? '' : ' ' + JSON.stringify(v))); }
 }
@@ -97,7 +100,7 @@ const PLAY = {
   retarget(e, x, put){ return e.to === 'aim' && !e.of ? put('bounce', true) : false; },
   wake(e, x, put){ return self(e) ? put('wake', true) : false; },
   unlock(e, x, put){ return self(e) ? put('unlock', true) : false; },
-  attempt(e, x, put){ return self(e) && x.unlocks ? true : false; },
+  attempt(e, x, put){ return self(e) && (x.unlocks || (x.face === 'react' && (x.kinds.has('intercept') || arr(x.l.fx).some(q => arr(q.if).some(c => c.blockedBy === 'self'))))) ? true : false; },      // 'this Anarch attempts to block. +1 intercept': played in that attempt
   lock(e, x, put){ if (self(e) && !e.when && !e.if){ x.mo.lock = true; return true; } return false; },
   blood(e, x, put){
     const a = e.to === 'aim' ? x.l.aim : isObj(e.to) ? e.to : null, unc = a && a.where === 'uncontrolled' && a.side === 'mine' && (!a.kind || a.kind === 'vampire'); if (e.for || e.set !== undefined) return false;
@@ -115,19 +118,21 @@ const PLAY = {
     if (to === null) return false; put('rush', true); if (to) put('rushTo', to); return true; },
   cannot(e, x, put){
     if (e.of === 'strike' && e.but === 'hand' && e.for === 'round' && e.to === 'each') return put('restrictHandStrike', true);
+    if (e.of === 'block' && (e.for === 'action' || !e.for) && x.isAct && x.l.act === 'bleed' && !e.if && isObj(e.to)){ const t = only(e.to, 'kind') && e.to.kind === 'ally' ? { k: 'allies' } : only(e.to, 'kind', 'titled') && e.to.titled === true ? { k: 'titled' } : null; if (t){ x.fx.actTerms = arr(x.fx.actTerms).concat([t]); return true; } }      // 'Allies cannot block this action', on an action card
+    if (e.of === 'block' && e.to === 'blocker' && x.fx.cancelBlock) return true;      // '... and cannot attempt to block this action again': a cancelled attempt is that already
     if (e.of === 'block' && (e.for === 'action' || !e.for) && x.face === 'mod' && !e.if){ const t = e.to, a = t === 'aim' ? x.l.aim : t; if (!isObj(a)) return false;
-      if (t !== 'aim' && only(a, 'kind')){ if (a.kind === 'ally' && x.told) return x.term({ k: 'allies' }); return put('blockBar', a.kind === 'vampire' ? 'vampires' : a.kind === 'ally' ? 'allies' : 'all'); } if (t !== 'aim' && only(a, 'kind', 'titled') && a.titled) return put('blockBar', 'titled');
+      if (t !== 'aim' && only(a, 'kind')){ if (a.kind === 'ally' && x.told) return x.term({ k: 'allies' }); return put('blockBar', a.kind === 'vampire' ? 'vampires' : a.kind === 'ally' ? 'allies' : 'all'); } if (t !== 'aim' && only(a, 'kind', 'titled') && a.titled) return x.told ? x.term({ k: 'titled' }) : put('blockBar', 'titled'); if (t !== 'aim' && x.told && only(a, 'kind', 'none') && a.kind === 'ally' && a.none.length === 1 && only(a.none[0], 'breeds') && a.none[0].breeds.length === 1) return x.term({ k: 'alliesBut', but: a.none[0].breeds[0] });
       if (t === 'aim' && x.l.when === 'announce' && only(a, 'kind', 'younger', 'locked', 'side', 'may')){ const pick = a.younger ? 'younger' : a.locked ? 'locked' : a.kind === 'vampire' ? 'vampire' : a.kind === 'minion' || !a.kind ? 'minion' : null; if (pick) return x.term({ k: 'noBlock', pick }); } if (t === 'aim') return put('blockBar', 'chosen'); return put('blockBar', 'cond') && false; }
     if (e.of === 'react' && e.to === 'aim' && x.face === 'mod' && x.l.when === 'announce' && only(x.l.aim, 'kind', 'side')) return x.term({ k: 'noReact', pick: 'minion' });
     if (e.of === 'unlock' && isObj(e.to) && only(e.to, 'kind') && e.for === 'action' && x.face === 'mod') return x.term({ k: 'noUnlock' });
-    if (e.of === 'replace reaction cards' && e.for === 'action'){ const c = arr(x.fx.annTerms).find(z => z.k === 'reactCost'); if (c){ c.hold = true; return true; } }
+    if (e.of === 'replace' && only(e.via, 'kind', 'words') && same(e.via.words, ['reaction']) && e.for === 'action'){ const c = arr(x.fx.annTerms).find(z => z.k === 'reactCost'); if (c){ c.hold = true; return true; } }
     if ((e.of === 'strike: combat ends' || e.of === 'ends') && x.rush) return put('ceBan', e.if && e.if.some(c => c.round === 1) ? 'r1' : 'combat'); return false; },
   cost(e, x, put){ if (e.of === 'attempt' && e.for === 'action' && x.face === 'mod' && num(e.n) && isObj(e.to) && only(e.to, 'kind') && only(e.pay, 'blood', 'life') && x.told) return x.term(Object.assign({ k: 'toll', n: e.n }, e.pay.life ? { life: true } : null, e.to.kind === 'ally' ? { who: 'allies' } : e.to.kind === 'vampire' ? { who: 'vampires' } : null));
     if (isObj(e.of) && only(e.of, 'kind', 'words') && same(e.of.words, ['reaction']) && e.for === 'action' && x.face === 'mod' && num(e.n)) return x.term({ k: 'reactCost', n: e.n }); if (e.of === 'the next reaction card' && e.for === 'action' && x.face === 'mod' && num(e.n)) return x.term({ k: 'nextCost', n: e.n }); return false; },
   cancel(e, x, put){ return e.of === 'attempt' && x.face === 'mod' && !e.if && !e.opt && !x.other ? put('cancelBlock', true) : e.of === 'referendum' && x.face === 'react' ? put('cancelRef', true) : false; },
   life: () => false
 };
-const FOEV = [{ is: { who: 'foe', a: { kind: 'vampire' } } }], noPrev = e => e.do === 'cannot' && e.for === 'strike' && e.of === 'prevent with Fortitude' && e.to === 'foe', nullW = e => e.do === 'damage' && e.for === 'round' && e.from === 'foe' && e.of === 'weapons' && e.set === 0;
+const FOEV = [{ is: { who: 'foe', a: { kind: 'vampire' } } }], noPrev = e => e.do === 'cannot' && e.for === 'strike' && e.of === 'prevent' && e.to === 'foe' && only(e.via, 'kind', 'disc') && e.via.disc === 'for', nullW = e => e.do === 'damage' && e.for === 'round' && e.from === 'foe' && e.of === 'weapons' && e.set === 0;
 /* An effect of a card that costs its player nothing when nobody carries it out: a bonus they forgo. Any other keeps the mode closed (`no`). */
 const SAFE = (e, x) => !!e.opt || (e.do === 'strike' && !!e.first && e.for) || ((self(e) || e.to === 'me') && !e.set && ((['blood', 'life', 'pool'].includes(e.do) && num(e.n) && e.n > 0) || ['unlock', 'strength', 'press', 'maneuver', 'votes', 'prevent', 'strikes', 'draw'].includes(e.do) && !(e.n < 0)));
 
@@ -141,7 +146,7 @@ function playLine(l, i, x0){
   x.shut = w => { if (!x.why) x.why = w; x0.left.push({ i, at: arr(l.at).join('+'), what: w }); return false; }; x.unlocks = arr(l.fx).some(e => e.do === 'unlock' && self(e) && !e.if); x.term = t => { fx.annTerms = (fx.annTerms || []).concat([t]); return true; };
   const put = (k, v) => { const w = fx[k]; if (w === undefined || (num(w) && num(v) && v > w) || w === 0) fx[k] = v; return true; };
   if (l.as && x0.t.length > 1) mo.use = FACE[l.as];
-  for (const k of Object.keys(open)) x.shut('ask ' + k); if (l.rest) x.shut('rest');
+  for (const k of Object.keys(open)) x.shut('ask ' + k); if (l.rest && !(arr(l.rest).length && l.rest.every(k => IDLE.test((x0.said = x0.said || sentences(x0.text))[k] || '')))) x.shut('rest');
   /* the action a line is */
   if (l.act){ if (l.dir) mo.dir = true; if (l.act === 'bleed') put('bleedAct', true); if (l.st > (x0.std ? 1 : 0)) put('actStealth', l.st); if (l.act === 'hunt' || l.act === 'diab' || l.act === 'rescue' || l.act === 'theft') x.shut('act ' + l.act); }
   /* who may play it, besides the usual player */
@@ -157,10 +162,13 @@ function playLine(l, i, x0){
   for (const e of E){ if (e.do === 'control' && e.of === 'card' && e.to === 'me') continue;      /* 'you still control this card': whose it is where it lies */ const c = x.dirIf !== undefined && !e.if && ['stealth', 'bleed'].includes(e.do) && num(e.n) && self(e) ? { k: 'plus', if: x.dirIf ? { actDirected: true } : { actUndirected: true } } : fxCond(e.if, x), one = e.if ? Object.assign({}, e, { if: undefined }) : e; if (e.if) delete one.if; let ok = false;
     if (x.rush && e.do === 'cannot' && e.of === 'end' && e.to === 'foe' && (!e.if || (arr(e.if).length === 1 && e.if[0].round === 1))){ put('ceBan', e.if ? 'r1' : e.for === 'round' ? 'round' : 'combat'); continue; }
     if (e.do === 'cannot' && e.of === 'strike' && !e.but && e.to === 'each' && x.unlocks && c && c.k === 'blocks' && c.r1){ put('noStrikeFirstRound', true); continue; }
+    if (e.do === 'cannot' && e.of === 'lock' && face === 'react' && self(e) && e.when === 'blocked' && !e.if){ ride('blockGrant', { noLock: true }); continue; }      // 'this vampire does not lock for blocking this action'
+    if (e.do === 'strike' && e.kind === 'ends' && face === 'mod' && c && c.k === 'blocked' && c.r1){ ride('ifBlockedGrant', { ce: true }); continue; }      // 'can strike: combat ends during the first round of the resulting combat if they are blocked'
+    if (e.do === 'blood' && num(e.n) && e.n < 0 && self(e) && kinds.has('wake') && arr(e.if).length === 1 && /^(?:they|this vampire) do(?:es)? not block this action$/.test(e.if[0].text || '')){ put('wakeOwed', -e.n); continue; }      // Forced Awakening
     if (kinds.has('strike') && e.when === 'combatEnd' && e.to === 'foe' && arr(e.if).length === 1 && e.if[0].range === 'close' && e.do === 'damage' && num(e.n) && !e.aggr){ ride('afterEnds', { dmg: e.n, close: true }); continue; }
     if (kinds.has('goesOn') && kinds.has('strike') && c && c.k === 'blocked' && e.when === 'combatEnd'){ if (e.do === 'goesOn' && e.opt && e.pay && num(e.pay.blood)){ ride('continueBlocked', { pay: e.pay.blood }); continue; } if (e.do === 'stealth' && num(e.n)){ ride('continueBlocked', { stealth: e.n }); continue; } }
     if (c && c.k === '' && noPrev(e)){ x.noPrev = true; continue; } if (nullW(e) && (!e.if || same(e.if, FOEV))){ put('nullOppWeapons', true); continue; }      // 'the opposing vampire's': the bot asks that itself (an ally's weapon is not a vampire's)
-    if (c && c.k === ''){ ok = PLAY[e.do] ? PLAY[e.do](e, x, put) : false; if (ok === 'part') ok = x.isAct ? false : true; }
+    if (c && c.k === ''){ ok = PLAY[e.do] && !(e.pay && !['intercept', 'cost', 'cannot'].includes(e.do)) ? PLAY[e.do](e, x, put) : false; if (ok === 'part') ok = x.isAct ? false : true; }
     else if (c && c.k === 'plus' && num(e.n) && ['bleed', 'stealth', 'intercept'].includes(e.do) && self(e) && !fx.plusIf){ fx.plusIf = { add: { [x.isAct && e.do === 'stealth' ? 'actStealth' : e.do]: e.n }, if: c.if }; if (e.limited) x.e.limited = true; ok = true; }
     else if (c && c.k === 'success' && l.act === 'bleed' && e.when !== 'after'){ const to = isObj(e.to) ? e.to : e.to === 'aim' ? l.aim || {} : null;
       if (e.do === 'lock' && to && only(to, 'kind', 'side') && to.side === 'target') ok = ride('ifBled', { lock: 1 }); else if (e.do === 'blood' && num(e.n) && e.n > 0 && to && to.where === 'uncontrolled' && only(to, 'kind', 'side', 'where')) ok = ride('ifBled', { unc: e.n });
@@ -178,7 +186,8 @@ function playLine(l, i, x0){
   if (x.unlocks && face === 'mod'){ if (arr(l.when).includes('after')) mo.when = x.success === true ? 'actSuccess' : x.success === false ? 'actFailed' : x.blocked === true ? 'actBlocked' : undefined; if (!mo.when) x.shut('when unlock ' + arr(l.when).join('/')); }
   if (x.success !== undefined && mo.when !== 'actSuccess' && mo.when !== 'actFailed') x.shut('if success'); if (x.blocked !== undefined && mo.when !== 'actBlocked') x.shut('if blocked'); if (x.passed !== undefined) x.shut('if passed');
   /* a card that does not go to the ash heap, on a card whose finder puts it there */
-  if (l.goes && !x.isAct && ['mod', 'react', 'combat'].some(t => x0.t.includes(t))) x.shut('goes ' + l.goes.to);
+  if (l.goes && l.goes.to === 'self' && !l.goes.if && ['mod', 'react'].includes(face) && (fx.stealth || fx.intercept) && !(fx.stealth && fx.intercept)) mo.stays = true;      // where those two are spent the card is put on its player (_spendStealthCard, _spendIntercept)
+  else if (l.goes && !x.isAct && ['mod', 'react', 'combat'].some(t => x0.t.includes(t))) x.shut('goes ' + l.goes.to);
   if (l.goes && l.goes.if) x.shut('goes if'); if (x.edge) x0.edge = (x0.edge || 0) + 1; else x0.noEdge = true;
   if (x.anySource) x0.any.push(...levelsOf(l).map(a => a || ''));      // by the level the mode is played at, as _bestPreventFor asks for it
   if (kinds.has('strike') && face === 'combat') x0.strikes.push(!!x.noPrev); if (x.noPrev) fx.noPreventDisc = 'for';
@@ -242,7 +251,7 @@ function reqOf(f, x0){
   const r = {}, no = []; if (!f) return { r, no }; for (const k of Object.keys(f)){ const v = f[k]; if (k === 'raw' || (k === 'ready' && v === true)) continue;
     if (k === 'kind'){ if (v !== 'vampire' && v !== 'minion') no.push('kind ' + v); continue; } if (k === 'clans'){ r.clan = v.slice(); continue; } if (k === 'path'){ r.path = v; continue; }
     if (k === 'titles'){ r.title = true; r.titles = v.slice(); continue; } if (k === 'titled' && v === true){ r.title = true; continue; } if (k === 'min'){ r.capMin = v; continue; } if (k === 'max'){ r.capMax = v; continue; }
-    if (k === 'sects'){ if (v.length > 1) r.sects = v.slice(); else if (v[0] === 'Anarch') r.anarch = true; else r.sect = v[0]; continue; } if (k === 'disc') continue; no.push(k + ' ' + (typeof v === 'object' ? JSON.stringify(v) : v)); } return { r, no };
+    if (k === 'sects'){ if (v.length > 1) r.sects = v.slice(); else if (v[0] === 'Anarch') r.anarch = true; else r.sect = v[0]; continue; } if (k === 'disc') continue; if (k === 'words'){ const W = v.filter(w => !(w === 'flight' && x0.disc.includes('flight'))); if (W.length) r.words = W; continue; } no.push(k + ' ' + (typeof v === 'object' ? JSON.stringify(v) : v)); } return { r, no };
 }
 
 /* Two ways to say one thing are one mode; '+1 bleed, or +1 stealth and +1 bleed' at one level is the mode with both, its stealth a choice (stealthOpt: _modTotals, _bestBleedModFor). */
@@ -260,12 +269,12 @@ function additive(M){
 const PER = { 'minion they control': 'minion', 'locked minion they control': 'lockedMinion', 'vampire in torpor they control': 'torporVamp', 'vampire of the chosen clan they control': 'clanVamp', 'vampire they control with capacity 8 or more': 'cap8Vamp', 'ready Independent or Anarch vampire they control': 'indieAnarchVamp' };
 function refOf(P, ask, later){      // later: the card stays in play and somebody burns pool for it
   const ref = {}, tags = new Set(), fx = {}, all = P.flatMap(([l]) => arr(l.fx).concat(...arr(l.or).map(o => arr(o.fx)))); for (const e of all){ const n = num(e.n) ? e.n : isObj(e.n) && num(e.n.n) ? e.n.n : 0; if (e.do === 'pool' && n < 0){ tags.add('poolDmg'); fx.poolDmg = Math.max(fx.poolDmg || 0, -n); } if (e.do === 'pool' && n > 0) tags.add('poolGain'); if (e.do === 'move' && e.of === 'pool'){ tags.add('poolDmg'); tags.add('poolGain'); } if (e.do === 'torpor') fx.torpor = true; if (e.do === 'burn') fx.burn = true; }
-  const l = P.length === 1 ? P[0][0] : null, T0 = (l && l.terms) || {}, T = Object.assign({}, T0, { choose: Array.isArray(T0.choose) ? (T0.choose.length === 1 ? T0.choose[0] : { left: 'several' }) : T0.choose || (l && l.aim) || undefined }), among = String(T.among || ''), am = /\b(one|two) or more (other )?Methuselahs/i.exec(among), pts = num(T.points) ? T.points : /number of Methuselahs in the game/i.test(among) ? 'players' : null, pool = [];
+  const l = P.length === 1 ? P[0][0] : null, T0 = (l && l.terms) || {}, T = Object.assign({}, T0, { choose: Array.isArray(T0.choose) ? (T0.choose.length === 1 ? T0.choose[0] : { left: 'several' }) : T0.choose || (l && l.aim) || undefined }), among = String(T.among || ''), am = /\b(one|two|1|2) or more (other )?Methuselahs/i.exec(among), pts = num(T.points) ? T.points : /number of Methuselahs in the game/i.test(among) ? 'players' : null, pool = [];
   if (l && !arr(l.at).length && !l.rest && !l.or && !ask && arr(l.fx).length && l.fx.every(e => e.when === 'counted' && arr(e.if).length === 1 && e.if[0].passed === true && !e.opt && !e.pay && ((e) => { const n = e.n, s = v => (v < 0 ? -1 : 1);
-      if (e.do === 'pool' && e.to === 'each' && isObj(n) && n.per === 'point' && num(n.n) && Math.abs(n.n) === 1 && pts && am && (T.choose === undefined || (l.fx.length === 2 && only(T.choose, 'kind')))) return pool.push(Object.assign({ sign: s(n.n), scope: 'alloc', n: pts, min: /two/i.test(am[1]) ? 2 : 1 }, am[2] ? { others: true } : null));
+      if (e.do === 'pool' && e.to === 'each' && isObj(n) && n.per === 'point' && num(n.n) && Math.abs(n.n) === 1 && pts && am && (T.choose === undefined || (l.fx.length === 2 && only(T.choose, 'kind')))) return pool.push(Object.assign({ sign: s(n.n), scope: 'alloc', n: pts, min: /two|2/i.test(am[1]) ? 2 : 1 }, am[2] ? { others: true } : null));
       if (e.do === 'pool' && e.to === 'each' && num(n)) return pool.push({ sign: s(n), scope: 'each', n: Math.abs(n) }); if (e.do === 'pool' && e.to === 'each' && isObj(n) && PER[n.per] && num(n.n)) return pool.push({ sign: s(n.n), scope: 'each', n: Math.abs(n.n), per: PER[n.per] });
       if (e.do === 'pool' && e.to === 'aim' && num(n) && isObj(T.choose) && only(T.choose, 'kind') && T.choose.kind === 'seat') return pool.push({ sign: s(n), scope: 'chosen', n: Math.abs(n) }); if (e.do === 'pool' && e.to === 'me' && num(n)) return pool.push({ sign: s(n), scope: 'self', n: Math.abs(n) });
-      if (e.do === 'move' && e.of === 'pool' && e.from === 'aim' && e.to === 'each' && isObj(n) && n.per === 'point' && num(pts) && am && T.choose && /more pool than you/.test(String(T.choose.left))) return pool.push({ sign: 0, scope: 'move', n: pts, from: 'richer', min: /two/i.test(am[1]) ? 2 : 1 }); return false; })(e))) ref.pool = pool;
+      if (e.do === 'move' && e.of === 'pool' && e.from === 'aim' && e.to === 'each' && isObj(n) && n.per === 'point' && num(pts) && am && T.choose && /more pool than you/.test(String(T.choose.left))) return pool.push({ sign: 0, scope: 'move', n: pts, from: 'richer', min: /two|2/i.test(am[1]) ? 2 : 1 }); return false; })(e))) ref.pool = pool;
   if (later) tags.add('poolDmg'); if (tags.size) ref.tags = [...tags].sort(); if (Object.keys(fx).length) ref.fx = fx; return Object.keys(ref).length ? ref : null;
 }
 function fromFile(c, rec){
@@ -273,16 +282,16 @@ function fromFile(c, rec){
   if (rec){ if (rec.pool_cost !== undefined) cost.pool = num1(rec.pool_cost); if (rec.blood_cost !== undefined) cost.blood = num1(rec.blood_cost); }
   if (Object.keys(cost).length) e.cost = cost;
   for (const a of arr(c.ask)){ const m = /^(play|use|then|holds)(?: ([^:]*?))?: (.+)$/.exec(a); if (m) (ask[m[1] + ' ' + (m[2] || '')] = ask[m[1] + ' ' + (m[2] || '')] || {})[m[3].replace(/:.*$/, '')] = true; else ask[a] = true; }
-  const P = c.lines.map((l, i) => [l, i]).filter(p => p[0].on === 'play'), x0 = { e, t, left, any: [], strikes: [], cost, clans: rec && rec.clans && rec.clans.length ? rec.clans : undefined, openOf: l => ask[l.on + ' ' + arr(l.at).join('+')] || {},
+  const P = c.lines.map((l, i) => [l, i]).filter(p => p[0].on === 'play'), x0 = { e, t, left, any: [], strikes: [], cost, clans: rec && rec.clans && rec.clans.length ? rec.clans : undefined, disc: arr(rec && rec.disciplines).map(d => String(d).toLowerCase()), text: String((rec && rec.card_text) || ''), openOf: l => ask[l.on + ' ' + arr(l.at).join('+')] || {},
     std: t.some(k => ['equip', 'ally', 'retainer', 'political'].includes(k)) };      // the rulebook's own +1 stealth: said by the type, not by the card
   /* what the card asks of who plays it: the same on every line is the card's, else the line's own */
   const R = P.map(([l]) => reqOf(l.req, x0)), req = {}; { const dsc = rec && rec.disciplines && rec.disciplines.length ? uniq(rec.disciplines.map(d => String(d).toLowerCase())).sort() : null; if (dsc) req.disc = dsc; }
   if (rec && rec.clans && rec.clans.length) req.clan = rec.clans; if (rec && typeof rec.path === 'string' && rec.path) req.path = rec.path;
-  for (const k of ['clan', 'path', 'title', 'titles', 'capMin', 'capMax', 'sect', 'sects', 'anarch']){ const vs = R.map(z => z.r[k]); if (vs.length && vs[0] !== undefined && vs.every(v => same(v, vs[0]))){ if (k === 'anarch') e.anarchReq = true; else if (req[k] === undefined) req[k] = vs[0]; } }
+  for (const k of ['clan', 'path', 'title', 'titles', 'capMin', 'capMax', 'sect', 'sects', 'anarch', 'words']){ const vs = R.map(z => z.r[k]); if (vs.length && vs[0] !== undefined && vs.every(v => same(v, vs[0]))){ if (k === 'anarch') e.anarchReq = true; else if (req[k] === undefined) req[k] = vs[0]; } }
   if (R.some(z => (z.r.titles || []).includes('baron')) && R.every(z => (z.r.titles || []).length === 1)) e.anarchReq = true;
   if (c.body && (t.includes('ally') || t.includes('retainer'))){ e.body = {}; if (num(c.body.life)) e.body.life = c.body.life; if (num(c.body.str)) e.body.str = c.body.str; if (num(c.body.bleed)) e.body.bleed = c.body.bleed; const kinds = W.flatMap(w => String(w).toLowerCase().split(/\s+/)); if (kinds.length) e.body.kinds = kinds; }
   /* the lines */
-  const modes = []; for (const [l, i] of P) { const at = P.findIndex(p => p[1] === i), own = R[at], M = playLine(l, i, x0); for (const mo of M){ if (own.no.length && !mo.no) mo.no = 'req ' + own.no[0]; for (const k of ['title', 'titles', 'capMin', 'capMax', 'sect', 'sects', 'anarch', 'clan']) if (own.r[k] !== undefined && !(k === 'anarch' ? e.anarchReq : req[k] !== undefined && same(req[k], own.r[k]))) mo.req = Object.assign(mo.req || {}, { [k]: own.r[k] }); modes.push(mo); } if (own.no.length) left.push({ i, at: arr(l.at).join('+'), what: 'req ' + own.no.join(', ') }); }
+  const modes = []; for (const [l, i] of P) { const at = P.findIndex(p => p[1] === i), own = R[at], M = playLine(l, i, x0); for (const mo of M){ if (own.no.length && !mo.no) mo.no = 'req ' + own.no[0]; for (const k of ['title', 'titles', 'capMin', 'capMax', 'sect', 'sects', 'anarch', 'clan', 'words']) if (own.r[k] !== undefined && !(k === 'anarch' ? e.anarchReq : req[k] !== undefined && same(req[k], own.r[k]))) mo.req = Object.assign(mo.req || {}, { [k]: own.r[k] }); modes.push(mo); } if (own.no.length) left.push({ i, at: arr(l.at).join('+'), what: 'req ' + own.no.join(', ') }); }
   options(modes); additive(modes); if (!x0.strikes.length || !x0.strikes.every(Boolean)) modes.forEach(m => delete m.fx.noPreventDisc);      // the struck bot reads it by the card's name and not by its level: only when every strike of the card says it
   { const L = c.lines.map((l, i) => [l, i]), bad = e => (['pool', 'blood', 'life'].includes(e.do) && (e.to === 'me' || e.to === 'bearer' || e.to === 'chosen') && !(e.n > 0)) || ['damage', 'torpor'].includes(e.do);
     x0.trap = L.some(([l]) => l.on === 'then' && arr(l.if).some(q => q.text) && arr(l.fx).some(bad)); { const b = L.find(([l]) => l.on === 'then' && arr(l.if).length === 1 && l.if[0].counters && num(l.if[0].counters.min) && arr(l.fx).length === 1 && l.fx[0].do === 'burn' && l.fx[0].to === 'card'); if (b) x0.burnAt = b[0].if[0].counters.min; }
@@ -303,7 +312,7 @@ function fromFile(c, rec){
   if (t.some(k => ['equip', 'ally', 'retainer', 'event'].includes(k)) || P.some(([l]) => l.goes && l.goes.to !== 'gone')) e.persistent = true;      // it stays in play whichever way it is played; else `stays` on the modes that put it there
   if (e.persistent && P.some(([l]) => !l.goes || l.goes.to === 'gone')) for (const [l] of P) if (l.goes && l.goes.to !== 'gone') for (const m of modes) if (m.l === undefined && levelsOf(l).includes(m.at)) m.stays = true;
   { const L = P.map(([l]) => l.later && arr(l.later.when)[0]).filter(Boolean); if (L.length && L.length === P.length && LATER[L[0]] && L.every(w => w === L[0])) e.noReplace = L[0]; }
-  for (const [l] of P){ const m = l.lim; if (!m || m.n !== 1) continue; if (m.per === 'unlock') e.oncePerUnlock = true; if (m.per === 'turn' && m.by !== 'seat') e.oncePerTurn = true; if (m.per === 'round' && !m.of) e.oncePerRound = true; if (m.per === 'combat' && !m.of && !(l.when !== 'beforeRange')) e.oncePerCombat = true; }
+  for (const [l] of P){ const m = l.lim, card = m && (m.of === undefined || m.of === 'card'); if (!m || m.n !== 1) continue; if (m.per === 'unlock') e.oncePerUnlock = true; if (m.per === 'turn' && m.by !== 'seat') e.oncePerTurn = true; if (m.per === 'round' && card) e.oncePerRound = true; if (m.per === 'combat' && card && l.when === 'beforeRange') e.oncePerCombat = true; }
   if (P.some(([l]) => arr(l.there).some(z => z.once === 'game'))) e.oncePerGame = true; if (P.some(([l]) => arr(l.there).some(z => isObj(z.one) && z.of === 'card'))) e.oncePerVampire = true;
   if (t.includes('political')){ const ref = refOf(P, arr(c.ask).some(a => /^play/.test(a)), c.lines.some(l => l.on === 'then' && arr(l.fx).some(q => q.do === 'pool' && (q.n < 0 || (isObj(q.n) && q.n.n < 0))))); if (ref) e.ref = ref;      // what a passed referendum does is no mode of the action; who may call it is `by` (_caWhoOk), and what nobody can ask keeps the card closed
     const by = {}; if (req.sect) by.sect = req.sect; if (req.sects) by.sects = req.sects; if (e.anarchReq) by.sect = 'Anarch'; if (req.title && !req.titles) by.titled = true; if (req.capMin) by.capMin = req.capMin; if (req.capMax) by.capMax = req.capMax; if (Object.keys(by).length) e.by = by; if (R.some(z => z.no.length) || modes.some(m => m.no && /^(?:ask (?:req|who|price|at)|req|who|price|if )/.test(m.no)) || modes.some(m => m.req)){ e.req = Object.assign({}, e.req || {}, { unmodelled: true }); }

@@ -21,7 +21,7 @@ function normName(s){
    Two witnesses may say one thing in two ways. canon() takes the ways that mean the same to one form, so that only a difference of
    substance is left. What it does is listed here and nowhere else:
    - `raw` is the text and no fact; an empty key, `false` for "not said", 0 stealth of an undirected ... stay as they are printed.
-   - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path) is `vampire`;
+   - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path; not notclans or notsects) is `vampire`;
      `ready` in an aim is a fact: without it a vampire in torpor will do [rulebook:target]. A fight asks for a ready one of somebody else's by itself [rulebook:combat].
      every sect but one is `notsects` with that one.
    - requirements: `ready:true` is dropped (who plays a card, or is asked for by one, is ready unless the text says torpor); a blocker is not said to be locked as well;
@@ -32,7 +32,7 @@ function normName(s){
      `act:'bleed'` says nothing where all that holds is a bleed's amount, `inCombat` nothing beside an opposing minion. */
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const SECTS = ['Anarch', 'Camarilla', 'Independent', 'Laibon', 'Sabbat'];
-const VAMP = ['clans', 'notclans', 'sects', 'notsects', 'titled', 'titles', 'nottitles', 'min', 'max', 'path', 'younger', 'older'];
+const VAMP = ['clans', 'sects', 'titled', 'titles', 'min', 'max', 'path', 'younger', 'older'];      // what only a vampire can be; that somebody is NOT of a clan says nothing of his kind
 function sortKeys(o){ if (Array.isArray(o)) return o.map(sortKeys); if (!isObj(o)) return o; const q = {}; Object.keys(o).sort().forEach(k => { if (o[k] !== undefined) q[k] = sortKeys(o[k]); }); return q; }
 const J = v => JSON.stringify(sortKeys(v));
 function canonFilter(f, o){
@@ -61,7 +61,12 @@ function canonIf(list){ const out = [], put = list => list.forEach(c => { if (!i
 const FREE = /^(?:maneuver|press|strikes|strike)$/;
 function tidyFx(e){ if (!isObj(e) || e['?']) return e; let q = e; const set = (k, v) => { if (q === e) q = Object.assign({}, e); if (v === undefined) delete q[k]; else q[k] = v; };
   if (e.opt && FREE.test(e.do)) set('opt'); if (e.of === 'the Edge') set('of', 'edge'); if ((e.do === 'cannot' || e.do === 'must') && typeof e.of === 'string'){ if (DEEDS[e.of]) set('of', DEEDS[e.of]); else if (/^lock for blocking\b/.test(e.of)){ set('of', 'lock'); set('when', 'blocked'); } } return q; }
-function tidy(l){
+const FILTERS = ['req', 'aim', 'aim2', 'who'], low = f => { if (!isObj(f) || f['?']) return f; let q = f; for (const k of ['words', 'notwords']) if (Array.isArray(f[k]) && f[k].some(w => typeof w === 'string' && w !== w.toLowerCase())) q = Object.assign({}, q, { [k]: f[k].map(w => typeof w === 'string' ? w.toLowerCase() : w) }); for (const k of ['any', 'none']) if (Array.isArray(f[k])) q = Object.assign({}, q, { [k]: f[k].map(low) }); if (isObj(f.on)) q = Object.assign({}, q, { on: low(f.on) }); return q; };      // printed labels are written in small letters everywhere
+const lowFx = e => { let q = e; for (const k of ['to', 'from', 'of', 'a', 'as', 'by', 'via', 'except']) if (isObj(e[k])) q = Object.assign({}, q, { [k]: low(e[k]) }); if (Array.isArray(e.if)) q = Object.assign({}, q, { if: lowIf(e.if) }); return q; };
+/* a list of acts that is "every action but ..." has leaving torpor among them, which is an action like the others [rulebook:leave-torpor]; two words for one condition are one */
+const lowIf = list => list.map(c => { if (!isObj(c)) return c; if (Array.isArray(c.act) && c.act.length > 7 && !c.act.includes('leave') && !(c.act.includes('hunt') && c.act.includes('bleed') && c.act.length > 11)) return { act: c.act.concat('leave').sort() }; if (typeof c.text === 'string' && /^no block (?:attempt )?is being attempted/.test(c.text)) return { blocking: false }; if (isObj(c.is) && isObj(c.is.a)) return { is: Object.assign({}, c.is, { a: low(c.is.a) }) }; if (isObj(c.count) && isObj(c.count.of)) return { count: Object.assign({}, c.count, { of: low(c.count.of) }) }; if (isObj(c.at)) return { at: low(c.at) }; return c; });
+function tidy(l0){
+  let l = l0; for (const k of FILTERS) if (isObj(l[k])) l = Object.assign({}, l, { [k]: low(l[k]) }); if (Array.isArray(l.fx)) l = Object.assign({}, l, { fx: l.fx.map(e => isObj(e) && !e['?'] ? lowFx(e) : e) }); if (Array.isArray(l.or)) l = Object.assign({}, l, { or: l.or.map(o => Object.assign({}, o, { fx: (o.fx || []).map(lowFx) })) }); if (Array.isArray(l.if)) l = Object.assign({}, l, { if: lowIf(l.if).filter((c, i, L) => !isObj(c) || c.blocking === undefined || L.findIndex(x => isObj(x) && x.blocking !== undefined) === i) });
   const q = Object.assign({}, l); if (Array.isArray(l.fx)) q.fx = l.fx.map(tidyFx); if (Array.isArray(l.or)) q.or = l.or.map(o => Object.assign({}, o, { fx: (o.fx || []).map(tidyFx) }));
   if (isObj(l.terms) && l.terms.choose){ const c = [].concat(l.terms.choose), { choose: _c, ...r } = l.terms; if (!l.aim || c.length < 3){ if (!l.aim){ q.aim = c[0]; if (c[1] && !l.aim2) q.aim2 = c[1]; } if (Object.keys(r).length) q.terms = r; else delete q.terms; } }
   return q;
@@ -99,6 +104,23 @@ function facts(line){   // { field: canonical JSON } ; an effect's facts under `
   return o;
 }
 
+/* ---- what the rulebook's own templates and the printed signs add to a line -------------------------------------------------------
+   The same for every card, read or not, and never against what a line says already:
+   - "During X, do Y" is done once per X with each card [rulebook:during-x-do-y] [advanced:1.2.1]: `lim`, on a use that is no action. A phase comes once a turn. An ability at the polling step is used once per referendum, printed so or not [ANK 20220705].
+   - "During your turn" is `whose: 'mine'`. - What makes an action fail cannot be used while a block is being attempted, or once one has succeeded [advanced:3.5.3]: `blocking: false`. - A card with the flight icon asks for it. - A ban on cards says whether it is on playing, using or having them. */
+const LABEL = /^\s*(?:\[[^\]]+\]\s*(?:or\s+)?)*(?:Advanced, )?(?:[A-Z][^:.]{1,70}: )?(?:If [^.]*?, |While [^.]*?, )?/, ART = '(?:an?|any|each|every)(?: other)?', CAN = '\\b(?:can|may)\\b(?! only| not)';
+const EVENTS = [['referendum', '(?:' + ART + ' |the )?(?:polling step of [^.,]*|referendum[^.,]*|[\\w-]+ referendum[^.,]*)'], ['action', ART + ' (?:[\\w-]+ ){0,3}?(?:action|bleed)\\b[^.,]*?'], ['turn', '(?:' + ART + ' of )?(?:your|' + ART + '(?: Methuselah.s)?) turns?\\b[^.,]*?'], ['combat', '(?:the first round of )?(?:' + ART + ' )?(?!(?:that|this|the|resulting|current) )(?:[\\w-]+ )?combat\\b[^.,]*?'], ['turn', '(?:your|' + ART + '(?: Methuselah)?.s|their|his or her|its controller.s) (?:unlock|master|influence|discard|minion) phase\\b[^.,]*?']];
+const ONCE = EVENTS.map(([per, x]) => [per, new RegExp('^[Dd]uring ' + x + ', .*?' + CAN), new RegExp(CAN + '[^.;]* during ' + x + '(?= |[.,;]|$)')]);
+function once(t){ const r = String(t || '').replace(LABEL, ''); for (const [per, a, b] of ONCE) if (a.test(r) || (b.test(r) && !/\bonce\b|\bexcept during\b/i.test(r))) return per; return null; }
+function ruled(l, T, v){   // T: the sentences of this line; v: KRCG's record
+  let q = l; const set = (k, x) => { if (q === l) q = Object.assign({}, l); q[k] = x; }, F = [].concat(l.fx || [], ...(Array.isArray(l.or) ? l.or.map(o => o.fx || []) : [])).filter(e => isObj(e) && !e['?']);
+  if (l.on === 'use' && l.act === undefined && l.lim === undefined && !F.some(e => e.lim)){ const per = T.map(once).find(Boolean) || (l.when === 'polling' ? 'referendum' : null); if (per) set('lim', { n: 1, per }); }
+  if (l.on !== 'play' && !l.whose && (l.when === 'any' || l.when === undefined || !/^(?:unlock|master|influence|discard|minion)$/.test(l.when)) && T.some(t => /\b[Dd]uring (?:each of )?your turns?\b/.test(t))) set('whose', 'mine');
+  if (!(isObj(l.if) && l.if['?']) && (l.when === 'action' || (l.on === 'use' && l.when === 'any')) && F.some(e => e.do === 'cancel' && e.of === 'action' && e.how === 'failed') && !(l.if || []).some(c => isObj(c) && (c.blocking !== undefined || c.blocked !== undefined))) set('if', (l.if || []).concat({ blocking: false }));
+  if (l.on === 'play' && v && (v.disciplines || []).includes('flight') && !(isObj(l.req) && l.req['?']) && !(l.at || []).some(a => /flight/i.test(a)) && !(l.req && [].concat(l.req.words || []).includes('flight'))) set('req', Object.assign({}, l.req || { raw: 'flight' }, { words: [].concat((l.req || {}).words || [], 'flight') }));
+  const way = e => { if (!isObj(e) || e.do !== 'cannot' || !isObj(e.of) || e.how) return e; const t = T.join(' '), m = /\b(?:cannot|can't|can not|may not|unable to) (?:\w+ ){0,3}?(play|use|have)\b/.exec(t); return m ? Object.assign({}, e, { how: m[1] }) : e; }; if (Array.isArray(l.fx) && l.fx.some(e => way(e) !== e)) set('fx', l.fx.map(way));
+  return q;
+}
 /* ---- does it do its target good? (SPEC-A 3.6, `for`) --------------------------------------------------------------------------
    Worked out from what the card does to the one it is aimed at, and no judgement of a reading's own: every effect that reaches it is to its good -> true; one of them harms it -> false; nothing says -> undefined
    (then the word of the text's reader stands). A card that is put on its target does what its lines in play do to the bearer. */
@@ -149,4 +171,4 @@ function schemaCheck(){
   return card => { const out = []; chk(card, S, card && card.name || '?', out); return out; };
 }
 
-module.exports = { hash, normName, sortKeys, J, tidy, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
+module.exports = { hash, normName, sortKeys, J, tidy, ruled, once, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };

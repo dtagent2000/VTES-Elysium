@@ -6053,6 +6053,7 @@
      }
     }
    ],
+   "oncePerVampire": true,
    "note": "V5 library (22 Dec 2026, D-150). '(D) Enter combat with a vampire; at the end of that combat, if the opposing vampire is not ready, you can put this card on this acting vampire. This vampire gets +1 bleed. A vampire can have only one Pillars Fall.'"
   },
   "Break the Bonds": {
@@ -7037,6 +7038,7 @@
      }
     }
    ],
+   "oncePerVampire": true,
    "note": "V5 library, the text audit (22 Dec 2026, D-150). '[for] or [pre] +1 bleed (limited). [FOR] or [PRE] As above, and if the bleed is successful (for 1 or more), you can put this card on this vampire after action resolution. This vampire can burn this card during a bleed action they perform to have a block attempt fail ... A vampire can have only one Fever Pitch.' ifBled.keepCancel (_v5AfterBleed, _v5KeptCancel)."
   },
   "Instinctive Reaction": {
@@ -7361,20 +7363,6 @@
    ],
    "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Animal with 1 life. [ani] The employer gets +1 intercept. [ANI] As above, but Raven Spy has 2 life.'"
   },
-  "Lost in Crowds": {
-   "merge": true,
-   "notWith": [
-    "Into Thin Air"
-   ],
-   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Lost in Crowds and Into Thin Air cannot both be played during the same action.' notWith (_v5NotWith)."
-  },
-  "Into Thin Air": {
-   "merge": true,
-   "notWith": [
-    "Lost in Crowds"
-   ],
-   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Into Thin Air and <Lost in Crowds> cannot both be played on the same action.' notWith (_v5NotWith)."
-  },
   "Galaric's Legacy": {
    "merge": true,
    "makesAnarch": true,
@@ -7394,6 +7382,17 @@
    "merge": true,
    "makesAnarch": true,
    "note": "V5 library, the text audit (22 Dec 2026, D-150). Makes a vampire Anarch: Powerbase: Los Angeles counts its discard."
+  },
+  "Open Dossier": {
+   "merge": true,
+   "modes": [
+    {
+     "at": null,
+     "no": "req a contract on the acting minion",
+     "fx": {}
+    }
+   ],
+   "note": "Rules: 'Only usable by a vampire who has been chosen for a contract on the acting minion' is in no line of the card file (23 Dec 2026), and the bots play no contracts: closed until the file says it."
   }
  },
  "crypt": {

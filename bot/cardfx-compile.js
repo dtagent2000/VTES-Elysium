@@ -1599,7 +1599,7 @@ function compile(cards, curated, file, checked){      // file: elysium-cards.jso
   if(facts) cards.forEach(c => { const rec = normalizeCard(c).rec, id = rec.id; if(id === undefined || id === null) return; const e = rec._crypt ? crypt[rec.name] : lib[rec.name]; if(e) e.id = id; });
   if(facts) Object.keys(lib).forEach(n => { const c = lib[n].id === undefined && alias[n.toLowerCase()]; if(c && lib[c]) lib[n].id = lib[c].id; });      // the printed variant's copy (Pentex(TM) Subversion)
   /* v1.16.0: `no` closes a mode of which something is unsaid; what a hand entry says of a card, or a card read clause by clause, is whole */
-  if(facts) Object.entries(lib).forEach(([n, e]) => { if(e.src === 'hand' || (checked && checked[n])) (e.modes || []).forEach(mo => { delete mo.no; }); });
+  if(facts) Object.entries(lib).forEach(([n, e]) => { const own = curated && curated.lib[n] && (curated.lib[n].modes || []).some(m => m.no); if(!own && (e.src === 'hand' || (checked && checked[n]))) (e.modes || []).forEach(mo => { delete mo.no; }); });   // a `no` of the hand's own stays: a level it closes (Open Dossier)
   const libModesN = Object.values(lib).filter(e => e.modes && e.modes.length).length;
   const libPersistentN = Object.values(lib).filter(e => e.persistent).length;   // v1.4.0
   const libLockN = Object.values(lib).filter(e => (e.modes || []).some(m => m.lock)).length;   // v1.4.0 -- entries with >=1 lock-tagged mode

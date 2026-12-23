@@ -88,6 +88,7 @@ function vampireFor(e, mo){
   const others = [...new Set((e.modes || []).filter(m2 => m2 !== mo && m2.at).flatMap(m2 => String(m2.at).toLowerCase().split('+')))].filter(x => !own.has(x));
   if(others.length) want.without = others;   // the mode alone: a vampire with another mode's discipline would play that mode when it is worth more (Skullduggery's [pre] beside its [obf])
   const cost = costOf(e, mo);
+  if(r.words) want.words = r.words;
   if(cost) want.minCap = cost + 2;
   if(mo.at) want.disc = mo.at;
   else if(r.disc && r.disc.length && !(e.t || []).some(t => t === 'equip' || t === 'retainer' || t === 'ally')) want.disc = String(r.disc[0]).toLowerCase();

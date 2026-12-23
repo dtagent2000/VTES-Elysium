@@ -3,7 +3,7 @@
 /* cards/read.js -- A CARD HELD AGAINST ITS TEXT by somebody who wrote none of the readings (planning/SPEC-E-joint-pass.md, sections 2 and 5). It writes the sheets a reader reads and takes the answers in.
 
    node cards/read.js --sheet --out DIR [--wave N | --only N] [--part library|crypt] [--what unread|open|all|sample|moved] [--lots K] [--max N] [--seed S] [--ids FILE]
-        DIR/lot-01.md    the cards: the text with its sentences numbered as `s` counts them, KRCG's rulings, and the entry. `{"?": [...]}` is a fact on which the readings differ; who said which is not told. After `~` stand the facts that only ONE of them has
+        DIR/lot-01.md    the cards: the text with its sentences numbered as `s` counts them, KRCG's rulings, and the entry. `{"?": [...]}` is a fact on which the readings differ; who said which is not told. After `~` stand the facts that only ONE of them has; under `look at` what cards/lint.js finds odd: a printed word that no line of its sentence says
         DIR/lot-01.json  the same lines for --take
         `unread` (when nothing is said): every card nobody has read; `open`: those of them with a `?`, a fact or a line of one witness alone, or a sentence in no line; `sample`: --max cards drawn with --seed out of those that HAVE been read,
         shown as if they had not (for a second reader); `moved`: read before, and both witnesses now say something else about a fact: the reader's value and theirs stand as a `?`
@@ -18,7 +18,7 @@
         a new word showed later. Whoever read the card stays named, and beside him who mended it
    node cards/read.js --self-test */
 const fs = require('fs'), path = require('path'), os = require('os');
-const L = require('./lines.js'), B = require('./build.js');
+const L = require('./lines.js'), B = require('./build.js'), LINT = require('./lint.js');
 const { J, isObj, schemaCheck, hash } = L;
 const SETTLED = path.join(__dirname, 'settled.json');
 
@@ -28,7 +28,7 @@ function show(card, V, raw, wave, R){
   const tags = [].concat((V.disciplines || []).map(d => '[' + d + ']'), V.clans || [], V.path ? ['Path: ' + V.path] : []), cost = [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conviction'], ['capacity', 'capacity']].filter(([k]) => V[k] !== undefined && V[k] !== null && V[k] !== '').map(([k, w]) => w + ' ' + V[k]);
   const S = raw.sentences || String(card.text).split('\n'), out = ['## ' + card.id + ' ' + card.name + ' · ' + card.types.join('/') + (tags.length ? ' · ' + tags.join(' ') : '') + (cost.length ? ' · ' + cost.join(', ') : '') + ' · wave ' + wave];
   S.forEach((s, i) => out.push(i + '  ' + s.replace(/\n/g, ' / '))); if ((card.rulings || []).length) out.push('rulings', ...card.rulings.map(r => '- ' + r.text.replace(/\s+/g, ' ')));
-  if (Object.keys(raw.head).length) out.push('head ' + JSON.stringify(raw.head)); raw.lines.forEach((x, i) => out.push('#' + i + ' ' + JSON.stringify(x.line) + (x.now ? '   both now: ' + JSON.stringify(x.now) : '') + (x.solo ? '   ~ the whole line' : lone(x).length ? '   ~ ' + lone(x).join(', ') : ''))); if (!raw.lines.length) out.push('(no line)'); return out.join('\n') + '\n';
+  if (Object.keys(raw.head).length) out.push('head ' + JSON.stringify(raw.head)); raw.lines.forEach((x, i) => out.push('#' + i + ' ' + JSON.stringify(x.line) + (x.now ? '   both now: ' + JSON.stringify(x.now) : '') + (x.solo ? '   ~ the whole line' : lone(x).length ? '   ~ ' + lone(x).join(', ') : ''))); if (!raw.lines.length) out.push('(no line)'); const M = LINT.marks(Object.assign({}, raw.head, { lines: raw.lines.map(x => x.line) }), S, V); if (M.length) out.push('look at', ...M.map(m => '- ' + LINT.told(m))); return out.join('\n') + '\n';
 }
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const asRaw = lines => lines.map(line => ({ line, solo: false, ones: [] }));
@@ -37,7 +37,7 @@ function movedLines(s, m){ const L2 = s.lines.map(l => JSON.parse(JSON.stringify
   for (const x of m){ if (x.n === null){ out.push({ line: val(x.now), solo: true, ones: [] }); continue; } const l = L2[x.n]; if (/^fx:|^or\d:/.test(x.f) || !(x.f in l) && x.is !== undefined){ l._now = Object.assign({}, l._now, { [x.f]: x.now }); continue; } l[x.f] = { '?': [l[x.f] === undefined ? null : l[x.f], val(x.now)] }; }
   return L2.map(l => { const { _now, ...r } = l; return { line: r, solo: false, ones: [], now: _now }; }).concat(out); }
 function sheets(o){
-  const b = B.buildAll(o), V = new Map(require('../vtes.json').map(c => [c.id, c])), ids = o.ids ? new Set(JSON.parse(fs.readFileSync(o.ids, 'utf8'))) : null, moved = new Map(b.sum.moved), what = o.what || 'unread';
+  const ids = o.ids ? new Set(JSON.parse(fs.readFileSync(o.ids, 'utf8')).map(Number)) : null, b = B.buildAll(Object.assign({}, o, { ids })), V = new Map(require('../vtes.json').map(c => [c.id, c])), moved = new Map(b.sum.moved), what = o.what || 'unread';
   let list = b.all.map(c => ({ c, raw: b.raws.get(c.card.id), s: b.S[c.card.id] })).filter(x => (!ids || ids.has(x.c.card.id)) && (!o.only || x.c.wave === o.only) && String(x.c.card.text || '').trim());
   const loose = x => hasAlt(x.raw.head) || x.raw.lines.some(l => l.solo || lone(l).length || hasAlt(l.line)) || b.sum.forgotten.some(f => f[0] === x.c.card.id);
   if (what === 'unread' || what === 'open') list = list.filter(x => !x.s); if (what === 'open') list = list.filter(loose); if (what === 'moved') list = list.filter(x => x.s && moved.has(x.c.card.id)); if (what === 'sample') list = list.filter(x => x.s);

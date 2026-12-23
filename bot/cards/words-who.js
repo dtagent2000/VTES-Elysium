@@ -108,7 +108,7 @@ const Requirement = {
   ActorBlackHand: by({ words: ['Black Hand'] }),
   ActorNotBlackHand: by({ notwords: ['Black Hand'] }),
   ActorSeraph: by({ words: ['Seraph'] }),
-  ActorInfernal: by({ words: ['infernal'] }),
+  ActorInfernal: (v, c) => ({ by: { kind: /^(Rise of the Fallen|Kaymakli Fragment)$/.test(c.card.name) ? 'minion' : 'vampire', words: ['infernal'] } }),
   ActorNotSterile: by({ notwords: ['sterile'] }),
   ActorSlave: by({ words: ['slave'] }),
   ActorNotSlave: by({ notwords: ['slave'] }),
@@ -435,7 +435,7 @@ const Requirement = {
   ControlsReadyOnPath: v => ({ there: { n: v[1], want: { kind: 'vampire', path: v[0], ready: true } } }),
   ControlsOtherUnlockedAnarch: { there: { n: 1, want: { sects: ['Anarch'], other: true, locked: false, ready: true } } },
   ReadyImbuedInPlay: count({ kind: 'imbued', ready: true }, { min: 1 }),
-  ControlsReadyTitledOther: (v, c) => count(Object.assign({ kind: 'vampire', side: 'mine', ready: true }, titleBy(v), /^Katarina/.test(c.card.name) ? { other: true } : {}), { min: 1 }),      // only Katarina's text says 'another'
+  ControlsReadyTitledOther: (v, c) => count(Object.assign({ kind: 'vampire', side: 'mine', ready: true }, titleBy(v), /^(Katarina|Rosa)/.test(c.card.name) ? { other: true } : {}), { min: 1 }),      // these two print 'another'
   OtherReadyTitled: v => count(Object.assign({ kind: 'vampire', ready: true, other: true }, titleBy(v)), { min: 1 }),
   ControlsNoReadyTitled: v => count(Object.assign({ kind: 'vampire', side: 'mine', ready: true }, titleBy(v)), { max: 0 }),
   ControlsNoReadyClan: v => count({ clans: [v], side: 'mine', ready: true }, { max: 0 }),
@@ -618,7 +618,6 @@ const SAYS = {
   DirectedAtActorOrItsCard: 'the action is directed at this minion or a card on this minion',
   DirectedAtRemembered: 'the action is directed at the same Methuselah or same set of Methuselahs',
   DirectedSeatHuntedSinceYourLastTurn: 'the target Methuselah controls a vampire who has successfully hunted since your last turn',
-  TargetSeatHasEdge: 'the target Methuselah has the Edge',
   FightsAlly: 'this vampire is about to enter combat with an ally',
   FoughtByActingAlly: 'this vampire is about to enter combat with an ally',
   GainedVpThisAction: 'you have gained a victory point during this action',
@@ -729,6 +728,14 @@ const SAYS = {
   StoreEmpty: 'there is no card on this card yet',
 };
 for (const k of Object.keys(SAYS)) Requirement[k] = T(SAYS[k]);
+/* a Blood Brother of the same circle: `same: 'circle'` says it */
+const BB = { kind: 'vampire', clans: ['Blood Brother'], same: 'circle' };
+Object.assign(Requirement, {
+  SameCircleAsActing: { by: { clans: ['Blood Brother'] }, if: { is: { who: 'actor', a: BB } } },
+  SameCircleAsOwnCombatant: (v, c) => c.on !== 'play' ? NONE : { by: { clans: ['Blood Brother'] }, if: { count: { of: Object.assign({}, BB, { other: true, fight: true }, /^(Coordinate Attacks|Three's a Crowd)$/.test(c.card.name) ? { side: 'mine' } : {}), min: 1 } } },      // these two print 'another one you control'
+  ControlsOtherReadyUnlockedSameCircle: { by: { clans: ['Blood Brother'] }, if: { count: { of: Object.assign({}, BB, { other: true, ready: true, locked: false, side: 'mine' }), min: 1 } } },
+  ActorOfByCircle: by({ clans: ['Blood Brother'], same: 'circle' }), TargetSeatHasEdge: { if: { is: { who: 'target', a: { kind: 'seat', left: 'who has the Edge' } } } },
+});
 /* checks of their engine that no card prints: what the price, the window or the card itself says already; that what the text names, chooses or takes is there at all; that the one who plays it is able to */
 ('CardUnlocked HostBloodAtLeast HostConvictionAtLeast ActorBloodAtLeast PoolAtLeast LibraryAtLeast CryptNotEmpty DamagePending MasterPhaseActionLeft DiscardPhaseActionLeft ActorMayUseEquipment CanAttemptBlock NoBlockAttempt '
   + 'ActionCardToAsh ActionNotFailed ActorHasSuperior ActorMayBlockActing ActorMayEquipStored ActorStayedReady ActorUnprintedCircle AllyInAnyAsh AnarchCardInAshAndHand AshAtLeast AshHasAlly AshPickInAnyAsh BlackHandVampireInPlay BledCryptNotEmpty BledLibraryNotEmpty BledSeatInGame BleedTargetAshAtLeast '
@@ -824,8 +831,8 @@ const Filter = {
   SameSectAsActor: aim({ same: 'sect' }),
   SameSectAsPlayer: aim({ same: 'sect' }),
   ActorAndTargetSect: left(v => 'if this vampire is ' + v, { sects: ['Laibon'] }),                      // 'If this vampire is Laibon, you may choose younger Laibon regardless of clan.'
-  TargetSameCircle: left('of the same circle', { clans: ['Blood Brother'], other: true }),
-  TargetCirclelessBloodBrother: left('of the same circle', { clans: ['Blood Brother'] }),
+  TargetSameCircle: aim({ clans: ['Blood Brother'], other: true, same: 'circle' }),
+  TargetCirclelessBloodBrother: aim({ clans: ['Blood Brother'], same: 'circle' }),
   TargetBlackHand: aim({ words: ['Black Hand'] }),
   ActorBlackHand: aim({ words: ['Black Hand'] }),
   TargetNotBlackHand: aim({ notwords: ['Black Hand'] }),
@@ -895,14 +902,14 @@ const Filter = {
   BloodAtLeast: (v, c) => c.card.name === 'Palace Hunting Ground' ? { aim: { minBlood: v } } : NONE,      // 'Not usable to move a blood to a Guruhi with no blood'; elsewhere the blood is what is taken
   BloodAtMost: aim(v => ({ maxBlood: v })),
   TargetBelowCapacity: left('who is not at full capacity'),
-  TargetAllyHurt: (v, c) => /^(Sri Sansa|Mobile HQ)/.test(c.card.name) ? { aim: { kind: 'ally' } } : { aim: { kind: 'ally', left: 'who has fewer life than its starting life' } },      // these two print a cap: 'not to exceed their starting life'
+  TargetAllyHurt: (v, c) => /^(Sri Sansa|Mobile HQ)/.test(c.card.name) ? { aim: { kind: 'ally' } } : { aim: { kind: 'ally', left: c.card.name === "Rayzeel's Song" ? 'that has fewer life than his or her starting amount' : 'who has fewer life than ' + (c.card.name === 'Vagabond Mystic' ? 'its' : 'their') + ' starting life' } },      // these two print a cap: 'not to exceed their starting life'
   TargetHoldsAtLeast: aim(v => ({ has: [{ named: held(v[0]), n: v[1] }] })),
   TargetConvictionAtLeast: aim(v => ({ has: [{ named: 'conviction', n: v }] })),
   TargetCorrupted: left('with any corruption counters'),
   TargetHasYourCorruption: left('with any of your corruption counters'),
   TargetHostage: left('with any hostage counters'),
   TargetHasOathFromActor: left('with an oath counter from this vampire'),
-  TargetCapacityBelowCounters: left('with a capacity less than the number of counters on this card'),
+  TargetCapacityBelowCounters: (v, c) => ({ aim: { left: c.card.name === 'Grand Temple of Set' ? 'with capacity less than X' : 'with capacity less than the number of counters on this card' } }),
   TargetCapacityBelowX: left('with capacity less than X', { kind: 'vampire' }),
   TargetCapacityAtMostTwiceHeld: left('with capacity or cost 2X or less'),
   TargetCapacityAtMostActorTimes: left('no more than twice his capacity'),
@@ -923,7 +930,7 @@ const Filter = {
   TargetDiablerieSinceYourLastTurn: left('who has committed diablerie since your last turn', { kind: 'vampire' }),
   TargetDiablerizedActorClanSinceYourLastTurn: left('who has diablerized a vampire of the same clan as this acting vampire since your last turn', { kind: 'vampire' }),
   TargetBurnedYourVampireSinceYourLastTurn: left('who has burned one of your non-Red List vampires since your last turn'),
-  TargetBledSinceYourLastTurn: left(v => 'who has successfully bled ' + (v.against_you ? 'you ' : '') + (v.min > 1 ? 'for ' + v.min + ' or more pool ' : '') + 'since your last turn'),
+  TargetBledSinceYourLastTurn: (v, c) => ({ aim: { left: c.card.name === 'Retribution' ? 'who successfully bled you for more than 1 pool since your last turn' : 'who has successfully bled ' + (v.against_you ? 'you ' : '') + (v.min > 1 ? 'for ' + v.min + ' or more pool ' : '') + 'since your last turn' } }),
   TargetMarkedByHost: left('who successfully hunted this turn while this vampire was ready and unlocked', { kind: 'vampire' }),
   TargetTookBloodFromActor: left('who gains blood from a Taste of Vitae or steals blood from this vampire'),
   EquippedOffActionLabeled: left('who successfully equipped with a vehicle from your hand'),
@@ -931,7 +938,7 @@ const Filter = {
   HasCastVotes: left('who has cast votes or ballots in this referendum', { kind: 'vampire' }),
   TargetEnteredSinceYourLastTurn: left('that has been put into play since your last turn'),
   TargetEnteredSinceYourLastMinionPhase: (v, c) => ({ aim: { left: c.card.name === 'Chameleon' ? 'who entered play since your last minion phase' : 'whom you have just moved from your uncontrolled region to your ready region' } }),
-  TargetEnteredInYourLastInfluencePhase: left('who entered your ready region during your last influence phase'),
+  TargetEnteredInYourLastInfluencePhase: (v, c) => ({ aim: { left: 'who ' + (c.card.name === 'Paragon' ? 'was moved into' : 'entered') + ' your ready region during your last influence phase' } }),
   TargetInfluencedSinceYourLastTurn: left("who was moved to the ready region in any Methuselah's influence phase since your last turn"),
   TargetNeverContested: left('that has not been contested'),
   TargetWouldNotContest: left('who would not contest a card in play'),
@@ -961,7 +968,7 @@ const Filter = {
   TargetOnAlly: lies({ kind: 'ally' }),
   TargetOnAllyOrYounger: lies(ALLY_OR_YOUNGER),
   TargetOnClan: lies(v => ({ clans: [v] })),
-  TargetOnSameCircle: lies({ clans: ['Blood Brother'], other: true, left: 'of the same circle' }),
+  TargetOnSameCircle: lies({ clans: ['Blood Brother'], other: true, same: 'circle' }),
   TargetOnMinionNotOfSect: lies(v => ({ notsects: [v] })),
   TargetOnReadyMinion: lies({ ready: true }),
   TargetOnLockedMinion: lies({ locked: true }),
@@ -987,10 +994,10 @@ function filters(list, c){   // their filters one by one, as one filter of ours;
   c.L = was; if (q.F.any) delete q.F.kind; return q;
 }
 const alone = f => (v, c) => (mode(c) || {}).target ? MORE : { aim: of(v, f) }, partly = p => Object.assign({}, p, MORE), beside = (f, w) => (v, c) => (mode(c) || {}).target ? w.test(effects(c).join()) ? NONE : MORE : { aim: of(v, f) };      // `beside`: where there is a target, those effects name the pick themselves
-const HIRED = { any: [{ kind: 'ally' }, { kind: 'retainer' }] }, SINCE = 'burned from play since your last turn', ash = (F, side) => Object.assign({}, F, { where: 'ash' }, side ? { side } : {}), away = { do: 'put', of: 'aim', from: 'ash', to: 'game' };
+const HIRED = { any: [{ kind: 'ally' }, { kind: 'retainer' }] }, SINCE = 'that has been burned from play since your last turn', ash = (F, side) => Object.assign({}, F, { where: 'ash' }, side ? { side } : {}), away = { do: 'put', of: 'aim', from: 'ash', to: 'game' };
 const circle = o => Object.assign({ clans: ['Blood Brother'], side: 'mine', ready: true }, o);
 const HEAP = {   // what an ash heap is searched for
-  Mortal: Object.assign({ breeds: ['mortal'] }, HIRED), Vampire: { kind: 'vampire' }, MinionOrRetainer: { any: [{ kind: 'minion' }, { kind: 'retainer' }] }, NonUniqueEquipment: { kind: 'equipment', unique: false }, BurnedSinceYourLastTurn: { any: [{ kind: 'minion' }, { kind: 'retainer' }], left: SINCE },
+  Mortal: Object.assign({ breeds: ['mortal'] }, HIRED), Vampire: { kind: 'vampire' }, MinionOrRetainer: { any: [{ kind: 'minion' }, { kind: 'retainer' }] }, NonUniqueEquipment: { kind: 'equipment', unique: false }, BurnedSinceYourLastTurn: { any: [{ kind: 'minion' }, { kind: 'retainer' }], left: 'who was burned from play since your last turn' },
   OthersMinionBurnedSinceYourLastTurn: { kind: 'minion', left: 'that was controlled by another Methuselah and has been burned since your last turn' } };
 const upTo = v => Object.assign(v.min > 1 ? { from: v.min } : {}, { upTo: v.max >= 255 ? 'any' : v.max });
 /* 'You can lock this card to discard a card': where nothing else comes of it the discard is what it does, and no price */
@@ -1052,9 +1059,9 @@ const Terms = {
   OwnAllyOfSubtype: { aim: { n: 2, left: 'up to two' } },
   OwnOtherMinionsUpTo: v => ({ aim: { kind: 'minion', side: 'mine', other: true, n: { upTo: v } } }),
   MinionPicks: (v, c) => { const q = filters(v.filter, c), F = Object.assign({}, q.F, v.min !== v.max ? { n: { from: v.min, upTo: v.max < 255 ? v.max : 'any' } } : v.max > 1 ? { n: v.max } : {}); return Object.assign({ aim: F }, q.more ? MORE : {}); },
-  XMinionPicks: (v, c) => partly({ aim: filters(v.filter, c).F }),                                      // X of them, X-1, X+1: no word for that yet
+  XMinionPicks: (v, c) => { const F = filters(v.filter, c).F; return v.extra || v.fewer ? partly({ aim: Object.assign({}, F, { left: 'X' + (v.extra ? '+' + v.extra : '-' + v.fewer) + ' of them' }) }) : { aim: Object.assign({}, F, { n: 'X' }) }; },
   CommandPicks: partly({ aim: { kind: 'vampire', where: 'uncontrolled', side: 'mine', younger: true } }),
-  CirclePicks: (v, c) => (mode(c) || {}).target ? MORE : partly({ aim: circle(v === 'OthersUnlocked' ? { other: true, locked: false, left: 'X of them, of the same circle' } : { ...(/^WithBlood/.test(v) ? { minBlood: 1 } : {}), left: 'X of them, of the same circle, this vampire among them' }) }),
+  CirclePicks: (v, c) => (mode(c) || {}).target ? MORE : { aim: Object.assign(circle({ same: 'circle', n: c.card.name === 'Free Fight' ? { upTo: 'any' } : 'X' }), v === 'OthersUnlocked' ? { other: true, locked: false } : /SelfIncluded$/.test(v) ? { left: 'this vampire among them' } : { other: true }, /^WithBlood/.test(v) ? { minBlood: 1 } : {}) },
   PreySlot: beside({ kind: 'minion', where: 'uncontrolled', side: 'prey' }, /UncontrolledSourceBloodToTarget/),
   UncontrolledSourceAny: beside({ kind: 'minion', where: 'uncontrolled' }, /UncontrolledSourceBloodToTarget/),
   OwnUncontrolled: beside({ kind: 'vampire', where: 'uncontrolled', side: 'mine' }, /BloodToPickedUncontrolled|PickedUncontrolledToReady/),
@@ -1068,7 +1075,9 @@ const Terms = {
   BurnNamedInPlay: NONE,                                                                                // the effect says which
 };
 /* choices and amounts that no key says: the line stays marked, and its sentence is shown */
-('XHandCards XPointsAmongMinions XBloodToOneAboveIntercept AnyDiscipline Discipline SuperiorDiscipline InferiorDiscipline ActorSuperiorDiscipline '
-  + 'Clan ChooseYoungerClan AnyCardName NameInPlayOrAsh NamedReferendum TauntPair OwnContestedVampire StrikeFromHand').split(' ').forEach(k => { Terms[k] = MORE; });
+const pick = (of, more) => Object.assign({ pick: { of } }, more ? { more: true } : {});               // what the player chooses that is no card and nobody; `more` where the card says which ones may be chosen
+Object.assign(Terms, { AnyDiscipline: pick('discipline'), Discipline: pick('discipline'), SuperiorDiscipline: pick('discipline', true), InferiorDiscipline: pick('discipline', true), ActorSuperiorDiscipline: pick('discipline', true),
+  Clan: pick('clan'), ChooseYoungerClan: pick('clan'), AnyCardName: pick('name'), NameInPlayOrAsh: pick('name', true) });
+'XHandCards XPointsAmongMinions XBloodToOneAboveIntercept NamedReferendum TauntPair OwnContestedVampire StrikeFromHand'.split(' ').forEach(k => { Terms[k] = MORE; });
 
 module.exports = { Requirement, Filter, Terms, cardF, filters };
