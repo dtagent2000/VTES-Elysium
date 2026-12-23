@@ -139,7 +139,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 ## 5. Between the halves
 - **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7; seven of the ten points were mended in v0.7.2. Hard Case and a person's directed card action that
   opens no block window have the play event now (`handoffs/REPLY-to-bot-2026-12-23-play-event.md`: how to read it, and an example of every kind). What was asked in #128 on 23 December is answered (#132): their page check holds when a client goes out before them, and the line of W39 is frozen.
-- **Theirs to us:** what the cards need of us (W40), and row 16 of part B (W28). Their handoffs up to v0.7.2, the two lines without effect and the play event are taken in (v2.7.0).
+- **Theirs to us:** what the cards need of us (W40), and row 16 of part B (W28). Their handoffs up to v0.7.3, the two lines without effect and the play event are taken in (v2.7.0).
 - **Their questions that wait for the owner** (`bot/docs/RULINGS.md`): O-51 every chat line, O-36 the wait at a contested block, O-52 a master's pool cost, O-15 diablerie by bots, O-28 the history comments,
   O-32 the abstract table's later layers. O-36 and O-52 stand there with a proposal and only want a yes.
 
