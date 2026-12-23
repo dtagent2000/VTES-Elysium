@@ -11750,6 +11750,11 @@ testA('v2.7.2 what the rows are told stands over a reload at one screen: a price
   { const t = rowTable({ seats: [['You'], ['B2', true]] }), { A, S } = t, n = t.put('Tora Hang', 'crypt', 'ready', 4), pool = p => { t.pub(2, foe('b1', 'Nora Stage')); A.net.boards[2].pub.pool = p; S.render(); }; pool(10); t.hand('Hang Doom', 'Stage Work', 'Stage Work'); A.selectOnly(n); await t.press('Bleed B2 for 1'); t.says(2, 'No block'); await A.PLAY.card([...A.state.cards.values()].find(c => c.name === 'Hang Doom'), { actor: n, md: A.RULES.usable(A.PLAY.face('Hang Doom').text, 'modifier')[1] }); await t.tick(5); again(t); eq(S.act().amt, 1); pool(9); eq(S.act().amt, 4, 'and it still knows what the bonus hangs on'); t.end(); }
 });
 
+testA('v2.7.2 row 12: a card that makes a title worth less is counted once: as the shared card file has it when the file knows the card, off its text when it does not', async () => {
+  const go = async (...on) => { const t = useTable({ turn: 2 }), { A, S } = t; A.processCardData(USE_CARDS.concat(ROW_CARDS.filter(c => !USE_CARDS.some(x => x.printed_name === c.printed_name))), 'use'); A.USE.take(useDoc(A)); const d = t.put('Jus Again', 'crypt', 'ready', 5); on.forEach(k => t.on(k, d)); t.board(2, [{ name: 'Ugo Use', blood: 3 }]); S.feed(2, { k: 'act', kind: 'political', name: 'Ugo Use', card: 'Again Edict' }); S.feed(2, { k: 'succeeds' }); await t.tick(); A.USE.table(true); const r = S.votes('for').map(x => x.n).join(); t.end(); return r; };
+  eq(await go(), '3'); eq(await go('Use Slur'), '1', 'the file: 2 less'); eq(await go('Row Shame'), '2', 'the text: 1 less'); eq(await go('Use Slur', 'Row Shame'), '', 'both'); eq(await go('Row Shame', 'Row Shame'), '1');
+});
+
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was
   for (const [name, fn] of asyncTests){
