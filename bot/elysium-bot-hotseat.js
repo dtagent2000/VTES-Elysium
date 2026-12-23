@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* elysium-bot-hotseat.js v1.5.0 (25 Nov 2026) -- THE HOTSEAT TABLE, headless.
+/* elysium-bot-hotseat.js v1.6.0 (23 Dec 2026) -- THE HOTSEAT TABLE, headless.
    Lifts `const hotBridge = {...}` and `function hotFanOut` VERBATIM out of the client source beside it (elysium-vtes-bord.html, READ-ONLY here) and drives real
    Bot instances through them the way the client's hotRunBotTurns does: one `turn` per bot seat round the ring from the CONFIG (not the roster), waiting for
    that seat's `pass`. Whatever the bridge drops is dropped here too -- this is the client's relay, not a model of it.
@@ -17,6 +17,8 @@
    v1.3.0 (19 Oct 2026, the sim table): three OPTIONAL inputs for elysium-bot-sim.js; absent, the table plays as v1.2.0 did (the gate passes none of them):
    o.personas (one per seat, else o.persona), o.seatKnobs ({seat: {knob: v}}, merged over o.knobs), o.onEvent(e) (called with every bot event as it is
    pushed). The result also names the seats (res.names) and the persona each bot played (res.personas).
+   v1.6.0 (23 Dec 2026, client v2.7.0): the bridge asks the client's core (`CORE`: who hears a line, and what is left of a play event), so the lift
+   takes that block along; a client without one is lifted as before.
    v1.5.0 (25 Nov 2026, bot v0.6.240, the chat round, D-137): two more OPTIONAL inputs for tools/chat-record.js; absent, the table plays as v1.4.1 did
    (the gate and the sim pass neither): o.names (one seat name each, else 'B<seat>-<deck>') and o.onWire(row) (called with every message a bot hands
    the bridge, BEFORE the bridge relays it: { ms, round, turn, seat, who, m }, ms from the table's start, turn = the seat whose turn it is).
@@ -31,12 +33,12 @@ function liftBridge(clientPath){
   const cut = (from, to) => { const i = html.indexOf(from); if(i < 0) throw new Error('client marker missing: ' + from); const j = html.indexOf(to, i); if(j < 0) throw new Error('client marker end missing after: ' + from); return html.slice(i, j + to.length); };
   const bridgeSrc = cut('const hotBridge = {', 'hotBridge.reset([]);'), cmbNeeded = /tallyCombatMerge|AVR_CMB_KEYS/.test(bridgeSrc);
   const cmb = cmbNeeded ? [cut('const AVR_CMB0=', '});'), cut('const AVR_CMB_KEYS=', ';'), cut('function tallyCombatMerge(m, prev){', '\n}')] : [];   // v1.2.0: needed = the bridge names them; then a missing definition is an error, not a silent base-fields relay
-  return { version: (html.match(/VERSION='([^']+)'/) || [])[1] || '?', bridgeSrc, fanSrc: cut('function hotFanOut(msg, fromSeat){', '\n}'), cmbNeeded, cmbSrc: cmb.join('\n') };
+  return { version: (html.match(/^const VERSION='([^']+)'/m) || html.match(/VERSION='([^']+)'/) || [])[1] || '?', coreSrc: html.indexOf('const CORE=(function(){') >= 0 ? cut('const CORE=(function(){', '/*@@CORE-END@@*/') : '', bridgeSrc, fanSrc: cut('function hotFanOut(msg, fromSeat){', '\n}'), cmbNeeded, cmbSrc: cmb.join('\n') };
 }
 function bridgeIn(L, extra){   // v1.2.0: the ONE context the lift runs in -- main's lift contract names VERSION, net, log, localTable, MP_HANDLERS; everything else the literal calls is typeof-guarded
   const ctx = vm.createContext(Object.assign({ console, setTimeout, clearTimeout, JSON, Math, Object, Array, String, Date, parseInt, VERSION: L.version, localTable: true, net: { boards: {}, roster: [] },
     MP_HANDLERS: { board(){}, log(){}, say(){}, chat(){}, fx(){} }, log(){} }, extra || {}));
-  vm.runInContext((L.cmbSrc ? L.cmbSrc + '\n' : '') + L.bridgeSrc + '\n' + L.fanSrc + '\nthis.hotBridge = hotBridge; this.hotFanOut = hotFanOut;', ctx);
+  vm.runInContext((L.coreSrc ? L.coreSrc + '\n' : '') + (L.cmbSrc ? L.cmbSrc + '\n' : '') + L.bridgeSrc + '\n' + L.fanSrc + '\nthis.hotBridge = hotBridge; this.hotFanOut = hotFanOut;', ctx);
   withPiles(ctx.hotBridge, L.bridgeSrc); return ctx;
 }
 /* The server's pile messages (pileReturn, shufPile, reveal, pileTake), which the client's bridge does not answer yet (handoff to main, 22 Dec 2026):
