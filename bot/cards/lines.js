@@ -56,11 +56,21 @@ function canonIf(list){ const out = [], put = list => list.forEach(c => { if (!i
     out.push({ [k]: v }); }); });      // 'the acting minion is a minion' says nothing
   put([].concat(list || []));
   const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
+/* ---- one form for one meaning, on a line that is written (canon() uses it too, and drops besides what is no fact): a maneuver, a press, an additional strike and a strike are the player's to take or leave, so
+   `opt` says nothing on them; what the terms of a referendum choose is its `aim` (3.6) ---- */
+const FREE = /^(?:maneuver|press|strikes|strike)$/;
+function tidyFx(e){ if (!isObj(e) || e['?']) return e; let q = e; const set = (k, v) => { if (q === e) q = Object.assign({}, e); if (v === undefined) delete q[k]; else q[k] = v; };
+  if (e.opt && FREE.test(e.do)) set('opt'); if (e.of === 'the Edge') set('of', 'edge'); if ((e.do === 'cannot' || e.do === 'must') && typeof e.of === 'string'){ if (DEEDS[e.of]) set('of', DEEDS[e.of]); else if (/^lock for blocking\b/.test(e.of)){ set('of', 'lock'); set('when', 'blocked'); } } return q; }
+function tidy(l){
+  const q = Object.assign({}, l); if (Array.isArray(l.fx)) q.fx = l.fx.map(tidyFx); if (Array.isArray(l.or)) q.or = l.or.map(o => Object.assign({}, o, { fx: (o.fx || []).map(tidyFx) }));
+  if (isObj(l.terms) && l.terms.choose){ const c = [].concat(l.terms.choose), { choose: _c, ...r } = l.terms; if (!l.aim || c.length < 3){ if (!l.aim){ q.aim = c[0]; if (c[1] && !l.aim2) q.aim2 = c[1]; } if (Object.keys(r).length) q.terms = r; else delete q.terms; } }
+  return q;
+}
 /* what `cannot` and `must` are said of: a closed list (SPEC-A 2.6), and the ways the readings say the same */
 const DEEDS = { 'the same action': 'again', 'the same action again': 'again', 'the same political action': 'again', 'be burned': 'burn', 'go to torpor': 'torpor', 'be moved or stolen': 'move', 'be contested': 'contest', 'gain the Edge': 'gain edge', 'gain a title': 'gain title', 'call a blood hunt': 'bloodhunt', 'use this weapon again': 'again' };
-function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (q.of === 'the Edge') q.of = 'edge'; if ((q.do === 'cannot' || q.do === 'must') && typeof q.of === 'string'){ if (DEEDS[q.of]) q.of = DEEDS[q.of]; if (/^lock for blocking\b/.test(q.of)){ q.of = 'lock'; q.when = 'blocked'; } } if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); for (const k of ['of', 'a', 'as']) if (isObj(q[k])) q[k] = canonFilter(q[k]); return q; }); }
-function canon(line){
-  const l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
+function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, tidyFx(e)); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); for (const k of ['of', 'a', 'as']) if (isObj(q[k])) q[k] = canonFilter(q[k]); return q; }); }
+function canon(line0){
+  const line = tidy(line0), l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
   if (l.at && !l.at.length) delete l.at; if (l.at) l.at = l.at.slice().sort();
   if (l.who){ l.who = canonFilter(l.who); if (!Object.keys(l.who).length) delete l.who; }
   if (l.who && l.who.blocker === 'only' && l.who.locked === 'too') delete l.who.locked;
@@ -139,4 +149,4 @@ function schemaCheck(){
   return card => { const out = []; chk(card, S, card && card.name || '?', out); return out; };
 }
 
-module.exports = { hash, normName, sortKeys, J, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
+module.exports = { hash, normName, sortKeys, J, tidy, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };

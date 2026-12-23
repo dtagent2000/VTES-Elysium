@@ -99,7 +99,7 @@ function pairPlay(A, B){   // by level, in printed order; a line of theirs that 
 function readAll(o){
   const V = require(o.vtes || '../vtes.json'), R = require(path.resolve(o.rules)), defs = D.readDefs(o.zero), w = JSON.parse(fs.readFileSync(path.join(__dirname, 'waves.json'), 'utf8')), wave = new Map(); for (const p of ['library', 'crypt']) for (const k of Object.keys(w[p])) for (const i of w[p][k]) wave.set(i, +k);
   const all = [];
-  for (const c of V){ const crypt = c.types.some(t => /Vampire|Imbued/.test(t)), wv = wave.get(c.id) || 5; if (o.part && (o.part === 'crypt') !== crypt) continue; if (o.only ? wv !== o.only : wv > (o.wave || 5)) continue; if (o.card && normName(c.name) !== normName(o.card) && normName(c.printed_name) !== normName(o.card)) continue;
+  for (const c of V){ const crypt = c.types.some(t => /Vampire|Imbued/.test(t)), wv = wave.get(c.id) || 5; if (o.ids && !o.ids.has(c.id)) continue; if (o.part && (o.part === 'crypt') !== crypt) continue; if (o.only ? wv !== o.only : wv > (o.wave || 5)) continue; if (o.card && normName(c.name) !== normName(o.card) && normName(c.printed_name) !== normName(o.card)) continue;
     const W = { text: T.readText(R, c), defs: defs.byId.get(c.id) || null, noInPlay: !R.inPlay && !o.loose }; if (W.noInPlay && W.defs) W.defs = Object.assign({}, W.defs, { lines: W.defs.lines.filter(l => l.on === 'play') });
     const rows = rowsOf({ id: c.id, name: c.printed_name }, W); all.push({ card: { id: c.id, name: c.printed_name, types: c.types, text: c.card_text, rulings: c.rulings }, wave: wv, crypt, W, rows, pairs: W.pairs, unread: W.text.unread, miss: W.defs ? W.defs.miss : [] }); }
   return { all, commit: defs.commit, reader: R.VERSION };
