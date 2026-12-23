@@ -27,7 +27,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The guide**: 📌 Pin their hand (client v2.6.166).
 
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
-- **W19**, our four lines read, and the two of an action that comes to nothing (handoff of 23 Dec): `tests/lines-ahead.json` emptied, `uCa` and
+- **W19**, our four lines read, and **W39**, the two of an action that comes to nothing (handoff of 23 Dec): `tests/lines-ahead.json` emptied, `uCa` and
   `caAt` named in `L12` once its canary has their examples, the handoffs of v0.7.0–v0.7.2 and of 23 Dec to history.
 - **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
   equal), then a row a request, our copy deleted with it.

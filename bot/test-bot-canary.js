@@ -613,8 +613,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   const lines = [['has no effect', wrote(() => u._v5Fizz({ name: 'Nana Buruku (G1)' }, 'Fleetness', 'Lauren Daly (G6) is not locked as it resolves (no combat)', { kind: 'rush' })), /^(.+?) has no effect: (.+)\. Its cost is not paid\.$/, 'Fleetness'],
     ['has no target', wrote(() => u._fizzleIfOusted({ name: 'Nana Buruku (G1)' }, 1, 2, 'bleed')), /^The (.+?) has no target: (.+) was ousted in its window\.$/, 'bleed']];
   lines.forEach(([k, w, shape, first]) => { const m = w.length === 2 && w[1].t === 'log' ? shape.exec(w[1].html) : null;
-    ok(resolves >= 0 && w.length === 2 && w[0].t === 'say' && w[0].i === resolves && !!m && m[1] === first, 'the line \'' + k + '\' stands as it was handed over, after \'It resolves\': ' + (w[1] && w[1].html)); });
-  ok(Object.keys(L12).filter(k => L12[k] instanceof RegExp && k !== 'actObs').every(k => lines.every(([, w]) => !L12[k].test(w[1].html))), 'and no frozen section 12 reader takes either of them for an action');
+    ok(resolves >= 0 && w.length === 2 && w[0].t === 'say' && w[0].i === resolves && !!m && m[1] === first, 'the line \'' + k + '\' stands as it was handed over, after \'It resolves\': ' + (w.map(o => o.html || 'say ' + o.i).join(' | ') || 'nothing said')); });
+  ok(lines.every(([, w]) => !!w[1] && Object.keys(L12).every(k => !(L12[k] instanceof RegExp && L12[k].test(w[1].html)))), 'and no frozen section 12 reader takes either of them for an action');
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' \u2014 FAIL' : ' \u2014 all green'));
