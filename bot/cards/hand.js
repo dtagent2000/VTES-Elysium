@@ -25,7 +25,7 @@ function readEntry(name, e){
     if (fx.length) L.fx = fx; if (inPlay){ delete L.at; delete L.any; } for (const k of Object.keys(L)) if (L[k] === undefined) delete L[k]; lines.push(L); if (inPlay) break; }
   return { name, src: e.src || 'auto', flags, lines, isAct };
 }
-function readHand(lib){ const M = new Map(); for (const n of Object.keys(lib)) M.set(normName(n), readEntry(n, lib[n])); return M; }
+function readHand(lib){ const M = new Map(); for (const n of Object.keys(lib)) if (lib[n].src !== 'file') M.set(normName(n), readEntry(n, lib[n])); return M; }      // an entry that was made out of the card file is no witness for it
 const speaks = (h, k) => k === 'price' || k === 'req' || k === 'at' || k === 'any' ||  /^fx:(stealth|intercept|bleed|votes)$/.test(k);
 module.exports = { readHand, readEntry, speaks };
 if (require.main === module){ const a = process.argv.slice(2), i = a.indexOf('--card'), lib = require('../elysium-cardfx.json').lib; if (i < 0){ console.error('usage: node cards/hand.js --card NAME'); process.exit(2); } const h = readHand(lib).get(normName(a[i + 1])); console.log(JSON.stringify(h, null, 1)); }
