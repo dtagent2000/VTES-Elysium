@@ -1,0 +1,117 @@
+[
+ {"id": 100236, "name": "Bonding", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["dom"], "when": "action", "if": [{"act": "bleed"}], "fx": [{"do": "bleed", "n": 1, "limited": true}]},
+  {"on": "play", "at": ["DOM"], "when": "attempt", "if": [{"act": "bleed"}], "fx": [{"do": "stealth", "n": 1}, {"do": "bleed", "n": 1, "limited": true}]}
+ ]},
+ {"id": 100845, "name": "Govern the Unaligned", "t": ["action"], "lines": [
+  {"on": "play", "at": ["dom"], "price": {"blood": 1, "late": true}, "act": "bleed", "st": 0, "dir": true, "fx": [{"do": "bleed", "n": 2}]},
+  {"on": "play", "at": ["DOM"], "price": {"blood": 1, "late": true}, "aim": {"raw": "a younger vampire in your uncontrolled region", "kind": "vampire", "side": "mine", "younger": true, "where": "uncontrolled"}, "act": "card", "st": 1, "dir": false, "fx": [{"do": "blood", "n": 3, "to": "aim", "when": "resolve"}]}
+ ]},
+ {"id": 100765, "name": "Foreshadowing Destruction", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["dom"], "when": "action", "if": [{"act": "bleed"}], "fx": [{"do": "bleed", "n": 1, "limited": true}]},
+  {"on": "play", "at": ["DOM"], "when": "action", "if": [{"act": "bleed"}], "fx": [{"do": "bleed", "n": 3, "limited": true, "if": [{"pool": {"of": "target", "max": 9}}]}]}
+ ]},
+ {"id": 102285, "name": "Where the Veil Thins", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["obl"], "when": "attempt", "fx": [{"do": "stealth", "n": 1}]},
+  {"on": "play", "at": ["OBL"], "when": "attempt", "fx": [{"do": "stealth", "n": 1}, {"do": "cost", "n": 1, "of": "attempt", "pay": {"blood": 1}, "to": {"kind": "minion", "noDisc": "obl"}, "for": "action"}]}
+ ]},
+ {"id": 100362, "name": "Cloak the Gathering", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["obf"], "when": "attempt", "fx": [{"do": "stealth", "n": 1}]},
+  {"on": "play", "at": ["OBF"], "who": {"other": "only"}, "when": "attempt", "fx": [{"do": "stealth", "n": 1, "to": "actor"}]}
+ ]},
+ {"id": 100492, "name": "Daring the Dawn", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["for"], "when": "action", "fx": [{"do": "cannot", "of": "block", "to": {"kind": "vampire"}, "for": "action"}, {"do": "damage", "n": 2, "to": "self", "aggr": true, "env": true, "unpreventable": true, "when": "after"}]},
+  {"on": "play", "at": ["FOR"], "when": "action", "fx": [{"do": "cannot", "of": "block", "to": {"kind": "vampire"}, "for": "action"}, {"do": "damage", "n": 1, "to": "self", "aggr": true, "env": true, "unpreventable": true, "when": "after"}]}
+ ]},
+ {"id": 100788, "name": "Freak Drive", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["for"], "price": {"blood": 1}, "when": "after", "if": [{"success": true}], "fx": [{"do": "unlock", "to": "self"}]},
+  {"on": "play", "at": ["FOR"], "price": {"blood": 1}, "when": "after", "if": [{"blocked": true}], "fx": [{"do": "unlock", "to": "self"}]}
+ ]},
+ {"id": 102328, "name": "Hedonism", "t": ["mod"], "lines": [
+  {"on": "play", "at": ["for", "pre"], "any": true, "who": {"other": "only", "open": true}, "when": "attempt", "fx": [{"do": "cancel", "of": "attempt"}, {"do": "cannot", "of": "block", "to": "blocker", "for": "action"}, {"do": "lock", "to": "self"}, {"do": "lock", "to": "blocker"}, {"do": "fight", "to": "blocker", "queued": true}]},
+  {"on": "play", "at": ["FOR", "PRE"], "any": true, "who": {"other": "only", "open": true}, "when": "attempt", "fx": [{"do": "cancel", "of": "attempt"}, {"do": "cannot", "of": "block", "to": "blocker", "for": "action"}, {"do": "lock", "to": "self"}, {"do": "lock", "to": "blocker"}]}
+ ]},
+ {"id": 101706, "name": "Second Tradition: Domain", "t": ["react"], "lines": [
+  {"on": "play", "at": [], "as": "reaction", "req": {"raw": "prince or justicar", "titles": ["prince", "justicar"], "kind": "vampire"}, "when": "attempt", "fx": [{"do": "intercept", "n": 2}]},
+  {"on": "play", "at": [], "as": "reaction", "who": {"locked": "only"}, "req": {"raw": "prince or justicar", "titles": ["prince", "justicar"], "kind": "vampire"}, "price": {"blood": 1}, "when": "action", "early": true, "fx": [{"do": "unlock", "to": "self"}, {"do": "attempt", "to": "self"}, {"do": "intercept", "n": 2}]}
+ ]},
+ {"id": 100518, "name": "Deflection", "t": ["react"], "lines": [
+  {"on": "play", "at": ["dom"], "price": {"blood": 1}, "when": "declined", "if": [{"act": "bleed"}, {"atMe": true}], "fx": [{"do": "lock", "to": "self"}, {"do": "retarget", "to": {"kind": "seat", "side": "others", "raw": "another Methuselah other than the acting minion's controller"}}]},
+  {"on": "play", "at": ["DOM"], "price": {"blood": 1}, "when": "declined", "if": [{"act": "bleed"}, {"atMe": true}], "fx": [{"do": "retarget", "to": {"kind": "seat", "side": "others", "raw": "another Methuselah other than the acting minion's controller"}}]}
+ ]},
+ {"id": 102254, "name": "Night Terrors", "t": ["react"], "lines": [
+  {"on": "play", "at": ["obf", "pre"], "price": {"blood": 1}, "when": "action", "fx": [{"do": "stealth", "set": 0, "to": "actor"}]},
+  {"on": "play", "at": ["OBF", "PRE"], "price": {"blood": 1}, "when": "action", "fx": [{"do": "stealth", "set": 0, "to": "actor"}, {"do": "strike", "kind": "ends", "opt": true, "when": "strike", "if": [{"blockedBy": "self"}, {"round": 1}]}]}
+ ]},
+ {"id": 100308, "name": "Cats' Guidance", "t": ["react"], "lines": [
+  {"on": "play", "at": ["ani"], "who": {"locked": "only", "blocker": "only"}, "when": "after", "if": [{"blockedBy": "self"}], "fx": [{"do": "unlock", "to": "self"}]},
+  {"on": "play", "at": ["ANI"], "when": "attempt", "fx": [{"do": "intercept", "n": 1}]}
+ ]},
+ {"id": 100519, "name": "Delaying Tactics", "t": ["react"], "lines": [
+  {"on": "play", "at": [], "price": {"blood": 1}, "when": "polling", "fx": [{"do": "cancel", "of": "referendum"}, {"do": "unlock", "to": "actor"}, {"do": "put", "of": "the political action card that called it", "to": "hand"}, {"do": "cannot", "of": "the same political action", "to": {"side": "actor", "kind": "minion"}, "for": "turn"}]}
+ ]},
+ {"id": 100771, "name": "Form of Mist", "t": ["combat"], "lines": [
+  {"on": "play", "at": ["pro"], "when": "strike", "fx": [{"do": "strike", "kind": "dodge"}]},
+  {"on": "play", "at": ["PRO"], "when": "strike", "lim": {"n": 1, "per": "action", "by": "minion", "of": "line"}, "fx": [{"do": "strike", "kind": "ends"}, {"do": "goesOn", "opt": true, "when": "combatEnd", "if": [{"blocked": true}], "pay": {"blood": 1}}, {"do": "stealth", "n": 1, "early": true, "when": "combatEnd", "if": [{"blocked": true}]}]}
+ ]},
+ {"id": 100959, "name": "Immortal Grapple", "t": ["combat"], "words": ["grapple"], "lines": [
+  {"on": "play", "at": ["pot"], "when": "beforeStrikes", "if": [{"range": "close"}], "lim": {"n": 1, "per": "round", "by": "minion", "of": "card"}, "fx": [{"do": "cannot", "of": "strike", "to": "each", "for": "round", "but": "hand"}]},
+  {"on": "play", "at": ["POT"], "when": "beforeStrikes", "if": [{"range": "close"}], "lim": {"n": 1, "per": "round", "by": "minion", "of": "card"}, "fx": [{"do": "cannot", "of": "strike", "to": "each", "for": "round", "but": "hand"}, {"do": "press", "n": 1, "opt": true}], "rest": ["If another round of combat occurs, that round is at close range (skip the determine range step for that round)."]}
+ ]},
+ {"id": 100301, "name": "Carrion Crows", "t": ["combat"], "lines": [
+  {"on": "play", "at": ["ani"], "when": "beforeRange", "lim": {"n": 1, "per": "combat", "by": "minion", "of": "card"}, "fx": [{"do": "damage", "n": 1, "ranged": true, "env": true, "to": "foe", "when": "strike", "for": "combat"}]},
+  {"on": "play", "at": ["ANI"], "when": "beforeRange", "lim": {"n": 1, "per": "combat", "by": "minion", "of": "card"}, "fx": [{"do": "damage", "n": 2, "ranged": true, "env": true, "to": "foe", "when": "strike", "for": "combat"}]}
+ ]},
+ {"id": 101945, "name": "Taste of Vitae", "t": ["combat"], "lines": [
+  {"on": "play", "at": [], "when": "roundEnd", "lim": {"n": 1, "per": "round", "by": "minion", "of": "card"}, "if": [{"is": {"who": "foe", "a": {"kind": "vampire"}}}], "fx": [{"do": "blood", "n": {"lost": "foe"}, "to": "self"}]}
+ ]},
+ {"id": 102169, "name": "Weighted Walking Stick", "t": ["combat"], "words": ["weapon", "melee"], "lines": [
+  {"on": "play", "at": [], "there": [{"one": {"kind": "minion"}, "of": "card"}], "goes": {"to": "self"}, "when": "beforeRange", "if": [{"round": 1}], "lim": {"n": 1, "per": "play", "by": "minion", "of": "card"}, "fx": [{"do": "counter", "n": 5, "to": "card"}]},
+  {"on": "use", "when": "strike", "fx": [{"do": "strike", "kind": "weapon", "plus": 1}]},
+  {"on": "then", "when": "strike", "if": [{"landed": true}], "fx": [{"do": "counter", "n": {"per": "damage inflicted, prevented or not", "n": -1}, "to": "card"}]},
+  {"on": "then", "when": "strike", "if": [{"counters": {"max": 0}}], "fx": [{"do": "burn", "to": "card"}]}
+ ]},
+ {"id": 101550, "name": "Raven Spy", "t": ["retain"], "words": ["animal"], "body": {"life": 1}, "lines": [
+  {"on": "play", "at": ["ani"], "price": {"blood": 1, "late": true}, "goes": {"to": "self"}, "act": "employ", "st": 1, "dir": false},
+  {"on": "play", "at": ["ANI"], "price": {"blood": 1, "late": true}, "goes": {"to": "self"}, "act": "employ", "st": 1, "dir": false, "body": {"life": 2}},
+  {"on": "holds", "at": ["ani"], "fx": [{"do": "intercept", "n": 1, "to": "bearer", "for": "play"}]}
+ ]},
+ {"id": 102144, "name": "War Ghoul", "t": ["ally"], "words": ["ghoul"], "body": {"life": 5, "str": 4, "bleed": 0}, "lines": [
+  {"on": "play", "at": [], "price": {"pool": 3, "late": true}, "goes": {"to": "play"}, "act": "recruit", "st": 1, "dir": false},
+  {"on": "then", "when": "enter", "fx": [{"do": "burn", "to": {"raw": "an ally or retainer you control", "any": [{"kind": "ally", "side": "mine"}, {"kind": "retainer", "side": "mine"}]}}]},
+  {"on": "use", "when": "prevent", "lim": {"n": 1, "per": "round", "by": "card", "of": "line"}, "fx": [{"do": "prevent", "n": 1, "opt": true}]},
+  {"on": "use", "act": "rush", "st": 0, "dir": true, "aim": {"raw": "a vampire", "kind": "vampire", "side": "others", "ready": true}, "fx": [{"do": "fight", "to": "aim"}]},
+  {"on": "use", "price": {"lock": true, "burn": true}, "if": [{"inCombat": false}], "aim": {"raw": "a location", "kind": "location"}, "fx": [{"do": "burn", "to": "aim"}]}
+ ]},
+ {"id": 100199, "name": "Blood Doll", "t": ["master"], "lines": [
+  {"on": "play", "at": [], "aim": {"raw": "a vampire you control", "side": "mine", "kind": "vampire", "for": true}, "goes": {"to": "aim"}},
+  {"on": "use", "when": "master", "whose": "bearer", "lim": {"n": 1, "per": "turn", "by": "card", "of": "card"}, "or": [{"fx": [{"do": "move", "of": "blood", "n": 1, "from": "bearer", "to": "me"}]}, {"fx": [{"do": "move", "of": "pool", "n": 1, "from": "me", "to": "bearer"}]}]}
+ ]},
+ {"id": 101821, "name": "Society Hunting Ground", "t": ["master"], "words": ["location", "hunting ground"], "unique": true, "lines": [
+  {"on": "play", "at": [], "price": {"pool": 2}, "goes": {"to": "play"}},
+  {"on": "use", "when": "unlock", "whose": "mine", "aim": {"raw": "a ready vampire you control", "kind": "vampire", "side": "mine", "ready": true}, "lim": {"n": 1, "per": "turn", "by": "minion", "of": "word"}, "fx": [{"do": "blood", "n": 1, "to": "aim", "opt": true}]}
+ ]},
+ {"id": 101067, "name": "KRCG News Radio", "t": ["master"], "words": ["location"], "unique": true, "lines": [
+  {"on": "play", "at": [], "price": {"pool": 2}, "goes": {"to": "play"}},
+  {"on": "use", "when": "attempt", "price": {"lock": true}, "aim": {"raw": "a minion you control", "kind": "minion", "side": "mine"}, "fx": [{"do": "intercept", "n": 1, "to": "aim"}]},
+  {"on": "use", "when": "attempt", "price": {"lock": true, "pool": 1}, "aim": {"raw": "a minion controlled by another Methuselah", "kind": "minion", "side": "others"}, "fx": [{"do": "intercept", "n": 1, "to": "aim"}]}
+ ]},
+ {"id": 102213, "name": "Creeping Sabotage", "t": ["action"], "lines": [
+  {"on": "play", "at": [], "price": {"x": "blood", "late": true, "blood": "X", "xIs": "the number of copies of this card you control"}, "goes": {"to": "play"}, "act": "card", "st": 1, "dir": false},
+  {"on": "then", "when": "unlock", "whose": "mine", "fx": [{"do": "pool", "n": -1, "to": "prey"}]},
+  {"on": "use", "who": {"raw": "minions", "kind": "minion", "side": "others"}, "act": "card", "st": 0, "dir": true, "fx": [{"do": "burn", "to": "card"}]}
+ ]},
+ {"id": 101056, "name": "Kine Resources Contested", "t": ["political"], "lines": [
+  {"on": "play", "at": [], "act": "political", "st": 1, "dir": false, "terms": {"points": 4, "among": "two or more Methuselahs"}, "fx": [{"do": "pool", "n": {"per": "point", "n": -1}, "to": "each", "when": "counted", "if": [{"passed": true}]}]}
+ ]},
+ {"id": 102247, "name": "Break the Bonds", "t": ["action"], "lines": [
+  {"on": "play", "at": [], "req": {"raw": "Anarch", "sects": ["Anarch"]}, "act": "bleed", "st": 0, "dir": true, "rest": ["More than one Discipline can be used to play this card."]},
+  {"on": "play", "at": ["ani"], "req": {"raw": "Anarch", "sects": ["Anarch"]}, "act": "bleed", "st": 0, "dir": true, "fx": [{"do": "bleed", "n": 1}]},
+  {"on": "play", "at": ["obf"], "req": {"raw": "Anarch", "sects": ["Anarch"]}, "act": "bleed", "st": 0, "dir": true, "fx": [{"do": "lock", "to": {"raw": "a minion controlled by the target Methuselah", "kind": "minion"}, "opt": true, "when": "resolve", "if": [{"success": true}]}]},
+  {"on": "play", "at": ["pre"], "req": {"raw": "Anarch", "sects": ["Anarch"]}, "act": "bleed", "st": 0, "dir": true, "fx": [{"do": "blood", "n": 1, "to": {"raw": "a vampire in your uncontrolled region", "kind": "vampire", "side": "mine", "where": "uncontrolled"}, "when": "resolve", "if": [{"success": true}]}]}
+ ]},
+ {"id": 101989, "name": "Toreador Grand Ball", "t": ["master"], "lines": [
+  {"on": "play", "at": [], "price": {"pool": 1}, "goes": {"to": "play"}, "fx": [{"do": "own", "name": "grandBall"}]},
+  {"on": "use", "who": {"raw": "minions", "kind": "minion", "side": "others"}, "act": "card", "st": 0, "dir": true, "fx": [{"do": "stealth", "n": -1, "if": [{"is": {"who": "self", "a": {"clans": ["Nosferatu"]}}}]}, {"do": "burn", "to": "card"}]}
+ ]}
+]

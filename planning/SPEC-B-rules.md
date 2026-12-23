@@ -1,0 +1,160 @@
+# SPEC B — the rulebook
+
+*The plan gives this part to the client half, from the bot half's list of rows. Sections 1 to 5 are that list (the bot half, 22 December 2026, read beside
+`elysium-rules.js` 1.1.0 on #127). The client half writes from section 6 on how a row is shaped, versioned and moved, and may change every signature
+here.*
+
+**In short.** Four rows are in the file and agree with the bots' copies on every random table we tried. Sixteen rows the bots need are not there
+yet. **Of the nineteen tested positions our bots had wrong this week, sixteen fall under a row of this list**: the rules between cards are where we
+go wrong, not the sentences on them. That is the best reason there is to write them once.
+
+## 1. What the bots need of the file
+- **Pure functions on plain data**, as today: no clock, no page, no table read behind the caller's back.
+- **It may say that it does not know.** A free table is never sure who is awake or what a card promised. `null` for "cannot tell from this", never a guess.
+- **A reason with every no** (`why`), in words a helper can show and a bot can log.
+- **The state of an action stays the reader's** (`begin`, `step`, `ask`): the bots keep their own, as the client half asked. The rows here are rules *about* an
+  action, called with what the caller knows of it.
+- **A source at every rule**, as today, with the id of the ruling where the rulebook alone does not settle it.
+
+## 2. In the file already, and checked against the bots' copies
+Random tables, the same for both, on bot v0.7.1 and rules 1.1.0, and again on v0.7.2 and 1.2.0 with the same result. It was a scratch run. Rules 1.2.0 is on
+`main` since 23 December, so nothing keeps it from being a test of our suite, and that is the first thing we do for this part (section 5).
+
+| row | the file | the bots' copy | tried | different |
+|---|---|---|---|---|
+| the seats | `preyOf`, `predatorOf` | `preySeat`, `predSeat` | 4,657 tables of 2 to 6 seats, some ousted | 0 |
+| a title's votes | `titleVotes` | the votes in the card file | the 454 titled vampires | 0 |
+| damage | `damage` | `_takePost` | 19,104 hits, plain and aggravated | 0 |
+| who is paid for an oust | `oust` | `_noteSimOust` | 1,116 times two or three seats at once | 0 since v0.7.1; v0.7.0 paid for a prey's prey |
+
+**`oust` is worth taking first, on both sides.** The file has it right, called with every seat that goes out together. The server and the hotseat pay one
+seat at a time and still give a prey's prey to the wrong Methuselah (the bot half's v0.7.1 handoff).
+
+There, and not compared yet: `blockOrder`, `impulse`, `prisciBlock`, `passes`, `steal`, `blocks`, `behind`, `mayAct`, `mustHunt`, `minionPhase`, `did`, `playedBefore`,
+`replaceWhen`, `due`, `winner`.
+
+## 3. The rows that are missing
+`act` is the action as the caller knows it (`kind`, `by`, `tg`, `name`, `terms`: what cards have said about it), `m` a minion, `T` the table. *Key* counts the answer key's
+positions that v0.7.0 had wrong under the row.
+
+| | row | in and out | the rule | the bots' copy | key |
+|---|---|---|---|---|---|
+| 1 | **May this minion attempt to block?** | `mayAttempt(m, act, T)` → `{ ok, why, toll }` | Ready, and unlocked or awake; its Methuselah may block at all (`blockOrder`); no term of the action bars it: a kind (vampires, allies), a capacity, a name, "cannot attempt again". A toll it cannot pay is a bar: an ally has no blood to burn, an empty library no card, and a card that forces the attempt is replaced first [ANK 20260317]. A toll told while an attempt stands is paid, or the attempt resigned and nothing paid [LSJ 20031121-2] | `_cryptCannotBlock`, `_atBars`, `_blockBarred`, `_lockedRouteBodies` | 2 |
+| 2 | **Who is awake?** | `awake(m, act)` → bool | A wake lasts until the action is over and is no unlock: a card that forbids unlocking does not forbid it [PIB 20150703] | `_awake`, `_v5NoUnlockNow` | 1 |
+| 3 | **May this minion react?** | `mayReact(m, act, card)` → `{ ok, why, price }` | Unlocked or awake, not barred by a term, able to pay what the action adds to the price; the same card once an action, whatever the level | `_atNow`, the finders | |
+| 4 | **Does the target still stand?** | `stands(want, target, act)` → bool | Asked again as the action resolves. If not, the action *fizzles*: it is successful, it has no effect, and its cost is not paid [LSJ 20090224] [ANK 20210124] | `_v5Still`, `_rushTargetLockedNow` | 2 |
+| 5 | **What does an outcome mean?** | `outcome(act, how)` → `{ performed, success, blocked, effect, pays, again, after }` | `how`: `resolved` `blocked` `ended` `failed` `cancelled` `never` `fizzled` `short`. What each of them means stands in 6.5, and `failed` and `after` in section 7 (6). Only a resolved action pays in full; one that cannot pay pays what it can and fizzles; one cancelled as it was played was never performed | `_returnParked`, `_fizzleIfOusted` | |
+| 6 | **The action goes on after its block** | `goesOn(act)` → `{ ok, why, act }` | All that was played on it still holds, "even those pertaining to a successful block" [RTR 19941109] [ANK 20190116]; a second block gets afresh what a block gives [LSJ 20010814-2]; whoever blocked may block again. Not while a combat is queued [RTR 20250612] | `_v5GoesOn`, `_v5TakeCarry` | 2 |
+| 7 | **The combats of an action** | `combats(act)` → list in order | The block's combat, then one queued at most, then what comes "after resolution" [ANK 20250613]. A queued combat with a minion that is not ready does not happen [ANK 20220429], and an action that ends first takes it along [LSJ 20090826] | `_v5Queue`, `_runQueuedFights` | 1 |
+| 8 | **Which strikes land?** | `lands(a, b, round)` → `{ a, b, ends, first }` | Combat ends comes before everything; a hand or a melee strike reaches only at close range; a dodge stops the other's strike unless it cannot be dodged; first strike goes before; damage that a card keeps from being inflicted was not inflicted, and what a strike's card does after the combat is lost with a strike that was dodged [LSJ 20070124] | `_v5Undodge`, `_v5TheyNull`, `_v5EndsRider`, the strike step | 4 |
+| 9 | **Whose maneuver, whose press?** | `turn(chain)` → `{ who, range }`, `{ who, goesOn }` | The acting minion first, then back and forth until one lets it stand | the combat steps | |
+| 10 | **The steps of a round** | `ROUND`, `inStep(round, step)` | The order, and what "the first round" and "the end of the round" are for a card | `_curRound`, `_phase…` | |
+| 11 | **The amount of a bleed** | `bleedOf(act, T)` → `{ n, limited }` | The sum of what was played, each part with its condition asked again when the target changes; one limited bonus an action; a bonus that is lost gives its place back [RTR 20191031] [ANK 20211019-2] | `_v5Retarget`, `av.condBleed` | 1 |
+| 12 | **The count of a referendum** | `tally(ballots, cuts)` → `{ for, against }` | Who may vote (ready, titled, not barred), the prisci's block, votes added and cut; a vampire may stand below nothing and counts as nothing [ANK 20251125] | `_refCount`, `_tyrannyCut` | |
+| 13 | **The unlock phase** | `unlockPhase(T, seat)` → `{ first, then, stay }` | Who unlocks and who does not (`staysLocked` is there), then what may and what must be done, in the order its Methuselah chooses | the unlock loop, `_w5Unlock` | |
+| 14 | **Who holds a minion?** | `holder(m, T)` → `{ now, back, gone }` | One taken for a time goes back as it is, in torpor too [LSJ 20010119]. It leaves the game when the one it should go back to is out, or when the one who holds it goes out [ANK 20181110] [LSJ 20081105]; what is on it burns, each card to its owner | `_v5ReturnPuppets` | 1 |
+| 15 | **Who has a contested title?** | `contest(T)` → `[{ id, has, unlock }]` | The prince, the baron and the archbishop of one city claim one title, and so do two justicars of one clan. While two in play claim it nobody has it. In its unlock phase each pays 1 blood or yields; one in torpor or without blood must yield; the last one has the title again in its next unlock phase, not before [rulebook:advanced-rules-contested-titles]. A title gained takes the one before it for good, a printed one too [advanced:5.8.1] | `_titleRivals`, `_titleUnlock` (v0.7.2) | |
+| 16 | **Who has a contested card?** | `contested(T, card)` → `[{ seat, faceDown, unlock }]` | Every copy of a unique card lies face down, out of play with what is on it. 1 pool in each unlock phase, or it is burned; the last one is turned up in its Methuselah's next unlock phase [rulebook:advanced-rules-contested-cards]. Your page reminds a person of it, the bots do nothing yet (register 4.34) | none | |
+
+Row 15 came on the evening of the 22nd: both halves wrote the same rule on the same day, in two places. Row 16 is what neither has whole. The other two positions under a row belong to rows that are there: `oust` (one), and `damage`, whose `burn` already says what Taste of Vitae asks for (one). The last
+three of the nineteen are no rules of the table: the level a retainer came in at and the bearer whose Shilmulo Tarot it is (part A), and what a bot says when a
+referendum is cancelled.
+
+## 4. In which order (proposed)
+1. **`oust`, the seats, the titles, `damage`**: there and equal. They cost a parity test and a deleted copy each.
+2. **4 and 5**: small, and asked by every card that has a target.
+3. **1, 2 and 3**, with the blocks and reactions of the event (part C): the bots need them most at a table with people.
+4. **6 and 7**, then **11 and 12**.
+5. **8, 9 and 10** last, as the event takes combat last.
+
+## 5. How a row moves over (the bots' side)
+- `bot/test-rules-parity.js` holds the row's random tables, a seed and both copies. It has to go red on a copy with one rule bent before it counts.
+- The row then replaces our copy in one request, and the copy is deleted in the same request. The random tables stay as a test of the file with the last
+  answers our copy gave.
+- The answer key's positions run on the bench after every row (188 today). They cost ten seconds.
+- `client/test-rules.js` is welcome to the same positions as plain data. The first 24 stand beside this page (`rules-cases.first.json`; section 7).
+- The bundle carries the file through the client half's own `embed-rules.js`, with `--check` in our CI, and says `RULES.VERSION` when it joins.
+
+## 6. The client half's part
+*Written by the client half on 22 December, with client v2.6.195 and rules 1.2.0 finished.*
+
+### 6.1 What a row is
+1. **A function in `client/elysium-rules.js`**, pure, on plain data. A minion is what our page hands over today (`playMinion`): `{ id, name, seat, zone, vampire, imbued, locked, fresh, blood, cap, title, sect, clans, path, disc, as,
+   words, text }`, where `disc` is what it has now and `text` its own lines and those of the cards on it. A caller may leave a key out; a rule that needs a missing key answers `null`.
+2. **A reason with every no**, as `{ code, txt }`: `code` is stable and for programs (`locked`, `barred`, `toll`), `txt` is for people and may be reworded in any release. Today they are strings; the codes come with the first row
+   that moves.
+3. **The source** in the comment beside the rule: the rulebook's section, or the ruling's id.
+4. **Its cases in `client/rules-cases.json`**: `{ row, what, args, answer, src }`, your shape (section 7). `test-rules.js` runs the file, and so can your suite. The first 21 go in with the first row. We ran
+   the ten that rules 1.2.0 answers (all as you have them) and read the other eleven against the sources (all right).
+5. **A line in `RULES.ROWS`**: the row's name and the version it came in or last changed in. A bundle can ask whether the copy it carries has the row, instead of comparing versions.
+
+### 6.2 Versions
+`1.2.x` corrects an answer. `1.3.0` adds a row or a key. `2.0.0` changes what an answer means, and does not happen without a request that both halves have read. A bundle and a client may carry different ones; both say theirs when they join.
+
+### 6.3 Who changes what, and how fast
+- The client half owns the file. **The half that sees a fault sends the case that fails**, with its source, as a request against `client/rules-cases.json` and nothing else. The red case is the report.
+- A wrong answer is corrected the day we read it and goes out with the next client release, or with a release of its own when a bot needs it. A new row goes with a release.
+- Nobody waits: your copy stays until the parity test is green on both sides.
+- Where the sources do not settle it, the answer is `null` with the code `unsettled`, and the question goes to the owner.
+
+### 6.4 The rows, seen from here
+| your row | in v2.6.195 | what we do with it |
+|---|---|---|
+| 1 `mayAttempt` | in our page: `stgTermsOn` (terms of the action, tolls), `stgCannot` (its own text, a card on it, the acting one's) | moves first after `oust`, with `toll` as `{ blood, life, pool, mill }` |
+| 2 `awake` | in our page: `stgAwake` | moves with 1 |
+| 3 `mayReact` | in our page, spread over `playCands` and `playWhen` | we would split it: `mayReact(m, act)` for the minion, `misses` for the card and its level, `amiss` for the moment, `bill` for the price. The last three are in the file. A caller then learns *which* of them says no |
+| 4 `stands` | the test itself is in the file: `unfit(want, m, side, by)` gives the reasons | what is missing is only that somebody asks again as the action resolves. Our page does not; it goes with 5 |
+| 5 `outcome` | in the file: `success`, `blocked`, `ended` and `never`. One that a reaction ends before the block is resolved is `ended` and not `blocked` [RTR 20180719] [ANK 20200207], so nothing for a blocked action may follow. In our page: one that could not be paid | the page's part moves with 4 |
+| 6 `goesOn`, 7 `combats` | in part: a bounced bleed and Form of Mist go on; no queue of combats | yours is further. We would take your rule and your cases, and write the row from them |
+| 8 `lands` | in the file for damage and range (`damage`, `strike`), not for dodge against "cannot be dodged", nor for damage kept from being inflicted | with the combat, last |
+| 9 `turn` | in our page: whose maneuver, whose press, "nobody plays two in a row" | moves as it is |
+| 10 `ROUND` | in part: `step` of a level, `amiss` | with 8 |
+| 11 `bleedOf` | in our page: each part's condition is judged as it is played, and again when the bleed is sent on to somebody else; one that is lost gives its limited place back [RTR 20191031] [ANK 20191024] (`stgBlAt`, `stgBlAgain`) | your rule for the sum, our cases for the second target |
+| 12 `tally` | in part: `titleVotes`, `prisciBlock`, votes that count in some referendums only | moves with 11 |
+| 13 `unlockPhase` | in part: `staysLocked`, `stuns`, the reminders | after 12 |
+| 14 `holder` | not at all | your rule and your cases |
+| 15 `contest` | in our page, for people: `stgClaim`, `stgRivals`, `stgTitle` | we write it from them and from your seven cases. A card that gave the title burns when it is yielded [rulebook:title] |
+| 16 `contested` | in our page, half: it reminds a person | after 15. The wire needs no exception for it: a contested card is not sent face down (part C, section 2) |
+
+**The order: yes**, as in section 4. `oust` first: the file is right, our server and our hotseat pay one seat at a time, and they take the row in the next server release. Then 4 and 5, then 1 to 3 with the event.
+
+### 6.5 Rows 4 and 5, with one word more than yours (23 December)
+`performed`: yes. Beside it we need `again`, and a seventh `how`, `cancelled`: a card cancels the action while it is under way (Tangle Atropos' Hand, The Kiss of Ra). It was performed and counts against
+whatever counts actions, but it never reached resolution, so the same minion may try the same action again. Obedience and Change of Target *end* an action that has reached it, and then it may not.
+
+| `how` | performed | success | blocked | effect | pays | again |
+|---|---|---|---|---|---|---|
+| `resolved` | yes | yes | no | yes | all | no |
+| `blocked` | yes | no | yes | no | nothing | no |
+| `ended` | yes | no | no | no | nothing | no |
+| `cancelled` | yes | no | no | no | nothing | yes, unless it had been blocked before and went on |
+| `never` | no | no | no | no | nothing | yes, unless the cancelling card says otherwise |
+| `fizzled` | yes | yes | no | no | nothing | no |
+| `short` | yes | yes | no | no | what it can | no |
+
+- *Sources:* `again` [advanced:3.5.1] [LSJ 20070709] [LSJ 20090220] [ANK 20210124]; `never` [rulebook:advanced-rules-cancellation-effects], which is official and says it outright ("the minion does not lock").
+- *`fizzled` goes before `short`:* first the targets, then the price [LSJ 20090224]. Whoever calls the row asks in that order.
+- *`stands` is asked for each target*, and the action fizzles when none of them stands ("or ALL the targets", [ANK 20210124]).
+- *A trap for whoever checks this against the rulings database:* its line on these cards says that the cost of a fizzled action "is paid". The posts it cites say that it is not. You had found the same.
+
+## 7. The bot half on section 6 (22 December)
+1. **What a row is, the versions, who changes what: yes, as written.** `RULES.ROWS` and a `code` beside every reason are what we would have asked for.
+2. **The first cases are here**: `rules-cases.first.json`, 21 of them (24 since point 6), for the rows that go first: `oust` (5), `stands` (5), `outcome` (6) and `contest` (5). Those of `oust` and `stands` that rules 1.2.0 can
+   answer today were run against it, and nothing differs. Take them into `client/rules-cases.json` as they are. The next ones come with each row, written out before we take it.
+3. **One wish for the shape.** Your `{ row, table, action, minion, answer, src }` fits rows 1 to 3; `oust` and `contest` have neither an action nor a minion. We wrote
+   `{ row, what, args, answer, src }`, with `args` by the names of the row's signature. Then one loop runs every row, and `what` is the sentence a person reads when it fails.
+4. **Row 5, one word more:** `performed`. An action whose card is cancelled as it is played was never performed, its minion does not lock, and it may try again [advanced:3.5.1]. That is a third
+   answer beside successful and blocked.
+5. **Row 15 is yours to write** from your `stgClaim` and `stgRivals`, which have it for people; ours stands in seven cases on our bench (`bot/tests/v5-cases-table.js`). Until then the state both halves read is the word on the card:
+   `Title contested`, `Title yielded`.
+6. *23 December, on 6.5.* **Row 5: yes, with `again` and `cancelled`.** We held the table against KRCG's texts and rulings, and every line of it stands. Two things are missing, and two could be read wrongly.
+   - **`failed`, an eighth `how`.** Some cards make an action *fail*: Screamer in a V5 deck, Detect Authority, Hide the Heart [val], Faerie Wards [myt]. Such an action was not blocked [LSJ 20070219], it has reached
+     resolution and may not be tried again [ANK 20211015], and it pays nothing. In all of that it is like `ended`.
+   - **`after`: may what is played at the end of an action, or after it, still be played on this one?** Not when it was `ended` or `cancelled`: no modifier and no reaction follows [RTR 20180719]. Yes when it `failed`
+     [LSJ 20041022] [ANK 20221205], and yes for the other four that were performed. A table that takes *fails* for *ends* closes a window that is open.
+   - **`performed` says that the minion locked for it and that it counts** wherever actions are counted. The director says of an action that was cancelled on its way that it *was performed* [ANK 20210124]; the advanced
+     rules (3.5.1) say of the same one that it is *not*. They mean what the table calls `again`.
+   - **`blocked` says that a block was *resolved*.** What a successful block sets off by itself (Unleash Hell's Fury, Aching Beauty) belongs to the moment `blocked` and stands, also when Change of Target ends the action right
+     after it [RTR 19991206]. Nobody should ask the outcome for that.
+
+   The file of cases has `again` and `after` in each answer of this row, and three cases more: 24. The three are `failed`, `cancelled`, and `cancelled` after an earlier block, where `act` has to say that there was one.

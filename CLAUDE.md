@@ -6,6 +6,7 @@ Two sister projects, one repository. Conversation in Swedish; code and docs in E
 /                 THE DOWNLOAD — exactly what a player gets (client, server, start scripts, the bot bundle, guides)
 /client/          the client/server project ("Elysium", main): sources, suites, harness, protocol, ops, its docs/
 /bot/             the bot project ("Elysium Bots"): the bot, arena, cardfx pipeline, suites, decks, tools, its docs/
+/planning/        pages both halves write together: each half edits its own sections (the only shared folder)
 ```
 
 ## The one rule
@@ -49,7 +50,9 @@ Third-party data is never committed or hosted here; each session fetches it from
   https://static.krcg.org/data/v5/expansions.json && node krcg-v5.js` (all three ignored). The client reads the same dump at
   run time.
 - zero-vtes (Lionel Panhaleux's engine, MIT) is a development-time reference for card readings (spec-card-sweep §5):
-  cloned OUTSIDE the repository for `bot/gen-review-sheet.js` (HOWTO); never at run time, copied or in git.
+  cloned OUTSIDE the repository for `bot/gen-review-sheet.js` (HOWTO). Its engine is never used at run time, and neither its code
+  nor its raw export is in git. Facts generated from its exported definitions may ship in our own card file, with its MIT notice
+  and a credit (`planning/PLAN-one-engine.md`, sections 4.2 and 8).
 - The TWDA (VEKN's Tournament Winning Deck Archive) is an input to `bot/twd-profile.py` / `bot/twd-archetypes.py` only,
   when the profile is rebuilt: KRCG's v5 TWDA, `cd bot && curl -fL -o twda.json https://static.krcg.org/data/v5/twda.json`
   (ignored; `bot/twda.py` reads it; the archetypes also need vtes-skill, HOWTO). Arena traces (`serie-*/`, `bench-*/`) are generated and ignored.
