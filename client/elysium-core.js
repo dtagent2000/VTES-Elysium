@@ -23,8 +23,9 @@ const CORE=(function(){
   const VERSION='1.0.0', PLAY_V=1, PLAY_MAX=600;                                            // PLAY_MAX: a modifier with a target is about 220 characters; a field longer than this after the cleaning is dropped, and the line goes on without it
 
   /* ---------- What a text may hold ---------- */
+  const MAX_NAME=64;                                                                        // characters of a card's name
   function cleanId(s){ return String(s || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0, 32); }                                   // a card's id, a give's id
-  function cleanCard(s){ return String(s || '').replace(/[\u0000-\u001f\u007f<>=]/g,'').trim().slice(0, 64); }                // a card's name. '=' too: no name has one, and without it a quote can never become an attribute's value on an old client. The quotes stay (Felix "Fix" Hessian)
+  function cleanCard(s){ return String(s || '').replace(/[\u0000-\u001f\u007f<>=]/g,'').trim().slice(0, MAX_NAME).trim(); }         // a card's name (cut at a blank: none is left at its end). '=' too: no name has one, and without it a quote can never become an attribute's value on an old client. The quotes stay (Felix "Fix" Hessian)
   function sanHtml(s){                                                                      // a log line: <b>, <i> and the card link <b class="clog" data-cid="...">, everything else is stripped. The client cleans again as it draws (sanRemote); this protects one that forgets
     s=String(s || ''); const links=[];
     s=s.replace(/<b\s+class="clog"\s+data-cid="([^"]*)"\s*>/gi, (m, cid)=>{ links.push('<b class="clog" data-cid="'+cid.replace(/[<>"'`]/g, '')+'">'); return '\u0001'+(links.length-1)+'\u0002'; });

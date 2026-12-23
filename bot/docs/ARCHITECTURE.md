@@ -1,6 +1,6 @@
-# ARCHITECTURE — how the bot is built, where each decision lives and the rules of each area (20 Oct 2026; the rules 26 Nov 2026)
+# ARCHITECTURE — how the bot is built, where each decision lives and the rules of each area (20 Oct 2026)
 
-For people and agents. The bot is one file, `elysium-bot.js` (~9,600 lines, one IIFE), loaded by Node (the arena, the sim, the
+For people and agents. The bot is one file, `elysium-bot.js` (one IIFE), loaded by Node (the arena, the sim, the
 suites) and by the browser (hotseat; the export lands on `globalThis.ElysiumBot`). Everything the bot knows about the game it
 reads from the table's lines and boards; the client enforces no rules.
 
@@ -39,16 +39,16 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 - **The duplicate rule.** [D-64] Online the server's ledger (`ledgerLive`; not a helper, and never offline) narrates every
   pool / blood / zone / lock / face change — the bot
   writes no note for an event the play line, the fx clone or the ledger already shows; a note survives only where it explains a
-  WHY the table cannot see (Jack ticks, does-not-unlock, Misdirection, an uncurated warning). What a human says aloud is one chat
-  bubble in table words (`_influenceSentence`, `I vote N against.`, `No votes from me.`, `I take N. Pool: X.`). A line another
-  bot must parse is never a duplicate (the combat handshake rule below: v0.6.114 deleted such lines and broke six days of series).
+  WHY the table cannot see (Jack ticks). What a human says aloud is one chat
+  bubble in table words (`_influenceSentence`, `I vote N against.`). A line another
+  bot must parse is never a duplicate (the combat handshake rule below).
 - **A new bot line.** [L-55] The machine-readable line goes out BEFORE the line that opens a window (the terms line, the block-bar line
   precedents), and a bot-emitted frozen line belongs in main's §12 with a canary case (a handoff when it is new).
 - **The event log.** [L-56] A new frozen line gets its event kind in `_evClassify` in the same release as its parser. The
   classifier reads the line as SENT (`NAME (bot)` on the log tier; a chat has no prefix since D-137), specific shapes first.
 - **The helper-gate rule.** [D-63, L-11] Nothing in the bot decides on `caps.tally` or any helper state: game logic is weighed on
   the merits; the structured narration (`Phase:` lines, own stealth / intercept on the shared tally, the §12 verdict at the clock)
-  is the bot's own protocol and unconditional. `caps.tally` is diagnostic only. Before re-adding any gate read
+  is the bot's own protocol and unconditional. Before re-adding any gate read
   `docs/specs/elysium-bot-helper-gate-decision.md`.
 - **Lines are the contract, fields the accelerator (main).** [D-27, D-94, L-57] Every combat decision taken from a tally field has a line
   fallback (range from `maneuvers to` / `sets range to`, press from `presses to`, strikes from the strike lines, damage from
@@ -88,8 +88,11 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   `<vamp> currently has N stealth — …` once per (blocker, a, b) and waits for the counter. The first look against a human runs
   AFTER the reaction beat; second-look stealth, the blocker's intercept card and cancel-block land after the beat and are re-checked
   against the counter. Intercept by chat (bare `N` = total, `+N` = added) only while my action is contested.
-- **One attempt at a time.** [D-149] While a seat that may block has an attempt standing (`_standingFor`) my window waits, the
-  acting bot takes up one (`_attemptStands`), and a predator weighs after its prey's decline (`_preyDeclined`).
+- **One attempt at a time.** [D-149, R-50] My window waits while another seat's attempt stands (`_standingFor`); the acting bot takes
+  up one (`_attemptStands`), and tells a refused seat, and a silent one's decline (`_seatResigns`, `_onResign`). A predator weighs
+  after its prey's decline (`_preyDeclined`), a card holder after the target's (`_v5EagleAt`).
+- **Two of one name** can stand at one seat (allies, Childes): a line's minion is `_actorCard`, `_blockerCard`,
+  `_oppAt`, `_rushedOf` or `_ofName` with what fits the event, never a `.find` by name.
 - **The settled contest.** [O-36] A bot's standing attempt gets its verdict once the actor adds nothing (`_contestArm`); a blocker with
   nothing more ends it (`_contestPass`, `_attemptPass`); a blocker's name counts for its own attempt only.
 ### Timing
@@ -119,8 +122,7 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 ### Decisions
 - **The look-ahead rule.** [D-58; L-13] A card that sets up a later decision is played only when that decision's OWN scorer would
   take the set-up option now: build the real ctx (`_actionCtxFor`), apply only the corrections that hold before the phase starts
-  (`_actionCtxAdjust(…, ahead)`), ask `_decide` (the bare scorer, no trace row). Test a phase effect THROUGH the phase: a hook a
-  unit test calls directly proves the hook, not that the turn calls it.
+  (`_actionCtxAdjust(…, ahead)`), ask `_decide` (the bare scorer, no trace row). Test a phase effect THROUGH the phase.
 - **The self-price rule.** [R-19, D-37] A self-price mode (`selfDmg` / `selfAggr` / `selfTorpor`) is closed to every generic finder
   (`_modeUsableBy(mo, vamp, { selfPrice: true })` opens it); a new consumer pays through `_actingVamp.selfPrice` +
   `_settleSelfPrice`, which today runs at the end of the BLEED branch only.
@@ -134,9 +136,8 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 - **The ledger gate.** [R-23; L-33, L-39] An effect that moves something between two bots and shows on only one side is a bug until
   explained. Resolve an effect at its RULES moment, not when its line arrives; pair the rows before accepting an explanation for a
   total; a bleed `through` that no seat took is `VANISHED` (gate 0).
-- **Debug density.** The weighting log is dense by default (every `decide` branch renders a `why` except `react-delay`
-  and hunt-or-bleed's empty return). If it looks sparse at the table, give the early return a `why`; never fabricate reasoning in
-  `_logWeight`.
+- **Debug density.** Every `decide` branch renders a `why` (but `react-delay` and hunt-or-bleed's empty return); where the log is sparse,
+  give the early return one, never reasoning made up in `_logWeight`. Outside debug the console names no card (`conHide`).
 
 ## Where each decision lives
 | Decision | Scorer / site | Reads | Row |

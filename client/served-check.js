@@ -96,6 +96,12 @@ function states(){
 }
 /* every blob the path has had anywhere in the ref's history -> the newest commit that carried it */
 function known(file){ const seen = new Map(); changes([], [file]).forEach(c => { const b = c.set.get(file); if (b && !seen.has(b)) seen.set(b, c); }); return seen; }
+/* A server of one's own puts its own address into the page's og:image (srv-2.6.60, sharePage): that one address is read as the released one, which on the official site it is. */
+function asReleased(buf){
+  const own = new URL(BASE).host;
+  for (const at of ['https://', 'http://'].map(s => Buffer.from('content="' + s + own + '/share.jpg"'))) { const i = buf.subarray(0, 16384).indexOf(at); if (i >= 0) return Buffer.concat([buf.subarray(0, i), Buffer.from('content="https://elysium.cards/share.jpg"'), buf.subarray(i + at.length)]); }
+  return buf;
+}
 function versionOf(text){
   const m = /const VERSION\s*=\s*'(\d+\.\d+\.\d+)'/.exec(text) || /BOT_VERSION\s*[:=]\s*['"]([\d.]+)['"]/.exec(text) || /"version"\s*:\s*"([\w.+-]{1,30})"/.exec(text);
   return m ? m[1] : '';
@@ -110,7 +116,7 @@ const days = ms => { const n = Math.floor(ms / 86400000); return n < 1 ? 'less t
     let res, buf;
     try {
       res = await fetch(BASE + f.url, ASK());
-      buf = Buffer.from(await res.arrayBuffer());
+      buf = Buffer.from(await res.arrayBuffer()); if (f.need) buf = asReleased(buf);
     } catch (e) { rows.push([f.url, 'CANNOT', 'fetch: ' + String(e.cause && e.cause.code || e.message || e)]); cannot++; continue; }
     if (res.status !== 200) {
       const why = 'HTTP ' + res.status + (res.headers.get('cf-mitigated') ? ' (Cloudflare challenged this runner)' : '');

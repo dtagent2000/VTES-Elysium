@@ -29,11 +29,11 @@ until then.
 | in braces | it closes with | 23 Dec |
 |---|---|---|
 | `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47 |
-| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 38 |
+| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 18 |
-| `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 18 |
+| `{bot}` | our own code: waits for nobody | 14 |
+| `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
 
@@ -52,12 +52,12 @@ queue included, and §9.1–§9.5); the V5 sweep line's problem riders (wave 2's
 and the cards found on the way of `specs/spec-card-sweep-2026-11-18.md` §4.3: *sweep §4.3*; its row C's misreads and known misses,
 §4: *sweep §4*); RULINGS' card gaps O-3, O-4, O-21, O-23 and O-24 (stubs stay there). The criterion: a line about how a card is
 read or played (its data, a finder's gate on it, a reader of its play, its record) moved; decision, ledger and estimate lines
-stayed (O-12's steal pair, now 12.11; BOARD's locked routes but their Eyes of the Wild rider, 10.12). The specs keep their text as history.
+stayed (O-12's steal pair, closed in v0.7.3; BOARD's locked routes but their Eyes of the Wild rider, 10.12). The specs keep their text as history.
 What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; 15: the tests' own debts, 23 Dec; Claude orders the rounds, D-137).
-Active entries: 11.21 and 12.11, each small; they go with the next bot release, and 8.11 and 11.20 with them (BOARD). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+Active entries: 11.24, twice in 240 matches (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
@@ -75,10 +75,6 @@ level is stored at the employ and read by every reader of an attached retainer (
   comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (Puppet Master
   and Graverobbing take a vampire to another seat with its retainer, but the holder is still the vampire that employed it) · no marker =
   basic, once the client writes the marker on a human's retainer. {event}
-- **1.6 An equipment that gives its bearer nothing** — Bowl of Convergence ("The bearer with Auspex [aus] gets +1 intercept") was equipped by
-  Rosalina Cortez, who has no Auspex, and fetched for her by Magic of the Smith: once each in 288 fresh deals of the starters. Legal, and
-  worth nothing. The needs audit (`ana-req.py`) calls it a card played without its requirement, which it is not. [the board gone through, 23 Dec] ·
-  reachable (tremere ×1) · the equip price asks the bearer for the line's discipline; the audit reads "the bearer with" as no requirement. {bot}
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
@@ -289,11 +285,6 @@ a legal play the bot refuses.
   the crypt's `flight`; Pounce needs Flight). [pilot] · latent. {card}
 - **8.10 Over-strict: hosts** — allies are never offered as hosts for a card on a minion. [pilot; w3] · reachable. (The hunting
   grounds' half was fixed in v0.7.0.) {card}
-- **8.11 A stealth below 0 reads as 0 when the target decides** — since v0.7.1 `stealthA` is the larger of the counter and the toll's mark
-  (`Math.max(…, p._tollA | 0)`), and without a toll the mark is 0: the decision's own rule for a negative stealth (R-38: every minion blocks it)
-  is never reached. The section that holds the rule calls the decision by hand and stayed green. [main's replies of 17 Oct read again, 23
-  Dec] · reachable (ministry ×1: Codex of the Edenic Groundskeepers, "-2 stealth during bleed actions") · the mark counts only when there is
-  a toll, and a case that goes through the window. {bot}
 
 ## 9. Key and compiler shapes
 A key the compiler writes and a reader reads in another shape, or a sentence shape the compiler misreads or skips.
@@ -457,20 +448,24 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
   answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
   on the wire (`_wired`) is not taken. {event}
-- **11.20 Eagle's Sight [AUS] beside the target's own block** — two bots attempt to block one bleed in the same moment: the acting bot takes the
-  first and refuses the second (`second-attempt`), but tells only a person so, and after "block succeeds" both fight the acting vampire. By the
-  rules the target decides first. [the review of v0.7.2, one match in 50 with salubri; older than it] · reachable (salubri) · a refusal a bot
-  reads too (part C's `refuse`), and Eagle's Sight only when the target has declined. {bot}
-- **11.19 A silent person's clock ends the window for the predator too** — a bot's undirected action asks the prey first and the predator once
-  the prey has declined (D-149). A person who is the prey and says nothing lets the clock run out: the action goes on, and a bot predator
-  has never been asked (`_askTimeout`). [v0.7.2, counting who answers] · human · the end of the clock is the prey's decline: a word the
-  predator reads, and a time of its own. {event}
-- **11.21 Two vampires with one name** — a vampire in torpor enters no combat (v0.7.2), and my blocker looks the acting one up by its name:
-  with a second Childe of the Revolution in torpor, the block of the ready one ended without a combat on my side, while the acting bot
-  waited 80 seconds for an opponent and fought alone. Once in 240 matches at five seats; it is the only time that rule fired at all, and
-  7 of the 240 had two of the name in play. [the series of v0.7.2 read again, 23 Dec] · active (tzimisce) · no combat only when none of that name is
-  ready. Some thirty places look another seat's minion up by its name (`_seatCards(…).find`): read them with two of a name in mind; the event's
-  `by` carries the card's id (part C). {bot}
+- **11.19 A prey who says nothing at a person's action** — an undirected action is the prey's to block first, and a bot predator speaks when the prey has
+  declined (D-149). A bot that acts counts the end of a silent person's time as that word and says it since v0.7.3 (`NAME resigns the attempt to block (no
+  answer).`). A person who acts says "It resolves", and a bot predator has never been asked, nor a bot with Eagle's Sight [AUS]. [v0.7.2, counting who
+  answers] · human · the acting side's word for it, from a person's client too: the same line, or part C's `no`. {event}
+- **11.22 A line that means one of two** — a seat can hold two ready minions of one name (Childe of the Revolution, most allies). Since v0.7.3 the
+  state says which one a line means: who is locked, which one bears the card, whose id stands on the combat's counter. Not yet at the line of a person who acts:
+  their client sends the board 0.6 to 1.5 s after it, and until then the lock points at the other one. Where the state does not say, the bots agree or count one:
+  a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat begins; "NAME
+  cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body. [v0.7.3] · reachable
+  (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
+- **11.23 A person whose card lets them block another's action has little time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
+  150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" until then, and during the
+  target's window, gives them as long as they want; but nobody asks them. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may
+  still block, and by what right (part C). {event}
+- **11.24 A reduction between a modifier's two lines** — "VAMP plays CARD: +1 bleed." and "VAMP adds +1 bleed (= 3)." leave 200 ms apart, and the
+  target's own reaction can fall between them: Protected District took 3 off a bleed it still read as 2 ("now 0"), the second line added its 1, and the
+  target paid 1 for a bleed that the acting bot resolved at 0. [the five-deck series of v0.7.3, matches 67 and 194; v0.7.2 does the same] · active (nosferatu against
+  ministry) · a reaction waits for the total that the first line promises. {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -499,11 +494,6 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **12.10 A strike pressed before a bot in another tab has opened its round** is lost, by main's report; not reproduced, and every place where
   the line could be dropped has been read. A log is asked for (the v0.7.2 handoff, §3). [main, 22 Dec] · human · the combat's id, and the
   question a strike answers (part C §9.3, §9.4). {event}
-- **12.11 A steal takes more than an ally has** — `_stealAvail` knows no ally's life, so Theft of Vitae [THA] at an ally with 1 life moves 2:
-  "this effect moves blood counters or life counters from the target" [rulebook:steal-blood]. 11 of 528 matches had the pair (Underbridge
-  Stray), and in 6 of them the thief gained a blood that was not there. (The audit's other pairs, a steal under Majesty, are thieves at their
-  capacity: nothing gained, only the row.) [BOARD's steal pair, counted 23 Dec] · active (tremere) · the ally's life counters read as its blood is; the row
-  says what was gained, and `ana-gates.py`'s lead line names this entry. {bot}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).
@@ -545,6 +535,10 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   brings, or the commit takes the body that was judged (`_pickBlocker`, both paths). {choice}
 - **13.16 A rush at a vampire with Fame on it** has a flat bonus among the targets, not a price in the pool it takes from the vampire's owner. [O-10, BOARD's Fame chain; the chain itself
   runs] · reachable (nosferatu, brujah). {choice}
+- **13.17 The card after an action is weighed before the action is seen** — at a table's pace the bot's own "It resolves" stands in its queue for up to 7 s, and it weighs
+  Freak Drive or a location's lock meanwhile, on the pool it had before its bleed ousted the prey ("survival" at 6 pool, with 6 more on the way). [v0.7.3's first try at 11.23,
+  where every bot waited for its phrase: 24 of the 240 parted, 21 of them at Freak Drive, and a match took as long as before] · reachable (ventrue, tremere) · the bot weighs when its
+  phrase has left, as it does since v0.7.3 where a person sits. {choice}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

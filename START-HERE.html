@@ -37,7 +37,7 @@
 <main>
   <h1>ELYSIUM</h1>
   <p class="sub">A digital table for Vampire: The Eternal Struggle</p>
-  <p class="vline">Version 1.9 &nbsp;·&nbsp; free &nbsp;·&nbsp; no account &nbsp;·&nbsp; everything runs in the browser</p>
+  <p class="vline">Version 2.0 &nbsp;·&nbsp; free &nbsp;·&nbsp; no account &nbsp;·&nbsp; everything runs in the browser</p>
 
   <section>
     <span class="tag">The easy way — no server at all</span>
@@ -45,7 +45,7 @@
     <ol>
       <li>Open <a href="https://elysium.cards">elysium.cards</a>. The first time you land in <b>Lite</b> mode — online play on a Classic open table, nothing extra. The small <b>Lite | Full</b> pill (and the <b>?</b> beside it) in the corner of the start card switches to <b>Full</b>: the Deck Lab, offline hotseat, bots (alpha), animations and every option.</li>
       <li><b>Create game</b> — a name for you, a name for the room, a password if you want one; the <b>Game settings</b> fold has the match clock, the reaction timer, board style (Classic: <b>Suggested table setup</b> seats everyone around the table; <b>Table layout: Large cards</b> draws the cards larger for the discreet panel), helpers (Full), and an optional <b>referee password</b> for the table. Share the room name (and password) with your friends.</li>
-      <li>Your friends click <b>Join game</b>, pick your room in the list — or type its name — import a deck, take a seat, click Ready. Play.</li>
+      <li>Your friends click <b>Join game</b>, pick your room in the list — or type its name — import a deck and take a seat. When everybody has both, press <b>Start game</b>.</li>
     </ol>
     <p class="note">Everything below is for tables that want their <b>own</b> server — on a LAN, over Tailscale, or through a tunnel. Same client, same game; you just run <code>elysium-server.js</code> yourself.</p>
   </section>
@@ -55,7 +55,7 @@
     <p class="big">One person at the table runs the server. This is all of it:</p>
     <ol>
       <li><b>Install Node.js</b> (the engine that runs the server): go to <a href="https://nodejs.org">nodejs.org</a>, download the <b>LTS</b> version, run the installer and click through with the defaults. Done in two minutes.</li>
-      <li><b>Download the Elysium files from the project's GitHub page</b> (the same place this guide lives) <b>and put them in a folder of their own</b>: the server <code>elysium-server.js</code>, the client <code>elysium-vtes-bord.html</code>, the launchers (<code>start-elysium</code>, <code>start-elysium-guided</code> and <code>start-cloudflare-tunnel</code> for your system), and — if your table wants bot opponents in hotseat — <code>elysium-bot.js</code>, <code>elysium-cardfx.json</code> / <code>.js</code>, <code>elysium-twd-profile.json</code> / <code>.js</code> and <code>elysium-twd-archetypes.json</code> / <code>.js</code> (see <code>START-HERE-BOTS.html</code>). The card database and card images are fetched by the client from KRCG (<code>static.krcg.org</code>) as it runs; nothing of theirs is shipped here.</li>
+      <li><b>Download the Elysium files from the project's GitHub page</b> (the same place this guide lives) <b>and put them in a folder of their own</b>: the server <code>elysium-server.js</code>, the client <code>elysium-vtes-bord.html</code>, the launchers (<code>start-elysium</code>, <code>start-elysium-guided</code> and <code>start-cloudflare-tunnel</code> for your system), and — if your table wants bot opponents — <code>elysium-bot.js</code>, <code>elysium-cardfx.json</code> / <code>.js</code>, <code>elysium-twd-profile.json</code> / <code>.js</code> and <code>elysium-twd-archetypes.json</code> / <code>.js</code> (see <code>START-HERE-BOTS.html</code>). The card database and card images are fetched by the client from KRCG (<code>static.krcg.org</code>) as it runs; nothing of theirs is shipped here.</li>
       <li><b>Start the server:</b><br>
         <b>Windows</b> — double-click <code>start-elysium.bat</code>.<br>
         <span class="note" style="display:block;margin:4px 0">Want a <b>server password</b> (a locked door for the whole server), a <b>server referee key</b> (only needed if you want to restrict who may create rooms), or a <b>single-room server</b>? Double-click <code>start-elysium-guided</code> instead — it asks a few questions and starts with the right options. The plain launcher stays the zero-questions default.</span>
@@ -73,7 +73,7 @@
     <ol>
       <li><b>Open the address in your browser</b> — e.g. <code>http://192.168.1.42:8123</code> or a Tailscale address. The game loads instantly; nothing is installed.</li>
       <li>Click <b>Join game</b> (on the start card, or under ☰ → Play). The server address is already filled in and the room list appears by itself: click your host's room — or type its name and the password you were given.</li>
-      <li><b>Join room.</b> Import your deck (or take a starter deck), take a seat, click Ready — and play.</li>
+      <li><b>Join room.</b> Import your deck and take a seat; the host starts the game. No deck yet? In <b>Full</b> mode, <b>✎ Deck lab</b> in the lobby has the starter decks.</li>
     </ol>
     <p class="note">Just want to watch? Tick <i>Join as spectator</i> and you'll see the whole table without being able to touch anything. Judging a tournament? <i>Join as referee</i> (Full mode) with the referee password the host set for the table gives you the same seatless view plus the host's tools — pausing turns, adjusting the clock, ousting, passing for others — for that table only.</p>
     <p class="note"><b>Prefer your own copy?</b> You can also download the client file <code>elysium-vtes-bord.html</code> from the project's GitHub page and open it straight from your computer (just double-click it) — then <b>Join game → Local server</b> and type the host's address yourself. Your saved decks and downloaded card images then live with <i>your</i> file and survive between game nights, and a local <code>images/</code> folder next to it works too.</p>
@@ -102,7 +102,7 @@
       <li><b>Start the tunnel:</b> Windows — double-click <code>start-cloudflare-tunnel.bat</code>; macOS — double-click <code>start-cloudflare-tunnel.command</code> (same first-time right-click → <i>Open</i> as above); Linux — <code>bash start-cloudflare-tunnel.sh</code>. After a few seconds the tunnel address appears, printed in a big banner — and lands <b>on your clipboard</b> automatically (Windows/macOS; Linux too if <code>xclip</code> is installed).</li>
       <li><b>Paste the address to your players</b> (Ctrl+V). They open it in any browser and connect as normal. Elysium automatically uses an encrypted connection when served over https.</li>
     </ol>
-    <p class="note">The tunnel address is temporary and changes every time you start it. Closing the tunnel window disconnects guests, but the server and room stay alive — start the tunnel again, share the new address, and everyone reconnects automatically. Don't open a port on your router — that's the road we advise against.</p>
+    <p class="note">The tunnel address is temporary and changes every time you start it. Closing the tunnel window disconnects guests, but the server and room stay alive — start the tunnel again and share the new address. Everyone opens that one and joins under the same name, and the seats are there. Don't open a port on your router — that's the road we advise against.</p>
     <p class="note">Tip: set your computer to <b>never sleep</b> while hosting (Windows: Settings → System → Power; macOS: System Settings → Displays/Battery → prevent sleeping). The Elysium server survives sleep just fine, but the tunnel connection may not — if it drops, restart the tunnel and share the new address.</p>
   </section>
 

@@ -45,6 +45,8 @@ Without it a person's line in that rig throws in the bridge. A bot hears its own
 - **A rescue of yours** takes the person's share of the blood from their vampire (W38), so your chat need not ask for it.
 - **The spec changed in fourteen small points**, all in its section 11 with the reason. The ones you would trip over are in section 2 above.
 - **Ours to you:** which step do you take first, and does anything in the examples not say what you need?
+- **Your v0.7.3 is beside it** (its handoff of 23 December): the guide is embedded, our canary holds the new uses of `resigns the attempt to block`, and the Stage reads both (§1): from the seat that acts, `(one block attempt at a time)` leaves the attempt that stands alone, and
+  `(no answer)` and `(nothing to block with)` are that Methuselah's No. Our page does not write the two for a person who acts yet; where a person goes on over a silent prey, your bots still hear `It resolves` and nothing before it. Nothing at the Stage resolves by itself, so an attempt that comes after the target's word (§2) has the time it takes a person to press.
 
 ## 7. An example of every kind
 From a real page at a table with two bots, as the seat of `Trainbot` got them. `say n` is a phrase; everything else a `log`. PROTOCOL §12.3 has a shorter list that our canary holds to the core and to the line.
