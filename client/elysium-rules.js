@@ -1313,7 +1313,7 @@ const RULES=(function(){
         if(live && a.step==='fight' && by!==a.by) return st;                                      // another seat's words during a combat start nothing
         { const m={ name:f.name, cid:f.cid }, k=f.kind==='bleed' || f.kind==='political' ? f.kind : null, again=f.twin ? null : (k && did(st, by, m, k)) ? k : (f.card && did(st, by, m, f.card)) ? 'card' : null;
           st.act=begin(st, by, f, T); st.n=st.act.n; st.bar=null; st.said=null; st.terms=null; if(again) st.act.again=again; st.did=(st.did||[]).concat([{ by, name:f.name||null, cid:f.cid||null, kind:st.act.kind, card:f.card||null, twin:f.twin||undefined }]).slice(-60); } return st; }
-      case 'add': if(live && a.kind==='bleed'){ a.amt=f.total>0 || !f.n ? int(f.total) : a.amt+f.n; if(f.n) note({ what:'bleed', n:f.n, name:f.name }); } return st;
+      case 'add': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? int(f.total) : a.amt+int(f.n); if(f.n) note({ what:'bleed', n:f.n, name:f.name }); } return st;
       case 'reduce': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? f.total : Math.max(0, a.amt-f.n); note({ what:'reduce', n:f.n, name:f.name, card:f.card }); } return st;
       case 'bounce': note({ what:'bounce', to:f.to, name:f.name }); return st;                    // the re-announce that follows moves the target
       case 'fizzle': if(live && mine){ a.amt=0; over(a,'success',f.card); } return st;             // the bleed is not successful, the action is [LSJ 19980105]
@@ -2251,7 +2251,7 @@ const RULES=(function(){
      act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
      T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
   const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0', bleedOf:'1.4.0', tally:'1.4.0', lands:'1.4.0', turn:'1.4.0', inStep:'1.4.0', unlockPhase:'1.4.0', holder:'1.4.0', contest:'1.4.0', contested:'1.4.0', trait:'1.4.0' };
-  const { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }=(function(){
+  const { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }=(function(){
     const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
     const bench=P=>{ const R=[], bad=(c, t)=>{ R.push(no(c, t, P)); }, hazy=t=>{ R.push(dunno(t, P)); }; return { bad, hazy, say:(v, c, t, u)=>{ if(v===true) bad(c, t); else if(v===null) hazy(u||t); }, end:x=>{ const r=R.find(y=>y.ok===false)||R[0]; return r ? Object.assign(r, x) : yes(Object.assign({}, P, x)); } }; };   // the reasons as they are found; a no goes before what cannot be told
     const any3=L=>L.some(x=>x===true) ? true : L.some(x=>x===null) ? null : false, all3=L=>L.some(x=>x===false) ? false : L.some(x=>x===null) ? null : true;       // or, and: with a third value for what cannot be told
@@ -2394,10 +2394,11 @@ const RULES=(function(){
        cancelled as it was played) }]. T: { pool:{ seat: n } }. Every part is asked for its condition each time, for it may begin or cease to hold at any moment of the action, by a new target or not [ANK 20191025]: one that is lost no longer counts against the limit [RTR 20191031] [ANK 20211019-2], one that does nothing yet does not either and
        may do it later [PIB 20110817], and when it does while another limited one counts, both do [ANK 20191024]. The sum may stand below 0 on its way, as stealth, intercept and strength may: -2 and then +3 on a bleed of 1 is 2 [LSJ 20080519] [ANK 20251125]. limited: one is increasing the bleed, so no other may be played [rulebook:bleed] [advanced:3.7.1]; one that was cancelled is not [ANK 20191023].
        What caps the pool that a bleed burns (act.most) does not change its amount [advanced:3.7.1.2] */
-    function bleedOf(act, T){
+    function bleedOf(act, T){ const o=bleedSum(act, T); return { n:o.n===null ? null : Math.max(0, o.n), limited:o.limited }; }
+    function bleedSum(act, T){                                                                    // ... and the sum itself, which may stand below 0: whoever adds the next part adds it to this
       if(!act || act.base===undefined) return { n:null, limited:null }; const pool=((T||{}).pool||{})[(act.tg||[])[0]]; let n=int(act.base), known=true, lim=false;
       (act.bl||[]).forEach(x=>{ const v=x.out ? false : all3([x.on===undefined ? true : x.on, x.low===undefined ? true : pool===undefined ? null : int(pool)<=x.low]); if(v===false) return; const up=!!x.limited && x.n>0; if(v===null){ known=false; if(up && !lim) lim=null; return; } n=x.to===undefined ? n+int(x.n) : Math.min(n, x.to); if(up) lim=true; });
-      return { n:known ? Math.max(0, n) : null, limited:lim };
+      return { n:known ? n : null, limited:lim };
     }
     /* 12. The count of a referendum. ballots: what has been cast, a vampire's: { id, zone (where it was as it cast), side:'for'|'against'|'abstain', title (the votes of its title), more (what it has beside them, + or -), ballot (it is a priscus), barred (it may not vote in this one) }, and a Methuselah's own: { seat, from:'card'|'edge'|.., side, n }.
        cuts: what cards have done to them since: { id, or all:true; title:-1 ('its title is worth 1 less'), votes:-1 ('gets -1 vote'), mute:true (it is made to abstain), side (its votes are changed: the last one says [LSJ 20090304-2]) }.
@@ -2510,7 +2511,7 @@ const RULES=(function(){
       if(T.edge===seat) then.unshift({ do:'edge', pool:1, must:false }); up.filter(c=>c.stun).forEach(c=>then.push({ do:'stun', id:c.id, must:true })); fights.forEach(x=>then.push({ do:'contest', id:x.id, name:x.name, unlock:x.unlock, must:true })); const N=T.titled||[]; contest(T).forEach((x, i)=>{ if(N[i].seat===seat && x.unlock) then.push({ do:'title', id:x.id, unlock:x.unlock, must:true }); });
       return { first, then, stay };
     }
-    return { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }; })();
+    return { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }; })();
 
   /* ---------- 16. The cards in play, from the card file ----------
      A card that lies on the table has lines (planning/SPEC-A-cards.md, section 4): `use`, what somebody MAY do with it; `then`, what happens by itself; `holds`, what is true as long as it lies there. They come from
@@ -3213,7 +3214,7 @@ const RULES=(function(){
            said, usable, players, need, meets, isA, flies, bars, mayUse, lacks, misses, bleeds, atOnce, several, join, cost, tolls, toll, bill, want, clansIn, isPlace, stays, puts, perhaps, counters, 
            pair, brings, helps, leaves, stillSo, aim, suits, unfit, unfitThing, rushes, rushedBy, rushOne, rushAll, among, replaceWhen, holds, due, DISC, hear, read, cardNamed, demands, folk, termSays, termsText, readTerms, 
            fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, plays, lying:LIES.lying,
-           ROWS, stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, combats, bleedOf, tally, lands, turn, ROUND, inStep, unlockPhase, holder,
+           ROWS, stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder,
            contest, contested, trait,
            inplay:INPLAY, cards:INPLAY.cards, uses:INPLAY.uses };
 })();

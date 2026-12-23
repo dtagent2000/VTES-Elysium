@@ -4888,7 +4888,7 @@ const RULES=(function(){
         if(live && a.step==='fight' && by!==a.by) return st;                                      // another seat's words during a combat start nothing
         { const m={ name:f.name, cid:f.cid }, k=f.kind==='bleed' || f.kind==='political' ? f.kind : null, again=f.twin ? null : (k && did(st, by, m, k)) ? k : (f.card && did(st, by, m, f.card)) ? 'card' : null;
           st.act=begin(st, by, f, T); st.n=st.act.n; st.bar=null; st.said=null; st.terms=null; if(again) st.act.again=again; st.did=(st.did||[]).concat([{ by, name:f.name||null, cid:f.cid||null, kind:st.act.kind, card:f.card||null, twin:f.twin||undefined }]).slice(-60); } return st; }
-      case 'add': if(live && a.kind==='bleed'){ a.amt=f.total>0 || !f.n ? int(f.total) : a.amt+f.n; if(f.n) note({ what:'bleed', n:f.n, name:f.name }); } return st;
+      case 'add': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? int(f.total) : a.amt+int(f.n); if(f.n) note({ what:'bleed', n:f.n, name:f.name }); } return st;
       case 'reduce': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? f.total : Math.max(0, a.amt-f.n); note({ what:'reduce', n:f.n, name:f.name, card:f.card }); } return st;
       case 'bounce': note({ what:'bounce', to:f.to, name:f.name }); return st;                    // the re-announce that follows moves the target
       case 'fizzle': if(live && mine){ a.amt=0; over(a,'success',f.card); } return st;             // the bleed is not successful, the action is [LSJ 19980105]
@@ -5709,7 +5709,7 @@ const RULES=(function(){
      act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
      T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
   const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0', bleedOf:'1.4.0', tally:'1.4.0', lands:'1.4.0', turn:'1.4.0', inStep:'1.4.0', unlockPhase:'1.4.0', holder:'1.4.0', contest:'1.4.0', contested:'1.4.0', trait:'1.4.0' };
-  const { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }=(function(){
+  const { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }=(function(){
     const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
     const bench=P=>{ const R=[], bad=(c, t)=>{ R.push(no(c, t, P)); }, hazy=t=>{ R.push(dunno(t, P)); }; return { bad, hazy, say:(v, c, t, u)=>{ if(v===true) bad(c, t); else if(v===null) hazy(u||t); }, end:x=>{ const r=R.find(y=>y.ok===false)||R[0]; return r ? Object.assign(r, x) : yes(Object.assign({}, P, x)); } }; };   // the reasons as they are found; a no goes before what cannot be told
     const any3=L=>L.some(x=>x===true) ? true : L.some(x=>x===null) ? null : false, all3=L=>L.some(x=>x===false) ? false : L.some(x=>x===null) ? null : true;       // or, and: with a third value for what cannot be told
@@ -5852,10 +5852,11 @@ const RULES=(function(){
        cancelled as it was played) }]. T: { pool:{ seat: n } }. Every part is asked for its condition each time, for it may begin or cease to hold at any moment of the action, by a new target or not [ANK 20191025]: one that is lost no longer counts against the limit [RTR 20191031] [ANK 20211019-2], one that does nothing yet does not either and
        may do it later [PIB 20110817], and when it does while another limited one counts, both do [ANK 20191024]. The sum may stand below 0 on its way, as stealth, intercept and strength may: -2 and then +3 on a bleed of 1 is 2 [LSJ 20080519] [ANK 20251125]. limited: one is increasing the bleed, so no other may be played [rulebook:bleed] [advanced:3.7.1]; one that was cancelled is not [ANK 20191023].
        What caps the pool that a bleed burns (act.most) does not change its amount [advanced:3.7.1.2] */
-    function bleedOf(act, T){
+    function bleedOf(act, T){ const o=bleedSum(act, T); return { n:o.n===null ? null : Math.max(0, o.n), limited:o.limited }; }
+    function bleedSum(act, T){                                                                    // ... and the sum itself, which may stand below 0: whoever adds the next part adds it to this
       if(!act || act.base===undefined) return { n:null, limited:null }; const pool=((T||{}).pool||{})[(act.tg||[])[0]]; let n=int(act.base), known=true, lim=false;
       (act.bl||[]).forEach(x=>{ const v=x.out ? false : all3([x.on===undefined ? true : x.on, x.low===undefined ? true : pool===undefined ? null : int(pool)<=x.low]); if(v===false) return; const up=!!x.limited && x.n>0; if(v===null){ known=false; if(up && !lim) lim=null; return; } n=x.to===undefined ? n+int(x.n) : Math.min(n, x.to); if(up) lim=true; });
-      return { n:known ? Math.max(0, n) : null, limited:lim };
+      return { n:known ? n : null, limited:lim };
     }
     /* 12. The count of a referendum. ballots: what has been cast, a vampire's: { id, zone (where it was as it cast), side:'for'|'against'|'abstain', title (the votes of its title), more (what it has beside them, + or -), ballot (it is a priscus), barred (it may not vote in this one) }, and a Methuselah's own: { seat, from:'card'|'edge'|.., side, n }.
        cuts: what cards have done to them since: { id, or all:true; title:-1 ('its title is worth 1 less'), votes:-1 ('gets -1 vote'), mute:true (it is made to abstain), side (its votes are changed: the last one says [LSJ 20090304-2]) }.
@@ -5968,7 +5969,7 @@ const RULES=(function(){
       if(T.edge===seat) then.unshift({ do:'edge', pool:1, must:false }); up.filter(c=>c.stun).forEach(c=>then.push({ do:'stun', id:c.id, must:true })); fights.forEach(x=>then.push({ do:'contest', id:x.id, name:x.name, unlock:x.unlock, must:true })); const N=T.titled||[]; contest(T).forEach((x, i)=>{ if(N[i].seat===seat && x.unlock) then.push({ do:'title', id:x.id, unlock:x.unlock, must:true }); });
       return { first, then, stay };
     }
-    return { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }; })();
+    return { stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, onward, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder, contest, contested, trait }; })();
 
   /* ---------- 16. The cards in play, from the card file ----------
      A card that lies on the table has lines (planning/SPEC-A-cards.md, section 4): `use`, what somebody MAY do with it; `then`, what happens by itself; `holds`, what is true as long as it lies there. They come from
@@ -6671,7 +6672,7 @@ const RULES=(function(){
            said, usable, players, need, meets, isA, flies, bars, mayUse, lacks, misses, bleeds, atOnce, several, join, cost, tolls, toll, bill, want, clansIn, isPlace, stays, puts, perhaps, counters, 
            pair, brings, helps, leaves, stillSo, aim, suits, unfit, unfitThing, rushes, rushedBy, rushOne, rushAll, among, replaceWhen, holds, due, DISC, hear, read, cardNamed, demands, folk, termSays, termsText, readTerms, 
            fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, plays, lying:LIES.lying,
-           ROWS, stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, combats, bleedOf, tally, lands, turn, ROUND, inStep, unlockPhase, holder,
+           ROWS, stands, outcome, mayAttempt, printed, awake, mayReact, goesOn, combats, bleedOf, bleedSum, tally, lands, turn, ROUND, inStep, unlockPhase, holder,
            contest, contested, trait,
            inplay:INPLAY, cards:INPLAY.cards, uses:INPLAY.uses };
 })();
@@ -8710,7 +8711,7 @@ function playWhen(F, md, c, now){                                               
 function playThen(now){                                                            // the table as RULES.amiss reads it, the same for every card and every minion
   const a=now.a, me=stgMe(), T=stgT(), Q=a && a.step==='attempt' ? RULES.ask(stgS(), T, { mode:avr.mode, a:avr.a|0, b:avr.b|0 }) : null, L=a ? (a.log||[]) : [], P=L.filter(x=>x.what==='play' && x.card!==a.card);
   return { me, T, a, pool:a && a.tg && a.tg[0] ? stgPool(a.tg[0]) : 0, late:now.late, fight:now.fight, begun:stgBegun(a), need:Q ? Q.what : null, acting:playSeen(a), blocker:playSeen(a && (a.att||a.blocker)), edge:!!state.edge, purse:state.pool|0, turn:net.turnNo||state.turn||1, plays:stg.plays||[],
-    regular:L.some(x=>/^(?:stealth|intercept|reduce|bounce)$/.test(x.what)) || P.some(x=>!stgMoment(x).announced), limited:!!a && P.concat([{ by:a.by, card:a.card, lvl:a.lvl }]).some(x=>x.by===a.by && !!stgMoment(x).limited && stgBlAt(x, a.tg[0])!==0) };
+    regular:L.some(x=>/^(?:stealth|intercept|reduce|bounce)$/.test(x.what)) || P.some(x=>!stgMoment(x).announced), limited:!!a && a.kind==='bleed' && stgBlNow(a).limited===true };
 }
 function playSeen(x){ const c=x && stgCard(x.by, x.cid, x.name); return c && c.name && !c.faceDown ? playMinion(c, x.by) : null; }                     // a minion the action names ({ by, cid, name }), if it can be seen: a bot's board may still show it face down
 function stgMoment(x){ const i=x.card && cardInfo && cardInfo.get(norm(x.card)); return i && i.text ? RULES.moment(i.text, stgModeOf(x.card, x.lvl)) : {}; }   // the moment of a card that has been played, at the level its line names
@@ -9531,7 +9532,7 @@ function minionAct(c, verb, fxv, resolve=true, undir=false){ if(mpOfflineRefuse(
 function minionBleed(c, n){ if(mpOfflineRefuse('act')) return; const n0=stgS().n; pushUndo(); dfxCancel(); actStart(c); resolvePlayedActions();   // v2.6.16 Bleed X: act()'s batch-close + autoLock semantics, but the amount rides BOTH the log line and the lock-clone's verb string -- fx `verb` is free text (<=40 chars server-side), so remote clones show the number with zero fx-protocol changes
              const _tn=bleedTargetShortRef(); if(conv.autoLock && !c.locked){ setLocked(c, true, 'bleeds for '+n+(_tn?' \u2192 '+_tn:'')); } evWith(()=>evAct(c), ()=>{ log(cardRefCap(c)+' bleeds for '+n+'.'+bleedTargetSuffix()); }); tutNotify('minion-action', 'bleeds'); _avrLastBleed=n; _cmbLastAct=c.id; _avrBleedCid=c.id; stgBegan(n0); }   // v2.6.187: + which minion bled (the ring's +Bleed)
 function stgBegan(n0){ const a=stgAct(); if(a && a.n!==n0 && a.by===stgMe()){ undoNote('act', a.n); undoNote('did', { turn:stgS().turn, L:(stgS().did||[]).slice(0,-1) }); } }   // v2.6.195: my action began in this step: Undo ends it (stgUndone)
-function minionBleedAdd(c, x){ if(mpOfflineRefuse('add to the bleed')) return; pushUndo(); const t=Math.min(99,(_avrLastBleed|0)+x); _avrLastBleed=t; undoNote('add', x);   // v2.6.18: announce a bleed INCREMENT (Conditioning & co land after the base announce) -- running total is batch-scoped
+function minionBleedAdd(c, x){ if(mpOfflineRefuse('add to the bleed')) return; pushUndo(); const t=Math.max(0, Math.min(99,stgBlSum()+x)); _avrLastBleed=t; undoNote('add', x);   // v2.6.18: announce a bleed INCREMENT (Conditioning & co land after the base announce) -- running total is batch-scoped
              const vb='adds +'+x+' bleed (= '+t+')'; cardFx(c, 'lock', { verb: vb });   // presentational clone only (cardFx is state-free and broadcasts itself); the minion is already locked from the base bleed, no batch close, no autoLock
              log(cardRefCap(c)+' adds +'+x+' bleed (= '+t+').'+bleedTargetSuffix()); tutNotify('bleed-add'); }
 function minionReduce(c, x, who){ if(mpOfflineRefuse('reduce the bleed')) return; pushUndo(); undoNote('red', x); dfxCancel();   // v2.6.159 (bot v0.6.201's ask, the owner, 16 Oct): the BLED player's reaction -- a reduction card the bots may not know; the line says by how much, and a bot bleeding you lowers its bleed (a bleed of 0 moves no Edge). A reaction, not an action: no lock, no batch close (the bleed is still live), no target suffix (the bot's L12.reduceBy ends at the period); it ends the Reaction window like Block does
@@ -19194,7 +19195,7 @@ function stgUndone(e, back){                                                    
   const me=stgMe(), m=e.m||{}, j=e.j||{}, L=stgS().act, id=x=>x && x.id!==undefined ? x.id : x, mine=x=>!!x && (x.seat===undefined || x.seat===me); stg.notes=(stg.notes||[]).filter(x=>x.seat!==me || !(x.at>=e.at)); if(stg.left && stg.left.seat===me && back.some(i=>(state.cards.get(i)||{}).name===stg.left.card)) stg.left=null; if(stg.over && stg.over.e && stg.over.e[me]===e) stg.over=null;
   stg.used=(stg.used||[]).filter(x=>!(mine(x) && back.indexOf(id(x))>=0)); (m.used||[]).forEach(x=>{ const k=mine(x) && state.cards.get(id(x)); if(k && k.zone==='ready' && !k.host && !stg.used.some(y=>mine(y) && id(y)===k.id)) stg.used=stg.used.concat([x]); });   // a used card that is on the table again goes when its time comes
   if(stg.wait) stg.wait=stg.wait.filter(w=>!(mine(w) && back.indexOf(w.cid)>=0)); if(j.far) useBack(j.far); if(stg.left && stg.left.seat===me && stg.left.on!==undefined && e.at<=(stg.left.at||0)) stg.left=null;
-  if(!L) return; const log1=(L.log||[]).slice(), k=j.play ? log1.map(x=>x.what==='play' && x.by===me && x.card===j.play).lastIndexOf(true) : -1; if(k>=0) log1.splice(k,1); if(j.play && stg.plays){ const q=stg.plays.map(x=>x.by===me && x.card===j.play).lastIndexOf(true); if(q>=0) stg.plays=stg.plays.filter((x, i)=>i!==q); }   // it was not played in this action after all, nor in this turn
+  if(!L) return; const log1=(L.log||[]).slice(), k=j.play ? log1.map(x=>x.what==='play' && x.by===me && x.card===j.play).lastIndexOf(true) : -1; if(k>=0) log1.splice(k,1); if(j.add>0 && !j.again){ const i=log1.map(x=>x.what==='bleed' && x.by===me && x.n===j.add).lastIndexOf(true); if(i>=0) log1.splice(i,1); } if(j.play && stg.plays){ const q=stg.plays.map(x=>x.by===me && x.card===j.play).lastIndexOf(true); if(q>=0) stg.plays=stg.plays.filter((x, i)=>i!==q); }   // it was not played in this action after all, nor in this turn
   stg.st=Object.assign({}, stgS(), { act:Object.assign({}, L, { log:log1, undone:false }) }); if(j.did && j.did.turn===stgS().turn) stg.st.did=j.did.L;   // the minion has not acted [advanced:3.5.1]
   if(m.n===L.n){ if(L.by===me) stg.mods=m.mods; if(stg.bounce && !m.bounce) stg.bounce=null; stg.icp=m.icp; stg.woke=m.woke; stg.paid=m.paid; stg.cv=m.cv; if(m.at && stg.at && stg.at.n===m.at.n && m.at.s[me]) stg.at.s[me]=m.at.s[me]; }
   const a=stgAct(); if(!a) return; if(j.act===a.n){ stg.deed=null; stg.pend=null; stgCallOff(a); stg.over=null; return; } if(m.n!==a.n) return;
@@ -19257,7 +19258,7 @@ function stgAfter(was, a, by, f, T){
   if(f.k==='term' && f.t==='malus' && by===a.by && a.step==='attempt' && a.att && avr.mode==='block' && was && (a.terms||[]).length>(was.terms||[]).length && !net.spect) stgLess(a, f);
   if(f.k==='cut' && a.step==='over' && was && was.step!=='over' && avr.mode && (mine || (a.blocker && a.blocker.by===me))) setTimeout(()=>{ if(!stgAct() && avr.mode) avrClear(); }, 0);   // the other side's card ended the action: no combat, so its counters close
   if((f.lock || f.unlock || (a.never && !f.stay && (f.k==='cancelCard' || f.never))) && stgAuto()) stgToldOf(f, a, mine, me);
-  if(mine && was && was.n===a.n && a.kind==='bleed' && (a.bounced|0)>(was.bounced|0) && was.tg[0] && was.tg[0]!==a.tg[0] && stgAuto()) stgBlAgain(a, was, me);
+  if(mine) stgBlSync(a, was, f);
   if(f.k==='cut' && f.ref && mine && stgAuto() && stgOnce('a'+a.n+':'+me+':refoff')) undoGroup(()=>{ pushUndo(); stgRefOff(f.card, a, me); });
   if(f.blk && stgAuto() && (B=>B && B.by===me)(a.blocker||a.att) && stgOnce('a'+a.n+':'+me+':blk')){ const B=a.blocker||a.att, c=stgCard(me, B.cid, B.name); if(c && !c.locked) undoGroup(()=>{ pushUndo(); setLocked(c, true); stgNote(c.name+' locks: '+f.card, true); }); }   // locked by the card, whatever lets it block unlocked [ANK 20191204]
   /* an attempt to block opens: the counters start from what both minions always have */
@@ -19275,11 +19276,35 @@ function stgAfter(was, a, by, f, T){
   undoGroup(()=>stgBooks(was, a, f, T)); stgLater({ was, a, f });
 }
 function stgLow(md, s){ return !!md && !!md.low && !!s && stgPool(s)>md.low; }         // '+3 bleed if the target Methuselah has 9 or fewer pool', and this one has more: it does nothing yet, but stays on the action [PIB 20110817]
-function stgBlAt(x, s){                                                             // what a bonus to a bleed that hangs on something is worth against this Methuselah ('+3 bleed if the target Methuselah has 9 or fewer pool'); null: it hangs on nothing
-  const F=x.card && playFace(x.card), md=F && stgModeOf(x.card, x.lvl); if(!md || (!md.low && !RULES.hangs(F.text, md).some(h=>h.k==='bl'))) return null; const who=stgCard(x.by, x.cid, x.name); return stgLow(md, s) ? 0 : RULES.filled(F.text, md, null, w=>playHolds(w, who, { seat:s })).bl|0;
+/* A bleed of mine and what it comes to (row 11, RULES.bleedOf): the amount it was announced with, and everything that has been played on it since, in order. What a part hangs on is asked every time, not only when the bleed has another target
+   [ANK 20191025]: one that is lost gives its place back, one that did nothing may do it later [RTR 20191031] [PIB 20110817], and the sum may stand below 0 on its way [LSJ 20080519]. The table knows the last total that was written; when mine is another one, it is
+   written anew, in the shape every bot reads the total from [PROTOCOL section 12]. stg.blx: { n: the action, own: what its minion's own text gave as it was announced, d: how far the table's total is from the sum, by a number that somebody has set by hand, w: what each card is worth } */
+function stgBlPart(x, a){                                                           // a card whose bonus hangs on something: what it is worth, and whether that is so now. null: it hangs on nothing, or only the player knows, and then the number stands that was added
+  const F=x.card && playFace(x.card), md=F && stgModeOf(x.card, x.lvl), lim=!!stgMoment(x).limited, s=a.tg[0]; if(!md) return null; if(md.low) return { n:md.bl|0, low:md.low, limited:lim, card:x.card };
+  const H=RULES.hangs(F.text, md).filter(h=>h.k==='bl'), who=stgCard(x.by, x.cid, x.name), yes=w=>playHolds(w, who, { seat:s }); return !H.length || H.some(h=>yes(h.when)===null) ? null : { n:RULES.filled(F.text, md, null, yes).bl|0, limited:lim, card:x.card };
 }
-function stgBlAgain(a, was, me){                                                   // my bleed has another target: a bonus that hangs on the target is judged again. One that is lost gives its place back, and one that did nothing before may do it now [RTR 20191031] [PIB 20110817] [ANK 20211019-2]
-  let d=0; const N=[]; (a.log||[]).filter(x=>x.what==='play' && x.by===me).forEach(x=>{ const n=stgBlAt(x, a.tg[0]), b=n===null ? 0 : n-stgBlAt(x, was.tg[0]); if(b){ d+=b; N.push(stgSigned(b)+' bleed: '+x.card); } }); if(!d) return; const t=Math.max(0, a.amt+d); undoGroup(()=>{ pushUndo(); _avrLastBleed=t; undoNote('add', d); log(cardRefCap({ name:a.name })+' adds +0 bleed (= '+t+').'); N.forEach(x=>stgNote(x)); });   // the shape every bot reads the total from [PROTOCOL section 12]
+function stgBlParts(a){
+  const L=a.log||[], o=[]; let last=null; if(a.card && stgMoment({ card:a.card, lvl:a.lvl }).limited) o.push({ n:1, limited:true }, { n:-1 });                        // the action's own card is a limited one: its number is in the announcement
+  L.forEach((x, i)=>{ if(x.what==='play'){ if(x.by!==a.by) return; last=x; const p=stgBlPart(x, a); if(p) o.push(p); }
+    else if(x.what==='bleed'){ const y=L[i-1]; if(y && y===last && stgBlPart(y, a)){ last=null; return; } o.push({ n:x.n|0, limited:!!last && !!stgMoment(last).limited }); last=null; }                        // the number that a card has added itself is counted with the card
+    else if(x.what==='reduce') o.push(x.card && (stgModeOf(x.card, null)||{}).zero==='bl' ? { to:0 } : { n:-(x.n|0) }); }); return o;
+}
+function stgBlPool(s){ const p=s===stgMe() ? state : stgPub(s); return p && p.pool!=null ? p.pool|0 : undefined; }
+function stgBlNow(a){                                                               // { n: the sum, or null; limited, L: the parts }
+  const s=a.tg[0], k=stgCard(a.by, a.cid, a.name), z=stg.blx && stg.blx.n===a.n ? stg.blx : null, own=z && k ? stgSway(k, a.by, 'bleed', s)-z.own : 0, L=(own ? [{ n:own, card:a.name }] : []).concat(stgBlParts(a)), T={ pool:{ [s]:stgBlPool(s) } }; return Object.assign(RULES.bleedSum({ base:a.base, tg:a.tg, bl:L }, T), { L });
+}
+function stgBlWorth(L, s){ const p=stgBlPool(s), o={}; L.forEach(x=>{ if(x.card) o[x.card]=(o[x.card]|0)+(x.low===undefined || (p!==undefined && p<=x.low) ? x.n : 0); }); return o; }
+function stgBlSync(a, was, f){                                                      // after every word of the table about my bleed: how the total it has stands to the sum
+  if(a.kind!=='bleed') return; const old=stg.blx && stg.blx.n===a.n ? stg.blx : null; if(!old) stg.blx={ n:a.n, own:stgSway(stgCard(a.by, a.cid, a.name), a.by, 'bleed', a.tg[0]), d:0, w:{} }; const z=stg.blx, moved=!!old && !!was && was.tg[0]!==a.tg[0], r=stgBlNow(a);
+  if(moved) z.d+=(a.amt|0)-(was.amt|0); else if((!old || /^(?:act|add|reduce)$/.test(f.k)) && r.n!==null){ z.d=(a.amt|0)-Math.max(0, r.n); z.w=stgBlWorth(r.L, a.tg[0]); }
+}
+function stgBlSum(){                                                                // what the next bonus is added to: the sum without the card that is being played now and is about to add it
+  const a=stgAct(), z=stg.blx, on=!!a && a.kind==='bleed' && a.by===stgMe() && !!z && z.n===a.n, L=(on && a.log)||[], x=L[L.length-1], now=!!x && x.what==='play' && x.by===a.by && !z.w[x.card] && !!stgBlPart(x, a), r=on ? stgBlNow(now ? Object.assign({}, a, { log:L.slice(0,-1) }) : a) : null; return r && r.n!==null ? r.n+z.d : _avrLastBleed|0;
+}
+function stgBlWatch(a){                                                             // the table as it stands now gives my bleed another total: the pool of the one it is at has fallen, it is at somebody else, its minion has a condition of its own
+  const z=stg.blx; if(!a || a.kind!=='bleed' || a.by!==stgMe() || !z || z.n!==a.n || net.spect || !stgAuto() || !/^(?:block|attempt|open|react)$/.test(a.step) || (a.log||[]).length>=39) return;
+  const r=stgBlNow(a), t=r.n===null ? null : Math.max(0, r.n+z.d); if(t===null || t===(a.amt|0)) return; const w=stgBlWorth(r.L, a.tg[0]), N=Object.keys(Object.assign({}, z.w, w)).map(k=>[k, (w[k]|0)-(z.w[k]|0)]).filter(x=>x[1]);
+  undoGroup(()=>{ pushUndo(); _avrLastBleed=t; undoNote('add', t-(a.amt|0)); undoNote('again', 1); log(cardRefCap({ name:a.name })+' adds +0 bleed (= '+t+').'); N.forEach(x=>stgNote(stgSigned(x[1])+' bleed: '+x[0])); });
 }
 function stgStopAt(a){ const x=(a.log||[]).filter(x=>x.what==='play' && x.by===a.by).reverse().find(x=>stgMoment(x).stop==='lock'); return x ? { card:x.card, lvl:x.lvl||'' } : null; }   // Mirror Walk [THA], played on this action
 function stgStopNow(a, x){                                                         // 'if this action is blocked, lock the blocking minion and end the action before block resolution': in the bots' own line (PROTOCOL section 12), which the blocking bot reads: no combat, and its minion locks
@@ -20430,7 +20455,7 @@ function stgModel(){
 }
 function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } }); }
 function stgRender(){
-  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgTitleMark(); replCheck(); stgPace(); stgBotVerdict(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
+  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
   const busy=document.body && (document.body.classList.contains('idle')), m=busy ? null : stgModel();
   document.body.classList.toggle('stgon', !!m); { const k=stgTurn()+':'+replTurn(); if(stg.deckK!==k){ stg.deckK=k; renderPlayed(); } }   // a new turn empties the tray
   if(!m){ if(!el.hidden) el.hidden=true; stg.html=''; if(playedIsOpen() || stg.low){ stg.low=playedIsOpen(); placePlayed(); } stgMark(); useMarks(); return; }
