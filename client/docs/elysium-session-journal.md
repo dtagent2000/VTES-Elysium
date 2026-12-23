@@ -2,6 +2,23 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [SISTA LÄSNINGEN] (23 december 2026, bara dokument; klient v2.6.195, srv-2.6.56, bot v0.7.2 på `main`)
+
+Bothalvan släppte v0.7.2 (#130) och skrev klart sin del av den gemensamma planen (#128). Ägaren bad oss läsa båda en sista gång innan korten börjar.
+
+**#130 håller.** Fyra slarviga partier, det öppna bordet i en riktig webbläsare, Obedience, en omtvistad titel som betalas, ges upp och vinns tillbaka. Striderna som blev stående på
+panelen i deras bänk gick från 44 till 8. `main` är röd på båda halvorna, av två pappersskäl: vi har inte tagit in v0.7.2 (W19), och två fall i deras kontroll av sidornas storlek går i
+fel läge när klienten är nyare än den deras statussida nämner.
+
+**Det som inte höll låg mellan halvorna, och på vår sida.** Ett kort som ger allierade −1 intercept räknades av ingen när det spelades före blockförsöket: vi väger det när
+försöket öppnas, och botens minion får sitt namn en halv sekund senare. Spelades det under försöket räknades det en gång men låg kvar på räknaren till nästa minion. Båda halvornas tester var
+gröna. Det syntes först när en riktig bot blockerade i egen takt. Punkterna står i `BOARD.md`, W26 och W36 till W39.
+
+**#128 är besvarad** (planens 7.8): ja till orden, till en lista med domar och till ordningen. Vi bad om fyra saker: alla tre källorna på en fast version, ett stickprov även ur det som bara en källa
+säger, numret på de tryckta meningar en rad talar för, och en hjälpare som provar filen innan den andra vågen skrivs i den.
+
+**Osäkert.** (a) och (c) i W36 är prövade med två rader på en kopia, inte rättade. Bordet på nätet med bottar i en annan flik är fortfarande oprövat (X5).
+
 ## [EN LISTA] (22 december 2026, bara dokument; klient v2.6.195, srv-2.6.56)
 
 Ägaren vill ta de tre granskningarna (#123 till #125) först och sedan svepa igenom allt som ligger öppet. Det låg på fem ställen i START-HERE, i säkerhetsplanen, i
