@@ -1004,6 +1004,11 @@ test('every row has a version and its cases, every case names its source, and no
   CASES.forEach(c => { ok(R.ROWS[c.row], c.row + ' is no row'); ok(/^(?:\[[^\]]+\] ?)+$/.test(c.src || ''), 'no source: ' + c.what); ok(CASES.filter(d => d.row === c.row && d.what === c.what).length === 1, 'twice: ' + c.what); });
 });
 
+test('a blocked action that goes on: what comes "after block resolution" may be played until somebody attempts to block again, what comes after the action resolution not before that comes [ANK 20251201] [ANK 20260316]', () => {
+  const on = play(T5, [[1,'Nana bleeds for 2.'],[2,'Bela blocks.'],[2,'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.'],[1,'Combat: 0 vs 0 damage dealt.'],[1,'Nana burns 1 blood (Some Form): the action continues with +1 stealth, as if unblocked.']]), why = (st, t) => R.amiss(R.moment(t), { a:st.act, p:'reaction', me:2, T:T5, late:false }).join();
+  eq([on.act.step, on.act.goes], ['block', true]); const C = 'Only usable by a vampire who has blocked, after block resolution. Unlock this vampire.', F = 'Only usable after action resolution. Unlock this vampire.'; eq(R.moment(C).blocked, 'after'); eq(why(on, C), ''); eq(why(on, F), 'the action is not over yet');
+  const again = R.step(on, 2, { k:'attempt', name:'Bela' }, T5); eq([again.act.step, again.act.goes], ['attempt', false]); eq(why(again, C), 'the action is not over yet', 'not once somebody attempts again'); const failed = R.step(again, 2, { k:'verdict', ok:false, s:1, i:0 }, T5); eq(why(failed, C), 'the action is not over yet', 'nor when that has failed');
+});
 /* ---- section 14: a card in play, and what comes of playing one, read as lines (the shape: planning/spec-a.schema.json). The cases are printed sentences, chosen so that between them they use every template that reads
    one sentence by itself; two thirds of the answers were settled by readers who had not seen this module, the others were read against the text one by one. A sentence that belongs to a card already in play stands behind
    'Put this card ...' here ---- */
