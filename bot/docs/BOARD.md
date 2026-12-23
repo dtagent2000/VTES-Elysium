@@ -1,10 +1,42 @@
-# BOARD — the open asks (22 Dec 2026, v0.7.2). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (23 Dec 2026, v0.7.2). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
+## The cards (D-154: next, in a session of its own beside main's #123–#125; the rounds in full: the shared plan, #128, part E §10)
+- **Round 1, the readings side by side**: one tool sets main's reader of the texts, zero-vtes's definitions and our library beside each other,
+  fact by fact, for the 308 cards and 186 vampires of the V5 decks (840 printed lines), the price and the condition too (C1c); first what a
+  card in play lets one do, for main's helpers. *Done when* the differences stand in one list, counted by field and witness, and a fault
+  planted in each witness is found.
+- **Round 2, the verdicts**: each difference read by somebody who wrote none of the readings; then 120 lines on which all agree, and 120 where
+  one witness speaks alone. *Done when* each has a verdict or is listed as open, main has its reader's faults as cases, and ours are mended in
+  a release.
+- **Round 3, the file**: the generator writes part A's format, and today's cardfx out of it. *Done when* the two are equal, key by key, for
+  those cards and `--check` runs in CI.
+- **Round 4, our readers move over**, a word at a time (part A §8). *Done when* the last old key is gone.
+- **Round 5 on, the second wave** in lots of 20 to 30, first the 64 cards that need no new effect; C's riders with them (the title family, the
+  ledger's grade column). The other 61 need main's rows 4–7 and the event for action cards. *Done when* the plan's stop says so.
+
+## With the next bot release (small, each with its test)
+- **Four rules** (register 11.21, 12.11, 11.20, 8.11): a block without a combat when two vampires share a name, a steal that takes more than
+  an ally has, two bots' blocks at one bleed, a stealth below 0 that the target reads as 0.
+- **Hand names out of the console outside debug** (main's security plan, item 6, and its W13): an online host can read a bot's console, which
+  names hand cards. *Done when* only debug names them, section-tested.
+- **An equipment that gives its bearer nothing** (1.6), and the needs audit that calls it a broken requirement.
+- **The guide**: 📌 Pin their hand (client v2.6.166).
+
+## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
+- **W19**, our four lines read, and **W39**, the two of an action that comes to nothing (handoff of 23 Dec): `tests/lines-ahead.json` emptied, `uCa` and
+  `caAt` named in `L12` once its canary has their examples, the handoffs of v0.7.0–v0.7.2 and of 23 Dec to history.
+- **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
+  equal), then a row a request, our copy deleted with it.
+- **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A
+  person's intercept term moves to our side of the counter in the same release as on theirs.
+
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
+- **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that
+  gets through, one block in thirteen is made by another body than the one that was weighed, and no bot blocks a recruit. *Done when* each has its prediction and a paired measure.
 - **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
   the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
   each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-51.
@@ -18,12 +50,6 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **The abstract table's later layers** (D-147; layer 1, the scenarios, is built): random games from generated states (which cards
   reach play, in which windows), then the probabilities over card classes (D-83's model), calibrated against the sim before any
   consumer. *Done when* their spec is in `specs/` and the owner has given the go-ahead. Docs: RULINGS D-83, D-147, O-32.
-- **The sweep after the V5 decks** (D-125, D-130, D-132, D-150, D-153): the 18 decks are done (v0.7.0). The rest goes into the
-  shared plan's joint pass (#128): C1c (the cross-check reads the price and the condition beside the number), the readers of a
-  human's play when main's play event exists (D-151), the next cards by what people play. *Done when* that pass has its
-  specification and C's riders (the title family, the ledger's grade column) are done or ruled out. Docs: `CARDS.md`; HOWTO.
-- **The structured play event** (D-151; the shared plan, part C). *Done when* main has built it and the bot keeps one record per action
-  (register 11.15 + 11.17), filled by the event or, without one, by today's lines.
 - **The weak V5 decks' games** (REPORT-v5-library's table): the list or the play? *Done when* the owner has seen or played a match with each and what he sees is built or ruled out.
 - **Reads the bench round left** (D-118): my referendums' block rate at the table (proposal 2); a stealth bleeder read from
   its deck (proposal 7's loss); `keyLast`'s hold with two political cards; `engineW` only while no stock engine of mine is
@@ -46,9 +72,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   ctxC.plain` passes for either pick and reads no score, so the streak's −0.30 on the card line is untested. *Done when* 69b
   compares the card score with and without the streak.
 
-## The sweep register (D-135): `SWEEP-REGISTER.md`, its sections 1–14; a round takes one; *done when* it is empty
-Section 4 (another seat's play the bots do not read: mostly a human's, the readers' rounds, D-132) waits for the play event but for 4.12's
-ballots, 4.17 and 4.18, which are between bots. Section 13 is Claude's priors, each a design to the owner first (D-87). 1 and 14 are latent.
+## The sweep register (D-135): `SWEEP-REGISTER.md`, sections 1–15; *done when* it is empty
+In braces, last in each entry, what closes it: `{bot}` is ours and waits for nobody, `{choice}` wants a design to the owner first (D-87).
 
 ## Known, not built (bot side)
 - **The TWD profile's rebuild** (D-110, O-37, O-38): the shipped profile's 14 article-last keys (`Barrens, The` …) hold only
@@ -56,19 +81,12 @@ ballots, 4.17 and 4.18, which are between bots. Section 13 is Claude's priors, e
   (`Pentex(TM) Subversion`, hacking's `Parthenon, The`). *Done when* the bot reads both files by KRCG id
   (or they carry every cardfx name), every deck's library names hit a key, and the rebuild ships with a sim footprint.
   Also: the v5 nicknames are aliases (types dropped in `krcg-v5.js`).
-- **Hand names out of the console outside debug** (main, 11 Nov: the security plan's item 6): an online host can read a bot's
-  console, which names hand cards. *Done when* only debug names them, section-tested.
 - **The gates on the root's release** (Q4, main's yes of 3 Nov): the canary, the suite's
   server and 154f, the arena, the sim and the hotseat gate read the root's client and server and `client/`'s protocol, the copies
   go, STATUS pins the main commit. *Done when* every gate reads the root and CI is green on it.
-- **Steal pair under a combat ends**: the stealer's side does not apply v0.6.196's rule when the victim's Majesty ends the combat.
-  *Done when* `ana-ledger.py` prints equal pairs on a smoke with that case.
-- **Nosferatu's Fame chain** (Fame → rush → torpor → rescue) has never run; the rush is not priced in pool. *Done when* a sim series
-  shows famed rushes, famed torpors and rescues.
 - **Taste of Vitae**: the 2+ gate is built (v0.6.156); not built: play at 1 when the vampire sits at 0–1 blood or two copies clog,
   and "with a Taste in hand, prefer the damage card this round". *Done when* both are section-tested. Docs: RULINGS D-23.
-- **Intercept banking** (B-55f-b: deck-axis, measure first) and **2 of 187 blocked rows still `by: null`** (B-55e-b). *Done when*
-  banking is measured on a sim series and no blocked row lacks `by`. Docs: the data repo's `bot-history/CLAUDE-v2-2026-10-20.md` 155–165, debt 68.
+- **Intercept banking** (B-55f-b: deck-axis, measure first). *Done when* it is measured on a sim series. Docs: the data repo's `bot-history/CLAUDE-v2-2026-10-20.md` 155–165, debt 68.
 - **The turn ledger's gaps** (26d): a barred bleed becomes an illegal marker that can still win the score contest (the vampire stays
   home); of the card-in-play actions only the rushes and the card burns are booked (v0.6.217; not Warsaw, Chantry). *Done when* the
   marker cannot win and every card-in-play action is booked.
@@ -81,56 +99,31 @@ ballots, 4.17 and 4.18, which are between bots. Section 13 is Claude's priors, e
 - **The locked routes' last rungs** (round F, D-116 (5)): the block decision counts the unlock reactions, not the Underbridge Stray
   (the route's last rung, an ally burned); `_wakeBlockersAfter` (the keep-blocker read) counts wakes only (Eyes of the Wild by a
   vampire already attempting to block: `SWEEP-REGISTER.md` 10.12). *Done when* each reads the route, or is ruled out.
-- **The chump gate is not the commit** (round B): `bareBlock` 'chump' passes on any chump body, then `_commitBlock` picks
-  its own (`_pickBlocker`); both paths. *Done when* the commit takes the gate's body, section-tested.
 - **Bot diablerie** (the fixed-vote-majority rule). *Done when* the owner schedules it. Docs: RULINGS O-15.
-- **Vote-count residue**: three channels at once (menu line, counter, both) under-count; Protected District's votes come from the
-  counter only. *Done when* main ships the additive counter verb or the client writes both. Docs:
-  `specs/spec-referendum-terms-2026-09-18.md`.
 - **The influence floor at `poolFloor` 0**: the influence phase leaves `poolFloor` (6 for every persona; 1 with no ready minion);
   a knob of 0, which only test fixtures set, lets it spend the last pool (D-97's inventory). *Done when* the floor is at
   least 1 and the fixtures that relied on 0 are read (L-16).
 
 ## From the 11 Oct review of VTES-Player (ideas only, no code: D-56)
+- **The meta layer** (O-31; their items 3 and 4): its terms enter only where the options name different seats (the bounce and the rush target, the
+  voter and the terms, block or pass, keep a blocker), from ONE valuation of a seat (`_tableThreat()` is only traced today). It is measured by its decisions,
+  on decks padded with the cards a rule needs: flips, a fork audit, how votes split, wrong targets, did it run; an audit needs a known case before an
+  alarming number is believed. Its card cases: register 13.12, 13.13. *Done when* its first
+  consumer reads it there and its bench reports them.
 - **Blood-hunt voting** (their item 8): `_refVoteDir` reads only pool terms, so a blood hunt reads "nothing in it for me" and the
   bot abstains; our bots never diablerise, so the hunt is always on someone else's diablerist — vote for it, harder when that is my
   predator or the table's leader. *Done when* a section shows the FOR vote.
-- **The §8 law for the meta layer** (their item 3): a term equal for every option cannot change the choice; `_tableThreat()` is only
-  traced today and must enter where options name different seats (the bounce target, the rush target, the voter and the terms,
-  keep-a-blocker / block-or-pass), from ONE shared seat valuation. *Done when* the meta layer's first consumer reads it there.
-- **Yewon's and Alexa's torpor use** (D-111): no vote from torpor, but a card cycled. *Done when* the meta layer prices a card
-  against a random draw.
-- **The cancel cards** (the owner, 18 Nov: a classic case for the meta layer; D-122): Sudden Reversal decides on simple priors
-  (spec-v5-wave5 §12.2: a master's worth to me against my next master phase action); the meta layer should price a cancel from the
-  table: the owner's threat, what the cancel denies, what my next action would buy. *Done when* it does and a lasombra-pinned
-  bench shows no loss.
-- **Meta metrics at decision level, on padded decks** (their item 4): flip rate, a fork audit (does the option list hold opposite
-  choices?), the vote-direction split, wrong-target audits, did-it-run counters, on a table padded with the cards a rule needs;
-  an audit needs a known case before an alarming number is believed. *Done when* the meta layer's first bench reports them.
 - **Personas as tested overlays** (their item 9): every overridden knob exists, every persona differs from the default, the
   self-oust guard is untouched, and persona pairs disagree at fixed positions; judge personas by behaviour and feel, not VP.
   *Done when* the persona pass (RULINGS O-29) ships with those tests.
 
 ## Measurement debts
-- **Three ledger faults on fresh deals** (v0.6.223 too; `--bench none --seeds 3`): a VANISHED bleed, a bleed with no actor row,
-  a steal's victim lost > stole. A lead (v0.6.227, the 600's match 167): a bleed that fizzles at a seat just ousted is read by
-  the next prey as its own and books the pool (likelier since v0.6.227: the 600's fizzles 3 → 6). *Done when* `ana-gates.py` passes
-  there. Docs: the old CHANGELOG's v0.6.224 and v0.6.227.
 - **Two arena handshake misses** (v0.6.235's smokes; none in the sim): a match's end cut its last round (a Fame oust), and a rush
   chosen 1 ms after the rusher's combat sent its target to torpor met no opponent (a lagging view). *Done when* both are read.
 - **`ana-windows.py` does not know the floor** (v0.6.240): at the client's pace a bot answers a window after its question has left
   the screen; the 240's audit calls 3,578 of 3,906 bleed totals "ran out" (v0.6.239: 4), none lost. *Done when* it adds the floor.
-- **A rushed acting vampire's maneuver wait** (Deep Song: the rushed vampire acts) ran into its safety net once in 240 (v0.6.215,
-  match 74). *Done when* the race is found or a series shows it gone.
 - **The sim writes a match's rows at its end, by reference** (`elysium-bot-sim.js` `onEvent`): a decide row's ctx objects (a
   vampire, a target) show their END state (`ana-sim-diff.py` reads outcomes). *Done when* rows are cloned at push.
 - **The sim's `zeroPool` misses a self-oust by payment**: it counts decisions at pool ≤ 0; a payment of the last pool that ousts at
   once leaves none (3 of the 4 Chantry cases in v0.6.212's smoke). *Done when* the sim also flags an oust on my own turn whose last
   pool change was my own payment.
-- **The 14 Oct playtest scenario** (`client/playtest/`, `--dir` on a scratch copy of the root) not re-run since v0.6.207; at that
-  table also The Dowager's +1 in a human's directed action (D-111). *Done when* its report exists.
-- **Forecast calibration** (`gen-forecast-calibration.js`) not re-run since 18 Sep; the seed of the abstract model's calibration
-  gate. *Done when* it runs on a sim series and the ratio is reported.
-- **Main's replies of 17–18 Oct** (robustness, v0.6.206, v0.6.207, open hand) unconsumed; v0.6.207's R-38 (negative stealth /
-  intercept): check every reader of `tally.a` / `tally.b` that assumed ≥ 0. *Done when* each reply's bot-side items are built or
-  declined in a handoff.
