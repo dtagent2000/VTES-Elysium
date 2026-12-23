@@ -1287,7 +1287,7 @@ class Bot {
         blood: c.blood || undefined,
         counters: this._pubCounters(c, memo.get(c.id)),   // v0.6.221 (D-113): a card's named counters (Smiling Jack's), else this bot's own tokens
         owner: (c.owner && c.owner !== this.o.name) ? c.owner : undefined,   // v0.6.237 (the egress review): a card another player gave me (their Fame on my vampire) -- the client's pub says so too (srv-2.6.47 relays it); every reader credits its play to the owner
-        host: c.host || undefined, attached: (c.attached && c.attached.length) ? c.attached : undefined, sup: c.sup || undefined   // v0.6.234: + `sup`, the client's 'played at superior' marker (a cloak card's mode)   // v0.5: master-phase permanents (Blood Doll/Vessel) attach to a vampire -- without these two fields the client's sanitizePub shape has nothing to render the link with, and the card would show as a stray unattached card on other players' boards
+        host: c.host || undefined, attached: (c.attached && c.attached.length) ? c.attached : undefined, sup: c.sup || undefined, as: this._asOf(c)   // as: how it was played, in the event's words (SPEC-C, section 2)   // v0.6.234: + `sup`, the client's 'played at superior' marker (a cloak card's mode)   // v0.5: master-phase permanents (Blood Doll/Vessel) attach to a vampire -- without these two fields the client's sanitizePub shape has nothing to render the link with, and the card would show as a stray unattached card on other players' boards
       }))
     };
   }
@@ -8781,7 +8781,7 @@ class Bot {
   /* ---------- table model + threat reads (pub diffs, seat-scoped ids) ----- */
   _onBoard(m){
     if(!m || !m.pub) return;
-    const prevEdge = !!(this.table[m.seat] && this.table[m.seat].pub && this.table[m.seat].pub.edge); this._v5LvlSeen(m.pub.cards);   // V5C: the level of a card in play, for the seat it is given to
+    const prevEdge = !!(this.table[m.seat] && this.table[m.seat].pub && this.table[m.seat].pub.edge); this._asIn(m.pub.cards, m.seat); this._v5LvlSeen(m.pub.cards);   // V5C: the level of a card in play, for the seat it is given to
     if(m.seat !== this.seat && m.pub.edge && !prevEdge && this.edge){ this.edge = false; this.push(); }   // the Edge is table-singular — yield on a RISING claim only (a STALE pub still carrying edge must not strip a fresh win)
     const t = this.table[m.seat] = this.table[m.seat] || { seen: new Set(), seeded: false };
     const hi = (m.seat !== this.seat) ? this._handIntel(m.seat) : null;   // R2 (v0.6.43): honest intel decay
@@ -13791,7 +13791,7 @@ class Bot {
                (_onGiven). Haven Uncovered, Priority Contract and Pentex keep the tabling: their readers look for the card on the
                placer's board (SWEEP-REGISTER 10.14). */
             this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> plays <b>Fame</b> \u2014 on <b>' + esc(this.seatName(_fmT.seat)) + "</b>'s <b>" + esc(_fmT.name) + '</b>.' });
-            this.send({ t: 'give', seat: _fmT.seat, gid: this.gid(), attachTo: _fmT.id || null, rx: 0.5, ry: 0.5, card: { name: d.pick.name, kind: 'lib', faceDown: false, locked: false, owner: this.o.name } });
+            this.send({ t: 'give', seat: _fmT.seat, gid: this.gid(), attachTo: _fmT.id || null, rx: 0.5, ry: 0.5, card: { name: d.pick.name, kind: 'lib', faceDown: false, locked: false, owner: this.o.name, as: { tg: this._evTg(_fmT) } } });
             this._famedSeen = this._famedSeen || {};
             this._famedSeen[_fmT.name] = { owner: this.seatName(_fmT.seat), by: this.o.name };
             this.push();
@@ -13808,7 +13808,7 @@ class Bot {
                (L12.contractM) -- every observer records it in _contractSeen; only the chosen may rush the host through it, and
                when the host is about to leave the ready region I burn the card for its pool (_contractHostLeft). */
             const hid = this.gid();
-            this.board.push({ id: hid, name: d.pick.name, kind: 'lib', zone: 'ready', faceDown: false, x: 64, y: 64, locked: false });
+            this.board.push({ id: hid, name: d.pick.name, kind: 'lib', zone: 'ready', faceDown: false, x: 64, y: 64, locked: false, asTg: (this._evTg(_hvT) || []).concat(_hvT.chosen ? this._evTg({ seat: this.seat, name: _hvT.chosen }) || [] : []) });
             if(_hvT.chosen){
               this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> plays <b>' + esc(d.pick.name) + '</b> \u2014 on <b>' + esc(this.seatName(_hvT.seat)) + "</b>'s <b>" + esc(_hvT.name) + '</b>, chosen: <b>' + esc(_hvT.chosen) + '</b>.' });   // L12.contractM
               this._contractSeen = this._contractSeen || {};
@@ -15428,7 +15428,7 @@ const V5C = {
   _v5Give(c, to, o){                 // a card of mine to another seat's control, with what is on it (the pub's ids kept)
     this._v5LvlSeen(this.board);
     this.board = this.board.filter(x => x !== c); if(!/^bot/.test(String(c.id))) c.id = this.gid(); o = o || {};
-    const pay = x => Object.assign({ name: x.name, kind: x.kind, faceDown: false, locked: o.locked != null && x === c ? !!o.locked : !!x.locked, blood: x.blood | 0, owner: x.owner || this.o.name }, Array.isArray(x.counters) ? { counters: x.counters.slice(0, 12) } : null);
+    const pay = x => Object.assign({ name: x.name, kind: x.kind, faceDown: false, locked: o.locked != null && x === c ? !!o.locked : !!x.locked, blood: x.blood | 0, owner: x.owner || this.o.name }, Array.isArray(x.counters) ? { counters: x.counters.slice(0, 12) } : null, this._asOf(x) ? { as: this._asOf(x) } : null);
     this.send({ t: 'give', seat: to, gid: c.id, rx: 0.5, ry: 0.5, card: pay(c) });
     (c.attached || []).forEach(id => { const a = this.board.find(x => x && x.id === id); if(!a) return; this.board = this.board.filter(x => x !== a); this.send({ t: 'give', seat: to, gid: a.id, attachTo: c.id, rx: 0.5, ry: 0.5, card: pay(a) }); });
     this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> gives <b>' + esc(c.name) + '</b> to <b>' + esc(this.seatName(to)) + '</b>' + (o.why ? ' (' + esc(o.why) + ')' : '') + '.' }); this.push(); },
@@ -15437,7 +15437,7 @@ const V5C = {
   _v5Expect(name, zone, o){ const x = Object.assign({ name, zone, at: Date.now() }, o || {}); (this._v5Exp = this._v5Exp || []).push(x); return x; },   // a card about to be given to me: where it goes, for how long
   _v5OnGiven(c, m){                  // ... and it came
     if(m && c.kind !== 'crypt' && m.blood) c.blood = m.blood | 0; if(m && Array.isArray(m.counters) && m.counters.length) c.counters = m.counters.slice();
-    if(m && !c.sup && this._v5Lvl && this._v5Lvl.get(m.gid) === c.name) c.sup = true; if(c.kind === 'lib' && !(c.blood | 0) && this._v5AllyE(c)) c.blood = this._v5Body(c).life || 1;   // the level it was played at stays with it (RULINGS R-46): the wire does not carry it, every board that showed the card did (_v5LvlSeen)
+    if(m && m.as){ c.as = m.as; this._asIn([c], this.seat); } if(m && !c.sup && !c.at && this._v5Lvl && this._v5Lvl.get(m.gid) === c.name) c.sup = true; if(c.kind === 'lib' && !(c.blood | 0) && this._v5AllyE(c)) c.blood = this._v5Body(c).life || 1;   // the level it was played at stays with it (RULINGS R-46): the wire does not carry it, every board that showed the card did (_v5LvlSeen)
     const L = this._v5Exp || [], i = L.findIndex(x => x.name === c.name && Date.now() - x.at < 120000); if(i < 0) return; const x = L.splice(i, 1)[0];
     if(x.zone && c.zone !== x.zone){ c.zone = x.zone; } { const p = this._openSlot(c.zone === 'torpor' ? 'torpor' : 'ready'); c.x = p.x; c.y = p.y; }
     if(x.back) c.backTo = { seat: x.back, turn: this.ownTurns | 0 }; if(x.unlocked) c.locked = false; if(x.act && this._actorQueue && this._acting && !c.locked) this._actorQueue.push(c);
@@ -17397,7 +17397,7 @@ const IP = {
       out.push({ name: h.name, idx: this.hand.indexOf(n), kind: 'ca', op: 'line', at: p.at, src: 'hand', boardId: null, cost: Object.assign({}, p.pb ? { blood: p.pb } : null, p.pp ? { pool: p.pp } : null), n: 0, f: { op: 'line', l: p.x.l }, persistent: !!p.goes, dir: !!p.tg, target: p.tg ? Object.assign({ seat: p.tg.seat, owner: this.seatName(p.tg.seat) }, p.tc ? { name: p.tc.name, id: p.tc.id } : null) : null, st: p.st, val: p.val, off: !!p.tg, say, why: v.name + ' plays ' + h.name + ' (' + say + ')', ip: p }); }); return out; },
   _ipLand(name, p, v){         // the card where it goes: on a minion of mine, on one of theirs (given to its board), in play, or out of the game. true: it is not for the ash heap
     const g = p.goes; if(!g) return false; if(g.to === 'game') return true; const at = p.at ? { at: p.at } : null, n = p.on.reduce((k, q) => k + (q.op === 'counter' && q.of !== 'blood' ? (q.set !== undefined ? q.set : q.n | 0) : 0), 0), b = Math.max(p.on.filter(q => q.op === 'blood').reduce((k, q) => k + (q.n | 0), 0), p.on.filter(q => q.op === 'counter' && q.of === 'blood').reduce((k, q) => k + (q.n | 0), 0)); let c = null;   // the file says 'with 5 blood on it' as a counter and as blood: one of them
-    if(p.host && p.host.seat !== this.seat){ const sup = p.at && p.at !== p.at.toLowerCase(); this.send({ t: 'give', seat: p.host.seat, gid: this.gid(), attachTo: p.host.cid, rx: 0.5, ry: 0.5, card: Object.assign({ name, kind: 'lib', faceDown: false, locked: false, owner: this.o.name }, sup ? { sup: true } : null, b ? { blood: b } : null, n ? { counters: this._v5Cnts(n) } : null) }); return true; }
+    if(p.host && p.host.seat !== this.seat){ const sup = p.at && p.at !== p.at.toLowerCase(); this.send({ t: 'give', seat: p.host.seat, gid: this.gid(), attachTo: p.host.cid, rx: 0.5, ry: 0.5, card: Object.assign({ name, kind: 'lib', faceDown: false, locked: false, owner: this.o.name }, sup ? { sup: true } : null, p.at ? { as: { at: String(p.at).split('+') } } : null, b ? { blood: b } : null, n ? { counters: this._v5Cnts(n) } : null) }); return true; }
     const h = p.host ? this.board.find(x => x && x.id === p.host.cid) : null; c = h ? this._v5Attach(h, name, at || undefined) : this._v5Table(name, n, at || undefined); if(h && n) c.counters = this._v5Cnts(n); if(b) c.blood = b; if(g.to === 'play' && p.pick && p.pick.aim && c){ c.aimAt = { seat: p.pick.aim.seat, cid: p.pick.aim.cid }; const z = this._seatCards(c.aimAt.seat).find(x => x && x.id === c.aimAt.cid); this.note('Trainbot: ' + name + ' \u2014 chosen: ' + (z && !z.faceDown && z.zone !== 'uncontrolled' ? z.name : z ? 'an uncontrolled vampire' : this.seatName(c.aimAt.seat)) + '.'); } this._recomputeHandSizeBaseline(); this._recomputePhaseActs(); return true; },
   _ipAfterCards(v, la, actors, idx){ // 'Only usable after resolution of a successful ..': a modifier of my hand that no finder plays then (Enkil Cog, Propaganda of the Deed, CrimethInc.), once the action is over
     if(!v || v.kind !== 'crypt' || v.zone !== 'ready' || !this._ipOn()) return false; const a = this._ipOver(v, la);
@@ -17464,6 +17464,12 @@ const EVC = {
       const B = A && A.id === v.id ? A : fresh(v.id); if(B.told){ B.was = B.tg; B.back = B.over; } B.over = null; B.done = false; B.told++; B.kind = v.kind || B.kind; if(v.by) B.by = v.by; if(v.tg) B.tg = v.tg; if(v.st !== undefined) B.st = v.st; if(v.n !== undefined) B.n = v.n; card(B, v); }
     else if(A && v.on === A.id){ if(v.p === 'over') A.over = v.how || 'resolved'; else if(v.p === 'fight') A.fight = v.id; else if(v.card || v.p === 'block') A.mods.push(v); } },
   _evMineOf(v){ const x = (v.tg || []).find(y => y && y.cid && y.k !== 'play' && (!y.seat || y.seat === this.seat)); return x ? (this.board || []).find(c => c && c.id === x.cid) || null : null; },   // the card of mine that it is at, by its id
+  _asOf(c){                          // how a card of mine on the table was played, for whoever joins late or is given it: its level, and at whom it was put (register 1.5, 4.3)
+    if(!c || c.kind === 'crypt' || c.faceDown) return undefined; const v = c.as || {}, at = c.at ? String(c.at).split('+') : v.at, tg = c.asTg || v.tg, o = {}; if(at && at.length) o.at = at.slice(0, 3); if(tg && tg.length) o.tg = tg; return o.at || o.tg ? o : undefined; },
+  _asIn(cards, seat){                // ... and of somebody else's: a retainer is the version it was employed at, whoever has it now (R-46); a card that names a chosen minion says so to one who did not see it played
+    (cards || []).forEach(c => { const v = c && c.kind !== 'crypt' && !c.faceDown && c.as; if(!v || typeof v !== 'object') return; const at = Array.isArray(v.at) ? v.at.map(String) : [], up = at.find(x => x !== x.toLowerCase()); if(at.length && c.at === undefined){ c.at = at.join('+'); if(up && !c.sup) c.sup = up.toLowerCase(); }
+      const L = Array.isArray(v.tg) ? v.tg.filter(x => x && x.k === 'minion' && x.seat) : []; if(L.length < 2 || !c.name || !((this._evMode(c.name, null, undefined, 'rushGrant') || { fx: {} }).fx.rushBy === 'chosen')) return;
+      const host = this._evName(L[0]), chosen = this._evName(L[1]), S = this._contractSeen = this._contractSeen || {}, k = host && this._contractKey(c.name, host); if(host && chosen && !S[k]) S[k] = { card: c.name, host, owner: this.seatName(L[0].seat), seat: L[0].seat, by: c.owner || this.seatName(seat), bySeat: this._seatOfName(c.owner) || seat, cardId: null, chosen }; }); },
   _evNamed(name){ const c = this._evTo; return c && c.name === name ? c : null; },   // ... for a reader of the line, which knows its name alone
   _evBleed(who){                     // a person's bleed: whom it is at (their line says so only when it is not their prey), and whether it is the same bleed at somebody else (its old id)
     const v = this._evCur, A = this._evA, x = v && v.p === 'act' && A && A.id === v.id && !this._isBotName(who) ? this._evAim(A) : null; return x && x.k === 'seat' && x.seat ? { to: this.seatName(x.seat) + "'s pool", again: A.told > 1 } : null; },
