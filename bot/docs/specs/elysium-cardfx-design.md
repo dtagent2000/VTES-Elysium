@@ -445,8 +445,16 @@ that a reader of what somebody else plays still sees its numbers, and it says wh
 
 Other keys it brought: `bleedMax`, `actTerms`, `annTerms` (`titled`, `allies`, `alliesBut`), `blockGrant.noLock`, `ifBlockedGrant.ce`,
 `wakeOwed` (a wake with a price for who does not block), `before: { op: 'conceal' }` (a weapon put on before range), `fightAgain` (a second
-combat is queued), `rushTo: 'weak'` (Harass), and of an ally `ab.etbAsh`, `ab.etbBurn`, `ab.haste`, `ab.strLife`.
-Direction: `dir: 'aim'` in the file hangs on whose the target is; we aim what does its target good at our own, anything else at theirs.
+combat is queued), `rushTo: 'weak'` (Harass), and of an ally `ab.etbAsh`, `ab.etbBurn`, `ab.haste`, `ab.strLife`; `strikeFx` from a strike that
+burns or sends to torpor (Coma, Entombment), `votesX` (votes for blood: Awe), `cancelMaster: 'beside'` with `cancelMasterMpa` (Wash: a master of the
+predator's or the prey's, whose action comes back), and of a referendum `ref.fx.titleCard` with `titleOf` (who may take the title it gives),
+`burnByRef` with `burnRefBy` (a card in play that a referendum burns, and who may call it).
+Direction: `dir: 'aim'` in the file hangs on whose the target is; we aim what does its target good at our own, anything else at theirs. On a line of a
+card in play without a target of its own it hangs on who controls the card: burning somebody else's is directed at them [LSJ 19990812].
+
+**What it need not keep** is taken out in one place for both readers (`ipNorm`): what a strike does to the opponent falls with a dodge (`dodged: false`:
+our riders wait for the hit), and the part of a price that the text asks for (`price.fixed`) is one that nothing here makes cheaper.
+**A limit of one level** (`lim.of: 'line'`): where the lower level gives the same, that one is played; else it is the card's limit here, never too many.
 
 ### 5c. The cards on the table (the block `IP` of `elysium-bot.js`)
 What a card in play gives, forbids, owes and offers is asked of `RULES.inplay` (`elysium-rules.js`, a read-only copy of the client half's),
@@ -457,13 +465,17 @@ has taken (`l`), those with `rest` or `ask`, and those with words or keys nobody
 | Asked where | What |
 |---|---|
 | `_ipN`, `_ipNot`, `_ipAs`, `_ipCostOf` | what holds: a number, a ban, a sect or trait, a price |
-| `_ipDue(moment)` | what falls due: each phase, the end of the turn, `after` an action (ours, or a referendum of anybody's), an oust. Each bot does what falls on itself |
+| `_ipDue(moment)` | what falls due: each phase, the end of the turn, the success of an action of ours (`resolve`) and its end (`after`), a referendum of anybody's, an oust. Each bot does what falls on itself |
+| `_ipShielded` | who cannot be the target of an action (Secure Haven), or of one card; asked by every finder that aims |
 | `_ipUses` … `_ipPhaseUses`, `_ipStealthUses`, `_ipInterceptUses`, `_ipBleedUse`, `_ipVoteUses`, `_ipGrant`, `_ipStrike` | what may be used, weighed by the finder of that moment |
 | `_ipActUses`, `_ipActs`, `_ipBurnCands`, `_ipRushFor` | the actions a card in play offers; the target's bot reads the same line of the file and complies |
-| `_ipHandLines`, `_ipHandPlan`, `_ipAfterCards`, `_ipEvent` | a card of the hand that no finder plays and whose lines say all it does: an action, a master, an event, a modifier for the time after an action |
+| `_ipHandLines`, `_ipHandPlan`, `_ipAfterCards`, `_ipEvent` | a card of the hand that no finder plays and whose lines say all it does: an action, a master, an event, a modifier for the time after an action. An X that is paid is weighed at each size; an unlock at the end of the turn is noted (`_ipDueOwn`), and an effect that comes at any other moment keeps the line closed (`ipComes`) |
+| `ipKnow`, `ipOdd`, `ipMute`, `ipLeft` | what this file answers itself, the words nobody here knows, the conditions and measures nobody can answer, and why a line in play is carried out by nobody |
 
 What a card is worth where it will lie is a prior a line (`_ipLineWorth`, `_ipStayWorth`). A choice whose worth nobody has thought about is not taken:
-`node cardfx-file.js --left` and `--report` name what is closed and why.
+`node cardfx-file.js --left` and `--report` name what is closed and why, and `node gen-line-count.js` counts the whole file line by line off the
+same tables (`LINES`): acted on by hand, by a finder, word for word, only put in play, or left alone with the reason. A word nobody here knows is a line
+left alone, never one taken as so: whoever adds a place for a line adds its word to `IP_PLACE`.
 
 ## 6. Honest limits (read before trusting a tag)
 
