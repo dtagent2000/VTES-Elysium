@@ -944,12 +944,12 @@ test('the sub-step follows the action', () => {
 });
 
 console.log('\nThe rows, case by case (rules-cases.json)');
-/* { row, what, args, answer, src }: args by the names of the row's signature, so one loop runs every row, here and in the bots' suite. In an answer `why` is the code alone, for the words may change in any release; a reason that is asked
+/* { row, what, args, answer, src }: args by the names of the row's signature, so one loop runs every row, here and in the bots' suite. In an answer a reason is its code alone, for the words may change in any release; a reason that is asked
    for in words belongs in a test of its own. Of an `act` that comes back only the keys that the case names are compared: the rest of the action is as it was. */
 const CASES = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'rules-cases.json'), 'utf8'));
 const params = f => /^[^(]*\(([^)]*)\)/.exec(String(f))[1].split(',').map(s => s.trim()).filter(Boolean);
-const plain = (x, want) => Array.isArray(x) ? x.map((y, i) => plain(y, Array.isArray(want) ? want[i] : undefined)) : !x || typeof x !== 'object' ? x : Object.keys(x).sort().reduce((o, k) => {
-  const w = want && typeof want === 'object' ? want[k] : undefined; if (x[k] === undefined) return o; if (k === 'why') o[k] = x[k] && x[k].code || x[k]; else if (k === 'act' && x[k] && w) o[k] = plain(Object.keys(w).reduce((p, n) => { p[n] = x[k][n] === undefined ? null : x[k][n]; return p; }, {}), w); else o[k] = plain(x[k], w); return o; }, {});
+const plain = (x, want) => Array.isArray(x) ? x.map((y, i) => plain(y, Array.isArray(want) ? want[i] : undefined)) : !x || typeof x !== 'object' ? x : x.code && x.txt ? x.code : Object.keys(x).sort().reduce((o, k) => {
+  const w = want && typeof want === 'object' ? want[k] : undefined; if (x[k] === undefined) return o; if (k === 'act' && x[k] && w) o[k] = plain(Object.keys(w).reduce((p, n) => { p[n] = x[k][n] === undefined ? null : x[k][n]; return p; }, {}), w); else o[k] = plain(x[k], w); return o; }, {});
 CASES.forEach(c => test(c.row + ': ' + c.what, () => { const f = R[c.row], A = params(f); Object.keys(c.args).forEach(k => ok(A.indexOf(k) >= 0, 'the row has no parameter ' + k)); eq(plain(f(...A.map(k => c.args[k])), c.answer), plain(c.answer), c.src); }));
 test('every row has a version and its cases, every case names its source, and no two say the same', () => {
   Object.keys(R.ROWS).forEach(r => { ok(typeof R[r] === 'function' || Array.isArray(R[r]), r + ' is not in the module'); ok(/^\d+\.\d+\.\d+$/.test(R.ROWS[r]), r + ' has no version'); if (typeof R[r] === 'function') ok(CASES.some(c => c.row === r), r + ' has no case'); });

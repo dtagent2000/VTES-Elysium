@@ -1892,8 +1892,8 @@ const RULES=(function(){
        twin (another minion of its Methuselah has the same name), on:[{ text, seat, by }] (the cards on it one by one, whose they are, and the id of the minion that played them).
      act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
      T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
-  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0', bleedOf:'1.4.0', tally:'1.4.0' };
-  const { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats, bleedOf, tally }=(function(){
+  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0', bleedOf:'1.4.0', tally:'1.4.0', lands:'1.4.0', turn:'1.4.0', inStep:'1.4.0' };
+  const { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats, bleedOf, tally, lands, turn, ROUND, inStep }=(function(){
     const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
     const any3=L=>L.some(x=>x===true) ? true : L.some(x=>x===null) ? null : false, all3=L=>L.some(x=>x===false) ? false : L.some(x=>x===null) ? null : true;       // or, and: with a third value for what cannot be told
     /* Is this one of those a text speaks of? unfit() with a third answer: what the words ask for and the minion does not say */
@@ -2038,7 +2038,41 @@ const RULES=(function(){
         if(v.out) return; if(v.zone===undefined) known=false; if(v.zone!=='ready') return; add(P, v.side, Math.max(0, Math.max(0, t)+n)); if(v.ballot) add(B, v.side, 1); });
       const p=prisciBlock(B.for, B.against); return known ? { for:P.for+p.for, against:P.against+p.against } : { for:null, against:null };
     }
-    return { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats, bleedOf, tally }; })();
+    /* 8. Which strikes of a pair land? a: the acting minion's strike, b: the opposing one's, as strike() reads them: { dodge, ends, hand, base, n, steal, ranged, far, other }; null: that minion has none; undefined: nobody has said what it is. What the strike says beside that: first (first strike), sure ('cannot be dodged'), weapon, retainer (it is at a retainer),
+       disarms ('the opposing minion's strikes with weapons inflict no damage this round'), harmless (a card keeps its damage from being inflicted), void (it is barred since it was announced: no effect at all [ANK 20190412]); down (its minion is no longer ready), lost (the weapon it is made with is gone).
+       round: { range:'close'|'long', pair, done:'a'|'b' (that strike has been resolved already) }.
+       -> a, b: true (what the strike does to the other side happens), false, 'no damage' (all of it but the damage), or null; why: the reason of each that is not true; ends: the combat ends by a strike; first: the side whose strike is resolved alone now -- the other answers null, 'after': resolve it and ask again, with done, down and lost;
+       env: does the damage that a card inflicts each round beside the strikes land? With the first pair and whatever is dodged; not when a strike ends the combat, nor when one of them is out by a first strike [ANK 20200422].
+       'Combat ends' is the first of all, and nothing else of that pair is resolved; two of them both are, and a dodge does not stop it [rulebook:combat-ends] -- but it stops what the card does to the opposing minion [LSJ 20070124] [RTR 20041202]. A dodge protects from everything else, a first strike too, but not the retainers [rulebook:dodge]; against one that cannot
+       be dodged it has no effect [LSJ 20030902-2]. What is not ranged reaches at close range only [rulebook:2-determine-range-in-combat]. A minion that is down, or whose weapon is gone, by a first strike has no strike any more; two first strikes are resolved together [rulebook:first-strike]. A dodged strike disarms nobody [LSJ 20040928] */
+    function lands(a, b, round){
+      const r=round||{}, S={ a, b }, K=['a','b'], out={ a:null, b:null, ends:false, first:null, env:null, why:{ a:null, b:null } }, foe=k=>k==='a' ? 'b' : 'a', on=(k, x)=>!!(S[k] && !S[k].void && S[k][x]);
+      out.ends=K.some(k=>on(k, 'ends') && r.done!==k); const set=(k, v, code, txt)=>{ out[k]=v; out.why[k]=code ? { code, txt } : null; }, look=k=>{
+        const s=S[k], o=S[foe(k)]; if(s===undefined) return set(k, null, 'unknown', 'what its strike is'); if(!s) return set(k, false, 'none', 'has no strike'); if(r.done===k) return set(k, false, 'done', 'has been resolved'); if(s.void) return set(k, false, 'void', 'has no effect'); if(out.ends && !s.ends) return set(k, false, 'ended', 'the combat ends first');
+        if(s.down) return set(k, false, 'down', 'its minion is no longer ready'); if(s.lost) return set(k, false, 'lost', 'the weapon is gone'); if(s.dodge && !(s.base || s.n || s.steal || s.other || s.ends)) return set(k, false, 'dodge', 'a dodge does nothing to the other');
+        if(!s.ends && !s.ranged && s.far===undefined){ if(r.range==='long') return set(k, false, 'range', 'does not reach at long range'); if(r.range===undefined) return set(k, null, 'unknown', 'at what range they fight'); }
+        if(!s.sure && !s.retainer){ if(o===undefined) return set(k, null, 'unknown', 'whether the other one dodges'); if(on(foe(k), 'dodge')) return set(k, false, 'dodged', 'is dodged'); } return set(k, true); }; K.forEach(look);
+      if(!out.ends) K.forEach(k=>{ const o=foe(k); if(on(k, 'first') && out[k]===true && S[o] && !on(o, 'first') && out[o]===true){ out.first=k; set(o, null, 'after', 'waits: the other strike is resolved first'); } });
+      K.forEach(k=>{ const o=foe(k), s=S[k]; if(out[k]===true && (s.harmless || (s.weapon && on(o, 'disarms') && (out[o]===true || r.done===o) && !(s.first && !on(o, 'first'))))) set(k, 'no damage', 'harmless', 'inflicts no damage'); });
+      out.env=out.ends || K.some(k=>S[k] && S[k].down) || r.pair>1 ? false : out.first || r.pair===undefined ? null : true; return out;
+    }
+    /* 9. Whose maneuver, whose press? chain: { step:'range'|'press', moves:[{ by:'a'|'b', pass, to:'close'|'long', set:true }], from }, in the order they were made; a: the acting minion. -> { who, range } or { who, goesOn }: whose turn it is to use one or let it stand (null: the step is over), and how it stands now.
+       The acting minion first, then in turn; nobody uses two in a row; whoever has passed may answer the next one [rulebook:2-determine-range-in-combat] [rulebook:6-press-in-combat]. The range is close until somebody maneuvers (from: a card has made long the default), each maneuver takes it to the other one; an effect that sets the range ends the step [advanced:4.2.1].
+       The first press is to continue, the next one takes it back, and so on; one that no minion has made (by:null, Trap) may be answered by both [LSJ 19981130] [ANK 20200525-1]. ready:false: one of them is no longer ready, and nobody presses */
+    function turn(chain){
+      const c=chain||{}, press=c.step==='press'; let last=null, passed=[], long=c.from==='long', goesOn=false, over=press && c.ready===false; if(c.step!=='press' && c.step!=='range') return null;
+      (c.moves||[]).forEach(m=>{ if(over) return; if(m.set){ long=m.to==='long'; over=true; return; } if(m.pass){ passed.push(m.by); return; } if(m.by && m.by===last) return; last=m.by; passed=[]; if(press) goesOn=!goesOn; else long=m.to ? m.to==='long' : !long; });
+      const who=over ? null : ['a','b'].find(k=>k!==last && passed.indexOf(k)<0)||null; return press ? { who, goesOn } : { who, range:long ? 'long' : 'close' };
+    }
+    /* 10. The steps of a round, in order, by the words the card library has for them [rulebook:combat-sequence]; additional strikes are one more 'strike' and 'prevent' for each, after 'more' [rulebook:advanced-rules-additional-strikes].
+       inStep(): is this the moment a card asks for? step: one of the words, or { when, round:1 } ('on the first round'); 'combat': any moment of it; 'combatEnd': the last end of round, for that is when the combat is about to end [advanced:4.9.1].
+       round: { n, step, goesOn (another round follows), over (the combat has ended before its time) }: the end of the round comes all the same [rulebook:7-end-of-round-in-combat] [RTR 20030519], and what lies between does not. null: there is no combat */
+    const ROUND=['beforeRange','range','beforeStrikes','strike','prevent','press','roundEnd'];
+    function inStep(round, step){
+      if(round===null) return false; const r=round||{}, w=step && typeof step==='object' ? step : { when:step }, now=r.over ? 'roundEnd' : r.step; if(w.when!==undefined && ROUND.concat('more','combat','combatEnd').indexOf(w.when)<0) return null;
+      return all3([w.round===undefined ? true : r.n===undefined ? null : r.n===w.round, w.when===undefined || w.when==='combat' ? !!round || null : now===undefined ? null : w.when==='combatEnd' ? now==='roundEnd' && !r.goesOn : now===w.when]);
+    }
+    return { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats, bleedOf, tally, lands, turn, ROUND, inStep }; })();
 
   return { VERSION, PHASES, ACTS, TITLES, onlyOne, ofKind, onceAGame, slaveTo, musters, mustName, pollSeat, thing, transfers, after, preyOf, predatorOf, seatNamed, blockOrder, impulse, mayAct, mustHunt, minionPhase, did, playedBefore, anarchCost, titleVotes, isPriscus, 
            titleGiven, titleHead, titleSeat, titleSect, oneOf, gives, learns, capacity, barred, forced, handSize, phaseActs, prisciBlock, torporCost, kindStealth, sways, swayAct, noBlock, kinds, refVotes, burnVotes, pollOnly, pollLess, noLock, noHunt, outOfTurn, infernal, stuns, keepsLocked, phaseLines, 
@@ -2046,7 +2080,7 @@ const RULES=(function(){
            said, usable, players, need, meets, isA, flies, bars, mayUse, lacks, misses, bleeds, atOnce, several, join, cost, tolls, toll, bill, want, clansIn, isPlace, stays, puts, perhaps, counters, 
            pair, brings, helps, leaves, stillSo, aim, suits, unfit, unfitThing, rushes, rushedBy, rushOne, rushAll, among, replaceWhen, holds, due, DISC, hear, read, cardNamed, demands, folk, termSays, termsText, readTerms, 
            fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, lying:LIES.lying,
-           ROWS, stands, outcome, mayAttempt, awake, mayReact, goesOn, combats, bleedOf, tally };
+           ROWS, stands, outcome, mayAttempt, awake, mayReact, goesOn, combats, bleedOf, tally, lands, turn, ROUND, inStep };
 })();
 /*@@RULES-FILE-END@@*/
 if(typeof module!=='undefined' && module.exports) module.exports=RULES;
