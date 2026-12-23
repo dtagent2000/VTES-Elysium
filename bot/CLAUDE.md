@@ -47,8 +47,9 @@ bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-cards.json/.js`, `
 - `node test-cardfx.js` when cardfx changed (needs `vtes.json` beside it: `tools/setup.sh`).
 - The card chain's (D-147; `tools/gates.sh` and CI): `node elysium-bot-abstract.js --self-test` (the table's own rules),
   `node gen-reader-gate.js` (a corrected or played value no code reads), `node test-card-scenarios.js` (each row its windows
-  take played on the table: level, numbers, cost) and `node test-v5-cards.js --grammar --newgame` (the V5 cards' sentences, the bots' lines, a second game, D-150); `node test-lines.js` (each line of the card file that
-  `gen-line-count.js` counts word for word is seen to act, or stands in `tests/lines-unseen.json` with its reason); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
+  take played on the table: level, numbers, cost), `node test-v5-cards.js --grammar --newgame` (the V5 cards' sentences, the bots'
+  lines, a second game, D-150) and `node test-lines.js` (each line the bots count as carried out is seen to act, or listed in
+  `tests/lines-unseen.json`); a gap is fixed or listed in `cardfx-exact.json` `gaps` by register entry.
 - `node diag-hb1-smoke.js` when the bot's browser surface changed (needs `elysium-bot-diag.html` beside it).
 - `node test-bot-hotseat.js` when anything near the hotseat bridge changed.
 - When the wire or the timing changed: main's client suite beside the release bytes (its LIVE tests drive the real bot; HOWTO
