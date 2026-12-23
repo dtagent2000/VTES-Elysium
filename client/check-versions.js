@@ -8,6 +8,7 @@
      - START-HERE.html "Version 1.x" (English onboarding presence)
      - the test suites' handler expectations (49 s2c / 54 c2s as of v2.6.139 / srv-2.6.43)
      - presence of the build/test tool trio the gates cannot run without
+     - (v2.7.0) the client and the server carry the same bytes of elysium-core.js (embed-core.js writes them)
      - (v2.6.173) client/SHA256SUMS holds the current SHA-256 of every release file of ours
        (sha256sums.js writes it; the bot bundle is not ours and is not listed)
      - (monorepo, 12 Oct 2026) the repository ROOT is the download: every root file must be a
@@ -91,6 +92,18 @@ for (const f of ['split_client.py', 'elysium-build.js', 'elysium-test-harness.js
   const ok = fs.existsSync(path.join(dir, f));
   row(f, ok ? 'present' : 'MISSING');
   if (!ok) warn(f + ' missing - the round-trip gate / suites cannot run');
+}
+
+// --- the relay's core: one file, and the same bytes of it in the client and in the server (client v2.7.0, planning/SPEC-D-relay.md, section 6) ---
+{
+  let E = null; try { E = require(path.join(dir, 'embed-core.js')); } catch (e) {}
+  const src = read('elysium-core.js'), v = grab(src, /const VERSION='(\d+\.\d+\.\d+)'/), cut = (t, n) => { try { const p = E.place(t, n); return t.slice(p.i, p.j); } catch (e) { return null; } };
+  if (!E || !src) { row('elysium-core.js', 'MISSING'); warn('elysium-core.js or embed-core.js missing'); }
+  else {
+    const want = E.render(path.join(dir, 'elysium-core.js')), inCli = cli && cut(cli, 'client') === want, inSrv = srv && cut(srv, 'server') === want;
+    row('elysium-core.js', 'VERSION ' + (v || '?') + (inCli && inSrv ? ', the same bytes in the client and in the server' : ' -- NOT what the ' + (inCli ? '' : 'client') + (inCli || inSrv ? '' : ' and the ') + (inSrv ? '' : 'server') + ' carries'));
+    if (!inCli || !inSrv) warn('the core that the client or the server carries is not elysium-core.js -- run node embed-core.js');
+  }
 }
 
 // --- the monorepo root is the download (12 Oct 2026) ---

@@ -11,9 +11,98 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.58';   // srv-2.6.58 (23 Dec 2026, WHAT THE PAGE SAYS IS SO; ships with client v2.6.198): a record in the error log lives 60 days (errSweep: at the start and once a day, in the log and in its rotated half). On a quiet host a report stayed for ever, because only its size was limited. A record is written at once, and half a line that a killed server has left is taken away, so it no longer takes the next record with it. No wire change.
-                               // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
-                               // on the logTo relay -- the first server logic change since 2.5.30.
+const VERSION = '2.7.0';   // srv-2.7.0 (23 Dec 2026, THE PLAY EVENT; ships with client v2.7.0): `log`, `say`, `chat` and `logTo` are answered by the core that the client's hotseat bridge asks too (elysium-core.js, embedded below; planning/SPEC-D-relay.md). `log` and `say` carry an optional field `play`, what was played as facts beside the line people read (planning/SPEC-C-play.md), cleaned key by key: an unknown key falls away, and so does the name of a card that lies face down or uncontrolled. `joined` says `core` and `play: true`, create and join may say `play: n` (the last step of the event the seat reads), and the roster carries the number. A client of 2.6 plays on as before and hears one line about the version.
+/*@@CORE-BEGIN@@ elysium-core.js, written here by embed-core.js: edit that file and run the tool, never this copy */
+const CORE=(function(){
+  const VERSION='1.0.0', PLAY_V=1, PLAY_MAX=600;                                            // PLAY_MAX: a modifier with a target is about 220 characters; a field longer than this after the cleaning is dropped, and the line goes on without it
+
+  /* ---------- What a text may hold ---------- */
+  function cleanId(s){ return String(s || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0, 32); }                                   // a card's id, a give's id
+  function cleanCard(s){ return String(s || '').replace(/[\u0000-\u001f\u007f<>=]/g,'').trim().slice(0, 64); }                // a card's name. '=' too: no name has one, and without it a quote can never become an attribute's value on an old client. The quotes stay (Felix "Fix" Hessian)
+  function sanHtml(s){                                                                      // a log line: <b>, <i> and the card link <b class="clog" data-cid="...">, everything else is stripped. The client cleans again as it draws (sanRemote); this protects one that forgets
+    s=String(s || ''); const links=[];
+    s=s.replace(/<b\s+class="clog"\s+data-cid="([^"]*)"\s*>/gi, (m, cid)=>{ links.push('<b class="clog" data-cid="'+cid.replace(/[<>"'`]/g, '')+'">'); return '\u0001'+(links.length-1)+'\u0002'; });
+    s=s.replace(/<(?!\/?[bi]>)[^>]*>?/gi, '');
+    return s.replace(/\u0001(\d+)\u0002/g, (m, i)=>links[+i] || '');
+  }
+
+  /* ---------- The play event, key by key (SPEC-C, sections 2 and 7) ----------
+     By its shape and never by a list of kinds: a kind of play that is new needs no new server, and it is the reader that says it does not know it
+     (play-unknown). A key that is unknown, of the wrong type or outside its limits is dropped and never bent to fit: a bent number would be read
+     as the truth. A field whose `p` or `id` has not the shape is dropped whole. The name of a card that lies face down, or of an uncontrolled
+     vampire, is taken away whatever the sender wrote -- from the board the room knows. */
+  const shape=(v, n)=>typeof v==='string' && v.length>0 && v.length<=n && /^[A-Za-z0-9_-]+$/.test(v) ? v : undefined;
+  const num=(v, lo, hi)=>{ const n=typeof v==='number' ? v : typeof v==='string' && /^-?\d{1,3}$/.test(v) ? +v : NaN; return Number.isInteger(n) && n>=lo && n<=hi ? n+0 : undefined; };
+  const isObj=v=>!!v && typeof v==='object' && !Array.isArray(v), list=v=>Array.isArray(v) ? v : [], some=o=>Object.keys(o).length ? o : undefined;
+  const disc=v=>typeof v==='string' && /^(?:[a-z]{2,12}|[A-Z]{2,12})$/.test(v) ? v : undefined;                                  // dom, DOM; flight
+  const set=(o, k, v)=>{ if(v!==undefined && v!==null && v!=='') o[k]=v; return o; };
+  function hidden(R, seat, cid){                                                            // does the board of that seat show this card without its name? A card that is not on the board the room knows hides nothing
+    const on=s=>{ const q=(R.players || [])[s-1], P=q && q.pub && Array.isArray(q.pub.cards) ? q.pub.cards : []; return P.find(c=>c && c.id===cid); };
+    let c=on(seat); if(!c && /^g/.test(cid)) (R.players || []).some((q, i)=>(c=on(i+1)));                                            // g...: a card that was given away has one id at both boards
+    return !!c && (!!c.faceDown || c.zone==='uncontrolled');
+  }
+  function ref(R, seat, v){                                                                 // { cid, name } of a minion or a card
+    if(!isObj(v)) return undefined;
+    const o={}, cid=cleanId(v.cid).slice(0, 16); set(o, 'cid', cid);
+    if(!(cid && hidden(R, seat, cid))) set(o, 'name', cleanCard(v.name));
+    return some(o);
+  }
+  function target(R, seat, v){
+    if(!isObj(v) || !shape(v.k, 12)) return undefined;
+    const o={ k:v.k }; if(v.seat!==undefined){ const s=num(v.seat, 1, (R.players || []).length); if(s===undefined || R.players[s-1].spect) return undefined; o.seat=s; }
+    if(v.k==='play'){ set(o, 'cid', shape(v.cid, 16)); return o.cid ? o : undefined; }                                                // the play it is at, by that play's id
+    Object.assign(o, ref(R, o.seat || seat, v)); if(v.k==='slot') delete o.name;                                                       // an uncontrolled region: never whose
+    return Object.keys(o).length>1 ? o : undefined;
+  }
+  const levels=v=>{ const L=list(v).slice(0, 3).map(disc).filter(Boolean); return L.length ? L : undefined; };
+  const targets=(R, seat, v)=>{ const L=list(v).slice(0, 4).map(x=>target(R, seat, x)).filter(Boolean); return L.length ? L : undefined; };
+  function price(v){ if(!isObj(v)) return undefined; const o={}; ['b','p','c'].forEach(k=>set(o, k, num(v[k], 0, 99))); return some(o); }
+  function filter(v){                                                                       // of: whom a term reaches when it names nobody, in part A's words
+    if(!isObj(v)) return undefined;
+    const o={}, words=(x, n)=>{ const L=list(x).slice(0, n).map(w=>cleanCard(w).slice(0, 24)).filter(Boolean); return L.length ? L : undefined; };
+    set(o, 'kind', shape(v.kind, 12)); set(o, 'max', num(v.max, 0, 99)); set(o, 'noDisc', disc(v.noDisc)); set(o, 'sects', words(v.sects, 5)); set(o, 'words', words(v.words, 4)); return some(o);
+  }
+  function cleanPlay(R, seat, v){
+    if(!isObj(v) || !shape(v.id, 16) || !shape(v.p, 12)) return null;
+    const o={ v:PLAY_V, id:v.id, seat };                                                      // `v` and `seat` are the relay's own words, whatever the sender wrote
+    ['on','re'].forEach(k=>set(o, k, shape(v[k], 16)));
+    o.p=v.p; set(o, 'kind', shape(v.kind, 12)); set(o, 'by', ref(R, seat, v.by)); set(o, 'card', ref(R, seat, v.card));
+    set(o, 'at', levels(v.at)); ['m','o'].forEach(k=>set(o, k, num(v[k], 0, 9))); set(o, 'tg', targets(R, seat, v.tg));
+    ['x','n','st'].forEach(k=>set(o, k, num(v[k], -99, 99))); set(o, 'cost', price(v.cost)); set(o, 'how', shape(v.how, 12)); set(o, 'of', filter(v.of));
+    set(o, 'rd', num(v.rd, 1, 99)); set(o, 'pair', num(v.pair, 0, 9)); ['free','queued'].forEach(k=>{ if(v[k]===true) o[k]=true; }); set(o, 'why', shape(v.why, 16));
+    return JSON.stringify(o).length<=PLAY_MAX ? o : null;
+  }
+  function cleanAs(R, seat, v){                                                             // how a card on the table was played, in the event's words: on a card of `board` and of `give`
+    if(!isObj(v)) return undefined;
+    const o={}; set(o, 'at', levels(v.at)); ['m','o'].forEach(k=>set(o, k, num(v[k], 0, 9))); set(o, 'tg', targets(R, seat, v.tg)); set(o, 'x', num(v.x, -99, 99)); return some(o);
+  }
+  function cleanStep(v){ return num(v, 0, 99) || 0; }                                         // the last step of SPEC-C, section 8, that a seat reads: said at its join, 0 when it says nothing
+
+  /* ---------- The table: one row for each message that stands here ---------- */
+  const none=()=>({ out:[] }), to=(who, msg)=>({ out:[{ to:who, msg }] }), refuse=(msg, code)=>({ out:[], err:{ msg, code } });
+  const withPlay=(msg, R, seat, v)=>{ const p=v===undefined ? null : cleanPlay(R, seat, v); if(p) msg.play=p; return msg; };
+  const VERBS={
+    log(R, seat, m, me){ return to('others', withPlay({ t:'log', who:me.name, html:sanHtml(String(m.html || '').slice(0, 4000)) }, R, seat, m.play)); },
+    say(R, seat, m, me){ const i=parseInt(m.i, 10); return i>=0 && i<=15 ? to('all', withPlay({ t:'say', who:me.name, seat, i }, R, seat, m.play)) : none(); },
+    chat(R, seat, m, me){
+      if(R.chat===false) return refuse('Chat is disabled in this room.', 'chat');
+      if(me.muted) return refuse('You are muted by the host.', 'muted');
+      const msg=String(m.msg || '').trim().slice(0, 300); return msg ? to('all', { t:'chat', who:me.name, msg }) : none();
+    },
+    logTo(R, seat, m, me){                                                                    // one private line to one seat; no line of it for the table
+      const n=m.toSeat|0, q=R.players[n-1]; if(!R.started || !q || n===seat || q.off || q.spect) return none();
+      return to(n, { t:'logTo', from:me.name, html:sanHtml(String(m.html || '').slice(0, 2000)) });
+    }
+  };
+  function relay(R, seat, m, opt){
+    const f=m && Object.prototype.hasOwnProperty.call(VERBS, m.t) ? VERBS[m.t] : null; if(!f) return null;
+    const me=(R.players || [])[seat-1]; return me ? f(R, seat, m, me, opt || {}) : none();
+  }
+
+  return { VERSION, VERBS, relay, cleanPlay, cleanAs, cleanStep, cleanId, cleanCard, sanHtml };
+})();
+/*@@CORE-END@@*/
+const { sanHtml, cleanId, cleanCard } = CORE;   // what a text may hold: the board, the piles and the gives clean with the same functions as the lines
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
    --server-pass <p>   the door: hello/create/join require it (timing-safe, throttled)
    --referee-pass <p> (alias --admin-pass) the keys: hello {admin} grants per-connection referee/admin (inherits host gates)
@@ -454,9 +543,11 @@ function roster(room){
   return room.players.map((p, i) => ({
     seat: i + 1, name: p.name, online: !!p.sock, host: p.token === room.hostToken,
     out: !!p.out, vp: p.vp || 0, vacant: !!p.vacant, off: p.off || 0, muted: !!p.muted,
+    play: stepOf(p),                                 // srv-2.7.0: the last step of the play event (planning/SPEC-C-play.md, section 8) that the page or the bot in this seat reads; absent = none
     bot: p.bot || undefined                          // bot-elements exception: any player may control this seat's cards
   }));
 }
+function stepOf(p){ const c = p.sock ? connOf(p.sock) : null; if(c) p.play = c.play | 0; return p.vacant ? undefined : p.play || undefined; }   // it said so as it joined, and it follows the connection: through a loaded match, a promotion, a takeover. A line that is down for a moment is still the same page's
 function bcast(room, obj, except){
   room.players.forEach(p => { if(p.sock && p.sock !== except) wsSend(p.sock, obj); });
   (room.watchers || []).forEach(w => { if(w.sock && w.sock !== except) wsSend(w.sock, obj); });
@@ -605,16 +696,6 @@ function vacateSeat(room, q, toSpectator){
   }
 }
 function cleanName(s){ return String(s || '').replace(/[\u0000-\u001f\u007f<>"]/g,'').trim().slice(0, 24); }   // srv-2.6.47: + the double quote -- every client draws a name inside "..." attributes (title, data-name), and one older than v2.6.163 escaped only & < > there
-function sanHtml(s){                       // server-side twin of the client's sanRemote() (v2.5.38, defence-in-depth):
-  s = String(s || '');                     // the logTo html field legitimately carries a tiny tag whitelist -- <b>, <i>
-  const links = [];                        // and the log card-link form <b class="clog" data-cid="..."> -- so a plain
-                                           // <>-strip would break it. Everything else is stripped. The REFERENCE client
-                                           // sanitises again at render (sanRemote); third-party clients MUST do the same
-                                           // (see ELYSIUM-PROTOCOL.md §8) -- this layer protects them if they forget.
-  s = s.replace(/<b\s+class="clog"\s+data-cid="([^"]*)"\s*>/gi, (m, cid) => { links.push('<b class="clog" data-cid="' + cid.replace(/[<>"'`]/g, '') + '">'); return '\u0001' + (links.length - 1) + '\u0002'; });
-  s = s.replace(/<(?!\/?[bi]>)[^>]*>?/gi, '');
-  return s.replace(/\u0001(\d+)\u0002/g, (m, i) => links[+i] || '');
-}
 function findByToken(room, tok){ return room.players.find(p => p.token === tok && !p.vacant); }
 function connOf(sock){ for(const c of conns){ if(c.sock === sock) return c; } return null; }
 function pageAtLeast(conn, v){                // srv-2.6.57: the version the page said at its create or join
@@ -626,7 +707,7 @@ function vWarn(conn, m){
   if(conn && m && m.v) conn.v = cleanName(String(m.v)).slice(0, 12);
   if(conn && conn.v && conn.player) conn.player.v = conn.v;   // srv-2.6.57: and for a page whose line is down when a match is loaded (loadMatch)
   const verMM = v => String(v||'').split('.').slice(0,2).join('.');   // "2.5.31" -> "2.5": compare only major.minor so a client-only patch bump does not warn (and needs no server restart); a real major/minor drift still warns
-  if(m && m.v && verMM(m.v) !== verMM(VERSION))
+  if(m && m.v && m.bot !== true && verMM(m.v) !== verMM(VERSION))   // srv-2.7.0: a bot's `v` names the wire it was written for, not a page that could be updated; the line went to the bot alone, and nobody read it
     wsSend(conn.sock, { t:'sys', msg:'⚠ Version mismatch — client v' + cleanName(String(m.v)).slice(0,12) + ' / server v' + VERSION + '. Update the older one.' });
 }
 
@@ -646,7 +727,7 @@ function joinReply(sock, room, p){
   if(room.tableLayout) msg.tableLayout = room.tableLayout;   // srv-2.6.46: the free board's layout ('large'); absent = standard
   if(room.tournLock) msg.tournLock = true;             // v2.5.64: the client can surface the lock (e.g. in the lobby)
   msg.chat = room.chat !== false; msg.specChat = room.specChat !== false;
-  msg.srv = VERSION;
+  msg.srv = VERSION; msg.core = CORE.VERSION; msg.play = true;   // srv-2.7.0: the relay's version, and that the play event gets through
   msg.watchers = (room.watchers || []).length;
   msg.lobby = !room.started;
   if(room.escrowSalt) msg.escrowSalt = room.escrowSalt;
@@ -671,7 +752,7 @@ function watchReply(sock, room, w){
   const msg = { t:'joined', room: room.name, spect: true, ref: w.ref || undefined, you: w.name,
                 players: roster(room), watchers: (room.watchers || []).length,
                 chat: room.chat !== false, specChat: room.specChat !== false, tournLock: room.tournLock || undefined, hasPass: !!room.hasPass,
-                srv: VERSION, reactSecs: room.reactSecs || 5, tableView: room.tableView || undefined, l3shape: room.l3shape || undefined, boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined, lobby: !room.started,
+                srv: VERSION, core: CORE.VERSION, play: true, reactSecs: room.reactSecs || 5, tableView: room.tableView || undefined, l3shape: room.l3shape || undefined, boardMode: room.boardMode || undefined, tableSetup: room.tableSetup || undefined, tableLayout: room.tableLayout || undefined, lobby: !room.started,
                 helperPolicy: room.helperPolicy || cleanHelperPolicy(null) };   // srv-2.6.55: a spectator hears the table's helper policy like a seated player -- without it their client fell back on its own Tournament mode setting (on in a fresh browser) and showed no action, block, vote or combat at all
   if(room.escrowSalt) msg.escrowSalt = room.escrowSalt;
   if(room.turnSeat) msg.turn = room.turnSeat;
@@ -686,10 +767,8 @@ function watchReply(sock, room, w){
 /* ---------- Server-side game state (milestone 2B.1) ----------
    The hidden piles live here. Clients never receive library/crypt
    contents except through explicit, owner-only verbs (draw, browse). */
-const MAX_PILE = 250, MAX_NAME = 64, MAX_PUB_CARDS = 400;
+const MAX_PILE = 250, MAX_PUB_CARDS = 400;
 
-function cleanId(s){ return String(s || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0, 32); }   // sanitize a card id (gid/cid) for the give/recall verbs
-function cleanCard(s){ return String(s || '').replace(/[\u0000-\u001f\u007f<>=]/g,'').trim().slice(0, MAX_NAME); }   // srv-2.6.47: + '=' -- no card name has one, and the quotes stay (the Imbued and some vampires carry them: Felix "Fix" Hessian). Without '=' a quote can never become an attribute VALUE on a client older than v2.6.163
 function cleanSym(s){ return cleanCard(s).replace(/["']/g,''); }   // srv-2.6.47: a clan or path name never holds a quote
 function expandDeck(list){
   const out = [];
@@ -892,16 +971,21 @@ function botcfgMerge(tempo, waitSecs, prev){
   if(!tOk && !wOk) return null;
   return { tempo: tOk ? tempo : P.tempo, waitSecs: wOk ? Math.round(Math.max(1, Math.min(8, w)) * 10) / 10 : P.waitSecs };
 }
+/* srv-2.7.0 (planning/SPEC-D-relay.md): what becomes of a message is the core's answer -- who hears it, what is cleaned out of it, what the
+   sender is told -- and the hotseat's bridge asks the same function. The server sends. A verb moves here when its row stands in CORE.VERBS and
+   test-core.js has held the core against the handler that stood here. */
+function coreRoom(room){ return { started: !!room.started, chat: room.chat, turnSeat: room.turnSeat, players: room.players.map(q => ({ name: q.name, out: !!q.out, off: !!q.off || !q.sock, muted: !!q.muted, pub: q.pub })) }; }
+function relayCore(conn, room, p, m){
+  const r = CORE.relay(coreRoom(room), room.players.indexOf(p) + 1, m, {});
+  if(r.err) wsSend(conn.sock, Object.assign({ t:'err' }, r.err));
+  for(const o of r.out){
+    if(o.to === 'others') bcast(room, o.msg, conn.sock);
+    else if(o.to === 'all') bcast(room, o.msg);
+    else { const q = o.to === 'sender' ? p : room.players[o.to - 1]; if(q && q.sock) wsSend(q.sock, o.msg); }
+  }
+}
 const GAME_HANDLERS = {
-  log(conn, room, p, m){
-    bcast(room, { t:'log', who: p.name, html: sanHtml(String(m.html || '').slice(0, 4000)) }, conn.sock);   // v2.5.64: whitelist-sanitised like say/logTo (defence-in-depth; the reference client re-sanitises at render)
-  },
-  chat(conn, room, p, m){
-    if(room.chat === false) return wsSend(conn.sock, { t:'err', msg:'Chat is disabled in this room.' });
-    if(p.muted) return wsSend(conn.sock, { t:'err', msg:'You are muted by the host.' });
-    const msg = String(m.msg || '').trim().slice(0, 300);
-    if(msg) bcast(room, { t:'chat', who: p.name, msg });
-  },
+  log: relayCore, say: relayCore, chat: relayCore, logTo: relayCore,
   /* ---- game verbs (2B.1): the hidden piles live on the server ---- */
   deck(conn, room, p, m){
     if(room.started && room.tournLock)                           // v2.5.64 tournament lock: no mid-match deck swaps (which also used to self-un-oust via the p.out reset below)
@@ -1054,11 +1138,6 @@ const GAME_HANDLERS = {
     rosterUpd(room);
     console.log('[room] "' + room.name + '" started with ' + N + ' player(s)');
   },
-  say(conn, room, p, m){
-    const i = parseInt(m.i, 10);
-    if(i >= 0 && i <= 15)
-      bcast(room, { t:'say', who: p.name, seat: room.players.indexOf(p) + 1, i });
-  },
   decide(conn, room, p, m){
     bcast(room, { t:'decide', who: p.name, secs: room.reactSecs || 5 });
   },
@@ -1166,16 +1245,6 @@ const GAME_HANDLERS = {
         (room.watchers || []).forEach(w => { if(w.sock) wsSend(w.sock, { t:'log', who: p.name, html: pubLine }); });
       }
     }
-  },
-  logTo(conn, room, p, m){
-    // Private log line from one player to a specific seat (used for target-of-revealed-card).
-    // The sender has already logged their own private line locally; this routes a private
-    // notification to one recipient only. No public line — the caller sends that separately.
-    if(!room.started) return;
-    const toSeat = m.toSeat | 0;
-    const q = room.players[toSeat - 1];
-    const html = sanHtml(String(m.html || '').slice(0, 2000));   // v2.5.38: whitelist-sanitised server-side too (defence-in-depth; the client still sanitises at render)
-    if(q && q !== p && q.sock && !q.off) wsSend(q.sock, { t:'logTo', from: p.name, html });
   },
   openHand(conn, room, p, m){
     // Standing "play with open hand" grant. Routes the granter's live hand (clean card
@@ -1693,6 +1762,7 @@ function handle(conn, raw){
     if(!conn.room) LOBBY_CONNS.add(conn);
     return sendRoomList(conn);
   }
+  if(m.t === 'create' || m.t === 'join') conn.play = CORE.cleanStep(m.play);    // srv-2.7.0: see stepOf
   if(m.t === 'create'){
     if(!doorCheck(conn, m)) return;                                            // v2.5.68 L1: the server door
     if(CFG.createPolicy === 'admin' && !conn.admin)

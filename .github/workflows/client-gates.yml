@@ -95,6 +95,11 @@ jobs:
       - name: Protocol lint
         if: ${{ !cancelled() }}
         run: node test-protocol-doc.js
+      - name: The relay that the server and the hotseat's bridge share, and the copies of it that both carry (client v2.7.0)
+        if: ${{ !cancelled() }}
+        run: |
+          node test-core.js
+          node embed-core.js --check
       - name: Client suite (with the released bot beside it)
         if: ${{ !cancelled() }}
         run: node test-client-logic.js

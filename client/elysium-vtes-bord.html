@@ -3570,7 +3570,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.6.198';   // v2.6.198 (23 Dec 2026, WHAT THE PAGE SAYS IS SO; ships with srv-2.6.58 -- purge the client and restart the server; no new verb or field; bot v0.7.2 beside): a report that goes by itself when something fails names nobody. In its error and in the last ten lines of the log every name this page has met is replaced: a player's by the seat, another person's by 'Somebody', the room's by 'the room', a saved match's by 'a saved match'; and an address ends where its ? or # begins. The setting, the message and About say so, and which server gets it. (They said *anonymous*, and the lines of the log were full of names.) A report that a player sends keeps the names, and the question before it says so and who receives it. About and the security manifest say what is stored, where and for how long, the copies in one's own browser included, that a sealed hand can be worked out from the server's own files by whoever runs it, and that whoever joins with the name and the password of an empty seat gets the hand that belongs to it; what is true of the official server is said only on a page that came from it. The lobby marks every bot for everybody, and where bots are added it says that whoever adds one can look at its cards. The line of an oust names whose cards went back to their owner's ash heap.
+const VERSION='2.7.0';   // v2.7.0 (23 Dec 2026, THE PLAY EVENT; ships with srv-2.7.0 -- purge the client and restart the server)
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.2.0';
@@ -4963,6 +4963,97 @@ const RULES=(function(){
            fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices };
 })();
 /*@@RULES-END@@*/
+/*@@CORE-BEGIN@@ elysium-core.js, written here by embed-core.js: edit that file and run the tool, never this copy */
+const CORE=(function(){
+  const VERSION='1.0.0', PLAY_V=1, PLAY_MAX=600;                                            // PLAY_MAX: a modifier with a target is about 220 characters; a field longer than this after the cleaning is dropped, and the line goes on without it
+
+  /* ---------- What a text may hold ---------- */
+  function cleanId(s){ return String(s || '').replace(/[^a-zA-Z0-9_-]/g,'').slice(0, 32); }                                   // a card's id, a give's id
+  function cleanCard(s){ return String(s || '').replace(/[\u0000-\u001f\u007f<>=]/g,'').trim().slice(0, 64); }                // a card's name. '=' too: no name has one, and without it a quote can never become an attribute's value on an old client. The quotes stay (Felix "Fix" Hessian)
+  function sanHtml(s){                                                                      // a log line: <b>, <i> and the card link <b class="clog" data-cid="...">, everything else is stripped. The client cleans again as it draws (sanRemote); this protects one that forgets
+    s=String(s || ''); const links=[];
+    s=s.replace(/<b\s+class="clog"\s+data-cid="([^"]*)"\s*>/gi, (m, cid)=>{ links.push('<b class="clog" data-cid="'+cid.replace(/[<>"'`]/g, '')+'">'); return '\u0001'+(links.length-1)+'\u0002'; });
+    s=s.replace(/<(?!\/?[bi]>)[^>]*>?/gi, '');
+    return s.replace(/\u0001(\d+)\u0002/g, (m, i)=>links[+i] || '');
+  }
+
+  /* ---------- The play event, key by key (SPEC-C, sections 2 and 7) ----------
+     By its shape and never by a list of kinds: a kind of play that is new needs no new server, and it is the reader that says it does not know it
+     (play-unknown). A key that is unknown, of the wrong type or outside its limits is dropped and never bent to fit: a bent number would be read
+     as the truth. A field whose `p` or `id` has not the shape is dropped whole. The name of a card that lies face down, or of an uncontrolled
+     vampire, is taken away whatever the sender wrote -- from the board the room knows. */
+  const shape=(v, n)=>typeof v==='string' && v.length>0 && v.length<=n && /^[A-Za-z0-9_-]+$/.test(v) ? v : undefined;
+  const num=(v, lo, hi)=>{ const n=typeof v==='number' ? v : typeof v==='string' && /^-?\d{1,3}$/.test(v) ? +v : NaN; return Number.isInteger(n) && n>=lo && n<=hi ? n+0 : undefined; };
+  const isObj=v=>!!v && typeof v==='object' && !Array.isArray(v), list=v=>Array.isArray(v) ? v : [], some=o=>Object.keys(o).length ? o : undefined;
+  const disc=v=>typeof v==='string' && /^(?:[a-z]{2,12}|[A-Z]{2,12})$/.test(v) ? v : undefined;                                  // dom, DOM; flight
+  const set=(o, k, v)=>{ if(v!==undefined && v!==null && v!=='') o[k]=v; return o; };
+  function hidden(R, seat, cid){                                                            // does the board of that seat show this card without its name? A card that is not on the board the room knows hides nothing
+    const on=s=>{ const q=(R.players || [])[s-1], P=q && q.pub && Array.isArray(q.pub.cards) ? q.pub.cards : []; return P.find(c=>c && c.id===cid); };
+    let c=on(seat); if(!c && /^g/.test(cid)) (R.players || []).some((q, i)=>(c=on(i+1)));                                            // g...: a card that was given away has one id at both boards
+    return !!c && (!!c.faceDown || c.zone==='uncontrolled');
+  }
+  function ref(R, seat, v){                                                                 // { cid, name } of a minion or a card
+    if(!isObj(v)) return undefined;
+    const o={}, cid=cleanId(v.cid).slice(0, 16); set(o, 'cid', cid);
+    if(!(cid && hidden(R, seat, cid))) set(o, 'name', cleanCard(v.name));
+    return some(o);
+  }
+  function target(R, seat, v){
+    if(!isObj(v) || !shape(v.k, 12)) return undefined;
+    const o={ k:v.k }; if(v.seat!==undefined){ const s=num(v.seat, 1, (R.players || []).length); if(s===undefined || R.players[s-1].spect) return undefined; o.seat=s; }
+    if(v.k==='play'){ set(o, 'cid', shape(v.cid, 16)); return o.cid ? o : undefined; }                                                // the play it is at, by that play's id
+    Object.assign(o, ref(R, o.seat || seat, v)); if(v.k==='slot') delete o.name;                                                       // an uncontrolled region: never whose
+    return Object.keys(o).length>1 ? o : undefined;
+  }
+  const levels=v=>{ const L=list(v).slice(0, 3).map(disc).filter(Boolean); return L.length ? L : undefined; };
+  const targets=(R, seat, v)=>{ const L=list(v).slice(0, 4).map(x=>target(R, seat, x)).filter(Boolean); return L.length ? L : undefined; };
+  function price(v){ if(!isObj(v)) return undefined; const o={}; ['b','p','c'].forEach(k=>set(o, k, num(v[k], 0, 99))); return some(o); }
+  function filter(v){                                                                       // of: whom a term reaches when it names nobody, in part A's words
+    if(!isObj(v)) return undefined;
+    const o={}, words=(x, n)=>{ const L=list(x).slice(0, n).map(w=>cleanCard(w).slice(0, 24)).filter(Boolean); return L.length ? L : undefined; };
+    set(o, 'kind', shape(v.kind, 12)); set(o, 'max', num(v.max, 0, 99)); set(o, 'noDisc', disc(v.noDisc)); set(o, 'sects', words(v.sects, 5)); set(o, 'words', words(v.words, 4)); return some(o);
+  }
+  function cleanPlay(R, seat, v){
+    if(!isObj(v) || !shape(v.id, 16) || !shape(v.p, 12)) return null;
+    const o={ v:PLAY_V, id:v.id, seat };                                                      // `v` and `seat` are the relay's own words, whatever the sender wrote
+    ['on','re'].forEach(k=>set(o, k, shape(v[k], 16)));
+    o.p=v.p; set(o, 'kind', shape(v.kind, 12)); set(o, 'by', ref(R, seat, v.by)); set(o, 'card', ref(R, seat, v.card));
+    set(o, 'at', levels(v.at)); ['m','o'].forEach(k=>set(o, k, num(v[k], 0, 9))); set(o, 'tg', targets(R, seat, v.tg));
+    ['x','n','st'].forEach(k=>set(o, k, num(v[k], -99, 99))); set(o, 'cost', price(v.cost)); set(o, 'how', shape(v.how, 12)); set(o, 'of', filter(v.of));
+    set(o, 'rd', num(v.rd, 1, 99)); set(o, 'pair', num(v.pair, 0, 9)); ['free','queued'].forEach(k=>{ if(v[k]===true) o[k]=true; }); set(o, 'why', shape(v.why, 16));
+    return JSON.stringify(o).length<=PLAY_MAX ? o : null;
+  }
+  function cleanAs(R, seat, v){                                                             // how a card on the table was played, in the event's words: on a card of `board` and of `give`
+    if(!isObj(v)) return undefined;
+    const o={}; set(o, 'at', levels(v.at)); ['m','o'].forEach(k=>set(o, k, num(v[k], 0, 9))); set(o, 'tg', targets(R, seat, v.tg)); set(o, 'x', num(v.x, -99, 99)); return some(o);
+  }
+  function cleanStep(v){ return num(v, 0, 99) || 0; }                                         // the last step of SPEC-C, section 8, that a seat reads: said at its join, 0 when it says nothing
+
+  /* ---------- The table: one row for each message that stands here ---------- */
+  const none=()=>({ out:[] }), to=(who, msg)=>({ out:[{ to:who, msg }] }), refuse=(msg, code)=>({ out:[], err:{ msg, code } });
+  const withPlay=(msg, R, seat, v)=>{ const p=v===undefined ? null : cleanPlay(R, seat, v); if(p) msg.play=p; return msg; };
+  const VERBS={
+    log(R, seat, m, me){ return to('others', withPlay({ t:'log', who:me.name, html:sanHtml(String(m.html || '').slice(0, 4000)) }, R, seat, m.play)); },
+    say(R, seat, m, me){ const i=parseInt(m.i, 10); return i>=0 && i<=15 ? to('all', withPlay({ t:'say', who:me.name, seat, i }, R, seat, m.play)) : none(); },
+    chat(R, seat, m, me){
+      if(R.chat===false) return refuse('Chat is disabled in this room.', 'chat');
+      if(me.muted) return refuse('You are muted by the host.', 'muted');
+      const msg=String(m.msg || '').trim().slice(0, 300); return msg ? to('all', { t:'chat', who:me.name, msg }) : none();
+    },
+    logTo(R, seat, m, me){                                                                    // one private line to one seat; no line of it for the table
+      const n=m.toSeat|0, q=R.players[n-1]; if(!R.started || !q || n===seat || q.off || q.spect) return none();
+      return to(n, { t:'logTo', from:me.name, html:sanHtml(String(m.html || '').slice(0, 2000)) });
+    }
+  };
+  function relay(R, seat, m, opt){
+    const f=m && Object.prototype.hasOwnProperty.call(VERBS, m.t) ? VERBS[m.t] : null; if(!f) return null;
+    const me=(R.players || [])[seat-1]; return me ? f(R, seat, m, me, opt || {}) : none();
+  }
+
+  return { VERSION, VERBS, relay, cleanPlay, cleanAs, cleanStep, cleanId, cleanCard, sanHtml };
+})();
+/*@@CORE-END@@*/
+const PLAY_READS=0;   // the last step of the play event (planning/SPEC-C-play.md, section 8) that this page reads: it says so as it joins (`play`), and the roster tells the table
 /* ---------- Touch capability & UI mode (v2.5.39 · T0) ----------
    Two distinct gates, never conflated: body.touchui / touchUI() drives PRESENTATION
    (bigger targets, extra menu rows - consumed from T2 on); e.pointerType==='touch'
@@ -5626,7 +5717,7 @@ function log(msg, localOnly, privateLine, opts){
   while(ul.children.length>90) ul.lastChild.remove();
   if(typeof dockLogVisible==='function' && dockLogVisible()){ const dl=$('#dockLogList'); if(dl) dl.prepend(li.cloneNode(true)); }
   if(!privateLine) scheduleSave();        // don't persist private lines into the autosave/archive
-  if(!localOnly) mpRelay(raw);
+  if(!localOnly) mpRelay(raw, opts && opts.play);   // v2.7.0: opts.play is what the line says as facts (planning/SPEC-C-play.md); it goes the line's way
   // SFX: Warded — subtle sound on any logged game event, with cooldown to prevent stacking
   if(!localOnly && !log._sfxCool){
     log._sfxCool=true; setTimeout(()=>{ log._sfxCool=false; },320);
@@ -12164,14 +12255,14 @@ function cleanAddr(a, sec){
   }
   return s;
 }
-function mpRelay(html){
+function mpRelay(html, play){
   try{ bleedInTrack(net.you||state.playerName||'You', html); }catch(_e){}   // v2.6.187: the bot ring reads a bleed aimed at a human here -- my own lines too (a bounce re-announce, a reduction)
   try{ stgLine(stgMyName(), html); }catch(_e){ dbg('stgLine', _e); }                       // v2.6.193: and the Stage reads every public line, mine first
   try{ stgSeenLine(stgMyName(), html); }catch(_e){ dbg('stgSeen', _e); }                   // ...and the tray keeps the plays of the turn
   if(net.status==='in' && !net.spect && net.ws && net.ws.readyState===1){   // v2.6.148: a spectator's log lines are its own -- the server refuses them like the board. cli-2.6.165: a log line is NOT queued while reconnecting -- the line an offline path writes then ('The library is empty.') is not this table's
-    try{ net.ws.send(JSON.stringify({t:'log', html})); }catch(err){}
+    try{ net.ws.send(JSON.stringify({t:'log', html, play})); }catch(err){}
   }
-  hotRelayLog(html);                                          // v2.6.95: the hotseat mirror of the server's broadcast -- same contract, no server
+  hotSays({ t:'log', html, play });                           // v2.6.95: the hotseat mirror of the server's broadcast -- same contract, no server
 }
 /* ---------- v2.6.95 (Johan's bot session): the hotseat broadcast bus ----------
    ONLINE the server fans every public line out to every other player. hotBridge
@@ -12192,9 +12283,9 @@ function hotFanOut(msg, fromSeat){
   const seats=hotBridge.seats||{};
   Object.keys(seats).forEach(k=>{ const st=+k; if(st===fromSeat) return; try{ hotBridge.toBot(st, msg); }catch(_e){} });
 }
-function hotRelayLog(html){                                   // the LOCAL human's public line -> every bot seat
-  if(!localTable || typeof hotBridge==='undefined') return;
-  hotFanOut({ t:'log', who:(net.you||state.playerName||'You'), html:String(html) }, (typeof mySeat==='function')?mySeat():0);
+function hotSays(m, seat){                                    // v2.7.0: what a PERSON at this screen says -- a line, a phrase, chat, a private line -- goes to the bots through the bridge, which asks the core what is left of it and who hears it, as the server does (SPEC-D). It was built by hand in four places, uncleaned
+  if(!hotBotsSeated()) return;
+  try{ hotBridge.relay(seat || ((typeof mySeat==='function')?mySeat():0), m, true); }catch(_e){ dbg('hotSays', _e); }
 }
 /* v2.6.122 (THE PARITY ROUND): the human's half of the three relays the bridge gained.
    Each one self-gates on 'a local table WITH bot seats', so a human-only hotseat is
@@ -12269,7 +12360,7 @@ function hotRecalledToHuman(to, m){ if(to===mySeat()) MP_HANDLERS.recalled(m); }
 function mpLogTo(toSeat, html){                              // the server's logTo, both transports: online through the server; at a hotseat the bridge hands it to a BOT seat (a human at this screen already reads the shared log)
   toSeat=toSeat|0; if(!toSeat) return;
   if(inRoom()){ mpSend({ t:'logTo', toSeat, html }); return; }
-  if(hotBotSeat(toSeat)){ try{ hotBridge.toBot(toSeat, { t:'logTo', from:(net.you||state.playerName||'You'), html:String(html) }); }catch(_e){} }
+  hotSays({ t:'logTo', toSeat, html });
 }
 function hotRevealToBots(cardInfos, toSeat, pubLine){        // a human's revealHand at a hotseat (srv 897): the private list to a BOT recipient (every bot for 'all'), the card-free public line to the other bots. A bot that played Revelations [aus] on you waited 30 s for this and gave up
   if(!hotBotsSeated()) return;
@@ -12417,7 +12508,7 @@ async function seatMoved(){
 }
 function mpRejoin(){
   if(net.spect && net.hasPass && !net.pass){ MP_HANDLERS.err({ msg:'This page has not been given the room\u2019s password, so it cannot come back by itself. Join again to go on watching.' }); return; }   // v2.6.197: moved to the watchers by the host after a way back with the seat's token. It was a wrong password, and counted as one
-  net._sentTok=net.spect ? '' : net.token||''; mpSend(Object.assign({ t:'join', room:net.room, v:VERSION, srvPass:(net.srvPass && net.srvPassAt===net.addr) ? net.srvPass : undefined },
+  net._sentTok=net.spect ? '' : net.token||''; mpSend(Object.assign({ t:'join', room:net.room, v:VERSION, play:PLAY_READS||undefined, srvPass:(net.srvPass && net.srvPassAt===net.addr) ? net.srvPass : undefined },
   net.spect ? { spect:true, name:net.you, pass:net.pass||undefined, refPass:net.isRef && net.refPass || undefined } : { token:net.token })); }   // v2.6.197: a watcher has no seat and no token: they come back as they came in (a dropped line or a restart of the server threw every spectator out of a room with a password). cli-2.6.165 (C-14): on a server with --server-pass the rejoin carried no password -- the server refused it (a strike against the address) and MP_HANDLERS.err gave the session up: the player left the table and had to join again by hand
 function mpWatching(){ return inRoom() && !!net.spect && !net.lobby; }   // v2.6.148: a spectator at a table whose game is running
 function mpLandView(){                                             // v2.6.148 pure-ish: the view someone ARRIVING at a running game should see
@@ -12456,7 +12547,7 @@ function mpCreate(){
     chat:$('#mpChat').checked, specChat:$('#mpSpecChat').checked, tournLock:true,   // v2.6.116 (Johan): always on -- the checkbox left the dialog; the wire key and the server are untouched
     refPass:$('#mpRefRoom').value||undefined,   // v2.6.83: this table's referee password (srv-2.6.35)
     helperPolicy: helperPolicyFor(net._createHelpers),   // v2.6.51: the Helpers choice rides the create message, so the room is BORN with the right policy instead of being corrected 200 ms after joining
-    srvPass:mpSrvPassNow(), v:VERSION});   // v2.6.80: 'Hide my name' (anon) parked -> kodarkivering.md
+    srvPass:mpSrvPassNow(), v:VERSION, play:PLAY_READS||undefined});   // v2.6.80: 'Hide my name' (anon) parked -> kodarkivering.md
   });
 }
 function mpJoin(){
@@ -12472,7 +12563,7 @@ function mpJoin(){
     const _ref=net.refPass=$('#mpRef').checked ? ($('#mpRefPass').value||'') : '';   // v2.6.83: Join as referee = the ROOM's referee password on the join itself (srv-2.6.35), spectator always
     if($('#mpRef').checked && !_ref){ toast('Enter the referee password'); const p=$('#mpRefPass'); if(p&&p.focus) p.focus(); return; }   // v2.6.82: never a silent downgrade to plain spectator
     mpSend({t:'join', room, pass:$('#mpPass').value,
-    name:$('#mpName').value.trim(), token:tok, v:VERSION,
+    name:$('#mpName').value.trim(), token:tok, v:VERSION, play:PLAY_READS||undefined,
     srvPass:mpSrvPassNow(),
     spect:(_ref?true:$('#mpSpect').checked)||undefined, refPass:_ref||undefined});   // v2.6.80/83: a referee is spectator only; the key rides the join
   }, (st && st.addr===addr && st.sec)||undefined);
@@ -13442,7 +13533,7 @@ function chatSendLine(v){                                     // v2.6.142: the E
   const _msg=v.slice(0,300), _who=net.you||state.playerName||'You', _seat=(typeof mySeat==='function')?mySeat():0;
   if(inRoom() || mpReconnecting()){ mpSend({t:'chat', msg:_msg}); chatBubble(_who, _seat, _msg); }   // v2.6.50 (R1 port): sender-side bubble too -- BOTH endpoints per the v2.6.17 sender-only lesson. cli-2.6.165 (C-15): while reconnecting the line waits in the outbox (it vanished)
   else if(localTable){                                        // v2.6.95: offline the bots ARE the table -- speak straight onto the bus (this is the channel their own intro instructs the human to use)
-    hotFanOut({ t:'chat', who:_who, msg:_msg }, _seat);
+    hotSays({ t:'chat', msg:_msg }, _seat);
     log('<span class="rwho">'+esc(_who)+':</span> <i>'+esc(_msg)+'</i>', true, undefined, {noRing:true});
     chatBubble(_who, _seat, _msg);
     try{ stgChatIn(_who, _msg); }catch(_e){ dbg('stgChatIn', _e); }   // v2.6.193
@@ -15490,9 +15581,25 @@ const hotBridge = {
   tally: null,               // the ONE table tally {mode,a,b,ph,rd[,duel]} -- the server's room.tally
   _out: {}, _vp: {},         // seat -> ousted / victory points -- the server's p.out / p.vp
   _outAt: {}, _zeroAt: {}, _actAt: 0,   // v2.6.197: when a seat went out, since when it is out of pool, when something new last began -- the server's p.outAt / p.zeroAt / room.actAt (srv-2.6.57)
+  _pub: {}, _step: {},       // v2.7.0: the last board of each seat as the table has it (the server's p.pub), and the last step of the play event that a seat reads (its p.play)
   botcfg: null,              // v2.6.139: the server's room.botcfg (srv-2.6.43) -- the table's bot tempo {tempo, waitSecs, who}; a bot that joins later gets it right after `joined`
-  players(){ return (this._cfg || []).map((p, i) => ({ name: p.name, seat: i + 1, bot: !!p.bot })); },
-  reset(cfg){ this.seats = {}; this._cfg = cfg || []; this.onPass = null; this.tally = null; this._out = {}; this._vp = {}; this._outAt = {}; this._zeroAt = {}; this._actAt = 0; this.botcfg = null; this._q = []; },   // v2.6.177: + the delivery queue (a table torn down delivers nothing more)
+  players(){ return (this._cfg || []).map((p, i) => ({ name: p.name, seat: i + 1, bot: !!p.bot, play: this.stepOf(i + 1) })); },
+  reset(cfg){ this.seats = {}; this._cfg = cfg || []; this.onPass = null; this.tally = null; this._out = {}; this._vp = {}; this._outAt = {}; this._zeroAt = {}; this._actAt = 0; this._pub = {}; this._step = {}; this.botcfg = null; this._q = []; },   // v2.6.177: + the delivery queue (a table torn down delivers nothing more)
+  stepOf(seat){ return (this.isBot(seat) ? this._step[seat] : typeof PLAY_READS !== 'undefined' ? PLAY_READS : 0) || undefined; },   // v2.7.0: srv stepOf -- a bot said it as it joined; the people here read what this page reads
+  room(){                    // v2.7.0: the table as the core reads it (planning/SPEC-D-relay.md, section 2). A bot whose line is down is away; the people at this screen never are
+    return { started: true, turnSeat: (net.turnSeat | 0) || null, players: (this._cfg || []).map((p, i) => ({ name: p.name, out: !!this._out[i + 1], off: !!p.bot && !this.seats[i + 1], pub: this._pub[i + 1] })) };
+  },
+  relay(seat, m, person){    // v2.7.0 = srv relayCore: who hears a message, and what is left of it, is the core's answer at both kinds of table. A bot's message reaches the page first and then the bots' queue; what a person says was shown by the page as they said it, so it goes to the bots alone
+    const r = CORE.relay(this.room(), seat | 0, m, {}); if (!r) return null;
+    const page = msg => { try { MP_HANDLERS[msg.t](msg); } catch (e) { if (msg.t === 'log') try { log('<b>' + msg.who + ':</b> ' + msg.html, true); } catch (_e) {} } };
+    if (r.err && !person) this.toBot(seat, Object.assign({ t: 'err' }, r.err));
+    r.out.forEach(o => {
+      if (o.to !== 'all' && o.to !== 'others'){ const to = o.to === 'sender' ? seat : o.to; if (this.isBot(to)) this.toBot(to, o.msg); else if (!person && typeof hotLogToHuman === 'function') hotLogToHuman(to, o.msg); return; }
+      if (!person) page(o.msg);
+      hotFanOut(o.msg, o.to === 'all' ? 0 : seat);
+    });
+    return r;
+  },
   isBot(seat){ const p = (this._cfg || [])[seat - 1]; return !!(p && p.bot); },
   botSeats(){ return Object.keys(this.seats || {}).map(k => +k); },
   predOf(seat){              // the predator as the event that ousts this seat began (v2.6.197 = srv-2.6.57 oustPredator): the ring predecessor, skipping seats that were ousted before it. One who fell to the same event still is the predator: the VP is theirs, and no pool
@@ -15502,9 +15609,9 @@ const hotBridge = {
     return 0;
   },
   outNote(seat, on){ if (on && !this._out[seat]) this._outAt[seat] = Date.now(); if (!on) this._outAt[seat] = 0; this._out[seat] = !!on; },
-  zeroNote(seat, pub){ if (pub && pub.pool != null) this._zeroAt[seat] = (pub.pool | 0) <= 0 ? (this._zeroAt[seat] || Date.now()) : 0; },
+  zeroNote(seat, pub){ if (pub) this._pub[seat] = pub; if (pub && pub.pool != null) this._zeroAt[seat] = (pub.pool | 0) <= 0 ? (this._zeroAt[seat] || Date.now()) : 0; },
   rosterMsg(){               // the server's rosterUpd shape, field for field (roster(), srv 303)
-    return { t: 'roster', players: (this._cfg || []).map((p, i) => ({ seat: i + 1, name: p.name, online: true, out: !!this._out[i + 1], vp: this._vp[i + 1] || 0, vacant: false, bot: !!p.bot || undefined })) };
+    return { t: 'roster', players: (this._cfg || []).map((p, i) => ({ seat: i + 1, name: p.name, online: true, out: !!this._out[i + 1], vp: this._vp[i + 1] || 0, vacant: false, play: this.stepOf(i + 1), bot: !!p.bot || undefined })) };
   },
   pushRoster(){ const msg = this.rosterMsg(); this.botSeats().forEach(k => this.toBot(k, msg)); },
   syncRoster(roster){        // the client's net.roster is the hotseat's book of record for humans; copy its out/vp in before a push
@@ -15635,7 +15742,8 @@ const hotBridge = {
     rec.lastAt = Date.now();   // v2.6.122: the sweep's idle clock reads this -- a bot that is still TALKING is not stuck
     switch (m.t) {
       case 'join': case 'create':
-        B.toBot(seat, { t: 'joined', room: B.roomName, seat, token: 'hot-' + seat, lobby: true,
+        B._step[seat] = CORE.cleanStep(m.play);
+        B.toBot(seat, { t: 'joined', room: B.roomName, seat, token: 'hot-' + seat, lobby: true, core: CORE.VERSION, play: true,   // v2.7.0: the relay's version, and that the play event gets through (srv-2.7.0 joinReply)
                         boardMode: B._boardMode || 'structured',   // v2.6.69: the field the bot reads and the bridge never sent
                         tableSetup: B._tableSetup || undefined,     // v2.6.146: srv-2.6.44's room option, mirrored
                         tableLayout: B._tableLayout || undefined,   // v2.6.153: srv-2.6.46's, mirrored
@@ -15667,14 +15775,10 @@ const hotBridge = {
         catch (e) { net.boards[seat] = { who, pub }; }
         hotFanOut({ t: 'board', seat, who, pub }, seat);   // v2.6.98: and on to the OTHER bots -- this is what fills their this.table, which _tableThreat / _rushCandidates / _checkAshurTableWide all read
         break; }
-      case 'log':
-        try { MP_HANDLERS.log({ t: 'log', who, html: m.html }); }
-        catch (e) { try { log('<b>' + who + ':</b> ' + (m.html || ''), true); } catch (_e) {} }
-        hotFanOut({ t: 'log', who, html: m.html }, seat);        // v2.6.95: ...and on to the OTHER bots -- the announce lines their L12 grammar reads
-        break;
-      case 'say':
-        try { MP_HANDLERS.say({ t: 'say', who, seat, i: m.i }); } catch (e) {}
-        /* v2.6.95: the block/flow protocol between bots (a Pass must reach the asking bot).
+      case 'log': case 'say': case 'chat': case 'logTo':
+        /* v2.7.0: the core's four (SPEC-D step 1) -- the page, the other bots, and for a phrase and a chat line the bot itself, whose own
+           words come back to it as they do in a room. What follows is why every phrase goes to every bot:
+           v2.6.95: the block/flow protocol between bots (a Pass must reach the asking bot).
            v2.6.125: EVERY phrase now, "Hold on..." (index 0) included -- exactly the server's
            relay, and the last deliberate difference between this bridge and it is gone.
            v2.6.95..124 withheld a BOT's Hold on... from the other bots: the bot's ask-window
@@ -15686,11 +15790,7 @@ const hotBridge = {
            filter reads `players[].bot`, which is why rosterMsg() must keep carrying `bot`:
            drop that field and this deadlock returns at the first oust. The loader's version
            floor (hotBotVersionOk) keeps a pre-filter bot file away from this relay. */
-        hotFanOut({ t: 'say', who, seat, i: m.i }, seat);
-        break;
-      case 'chat':
-        try { MP_HANDLERS.chat({ t: 'chat', who, msg: m.msg }); } catch (e) {}
-        hotFanOut({ t: 'chat', who, msg: m.msg }, seat);          // v2.6.95
+        B.relay(seat, m);
         break;
       case 'fx':
         try { MP_HANDLERS.fx(Object.assign({}, m, { t: 'fx', who, seat })); } catch (e) {}
@@ -15751,13 +15851,6 @@ const hotBridge = {
         if (to < 1 || to > (B._cfg || []).length || to === seat) break;
         try { if (typeof hotRevealToHuman === 'function') hotRevealToHuman(to, payload, pub); } catch (e) {}   // a human recipient reads the private list; a human third party reads the public line
         B.botSeats().forEach(k => { if (k === seat) return; if (k === to) B.toBot(k, payload); else if (pub) B.toBot(k, pub); });
-        break; }
-      case 'logTo': {        // v2.6.159: the server's logTo (srv 923) -- one private line to one seat: a bot that played Revelations [aus] tells its human target what to discard ('Revelations: discard X.'). Dropped here until now
-        const to = m.toSeat | 0, html = String(m.html || '').slice(0, 2000);
-        if (!html || to < 1 || to > (B._cfg || []).length || to === seat) break;
-        const out = { t: 'logTo', from: who, html };
-        if (B.seats[to]) B.toBot(to, out);
-        else { try { if (typeof hotLogToHuman === 'function') hotLogToHuman(to, out); } catch (e) {} }
         break; }
       /* v2.6.195: a bot's own hidden piles, as the server keeps them. What it looks at goes to that bot alone; the table hears THAT it looked, in the server's words. Dropped here until now: a bot that shuffled cards of its
          ash heap back into its library lost them, and one that looked at its top card waited for an answer. */
@@ -21536,7 +21629,7 @@ function hotHoldRelease(){                                    // offline: releas
     return true;
   }
   const names=[...hotHoldBy];
-  names.forEach(n=>{ hotFanOut({ t:'say', who:n, seat:hotHoldSeatOf(n), i:4 }, 0); });   // 'It resolves' under the HOLDER's name -- the only key the bot accepts
+  names.forEach(n=>hotSays({ t:'say', i:4 }, hotHoldSeatOf(n)));   // 'It resolves' under the HOLDER's name -- the only key the bot accepts
   hotHoldBy.clear(); hotHoldSync();
   log('<span class="sysline">\u25b6 Bots resumed'+(names.length>1?' ('+esc(names.join(', '))+')':'')+'.</span>', true);
   toast('\u25b6 Bots resumed');
@@ -21552,13 +21645,10 @@ function showSay(i, who, seat){
   tickTone(620,0.09,0.10);
   log('💬 <b>'+esc(who)+'</b>'+(role!==who?' ('+esc(role.toLowerCase())+')':'')+': “'+esc(phrase)+'”', true);
 }
-function saySend(i){
+function saySend(i, play){                                                              // play: what the phrase says as facts (a No, and what it answers), v2.7.0
   if(net.spect){ toast('Spectators can only chat'); return; }
-  if(inRoom()) mpSend({t:'say', i});
-  if(!inRoom() && localTable && typeof hotBridge!=='undefined'){                       // v2.6.65 (HB2d slice 1 -- the SAY relay), MOVED ABOVE THE PAINT in v2.6.71: the wire before the picture -- a bubble/DOM miss in the bot's camera view must never eat the Hold on that pauses it
-    try{ const _who=net.you||state.playerName||'You', _seat=(typeof mySeat==='function')?mySeat():0;
-      Object.keys(hotBridge.seats||{}).forEach(k=>{ try{ hotBridge.toBot(+k,{ t:'say', who:_who, seat:_seat, i:i|0 }); }catch(_e){} }); }catch(_e){}
-  }
+  if(inRoom()) mpSend({t:'say', i, play});
+  else hotSays({ t:'say', i, play });                                                   // v2.6.71: the wire before the picture -- a bubble/DOM miss in the bot's camera view must never eat the Hold on that pauses it
   hotHoldNote(i);                                                                    // v2.6.96: the badge follows the local human's own hold/release
   if(!inRoom()){ try{ showSay(i, net.you||state.playerName||'You', typeof mySeat==='function'?mySeat():0); }catch(_e){ dbg('showSay', _e); } }   // v2.5.77: net.you tracks the ACTIVE hotseat seat's name (net.roster is populated in hotseat too -- see startHotseat) and is what sayIdentity's roster lookup needs to find a match; state.playerName is the SOLO-mode name and was wrongly used unconditionally here, which silently showed no colour/clan medallion whenever a hotseat game sent a quick phrase
   if(!inRoom()){ try{ stgSay(stgMyName(), i|0); }catch(_e){ dbg('stgSay', _e); } }   // v2.6.193: online the server's echo feeds the Stage (MP_HANDLERS.say)
