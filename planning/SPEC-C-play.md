@@ -254,5 +254,5 @@ Each of these is the smallest change that keeps what the section meant. The bot 
 11. **The relay drops what does not fit and never bends it**: a number outside its limits is no number. `how` and `kind` go by shape, like `p`. A `slot` never has a name, whatever the board says.
 12. **A person's action whose target no longer stands** is offered as such and goes out as the line of section 9.2 *instead of* the phrase, with `over`, `how: 'fizzled'`. The phrase alone would begin a rush's combat.
 13. **Hard Case** has a line of its own, `VAMP plays CARD: the combat is cancelled.`, with `end` and `kind: 'combat'` beside it, and only towards an acting bot that says it reads step 3. Any other would begin the combat all the same.
-14. **Ids after a reload**: the count is part of the page's save. A page that comes into a running turn without one begins at 51, so that it uses no number twice.
+14. **Ids after a reload**: the count is part of the page's save, and goes on ten numbers further, for a tab that was killed may have said more than its last save knows. A page that comes into a running turn without one begins at 51.
 15. **Not built: the contested card** (the end of section 2). It needs row 16 of part B on both sides. Until then a card that a bot has too is contested with nobody (W37), and a title is, with everybody (W26).

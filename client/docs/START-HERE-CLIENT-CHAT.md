@@ -23,7 +23,9 @@ origin/main` before a PR; CI runs it on the PR's added lines.
 | relay core | **v1.0.0** (`elysium-core.js`; the client and the server carry it) | `client/elysium-core.js` |
 | bot (consumed) | **v0.7.2** beside the suite (its guide and its four new lines, at v2.6.196: `docs/handoffs/REPLY-to-bot-2026-12-23-v0.7.2.md`; what the Stage makes of them came with v2.7.0. Before: v0.7.0, consumed at v2.6.195) | the 8-file bundle at `/` and in `bot/` -- never edited here |
 | protocol | `ELYSIUM-PROTOCOL.md` header v2.7.0 / srv-2.7.0 (no new verb; `play` beside `log` and `say` with §12.3 and its examples, `play` in `create`, `join`, `joined` and the roster, `as` on a card, `joined.core` with §12.4. At v2.6.198 nothing new on the wire. At v2.6.197 no new verb; `joined.hasPass`, `myPubAge`, `line` and `myPubLine`, `took.hasPass` and `line`, `matchSaved.midMove` and `noHand`, `saveList`'s `turnOf`, `bounty.pool`, `err` with `moved`, `kicked` and `seatGone`; §5 lists the fields of a `pub` and writes out the hand's seal. At v2.6.196, §8: the ids of a `pub` and a `handBlob`; §12: bot v0.7.1's four lines. At v2.6.195, §12: bot v0.7.0's lines, the term lines for a person's card, what Undo tells the table; §12.2: the piles and `recall` on the hotseat bridge) | `client/ELYSIUM-PROTOCOL.md` |
-| last gates | client **746/0** (bot v0.7.2 beside; v2.6.197 against the new suite 732/14), `test-loopback.js` 87/0, rules 181/0, dispatch 130/0, protocol 6/0, canary 510/0, endpoint 64/0 (srv-2.6.57 against it 44/20), served-check 7/0, soak `--control` fired, both embed checks, `embed-rules --check`, B1 byte-identical (23 Dec); `play-pool.js` 3,528 levels, 59 to look at, all explained (22 Dec) | |
+| last gates | client **775/0** (bot v0.7.2 beside; v2.6.198 against the new suite 736/39), `test-loopback.js` 89/0, core 10/0, rules 186/0, dispatch 133/0 (srv-2.6.58 against it 130/3), protocol 6/0, canary 565/0, endpoint 64/0, served-check 42/0, soak `--control` fired, `embed-core`, `embed-rules` and both `embed-help` checks, B1 byte-identical; the bots' hotseat gate 12/0 and their canary 284/2 (red before, see the reply) in a scratch copy; four careless games and the seven `people-*` scenarios in a browser (23 Dec). `play-pool.js` 3,528 levels, 59 to look at, all explained (22 Dec) | |
+
+**Deploy v2.7.0 + srv-2.7.0 (THE PLAY EVENT, 23 Dec):** copy the server and restart it (runbook §2), best when `/healthz` says `"rooms":0`, then copy the client and purge it. The server first: a page of 2.6 plays on with it and hears one line about the version; the new page beside an older server plays on too, without the event. Nothing is asked of the bots: v0.7.2 reads the lines as before.
 
 **Deploy v2.6.198 + srv-2.6.58 (WHAT THE PAGE SAYS IS SO, 23 Dec):** with v2.6.197 or after it: copy the server and restart it, copy the client. Its first start deletes the records older than 60 days from `elysium-errors.log`. **The digest is a file of its own beside the server and is copied by hand** (v1.6; runbook §9): until it is, the one on the box goes on posting messages, notes and log lines to the channel. Add `--watch dtagent2000/VTES-Elysium` to its line at the same time.
 
@@ -57,9 +59,10 @@ head -40 docs/elysium-learnings.md
 # the bundle beside the suite (gitignored — copy, never commit):
 cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
 node check-versions.js             # must end green: code, doc headers, AND the root == client/ + bot/ gate
-node test-rules.js                 # 181/0: the rulebook as code
-node test-client-logic.js          # 746/0 (with the bundle beside)
-node test-loopback.js              # 87/0: real pages on the real server, one process
+node test-rules.js                 # 186/0: the rulebook as code
+node test-core.js                  # 10/0: the relay that the server and the hotseat's bridge share
+node test-client-logic.js          # 775/0 (with the bundle beside)
+node test-loopback.js              # 89/0: real pages on the real server, one process
 python3 tools/public-scan.py --diff origin/main   # before a PR: no chat quotes, no names of private persons
 ```
 
