@@ -2,6 +2,21 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.1, server srv-2.7.1, regelfilen 1.4.0)
+
+Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
+
+**Kortfilen.** `elysium-cards.json` säger rad för rad vad varje kort låter någon göra, vad som händer av sig självt och vad som gäller så länge kortet ligger där. Avsnitt 16 i regelfilen läser den och inget annat gör det. En post räknas bara när den är gjord av samma ord som bordet har; annars, och utan fil,
+läses raderna ur kortets text. Varje svar är ja, nej med skäl, eller en fråga: det som filen inte är säker på tas aldrig för givet.
+
+**Vid bordet.** Ett kort som går att använda nu har ett stilla märke, och menyn har varje användning med kortets egna ord, också den som inte går just nu, med skälet. Scenen erbjuder dem som svarar på dess fråga: mer intercept till ett block som inte räcker, stealth, en lägre bleed, röster, skada att hindra, stridens steg. En användning betalar sitt pris och gör det kortet säger rent ut,
+som ett steg i Ångra, med en rad och sin händelse. En handling som ett kort ger går handlingens väg över Scenen. Någon annans kort som den egna minionen får använda eller bränna står i kortets meny och i minionens. Fasernas påminnelser gör med ett tryck det som är klart. Vad ett stridskort, en modifier eller en reaktion gör utöver sina siffror sägs när det är dags, och det som
+kortet förbjuder erbjuds inte. Ett kort som blir en vampyr är en: The Embrace jagar, blockar och går att sikta på.
+
+**Vad bordet visade som ingen svit såg.** Hundens intercept gick till en annan vampyr än den hunden hör till. Kontraktets strid var med ingen. Ett kort som en bot redan hade bränt för handlingens skull kallades *no longer in play*. Ett förbud mot block som sades under en handling följde med till nästa. En fråga kom utan ord. Alla fem är rättade och har sitt prov.
+
+@@JOURNAL@@
+
 ## [DET SOM SPELAS SÄGS SOM FAKTA] (23 december 2026, klient v2.7.0, server srv-2.7.0)
 
 Den delade planens W27, och det som hängde på den: W19, W26, W36, W37, W38 och W39. Serien 2.7 är planens (#128); den andra klientchatten går vidare från 2.6.199 med sparningar, rader och gränssnitt.
