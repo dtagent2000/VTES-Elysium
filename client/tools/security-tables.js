@@ -52,9 +52,17 @@ const NOTES = {                                                        // what t
   ctrl: 'routed; the holder\u2019s page obeys only the player whose card it is', recall: 'routed; the holder\u2019s page gives a card back only to the player whose it is', recalled: 'routed', loadMatch: 'a save of this room\u2019s name and password, by one who played in it under the same name (which a referee never has)', saveMatch: 'a room with a password', delSave: 'a save of this room\u2019s name and password', kick: 'not oneself; not a seat that is reconnecting', demote: 'as `kick`',
   again: 'a game that is not over ends only with `end: true`; a new salt, so that no hand and no board of the old game counts in the new one', redeal: 'under the tournament lock only when nothing was laid or sealed from this seat in this game and its cards went out on another line; the table is told (weakness 1: that nothing was laid is the page\u2019s own word)'
 };
+/* srv-2.7.0: the verbs that the relay's core answers (elysium-core.js, a block of the server): `log: relayCore` in GAME_HANDLERS, and the row itself in the core's own table VERBS, where to(WHOM, MESSAGE) is what goes out */
+function coreRow(name){
+  let H = null; every(root, n => { if(n.type === 'Dec' && n.l.type === 'Id' && n.l.name === 'VERBS') H = n.r; }); const p = H && H.L.find(x => x.key === name && x.v && x.v.type === 'Fn'); if(!p) throw new Error('the core has no row for ' + name);
+  const f = p.v, clean = new Set(), out = new Set(), to = { others: 'the others', all: 'all' };
+  every(f, n => { if(n.type === 'Bin' && n.op === '|' && /\bm\./.test(text(n.a))) clean.add('number'); if(n.type !== 'Call' || n.f.type !== 'Id') return; if(own(CLEAN, n.f.name)) clean.add(CLEAN[n.f.name]); if(n.f.name === 'parseInt') clean.add('number'); if(n.f.name === 'withPlay') clean.add('what is played, key by key (PROTOCOL 12.3)');
+    if(n.f.name === 'to'){ let t = ''; every(n.L[1], x => { if(!t && x.type === 'Obj') t = (kinds(x, f)[0] || ''); }); out.add('`' + t + '` \u2192 ' + (n.L[0].type === 'Str' ? to[n.L[0].v] : 'one seat')); } });
+  return [name, 'any seat' + (/!R\.started/.test(text(f.body)) ? ', after the start' : ''), CUT[name] || [...clean].join(', '), [...out].join(', '), NOTES[name] || ''];
+}
 function verbs(){
   let H = null; every(root, n => { if(n.type === 'Dec' && n.l.type === 'Id' && n.l.name === 'GAME_HANDLERS') H = n.r; }); if(!H) throw new Error('no GAME_HANDLERS in the server');
-  return H.L.filter(p => p.v && p.v.type === 'Fn').map(p => {
+  return H.L.filter(p => p.v && (p.v.type === 'Fn' || (p.v.type === 'Id' && p.v.name === 'relayCore'))).map(p => { if(p.v.type === 'Id') return coreRow(p.key);
     const f = p.v, body = text(f.body), who = [], clean = new Set(), out = new Set(); goesOut(f, { conn: 'sender', p: 'sender' }, out, []); for(const x of out) if(own(NEVER, p.key) && x.startsWith('`' + NEVER[p.key])) out.delete(x); if(GONE.has(p.key)) for(const x of [...out]){ out.delete(x); out.add(x.replace(/ all$/, ' the others')); }
     who.push(calls(f, 'hostOrRef').length ? 'host or referee' : 'any seat');
     f.body.L.forEach(x => { if(x.type !== 'If' || !(x.a.type === 'Return' || (x.a.type === 'Block' && x.a.L.some(y => y.type === 'Return')))) return; const t = plain(x.t); if(t === 'room.started') who.push('before the start'); if(t === '!room.started') who.push('after the start'); if(/(^|&&)room\.tournLock$/.test(t)) who.push('not under a tournament lock'); });

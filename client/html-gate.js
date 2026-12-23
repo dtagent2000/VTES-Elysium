@@ -40,6 +40,7 @@ const REWORDS = {                                                      // a func
 };
 const EXCUSED = [                                                      // [function, expression, why]
   ['undoTo', 's.label', 'a line of our own log: log() keeps the line it was given, and what log() is given is looked at wherever it is called'],
+  ['undoTo', 'x.html', 'the lines of the step that is taken back, as log() kept them: the same as s.label, one for each play'],
   ['stgTermSay', 'RULES.termSays(x, own)', 'the rules engine writes this line (elysium-rules.js), and what a card\u2019s text gives it is escaped right before'],
   ['helpStandalone', 'css', 'a block of this page itself (#helpCss): nothing writes to it'],
   ['helpStandalone', 'nav', 'a block of this page itself (#helpNavJs): nothing writes to it'],

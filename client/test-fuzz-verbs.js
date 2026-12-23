@@ -167,7 +167,7 @@ const tells = m => own(TELLS, m.t) ? TELLS[m.t](m) : { all: [m] };
 const MAY = {
   chat: (f, me, seat) => f.chat && !me.quiet && (seat > 0 || f.spec), pass: (f, me, seat) => f.on && (!f.turn || f.turn === seat),
   seat: f => !f.on, start: f => !f.on, loadMatch: f => !f.on, saveMatch: f => f.on, tool: (f, me, seat, m) => !(f.on && m.kind === 'seating'),
-  redeal: (f, me, seat, m, s) => f.on && (!f.lock || (me.bare && !s.dealt)),   // under the lock only a hand that nobody can have looked at: nothing was laid or sealed from this seat in this game, and its cards went out on another line than the one that asks (srv-2.6.62)
+  redeal: (f, me, seat, m, s) => f.on && (!f.lock || (me.bare && !s.dealt)),   // under the lock only a hand that nobody can have looked at: nothing was laid or sealed from this seat in this game, and its cards went out on another line than the one that asks (srv-2.7.3)
   deck: f => !(f.on && f.lock), vp: f => !(f.on && f.lock), unoust: f => !(f.on && f.lock)
 };
 const TAKES = new Set(['draw', 'drawCrypt', 'pileTop', 'pileTake', 'reveal', 'browse', 'shufPile', 'redeal']);   // the piles' verbs that ask for cards and bring none: a name in one of them is no card that comes back
@@ -353,7 +353,8 @@ class World {
       a.P.forEach((p, i) => {
         const h = b.P.indexOf(p); if(h < 0) return; const G1 = G.filter(g => g.player === p && /^(drew|revealed|dealt)$/.test(g.m.t)), same = b.mine[h] === a.mine[i]; if(same && this.verb === 'shufPile' && c && m && c.conn.player === p && a.piles[i] && G.some(g => g.c === c && g.m.t === 'pileN') && new Set(a.piles[i][m.pile === 'crypt' ? 1 : 0]).size > 9) this.fault('piles', 'shufPile left the pile of ' + p.name + ' as it lay'); if(same && !G1.length) return;   // one that is handed over and stays in the pile is there twice
         const mine = c && m && c.conn.player === p, verb = this.verb;
-        if(!mine && verb !== 'start' && !same) this.fault('piles', verb + ' changed what belongs to another seat (' + p.name + '): ' + differ(b.mine[h], a.mine[i]));
+        const bare = t => t.replace(/(\\*"pool\\*":)-?\d+/g, '$1#'), open = verb === 'hostSetPool' && !!p.vacant && !same && bare(b.mine[h]) === bare(a.mine[i]);   // srv-2.7.2: nobody sits there to take the pool off, so the host's word goes into the board that is kept for the seat: its pool, and nothing else
+        if(!mine && verb !== 'start' && !same && !open) this.fault('piles', verb + ' changed what belongs to another seat (' + p.name + '): ' + differ(b.mine[h], a.mine[i]));
         if(refused && !same) this.fault('piles', 'refused, and yet: ' + differ(b.mine[h], a.mine[i]));
         if(!a.piles[i]) return;
         const out = count([].concat(...G1.map(g => g.m.t === 'drew' ? [g.m.name] : g.m.t === 'revealed' ? g.m.names : g.m.t === 'dealt' ? g.m.hand.concat(g.m.unc) : []))), D = G1.some(g => g.m.t === 'dealt') || a.games[i] !== b.games[h];
@@ -412,7 +413,9 @@ const TEXT = ['Hello there.', 'bleed 2', 'Nice deck!', 'Åsa says hello 🦇', '
 const PNAMES = ['Ann', 'Bob', 'Cleo', 'Dan', 'O\'Neil', 'Åsa', '李雷', 'Zoë 🦇', 'Eve', 'Frank the Third of Names', 'Gus', 'Hanna-Li'];
 let DECKS = 0;
 function deckId(){ return (DECKS++ % 46656).toString(36).padStart(3, '0'); }
+const PLAYS = (() => { const L = [], walk = x => { if(!x || typeof x !== 'object') return; if(x.play && typeof x.play === 'object') L.push(x.play); Object.values(x).forEach(walk); }; walk(require('./core-fixtures.json')); return L; })();   // srv-2.7.0: what is played, as facts beside a line: every shape the relay's own fixtures have, the broken ones too
 const X = {                                                           // a page's own view of the table, from which a plausible message is made
+  play: (r, c) => { const e = JSON.parse(JSON.stringify(r.of(PLAYS))), put = x => { if(!x || typeof x !== 'object') return; if(typeof x.name === 'string') x.name = r.p(0.85) ? X.up(r, c) : X.hand(r, c); if(typeof x.cid === 'string' && r.p(0.8)) x.cid = X.id(r, c); if(typeof x.seat === 'number') x.seat = X.seat(r, c); Object.values(x).forEach(put); }; put(e); return e; },
   room: c => c.conn.room, me: c => c.conn.player, N: c => c.conn.room ? c.conn.room.players.length : 2,
   seat: (r, c) => r.p(0.9) ? r.span(1, X.N(c)) : r.span(0, 8),
   who: (r, c) => { const R = c.conn.room, L = R ? R.players.concat(R.watchers || []).map(p => p.name) : PNAMES; return r.p(0.9) && L.length ? r.of(L) : r.of(PNAMES); },
@@ -448,10 +451,10 @@ const MAKE = {
   give: (r, c) => ({ seat: X.seat(r, c), gid: 'g' + r.int(1e6).toString(36), card: { name: X.hand(r, c), kind: 'lib', faceDown: r.p(0.2), locked: r.p(0.2), blood: r.int(4), counters: ['mark'], owner: X.who(r, c) }, attachTo: r.p(0.2) ? X.id(r, c) : undefined, rx: r(), ry: r() }),
   handEscrow: (r, c) => ({ blob: r.p(0.1) ? null : 'E1:' + c.hand.map(n => n.slice(0, 9)).join('/') }), hostOust: (r, c) => ({ seat: X.seat(r, c) }), hostUnoust: (r, c) => ({ seat: X.seat(r, c) }), hostPass: (r, c) => ({ seat: r.p(0.8) && X.room(c) ? X.room(c).turnSeat || 1 : X.seat(r, c) }),
   hostSetClock: r => ({ plusMins: r.of([5, -5, 30, 600, -600]) }), hostSetPool: (r, c) => ({ seat: X.seat(r, c), val: r.span(0, 40) }), kick: (r, c) => r.p(0.7) ? { name: X.who(r, c) } : { seat: X.seat(r, c) }, leave: () => ({}), ledgerGet: () => ({}), listSaves: () => ({}), loadMatch: (r, c, w) => ({ name: X.save(r, c, w) }),
-  log: (r, c) => ({ html: X.line(r, c) }), logTo: (r, c) => ({ toSeat: X.seat(r, c), html: 'to you: <b>' + X.hand(r, c) + '</b>' }), mute: (r, c) => ({ name: X.who(r, c), on: r.p(0.6) }), openHand: (r, c) => ({ to: r.p(0.3) ? 'all' : X.seat(r, c), cards: cardsOf(r, c), revoke: r.p(0.2) || undefined }), pass: () => ({}),
+  log: (r, c) => ({ html: X.line(r, c), play: r.p(0.5) ? X.play(r, c) : undefined }), logTo: (r, c) => ({ toSeat: X.seat(r, c), html: 'to you: <b>' + X.hand(r, c) + '</b>' }), mute: (r, c) => ({ name: X.who(r, c), on: r.p(0.6) }), openHand: (r, c) => ({ to: r.p(0.3) ? 'all' : X.seat(r, c), cards: cardsOf(r, c), revoke: r.p(0.2) || undefined }), pass: () => ({}),
   pileBulk: (r, c) => ({ lib: r.p(0.2) ? Array(240).fill(X.hand(r, c)) : r.some(c.hand, 3), crypt: [], shuffle: r.p(0.5) }), pileReturn: (r, c) => ({ name: X.hand(r, c), kind: r.of(['lib', 'crypt']), pos: r.of(['top', 'bottom', 'shuffle']) }), pileTake: (r, c) => { const g = X.me(c) && X.me(c).game, k = r.of(['library', 'crypt']), L = g ? (k === 'crypt' ? g.crypt : g.lib) : []; return { pile: k, name: L.length && r.p(0.85) ? r.of(L) : X.hand(r, c) }; },
   pileTop: r => ({ kind: r.of(['lib', 'crypt']), action: r.of(['ash', 'burn']), n: r.span(1, 4) }), promote: (r, c) => { const P = X.room(c) ? X.room(c).players : [], o = P.findIndex(p => p.vacant); return { name: X.watcher(r, c), seat: o > -1 ? o + 1 : X.seat(r, c) }; }, recall: (r, c) => ({ seat: X.seat(r, c), cid: X.id(r, c) }), recalled: (r, c) => ({ seat: X.seat(r, c), cid: X.id(r, c), ok: r.p(0.7), name: X.up(r, c), kind: 'lib' }),
-  redeal: () => ({}), reveal: r => ({ kind: r.of(['lib', 'crypt']), n: r.span(1, 5) }), revealHand: (r, c) => ({ to: r.p(0.3) ? 'all' : X.seat(r, c), cards: cardsOf(r, c), pub: 'shows a hand of ' + c.hand.length }), roll: r => ({ sides: r.of([2, 6, 10, 20, 100]) }), saveMatch: (r, c, w) => ({ name: X.save(r, c, w), overwrite: r.p(0.5) || undefined }), say: r => ({ i: r.int(17) }),
+  redeal: () => ({}), reveal: r => ({ kind: r.of(['lib', 'crypt']), n: r.span(1, 5) }), revealHand: (r, c) => ({ to: r.p(0.3) ? 'all' : X.seat(r, c), cards: cardsOf(r, c), pub: 'shows a hand of ' + c.hand.length }), roll: r => ({ sides: r.of([2, 6, 10, 20, 100]) }), saveMatch: (r, c, w) => ({ name: X.save(r, c, w), overwrite: r.p(0.5) || undefined }), say: (r, c) => ({ i: r.int(17), play: r.p(0.3) ? X.play(r, c) : undefined }),
   seat: (r, c) => ({ seat: X.seat(r, c) }), setHelperPolicy: r => ({ policy: { settings: { on: r.p(0.5), counts: false, auto: r.p(0.5) }, allowLocal: r.p(0.5), tournament: r.p(0.3) } }), shufPile: r => ({ pile: r.of(['library', 'crypt']) }), start: () => ({}),
   tally: (r, c) => ({ mode: r.of(['block', 'vote', 'combat', 'combat', 'free', null]), a: r.span(-3, 9), b: r.span(0, 9), ph: r.span(0, 6), rd: r.span(1, 4), res: r.p(0.2) || undefined, duelCid: r.of([undefined, null, X.id(r, c)]), duelName: X.up(r, c), rng: 'long', sa: 'Hand 1', xa: 1, pr: 'continue', nx: 'close' }),
   tool: r => ({ kind: r.of(['coin', 'die', 'seating']), n: r.of([4, 6, 20]) }), unoust: () => ({}), vp: r => ({ d: r.of([0.5, 1, -1, -0.5, 3]) }),
@@ -507,7 +510,7 @@ function next(r, w){                                                  // the nex
   if(k < 0.05) return ['tick', r.of([10, 100, 300, 2500, 6000])]; if(k < 0.058) return ['tick', r.of([31000, 65000])]; if(k < 0.0605) return ['jump', r.of([11 * 60000, 61 * 60000, 91 * 86400000])]; if(k < 0.0635) return ['boot'];
   if(k < 0.077 && L.length > 4) return ['shut', r.of(L).i]; if(L.length < 9 || k < 0.085){ const i = w.C.length < 40 ? w.C.length : w.C.findIndex(c => c && c.shut); if(i > -1) return ['open', i, '10.77.' + r.int(250) + '.' + (i % 250 + 1)]; }
   const free = L.filter(c => !c.conn.room), at = L.filter(c => c.conn.room); if(!at.length || (free.length && r.p(at.length < 6 ? 0.25 : 0.07))){ const c = r.of(free.length ? free : L); return ['msg', c.i, text(r, r.p(w.S.rooms.size < 2 ? 0.5 : 0.12) ? 'create' : r.p(0.85) ? 'join' : r.p(0.5) ? 'hello' : r.of(VERBS), c, w)]; }
-  let v = ARG.only && r.p(0.6) ? ARG.only : pick(r), c = r.of(at);
+  let v = ARG.only && r.p(0.6) ? ARG.only : unread && r.p(0.6) ? r.of(READ) : pick(r), c = r.of(at);
   for(const q of at) if(!q.conn.room.started && q.conn.player && q.conn.player.token === q.conn.room.hostToken && r.p(0.2) && [...w.S.saves.values()].some(s => w.S.saveGroupOk(s, q.conn.room) && s.players.some(p => p.name === q.conn.player.name))) return ['msg', q.i, text(r, 'loadMatch', q, w)];   // the host of a lobby whose group has a saved match
   if(HOSTS.has(v) && r.p(0.75)){ const H = at.filter(q => q.conn.ref || (q.conn.player && q.conn.player.token === q.conn.room.hostToken)); if(H.length) c = r.of(H); }
   if(!c.conn.room.started && !LOBBY.has(v) && r.p(0.7)) v = r.of([...LOBBY]);
@@ -516,6 +519,8 @@ function next(r, w){                                                  // the nex
   if(!c.conn.player && !c.conn.ref && r.p(0.6)) v = r.of(['chat', 'chat', 'leave', 'join', v]);
   return ['msg', c.i, text(r, v, c, w)];
 }
+const CORES = new Set(VERBS.filter(v => /\bCORE\.relay\(/.test(String(H0[v] || ''))));    // whose fields are read in the core (its table VERBS), and not where reads() looks: counted as three each
+const READ = VERBS.flatMap(v => Array((FIELDS[v] || []).size || (CORES.has(v) ? 3 : 0)).fill(v));         // srv-2.7.0: at a table where what is broken cannot be read, more than half of the time a verb by the number of fields its handler reads. One whose handler reads none comes by the usual ways, as do create, join and hello, which handle() reads itself. By the usual weights alone the control below hung on the seed: one table in twenty found its half-done change
 const TOTAL = VERBS.reduce((s, v) => s + (WEIGHT[v] || 1.5), 0);
 function pick(r){ let x = r() * TOTAL; for(const v of VERBS){ x -= WEIGHT[v] || 1.5; if(x < 0) return v; } return VERBS[0]; }
 function text(r, v, c, w){ if(r.p(0.02)) return r.of(GARBAGE); const m = make(r, v, c, w); return r.p(0.45) ? J(m) : breakIt(r, m); }

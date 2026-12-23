@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, Q8 to Q15 since v2.6.202 to 204). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -8,21 +8,21 @@ box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.
 The owner, 22 December: the three reviews (#123, #124, #125) first, in a session of their own; then this list; then UI and UX, and the bots. #127 and #130 are on `main` since
 23 December. (The client's gates were red on `main` from #130 until v2.6.196, which took its guide and its four new lines in.)
 
-**Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.4 are in `client/` and in the server, and the plan is the bot half's files
-and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Two things of ours stand before its second wave of cards, W27 and W28; 3.1, which they waited for, is done.
-What else we have promised it is W40. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
+**Beside it the bot half takes the cards and leads the shared plan (#128).** The two do not meet: 3.1 to 3.3 are in `client/` and in the server, and the plan is the bot half's files
+and `planning/`. Our last reading of the plan is its section 7.8 (23 December). Of the two things of ours that stood before its second wave of cards W27 is done (v2.7.0) and W28 is left; what else we have promised it is W40.
+**Two chats, two sets of lines (23 December):** the one that carries out #128 has W19 to W28, W36 to W40 and W50 to W53, and releases v2.7.x; the other has W29 to W35, W42 and on, saves, lines and UI, and goes on from v2.6.199. `client/elysium-rules.js` stays ours: whoever finds a fault in it sends the case that fails.
 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
 
-**UI and UX.** Q8 to Q15 were built on 23 December as they were recommended: the table, the hand and the Stage's row in v2.6.202, the first game, the sign in the tab, the results and the finish in v2.6.203, the phone in v2.6.204. What is left of them is taste:
+**UI and UX.** Q8 to Q15 were built on 23 December as they were recommended: the table, the hand and the Stage's row in v2.7.2, the first game, the sign in the tab, the results and the finish in v2.7.3, the phone in v2.7.4. What is left of them is taste:
 
 | | The question | Recommended |
 |---|---|---|
-| Q28 | A first visit gets Lite, but not Lite's own three settings (animations and outlines hidden, no sound), so the Settings say *Lite mode (custom)* before anything has been touched. Which of the two is meant? | Keep the animations and drop the three settings |
-| Q29 | Shall the light in the hand (what can be played now) also mark the cards on the table that can be used now? | Not before somebody has played with it for some evenings |
-| Q30 | A server that has KRCG's `vtes.json` in its own `images/`: shall its page read that one before KRCG's? A table without internet begins at once; today's box refreshes its copy by hand once a quarter, so new cards would come late there | No: KRCG first, the server's own when that fails, as now |
-| Q31 | At one screen a player who gives up is ousted, and the predator gets the victory point and 6 pool, as online. The rulebook knows only the withdrawal, after the library is empty, and that pays the predator nothing | Leave it as it is |
+| Q29 | A first visit gets Lite, but not Lite's own three settings (animations and outlines hidden, no sound), so the Settings say *Lite mode (custom)* before anything has been touched. Which of the two is meant? | Keep the animations and drop the three settings |
+| Q30 | Shall the light in the hand (what can be played now) also mark the cards on the table that can be used now? | Not before somebody has played with it for some evenings |
+| Q31 | A server that has KRCG's `vtes.json` in its own `images/`: shall its page read that one before KRCG's? A table without internet begins at once; today's box refreshes its copy by hand once a quarter, so new cards would come late there | No: KRCG first, the server's own when that fails, as now |
+| Q32 | At one screen a player who gives up is ousted, and the predator gets the victory point and 6 pool, as online. The rulebook knows only the withdrawal, after the library is empty, and that pays the predator nothing | Leave it as it is |
 
 **Smaller, from before.**
 
@@ -69,19 +69,6 @@ Done on 23 December: W14 (the watchdog says how far behind the site is), W16 on 
 |---|---|
 | W18 | *The owner, at the accounts and the box:* the list in the runbook, §8 (T2 to T5, the webhook that tells of a red watchdog, `client-gates` as a required check beside `bot-gates`, and five things that our documents say and only the box can confirm). The answers stay with the owner; what the documents say wrongly is corrected afterwards |
 
-### 3.4 Bot v0.7.2 (#130, on `main` since 23 December)
-Tried beside v2.6.195 on 23 December: four careless games, the open table in a browser, a contested title, a rescue and a person's intercept term against a real bot, and the wire of their
-new bench. What was found stands here; W26, W36 and W38 were seen at the table with a real bot, W39 in the bench's wire.
-
-| | |
-|---|---|
-| W19 | **What is left of consuming it** (the guide and the canary's examples went with client v2.6.196). The Stage says that a combat is queued, that a strike cannot be dodged, and that an attempt was given up (today it goes on showing the attempt). The detour after a person's Obedience (`No`, `+0 bleed` with `It resolves`, `combat ends`) can go: the bots read `VAMP's action ends unsuccessfully.` A rescue from another Methuselah's torpor is ready when it resolves, not when it is announced (and see W38); a retainer brought into play may be written as `employs CARD (WHY …)` |
-| W26 | **A title contested with a bot.** The bots follow the rule since v0.7.2, with our two marks on the card. We still leave them out (`stgRivals`, and the condition in the reminder), so the bot says at the table that none of the two has the title and gives its own up for a round, while the person goes on voting with theirs. Without the exception both sides pay, yield and win back (tried on a copy). Our mark goes on as the contest begins and not with the first payment, for a bot reads nothing else |
-| W36 | **Who blocks is learnt too late, or not at all.** A bot says *Block!* first and names its minion half a second later. *(a)* A term a person has told *before* the attempt is counted by nobody: with Safe Passage [for] against a War Ghoul, or Perfect Paragon [PRE] against a younger vampire, it stands 0 to 0 and the block holds. `stgSeedBlock` asks `stgUnread` as the attempt opens, when there is no name yet. *(b)* One told *during* the attempt counts, and then stays on the counter: the bot's next minion sees a stealth that is not there for it, and does not try. *(c)* When the name comes with the card (`VAMP plays CARD: +N intercept.`, which PROTOCOL §12 calls its carrier) it is never learnt, and the Stage says that *a blocker* blocks you. On a copy (a) and (c) went away with two lines: weigh again when the name comes, and take the name from that line (`case 'boost'` in the rules file) |
-| W37 | **A contested card with a bot as rival:** the page asks the person for 1 pool a turn, and the bot neither pays nor yields. An exception until both have the rule (#128, part B, row 16) |
-| W38 | **A bot rescues a person's vampire from torpor:** the page takes it out as the action resolves, but not the blood it pays. That stands in the line (`NAME pays N`), and the bot's chat asks the player to do it |
-| W39 | `CARD has no effect: WHY. Its cost is not paid.` (a bot's rush at a minion that has unlocked): the Stage stands in the fight until the turn is over. Frozen since 23 December, and with it a second line that the Stage does not know either, `The KIND has no target: NAME was ousted in its window.`: both say that nobody blocked, the action is over, and it was successful without effect (`bot/docs/handoffs/HANDOFF-to-main-2026-12-23-no-effect.md`) |
-
 ### 3.5 Cards and the Stage
 
 - **W21 A card in play that can be used has no button.** Channel 10 in play and a block that is short of intercept: the Stage offers *By hand* and *The block fails*,
@@ -114,9 +101,12 @@ new bench. What was found stands here; W26, W36 and W38 were seen at the table w
 
 | | |
 |---|---|
-| W27 | **The relay as one table of messages, with the play event on it** (step 1b; `SPEC-D-relay.md`, `SPEC-C-play.md`). After 3.1: it is the same code. The pass over the library needs the event for action cards |
 | W40 | **What we have promised the card work** (plan, 7.8). Before its round 3: `sentences(text)` in the rules file, one count of a card's printed sentences for both halves; `elysium-cards.json` and `.js` in the server's list of files (`BOT_STATICS`), in `check-versions.js`, `sha256sums.js` and the lists for playing offline. In round 3: thirty cards read against their text. After it: one helper tries the first file on a scratch copy. Before the second wave's first lot: the script that counts the questions, beside `play-pool.js` |
-| W28 | **Rows of the rulebook into the file** (`SPEC-B-rules.md`): `oust` first, then 4 to 7, then 1 to 3. The pass needs 4 to 7. Later steps: what a card in play lets one do (8, W21), the deal and the draws (7), results against people (9) |
+| W28 | **Rows of the rulebook into the file** (`SPEC-B-rules.md`): `oust` first, then 4 to 7, then 1 to 3. The pass needs 4 to 7. Later steps: what a card in play lets one do (8, W21), the deal and the draws (7), results against people (9) With `contest` (row 16) goes the exception that a card a bot has too is contested with nobody (v2.7.0; a title is contested with bots) |
+| W50 | **The rest of the relay into the core** (`SPEC-D-relay.md`, steps 2 and on): `tally`, `ctrl`, `give`, the piles, the turn. `log`, `say`, `chat` and `logTo` went over with v2.7.0. Each step holds the server, the bridge and the core side by side to the same fixtures (`test-core.js --before`) |
+| W51 | **What the play event does not say yet** (`SPEC-C-play.md`, section 11): a strike (`pair`), which option of a line was chosen (`o`), an ability of a card in play that is used without the menu's *Card action* (it comes with W21), a referendum's terms as facts |
+| W52 | **An event waits for a line.** An `over` or a `fight` that no line of the player's own says goes with the next one they write, which may be a phase later. If a bot is held up by it, a page could send the field with an empty line -- which both halves would have to agree on |
+| W53 | **What the Stage has noted of an action outlives its table** (older than v2.7.0: the same on v2.6.198). `stgReset` forgets some of the Stage's fields and keeps the rest. Those know their action by its number, and on a new table the numbers begin at 1 again: where the first action of the last table was a referendum and that of the new one is too, it opens with the old terms filled in (`stg.terms`). Either every note goes with the table, or the numbers go on counting |
 
 ### 3.7 Small, and the rest of the security plan
 The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and W12.
@@ -129,7 +119,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W63 | Tab walks out of an open dialog into the page behind it |
 | W64 | The tour's list keeps a basic chapter locked until the one before it is done. Each chapter lays its own table since v2.6.200, so the lock is no longer needed; it is the owner's design |
 | W65 | The Stage's row grows down when a question has many answers (46 px on the open table), over the uncontrolled cards of the upper seats; with two or three players that is somebody's globe |
-| W66 | The tour shows the table with the opened panel, which nobody has as the default since v2.6.202, and it has no chapter for the phone's view (v2.6.204): it shows the big table there and says so first |
+| W66 | The tour shows the table with the opened panel, which nobody has as the default since v2.7.2, and it has no chapter for the phone's view (v2.7.4): it shows the big table there and says so first |
 | W67 | At one screen with several people a vampire that is diablerised out of somebody else's torpor stays there (only a bot's is burned), and the next player in the chair can be asked about the blood hunt (`stgDiablerise`, `stg.hunt`) |
 | W68 | Whoever is out at a table with bots has to press once a round for the bots to play on |
 | W69 | Undo of one's own take of the Edge leaves it with nobody: it does not go back to whoever had it |
@@ -144,8 +134,8 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 |---|---|
 | X1 | A whole match between people online with the Stage. So far seven single situations, played by a script in three windows of Chrome |
 | X2 | Firefox and Safari |
-| X3 | A real phone and a touch screen: the phone's view (v2.6.204) has been tried in Chrome's emulation only. Is 84 px of card right for a thumb; what do the keyboard over a chat field, an iPhone's own bars and the battery do? |
-| X9 | A real notification, and the dot on the tab's icon, in every browser (v2.6.203): headless Chrome has no notifications |
+| X3 | A real phone and a touch screen: the phone's view (v2.7.4) has been tried in Chrome's emulation only. Is 84 px of card right for a thumb; what do the keyboard over a chat field, an iPhone's own bars and the battery do? |
+| X9 | A real notification, and the dot on the tab's icon, in every browser (v2.7.3): headless Chrome has no notifications |
 | X8 | A shared link in Discord itself (the picture and the words, v2.6.200): the tags follow what Discord describes, and nobody has pasted one since |
 | X4 | A real mouse and touchpad: Shift + scroll in Chrome on Windows, the right button's events on Windows, a trackpad and Ctrl-click on macOS (with Ctrl as the key, a pinch over a card moves blood) |
 | X5 | An online table with bots and the bot ring. The bot half wants the log if a strike that is pressed before a bot in another tab has opened its round is lost there |
@@ -154,8 +144,8 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 
 ## 5. Between the halves
 - **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7; seven of the ten points were mended in v0.7.2. Hard Case and a person's directed card action that
-  opens no block window wait for the play event. What was asked in #128 on 23 December is answered (#132): their page check holds when a client goes out before them, and the line of W39 is frozen.
-- **Theirs to us:** the handoffs of v0.7.1 and v0.7.2 (3.4) and of the two lines without effect (W39), the play event (W27), and what the cards need of us (W40).
+  opens no block window have the play event now (`handoffs/REPLY-to-bot-2026-12-23-play-event.md`: how to read it, and an example of every kind). What was asked in #128 on 23 December is answered (#132): their page check holds when a client goes out before them, and the line of W39 is frozen.
+- **Theirs to us:** what the cards need of us (W40), and row 16 of part B (W28). Their handoffs up to v0.7.3, the two lines without effect and the play event are taken in (v2.7.0).
 - **Their questions that wait for the owner** (`bot/docs/RULINGS.md`): O-51 every chat line, O-36 the wait at a contested block, O-52 a master's pool cost, O-15 diablerie by bots, O-28 the history comments,
   O-32 the abstract table's later layers. O-36 and O-52 stand there with a proposal and only want a yes.
 

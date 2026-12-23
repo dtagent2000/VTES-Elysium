@@ -1,10 +1,10 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.204 / server v2.6.62 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.4 / server v2.7.3 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
-**23 Dec 2026, later still (THE TABLE IN THE HAND — v2.6.204):**
+**23 Dec 2026, later still (THE TABLE IN THE HAND — v2.7.4):**
 - **A second view must not be a second game.** The phone's view reads the state into plain data, draws it, and calls the functions the big table calls; its sheets are the menus' own rows. So a new menu entry is on the phone by itself, and nothing drifts. What the big table has as a *drag* has no menu row, and each of those had to be
   found and given one: list the gestures, not the functions.
 - **A thing under a finger is not painted anew.** The press was lost whenever the view repainted between down and up. Everything that repaints asks `phTouched()` first, and a finger whose element has gone is let go by the window.
@@ -16,7 +16,7 @@
 - **Two clocks are not one.** An event's own time stands still while a phone sleeps, the clock on the wall does not; held against each other they made every press as much too old, and every new button deaf for as long. Reckon back from now, by the clock the time came from.
 - **A press on a label is two clicks**, one on the words and the browser's own on the box. A guard against the second press took the second one away, and with it every tick box and choice.
 
-**23 Dec 2026, later still (THE FIRST GAME — v2.6.203 / srv-2.6.62):**
+**23 Dec 2026, later still (THE FIRST GAME — v2.7.3 / srv-2.7.3):**
 - **Count the presses.** From the start card to the first card in hand was thirteen presses, and each of them had a good reason. One press with what most people want, and *Change* beside it, took none of the choices away.
 - **What one game leaves behind is found by listing it, not by looking at the next one.** "Back to the lobby" had to clear a seat, a room, a page and a watcher's page, and a field that nobody thought of comes back in the next game: a clock that ran out in the lobby stayed "called", a laptop that slept through the lobby laid its old
   table into the new game and drew the same cards twice. `GAME_OF_SEAT` is the list, and a test holds it against a seat that has never played. The salt says which game it is.
@@ -28,7 +28,7 @@
 - `Object.assign(x, { get y() {…} })` reads the getter once and copies the value: a stub built that way answered "no dialog" for ever. And `/ 10 min$/` is also true of *1 h 10 min*: anchor both ends of what a player reads.
 - **A proposed name has to be a name.** The first seat of *Play offline* was called *You*, and at a shared screen the log told whoever sat there of "your pool" when it was the other one's. The second person is for one reader who is known to be that one; everybody else is named.
 
-**23 Dec 2026, later still (THE TABLE CAN BE READ — v2.6.202):**
+**23 Dec 2026, later still (THE TABLE CAN BE READ — v2.7.2):**
 - **What rises under the pointer must keep its place.** The hand closed up to a fan as it rose from the table's edge: of fourteen presses 0.3 s after pointing not one took the card that was pointed at, and eight took another. No test saw it, because every test pressed after the movement. Point, wait 0.1, 0.3 and 0.9 s, press, and
   compare the card that is taken with the one that was meant.
 - **A default that changes is a change for everybody who never chose.** Who had settings from before is brought over once, told once, and has the way back beside the word. That word itself lay under another one ("Your turn!") for everybody it was meant for: look at a new note at the moment in which it appears, not alone.
@@ -37,6 +37,18 @@
 - **An arrow is judged by where it begins and ends.** Counting the cards it crosses let it leave the felt, begin on the neighbour and end beside the card that is meant. Draw five hundred at random tables and ask four questions of each.
 - **A picture that belongs to one person must not be in the state.** One's own vampires are face up for oneself alone: `mineSeen` is asked where a card is drawn, and nothing of it is saved, sent or logged. Then nothing has to be taken out of what the others get.
 - **The view goes away with the line.** Half of the page asked "am I in a room?" to know whether there is a table to look at. When the line broke, the next thing that was laid out took everybody else off the table, on every version until now. Ask for what you mean: `tableView()` is not `inRoom()`.
+
+**23 Dec 2026 (THE PLAY EVENT — v2.7.0 / srv-2.7.0):**
+- **Say it where it is known.** The page knew who played what at whom, wrote a sentence, and everybody else guessed it back out of the sentence. The facts go out from the code that has them; the sentence is for people.
+- **A fact has its moment.** What an action *is* (its kind, its stealth, whom it is at) is known once the engine has read the line that announces it, and what it *costs* before it is paid. A value that is passed too early is a guess, so the line takes a function and asks it when the time has come.
+- **Two copies of a rule are two rules.** Four of the differences between the server and the hotseat's bridge had never been a decision. One function called by both cannot differ, and three answers side by side on the same messages showed where they did.
+- **An example that is tested is the documentation.** The examples in the protocol come from a real page, and the canary holds each to the relay and to its own line. It found on its first run that our reader threw away every vote that names its minion: the line names the Methuselah.
+- **In 21,000 lines a name is taken.** A second `function stgOff` took the place of the first without a word, and a test of something else turned red. The suite counts the names now.
+- **Record everything once.** A run of the whole suite with a recorder on what goes out showed every kind of line with and without its event in one table: quicker than thinking of the cases, and it found those nobody had thought of.
+- **The last one I remember is not the last one that came.** A card that cancels another named the last play *with an event*; the last play had none, and an older card of a third player was cancelled in every reader's record. What a memory cannot hold has to stand in it as a gap (`id: null`). Found by the independent review.
+- **A guard that answers can be asked.** To take a name away when it is that of somebody's hidden card sounds right, and a phrase comes back to its sender: whoever sent guesses would have read in the echo which was right. The relay compares a bare name with the sender's own cards and with nobody else's.
+- **A switch that reaches nobody reports nothing.** The careless player's `--fast 500` was set on the bots a moment before there were any: the games ran at a person's pace, while the rig's own limit for *stands still* had followed the switch, so an ordinary influence phase was a stop, and it was first taken for a fault of the client. The rig now prints the pace it finds in the bots.
+- **What goes on by itself must come off by itself.** The mark of a contested title is put on when the contest begins; when that was a slip which its player takes back, the mark has to go too, or somebody else's vampire loses its title for a round.
 
 **23 Dec 2026, later still (THE SHARED TABLE COMES BACK — v2.6.201):**
 - **A new field in a save is a new field in every file that is opened as a save.** `restoreGame` has seven callers, and one of them opens a file that anybody can have written. The Stage's own books hold ready-made lines, so the first version let a crafted file put markup into the page. Ask who else calls the reader before it
