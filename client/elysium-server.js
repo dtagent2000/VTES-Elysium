@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.7.0';   // srv-2.7.0 (23 Dec 2026, THE PLAY EVENT; ships with client v2.7.0): `log`, `say`, `chat` and `logTo` are answered by the core that the client's hotseat bridge asks too (elysium-core.js, embedded below; planning/SPEC-D-relay.md). `log` and `say` carry an optional field `play`, what was played as facts beside the line people read (planning/SPEC-C-play.md), cleaned key by key: an unknown key falls away, and so does the name of a card that lies face down or uncontrolled. `joined` says `core` and `play: true`, create and join may say `play: n` (the last step of the event the seat reads), and the roster carries the number. A client of 2.6 plays on as before and hears one line about the version.
+const VERSION = '2.7.1';   // srv-2.7.1 (23 Dec 2026, WHAT LIES IN PLAY; ships with client v2.7.1): hands out `/elysium-cards.json` and `/elysium-cards.js`, the shared card file, beside the bots' files when they are there. A card in a pub and in a give keeps `born`, what a library card has become (kind, capacity, clan, sect, Disciplines), cleaned key by key. No new verb; a client of 2.7.0 plays on as before.
 /*@@CORE-BEGIN@@ elysium-core.js, written here by embed-core.js: edit that file and run the tool, never this copy */
 const CORE=(function(){
   const VERSION='1.0.0', PLAY_V=1, PLAY_MAX=600;                                            // PLAY_MAX: a modifier with a target is about 220 characters; a field longer than this after the cleaning is dropped, and the line goes on without it
