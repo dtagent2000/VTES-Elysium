@@ -1,8 +1,8 @@
 {
  "fxv": 1,
- "generated": "2026-12-23T11:33:29.781Z",
+ "generated": "2026-12-23T11:37:54.910Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
- "counts": {"crypt":1822,"lib":2391,"libWithFx":1421,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
+ "counts": {"crypt":1822,"lib":2391,"libWithFx":1422,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
   "\"Coach\" Tyrone Soros (G6)": {"cap":3,"clan":"Ministry","sect":"Anarch","group":"6","disc":{"all":["obf","pre"],"sup":[]},"id":201661},
   "\"Mother\" Anja Giovanni (G6)": {"cap":8,"clan":"Hecata","sect":"Independent","group":"6","disc":{"all":["aus","dom","for","obl","pot"],"sup":["aus","for","obl"]},"fx":{"unlockAfter":{"by":"other","unlocks":"them","clan":"Hecata","req":{"clan":"Hecata","disc":"obl"},"pay":1,"once":"turn"}},"note":"V5 library, crypt wave B (22 Dec 2026, D-150). 'Independent: Once each turn, if she is ready, Anja can burn 1 blood after another Hecata you control performs a successful action requiring Hecata or Oblivion [obl] to unlock that Hecata.'","src":"hand","id":201725},
@@ -2750,7 +2750,7 @@
   "Haqim's Law: Judgment": {"t":["master"],"req":{"clan":["Banu Haqim"]},"trifle":true,"contract":true,"persistent":true,"src":"file","id":100884},
   "Haqim's Law: Leadership": {"t":["action"],"req":{"clan":["Banu Haqim"]},"modes":[{"at":null,"fx":{"actStealth":1},"no":"fx pool"}],"src":"file","id":100885},
   "Haqim's Law: Retribution": {"t":["master"],"persistent":true,"modes":[{"at":null,"fx":{"bleedDiscardCombat":1,"bleedDiscardClan":"Banu Haqim"}}],"note":"V5 wave 3 (2 Nov 2026, bot v0.6.215, RULINGS R-42 / D-104): 'Put this card in play. During a bleed action, an Assamite you control can discard a combat card to get +1 bleed.' Each copy once per action [ANK 20221102-2], by the acting bleeding minion [ANK 20220502], before resolution [ANK 20231124]: the bot uses it in its own modifier window after blocks are declined (_playHaqimLaw, the frozen L12.add line), discarding a dead combat card always, else only while two combat cards stay in hand or when the point ousts the prey.","src":"hand","req":{"clan":["Banu Haqim"]},"id":102226},
-  "Harass": {"t":["action"],"modes":[{"at":null,"fx":{"pressGrant":1,"pressDir":"continue"},"dir":true,"no":"fx fight"}],"src":"file","id":100886},
+  "Harass": {"t":["action"],"modes":[{"at":null,"fx":{"rush":true,"rushTo":"weak","pressGrant":1,"pressDir":"continue"},"dir":true}],"src":"file","id":100886},
   "Hard Case": {"t":["react"],"cost":{"blood":1},"req":{"disc":["for"]},"src":"file","id":100887},
   "Harmony": {"t":["action"],"req":{"clan":["Daughter of Cacophony"]},"modes":[{"at":null,"fx":{"actStealth":1},"dir":true,"no":"fx pool"}],"src":"file","id":100888},
   "Harvest Rites": {"t":["action"],"cost":{"blood":1},"req":{"sect":"Sabbat"},"persistent":true,"oncePerVampire":true,"modes":[{"at":null,"fx":{"actStealth":1}}],"src":"file","id":100889},
@@ -2994,7 +2994,7 @@
   "Loss": {"t":["action"],"cost":{"blood":1},"req":{"disc":["qui"]},"modes":[{"at":"qui","fx":{},"dir":true,"no":"fx burn"},{"at":"QUI","fx":{"bleedAct":true,"bleed":2},"dir":true}],"src":"file","id":101124},
   "Lost in Crowds": {"t":["mod"],"notWith":["Into Thin Air"],"req":{"disc":["obf"]},"modes":[{"at":"obf","fx":{"stealth":1}},{"at":"OBF","fx":{"stealth":2}}],"src":"file","id":101125},
   "Lost in Translation": {"t":["react"],"cost":{"blood":2},"modes":[{"at":null,"fx":{"bounce":true},"if":[{"is":{"a":{"any":[{"kind":"ally"},{"kind":"vampire","younger":true}]},"who":"actor"}}],"lock":true}],"src":"file","id":101126},
-  "Loup": {"t":["mod"],"req":{"clan":["Toreador"]},"persistent":true,"oncePerTurn":true,"src":"file","id":102273},
+  "Loup": {"t":["mod"],"req":{"clan":["Toreador"]},"persistent":true,"oncePerTurn":true,"modes":[{"at":null,"fx":{"stealth":1},"stays":"play"}],"src":"file","id":102273},
   "Loving Agony": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["ani","val"],"rangeClose":true},"modes":[{"at":"ani","fx":{"handStrike":true,"handBonus":1}},{"at":"val","fx":{"combatEnds":true,"strikeCE":true},"no":"fx damage if @after"},{"at":"VAL","fx":{"combatEnds":true,"strikeCE":true},"no":"fx damage if @after"}],"src":"file","id":101128},
   "Loyal Street Gang": {"t":["ally"],"cost":{"pool":1},"body":{"life":2,"str":1,"bleed":0,"kinds":["mortal"]},"req":{"clan":["Brujah"]},"persistent":true,"modes":[{"at":null,"fx":{"ab":{}}}],"src":"file","id":101129},
   "Loyalist": {"t":["react"],"req":{"clan":["Ventrue antitribu"]},"modes":[{"at":null,"fx":{"votesBonus":3},"if":[{"not":[{"is":{"who":"self","a":{"voted":"for"}}}]}],"no":"fx move if @counted"}],"src":"file","id":101130},

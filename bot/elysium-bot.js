@@ -2139,7 +2139,7 @@ class Bot {
         const eqS = !!best && typeof st === 'number' && st === best.s && best.idx != null && !kept(keepLast, hasCombat) && !kept(best.keepLast, best.combat), bval = eqS ? (best.val | 0) : 0;
         const moreBleed = eqS && val > bval, lessBleed = eqS && val < bval;
         if(typeof st === 'number' && this._modeUsableBy(mo, vamp) && this._actCondOk(h.e, mo, bl) && !lessBleed && (!best || st > best.s || moreBleed || (st === best.s && ble && this.o.riderTie !== 0 && best.idx === idx && !best.blockedLockEnd && !best.failLock && !best.termMode) || (st === best.s && mo.stays && best.idx === idx && best.stays === undefined) || (st === best.s && this._combatMind() && best.combat && !hasCombat) || (st === best.s && best.keepLast && !keepLast && !(this._combatMind() && hasCombat && !best.combat)))){
-          best = { idx, name: h.name, s: st, cost: pB ? { blood: pB } : null, combat: hasCombat, keepLast, val }; if(mo.stays) best.stays = mo.at || '';
+          best = { idx, name: h.name, s: st, cost: pB ? { blood: pB } : null, combat: hasCombat, keepLast, val }; if(mo.stays) best.stays = mo.at || ''; if(mo.stays === 'play') best.inPlay = true;
           if(mb) Object.assign(best, { bleed: mb, limited: !!h.e.limited, at: mo.at || null });   // v0.6.244 (10.17)
           if(ble) Object.assign(best, { [rider5]: true, at: mo.at || null });
           if(ms.cond) Object.assign(best, { cond: ms.cond, condWho: ms.who, condTo: ms.to, condAt: ms.at || null }); }
@@ -3506,9 +3506,9 @@ class Bot {
     const vc = (p.rushId && this.board.find(c => c && c.id === p.rushId && c.zone === 'ready')) || this._rushedOf(this.board, p.rushTarget, p.card, p.rushTo);   // V5C: or an ally of mine
     if(!vc) return;
     p.complied = true; if(this._v5Obey(vc, p.actingVampName, p.who, 'rush')) return;   // V5C: Obedience
-    if(p.rushTo === 'locked' && !vc.locked){   // v0.6.236 (the pilot's review, K5; [ANK 20210124]): a rush at a LOCKED minion (Fleetness [CEL], Ambush ...) whose target I unlocked before it resolved fizzles -- no combat (the rusher reads my board the same way)
+    if((p.rushTo === 'locked' || p.rushTo === 'weak') && !this._rushFits(vc, p.rushTo)){   // v0.6.236 (the pilot's review, K5; [ANK 20210124]): a rush at a LOCKED minion (Fleetness [CEL], Ambush ...) whose target I unlocked before it resolved fizzles -- no combat (the rusher reads my board the same way)
       this._combatArmed = false; this._emit('rushed', { vamp: vc.name, by: p.actingVampName, fizzled: 'unlocked' });
-      this.o.log('rush (' + vc.name + '): ' + (p.card || 'the rush') + ' fizzles -- ' + vc.name + ' is not locked as it resolves; no combat');
+      this.o.log('rush (' + vc.name + '): ' + (p.card || 'the rush') + ' fizzles -- ' + vc.name + ' is not ' + (p.rushTo === 'weak' ? 'locked, nor down to 3 blood,' : 'locked') + ' as it resolves; no combat');
       return; }
     if(p.noLock){ this.push(); this.note('Trainbot: ' + vc.name + ' defends (rushed by ' + p.actingVampName + ', ' + (p.card || 'Haven Uncovered') + (p.lvl ? ' ' + p.lvl : '') + ').'); }   // v0.6.217: the granting card named (Saulot's Avenging Fist, Regent)   // v0.6.205 (R4, F23): a rush through Haven Uncovered locks nobody
     else {
@@ -4278,7 +4278,7 @@ class Bot {
   _blockerCard(seat, name){          // the minion attempting to block MY action: the attempt line's own (_noteBlockAttempt), else a ready unlocked one
     const cs = this._seatCards(seat), id = name === this._lastBlockerName ? this._lastBlockerId : null; return (id && cs.find(c => c && c.id === id)) || this._readyOf(cs, name, c => !c.locked); }
   _rushedOf(cards, name, card, to){  // whom a rush at NAME means: the line has no id, so both seats take the first ready one that fits it -- a locked one (rushTo), or the one that has the card named on it (Haven Uncovered, a Regent)
-    return this._readyOf((cards || []).filter(c => c && (cards === this.board ? this._isMinion(c) : this._isMinionName(c))), name, c => to === 'locked' ? !!c.locked : !!card && this._v5OnIt(c, card, cards).length > 0); }
+    return this._readyOf((cards || []).filter(c => c && (cards === this.board ? this._isMinion(c) : this._isMinionName(c))), name, c => to === 'locked' || to === 'weak' ? this._rushFits(c, to) : !!card && this._v5OnIt(c, card, cards).length > 0); }
   _markedOn(v, key, cards){          // a mark kept by NAME (Fame, Pentex(TM) Subversion) is not v's when that card lies on another of its name
     const cs = cards || this.board || [], on = x => this._attachedFx(x, key, cs).length > 0; return on(v) || !cs.some(x => x && x !== v && x.name === v.name && on(x)); }
   _pentexed(c){ return !!this._pentexVamp && c.name === this._pentexVamp && this._markedOn(c, 'noBlockMinion'); }
@@ -6283,7 +6283,7 @@ class Bot {
     if(!cands.length) return null;
     const passes = new Map(), passOf = key => {
       if(passes.has(key)) return passes.get(key);
-      const t = !key ? this._bestRushTargetFor(vamp, ro) : key === 'minion' ? this._bestRushTargetFor(vamp, Object.assign({}, ro, { quiet: true, allies: true })) : this._bestRushTargetFor(vamp, { quiet: true, allies: key === 'locked' && this._v5AlliesOut(), filter: c => (!(ro && ro.filter) || ro.filter(c)) && this._rushToOk(vamp, key, c) });   // V5C: Fleetness [CEL], 'a locked minion'   // V5C: 'Enter combat with a minion' -- an ally too
+      const t = !key ? this._bestRushTargetFor(vamp, ro) : key === 'minion' ? this._bestRushTargetFor(vamp, Object.assign({}, ro, { quiet: true, allies: true })) : this._bestRushTargetFor(vamp, { quiet: true, allies: (key === 'locked' || key === 'weak') && this._v5AlliesOut(), filter: c => (!(ro && ro.filter) || ro.filter(c)) && this._rushToOk(vamp, key, c) });   // V5C: Fleetness [CEL], 'a locked minion'   // V5C: 'Enter combat with a minion' -- an ally too
       passes.set(key, t); return t; };
     let best = null;
     cands.forEach(c => { let key = (c.mo.fx.rushTo && c.mo.fx.rushTo !== 'vampire') ? String(c.mo.fx.rushTo) : '';   // fx.rushTo
@@ -6307,12 +6307,14 @@ class Bot {
     if(!e || !e.anarchReq || (e.req && e.req.sect)) return true;   // e.anarchReq
     return this._vampSect(vamp) === 'Anarch';   // unknown = fail closed
   }
+  _rushFits(c, key){ return key === 'locked' ? !!c.locked : key === 'weak' ? !!c.locked || ((c.kind === 'crypt' || this.fxCryptCap(c.name) != null) && (c.blood | 0) <= 3) : true; }   // what a rushed minion has to be, seen on its card: 'a locked minion', 'a vampire who has 3 or fewer blood or a locked minion' (Harass)
+  _rushTargetStill(t, to){ if(to !== 'weak') return this._rushTargetLockedNow(t); const cs = ((((this.table || {})[t && t.seat] || {}).pub || {}).cards) || [], L = cs.filter(c => c && c.name === (t && t.name) && c.zone === 'ready'); return !L.length || L.some(c => this._rushFits(c, to)); }
   _rushTargetLockedNow(t){           // v0.6.236 (the pilot's review, K5): is a rush target still locked as the action resolves -- its card on its owner's board (the table model); a target the board does not show ready is not decided here (the oust fizzle, a burn)
     const cs = ((((this.table || {})[t && t.seat] || {}).pub || {}).cards) || [], card = this._readyOf(cs, t && t.name, x => !!x.locked);
     return card ? !!card.locked : true; }
   _rushToOk(vamp, key, c){           // v0.6.236: a rush card's target condition (cardfx rushTo) on a rush candidate (_rushCandidates: that seat's ready vampire) -- 'locked' (its card on that seat's board), 'younger' / 'older' by the capacity in play (RULINGS D-111: _ageCap / _capOf; strictly lower / higher); a capacity the data lacks fails closed, an unknown key too
     const cs = ((((this.table || {})[c.seat] || {}).pub || {}).cards) || [], card = this._readyOf(cs, c.name, key === 'locked' ? x => !!x.locked : x => (x.blood | 0) === (c.blood | 0));
-    if(key === 'locked') return !!(card && card.locked);
+    if(key === 'locked') return !!(card && card.locked); if(key === 'weak') return !!card && this._rushFits(card, key);
     if(key === 'younger' || key === 'older'){ const mine = this._ageCap(vamp), theirs = card ? this._capOf(card, cs) : (this.fxCryptCap(c.name) | 0);
       if(mine == null || !(theirs > 0)) return false;
       return key === 'younger' ? theirs < mine : theirs > mine; }
@@ -11771,7 +11773,7 @@ class Bot {
         const vc = this._rushedOf(this.board, m[3], m[4], ((rm || {}).fx || {}).rushTo);   /* V5C: or an ally of mine */
         const via = m[4] === 'Haven Uncovered' ? 'haven' : rm ? 'card' : 'grant';   // v0.6.217: the granted rushes take Haven's terms -- the host does not lock, the rusher is the acting minion (v0.6.236: and every rush card but Deep Song)
         const ro = { noLock: true, targetActs: false, via, card: m[4] };
-        if(rm){ if(m[5]) ro.lvl = m[5]; if(rm.fx && rm.fx.ceBan) ro.ceBan = rm.fx.ceBan; if(rm.fx && rm.fx.rushTo === 'locked') ro.rushTo = 'locked'; }   // fx.rushTo: the locked-target fizzle at my comply (K5)   // fx.ceBan: Hunter's Mark [CEL][THA] -- 'the opposing minion cannot strike: combat ends during the first round of that combat' (my vampire)
+        if(rm){ if(m[5]) ro.lvl = m[5]; if(rm.fx && rm.fx.ceBan) ro.ceBan = rm.fx.ceBan; if(rm.fx && (rm.fx.rushTo === 'locked' || rm.fx.rushTo === 'weak')) ro.rushTo = rm.fx.rushTo; }   // fx.rushTo: the locked-target fizzle at my comply (K5)   // fx.ceBan: Hunter's Mark [CEL][THA] -- 'the opposing minion cannot strike: combat ends during the first round of that combat' (my vampire)
         if(vc) this._noteRushedBy(who, m[1], vc.name);   // v0.6.234: the cloak's prior
         if(vc && this._rushWindowOpens(who, m[1], vc, ro)) return;
         if(vc){
@@ -14304,7 +14306,7 @@ class Bot {
               await this._resolveCombat(v);
             } else if(this._fizzleIfOusted(v, act.target.seat, act.n, 'rush')){
               this._toAsh(act.name); this._combatArmed = false;   // the target left the game with its Methuselah: the card to the ash heap, its parked cost back, no combat
-            } else if(((this._rushLineMode(act.name, act.lvl) || {}).fx || {}).rushTo === 'locked' && !this._rushTargetLockedNow(act.target)){
+            } else if(['locked', 'weak'].includes(((this._rushLineMode(act.name, act.lvl) || {}).fx || {}).rushTo) && !this._rushTargetStill(act.target, ((this._rushLineMode(act.name, act.lvl) || {}).fx || {}).rushTo)){
               /* v0.6.236 (the pilot's review, K5; [ANK 20210124]): a rush whose printed target is a LOCKED minion (Fleetness [CEL], Ambush,
                  Nose of the Hound) and whose target is unlocked when the action resolves unblocked 'fizzles': it is successful, with no
                  effect -- no combat, no grant -- and its cost is not paid (it was, until the answer key read the post again). The rushed
@@ -16900,8 +16902,8 @@ const IP = {
   _ipDirWas(av){               // was this action of mine directed? As it was announced (_ipStealth), else by its kind
     const f = this._ipForm && this._ipForm.av === av ? this._ipForm : null, act = av.act || {}; return f && typeof f.dir === 'boolean' ? f.dir : act.dir !== undefined ? !!act.dir : !av.hunt && (act.kind === undefined || act.kind === 'bleed' || !!(act.target && act.target.seat && act.target.seat !== this.seat)); },
   _ipNowAt(){ return (this._turnSerial | 0) + ':' + (this._turnActN | 0); },
-  _ipStick(v, c){              // a modifier or a reaction that is put on the minion that plays it (Under My Skin, Eyes of the Beast)
-    const x = this._v5Attach(v, c.name, c.stays ? { at: c.stays } : {}); x.putAt = this._ipNowAt(); this._recomputeHandSizeBaseline(); return x; },
+  _ipStick(v, c){              // a modifier or a reaction that is put on the minion that plays it (Under My Skin, Eyes of the Beast), or in play (Loup)
+    let x; if(c.inPlay){ const p = this._openSlot('ready'); x = { id: this.gid(), name: c.name, kind: 'lib', zone: 'ready', faceDown: false, x: p.x, y: p.y, locked: false }; this.board.push(x); this.push(); } else x = this._v5Attach(v, c.name, c.stays ? { at: c.stays } : {}); x.putAt = this._ipNowAt(); this._recomputeHandSizeBaseline(); return x; },
   _ipPlan(x, v, word, want, aim){   // one offer as a play of mine: which minion of mine does it, at whom, with how much where the price has an X. v: the minion that is to get `word` (stealth, intercept, bleed ..). null: not mine to do word for word
     const { u, W } = x, l = u.l, R = ipRules().inplay, E = ipArr(l.or).length ? l.or.map(z => ipArr(z.fx)) : [ipArr(l.fx)], pick = {}, oi = word ? E.findIndex(fx => fx.some(e => e.do === word && !(e.n < 0))) : 0; if(oi < 0) return null; if(E.length > 1) pick.o = oi;
     if(u.by.length){ const L = u.by.filter(b => !b.why.length && !(b.ask || []).length); if(!L.length) return null; pick.by = ((v && L.find(b => b.cid === v.id)) || L.slice().sort((a, b) => ((b.c || {}).blood | 0) - ((a.c || {}).blood | 0))[0]).cid; }
