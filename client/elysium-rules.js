@@ -1892,8 +1892,8 @@ const RULES=(function(){
        twin (another minion of its Methuselah has the same name), on:[{ text, seat, by }] (the cards on it one by one, whose they are, and the id of the minion that played them).
      act: the action as step() keeps it, and beside that who (the acting minion; null: nobody can see it), woke:[ids] (who has woken in it), late (the window behind its resolution is closed too), blocked (a block was resolved on it before, and it went on).
      T: { live, .. }: each row says what it reads of it. ROWS: the version a row came in, or last changed its answer in. */
-  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0' };
-  const { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats }=(function(){
+  const ROWS={ oust:'1.2.0', stands:'1.4.0', outcome:'1.4.0', mayAttempt:'1.4.0', awake:'1.4.0', mayReact:'1.4.0', goesOn:'1.4.0', combats:'1.4.0', bleedOf:'1.4.0', tally:'1.4.0' };
+  const { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats, bleedOf, tally }=(function(){
     const yes=x=>Object.assign({ ok:true, why:null }, x), no=(code, txt, x)=>Object.assign({ ok:false, why:{ code, txt } }, x), dunno=(txt, x)=>Object.assign({ ok:null, why:{ code:'unknown', txt } }, x);
     const any3=L=>L.some(x=>x===true) ? true : L.some(x=>x===null) ? null : false, all3=L=>L.some(x=>x===false) ? false : L.some(x=>x===null) ? null : true;       // or, and: with a third value for what cannot be told
     /* Is this one of those a text speaks of? unfit() with a third answer: what the words ask for and the minion does not say */
@@ -2017,7 +2017,28 @@ const RULES=(function(){
       if(O && O.blocked) put('block', act.who, act.blocker, act.noFight || (ACTS[act.kind]||{}).noFight ? no('noCombat', 'no combat follows this block') : null, null); else if(act.foe) put('action', act.who, act.foe, O && O.success && !O.effect ? no('noEffect', 'does not take place: the action has no effect') : null, act.card);
       (act.queue||[]).forEach((x, i)=>put(x.after ? 'after' : 'queue', x.a, x.b, i ? no('queued', 'cannot be set up: another combat waits') : null, x.card)); return L;
     }
-    return { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats }; })();
+    /* 11. How much is this bleed for now, and is a limited bonus in it? act.base: the bleed as it was announced; act.bl: what has been played on it since, in order: [{ n (+ or -), limited, low (it holds while the target has so much pool or less), on (whether something else it hangs on is so; null: nobody knows), to:0 ('reduce the bleed to 0'), out (it was
+       cancelled as it was played) }]. T: { pool:{ seat: n } }. Every part is asked for its condition each time, for it may begin or cease to hold at any moment of the action, by a new target or not [ANK 20191025]: one that is lost no longer counts against the limit [RTR 20191031] [ANK 20211019-2], one that does nothing yet does not either and
+       may do it later [PIB 20110817], and when it does while another limited one counts, both do [ANK 20191024]. The sum may stand below 0 on its way: -2 and then +3 on a bleed of 1 is 2 [LSJ 19990716]. limited: one is increasing the bleed, so no other may be played [rulebook:bleed] [advanced:3.7.1]; one that was cancelled is not [ANK 20191023].
+       What caps the pool that a bleed burns (act.most) does not change its amount [advanced:3.7.1.2] */
+    function bleedOf(act, T){
+      if(!act || act.base===undefined) return { n:null, limited:null }; const pool=((T||{}).pool||{})[(act.tg||[])[0]]; let n=int(act.base), known=true, lim=false;
+      (act.bl||[]).forEach(x=>{ const v=x.out ? false : all3([x.on===undefined ? true : x.on, x.low===undefined ? true : pool===undefined ? null : int(pool)<=x.low]); if(v===false) return; const up=!!x.limited && x.n>0; if(v===null){ known=false; if(up && !lim) lim=null; return; } n=x.to===undefined ? n+int(x.n) : Math.min(n, x.to); if(up) lim=true; });
+      return { n:known ? Math.max(0, n) : null, limited:lim };
+    }
+    /* 12. The count of a referendum. ballots: what has been cast, a vampire's: { id, zone (where it was as it cast), side:'for'|'against'|'abstain', title (the votes of its title), more (what it has beside them, + or -), ballot (it is a priscus), barred (it may not vote in this one) }, and a Methuselah's own: { seat, from:'card'|'edge'|.., side, n }.
+       cuts: what cards have done to them since: { id, or all:true; title:-1 ('its title is worth 1 less'), votes:-1 ('gets -1 vote'), mute:true (it is made to abstain), side (its votes are changed: the last one says [LSJ 20090304-2]) }.
+       Only a ready vampire votes, a locked one too; one in torpor abstains [advanced:3.7.6.4]. All it has goes one way [rulebook:gaining-votes]. A title is never worth less than nothing; a vampire that gets fewer votes may stand below nothing, which what it gains later has to make good first, and counts as nothing in the end [ANK 20251125] [ANK 20251220].
+       The prisci have 3 votes together, for the side with more of their ballots; what is said of votes does not reach a ballot, what makes a vampire abstain does [rulebook:the-prisci-block] [advanced:3.7.6.1]. One vote from political action cards for each Methuselah, the one that called the referendum among them [rulebook:political-action-cards-in-politics]; the Edge is burned once */
+    function tally(ballots, cuts){
+      const P={ for:0, against:0 }, B={ for:0, against:0 }, V={}, cards={}, add=(o, side, n)=>{ if(side==='for' || side==='against') o[side]+=n; }; let edge=false, known=true;
+      (ballots||[]).forEach(x=>{ if(x.id===undefined){ if(x.from==='card'){ if(cards[x.seat]) return; cards[x.seat]=true; } if(x.from==='edge'){ if(edge) return; edge=true; } add(P, x.side, x.n===undefined ? 1 : int(x.n)); return; }
+        const v=V[x.id]=V[x.id]||{ side:x.side, title:0, more:0, out:false, ballot:false, zone:x.zone }; v.title=Math.max(v.title, int(x.title)); v.more+=int(x.more); if(x.ballot) v.ballot=true; if(x.barred) v.out=true; });
+      Object.keys(V).forEach(k=>{ const v=V[k]; let t=v.title, n=v.more; (cuts||[]).forEach(c=>{ if(!c.all && String(c.id)!==k) return; t+=int(c.title); n+=int(c.votes); if(c.mute) v.out=true; if(c.side) v.side=c.side; });
+        if(v.out) return; if(v.zone===undefined) known=false; if(v.zone!=='ready') return; add(P, v.side, Math.max(0, Math.max(0, t)+n)); if(v.ballot) add(B, v.side, 1); });
+      const p=prisciBlock(B.for, B.against); return known ? { for:P.for+p.for, against:P.against+p.against } : { for:null, against:null };
+    }
+    return { stands, outcome, mayAttempt, awake, mayReact, goesOn, onward, combats, bleedOf, tally }; })();
 
   return { VERSION, PHASES, ACTS, TITLES, onlyOne, ofKind, onceAGame, slaveTo, musters, mustName, pollSeat, thing, transfers, after, preyOf, predatorOf, seatNamed, blockOrder, impulse, mayAct, mustHunt, minionPhase, did, playedBefore, anarchCost, titleVotes, isPriscus, 
            titleGiven, titleHead, titleSeat, titleSect, oneOf, gives, learns, capacity, barred, forced, handSize, phaseActs, prisciBlock, torporCost, kindStealth, sways, swayAct, noBlock, kinds, refVotes, burnVotes, pollOnly, pollLess, noLock, noHunt, outOfTurn, infernal, stuns, keepsLocked, phaseLines, 
@@ -2025,7 +2046,7 @@ const RULES=(function(){
            said, usable, players, need, meets, isA, flies, bars, mayUse, lacks, misses, bleeds, atOnce, several, join, cost, tolls, toll, bill, want, clansIn, isPlace, stays, puts, perhaps, counters, 
            pair, brings, helps, leaves, stillSo, aim, suits, unfit, unfitThing, rushes, rushedBy, rushOne, rushAll, among, replaceWhen, holds, due, DISC, hear, read, cardNamed, demands, folk, termSays, termsText, readTerms, 
            fresh, begin, step, ask, trail, carried, moment, amiss, justPlayed, hangs, filled, counts, xSays, choices, sentences, hash, inPlay, inPlayUnread, lying:LIES.lying,
-           ROWS, stands, outcome, mayAttempt, awake, mayReact, goesOn, combats };
+           ROWS, stands, outcome, mayAttempt, awake, mayReact, goesOn, combats, bleedOf, tally };
 })();
 /*@@RULES-FILE-END@@*/
 if(typeof module!=='undefined' && module.exports) module.exports=RULES;
