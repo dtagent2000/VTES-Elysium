@@ -1,9 +1,9 @@
 # SPEC C — the play as an event
 
 *Draft of 22 December 2026 by the client half, from 7.2 (1) and 4.3 of the plan and from the bot half's handoff of 28 November. The bot half
-may question any line; what it needs that is not here goes into section 9. Nothing here is built. A prototype of the server's half exists: a
-scratch copy of srv-2.6.56 with the field passes our dispatch suite (106 of 106). On 23 December sections 2 to 8 took over what section 9 asks for;
-where they say something else than section 9, they are the later word.*
+may question any line; what it needs that is not here goes into section 9. On 23 December sections 2 to 8 took over what section 9 asks for;
+where they say something else than section 9, they are the later word. The client half has built steps 1 to 6 of section 8 (client v2.7.0, srv-2.7.0, the
+same day). What building it changed stands in section 11 and is marked where it applies; the wire as it is stands in PROTOCOL 12.3, with an example of each kind.*
 
 **In short.** The line people read stays as it is. Beside it, on the same message, goes one optional field that says the same thing with ids: who
 played what, at which level, at whom, in which action, for how much. Whoever does not know the field reads the line as today.
@@ -34,8 +34,8 @@ nothing is added. A spectator gets what the line says and no more. An older serv
 | `o` | 0 to 9 | which option inside the line ("+1 stealth or +1 bleed"): the index of `or` in part A. Missing when nobody was asked |
 | `tg` | up to 4 of `{ k, seat, cid, name }` | whom or what it is at. `k`: `seat`, `minion`, `card`, `play`, `slot` (an uncontrolled region) or `ash`. For `play` `cid` is the play's `id` |
 | `x` | -99 to 99 | the X that was chosen |
-| `n` | -99 to 99 | the amount: of a bleed, of what a modifier adds, of votes |
-| `st` | -99 to 99 | stealth of the action, on `act`; what a card adds, on a modifier |
+| `n` | -99 to 99 | the amount: of a bleed, of what a modifier adds, of votes. *Changed on 23 December:* on a reaction the intercept it gives or, below 0, what it takes off the bleed (11.4) |
+| `st` | -99 to 99 | stealth of the action, on `act`; what a card adds, on a modifier; *changed on 23 December:* what a reaction takes from it, below 0 (11.4) |
 | `cost` | `{ b, p, c }`, each 0 to 99 | blood (or life), pool, conviction. Section 5 |
 | `how` | a word of `outcome` (part B, 6.5) | on `over`: what became of it |
 | `of` | filters in part A's words, with these keys and no others: `kind` `max` `noDisc` `sects` `words` | on `term`: whom it reaches, when it names nobody |
@@ -75,7 +75,7 @@ new `tg`. That is how a reader tells "the same bleed at somebody else" from "a s
 | `act` | the action is announced; again with the old id when its target changes or when it goes on after its block, and not when only its stealth does | `id` = the action, `kind`, `by`, `tg`, `n` (a bleed), `st` always; a bot also `card`, `at` |
 | `block` `try` | a minion attempts to block | `on`, `by` |
 | `block` `resign` | it gives its attempt up: a toll it will not pay, a *Block!* taken back | `on`, `re` the attempt, `by` |
-| `block` `cannot` | an attempt has failed and that minion may not try again | `on`, `re` the attempt, `by` |
+| `block` `cannot` | an attempt has failed and that minion may not try again | `on`, `re` the attempt, `by`; *changed on 23 December:* `tg` instead of `by` when somebody else writes it (11.5) |
 | `no` | a Methuselah declines. On the phrase. When a clock has run out the acting side writes it for the one who said nothing | `on`, `kind`, `re` what it answers (section 6), `rd` in a combat; `tg` the silent one |
 | `modifier` `reaction` | the card is played | `on`, `by`, `card`, `at`, `m`, `o`, `tg` when it is for or against somebody else, `x`, `n`, `st`, `cost` |
 | `vote` | votes are cast | `on`, `kind`, `n`, and `by` when they are one minion's. "No more from me" is a `no` |
@@ -83,9 +83,9 @@ new `tg`. That is how a reader tells "the same bleed at somebody else" from "a s
 | `combat` | a combat card is played | as above, with the fight as its `on`, and `rd`. The strike itself is not an event in the first version |
 | `term` | what a card asks of those who answer the action | `on`, `re` the card's play, `kind` (`noBlock`, `noReact`, `toll`, `malus`, `reactCost`, `nextCost`, `capMax`, `mill`, `noUnlock`), `tg` whom it names or `of` whom it reaches, `n` how much |
 | `end` | a card ends the action before the block is resolved (Obedience), or cancels the combat that follows (Hard Case) | `on`, `re` the card's play, `kind`, `free: true` when the acting minion unlocks |
-| `use` | an ability of a card in play or of a minion | `on` if it is during an action, `card` or `by`, `m`, `tg`, `cost` |
+| `use` | an ability of a card in play or of a minion; *changed on 23 December:* with `kind: 'bring'` a card that another one puts into play (11.6) | `on` if it is during an action, `card` or `by`, `m`, `tg`, `cost` |
 | `master` `event` | the card is played | `card`, `at`, `m`, `tg`, `x`, `cost` |
-| `over` | an action or a combat is over, whatever became of it. The acting side writes it, also when somebody else's card ended it | `on`, `how`, `cost` |
+| `over` | an action or a combat is over, whatever became of it. The acting side writes it, also when somebody else's card ended it. *Changed on 23 December:* it may ride on a line that is not about it, and come twice (11.1, 11.3) | `on`, `how`, `cost` |
 | `refuse` | a bot cannot take what somebody did ("one block attempt at a time") | `on`, `re`, `why` |
 | `undo` | a play is taken back | `re` the play. One event for each play, the last first |
 
@@ -122,7 +122,8 @@ in full pays what it can and has no effect (`short`) [LSJ 20090224] [ANK 2021012
 - A reader that gets a line without the field reads the line, as today. That stays for good: a card outside the flow, a card the helper was switched off for
   and an older client in the same room have no field.
 - A reader that gets both believes the field, and uses the line only for what the field lacks. **If the two contradict each other in the name of the card or of the
-  minion, the field is dropped and the difference is logged** (`play-mismatch`): that is a fault in a writer and must be seen, not smoothed over.
+  minion, the field is dropped and the difference is logged** (`play-mismatch`): that is a fault in a writer and must be seen, not smoothed over. *Changed on 23 December:* asked of the
+  kinds whose line is about them, and not of a `vote`, an `over`, a `fight` or an `end` (11.1).
 - The server and the bridge rebuild the field key by key with the functions the line's cards go through (`cleanId`, `cleanCard`) and the limits above. An unknown key is dropped. A field whose `p` or
   `id` has not the shape is dropped whole, and the line goes on. Seats outside the table are dropped from `tg`. Tried in the prototype with careless and hostile ones.
 - **A `p` that the relay has never heard of goes through** when it has the shape. A new kind of play then needs no new server, and it is the reader that logs what it does not know (`play-unknown`, 9.8).
@@ -234,3 +235,24 @@ round is open (12.10, `fight` and `re`), a card that is replaced when the action
 {t:'log', html:'<Theo Bell> enters combat with Trainbot\'s <Lisa Noble>.', play:{ id:'1-9-6', on:'1-9-2', p:'fight', by:{cid:'c12',name:'Theo Bell'}, tg:[{k:'minion',seat:2,cid:'b4',name:'Lisa Noble'}] }}
 {t:'log', html:'<Theo Bell> plays <Torn Signpost> [pot].', play:{ id:'1-9-7', on:'1-9-6', p:'combat', by:{cid:'c12',name:'Theo Bell'}, card:{name:'Torn Signpost'}, at:['pot'], cost:{b:0} }}
 ```
+
+## 11. What building it changed (23 December, the client half)
+Each of these is the smallest change that keeps what the section meant. The bot half may question any of them.
+
+1. **An event may ride on a line that is not about it.** A combat that a block begins and an action that somebody else's word has ended have no line of the acting player's own, and a page writes no line for
+   the sake of an event. So an `over`, a `fight`, and the `end` of a combat between people wait for the next line of theirs that has no event. One event a line, the older one first; a new `act` of the
+   same seat drops what still waits, for it ends the action before it. That is why names are compared only where the line is about the play (section 7), and why nothing hangs on *which* line an `over` came with.
+2. **A combat has its id before its `fight` is told**, for the first card in it may come before the first line without an event. An `on` that a reader does not know, in a combat, is that combat's.
+3. **An action may have two ends**: `blocked`, with the verdict, and `ended` when a card then ends the action before the block is resolved [RTR 20180719]. The later word counts. A combat has an end too: `over` with the fight as its `on`.
+4. **`n` and `st` on a reaction**, with a sign: +1 intercept is `n: 1`, a bleed reduced by 3 is `n: -3`, stealth set to 0 is `st` by as much as there was. What a modifier takes from the blocker's intercept is in its `st`, the way the acting side counts it.
+5. **`block` `cannot` names the minion in `by` when its own side writes it, and in `tg` when another does** (a card that makes the attempt fail): `by` is always somebody of the writer's.
+6. **`use` with `kind: 'bring'`**: an ally, a retainer or a piece of equipment that another card puts into play is no action, so it is neither `action` nor `act`. The line is `VAMP recruits | employs CARD … (WHY: not an action, cannot be blocked).`
+7. **An `undo` for each play, and a line for each**: `Undo. (LINE)`, the last play first. What a card asks of the others (`term`) goes with its card, without an event of its own, and an action that is taken back has no `over`.
+8. **A bounce is written by the one who bounces**: the `act` again with the old id, so its `id` begins with another seat's number, and `by` has the name alone.
+9. **`vote` may have a `card`**, burned for the votes. **`no`**: a *Pass* in a step of the combat that has no word of its own is `react`; the page writes no `cancel`, because it never asks whether somebody wants to.
+10. **What the page never sends**: `o`, for it asks nobody which option of a line is meant, and `refuse`. `m` comes only when two lines share a level. A pair (the Grand Ball) has two targets, the one who is locked first.
+11. **The relay drops what does not fit and never bends it**: a number outside its limits is no number. `how` and `kind` go by shape, like `p`. A `slot` never has a name, whatever the board says.
+12. **A person's action whose target no longer stands** is offered as such and goes out as the line of section 9.2 *instead of* the phrase, with `over`, `how: 'fizzled'`. The phrase alone would begin a rush's combat.
+13. **Hard Case** has a line of its own, `VAMP plays CARD: the combat is cancelled.`, with `end` and `kind: 'combat'` beside it, and only towards an acting bot that says it reads step 3. Any other would begin the combat all the same.
+14. **Ids after a reload**: the count is part of the page's save. A page that comes into a running turn without one begins at 51, so that it uses no number twice.
+15. **Not built: the contested card** (the end of section 2). It needs row 16 of part B on both sides. Until then a card that a bot has too is contested with nobody (W37), and a title is, with everybody (W26).

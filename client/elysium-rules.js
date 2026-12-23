@@ -1089,7 +1089,10 @@ const RULES=(function(){
     [/^(.+?): become Anarch\.$/, m=>({ k:'intent', kind:'anarch', name:m[1] })],                    // what the undirected action announced next is for (the action line itself stays the one every bot reads)
     [/^(.+?) diablerises (.+?)'s (.+?)\.$/, m=>({ k:'diablerie', name:m[1], to:m[2], obj:m[3] })],
     [/^(.+?) attempts to rescue a vampire from torpor\.(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'rescueO', name:m[1], tref:m[2]||null })],
-    [/^(.+?) rescues (.+?)['\u2019]s (.+?) from torpor \(/, m=>({ k:'act', kind:'rescueO', name:m[1], to:m[2], obj:m[3] })],
+    [/^(.+?) rescues (.+?)['\u2019]s (.+?) from torpor \((?:.+? pays (\d+), .+? pays \d+\)\.$)?/, m=>Object.assign({ k:'act', kind:'rescueO', name:m[1], to:m[2], obj:m[3] }, +m[4] ? { tpay:+m[4] } : {})],      // tpay: the part of the price that the rescued one pays
+    [/^(.+?)['\u2019]s queued combat (is over|does not take place) \(([^()]+)\)\.$/, m=>({ k:'queue', name:m[1], card:m[3], end:true })],
+    [/^(.+?)['\u2019]s strike cannot be dodged \(([^()]+)\)\.$/, m=>({ k:'undodge', name:m[1], card:m[2] })],
+    [/^(.+?) resigns the attempt to block \(([^()]+)\)\.$/, m=>({ k:'withdraw', name:m[1], card:m[2] })],                          // its own choice: a toll it does not pay (bot v0.7.1's four)
     [/^(.+?) commits diablerie!(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'diabO', name:m[1], tref:m[2]||null })],
     [/^(.+?) takes an undirected action\./, m=>({ k:'act', kind:'cardU', name:m[1] })],
     [/^(.+?) takes a card action\.(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'card', name:m[1], tref:m[2]||null })],
@@ -1149,10 +1152,13 @@ const RULES=(function(){
     [/^(.+?) burns (.+?): the action at (.+) fails\.$/, m=>({ k:'cut', name:null, card:m[2], of:null })],                    // ... and the target's Methuselah's
     [/^(.+?) plays ([^\u2014]+?) \u2014 (.+?) is burned \(the bleed of (\d+) is not successful\)\.$/, m=>({ k:'cut', name:null, card:m[2], of:m[3], burn:true, n:+m[4] })],   // ... who burns the acting minion with it (Archon Investigation)
     [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?: the referendum is cancelled\.$/, m=>({ k:'cut', name:m[1], card:m[2], lvl:m[3]||null, of:null, ref:true })],
+    [/^(.+) has no effect: (.+)\. Its cost is not paid\.$/, m=>({ k:'noEffect', card:m[1], txt:m[2] })],                                       // right after 'It resolves': nobody blocked, and what the card was aimed at is no longer what it asks for
+    [/^The (.+?) has no target: (.+) was ousted in its window\.$/, m=>({ k:'noEffect', card:null, txt:m[2]+' has left the game' })],             // ... or its Methuselah has left the game. Both frozen since 23 December (bot v0.7.2)
     [/^(.+?) burns \d+ blood \((.+?)\): the action continues with \+(\d+) stealth, as if unblocked\.$/, m=>({ k:'goesOn', name:m[1], card:m[2], n:+m[3] })],
     [/^(.+?) \(([^()]+)\): (.+?)['\u2019]s (.+) is stunned\.$/, m=>({ k:'stun', name:m[1], card:m[2], to:m[3], obj:m[4] })],   // what a strike's card does once the combat is over
     // a combat outside an action, a poll that only one sect votes in
     [/^(.+?) fights (.+?)['\u2019]s (.+) \(([^()]+)\) \u2014 combat begins\.$/, m=>({ k:'fights', name:m[1], to:m[2], obj:m[3], card:m[4] })],
+    [/^(.+?) \u2014 a combat with (.+?)['\u2019]s (.+) is queued \(([^()]+)\)\.$/, m=>({ k:'queue', name:m[1], to:m[2], obj:m[3], card:m[4] })],   // it follows the action's own combat (bot v0.7.1)
     [/^(.+?) \u2014 only (.+?) vampires cast votes in this referendum\.$/, m=>({ k:'only', card:m[1], sect:m[2] })],
     [/^(.+?) strikes with (.+?) \[([A-Za-z+\]\[ ]+)\]: (.+)\.$/, m=>({ k:'cmb', what:'strike', name:m[1], lab:m[2] })],
     // 'plays CARD [LVL]: WHAT IT DOES.': the card's name ends at the colon. A name that has a colon of its own goes on with a capital ('Second Tradition: Domain'); cardNamed() settles the rest. A number of stealth or intercept has its own row above
@@ -1248,7 +1254,7 @@ const RULES=(function(){
       tg, base:int(f.n), amt:int(f.n), st:f.st!=null ? int(f.st) : B.st, order:dir ? blockOrder(T, by, tg) : (B.dir ? after(T, by) : blockOrder(T, by, null)),
       first:f.first||null, at:0, no:{}, hush:{}, att:null, tries:0, bar:(st.bar && st.bar.by===by) ? st.bar : null, word:false, step:'block', out:null, why:null,
       ref:B.ref ? { card:(st.terms && st.terms.by===by) ? st.terms.card : null, txt:(st.terms && st.terms.by===by) ? st.terms.txt : null, votes:[], heard:{}, open:false, done:null } : null, fight:null, log:[] };
-    act.terms=(st.said||[]).filter(x=>x.by===by && x.ph===st.phase); act.lvl=f.lvl||null; act.uses=!!f.uses; act.does=f.txt||null; if(f.noFight) act.noFight=true; if(f.most) act.most=int(f.most);   // terms: what the action asks of those who answer it; does: what a bot's own line says the card does
+    if(f.tpay) act.tpay=int(f.tpay); act.terms=(st.said||[]).filter(x=>x.by===by && x.ph===st.phase); act.lvl=f.lvl||null; act.uses=!!f.uses; act.does=f.txt||null; if(f.noFight) act.noFight=true; if(f.most) act.most=int(f.most);   // terms: what the action asks of those who answer it; does: what a bot's own line says the card does
     if(!act.order.length) act.step='open';
     return act;
   }
@@ -1284,6 +1290,10 @@ const RULES=(function(){
         x.ph=st.phase; if(now) a.terms=L.concat([x]); else st.said=L.concat([x]); return st; }
       case 'terms': st.terms={ by, card:f.card, txt:f.txt }; if(live && mine && a.ref){ a.ref.card=f.card; a.ref.txt=f.txt; if(a.step==='open') land(a); } return st;
       case 'act': {
+        if(f.same && a && by===a.by){                                                             // the play event says it is the same action (its id): at somebody else now, or going on after its block. A second announcement of a bleed is told apart from a second bleed by nothing else
+          if(a.blocker && (a.step==='fight' || a.out==='blocked')) return step(step(st, by, { k:'goesOn', name:f.name, card:null, n:0 }, T), by, f, T);
+          if(live && a.step!=='fight'){ const s=f.to ? seatNamed(T, f.to) : int(f.tseat); a.cont=false; if(f.n!=null) a.amt=int(f.n); if(s && s!==a.tg[0]){ a.tg=[s]; a.dir=true; a.obj=f.obj||null; a.order=blockOrder(T, a.by, [s]); a.at=0; a.no={}; a.hush={}; a.att=null; a.bounced=int(a.bounced)+1; settle(a); } return st; }
+        }
         if(mine && a.cont && a.kind===f.kind && (!a.name || !f.name || a.name===f.name)){ a.cont=false; if(f.kind==='bleed') a.amt=int(f.n); st.bar=null; st.said=null; return st; }   // the blocked action that goes on is announced again: the same action, and nobody who declined to block it is asked again [ANK 20190116]
         if(f.kind==='bleed' && live && a.kind==='bleed' && a.name===f.name && f.to){             // the same minion's bleed at a new target: a bounce re-announced; the new target may block [rulebook:who-may-attempt-to-block]
           const s=seatNamed(T, f.to);
@@ -1297,7 +1307,7 @@ const RULES=(function(){
       case 'reduce': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? f.total : Math.max(0, a.amt-f.n); note({ what:'reduce', n:f.n, name:f.name, card:f.card }); } return st;
       case 'bounce': note({ what:'bounce', to:f.to, name:f.name }); return st;                    // the re-announce that follows moves the target
       case 'fizzle': if(live && mine){ a.amt=0; over(a,'success',f.card); } return st;             // the bleed is not successful, the action is [LSJ 19980105]
-      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card }); return st;
+      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card }); if(live && a.att && a.att.by===by && !a.att.name && f.what==='intercept'){ a.att.name=f.name||null; a.att.cid=f.cid||null; } return st;       // a bot that has shouted may give its blocker a card before the line that names it: the card's line is then the one that does
       case 'play': if(a) a.log.push({ by, what:'play', name:f.name, cid:f.cid||null, card:f.card, lvl:f.lvl }); return st;                    // one played after the resolution is still part of the action [advanced:2.3.1]
       case 'attempt': {
         if(live && a.step==='fight' && f.name && a.blocker && a.blocker.by===by && !a.blocker.name){ a.blocker=Object.assign({}, a.blocker, { name:f.name, cid:f.cid||null }); a.fight=Object.assign({}, a.fight, { b:Object.assign({}, a.fight.b, { name:f.name, cid:f.cid||null }) }); return st; }   // the minion's name came after the verdict (a paced line)
@@ -1329,6 +1339,12 @@ const RULES=(function(){
       case 'succeeds': if(live && mine && a.ref && a.step!=='vote' && a.step!=='fight'){ a.att=null; a.word=true; land(a); } return st;
       case 'inner': if(live && a.ref && !a.fight){ a.back=a.step==='vote' ? 'vote' : a.step; a.att=null; a.step='fight'; a.fight={ a:{ seat:by, name:f.name, cid:null }, b:{ seat:a.by, name:a.name, cid:a.cid }, via:'inner' }; } return st;
       case 'void': if(live){ if(f.never){ a.never=true; st.did=unmade(st.did, a); } over(a,'ended','void'); } return st;                                    // one screen's own correction: this action is no longer under way. never: its card was canceled as it was played
+      case 'queue': if(live) a.queue=f.end ? null : { seat:by, name:f.name, to:seatNamed(T, f.to), obj:f.obj, card:f.card }; return st;                                           // a combat that waits for the one under way
+      case 'undodge': if(live && a.step==='fight') a.fight=Object.assign({}, a.fight, { sure:{ seat:by, name:f.name, card:f.card } }); return st;
+      case 'noEffect': if(a && by===a.by && (live || a.out==='success')){ a.amt=0; a.dud='fizzled'; a.dudTxt=f.txt||null; a.fight=null; over(a, 'success', 'fizzled'); } return st;                    // successful, without effect: no combat, no pool, no price [ANK 20210124]
+      case 'over': if(live && mine && a.step!=='fight'){                                          // the play event: the acting side says in one word what became of its action (planning/SPEC-B-rules.md, 6.5). 'blocked' is read off the verdict and the combat, as ever
+          const h=f.how; if(h==='short' || h==='fizzled'){ a.dud=h; a.amt=0; over(a, 'success', h); } else if(h==='resolved') over(a, 'success', a.kind==='bleed' && a.amt<=0 ? 'zero' : null);
+          else if(h==='never' || h==='cancelled' || h==='ended' || h==='failed'){ if(h==='never') a.never=true; if(h==='never' || h==='cancelled') st.did=unmade(st.did, a); over(a, 'ended', h); } } return st;
       case 'abstain': if(live && a.step==='vote') a.ref.heard[by]=true; return st;
       case 'vote': if(live && a.ref){ if(a.step!=='vote'){ a.step='vote'; a.ref.open=true; } a.ref.votes.push({ seat:by, name:f.name, n:f.n, side:f.side }); if(T.bot && T.bot[by]) a.ref.heard[by]=true; } return st;   // a bot casts everything at once; a player may still add a card's vote or the Edge's, and says when they are done
       case 'count': if(live && a.ref){ a.ref.done={ f:f.f, a:f.a, ok:f.ok }; a.step='vote'; if(by===a.by || !a.ref.txt) a.ref.counted=true; } return st;

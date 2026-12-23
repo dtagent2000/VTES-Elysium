@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================================
-   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.11.0
+   test-bot-canary.js — the §12 CONTRACT CANARY                       v1.12.0
    ----------------------------------------------------------------------------
    PROTOCOL.md §12 is the authoritative, "frozen" bot contract. Three things
    must agree at all times: (1) what §12 DOCUMENTS, (2) what the CLIENT
@@ -62,6 +62,8 @@
    means to give the two announce lines in L12.
    v1.11.0 (23 Dec 2026, client v2.6.196): section 15 has an example of bot v0.7.1's four new lines too (the handoff of 22 Dec,
    section 2). The client's engine makes nothing of them yet; when the Stage says them, their `null` becomes a fact.
+   v1.12.0 (23 Dec 2026, client v2.7.0): section 16 -- the play event of section 12.3: its examples, a line and the field beside it, go
+   through the relay's own cleaning unchanged and say the same as the line. Section 15's four lines of v0.7.1 are facts now.
    ========================================================================== */
 
 const fs = require('fs');
@@ -769,7 +771,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     ['TERM_toll', 'Where the Veil Thins ' + D + ' minions without Auspex burn 1 blood to attempt to block this action.', { k: 'term', t: 'toll', n: 1, life: false, no: 'Auspex' }], ['TERM_malus', 'Fiendish Tongue ' + D + ' Anarchs get \u22121 intercept this action.', { k: 'term', t: 'malus', n: 1, who: 'Anarchs' }]
   ];
   const V71 = [   // bot v0.7.1 (HANDOFF-to-main-2026-12-22-v0.7.1.md, section 2): a combat that follows the action's own, a strike no dodge helps against, an attempt given up
-    ['QUEUED', 'Glissando (G6) ' + D + ' a combat with ' + V + ' is queued (Hedonism).', null], ['QUEUEOVER', "Glissando (G6)'s queued combat is over (Hedonism).", null], ['QUEUEOVER', "Glissando (G6)'s queued combat does not take place (Hedonism).", null], ['UNDODGE', "Brunhilde (G3 ADV)'s strike cannot be dodged (Dust Up).", null], ['RESIGN', 'Adrianne (G1) resigns the attempt to block (Where the Veil Thins).', null]
+    ['QUEUED', 'Glissando (G6) ' + D + ' a combat with ' + V + ' is queued (Hedonism).', { k: 'queue', name: 'Glissando (G6)', card: 'Hedonism' }], ['QUEUEOVER', "Glissando (G6)'s queued combat is over (Hedonism).", { k: 'queue', end: true }], ['QUEUEOVER', "Glissando (G6)'s queued combat does not take place (Hedonism).", { k: 'queue', end: true }], ['UNDODGE', "Brunhilde (G3 ADV)'s strike cannot be dodged (Dust Up).", { k: 'undodge', card: 'Dust Up' }], ['RESIGN', 'Adrianne (G1) resigns the attempt to block (Where the Veil Thins).', { k: 'withdraw', name: 'Adrianne (G1)' }]
   ];
   V71.forEach(x => { if (!V5_GRAMMAR || V5_GRAMMAR[x[0]]) V5.push(x); else console.log('  \u25cb bot older than v0.7.1: it does not write ' + x[0]); });
   if (!V5_GRAMMAR) console.log('  \u25cb bot older than v0.7.0: it has none of the 43 lines of section 15, so only the client\'s reading of them is checked');
@@ -790,6 +792,19 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     u._onLog('Viktor', '<b class="clog" data-cid="v1">Nana</b> bleeds for 2. Target: <b>Bot</b>\'s pool.'); ok(!!u.pending, 'a live bot opens its window on a person\'s bleed'); const p = u.pending, before = [u._atBars(u.board[0], p), u._atToll(p, false, u.board[1])]; u._onLog('Viktor', '<b>Seduction</b> ' + D + ' <b>Bot</b>\'s <b>Sully</b> cannot block this action.'); u._onLog('Viktor', '<b>Seeds of Terror</b> ' + D + ' minions burn 1 blood to attempt to block this action.');
     ok(evs.filter(e => e[0] === 'bot:act-term').map(e => e[1].term).join() === 'noBlock,toll' && before.join() === 'false,0' && u._atBars(u.board[0], u.pending) === true && u._atBars(u.board[1], u.pending) === false && u._atToll(u.pending, false, u.board[1]) === 1, 'a live bot holds to a person\'s Seduction and Seeds of Terror said after the announcement: the named vampire may not block, the other pays 1 (' + JSON.stringify([before, evs.filter(e => e[0] === 'bot:act-term').map(e => e[1])]) + ')');
     try { if (u.pending && u._clearPending) u._clearPending('canary end'); } catch (_e) {} u.out = true; }
+}
+
+/* ---- section 16 (v1.12.0, client v2.7.0): the play event (section 12.3, planning/SPEC-C-play.md). Its examples stand in the PROTOCOL as pairs, the line and the field beside it, taken from a real page: each goes
+   through the relay's own cleaning unchanged, and says the same as the line does to the reader that has only the line. So no example can drift from the code, and both sides hold their readers to the same ones ---- */
+{ const m = /\n(const RULES=\(function\(\)\{[\s\S]*?\n\}\)\(\);)/.exec(CLIENT), k = /(const CORE=\(function\(\)\{[\s\S]*?\n\}\)\(\);)/.exec(CLIENT), RULES = m && new Function(m[1] + '\nreturn RULES;')(), CORE = k && new Function(k[1] + '\nreturn CORE;')(), sec = (PROTOCOL.split('### 12.3 The play event')[1] || '').split('\n### 12.4 ')[0], B = (/<!-- play-examples -->\n```\n([\s\S]*?)\n```/.exec(sec) || [])[1] || '', L = B.split('\n'), EX = [];
+  for (let i = 0; i + 1 < L.length; i += 2) { let e = null; try { e = JSON.parse(L[i + 1]); } catch (_e) {} EX.push([L[i], e]); } const KIND = (/const EV_PLAYS='([^']+)'\.split/.exec(CLIENT) || ['', ''])[1].split(' ');
+  ok(!!CORE && !!RULES && EX.length >= 25 && EX.every(x => x[1] && !/^\s*\{/.test(x[0])), 'section 12.3 has its examples, each a line and an event (' + EX.length + ')'); ok(KIND.length >= 17 && KIND.every(p => sec.includes('`' + p + '`') && EX.some(x => x[1] && x[1].p === p)), 'every kind of play the client knows is documented there and has an example (without: ' + KIND.filter(p => !EX.some(x => x[1] && x[1].p === p)).join(', ') + ')');
+  const R = { started: true, players: [{ name: 'Viktor' }, { name: 'Trainbot' }, { name: 'Hanna' }] }, ACT = { 'takes an undirected action': 'cardU' }, same = (a, b) => !a || !b || a === b; const NOLINE = [];
+  EX.forEach(([line, e]) => { if (!e) return; const c = CORE && CORE.cleanPlay(R, e.seat, e); ok(JSON.stringify(c) === JSON.stringify(e), 'the relay passes it on as it is: ' + line + (JSON.stringify(c) === JSON.stringify(e) ? '' : ' -- ' + JSON.stringify(c))); if (/^say \d/.test(line)) return; const f = RULES && RULES.read(line); if (!f) { NOLINE.push(line); return; }
+    ok((f.k === 'vote' || same(e.by && e.by.name, f.name)) && same(e.card && e.card.name, f.card) && (e.p !== 'act' || f.k !== 'act' || f.kind === e.kind) && (e.p !== 'act' || e.n === undefined || f.n === undefined || +f.n === e.n), 'and it says what the line says: ' + line + ' (' + JSON.stringify(f).slice(0, 160) + ')'); });
+  if (NOLINE.length) console.log('  \u25cb lines of section 12.3 that say nothing to a reader without the field: ' + NOLINE.join(' | '));
+  ['Arika (G2) plays Hard Case: the combat is cancelled.', 'Fleetness has no effect: Phillipe Rigaud (G4) is not locked. Its cost is not paid.', 'The rescue has no effect: Phillipe Rigaud (G4) is no longer in torpor. Its cost is not paid.', 'The bleed has no target: Trainbot was ousted in its window.'].forEach(l => { const hit = Object.keys(L12).filter(x => x !== 'actObs' && L12[x].test(l)); ok(!hit.length, 'no reader of the bots takes a person\'s new line for something else: "' + l + '" (' + hit.join() + ')'); });
+  ok(/function hotSays\(m, seat\)/.test(CLIENT) && /relay\(seat, m, person\)/.test(CLIENT) && /core: CORE\.VERSION/.test(CLIENT), 'client source: the bridge asks the core what is left of a line and its event, and tells a bot so in `joined`');
 }
 
 console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green') + (skipN ? ' (' + skipN + ' SKIPPED: ' + FX_FILE + ' is not beside the canary)' : ''));
