@@ -1,7 +1,7 @@
 # Bot v0.7.3 — whose word comes first (23 Dec 2026)
 
 A small release of rule corrections, none behind a knob: five entries of the sweep register and a part of a sixth, the hand's names out of the console (main's security plan, item 6),
-three sentences of the guide, and four older faults that its own series and cases brought up. Each correction has a case that fails on v0.7.2's bytes (`3c43f277`) for its own reason, or,
+three sentences of the guide, and six older faults that its own series and cases brought up. Each correction has a case that fails on v0.7.2's bytes (`3c43f277`) for its own reason, or,
 where the release had first got it wrong itself, on its own earlier bytes.
 
 ## What was wrong, and what the bots do now
@@ -17,6 +17,8 @@ where the release had first got it wrong itself, on its own earlier bytes.
 | found on the way | A queued combat (Hedonism) that began right after one that a card had ended was over at once on one side | It is fought by both | the 'Combat ends' was the one before |
 | found on the way | An action that went on after Form of Mist was not announced again when it was a card action (Heart of the City [PRE]): nobody was asked | It is announced again, as every other action is | who has not declined may block it anew [ANK 20190116] |
 | found on the way | A block attempt that was over while its minion was still waking (a verdict, a refusal) came back when the bot had begun its next one: two wake cards for one attempt | It stays over | one attempt at a time |
+| found on the way | After Form of Mist the predator's bot waited for a new word from a prey who had declined before the block, and whom nobody asks again: a person says none | It goes on at once | [advanced:3.6.1] [ANK 20190116]: who has not declined may block it anew |
+| found on the way | When nobody answers for four minutes in a turn-based game the acting bot writes a note, "… going on as if nobody blocks." That has the shape of the line `NAME blocks.`, and every other bot took it for a block attempt | "… going on without a block." | no rule: a note is no line |
 | the console | A bot's reasons named the cards in its hand to whoever opened the host's console | `[card]` stands for every library card, held or not, unless the bot is in debug | main's plan; a name hidden only while it is held would tell as much |
 
 **No new line shape.** `VAMP resigns the attempt to block (WHY).` (v0.7.1: a blocking bot of its own minion) carries both words of the acting seat, with a Methuselah's name in front:
@@ -59,18 +61,18 @@ up by its name was read with two of one name in mind: one ready and one in torpo
 Where the state does not decide between two ready ones the line itself has to say it: register 11.22, for the play event.
 
 ## The cases
-- **The bench**, `tests/v5-cases-rules.js`, 32 new (658 now): two Childes and a combat; a thief beside a namesake in torpor, and one of three ready ones; Theft of Vitae at a Stray with 1 life, at a victim that pays
-  for its own strike, whichever declared first, and at one that steals back; Eagle's Sight seventeen times (the order of the two blocks; at a table's pace; its line late, after a person's word, before a modifier, at a
-  seat that the bleed was sent on to; a person who says nothing, on a clock, in a turn-based game, not asked at all; a bleed that the target has made too small, or ended by burning the minion; a chat of its own
-  that waits; an attempt not taken up); a hunt with a silent prey, asked and not asked; a stealth of −2 through the window; the Bowl and the Magic of the Smith, each with and without Auspex; Form of Mist at
-  Heart of the City. On v0.7.2's bytes 27 fail, each on its own sentence, none by throwing. Of the other five, two are the controls *with* Auspex, and three are red on this release's own earlier bytes: the two steals
+- **The bench**, `tests/v5-cases-rules.js`, 34 new (660 now): two Childes and a combat; a thief beside a namesake in torpor, and one of three ready ones; Theft of Vitae at a Stray with 1 life, at a victim that pays
+  for its own strike, whichever declared first, and at one that steals back; Eagle's Sight eighteen times (the order of the two blocks; at a table's pace; its line late, after a person's word, before a modifier, at a
+  seat that the bleed was sent on to; a person who says nothing, on a clock, in a turn-based game, not asked at all, or who asks for time first; a bleed that the target has made too small, or ended by burning the
+  minion; a chat of its own that waits; an attempt not taken up); a hunt with a silent prey, asked and not asked; a stealth of −2 through the window; the Bowl and the Magic of the Smith, each with and without Auspex; Form of Mist at
+  Heart of the City, with a bot and with a person who has declined. On v0.7.2's bytes 29 fail, each on its own sentence, none by throwing. Of the other five, two are the controls *with* Auspex, and three are red on this release's own earlier bytes: the two steals
   at once (`58d193b`), the burned minion and the waiting chat (`b8b69b9`).
 - **Every bench case** reads each bot's console too and fails when it names a library card of a hand: on v0.7.2's bytes 182 cases fail for that alone.
-- **The suite**, section 195 (a–q), what the bench cannot see: three of one name; a lock, a rush and a Haven for the right one of two; Fame's price; the opponent that burns while its namesake stands, and the one the
+- **The suite**, section 195 (a–s), what the bench cannot see: three of one name; a lock, a rush and a Haven for the right one of two; Fame's price; the opponent that burns while its namesake stands, and the one the
   counter names; Faceless Night at two; an ally's life with and without a counter; what a victim has paid, taken off once; the steal's row; the counter while an attempt is refused, whoever wrote what stands on it; the
   refused bot's wait, also while its minion wakes, and beside a namesake at the seat that is refused; an attempt that ended in its beat; an attempt inside a reactions-only window, and the target's word while it stands, said or
-  typed, with a clock and without; one card, one attempt; a typed "no wait"; the console; a queued combat after one that a card ended; a combat ended before range. 20/0, and 0/20 on v0.7.2's bytes (none throws). 190j is
-  rewritten for the new order; 148b reads one more prevention line (the audits' `strike-taken` took Guardian Angel's for a loss).
+  typed, with a clock and without; one card, one attempt; a typed "no wait"; a bleed that is over though nobody said so; a note that is no line; the console; a queued combat after one that a card ended; a combat ended before range. 22/0, and 0/22 on v0.7.2's bytes (none throws). 190j is
+  rewritten for the new order, 194l for the predator's turn after a silent prey; 148b reads one more prevention line (the audits' `strike-taken` took Guardian Angel's for a loss).
 - **The gate `fought`** (`ana-gates.py` 1.4.0): every block of a bot ends in a combat with exactly one blocker in it, or a card has ended the action without one. The two faults this release began with
   (11.20, 11.21) hid in the handshake's rounding: a handful of rounds in thousands. On v0.7.2 it is red in 75 matches with salubri. And a steal of more than was lost is a fault now, no lead.
 - **The canary**, section 13: the acting seat's two words in the resignation's shape, written by the engine's own functions.
@@ -91,12 +93,20 @@ Where the state does not decide between two ready ones the line itself has to sa
 
 And what it had set aside: `_havenHosts` and `_contractHosts` ask for the minion that a rush means; the quotation of [advanced:3.3.2] is word for word.
 
-**Findings 2, 3 and 7 are one thing, the card's window**, so every way into it and out of it was walked through (sixteen probes: who the target is, how its word comes, what the pace is). Four more were open:
+**Findings 2, 3 and 7 are one thing, the card's window**, so every way into it and out of it was walked through: sixteen tables of who the target is and what the pace is, twelve of what a person can say or leave unsaid,
+and the bench's cases with a person in the prey's, the last or the acting seat, speaking and silent, in the three tempos. Six more ways were open:
 - *A bleed that a card has ended.* The target burned the acting minion with Archon Investigation and said its word, and the bot across the table played Eagle's Sight at a burned vampire's bleed; "block succeeds" followed, and a combat
   against nobody. This release had brought it in by waiting for that word.
+- *A bleed that is over though nobody said so.* A person who acts need not say "It resolves". The next action, a combat's counter, or pool that the target has lost ends it for the holder of the card now.
+- *A hold that ends with "It resolves"*, the words our bots name for it. Every bot took them for the end of the action, and the card was never played.
 - *A chat of the bot's own that waits for the floor.* A bot's lines leave in their order, so the play stood behind it and came after the bleed. It goes first now.
 - *A typed "no wait".* The acting bot took it for a decline, and since this release so did the holder of the card. Both read it alike now, and as none.
-- *The predator's turn after a silent prey* (3, above): the same wait for the same word.
+- *The four-minute note* (above): with a block of the acting seat's in its books the holder of the card did not look.
+
+The bench makes 879 different notes. Held against every reader of the table's lines, no other is taken for a block, an attempt or a verdict.
+
+**The predator's turn has the same ways.** Fifteen scripts of what a person can do at a bot's hunt (says Pass, types it, says nothing, is not there, asks for time, tries to block and fails ...): the predator's bot got its turn in five of
+them on v0.7.2, and in all fifteen now.
 
 ## Predictions, written before any run in the simulator, and what came
 *The 240 of the four starters (`tools/gates.sh --sim`):*
@@ -129,7 +139,7 @@ The release (`1e5a8059`) differs from that arm by the mended steal alone: a paym
 - **A case has to look at both sides.** My first cases for Eagle's Sight ended at *block succeeds* and never asked whether its minion then fought. At a table's pace it did not: the bleed's total, sent before the acting bot had
   heard of the attempt, took the attempt away at the other seat. One match of 75 with salubri showed it. Hence the gate `fought`, and those cases now wait for the strike.
 - **Whoever waits for a word needs an answer to every way it may not come.** The old bot played the card at the announcement and could not miss it. The new one waits for the target's word, and lost it to silence, to a question nobody
-  asked, to a bounce, to a bleed that was over. The simulator could show none of the first three: nobody is silent there.
+  asked, to a hold, to a line that came late. The simulator shows none of these: nobody is silent there, and no line is late. The bench does, with a person in a seat and a script of what they say.
 - **A line of a public card is not a leak.** CI's first run was red three times on a check I had changed wrongly: 148d reads lines sent to the table, where the name of a card in play belongs. Its old expectation is back.
 
 ## What main asked on 23 December

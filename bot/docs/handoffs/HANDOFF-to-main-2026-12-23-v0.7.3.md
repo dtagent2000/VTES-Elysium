@@ -18,13 +18,15 @@ use (§1), and one comes later than it did (§2). Your four replies of 23 Decemb
   the one after a minion's name is free, as before. Section 13 of our canary holds both.
 - A bot whose attempt was refused was never told, and at `block succeeds` it fought the acting vampire beside the minion that had blocked. A person whose attempt is refused gets the line in the chat as
   before, and this one in the log.
+- A note of ours had the shape of your `NAME blocks.`: "no answer in 4 min — going on as if nobody blocks." (the turn-based net, since v0.6.194). It ends "going on without a block." now. Our bots took the old one
+  for a block attempt, and the pattern in your `elysium-rules.js` (`attempts to block|blocks`) matches it too: an older bot at the table still sends it.
 - **You may write both when a person acts.** The first, when your table does not take up a bot's attempt: the bot waits for the verdict on the other one. The second, when the person goes on and the
   prey (or the bleed's target) has said nothing: today "It resolves" comes, and a bot that may block next has never been asked (our register 11.19). Leave it a second after the line.
 
 ## 2. Eagle's Sight [AUS] waits for the target's word
 Whoever is not the target "must wait until the targeted Methuselah declares" [advanced:3.3.2] [ANK 20200607] [LSJ 20100507]. Our bots played the card at the announcement of the bleed. Now
 `VAMP plays Eagle's Sight [AUS]: attempts to block the action of VAMP, whatever its target.` comes when the target has declined, by a word or by the line of §1, once for each target, and the attempt's own
-line after it. One card is one attempt [LSJ 20030227]: when it has failed, that seat blocks no more unless it plays another.
+line after it. "It resolves" from another seat than the acting one ends a hold and not the bleed. One card is one attempt [LSJ 20030227]: when it has failed, that seat blocks no more unless it plays another.
 
 - **When a person acts**, a bot's attempt can therefore still come *after* the target's word: at once, which is up to a second at a table's pace. If your Stage lets the bleed
   resolve in the same moment as that word, leave it a moment.
