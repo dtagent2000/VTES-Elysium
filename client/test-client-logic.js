@@ -1017,7 +1017,7 @@ testA('buildDump: a spectator (not in the roster) dumps the boards they watch wi
 test('hotSpawnBots gives bots a human-scale ask window (askSecs 20) and saySend relays BEFORE it paints', () => {
   const src = require('fs').readFileSync(CLIENT, 'utf8');
   assert(/paceMs:3100, askSecs:20,/.test(src), 'askSecs 20 at the spawn site (was 2 -- the window closed before a human could react)');
-  const relay = src.indexOf('MOVED ABOVE THE PAINT'), paint = src.indexOf("try{ showSay(i, net.you||state.playerName||'You'");
+  const relay = src.indexOf("else hotSays({ t:'say', i, play });"), paint = src.indexOf("try{ showSay(i, net.you||state.playerName||'You'");
   assert(relay > 0 && paint > relay, 'the bridge relay precedes showSay in saySend -- a paint miss can never eat the wire');
 });
 testB('hotseat Hold on end to end: a HUMAN say pauses a real paced bot at the bridge, It resolves releases it and the turn completes', async () => {
@@ -1593,12 +1593,11 @@ test('v2.6.95: hotFanOut reaches every seat EXCEPT the sender, and stays silent 
 });
 test('v2.6.95: mpRelay carries the local human\'s public line onto the bus; log(localOnly) never does -- which is what makes a loop impossible', () => {
   const html = require('fs').readFileSync(CLIENT, 'utf8');
-  assert(/function mpRelay\(html\)\{[\s\S]*?hotRelayLog\(html\);/.test(html), 'mpRelay ends in the hotseat mirror');
-  assert(/if\(!localOnly\) mpRelay\((?:msg|raw)\);/.test(html), 'log() only relays non-localOnly lines');   // raw since v2.6.197: the line as it was said, without the seat this screen adds to its card names
+  assert(/function mpRelay\(html, play\)\{[\s\S]*?\n  hotSays\(\{ t:'log', html, play \}\);[^\n]*\n\}/.test(html), 'mpRelay ends in the hotseat mirror');
+  assert(/if\(!localOnly\) mpRelay\(raw, opts && opts\.play\);/.test(html), 'log() only relays non-localOnly lines');   // raw since v2.6.197: the line as it was said, without the seat this screen adds to its card names
   assert(/log\('<span class="rwho">\['\+esc\(m\.who\)\+'\]<\/span> '\+(?:sanRemote\(m\.html\)|clogAt\(sanRemote\(m\.html\), seatOfName\(m\.who\)\)), true\)/.test(html),
          'a line injected FROM a bot is logged localOnly=true -> it cannot reach mpRelay -> it cannot bounce back out');
-  assert(/hotFanOut\(\{ t: 'log', who, html: m\.html \}, seat\);/.test(html), 'a bot log line fans out to the other bots');
-  assert(/hotFanOut\(\{ t: 'chat', who, msg: m\.msg \}, seat\);/.test(html), 'chat too');
+  assert(/case 'log': case 'say': case 'chat': case 'logTo':[\s\S]*?\n        B\.relay\(seat, m\);\n/.test(html) && /hotFanOut\(o\.msg, o\.to === 'all' \? 0 : seat\);/.test(html), 'a bot\'s log line fans out to the other bots, and its phrases and chat to all of them, by the core\'s answer (v2.7.0)');
   assert(/hotFanOut\(Object\.assign\(\{\}, m, \{ t: 'fx', who, seat \}\), seat\);/.test(html), 'and fx');
 });
 test("v2.6.125 (was v2.6.95): a BOT's \"Hold on…\" IS relayed to the other bots now -- the server's relay exactly; the bot filters it itself, and the roster keeps the `bot` flag that filter reads", () => {
@@ -1611,7 +1610,7 @@ test("v2.6.125 (was v2.6.95): a BOT's \"Hold on…\" IS relayed to the other bot
   A.localTable = true;
   HB._fromBot(2, HB.seats[2], { t: 'say', who: 'B1', i: 0 });          // a bot says "Hold on..."
   eq(got[3].length, 1, 'seat 3 receives it -- v2.6.95..124 withheld it because the bot could not filter it yet; it can now'); eq(got[3][0].i, 0); eq(got[3][0].who, 'B1');
-  eq(got[2].length, 0, 'never back to the sender');
+  eq(got[2].length, 1, 'and it comes back to the sender, as the server\'s broadcast does (v2.7.0): a bot passes over its own name');
   HB._fromBot(2, HB.seats[2], { t: 'say', who: 'B1', i: 7 }); eq(got[3].length, 2, 'and every other phrase, as before');
   got[3].length = 0; A.hotFanOut({ t: 'say', who: 'You', seat: 1, i: 0 }, 1); eq(got[3].length, 1, "the human's Hold on… reaches every bot");
   const r = HB.rosterMsg().players; eq(r[1].bot, true); eq(r[2].bot, true); eq(r[0].bot, undefined, 'LOAD-BEARING since this release: the bot\'s ask-pause filter is `players[].bot`, and a roster push REPLACES its players -- drop the flag and the round-3 deadlock returns at the first oust');
@@ -1631,7 +1630,7 @@ test('v2.6.95: the chat line exists at a local table and speaks onto the bus; th
   const html = require('fs').readFileSync(CLIENT, 'utf8');
   assert(/if\(net\.status==='off'\)\{ bar\.hidden=true; chat\.hidden=!localTable; return; \}/.test(html),
          'offline: no room bar, but a hotseat gets the chat line (the bots advertise "bleed N" / "@Name bleed N" in their opening line)');
-  assert(/else if\(localTable\)\{[\s\S]*?hotFanOut\(\{ t:'chat', who:_who, msg:_msg \}, _seat\);/.test(html), 'the send path speaks onto the bus offline');
+  assert(/else if\(localTable\)\{[\s\S]*?hotSays\(\{ t:'chat', msg:_msg \}, _seat\);/.test(html), 'the send path speaks onto the bus offline');
   assert(/updateRoomBar\(\);\s*\/\/ v2\.6\.95: brings the chat line up for the hotseat/.test(html), 'startHotseat raises it');
   assert(/updateRoomBar\(\);\s*\/\/ v2\.6\.95: and the chat line goes away with the table/.test(html), 'leaveHotseat drops it');
 });
@@ -2069,7 +2068,7 @@ test('v2.6.142: the wiring -- both chat paths and both roster paths feed the bad
   assert(/e\.target\.value='';\s*chatSendLine\(v\);\s*\}\);/.test(html), 'the Enter handler is one call');
   const at = html.indexOf('function chatSendLine(v){'); assert(at > 0, 'chatSendLine exists');
   const cs = html.slice(at, html.indexOf('\n}\n', at));
-  assert(/hotFanOut\(\{ t:'chat'[\s\S]*hotHoldMark\(_who, -1, _msg\);/.test(cs), 'offline the sender marks its own typed hold (no echo comes back)');
+  assert(/hotSays\(\{ t:'chat'[\s\S]*hotHoldMark\(_who, -1, _msg\);/.test(cs), 'offline the sender marks its own typed hold (no echo comes back)');
   assert(/roster\(m\)\{\s*net\.roster=m\.players\|\|\[\];\s*hotHoldPrune\(\);/.test(html), 'the roster prunes departed holders');
   assert(/function hotRosterPush\(\)\{[^\n]*\n\s*hotHoldPrune\(\);/.test(html), 'and so does an offline oust');
   assert(html.indexOf("if(out && out.did==='release-hold') hotHoldAfterPanelRelease();") > 0, "the panel's release reaches the badge");
@@ -4645,14 +4644,14 @@ test('v2.6.159 the bridge stays liftable: the bot project lifts `const hotBridge
   for (const m of rest.matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)) top.add(m[1]);
   for (const m of rest.matchAll(/^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/gm)) top.add(m[1]);
   const code = src.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/'(?:\\.|[^'\\\n])*'/g, "''").replace(/`(?:\\.|[^`\\])*`/g, '``');
-  const CTX = ['VERSION', 'net', 'log', 'localTable', 'MP_HANDLERS'], used = new Set();
+  const CTX = ['VERSION', 'net', 'log', 'localTable', 'MP_HANDLERS', 'CORE'], used = new Set();   // v2.7.0: CORE is elysium-core.js, which their gate takes from the release (SPEC-D, section 7)
   for (const m of code.matchAll(/(^|[^.\w$])([A-Za-z_$][\w$]*)\b/g)) if (top.has(m[2])) used.add(m[2]);
   const bare = [...used].filter(n => CTX.indexOf(n) < 0 && !new RegExp('typeof\\s+' + n + '\\b').test(code));
   eq(bare.join(', '), '', 'client names the lift calls bare (v2.6.158: tallyCombatMerge, AVR_CMB_KEYS)');
   assert(used.has('hotEdgeTaken') && used.has('MP_HANDLERS'), 'the scan sees the guarded calls too (it is not vacuous)');
   // (2) run it: the lift's own context, three bots, every case from seat 1
   const ctx = vm.createContext({ console: { log(){}, warn(){} }, setTimeout, clearTimeout, JSON, Math, Object, Array, String, Date, parseInt, VERSION: 'lift', localTable: true,
-    net: { boards: {}, roster: [] }, MP_HANDLERS: { board(){}, log(){}, say(){}, chat(){}, fx(){} }, log(){} });
+    net: { boards: {}, roster: [] }, MP_HANDLERS: { board(){}, log(){}, say(){}, chat(){}, fx(){} }, log(){}, CORE: require('./elysium-core.js') });
   vm.runInContext(src + '\nthis.hotBridge = hotBridge; this.hotFanOut = hotFanOut;', ctx);
   const HB = ctx.hotBridge, got = { 1: [], 2: [], 3: [] };
   HB.reset([{ name: 'B1', bot: true }, { name: 'B2', bot: true }, { name: 'B3', bot: true }]);
@@ -8134,7 +8133,7 @@ test('v2.6.177 the bridge delivers after the sender\'s code has returned, as the
   eq(HB.drain(), 2, 'one drain delivers the queue'); eq(seen.join(' '), '2:ping1 3:log', 'in the order sent');
   eq(raw[2][0].n, 1, 'serialized at the send: a later change to the object is not what the seat receives');
   eq(raw[3].length, 1, 'the answer B2 gave at once is not delivered inside the hop that carried the question');
-  eq(HB.drain(), 1, 'it goes in the next hop'); eq(raw[3][1] && raw[3][1].msg, 'pong 1', 'to the other bot');
+  eq(HB.drain(), 2, 'it goes in the next hop'); eq(raw[3][1] && raw[3][1].msg, 'pong 1', 'to the other bot'); eq(raw[2][1] && raw[2][1].who, 'B2', 'and back to the one that said it, as chat does in a room (v2.7.0)');
   eq(HB.drain(), 0, 'and then nothing is left');
   HB.toBot(3, { t: 'log', html: 'b' }); const r3 = HB.seats[3]; delete HB.seats[3];
   eq(HB.drain(), 0, 'a seat closed before the drain gets nothing (a socket that is gone)');
@@ -8160,7 +8159,7 @@ testA('v2.6.177 the drain is a MICROTASK: the queue arrives once the sender\'s s
   eq(order.join(', '), 'the sender goes on, deliver 1, deliver 2', 'after the sender\'s code, in order, ahead of a 0 ms timer set before the send (v2.6.176: deliver 1 came first, inside the send)');
   await new Promise(r => setTimeout(r, 5)); eq(order[order.length - 1], 'timer');
   let hops = 0, timerAt = null;
-  const answer = (seat, other) => ({ name: 'B' + seat, cb: { msg: () => { hops++; if (hops < 400) HB._fromBot(seat, HB.seats[seat], { t: 'chat', msg: 'again' }); } } });
+  const answer = (seat, other) => ({ name: 'B' + seat, cb: { msg: j => { if (JSON.parse(j).who === 'B' + seat) return; hops++; if (hops < 400) HB._fromBot(seat, HB.seats[seat], { t: 'chat', msg: 'again' }); } } });   // its own words come back (v2.7.0), and a bot passes over them
   HB.seats[2] = answer(2); HB.seats[3] = answer(3);
   setTimeout(() => { timerAt = hops; }, 0);
   HB._fromBot(2, HB.seats[2], { t: 'chat', msg: 'start' });
