@@ -126,7 +126,7 @@ is a handoff first. Bot-to-bot gaps are marked.
   Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
   the wire first: a card that lies face down has no name (the shared plan, part B, row 16). {rule 16}
 - **4.37 A card of a bot's that a person cancels once it is carried out** — the event takes back a term, stealth, a bleed and its place under the limit, an intercept card, a wake, an unlock, a reduction,
-  a bounce, a vote card and the price, and an action whose card is cancelled before anybody has answered it. Not a combat card; not what ends or cancels something else (Obedience, Change of Target,
+  a bounce, a vote card and the price, and an action whose card is cancelled while its block question is open. Not a combat card; not what ends or cancels something else (Obedience, Change of Target,
   Delaying Tactics, an abstain), nor what comes after an action or a referendum; nor the cancelled block of another *bot's* minion. The bot says so (`refuse`, `too-late`, and in the chat). An Undo puts
   back what the play had changed, not what the bot has done on the strength of it. [the event's review, 23 Dec] · human · the bot waits for a word before it goes on, as at its masters (`_asPlayed`). {bot}
 

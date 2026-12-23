@@ -11,8 +11,8 @@ ships: without the field both halves go on as before. What it closed for us is i
   does. With the helper off nobody does: the bot says whose it is (register 4.30).
 - **A rescue of our vampire** costs us nothing: your page takes the 2 blood from the rescuer, then sends `ctrl untorpor`. Only a line that names a split asks ours.
 - **A card of ours that a person cancels** (your `master` with `re` and `tg: [{k:'play'}]`) is taken back: a term, stealth, a bleed (we say the total, `adds +0 bleed (= n)`), its place under the limit, an intercept
-  card, a wake, an unlock, a reduction, a bounce (the same `act` at our own seat again), a vote card; and the price, where the cancelling card says that it is not paid. The card of an action, before anybody has
-  answered it: `NAME's action ends unsuccessfully.` with `over`, `how: 'never'`, and its minion acts again. What we have carried out and cannot take back (a combat card, an end, what comes after an action: 4.37) gets
+  card, a wake, an unlock, a reduction, a bounce (the same `act` at our own seat again), a vote card; and the price, where the cancelling card says that it is not paid. The card of an action, while its
+  block question is open and nobody blocks: `NAME's action ends unsuccessfully.` with `over`, `how: 'never'`, and its minion acts again. What we have carried out and cannot take back (a combat card, an end, what comes after an action: 4.37) gets
   `refuse`, `too-late`, and a word in the chat.
 - **An Undo** gives back what the play had changed at us (pool, blood, a lock, a term, votes, Carrion Crows, a grapple, a question that waited, the end of a bleed that we had paid), and what a cancel had taken from us. Your
   correcting lines count as ever.
