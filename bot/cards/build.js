@@ -51,6 +51,8 @@ function rawOf(c, R){
         if ((ta && ta.merged) || (tb && tb.merged)) line.merged = true; if (ta && ta.s) line.s = ta.s; part = ta && ta._part; more = !tb ? !!(ta && ta.more) : !!tb._more && !(ta && ta.s && !ta.more); }
       if (part && card.types.length > 1 && /^(modifier|reaction|combat|action|master)$/.test(part)) line.as = part; if (sent && on === 'play' && !line.s){ const s = T.placesOf(R, card, Object.assign({ _part: part }, line), sent); if (s.length) line.s = s; } if (more) line.rest = line.s || [];
       lines.push({ line: ordered(line), solo: !!solo, ones: one }); } }
+  const taken = new Set([].concat(...lines.filter(x => x.line.on !== 'play').map(x => x.line.s || [])));      // a sentence of the card in play is none of its play
+  for (const x of lines) if (x.line.on === 'play' && x.line.s && taken.size){ const s = x.line.s.filter(i => !taken.has(i)); if (s.length && s.length < x.line.s.length){ if (Array.isArray(x.line.rest)) x.line.rest = x.line.rest.filter(i => !taken.has(i)); x.line.s = s; } }
   return { head, headOnes: ones, lines, sentences: sent };
 }
 

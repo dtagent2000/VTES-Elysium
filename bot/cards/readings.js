@@ -40,7 +40,7 @@ function level(l, w, card){
 }
 /* two values that say one thing in two ways: a condition in the card's own words (`text`) beside the same number under a condition in ours; an effect whose target one of the readers cannot
    name. The fuller one stands. -> the value both mean, or undefined */
-const under = (p, q) => Object.keys(p).every(k => J(p[k]) === J(q[k]));
+const under = (p, q) => J(p.if) === J(q.if) && Object.keys(p).every(k => J(p[k]) === J(q[k]));
 function fuller(A, B){ const left = B.slice(), out = []; let more = 0; for (const e of A){ let i = left.findIndex(f => J(f) === J(e)); if (i < 0){ i = left.findIndex(f => under(e, f) || under(f, e)); if (i < 0) return null; more++; } const f = left.splice(i, 1)[0]; out.push(under(e, f) ? f : e); } return more ? out : null; }      // the same effects, and one of the two says a word more of one (its range, its end, "optional"): the fuller stands, with one witness for that word
 function loose(field, x, y){
   if (x === y) return x; if (x === undefined || y === undefined) return undefined;
@@ -54,6 +54,7 @@ function loose(field, x, y){
 const PHASE = /^(unlock|master|minion|influence|discard)$/;
 function meet(x, y){   // -> [text's line, the definitions' line]
   const a = Object.assign({}, x), b = Object.assign({}, y); if (a.on === 'play') return [a, b]; for (const l of [a, b]) if (l.whose === 'mine') delete l.whose;      // whose turn: mine, when nothing is said (part A, 2.2)
+  for (const l of [a, b]) if (l.who && l.who.is === 'you' && l.who.side === 'mine'){ l.who = Object.assign({}, l.who); delete l.who.side; }
   if (a.who && b.who){ b.who = Object.assign({}, b.who); if (a.who.is === 'you' && /^(card|bearer)$/.test(b.who.is)) b.who.is = 'you';      // 'you can', printed on a card their engine gives to the card itself
     if (b.who.locked === 'only' && !a.who.locked && (b.fx || []).some(e => e.do === 'unlock' && (!e.to || /^(self|card|bearer)$/.test(e.to)))) delete b.who.locked; }      // nothing to unlock: no word of the card's
   if (b.aim && (b.aim.bearer || b.aim.card)){ const to = b.aim.card ? 'card' : (a.fx || []).map(e => e.to).find(t => /^(card|bearer)$/.test(t)) || 'bearer'; delete b.aim; b.fx = (b.fx || []).map(e => e.to === 'aim' ? Object.assign({}, e, { to }) : e); }      // at the one it lies on: nobody chooses
