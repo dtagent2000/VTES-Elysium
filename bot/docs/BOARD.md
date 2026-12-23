@@ -21,10 +21,12 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
 - **W39**, the two lines of an action that comes to nothing (handoff of 23 Dec): `uCa` and `caAt` named in `L12` once its canary has their examples; with
   **W19**, the rest of v0.7.0–v0.7.3 on its side, those handoffs to history.
-- **W28** and the rows after it (`{rule n}`): `test-rules-parity.js` holds five of our readings beside their rows (part B §5); next `oust`, the
-  seats, the titles' votes and `damage`, which are there and equal, then a row a request, our copy deleted with it.
+- **W28** and the rows after it (`{rule n}`): `test-rules-parity.js` holds five; next `oust`, the seats, the titles' votes, `damage`; then a row a
+  request, our copy deleted with it.
 - **What is left of the play event** (`{event}`, ten entries): the strike with its `pair`, a No that the page says for a silent seat, a price that
   somebody else pays. *Done when* main's event has them and the entries their cases.
+- **Client v2.7.1**: a person's `use` at a card of ours (War Ghoul burns a location) and `born` on a card (a vampire that a card made). *Done when*
+  each has its case.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
 - **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that
