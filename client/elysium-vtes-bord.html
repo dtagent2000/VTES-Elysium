@@ -16634,6 +16634,7 @@ function stgLine(who, html, play){                                              
     if(s){ f.to=x[1]; f.obj=x[2]==='pool' ? null : x[2]; } else { f.obj=f.tref; f.tseat=stgCard(seat, null, f.tref) ? seat : stgOwnerOf(f.tref); }
   }
   if(f.card && f.k!=='act') f.types=stgTypes(f.card);
+  if(/^(?:intent|diablerie|stun)$/.test(f.k)) after();                             // what rode on such a line is taken all the same
   if(f.k==='intent'){ stg.pend={ by:seat, name:f.name, kind:f.kind, at:Date.now(), st:null }; return; }                        // what the undirected action in the next line is for
   if(f.k==='diablerie'){ replSeen('diablerie'); stgDiablerised(seat, f, T); return; }
   if(f.k==='stun'){ const c=stgAuto() && RULES.seatNamed(T, f.to)===stgMe() ? stgCard(stgMe(), null, f.obj) : null; if(c) stgStun(c, f.card); return; }
@@ -16710,12 +16711,13 @@ function evAt(t){                                                               
 function evOn(){ const a=stgAct(), L=a||stgS().act, X=evS(); return L ? (a && a.step==='fight' && X.fight[a.n]) || X.act[L.n] : undefined; }                       // the action, or the fight, that a play belongs to; unknown when its own side writes no events
 function evKeep(x){ const X=evS(), n=(stgS().act||{}).n|0; X.seen=X.seen.filter(y=>!(x.id && x.p==='act' && !y.id && y.p==='act' && y.seat===x.seat && y.n===n)).concat([Object.assign({ n, t:replTurn() }, x)]).slice(-160); }                       // in which turn and action it came. An action whose event comes a moment after its line (my own) stands there once
 function evSeen(v, seat){ if(!v || !v.id || evS().seen.some(x=>x.id===v.id && x.seat===seat)) return; evKeep({ id:v.id, seat, p:v.p, on:v.on, re:v.re, card:v.card && v.card.name || null }); }      // an id is its seat's: another seat that says it does not take its place
-const EV_HAND=/ plays \S|^Plays \S|^A card was played face down\b| is put on \S/;             // a card on the table all the same, in words that the grammar does not read as one: by hand, face down, one of a bot's sentences
+const EV_HAND=/ plays \S|^Plays \S| is playing \S|^A card was played face down\b| is put on \S| unlocks \u2014 \S| \u2014 [^[\]]{1,60} \[[a-z]{3}\]/i;      // a card on the table all the same, in words that the grammar does not read as one: by hand, face down, one of a bot's sentences ('B2 is playing Some Card.', '... \u2014 Some Card [dom].')
 function evBare(seat, f, t){                                                        // the play in a line that brings no event of it (by a bot of today, by an older page, by hand; what rides on such a line may be an `over` or a `fight` that was waiting for one): { p, card }, or null when it puts no card on the table.
   if(!evTold() || /^Undo\b/.test(t)) return null; const k=f && f.k; if(k==='act') return { p:'act', card:f.card||null };      // It is kept without an id, so that an answer to it is not said to answer an older one; in doubt it is one: then the answer names nothing
   const by=k==='play' ? f.card : k==='cmb' ? f.by||f.card||(f.what==='strike' && /\bstrikes(?: with|:) (?!hands\b|a weapon\b|combat ends\b|dodge\b|steals\b)/.test(t) ? f.lab.replace(/ \d+$/, '') : null) : null;
-  if(by && (k==='cmb' || f.chosen || /['\u2019]s stealth is 0$/.test(f.txt||''))){ const j=evLast(x=>x.seat===seat && x.card); if(j && j.id && j.card.toLowerCase()===String(by).toLowerCase()) return null; }      // it says more of a card which that seat has just played, with its event
-  return by || k==='play' || EV_HAND.test(t) ? { p:'play', card:by||'?' } : null;
+  if(!by && k!=='play' && !EV_HAND.test(t)) return null;
+  if(k!=='play' || f.chosen || f.txt){ const j=evLast(x=>x.seat===seat && x.card), c=j && j.id && j.card.toLowerCase(), z=t.toLowerCase(); if(c && (by ? String(by).toLowerCase()===c : ['plays ', 'playing ', '\u2014 '].some(w=>z.includes(w+c)) || z.startsWith(c+' is put on '))) return null; }      // it says more of a card which that seat has just played, with its event. 'X plays CARD.' and no more is a card of its own, a second copy too
+  return { p:'play', card:by||'?' };
 }
 function evNewest(){                                                                  // the card that somebody else has just played, if it has an id: in this turn, and in the action under way, or as the card that action is made with
   const me=stgMe(), n=(stgS().act||{}).n|0, j=evLast(x=>x.seat!==me && x.card); return j && j.id && j.t===replTurn() && (j.n===n || (j.p==='action' && j.on===evS().act[n])) ? j : null;
