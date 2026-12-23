@@ -29,19 +29,23 @@ until then.
 | in braces | it closes with | 23 Dec |
 |---|---|---|
 | `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47, then 16 |
-| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40 |
+| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 9 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 14 |
+| `{bot}` | our own code: waits for nobody | 14, then 12 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
 
-The word names what closes an entry for good. Where the sketch needs only our own code (4.12 between bots, 11.18), it may be built sooner.
+The word names what closes an entry for good.
 
 **The card file closed 31 of the 47 card entries** (23 Dec, the library made from it and `RULES.inplay` for what lies on the table), each by a check that was red before
 it: `test-cardfx.js` "the sweep register's card entries", `tests/v5-cases-register.js`. They were 1.4, 2.1–2.3, 3.1, 3.2, 3.4–3.6, 5.3, 7.4, 7.7–7.9, 8.1, 8.4, 8.5, 8.8, 9.3–9.5,
 9.7, 9.11, 9.12, 9.14, 9.15, 10.4, 10.19, 10.23, 10.27 and 10.28. The 16 left say why they are: the file still asks, a card is by hand, or a place in the engine is missing.
+
+**The play event closed 31 of its 40 entries, and two of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3, 4.6–4.8, 4.11, 4.12,
+4.14–4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 11.22, 14.6 and 14.7; 6.1 and 11.24. The nine left say what is missing: four are what remains of an
+entry (4.9, 4.10, 4.13, 11.8), three wait for a strike in the event (4.27, 4.28, 12.10), two for a word that the page does not say (11.19, 11.23).
 
 **Migrated on 20 Nov** (each entry names its source): the pilot's riders (`history/specs/spec-sweep-pilot-2026-11-20.md` §6: *pilot*);
 BOARD's card lines under "Known, not built" (*B*); BOARD's "The V5 waves' riders", that is the waves' own sections (*w1*–*w4*: each
@@ -55,7 +59,7 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; 15: the tests' own debts, 23 Dec; Claude orders the rounds, D-137).
-Active entries: 11.24, twice in 240 matches (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+Active entries: none (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them; the play event 11.24). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
@@ -64,11 +68,7 @@ A retainer with a discipline icon is employed only by a minion with that discipl
 it takes to employ the card; once in play the effect does not depend on the holder's disciplines (a temporary discipline lost
 later, a stolen retainer), unless the card restricts its own effect (Razor Bat: "The Gargoyle with this retainer") [ANK 20180612];
 a retainer brought in ignoring requirements comes in at its basic version [LSJ 20100302]. Built in v0.7.1 (1.1 and 1.2, closed): the
-level is stored at the employ and read by every reader of an attached retainer (`_bornOk`).
-- **1.5 A retainer from another seat with no marker** — the table's own marker (`sup`, played at superior) says which version it is; one that
-  comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (Puppet Master
-  and Graverobbing take a vampire to another seat with its retainer, but the holder is still the vampire that employed it) · no marker =
-  basic, once the client writes the marker on a human's retainer. {event}
+level is stored at the employ and read by every reader of an attached retainer (`_bornOk`); another seat's says it in `as` (1.5). No entry is open.
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
@@ -83,59 +83,22 @@ most of the class; these are left. [pilot]
 ## 4. Another seat's play the bots do not read (the readers' rounds, D-132)
 Mostly a human's: the client's line names no card, no level or no target, or the bots have no parser for it. A need on main's side
 is a handoff first. Bot-to-bot gaps are marked.
-- **4.1 A human's rush card** — with the helpers on, the client writes the bots' own line for it from v2.6.194 (`VAMP enters combat with NAME's
-  VAMP (CARD [LVL]).`: the card, its ban and its grant are read). Without them a human's rush is read from chat (`rush`, D-55's interim),
-  naming no card. [the evening's list, D-135; main, 22 Dec] · human. {event}
-- **4.2 A human's Haven Uncovered** — the frozen line does not arm `_havenHost*` for a human's card; the rush through it is read from client
-  v2.6.194 (4.1's line). [B; main, 22 Dec] · human. {event}
-- **4.3 A human's Priority Contract** names no chosen vampire, so no bot records it. [pilot] · human. {event}
 - **4.4 Adaptive skips a maneuver a human holds without a card** — with an empty hand `_phaseSkip(1)` skips a vampire's own
   maneuver each combat (Abaddon, salubri; no crypt key) and one granted this combat (Guard Dogs [ANI], a rush card's
   `maneuverGrant`); only a card on the minion is read (since v0.6.194). [B; pilot] · human (nosferatu, ravnos hold Guard Dogs) ·
   read them, or never skip step 1. {bot}
 - **4.5 The ban on the opponent's side, from a card of the hand** — Mind of the Wilds [ANI][AUS] (the action), Sanguine Entrapment (the round): the banned side does
   not read it, so both levels are closed to the bots. (What lies on the table is read: Dog Pack.) [pilot] · latent (no deck holds them). {card}
-- **4.6 A human's bounce card** — a human's bounce of a bot's bleed is read since v0.6.237 (D-136): the client's bot ring
-  (v2.6.187) writes the re-announce the acting bot follows and a bot at the new seat arms from (so a HUMAN's bleed bounced by a
-  human to a bot arms too), and a typed `bounce <name>` (the bot writes the re-announce); the card's play line is not read, the owner:
-  many cards bounce. Left: a bounce card played from the hand with no ring and no typed line moves nothing. (The onward bounce, a
-  bot that is a bounce's new target sending it on, was built in v0.7.0.) [B; O-3; the playtest round] · human. {event}
-- **4.7 A human's Change of Target after a right-click action** names no vampire or another: `_onCot` misses it. Main (11 Nov §1):
-  such a line from the blocked seat within `_myBlockOf`'s 30 s is that vampire's. [B] · human (toreador ×2). {event}
-- **4.8 A human's Sudden Reversal at a bot's master**: no line says it cancelled the master (main, 19 Nov). [B: the waves' riders
-  line] · human · main's line first (a handoff). {event}
-- **4.9 A human's steal or burn of a bot's card in play** has no frozen line (the client's action line names no card in play); a
-  human's Tension in the Ranks, Anarch Revolt and Privileged Position payments are chat reminders; a human's Rack is not read
-  (`memo.human: false`). [w5 §10] · human. {event}
-- **4.10 A human's block-cancel is not read** (a bot's True Love's Face waits at a human blocker); a human's Night Terrors at a bot
-  actor (the bot reads no human's stealth-zero: its counter keeps the stealth) and a bot's at a human actor; a human's One With
-  the Land [PRO] (its mode is not on the play line). [w6 §8] · human. {event}
-- **4.11 A human's rush at a bot's cloaked vampire** — the bot does not object. [w6 §9.1] · human. {event}
-- **4.12 Another seat's vote cards** — a human's Absolute Tyranny (the bots read no human's vote cards) [w6 §9.2]; ballots (votes
-  from cards) can hide a seat's voters from Scalpel Tongue or mislead it: a Primogen's 1 vote and a card's 1 read as a Prince's 2,
-  and the Prince is named [w4]. · human / reachable (toreador holds Scalpel Tongue ×4). {event}
-- **4.13 Yawp Court across seats** — at a human's referendum, and a human's Yawp Court at a bot's (the window opens; the human has
-  no answer but chat). [w5 §12.10] · human. {event}
-- **4.14 A human's Week of Nightmares and Ravnos** — a human's counter move; a human's Ravnos read from its board only; a
-  human-controlled Week of Nightmares' end for the bots' Ravnos (the ravnos deck in the menu since v0.7.0). [w5 §12.10] · human. {event}
-- **4.15 A human blocker's Visage pool** — the bot tells the human; nothing checks it. **A human's directed action of unknown
-  kind** at my pool may be a bleed, so a bot may block it even under that human's Ball. [w4] · human. {event}
-- **4.16 The acting bot accepts a human's block of a barred action** (every bar). [w4] · human. {event}
+- **4.9 What a bot's card asks of a person** — the payments of Tension in the Ranks and Anarch Revolt are chat reminders, and a human's Rack is not read (`memo.human: false`). (A
+  person's steal, burn and Privileged Position: closed by the event.) [w5 §10] · human · the page pays what a card in play asks from client v2.7.1. {event}
+- **4.10 True Love's Face at a human blocker** — the card's 'as played' window passes, and the blocker's controller has no way to say that they burn 1 pool to cancel it.
+  (Night Terrors and One With the Land [PRO]: closed by the event.) [w6 §8] · human · the event has no word for a price that somebody else pays. {event}
+- **4.13 A bot's Yawp Court at a person's referendum** — nothing says that a person's political action has succeeded before the polling opens. (A person's Yawp Court at a
+  bot's: closed by the event.) [w5 §12.10] · human · a word of the page's between the block and the poll. {event}
 - **4.17 An opponent's Oblivion or Depravity** — the table model reads the printed disciplines (`_scanOpp`). [w4] · reachable
   (hecata and lasombra hold Oblivion, pathcaine Depravity; bot-to-bot too). {bot}
 - **4.18 A bot's frenzy combat card at my Salubri between bots** — only the rush is read. The card file has the word on the card; no reader of another seat's combat
   card asks it. [w5 §12.10] · latent (in the decks only Deep Song's rush carries the frenzy tag). {card}
-- **4.20 A human's Mirror Walk [THA]** — a bot blocker reads a bot actor's lines (RIDER_STEALTH, BLOCKED_LOCK; v0.6.241), not a
-  human's: the client writes the level into a human's play line by default (`playLineHtml`; the table helper `modeChoice`, off in
-  tournament mode or when the host locks it): `VAMP plays Mirror Walk [THA].`, or `Mirror Walk [THA] was played.` with no acting
-  vampire named. RIDER_STEALTH reads only the bot's `: +N stealth.` shape and nothing is said at the block, so the bot's blocker
-  begins its combat. [the exactness round; its egress review, pass 3] · human · a reader for the client's play line (the level;
-  the actor from the line or the action); with the helper off, the human says it (a chat word the blocker reads, as `bounce`). {event}
-- **4.21 A human's Carrion Crows** — the environmental damage of a human's Crows (1R [ani], 2R [ANI], each round during normal strike
-  resolution) is not applied to the bot's minion: the bot narrates the strike alone and does not read a later change on the counter.
-  Not 12.3 (the bot's own prevention against Crows). [Claude's playtest game 2, 25 Nov, 1474.3 and 2817; the 26 Nov handoff's
-  check; the C1b playtest, 27 Nov, at [ANI], 4237.8–4264.0] · human · a reader of a human's Crows play line (its level) that adds
-  the damage in each round's strike resolution. {event}
 - **4.22 A human's The Dowager (+1 intercept during directed actions)** — at Claude's playtest table the printed +1 was not counted
   on the block counter (game 2, the panel's point 4: Claude's own Dowager, in the human's Nosferatu starter, blocking). The
   bot blocker writes its own crypt intercept (`_cryptIntercept`); which side missed it at that table is not traced. The human
@@ -144,32 +107,15 @@ is a handoff first. Bot-to-bot gaps are marked.
   seeds it. [Claude's playtests, 25 Nov; the C1b playtest, 27 Nov; D-111 (6)] · human · trace the
   bot's half at the next human table (a bot's Dowager blocking a human's directed action); the bot could seed a human blocker's
   printed and permanent intercept into an untouched counter, as it seeds a human actor's stealth. {bot}
-- **4.23 A human's Pass at the strike step** — the bot counts it as no strike (0 damage), but the rulebook makes the hand strike the
-  default: "Each minion chooses their strike … by default from a hand strike" and "The default strike is a hand strike"
-  (https://archon.vekn.net/help/rules#choose-strike, #hand-strike). Seen with a second gap: after a human's combat card the bot
-  moves to the next step, so the human's next Pass answers one step later (Claude's strike step became a Pass, 2797.6 → 2816.8).
-  [Claude's playtest game 2, 25 Nov] · human · a human's Pass, or no strike line by the step's end, reads as a hand strike (the
-  minion's strength at close range, nothing at long range); the step waits for the human's answer to its own question. {event}
 - **4.24 A human's hand strike at long range is booked** — the bot's vampire had maneuvered to long (Swallowed by the Night) and
   takes the human's hand strike for 3 as damage (torpor); "Most strikes are effective only at close range" (rulebook, resolve
   strike), and the bot's own fist at long deals 0 (`longFist`). [the C1b playtest, 27 Nov, 5717.9 → 5728.4] · human · a human's
   hand strike (and its boosts) reads as 0 when the range is long, said in the bot's damage line. {rule 8}
-- **4.26 A human's directed card action, a diablerie, a rescue of another Methuselah's vampire** is news to a bot, not a question: it
-  answers once somebody says "Any blocks?" (client v2.6.193's Stage says it after 1.3 s). [main, 22 Dec] · human · with the structured
-  play event (D-151). {event}
 - **4.27 A human's additional strike said before the first pair** counts as the human's strike, and the bot goes on with a default hand
-  strike. [main, 22 Dec] · human. {event}
-- **4.28 The label of a human's additional strike** stays on the counter from one pair to the next. [main, 22 Dec] · human. {event}
-- **4.29 A human's action that goes on after a block** (Form of Mist) — the bots carry their own cards over from a bot's line (`V5_MIST`); a
-  human's says nothing they read, so what they played on the action does not come again at a second block (R-48). [the answer key] ·
-  human · with the structured play event (D-151). {event}
-- **4.30 A human's Foreshadowing Destruction [DOM], sent on** — a bot that bounces it to a Methuselah with 10 pool or more keeps its +3 in the
-  amount it says; a bot actor's own is taken off since v0.7.1. [the answer key] · human · the card and its level from the play event. {event}
+  strike. [main, 22 Dec] · human · the event has no strike in its first version, and no `pair`. {event}
+- **4.28 The label of a human's additional strike** stays on the counter from one pair to the next. [main, 22 Dec] · human · as 4.27. {event}
 - **4.31 Two seats ousted by one event** — a bot takes no pool for its prey's prey since v0.7.1 (R-48); the server and the client still give
   that seat's victory point to the live predator (the v0.7.1 handoff). [the answer key] · main's half. {rule oust}
-- **4.32 A human's toll** (Where the Veil Thins [OBL], Seeds of Terror, Unthinkable Humiliation) — client v2.6.195 writes the term for a
-  person's card and my blocker pays or resigns on it, as on a bot's; an older client says nothing. [the answer key's review] · human · seen in
-  one match with a person, then out. {event}
 - **4.33 A card given to a Methuselah who is away** — the server answers "the card stays with you" (`err`, a text no bot reads), and the bot
   has taken it off its board already (`_v5Give`): a vampire another seat takes, with what is on it, is lost. [v0.7.2] · human · taken back on
   the code and the id the relay will give (the shared plan, part D). {relay}
@@ -178,11 +124,6 @@ is a handoff first. Bot-to-bot gaps are marked.
   client reminds of the pool). Fifteen unique library cards stand in two or more of the bots' decks (Information Highway, Dreams of the
   Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
   the wire first: a card that lies face down has no name (the shared plan, part B, row 16). {rule 16}
-- **4.35 A person's Hard Case** ("cancel the resulting combat") — the acting bot goes on into the combat. [main, 22 Dec] · human · `end` of the
-  play event (D-151). {event}
-- **4.36 Votes in three channels at once** (a menu line, the counter, or both) under-count at a table with people; Protected District's votes
-  come from the counter only. [BOARD; `specs/spec-referendum-terms-2026-09-18.md`] · human · one event a vote (`vote`: the shared plan, part C
-  §9.1). {event}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -195,11 +136,7 @@ Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a
   half. [w1; w2] · reachable (banuhaqim is a snipe deck) / human. {choice}
 
 ## 6. Records by name
-A card in play is known by its name where its record should follow the card (its id).
-- **6.1 Haven Uncovered** — `_havenHosts` finds another placer's Haven by its name on that board, so one that left play while its
-  host stays ready reads live if the placer holds another (a rush through a gone Haven, a cloak spent for it); L-60: P2 fixed the
-  contract's. [B; pilot] · latent / human (it needs a second Haven of that placer's; each deck holds one) · the record follows
-  the card, as the contract's does. {bot}
+A card in play is known by its name where its record should follow the card (its id). No entry is open.
 
 ## 7. Conditional and capped values
 A value the text conditions or caps, compiled as a plain number.
@@ -273,8 +210,6 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
 
 ## 11. Windows: who is asked, and when
 Who may answer an action or a card, and in which window; a line read after its window closed.
-- **11.2 A human's directed action without a "Target:" suffix** opens the window at every seat (`_obsTarget` 0), so a bot that is
-  not its target may block it. [w6 §8] · human. {event}
 - **11.3 Out-of-turn windows** — an out-of-turn master's window (Archon Investigation, Sudden Reversal on Sudden Reversal); the rest
   of the 36 `oot` cards wait for their own triggers; two bots' Sudden Reversals at one human master (no arbiter). [w5 §12.10; w3] ·
   reachable (lasombra holds Sudden Reversal ×2, ravnos Archon Investigation ×1) / human (the two Reversals at a human's master). {bot}
@@ -282,59 +217,19 @@ Who may answer an action or a card, and in which window; a line read after its w
   [w6 §8; pilot] · reachable (tzimisce, ravnos). {rule 6}
 - **11.6 Night Terrors by another of my vampires** than the one that blocks [LSJ 20020612]. (The attempt itself reckons with the card since
   v0.7.0.) [w6 §8] · reachable (ravnos ×4). {bot}
-- **11.8 Real-clock races** — a counter read after its window closed (the pool is spent, a `pay-cancel-late` row); a Yawp answer
-  read after the caller's window closed (the owner has locked and fights alone); a human's aggravated card logged before my round
-  starts reads as the weapon's (the nullifier's `_rndAt`). [w6 §8; w5 §12.10; pilot] · human / latent (the sim has no real clock). {event}
-- **11.9 A reopened poll** closes at once when every other seat has voted or passed (the boost's poll too): between bots nothing
-  changes, a human who has not passed gets the vote clock again. [w4] · human. {event}
+- **11.8 Real-clock races** — a counter read after its window closed (the pool is spent, a `pay-cancel-late` row); a Yawp answer read after the caller's window closed (the
+  owner has locked and fights alone); a human's aggravated card logged before my round starts reads as the weapon's (the nullifier's `_rndAt`). (A No that comes late: closed by the
+  event.) [w6 §8; w5 §12.10; pilot] · human / latent (the sim has no real clock) · a `refuse` for the first two; the card's `rd` for the third. {event}
 - **11.10 Frontal Assault's +1 pool and the loss rates** read the prey's pub pushes; Tension in the Ranks can oust a bot outside
   its turn (`_oust`). [w5 §10] · reachable (brujah, banuhaqim, pathcaine). {bot}
-- **11.13 The pool question's window seeds 0 stealth for an undirected action** -- a blocker bot seeds an untouched counter with the
-  rulebook's default (`_commitBlock`, `baseSt`), but the window a human's play line and "Any blocks?" open (`kind: 'asked'`) seeds 0
-  whatever the action: a basic undirected action carries +1 (R-14: hunt, equip, employ, recruit, political, own rescue), a card its
-  printed stealth (Creeping Sabotage's "+1 stealth action"). [the 11.11 round, from the C1b playtest's 528.9: "stealth 0 vs
-  intercept 0"] · human · the default from the remembered verb and card (`o.verb`, `o.card`, cardfx `actStealth`). {event}
-- **11.14 A human's action card with no Ⓓ the bot reads is "unknown"** -- `_actDirected` returns null for a play line whose mode
-  has no `dir`, so the pool question's window keeps a cross-table bot's block step (at the C1b playtest's Creeping Sabotage Viktor
-  weighed it); the rulebook: a card without Ⓓ is undirected. Two cardfx gaps first: Inside Dirt's `dir` sits on the row, not its
-  mode, and Revelations' inside `fx`. [the 11.11 round] · human · null becomes false once every Ⓓ of KRCG's text is a `dir` (a check beside the
-  compiler's). {event}
-- **11.15 A reaction card's line drops the pool question's answer** -- `_pqAnswer` drops an answer once the short-term memory has
-  moved on (`q.obs !== this._obs`; the owner's decision A of 15 Sep: the next action overwrites it), and any play line replaces
-  that memory: a human prey's intercept card, played while a bot predator waits for the actor's answer, leaves the predator with no
-  window, and it says nothing; the action's own menu row after its card does the same when it lands while the question is open
-  (every bot's answer dropped: no window, nothing deducted at It resolves). [the 11.11 round, a probe on v0.6.244 and v0.6.245;
-  the row: its review's pass 5, the base too] · human (the row with one human; the card with two) · the answer is `q.obs`'s unless
-  a newer action replaced it, the record's own minion's row being none (`_newerAction`). {event}
-- **11.17 An action's menu row after its card line is a second record** -- the row the client's Actions menu writes for an undirected
-  card action (`takes an undirected action`, `calls a political action`: the protocol, v2.6.137) opens a record of its own
-  (`_parseUndirected`, its announce now), so after the human's card, "Any blocks?" and the pool answer it replaces the asked record
-  (the stake dropped: amount 0 at T6), and a block attempt made between the card and the row is older than the new announce, so the
-  prey's Pass inside it reads as a decline and the bot predator attempts over it (D-149 broken in that order; v0.6.244 let it
-  attempt anyway). [the 11.11 round's review, pass 6; the stake: the base too] · human (one human: the card, "Any blocks?", then
-  the menu row) · one record per action across its card line, its row and the pool question -- the earliest announce, the row's
-  direction, the answer's stake -- with 11.15's remembered action in a field of its own. {event}
-- **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
-  answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
-  on the wire (`_wired`) is not taken. {event}
 - **11.19 A prey who says nothing at a person's action** — an undirected action is the prey's to block first, and a bot predator speaks when the prey has
   declined (D-149). A bot that acts counts the end of a silent person's time as that word and says it since v0.7.3 (`NAME resigns the attempt to block (no
   answer).`). A person who acts says "It resolves", and a bot predator has never been asked, nor a bot with Eagle's Sight [AUS]. [v0.7.2, counting who
-  answers] · human · the acting side's word for it, from a person's client too: the same line, or part C's `no`. {event}
-- **11.22 A line that means one of two** — a seat can hold two ready minions of one name (Childe of the Revolution, most allies). Since v0.7.3 the
-  state says which one a line means: who is locked, which one bears the card, whose id stands on the combat's counter. Not yet at the line of a person who acts:
-  their client sends the board 0.6 to 1.5 s after it, and until then the lock points at the other one. Where the state does not say, the bots agree or count one:
-  a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat begins; "NAME
-  cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body. [v0.7.3] · reachable
-  (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
+  answers] · human · the acting side's word for it, from a person's client too: the same line, or part C's `no` with `tg`: we write ours, and the page writes none (it has no clock on the others). {event}
 - **11.23 A person whose card lets them block another's action has little time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
   150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" until then, and during the
   target's window, gives them as long as they want; but nobody asks them. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may
   still block, and by what right (part C). {event}
-- **11.24 A reduction between a modifier's two lines** — "VAMP plays CARD: +1 bleed." and "VAMP adds +1 bleed (= 3)." leave 200 ms apart, and the
-  target's own reaction can fall between them: Protected District took 3 off a bleed it still read as 2 ("now 0"), the second line added its 1, and the
-  target paid 1 for a bleed that the acting bot resolved at 0. [the five-deck series of v0.7.3, matches 67 and 194; v0.7.2 does the same] · active (nosferatu against
-  ministry) · a reaction waits for the total that the first line promises. {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -426,21 +321,6 @@ found these.
   card lands first (the 240, the hotseat, a paced table) · count the draws in flight in `_handCount`: + each draw sent, − at a
   hand `drew` and at the server's "The library is empty." `err`, reset at `dealt` (the hotseat bridge answers an empty library
   with nothing: read `libN` too). {bot}
-- **14.6 A reaction's 'Do not replace until after this action'** played in another seat's turn (Read the Winds, Pack Tactics, Elder
-  Intervention, Ministry) is held until that turn ends (the turn handler) and drawn then, or, when the next turn is mine, at my
-  master phase's flush (owed and counted until then): the bot reads no end of another seat's action. Late, never early (v0.6.239's
-  first bytes released it at the next table message, inside the action). [v0.6.239's egress] · latent (no deck the sims play holds one) · release it at the acting
-  seat's next action line or its "It resolves" (the short-term action memory, `_obs`). {event}
-- **14.7 A Sudden Reversal's window is read as closed at the owner's next master or phase line** (or the turn change): no line
-  says a cancel stood. A cancel that reaches the owner after its window is answered 'too late' at once, after any lines the owner
-  sent before it read the cancel; if its next master or phase line was among them, the replacement is drawn first, and the
-  take-back then discards a card down to the hand size (the card back in hand is one over it) where nothing should have been
-  drawn — one card too many when the library was empty and the server refused that draw ("If your library is empty, then you do
-  not draw to replenish your hand"), and its pick is the dead card or the front of the hand (not the revert's surplus-stealth and
-  endgame steps); a 'too late' after the turn change is not read (the record ends with the turn: the card stays in the ash heap, the
-  out-of-turn debt stands). [v0.6.239's egress] · latent (a round trip longer than the window: the sims and the hotseat bridge
-  deliver an answer inside the send, the arena's window is 500 ms, a paced table's a beat) · an answer line from the owner to the
-  cancel that stands (a bot grammar change: L12, the canary). {event}
 
 ## 15. Tests, gates and traces (no play change)
 - **15.1 What the scenario bench does not reach** — the 22 bleed cards the action scorer keeps (its "kept" class) and the cards played only through a

@@ -38,7 +38,7 @@ const bloodOf = (r, st, name) => { const c = card1(r, st, name); return c ? (c.b
    first turn, the deal), and a field in which a bot differs from a fresh one is a mark of the last game (L-95: GAME_MARKS in elysium-bot.js drops those), unless it is
    the session's: the connection, the clock and the room's tempo, how fast each person answers, ids and counters that run on, and what a combat writes before it reads. A case's own mark on a bot is named t_... */
 const SESSION = new Set(`o deck fx twd ark persona ws ev token caps players tempo _rt _gid _tok _tokT _seatPicked _noServer _closing _lastSendAt _lastSentT _lastActAt _beatUntil _lastTableAt _lastChatAt _lastChatObj
-  _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _hsLastSeq _turnSerial _mSeq _ashSeq _combatTok _combatSerial5 _fitCache _engCache _cfCross _rcT
+  _lastChatWireAt _openLine _pushQ _sq _sqT _rngS _aAt _aWho _fTallyAt _hsLastSeq _turnSerial _evTurn _evSer _mSeq _ashSeq _combatTok _combatSerial5 _fitCache _engCache _cfCross _rcT
   _inCombat _curRound _combatAt _combatMyVamp _combatOppOf _combatDmgTaken _cb _cep _cBase _cBaseRound _cSide _rnd _rndAt _xr _oppStrikeCard _rushScoreExp _stealGain
   _noStrikeRound _carrionCrows _borneEnvDmg _borneAnnounced _bundledPress _equipManeuverUsed _equipPreventUsed _v5AimHit _v5AimMine _v5Ended _v5EnvOn _v5Gone _v5Off _v5PairEnds
   _v5PreEnd _v5WantAll _phaseLast _ipDocs _ipEp`.split(/\s+/));
