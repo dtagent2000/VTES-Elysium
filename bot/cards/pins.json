@@ -1,4 +1,5 @@
 {
- "about": "What the card file is built from (planning/SPEC-A-cards.md, section 7). A pin moves with a lot, in that lot's request, never by itself. KRCG's texts have no number: every entry carries the check number of the text it was read from. The reader of the texts is bot/elysium-rules.js, a read-only copy of the client half's release: the file is its own pin.",
+ "about": "What the card file is built from (planning/SPEC-A-cards.md, section 7). A pin moves with a lot, in that lot's request, never by itself. `read`: so many cards have been read; the build raises it, and the check fails when settled.json has fewer. KRCG's texts have no number: every entry carries the check number of the text it was read from. The reader of the texts is bot/elysium-rules.js, a read-only copy of the client half's release: the file is its own pin.",
+ "read": 4212,
  "zero": { "repo": "https://github.com/lionel-panhaleux/zero-vtes", "commit": "f45ca1771f09f61818e03ac922a99757d1ea8502", "file": "data/defs.json", "sha256": "239b014f36c4887b9724739442a8d3c0283d73afb7b30033f1a3a7832f3dca39" }
 }

@@ -43,9 +43,9 @@ Only on lines that are an action, played or used.
 - `st` is the stealth the action starts with, as a total: 0 for a bleed, 1 for "+1 stealth action" and for the rulebook's undirected actions.
 - `dir`: is it directed? The Ⓓ on a card is a reminder; an action is directed when it targets another Methuselah or what another Methuselah controls, a hand, a library, a crypt and an uncontrolled region among them, an ash heap never
   [rulebook:who-may-attempt-to-block] [advanced:3.1.5]. So `true`: at another Methuselah, whoever plays it (a bleed, "your prey burns 1 pool", a minion of theirs); `false`: undirected; **`'aim'`**: directed when what it is aimed at is somebody else's, undirected
-  when it is one's own ("Unlock a younger vampire", "Ⓓ Burn a location"), worked out by the generator from the filters (`lines.js`, `directed`). On a line of a card in play that has no `aim` it speaks of the card itself ("Minions can burn this card"): directed at whoever controls the card [LSJ 19990812], 154 lines; `'never'`: undirected, whoever controls it, as printed (Shattering [dem]). An action with several targets is
+  when it is one's own ("Unlock a younger vampire", "Ⓓ Burn a location"), worked out by the generator from the filters (`lines.js`, `directed`). On a line of a card in play that has no `aim` it speaks of the card itself ("Minions can burn this card"): directed at whoever controls the card [LSJ 19990812], 156 lines; `'never'`: undirected, whoever controls it, as printed (Shattering [dem]). An action with several targets is
   directed at every Methuselah who controls one. **An action for which nobody is chosen is aimed at all that its effects take in** (`takesIn`): `'aim'` on such a played line speaks of them ("Lock all allies" [LSJ 20080809-1], "Each ready unlocked Ravnos gains 1 blood"), and `true` stands where it is
-  always somebody else ("Each other Methuselah can draw 2 cards"). Whom something is shown to is no target, nor is anybody by what only holds for the rest of the turn (Pulse of the Canaille [aus] [ANK 20261028 vekn-83270#m3], who is still thinking about it). It belongs to the line and never to the card.
+  always somebody else ("Each other Methuselah can draw 2 cards"). Whom something is shown to is no target, nor is anybody by an effect that the action only sets for the rest of the turn (Pulse of the Canaille [aus] [ANK 20261028 vekn-83270#m3], not his last word [ANK 20261103 vekn-83270#m10]), or by what merely follows [ANK 20260209 vekn-82798#m4]. It belongs to the line and never to the card.
 
 ### 2.2 The moment: `when`
 One of 33. Every one of zero-vtes's 59 windows falls into one of them, so `when` can be read out of their definitions for the whole library.
@@ -441,7 +441,7 @@ the post as its reason, and the rules that reach many cards stand in the section
 
 So about one card in fifty still says something small that is wrong. Whoever meets one at the table corrects it for good (`cards/read.js --mend`, with the sentence or the ruling), and the two faults that came most often are rules of the mechanical check since.
 
-**When KRCG corrects a text**, the entry stays to the letter as the file has it, under the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone. The generator, its check and the lint name the card, and nothing turns red for it; `cards/read.js --sheet --what changed` shows it for the next reading. A card that KRCG adds is named in the same way until somebody has read it.
+**When KRCG corrects a text**, the entry stays to the letter as the file has it (`e` in the list, a number over the reading and the entry made of it, holds both; a slip in either is still seen), under the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone. The generator, its check and the lint name the card, and nothing turns red for it; `cards/read.js --sheet --what changed` shows it for the next reading. A card that KRCG adds is named in the same way until somebody has read it.
 
 **Where it is kept:** in one list, the bot half's. The client half overrules an entry with a sentence of the card or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
@@ -453,7 +453,7 @@ So about one card in fifty still says something small that is wrong. Whoever mee
   have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
-- **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes; what KRCG has corrected, added or taken away since is named and no failure (section 6).
+- **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes; what KRCG has corrected, added or taken away since is named and no failure (section 6). `read` in `pins.json` is how many cards have been read: fewer in the list is a failure.
 - **`cards/lint.js`** holds what is printed against the lines, by some twenty rules that know neither the readings nor the reader: "(limited)", Ⓓ, a stealth, a number, "only one … each combat", a cost, an effect on somebody the line does not name. Its marks that somebody looked at and found right
   stand in `cards/lint-known.json` (147 on 106 cards); a new one stops CI, so a mend that breaks something of this kind is seen the same hour.
 - **It lives in `bot/`**, where the pipeline is, and the bot half runs it with every lot. The client half's fields come from the client half's own
@@ -477,7 +477,7 @@ The client starts at the other end: a helper that lacks something reads it from 
 ## 9. Licence, size, version, loading
 - **Licence:** the file's head and `README.md` carry zero-vtes's copyright line and the MIT text, with a link. KRCG is credited as today.
 - **Size:** 1,917 kB, 296 kB packed, with every card of the library and the crypt. The bots' old file is 1,069 kB, 223 kB packed. The bar was "not larger than that, packed"; it was missed and is withdrawn: the old file goes when the last of its readers has moved.
-- **Version:** `{ v: 1, made: { on, krcg, defs, reader } }` in the head. A new optional key does not raise `v`; a changed meaning does. Both halves say
+- **Version:** `{ v: 1, made: { defs, reader, cards, read } }` in the head: the definitions' commit, the rules file's version, how many cards and how many of them read. A new optional key does not raise `v`; a changed meaning does, once a reader of the old one has been released. Both halves say
   the version they were built for, and read a file with a higher `v` as if it were not there.
 - **Loading:** the `.js` twin for a page opened from disk, the `.json` on a server. A page without the file, and a card newer than the file, fall back to
   the client's reader. A bot without the file plays the rulebook's actions and says so, as today.
@@ -507,3 +507,5 @@ The client starts at the other end: a helper that lacks something reads it from 
 3. **`when` says when a card may be played, never when it is best kept.** That is judgement and stays with the bots; in two readings nobody has asked for more.
 4. **Still open: referendums.** `terms` holds points to share out and a choice of minions or Methuselahs. That is 77 of the 88 terms a caller sets over the library's
    173 political cards; a number, a clan, a card or blood to share out is not looked at yet. Round 1 meets the first of them.
+5. **`dir: 'aim'` on a played line without an `aim`** (2.1; since 23 December, six lines on five cards) speaks of all that the effects take in. `actAt` in the rules file (1.5.0) answers *undirected* for it. Nothing asks it for a played line yet; the client half's next package does, with cases for Wave of
+   Insanity [DEM] and Shepherd's Innocence [ANI]: another Methuselah controls some of it, or nobody does.

@@ -201,7 +201,7 @@ function directed(l){
   return l.dir;
 }
 /* An action for which nobody is chosen is aimed at all that it takes in, and is directed at every other Methuselah who controls some of it: 'Lock all allies', 'Each other Methuselah locks ..' [LSJ 20080809-1] [RTR 20080808] [advanced:3.1.5]; so 'Each ready unlocked Ravnos gains
-   1 blood' as well. Then 'aim' speaks of what the effects take in. Whom something is shown to is no target, and neither is anybody by what only holds for the rest of the turn (Pulse of the Canaille [aus]) [ANK 20261028 vekn-83270#m3]. -> 'others' | 'open' | 'nobody' */
+   1 blood' as well. Then 'aim' speaks of what the effects take in. Whom something is shown to is no target, neither is anybody by an effect that the action only sets for the rest of the turn (`for`: Pulse of the Canaille [aus]) [ANK 20261028 vekn-83270#m3], nor by what merely follows (`when`) [ANK 20260209 vekn-82798#m4 #m6]. -> 'others' | 'open' | 'nobody' */
 function takesIn(e){
   if (e.for || e.when) return 'nobody'; const W = ['from', 'of'].concat(e.do === 'show' ? [] : 'to').map(k => { const v = e[k]; if (v === 'each') return 'others'; if (!isObj(v) || v.n !== 'all' && !(Array.isArray(v.any) && v.any.some(x => x.n === 'all'))) return 'nobody';
     const w = whoseAim(v); return w === 'open' && v.kind === 'seat' && !v.controls && !v.left ? 'others' : w; });
