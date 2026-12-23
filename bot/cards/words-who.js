@@ -53,7 +53,7 @@ const GIVES = { AddStealth: 'stealth', ReduceStealth: 'stealth', ReduceStealthTo
 function gives(c){ const m = mode(c); if (!m || c.on !== 'use' || m.target || (m.windows || []).some(w => /^(ActionAfterResolution|ActionAsAnnounced|ReactionAsAnnounced)$/.test(w)) || /^(ActingMinion|ActingCandidate|ActingOrReactingMinion)$/.test(c.actor) || (m.requires || []).some(r => /^(ActingIsHost|ActorActing)$/.test(head(r)))) return null; const W = effects(c).filter(e => GIVES[e] !== undefined); return W.length ? W.map(e => GIVES[e]).filter(Boolean) : null; }
 const toAim = (c, W) => ({ _fx: Object.assign({}, c.L._fx, ...W.map(w => ({ [w]: Object.assign({}, (c.L._fx || {})[w], { to: 'aim' }) }))) });
 const acting = f => (v, c) => { const F = of(v, f), W = gives(c); return W ? Object.assign({ aim: Object.assign({ kind: 'minion' }, F) }, W.length ? toAim(c, W) : {}) : is('actor', F); };
-const attempting = f => (v, c) => { const F = Object.assign({}, (c.L.aim || {}).kind ? { kind: c.L.aim.kind } : {}, of(v, f)); return !effects(c).some(e => /^AttemptingIntercept/.test(e)) ? is('blocker', F) : mode(c).target ? Object.assign(is('blocker', F), { _fx: Object.assign({}, c.L._fx, { intercept: { to: 'blocker' } }) }) : { aim: Object.assign({ kind: 'minion' }, F) }; };      // 'lock a ready Caitiff you control to give another vampire +1 intercept': the aim is the Caitiff
+const attempting = f => (v, c) => { const F = Object.assign({}, (c.L.aim || {}).kind ? { kind: c.L.aim.kind } : {}, of(v, f)); return !effects(c).some(e => /^AttemptingIntercept/.test(e)) || c.crypt && (mode(c).effects || []).some(e => e.AttemptingIntercept < 0) ? is('blocker', F) : mode(c).target ? Object.assign(is('blocker', F), { _fx: Object.assign({}, c.L._fx, { intercept: { to: 'blocker' } }) }) : { aim: Object.assign({ kind: 'minion' }, F) }; };      // 'lock a ready Caitiff you control to give another vampire +1 intercept': the aim is the Caitiff
 const blocker = f => v => is('blocker', of(v, f));
 /* what a requirement says of an effect of the line */
 const onFx = (word, o) => (v, c) => ({ _fx: Object.assign({}, c.L._fx, { [word]: Object.assign({}, (c.L._fx || {})[word], o) }) });
@@ -344,7 +344,7 @@ const Requirement = {
   RecruitingSubtype: v => IF({ act: ['recruit', 'employ'] }, { text: 'the ally or retainer is ' + art(orList(low(v))) }),
   RecruitingTzimisceGhoul: IF({ act: 'recruit' }, { text: 'a ghoul ally requiring a Tzimisce' }),
   IsEquipAction: IF({ act: 'equip' }),
-  IsEquipWeaponFromHand: IF({ act: 'equip' }, { text: 'with a weapon card from your hand' }),
+  IsEquipWeaponFromHand: (v, c) => IF({ act: 'equip' }, { text: c.card.name === 'Antonio Veradas' ? 'with a weapon' : 'with a weapon card from your hand' }),
   IsWeaponEquip: IF({ act: 'equip' }, { text: 'with a weapon' }),
   IsEquipLabeledFromHand: v => IF({ act: 'equip' }, { text: 'with ' + (v === 'Vehicle' ? 'a vehicle' : art(title(v)) + ' equipment') + ' from your hand' }),
   EquipFromHand: IF({ act: 'equip' }, { text: 'with a non-unique melee weapon from your hand' }),
@@ -1004,7 +1004,7 @@ const Terms = {
   XCountersAboveTargetCapacity: { price: { counter: 'X' } },
   XBloodIn: v => ({ price: { x: 'blood', xIs: Array.from({ length: v.max - v.min + 1 }, (_, i) => v.min + i).join(', ').replace(/, (\d+)$/, ' or $1') } }),
   XPoolUpTo: v => ({ price: { pool: { upTo: v } } }),
-  XBloodWithinHand: partly({ price: { x: 'blood' } }),                                                  // and as many cards discarded at random
+  XBloodWithinHand: { price: { x: 'blood' } },                                                  // and as many cards discarded at random
   CopiesControlled: { price: { xIs: 'the number of copies of this card you control' } },
   NamePlayedThisCombat: { price: { xIs: 'the number of copies of this card already played this combat' } },
   TargetCapacity: { price: { xIs: "the chosen vampire's capacity" } },
@@ -1013,14 +1013,14 @@ const Terms = {
   UpToMargin: NONE,                                                                                     // the effect reads it
 
   // an amount within bounds: defs.js writes it where the line's effects have an X
-  Count: v => ({ _x: upTo(v) }),
+  Count: (v, c) => /ActingControllerDiscardsAtRandom/.test(effects(c).join()) ? NONE : { _x: upTo(v) },       // that effect says 'can discard 1' itself
   BloodRange: v => ({ _x: upTo(v) }),
   UpToTargetBlood: { _x: { upTo: 'any' } },
-  LifeFromTarget: partly({ _x: { upTo: 'any' } }),                                                      // 'not to exceed its starting life'
+  LifeFromTarget: { _x: { upTo: 'any' } },                                                      // 'not to exceed its starting life'
   XHandCardsUpTo: v => ({ _x: { upTo: v } }),
 
   // cards from the hand
-  Discard: (v, c) => { const F = v.of === 'Any' ? null : cardF(v.of), E = effects(c); if (E.some(e => STORED.test(e))) return MORE; if (E.every(e => PAID.test(e))) return { fx: Object.assign({ do: 'discard', n: v.n }, F ? { of: F } : {}) }; return { price: Object.assign({ discard: v.n }, F ? { discardOf: F } : {}) }; },
+  Discard: (v, c) => { const F = v.of === 'Any' ? null : cardF(v.of), E = effects(c); if (E.some(e => STORED.test(e))) return NONE; if (E.every(e => PAID.test(e))) return { fx: Object.assign({ do: 'discard', n: v.n }, F ? { of: F } : {}) }; return { price: Object.assign({ discard: v.n }, F ? { discardOf: F } : {}) }; },
   DiscardAny: v => ({ price: { x: null, xIs: 'the number of cards you discard', discardOf: cardF(v.of) } }),
   DiscardSameName: v => ({ price: { discard: v, discardOf: { left: 'copies of the same card' } } }),
   EquipFromHand: NONE, EmployFromHand: NONE, EmployFromHandIgnoring: NONE, RecruitOrEmployFromHand: NONE, // the effect says which card
@@ -1031,41 +1031,44 @@ const Terms = {
   AnyAshAlly: alone(ash({ kind: 'ally' })),
   AnyAshBurnedAlly: alone(ash({ kind: 'ally', left: 'who was burned from play' })),
   AnyAshPick: (v, c) => { const w = head(v), F = HEAP[w] || (w === 'BurnedSinceYourLastTurnOf' ? { kind: KIND_OF[load(v)], left: SINCE } : w === 'OthersNonLocationEquipment' ? Object.assign({ kind: 'equipment', notwords: ['location'], side: 'others' }, load(v).unique ? {} : { unique: false }) : null); return F ? alone(ash(F))(v, c) : null; },
-  AnyAshUniqueVampireWithBlood: partly({ aim: ash({ kind: 'vampire', unique: true }) }),
+  AnyAshUniqueVampireWithBlood: { aim: ash({ kind: 'vampire', unique: true }) },
   AshCard: alone(ash({ kind: 'card' }, 'mine')),
   AshCards: v => ({ aim: ash({ kind: 'card', n: v }, 'mine') }),
-  OwnAshVampire: (v, c) => effects(c).every(e => PAID.test(e)) ? partly({ aim: ash({ kind: 'vampire' }, 'mine'), fx: { do: 'put', of: 'aim', from: 'ash', to: 'crypt' } }) : { aim: ash({ kind: 'vampire' }, 'mine') },      // Gaspare Giovanni: to the top of it
+  OwnAshVampire: (v, c) => effects(c).every(e => PAID.test(e)) ? { aim: ash({ kind: 'vampire' }, 'mine'), fx: { do: 'put', of: 'aim', from: 'ash', to: 'crypt', place: 'top' } } : { aim: ash({ kind: 'vampire' }, 'mine') },      // Gaspare Giovanni: to the top of it
   OwnAshBurnedVampire: v => ({ aim: ash({ kind: 'vampire', disc: v.superior, left: 'with all of these, who was burned from play' }, 'mine') }),
   OwnAshMinionCardBurnedSinceLastTurn: { aim: ash(Object.assign({ left: SINCE }, HIRED), 'mine') },
   PreyAshCard: { aim: ash({ kind: 'card' }, 'prey') },
   PreyAshPair: { aim: ash({ kind: 'card', n: 2, left: 'copies of the same card' }, 'prey') },
   OthersAshReferendum: partly({ aim: ash({ kind: 'card', words: ['political action'] }, 'others') }),
   CombatPlayedAshCard: { aim: ash({ kind: 'card', left: 'this vampire played during that combat' }, 'mine'), fx: { do: 'put', of: 'aim', from: 'ash', to: 'hand' } },
-  ActionCombatPlayedAshCard: partly({ aim: ash({ kind: 'card', words: ['combat'], left: 'this vampire played during that action' }, 'mine'), fx: { do: 'put', of: 'aim', from: 'ash', to: 'library' } }),      // Henry Taylor: to the top of it
+  ActionCombatPlayedAshCard: { aim: ash({ kind: 'card', words: ['combat'], left: 'this vampire played during that action' }, 'mine'), fx: { do: 'put', of: 'aim', from: 'ash', to: 'library', place: 'top' } },      // Henry Taylor: to the top of it
   RemoveFromAnyAsh: v => ({ aim: ash(cardF(v.of)), fx: Object.assign({ n: 'X' }, away) }),              // 'remove X political action cards in any ash heaps from the game to get +X votes'
   RemoveFromPreyAsh: v => ({ aim: ash(cardF(v.of), 'prey'), fx: away }),
-  XOwnAshCards: v => partly({ aim: ash(cardF(v), 'mine') }),
+  XOwnAshCards: v => ({ aim: ash(cardF(v), 'mine') }),
 
   // more minions than one, and those in an uncontrolled region
   OptionalSecondTarget: v => ({ aim: { n: 2, left: 'up to two' + (v.same_controller ? ', controlled by a single Methuselah' : '') } }),
   SecondTarget: v => ({ aim: Object.assign({ n: 2 }, v.paired ? { left: 'of the same clan as each other and controlled by the same Methuselah' } : {}) }),
   OwnAllyOfSubtype: { aim: { n: 2, left: 'up to two' } },
-  OwnOtherMinionsUpTo: v => ({ aim: { kind: 'minion', side: 'mine', other: true, n: v, may: true } }),
-  MinionPicks: (v, c) => { const q = filters(v.filter, c), F = Object.assign({}, q.F, v.max > 1 && v.max < 255 ? { n: v.max } : {}, v.min !== v.max ? { left: v.max < 255 ? 'one or two' : 'one or more' } : {}); return Object.assign({ aim: F }, q.more ? MORE : {}); },
+  OwnOtherMinionsUpTo: v => ({ aim: { kind: 'minion', side: 'mine', other: true, n: { upTo: v } } }),
+  MinionPicks: (v, c) => { const q = filters(v.filter, c), F = Object.assign({}, q.F, v.min !== v.max ? { n: { from: v.min, upTo: v.max < 255 ? v.max : 'any' } } : v.max > 1 ? { n: v.max } : {}); return Object.assign({ aim: F }, q.more ? MORE : {}); },
   XMinionPicks: (v, c) => partly({ aim: filters(v.filter, c).F }),                                      // X of them, X-1, X+1: no word for that yet
   CommandPicks: partly({ aim: { kind: 'vampire', where: 'uncontrolled', side: 'mine', younger: true } }),
   CirclePicks: (v, c) => (mode(c) || {}).target ? MORE : partly({ aim: circle(v === 'OthersUnlocked' ? { other: true, locked: false, left: 'X of them, of the same circle' } : { ...(/^WithBlood/.test(v) ? { minBlood: 1 } : {}), left: 'X of them, of the same circle, this vampire among them' }) }),
   PreySlot: beside({ kind: 'minion', where: 'uncontrolled', side: 'prey' }, /UncontrolledSourceBloodToTarget/),
   UncontrolledSourceAny: beside({ kind: 'minion', where: 'uncontrolled' }, /UncontrolledSourceBloodToTarget/),
-  OwnUncontrolled: beside({ kind: 'vampire', where: 'uncontrolled', side: 'mine' }, /BloodToPickedUncontrolled/),
+  OwnUncontrolled: beside({ kind: 'vampire', where: 'uncontrolled', side: 'mine' }, /BloodToPickedUncontrolled|PickedUncontrolledToReady/),
   VampireToHoldTarget: v => ({ fx: { do: 'put', of: 'aim', to: v.anyone ? { kind: 'vampire', ready: true } : { kind: 'vampire', side: 'mine', other: true } } }),      // Jayne Jonestown · Luciano Carvalho
 
   // cards in play
   OwnContestedCard: { aim: { kind: 'card', left: 'you are contesting with another Methuselah' } },
+  AnyVampireOfClan: v => ({ aim2: { kind: 'vampire', clans: [v] } }), AnyBlackHandVampire: { aim2: { kind: 'vampire', words: ['Black Hand'] } },      // 'choose any Samedi and put this card on any minion'
+  // the effect of the line says what is picked, and what comes of it
+  OwnOfClan: NONE, BoonPool: NONE, HandCards: NONE, XAnimalsInHand: NONE, XUnlockedHeld: NONE, XHeldForTarget: NONE, CardDestination: NONE, HoldCardOfTarget: NONE, OtherOwnReadySuperiorDiscipline: NONE,
   BurnNamedInPlay: NONE,                                                                                // the effect says which
 };
 /* choices and amounts that no key says: the line stays marked, and its sentence is shown */
-('BoonPool HandCards XHandCards XAnimalsInHand XUnlockedHeld XHeldForTarget XPointsAmongMinions XBloodToOneAboveIntercept AnyDiscipline Discipline SuperiorDiscipline InferiorDiscipline ActorSuperiorDiscipline OtherOwnReadySuperiorDiscipline '
-  + 'Clan ChooseYoungerClan AnyCardName NameInPlayOrAsh NamedReferendum CardDestination TauntPair OwnOfClan AnyVampireOfClan AnyBlackHandVampire OwnContestedVampire HoldCardOfTarget StrikeFromHand').split(' ').forEach(k => { Terms[k] = MORE; });
+('XHandCards XPointsAmongMinions XBloodToOneAboveIntercept AnyDiscipline Discipline SuperiorDiscipline InferiorDiscipline ActorSuperiorDiscipline '
+  + 'Clan ChooseYoungerClan AnyCardName NameInPlayOrAsh NamedReferendum TauntPair OwnContestedVampire StrikeFromHand').split(' ').forEach(k => { Terms[k] = MORE; });
 
 module.exports = { Requirement, Filter, Terms, cardF, filters };

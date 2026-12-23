@@ -56,13 +56,16 @@ function canonIf(list){ const out = [], put = list => list.forEach(c => { if (!i
     out.push({ [k]: v }); }); });      // 'the acting minion is a minion' says nothing
   put([].concat(list || []));
   const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
-function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); for (const k of ['of', 'a', 'as']) if (isObj(q[k])) q[k] = canonFilter(q[k]); return q; }); }
+/* what `cannot` and `must` are said of: a closed list (SPEC-A 2.6), and the ways the readings say the same */
+const DEEDS = { 'the same action': 'again', 'the same action again': 'again', 'the same political action': 'again', 'be burned': 'burn', 'go to torpor': 'torpor', 'be moved or stolen': 'move', 'be contested': 'contest', 'gain the Edge': 'gain edge', 'gain a title': 'gain title', 'call a blood hunt': 'bloodhunt', 'use this weapon again': 'again' };
+function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (q.of === 'the Edge') q.of = 'edge'; if ((q.do === 'cannot' || q.do === 'must') && typeof q.of === 'string'){ if (DEEDS[q.of]) q.of = DEEDS[q.of]; if (/^lock for blocking\b/.test(q.of)){ q.of = 'lock'; q.when = 'blocked'; } } if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); for (const k of ['of', 'a', 'as']) if (isObj(q[k])) q[k] = canonFilter(q[k]); return q; }); }
 function canon(line){
   const l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
   if (l.at && !l.at.length) delete l.at; if (l.at) l.at = l.at.slice().sort();
   if (l.who){ l.who = canonFilter(l.who); if (!Object.keys(l.who).length) delete l.who; }
   if (l.who && l.who.blocker === 'only' && l.who.locked === 'too') delete l.who.locked;
   if (l.req){ l.req = canonFilter(l.req); if (l.req.ready === true){ delete l.req.ready; if (l.who && l.who.torpor === 'too'){ delete l.who.torpor; if (!Object.keys(l.who).length) delete l.who; } } if (l.at && l.req.kind === 'vampire' && Object.keys(l.req).length === 1) delete l.req; else if (!Object.keys(l.req).length) delete l.req; }
+  if (l.aim2){ const { for: f, ...r } = l.aim2; l.aim2 = canonFilter(r); if (f) l.aim2.for = true; if (!Object.keys(l.aim2).length) delete l.aim2; }
   if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r); if (l.act === 'rush' || [].concat(l.fx || [], ...(Array.isArray(l.or) ? l.or.map(x => x.fx || []) : [])).some(e => e.do === 'fight' && (e.to === 'aim' || !e.to))){ if (l.aim.ready === true) delete l.aim.ready; if (l.aim.side === 'others') delete l.aim.side; } if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
   if (l.if){ l.if = canonIf(l.if); if (!l.if.length) delete l.if; }
   if (l.fx) l.fx = canonFx(l.fx);
@@ -75,9 +78,9 @@ function canon(line){
 }
 
 /* ---- the fields a line is compared by, in the order the shared plan gives (part E, section 10) ---- */
-const FIELDS = ['at', 'any', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'dir', 'st', 'when', 'whose', 'early', 'if', 'lim'];
+const FIELDS = ['at', 'any', 'who', 'req', 'there', 'price', 'aim', 'aim2', 'pick', 'goes', 'later', 'act', 'dir', 'st', 'when', 'whose', 'early', 'if', 'lim', 'uses', 'times', 'xIs', 'body', 'terms'];
 const WORDS = ['stealth', 'intercept', 'bleed', 'strength', 'votes', 'hand', 'capacity', 'level', 'cost', 'blood', 'life', 'pool', 'counter', 'move', 'unlock', 'lock', 'wake', 'torpor', 'burn', 'control', 'rescue', 'put', 'draw', 'discard', 'show',
-  'fight', 'retarget', 'cannot', 'cancel', 'goesOn', 'attempt', 'pass', 'abstain', 'strike', 'ends', 'maneuver', 'press', 'strikes', 'prevent', 'damage', 'is', 'play', 'must', 'mpa', 'dpa', 'transfers', 'range', 'own'];
+  'fight', 'retarget', 'cannot', 'cancel', 'goesOn', 'attempt', 'pass', 'abstain', 'strike', 'ends', 'maneuver', 'press', 'strikes', 'prevent', 'damage', 'is', 'play', 'must', 'mpa', 'dpa', 'transfers', 'range', 'hunt', 'diab', 'vp', 'own'];
 function facts(line){   // { field: canonical JSON } ; an effect's facts under `fx:<word>`
   const l = canon(line), o = {};
   for (const k of FIELDS) if (l[k] !== undefined) o[k] = J(l[k]);
@@ -86,6 +89,21 @@ function facts(line){   // { field: canonical JSON } ; an effect's facts under `
   return o;
 }
 
+/* ---- does it do its target good? (SPEC-A 3.6, `for`) --------------------------------------------------------------------------
+   Worked out from what the card does to the one it is aimed at, and no judgement of a reading's own: every effect that reaches it is to its good -> true; one of them harms it -> false; nothing says -> undefined
+   (then the word of the text's reader stands). A card that is put on its target does what its lines in play do to the bearer. */
+const PLUS = /^(?:blood|life|pool|stealth|intercept|bleed|strength|votes|capacity|hand|hunt|mpa|dpa|transfers|counter)$/, GIFT = /^(?:unlock|rescue|wake|level|prevent|maneuver|press|strikes|strike|play|attempt|retarget)$/, HARM = /^(?:lock|torpor|burn|damage|must|fight|diab|control|abstain)$/;
+const sign = n => typeof n === 'number' ? Math.sign(n) : isObj(n) ? sign(typeof n.n === 'number' ? n.n : typeof n.upTo === 'number' ? n.upTo : 1) : 1;
+function does(e, ref){   // 1 good for `ref`, -1 bad, 0 nothing that tells
+  if (e.do === 'move') return e.to === ref ? 1 : e.from === ref ? -1 : 0; if (e.of === ref) return e.do === 'put' ? (/^(?:ready|play)$/.test(e.to) ? 1 : -1) : e.do === 'control' ? -1 : 0; if (e.to !== ref) return 0;
+  if (PLUS.test(e.do)) return e.n === undefined ? 0 : e.do === 'counter' && !/^(?:blood|life)$/.test(e.of || '') ? 0 : sign(e.n); if (GIFT.test(e.do)) return 1; if (HARM.test(e.do)) return -1; if (e.do === 'cannot') return e.of === 'target' || e.of === 'burn' ? 1 : -1;
+  if (e.do === 'is' && isObj(e.a)) return e.a.titled === false ? -1 : e.a.titled || e.a.titles ? 1 : 0; return 0;
+}
+function helps(lines, l, k){
+  const all = x => [].concat(x.fx || [], ...(Array.isArray(x.or) ? x.or.map(o => o.fx || []) : [])).filter(e => !e['?']); let good = 0, bad = 0; const see = v => { if (v > 0) good++; else if (v < 0) bad++; };
+  all(l).forEach(e => see(does(e, k))); if (k === 'aim' && l.goes && l.goes.to === 'aim') for (const x of lines) if (x.on !== 'play' && (!x.at || !l.at || J(x.at) === J(l.at))){ if (x.on === 'use' && x.who && x.who.is === 'bearer') good++; all(x).forEach(e => see(does(e, 'bearer'))); }
+  return bad ? false : good ? true : undefined;
+}
 /* ---- two lists of lines set beside each other: the pairing that agrees most ---- */
 function score(a, b){
   if (a.on !== b.on) return -100; let s = 0; const A = facts(a), B = facts(b);
@@ -121,4 +139,4 @@ function schemaCheck(){
   return card => { const out = []; chk(card, S, card && card.name || '?', out); return out; };
 }
 
-module.exports = { hash, normName, sortKeys, J, canon, canonFilter, canonIf, canonFx, facts, align, score, schemaCheck, FIELDS, WORDS, isObj };
+module.exports = { hash, normName, sortKeys, J, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
