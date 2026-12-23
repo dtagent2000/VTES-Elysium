@@ -2,6 +2,83 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [PLATSEN KOMMER TILLBAKA] (23 december 2026, klient v2.6.197, srv-2.6.57, bot v0.7.2)
+
+Resten av #123 (W2–W8) i ett släpp, med W15 (en länk med frågetecken) och W20 (två Methuselaher som faller till samma händelse) eftersom de rör samma server.
+
+Byggt på ägarens fem beslut från den 22 december, alla som båda korskontrollerna rekommenderade:
+
+- *Q1:* en plats som kommer tillbaka får sitt bord utan fråga.
+- *Q2:* har servern en hand och sidan inget lösenord i minnet frågar klienten efter rummets lösenord. Nyckeln som räknas fram ur det sparas i flikens session, så att en omladdning inte behöver någon fråga.
+- *Q3:* en gammal sparning med samma kort på bordet och i handen: båda behålls, och raden om återställningen namnger dem.
+- *Q4:* en sparning medan en plats är mitt i ett drag sparas, och värden får veta vilken plats.
+- *Q5:* ett bord på en gemensam skärm sparas inte över en omladdning för tillfället, och sidan säger det (W37).
+
+**Platsen tas i samma ögonblick (W2, Q1).** Förut ställde sidan en fråga när den kom tillbaka, och medan frågan stod skickade den sitt tomma bräde och sin tomma hand till servern, som sparade dem. Två omladdningar i rad tömde handen. Nu tar
+`joined` platsen direkt, utan fråga, och ingenting skickas för en plats som inte är tagen. Det finns två kopior att välja på: serverns, och den som webbläsaren sparade när sidan stängdes. `seatNewer` avgör vilken som är nyast. Den frågar i tur och ordning om
+det är samma match (rummets salt), om högarna stämmer med serverns, och hur gammal kopian är. Servern svarar med sin egen ålder i millisekunder (`myPubAge`), så två klockor jämförs aldrig med varandra.
+
+**Brädet läses av samma läsare som en sparning (W6).** `restoreSeat` lägger serverns kopia i formen av en sparning och ger den till `restoreGame`. Den gamla vägen läste brädet fält för fält och tappade det den inte kände till: fas, den pågående
+handlingen, väg, överlägsen disciplin, sikte, Edge-brickan, och ett bräde utan kort alls. Den räknade också om korten från det publicerade måttet till fönstrets, så att de flyttade sig åt höger och nedåt vid varje återställning, i ett stort fönster ut ur bild.
+
+**Handen går tillsammans med sitt bräde (W4).** Den hade en egen timer som varje rad från bordet startade om, och vid ett pratsamt bord gick den aldrig iväg. Nu går den i samma steg, strax före brädet: de två är en bild av platsen, och en sida som försvinner mitt emellan lämnar aldrig ett kort på båda eller
+ingen av sidorna.
+
+**Lösenordet (Q2).** Nyckeln till handen, inte lösenordet, ligger i flikens sessionslagring och försvinner med platsen. Saknas den frågar sidan efter rummets lösenord tills det stämmer. Den som går vidare utan sin hand skriver inte över serverns kopia förrän det finns ett nytt kort att spara.
+
+**Sparade matcher (W3, W5, Q4).** En sparning höll de levande högarna, så varje kort som drogs efteråt försvann ur den också. Nu är den en kopia. När en match laddas får alla som väntar i lobbyn sin plats på samma anslutning, och den som inte har någon tittar på. Värden får veta vem sparningen fångade mitt i ett
+drag: sidans bräde säger hur många kort den tror ligger i högarna, och stämmer det inte med servern är något på väg.
+
+**Det egna spelet (W7, Q5).** En sparning i webbläsaren hör till bordet på filten och får sitt namn när bordet läggs, inte när det skrivs. En lobby, ett bord online eller en gemensam skärm rör inte längre det egna spelet. En gemensam skärm sparas inte, och det står där man startar den, i inställningarna, i loggen och i
+handledningen. Att spara den är W37.
+
+**Smått (W8).** Ett hjuldrag på pool eller blod slutar där Ångra, ett byte av spelare eller ett annat bord börjar, så nästa klick får en egen ångerpunkt och varje rad sina egna tal. En fas som är satt till 0 och ett kort som står som något annat kommer tillbaka som de var. Frågor väntar på varandra: förut låg den andra ovanpå
+den första, och ett OK svarade på båda.
+
+**Två som faller till samma händelse (W20).** Servern och skärmen får veta det en i taget. Den som redan är ute är därför ändå den andres rovdjur tills händelsen är över: segerpoängen är deras och ingen pool betalas. Över är den när en blockering eller en omröstning öppnas, turen går vidare, eller när den andre hade pool kvar
+och fem sekunder har gått.
+
+**Äldre fel som granskarna av v2.6.196 hittade (W36)** är med: ett kortnummer säger vilket kort det är bara tillsammans med sin plats (fliken Played kunde kasta mitt eget kort när jag menade någon annans, ett namn i loggen kunde leda till mitt), en åskådare kommer tillbaka efter ett avbrott, ett kort ges en gång, min vampyr som bränns på en annans bräde
+hamnar bland de brända, en vampyr i torpor med ett kort på sig ligger stilla på Classic, och ett sikte på en pool står kvar när den spelaren rör något. På vägen hittade jag att servern aldrig tog bort en åskådare vars anslutning stängts: namnet var upptaget så länge rummet levde.
+
+**Granskningen.** Tre oberoende granskare fick utkastet, var och en på sitt sätt: en läste koden och slog mot den med slumpade spel, en spelade i riktiga webbläsare, en blandade gamla och nya sidor, servrar och bottar. När deras fynd var rättade fick de rättningarna tillbaka och körde
+sina egna skript igen. Den andra omgången gav lika mycket som den första, och nästan allt i det som den första hade lett till. Det tyngsta:
+
+- *En duplicerad flik* (den har platsens nyckel) och den gamla kastade ut varandra varannan sekund, för alltid, och kort försvann. Den som blir av med platsen släpper den nu, skriver ingenting och frågar.
+- *En kortlek som laddades mitt i en match* tömde platsen innan servern hade svarat, och servern sade nej. Nu töms ingenting före svaret, och sidan frågar först.
+- *En kortlek som laddades i en lobby* fick nästa anslutning att ta det tomma bordet för det som sidan hade spelat, och skicka det.
+- *Värden kunde inte ta bort en åskådare:* den nya återanslutningen hämtade in dem igen efter tre sekunder.
+- *En anslutning som blinkade i lobbyn* sade inte sin version när den kom tillbaka. När värden sedan laddade en match togs sidan för en gammal och skickades bort.
+- *Två tomma stolar* som värden röjde inom fem sekunder räknades som en händelse, och den levande gick miste om en segerpoäng och sex pool.
+- *En hand som aldrig nådde servern* från en gammal sida gick förlorad vid omladdningen in i den nya, fast den låg i webbläsaren. Den känns nu igen på sina kort.
+- *Platsen togs tillbaka i den första fliken* medan den andra hade spelat vidare. Serverns bräde var nyast och lades, och i ett rum utan lösenord har servern ingen hand: den enda kopian kastades. Nu ser sidan också efter vad den andra fliken sparade, och har ingen annan handen tas den från det webbläsaren sist visste.
+- *Ett felskrivet lösenord* i en flik som släpps in på sin nyckel förseglade handen så att det rätta inte öppnade den. Ordet prövas nu på den hand som servern redan har.
+- *Ett kort som spelades strax efter en omladdning* togs tillbaka om sidan sedan dog: sparningen från stängningen var märkt som sista ordet, och märket satt kvar. Nu jämförs kopiorna i stället.
+- *Spelade man vidare på en annan enhet* medan den första sidan stod kvar med en bruten anslutning kunde det gamla bordet vinna när man kom tillbaka: sidan sparade det med klockslaget för sparningen, och märkte en död anslutning sent. Servern numrerar nu platsens anslutningar, och en kopia från en tidigare
+  anslutning än serverns är inaktuell vad klockorna än säger.
+- *En strid på Stage* stod still när den enas anslutning blinkade medan den andra sade sitt. Den som kommer tillbaka får tala genast, och räknare som har stängts under tiden stängs där också.
+- *Sparade matcher* gick inte att nå med musen sedan v2.6.56: knappen låg under lobbyn. Nu finns den i lobbyn.
+
+En sista genomläsning tog rättningarna för sig, och fann att de hade fört med sig nya fel. Alla är rättade och har sitt prov:
+
+- *En titt från en annan enhet* i ett rum utan lösenord skickade ett bräde utan hand, och sedan räknades webbläsarens kopia, den enda med handen i, som inaktuell. Handen tas nu ur den ändå. Och när platsen har tagits över med namn på en annan enhet sade sidan att bordet var borta och slängde sin kopia:
+  servern säger nu vilket det är (`seatGone`).
+- *En omstart av servern mitt i en strid* avslutade den på alla skärmar, för den som kommer tillbaka får veta när räknarna är stängda, och efter en omstart visste servern inte. Räknarna ligger nu i serverns fil, och att en strid är över skrivs genast, annars börjar den om när servern dör i det ögonblicket.
+- *En sida som inte kan öppna handen* skickar bräden, och räknades därför som den som hade handen senast. Webbläsarens kopia säger nu vilken förseglad hand den gjordes bredvid, och ligger just den kvar på servern är det den handen.
+- *Den som valde att gå vidare utan kopia* hade ändå en: den gamla låg kvar på servern, och en sparad match gav nästa vecka tillbaka handen från före svaret. Den tas nu bort med den första ändringen av handen, och då får värden också veta det. Går det ordet förlorat med anslutningen sägs det igen.
+- *Ett kort som lades ut efter Resume, före Join,* låg på ett bord som ingen annan hade. När serverns bräde var nyare fanns kortet ingenstans; nu är det i handen igen.
+- *Ett handkort som gick tillbaka till leken* nämndes vid namn i loggen för alla. Det är gammalt; raden säger nu *a card from the hand*, och bara spelaren själv ser vilket.
+- *Dubbelklick och Enter som hålls nere* svarade på nästa fråga också, en fråga om ett bord stod kvar när bordet var borta, och en stängd lobby kom tillbaka när man svarade på en fråga som hade legat över den.
+
+Det de hittade som är äldre och hör till annat står på listan: W38 (en handling på Stage kommer inte tillbaka; en strid gör det nu, räknarna namnger båda sidor), W39 (vad turen har använt), W40 (värdens bordspanel i ett smalt fönster), W41 (en anslutning som tystnar utan att stängas), W42 (ett kort som ges
+medan anslutningen bryts). En sida som lämnar skärmen sparas numera genast, eftersom en telefon kan slänga den utan ett ord.
+
+**Grindar:** klientsviten 733/0 (v2.6.196 mot den nya sviten 698/35), `test-loopback.js` 86/0 (v2.6.196 med srv-2.6.56 mot den 12/74), servern 130/0 (srv-2.6.56 mot den 105/25), protokollet 6/0, reglerna 181/0, kanariefågeln 510/0, felrapporterna 42/0, vakten 7/0, uthållighetsprovets kontroll slog till, hjälpsidorna och regelmotorn är inbäddade som de är, B1 byte för byte. Rättade rader som bröts en i taget: 100, varav 97 fångas och tre inte ändrar något, eftersom de vaktas på två ställen.
+
+**Osäkert.** Ingen människa har prövat det här. Allt är kört av skript, i Chrome och i provbordet: Firefox, Safari och en riktig telefon återstår (X2, X3, X7 på listan), och telefonen är den som oftast slänger en sida. Webbläsarens eget *duplicera flik* är efterliknat, inte kört. Ett kort som dras inom ungefär en halv sekund innan
+sidan dödas, inte stängs, finns i ingen kopia. En sida från v2.6.196 eller äldre gör som förut tills den laddas om, också mot den nya servern. Det som sparades på en äldre server och spelades vidare saknar de kort som drogs efteråt: spara om. Och varje omgång har hittat fel i den förra omgångens rättningar; den sista omgångens
+rättningar har sina prov, men ingen utom jag har läst dem.
+
 ## [HANDEN STANNAR DOLD] (23 december 2026, klient v2.6.196, srv-2.6.56 oförändrad, bot v0.7.2)
 
 Första fyndet i #123 (W1), i ett eget släpp som planerat. När ett bord kom tillbaka från servern gick en del av handen ut med brädet till alla: vid en laddad
