@@ -2116,6 +2116,8 @@ const RULES=(function(){
   }
   function inPlay(text, types, name){ return JSON.parse(JSON.stringify(lying(text, types, name).lines)); }
   function inPlayUnread(text, types, name){ const R=lying(text, types, name); return R.unread.map(i=>R.S[i]); }
+  const OUT={ inPlay, inPlayUnread, lying };
+  /*@@GENERATOR-BEGIN@@ only the generator of the card file uses what stands from here to the next mark, plays(): a table takes what comes of playing a card from that file. embed-rules.js leaves it out of the page; this file, and every copy of it, is whole */
   /* ---- what comes of PLAYING a card. Its sentences are read with the same books, by the one who plays it ('self'); a line in play is somebody's, and this is one play. plays(text, level, part, types, name) -> lines, one for each way
      to play the level, as a rule one: { act, when, if, lim, early, price, aim, terms, fx | or, rest }. level: one of usable()'s, or null; rest: the sentences that say more than the line does, by their places in sentences(text) (empty: something of what was
      read has no word). A sentence of the card in play is none of them: inPlay() has it ---- */
@@ -2230,7 +2232,9 @@ const RULES=(function(){
     if(!call && K.aim && !l.second && !O){ const two=[]; F.forEach(e=>['to','from'].forEach(z=>{ const t=e[z]; if(t && typeof t==='object' && t.kind!=='seat' && /^(?:an?|another|one) /i.test(e['_'+z]||'') && !e.opt && !(e.if||[]).length) two.push([e, z, t]); })); if(two.length && two.every(t=>same1(t[2], two[0][2]))){ l=Object.assign({}, l, { second:two[0][2] }); two.forEach(t=>{ t[0][t[1]]='aim2'; }); } } F.concat(...(O||[]).map(a=>a.fx)).forEach(e=>{ delete e._to; delete e._from; });
     put('act', l.act); put('price', P.price); put('when', l.when); put('lim', l.lim); put('if', uniq(C)); const soon=!!l.early || F.some(e=>e.early && !e.opt && !(e.if||[]).length); if(soon) F.concat(...(O||[]).map(a=>a.fx)).forEach(e=>{ if(!e.opt) delete e.early; }); put('early', soon); const two=call && l.terms && Array.isArray(l.terms.choose) && l.terms.choose; if(two){ const t=Object.assign({}, l.terms); delete t.choose; put('aim', two[0]); put('aim2', two[1]); if(Object.keys(t).length) put('terms', t); } else { put('aim', K.aim && fit(K.aim)); put('aim2', l.second && fit(l.second)); if(call) put('terms', l.terms); } if(O && O.some(a=>!a.fx.length)){ K.rest=true; F=F.concat(...O.map(a=>a.fx.map(e=>Object.assign({}, e, { opt:true })))); } else put('or', O); put('fx', F); if(K.rest || l.rest.length) r.rest=l.rest; return r;
   }
-  return { inPlay, inPlayUnread, lying, plays }; })(), inPlay=LIES.inPlay, inPlayUnread=LIES.inPlayUnread, plays=LIES.plays;
+  OUT.plays=plays;
+  /*@@GENERATOR-END@@*/
+  return OUT; })(), inPlay=LIES.inPlay, inPlayUnread=LIES.inPlayUnread, plays=LIES.plays;  // plays: not in the page
 
   /* ---------- 15. The rows ----------
      The rules between cards that both halves of the project stand on, one pure function each, on plain data (planning/SPEC-B-rules.md, sections 3, 6 and 7). rules-cases.json holds their cases, and test-rules.js runs them.
