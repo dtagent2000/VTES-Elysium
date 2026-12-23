@@ -2,7 +2,8 @@
   "library": {
     "Barrenness #1": "nobody of the crypt has Maleficia ([mal] is no Discipline), and no card here gives it",
     "Greater Curse #1": "nobody of the crypt has Maleficia",
-    "Greater Curse #2": "nobody of the crypt has Maleficia"
+    "Greater Curse #2": "nobody of the crypt has Maleficia",
+    "Torpid Blood #2": "'an older vampire' is older than the acting one: the rules file compares ages with whoever uses a card, or bears it, and an event has neither"
   },
   "crypt": {}
 }
