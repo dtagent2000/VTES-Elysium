@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-reader-gate.js v1.2.0 (22 Dec 2026, the answer key: TWO_LEVELS -- a word that a mode's own fx and a structure inside it both use has a reader on each level); v1.1.0 (27 Nov 2026, C1b: the readers bot v0.6.244 adds -- a bleed card's header and its discipline lines, a stealth
+/* gen-reader-gate.js v1.2.1 (23 Dec 2026: an action's own stealth on a condition has a caller); v1.2.0 (22 Dec 2026, the answer key: TWO_LEVELS -- a word that a mode's own fx and a structure inside it both use has a reader on each level); v1.1.0 (27 Nov 2026, C1b: the readers bot v0.6.244 adds -- a bleed card's header and its discipline lines, a stealth
    mode's own bleed, the 'or' option's bleed alone, a price (payBlood: read only by a reader that pays it), the plusIf conditions on the
    action and its actor, a retainer's conditional intercept; v1.0.0 27 Nov 2026) -- THE READER GATE: the card chain's static link from the card data to the code (RULINGS D-147).
 
@@ -33,7 +33,7 @@
                                                              condition, a type with no reader) each caught
    Needs elysium-bot.js, elysium-cardfx.json, cardfx-exact.json, cross-check-pairing.json and gen-deck-coverage.js beside it.     */
 const fs = require('fs'), path = require('path');
-const GATE_VERSION = '1.2.0';
+const GATE_VERSION = '1.2.1';
 const here = f => path.join(__dirname, f);
 const COV = require(here('gen-deck-coverage.js'));
 const SRC = fs.readFileSync(here('elysium-bot.js'), 'utf8');
@@ -101,6 +101,7 @@ const READERS = {
 /* plusIf: _plusIf(mo, key, vamp) is asked for these keys by these methods only (its callers, mirrored); the conditions it reads. */
 const PLUSIF_CALLERS = { bleed: { fns: ['_bestBleedModifierFor'], take: (e, mo) => has(e, 'mod') && !mo.fx.bleedAct && (mo.fx.stealth === undefined || !!mo.fx.stealthOpt) },
                          intercept: { fns: ['_bestInterceptFor', '_interceptStack', '_equipIntercept'], take: (e, mo) => (has(e, 'react', 'mod') && mo.when !== 'lockedBlock') || has(e, 'equip', 'retainer') },   // v1.1.0: + borne equipment and retainers (Corpse Balloon [VIC])
+                         actStealth: { fns: ['_cardActStealth'], take: (e, mo) => has(e, 'action') },   // v1.2.1: an action whose own stealth hangs on who takes it (Baltimore Purge: a Ravnos)
                          stealth: { fns: ['_modeStealth'], take: (e, mo) => has(e, 'mod') } };   // v1.1.0: a hand stealth modifier's (High Aye, Mirror's Visage [CHI])
 const PLUSIF_READ = ['selfClan', 'selfTitled', 'actorTitled', 'actorSect', 'actDirected', 'actUndirected'];   // v1.1.0: the bot's PLUSIF_CONDS (its source check below)
 

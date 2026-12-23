@@ -27,6 +27,9 @@ const arr = x => (x === undefined || x === null ? [] : Array.isArray(x) ? x : [x
 const only = (o, ...ks) => isObj(o) && Object.keys(o).every(k => k === 'raw' || (k === 'for' && o.for === true) || ks.includes(k));      // an object with no key beside these (raw is the text, no fact; for: true on an aim only says that it does its target good)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), uniq = L => [...new Set(L)];
 
+/* ---- directed? `true`, `false`, 'never' (undirected, whoever controls it) and 'aim': directed when what it is aimed at is somebody else's. The bots aim what does its target good (`aim.for`) at their own and anything else at somebody else's ---- */
+const directed = l => l.dir === true || (l.dir === 'aim' && !(isObj(l.aim) && l.aim.for));
+
 /* ---- the levels: ['ani','pro'] both -> 'ani+pro'; any -> one mode each ---- */
 const levelsOf = l => (!arr(l.at).length ? [null] : l.any ? l.at.slice() : [l.at.join('+')]);
 
@@ -137,8 +140,15 @@ const FOEV = [{ is: { who: 'foe', a: { kind: 'vampire' } } }], noPrev = e => e.d
 /* An effect of a card that costs its player nothing when nobody carries it out: a bonus they forgo. Any other keeps the mode closed (`no`). */
 const SAFE = (e, x) => !!e.opt || (e.do === 'strike' && !!e.first && e.for) || ((self(e) || e.to === 'me') && !e.set && ((['blood', 'life', 'pool'].includes(e.do) && num(e.n) && e.n > 0) || ['unlock', 'strength', 'press', 'maneuver', 'votes', 'prevent', 'strikes', 'draw'].includes(e.do) && !(e.n < 0)));
 
+/* ---- '+2 stealth if this is an undirected action, otherwise +1 stealth': one number, and what the condition adds to it ---- */
+const opposed = (a, b) => { const A = arr(a), B = arr(b); if (A.length !== 1 || B.length !== 1) return false; const k = Object.keys(A[0])[0], v = A[0][k], w = B[0][k]; return (typeof v === 'boolean' && w === !v) || same(B[0].not, A) || same(A[0].not, B); };
+function otherwise(E){
+  for (const a of E) for (const b of E) if (a !== b && a.do === b.do && num(a.n) && num(b.n) && a.n > b.n && b.n > 0 && a.if && b.if && opposed(a.if, b.if) && same(Object.assign({}, a, { n: 0, if: 0 }), Object.assign({}, b, { n: 0, if: 0 }))){ const low = Object.assign({}, b); delete low.if; return otherwise(E.filter(e => e !== a && e !== b).concat([low, Object.assign({}, a, { n: a.n - b.n })])); }
+  return E;
+}
 /* ---- a play line -> its modes ---- */
 function playLine(l, i, x0){
+  { const E = otherwise(arr(l.fx)); if (E !== l.fx && E.length !== undefined && !same(E, arr(l.fx))) l = Object.assign({}, l, { fx: E }); }
   if (arr(l.or).length === 2 && !arr(l.fx).length){ const [p, q] = l.or.map(o => arr(o.fx)).sort((m, n) => m.length - n.length); if (p.length === 1 && p[0].do === 'bleed' && q.length === 2 && q.some(e => e.do === 'stealth') && q.some(e => same(e, p[0]))) return playLine(Object.assign({}, l, { or: undefined, fx: q }), i, x0).map(m => { m.fx.stealthOpt = true; return m; }); }
   if (arr(l.or).length){ const M = l.or.map(o => playLine(Object.assign({}, l, { or: undefined, fx: arr(l.fx).concat(arr(o.fx)) }), i, x0)); return [].concat(...M); }      // 'maneuver or press': a mode for each choice
   { const e = arr(l.fx)[0]; if (arr(l.fx).length === 1 && e.if && !e.when && arr(e.if).every(judged) && fxCond(e.if, { clans: x0.clans }) === null) l = Object.assign({}, l, { if: arr(l.if).concat(arr(e.if)), fx: [Object.assign({}, e, { if: undefined })] }); if (arr(l.fx)[0] && l.fx[0].if === undefined) delete l.fx[0].if; }      // one effect with a condition: the condition of the line
@@ -149,7 +159,7 @@ function playLine(l, i, x0){
   if (l.as && x0.t.length > 1) mo.use = FACE[l.as];
   for (const k of Object.keys(open)) x.shut('ask ' + k); if (l.rest && !(arr(l.rest).length && l.rest.every(k => IDLE.test((x0.said = x0.said || sentences(x0.text))[k] || '')))) x.shut('rest');
   /* the action a line is */
-  if (l.act){ if (l.dir) mo.dir = true; if (l.act === 'bleed') put('bleedAct', true); if (l.st > (x0.std ? 1 : 0)) put('actStealth', l.st); if (l.act === 'hunt' || l.act === 'diab' || l.act === 'rescue' || l.act === 'theft') x.shut('act ' + l.act); }
+  if (l.act){ if (directed(l)) mo.dir = true; if (l.act === 'bleed') put('bleedAct', true); if (l.st > (x0.std ? 1 : 0)) put('actStealth', l.st); if (l.act === 'hunt' || l.act === 'diab' || l.act === 'rescue' || l.act === 'theft') x.shut('act ' + l.act); }
   /* who may play it, besides the usual player */
   { const w = l.who; if (w) for (const k of Object.keys(w)){ if (k === 'raw') continue; if (k === 'other' && w[k] === 'only'){ if (!kinds.has('stealth')) x.shut('who other'); continue; } if (k === 'other' || (k === 'locked' && w[k] === 'too') || k === 'open' || k === 'acting' || (k === 'torpor' && w[k] === 'too')) continue;
       if (k === 'locked' && face === 'react' && (x.unlocks || kinds.has('wake'))) continue; if (k === 'blocker') continue; x.shut('who ' + k + ' ' + JSON.stringify(w[k])); } }
@@ -228,8 +238,8 @@ function inPlay(l, i, x0){
     if (lock1(p) && f.do === 'mpa' && up && (f.to === 'me' || !f.to)){ x0.e.actGrant = { phase: 'master', amount: n, persist: 'turn' }; return say({}, { lock: true }); }
     if (lock1(p) && f.do === 'dpa' && up && (f.to === 'me' || !f.to)) return say({ discardBonus: n }, { lock: true }); }
   if (l.on === 'use' && l.act === 'card' && E.some(e => e.do === 'burn' && e.to === 'card' && !e.if) && !l.if && (none(p) || only(p, 'pool', 'late')) && E.every(e => (e.do === 'burn' && e.to === 'card') || (e.do === 'stealth' && num(e.n) && self(e) && arr(e.if).length === 1 && e.if[0].is && e.if[0].is.who === 'self' && only(e.if[0].is.a, 'kind', 'clans') && arr(e.if[0].is.a.clans).length === 1))){ const by = WHOSE(w), sc = {}; E.forEach(e => { if (e.do === 'stealth') sc[e.if[0].is.a.clans[0]] = e.n; });
-    if (by && by !== 'Anarch') return say(Object.assign({ burnCardAction: true, burnBy: by }, Object.keys(sc).length ? { burnStealthClan: sc } : null, l.st > 0 ? { burnStealth: l.st } : null, num(p.pool) ? { burnPool: p.pool } : null), l.dir ? { dir: true } : null); }
-  if (l.on === 'use' && l.act === 'theft' && f && f.do === 'control' && f.of === 'card' && plain && none(p) && t.includes('master')){ const by = WHOSE(w); if (by === 'vampire' || by === 'Anarch' || by === 'any') return say({ stealCardAction: true, stealBy: by }, l.dir ? { dir: true } : null); }
+    if (by && by !== 'Anarch') return say(Object.assign({ burnCardAction: true, burnBy: by }, Object.keys(sc).length ? { burnStealthClan: sc } : null, l.st > 0 ? { burnStealth: l.st } : null, num(p.pool) ? { burnPool: p.pool } : null), directed(l) ? { dir: true } : null); }
+  if (l.on === 'use' && l.act === 'theft' && f && f.do === 'control' && f.of === 'card' && plain && none(p) && t.includes('master')){ const by = WHOSE(w); if (by === 'vampire' || by === 'Anarch' || by === 'any') return say({ stealCardAction: true, stealBy: by }, directed(l) ? { dir: true } : null); }
   if (l.on === 'holds' && f && plain && !l.act){ if (f.do === 'hand' && up && f.to === 'me' && !f.for) return say({ handSize: n, handSizePermanent: true }); if (f.do === 'transfers' && num(n) && f.to === 'me'){ x0.e.actGrant = { phase: 'influence', amount: n, persist: 'inplay' }; return out; } if (f.do === 'mpa' && num(n) && f.to === 'me'){ x0.e.actGrant = { phase: 'master', amount: n, persist: 'inplay' }; return out; }
     if (worn && f.do === 'intercept' && up && f.to === 'bearer') return say({ intercept: n }); }
   if (worn && l.on === 'use' && w.is === 'bearer' && only(w, 'is') && f && plain && !l.act && none(p)){ const self1 = !f.to || f.to === 'self' || f.to === 'bearer' || f.to === 'foe';

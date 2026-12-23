@@ -20,6 +20,7 @@ head {"unique":true,"words":["location"]}                            what the ca
 #0 {"on":"play","at":["ani"],...}                                    the entry, a line an object
 #1 {... "if":{"?":[A,B]} ...}                                        a fact on which the readings differ: every value, once; `null` among them means "nothing of the kind"
 #2 {...}   ~ if, lim                                                 after `~`: facts that only ONE reading has (`the whole line`: the line itself). Nobody has confirmed them: look at them twice
+look at                                                              what a mechanical check finds odd: a printed word that no line of its sentence says, an effect on an `aim` that is not there. Most marks are faults; some sentences only use the word
 ```
 
 ## The format
