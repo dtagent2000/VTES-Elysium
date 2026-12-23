@@ -4,6 +4,14 @@
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
+**23 Dec 2026, last of the day (WHAT A PLAYED CARD DOES — v2.7.7):**
+- **Measure before mending, and mend the measure too.** 3,870 effects of 2,390 cards, played one by one through the page's own door: 727 of them happened in silence, and nobody had known which. Near the end more than half of what was left on the list was the measure's own scene (a blocker who should have been somebody else, a condition it could not judge). A single card's trace settles it, never the figure.
+- **What hangs on the future is not false.** Conditions were judged as the card was played, and those about a block, a burned vampire or a range that nobody had set yet came out as *no*: the effect was dropped without a word. Only a condition about now may silence anything.
+- **The player was asked what the table knew.** *How much?* and *Is this so?* stood on the sheet for numbers that the card file counts and the board has. Every question on a sheet is worth one look: who could answer it instead?
+- **An action card has three moments, and each effect belongs to one.** The optional press of the combat it leads to was given when that combat was over, because everything waited for the success.
+- **A comment at the end of an inserted piece eats the rest of a long line.** Four times in one day: the page loads, the syntax is right, and a whole feature is gone without an error. A comment that is put into a line by a script ends with a line break, and a scan looks for code behind `//`.
+- **"Another" has to be said of somebody.** *For each other ready Ventrue* counted the one who bled as well: the engine knew *not this card*, and had never been asked *not the one who plays it*.
+
 **23 Dec 2026, after it (THE PAGE ASKS THE RULES — v2.7.2):**
 - **An answer belongs to its question.** *It goes on* was kept as "this attempt has been answered", and silenced whatever was told after it. Keep what was asked (the row's own words, the amount), not that something was.
 - **A reset that names its keys forgets the next one.** The actions are numbered from 1 at every table, and nearly forty things the Stage remembered outlived the table they belonged to: a price paid there was paid here. The reset clears everything but the paint, and its test writes every key the source has.

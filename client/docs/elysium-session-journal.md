@@ -2,6 +2,18 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [KORTET GÖR DET DET SÄGER] (23 december 2026, klient v2.7.7, regelfilen 1.5.0)
+
+Ett kort från handen betalades, lades på rätt plats och räknades, och resten av det som stod på det fick spelaren göra själv. Kortfilen säger rad för rad vad varje kort gör, så nu går den raden samma väg som ett kort i spel, minus det som sidan redan gjorde. En enda tabell avgör vems ett ord är, så att inget görs två gånger och inget faller mellan stolarna.
+
+Först kom måttet: ett verktyg som spelar varje nivå av varje kort en gång genom sidans egen dörr och säger om varje effekt om den gjordes, sades, frågades, teg eller blev fel. Av 3 870 effekter teg 727 när vi började och ungefär 1 450 gjordes. När dagen var slut gjordes över 2 500, och tre teg, var och en med en förklaring. Det som bara sägs är det som sidan inte kan göra: söka i en lek, avbryta ett kort, titta på en hand.
+
+Ett handlingskort har tre ögonblick. När det annonseras står det redo som striden kan behöva, när det lyckas görs resten, och det som väntar på ett block, en röstning eller handlingens slut sparas och kommer en gång. Det som ett kort ger ett tag (en frivillig press, en förebyggd skada varje runda, styrka till nästa upplåsningsfas) blir en egen rad som scenen erbjuder i sitt steg. Ett Ångra tar tillbaka allt i ett steg, och en omladdning mitt i behåller det som är lovat.
+
+Frågorna blev färre. Vem kortet är till för, hur mycket det ger och om villkoret stämmer läses ur filen och bordet, och spelaren tillfrågas bara om det som ingen kan se. En vampyr i den egna okontrollerade regionen får man välja, och den nämns för spelaren och ingen annan. Det som priset kräver utöver blod och pool (Eggen, ett lås, en kasserad lapp, kort från lekens topp, en övertygelse) betalas av kortets egen rad, och det som fattas sägs innan kortet är spelat.
+
+Kvar att göra: en egen handling som går vidare efter sitt block. Regelfilen, protokollet och bottarna kan det, men sidan har ingen väg dit, så Form of Mist och tjugo rader till säger det bara.
+
 ## [SIDAN FRÅGAR RADERNA] (23 december 2026, klient v2.7.2, regelfilen 1.5.0)
 
 Regelbokens rader stod i regelfilen sedan förmiddagen, och sidan hade kvar sina egna svar. Nu frågar den raderna, och det som sidan hade fel rättades på köpet. En minion vars block misslyckades får försöka igen, med den intercept den redan hade fått. Det som står tryckt på den som handlar, på ett kort på den eller på någon bredvid kostar och spärrar som det ska, och sägs till bottarna i den rad de läser. Ett pris som kommer
