@@ -46,6 +46,7 @@ def audit(S):   # one series directory -> its counts (C2: importable, ana-gates.
             R['4 steal: stole']+=d.get('stole') or 0; R['4 steal: stolenFromMe']+=d.get('stolenFromMe') or 0
             if d.get('stole'):
                 vic=[x for x in cr if x['bot']!=r['bot'] and x['data'].get('round')==d.get('round') and abs(x['t']-r['t'])<4000 and x['data'].get('vamp')==d.get('opp') and x['data'].get('opp')==d.get('vamp')]
+                vic.sort(key=lambda x: abs(x['t']-r['t']))   # two combats of the same two within 4 s (Psyche! [CEL]): the nearer row
                 if not vic: R['4 steal pairs: no victim row']+=1
                 else:
                     sv=vic[0]['data'].get('stolenFromMe') or 0
@@ -54,6 +55,7 @@ def audit(S):   # one series directory -> its counts (C2: importable, ana-gates.
             back=[x for x in cr if x['bot']!=r['bot'] and x['data'].get('round')==1 and abs(x['t']-r['t'])<4000 and x['data'].get('opp')==d.get('vamp')]
             mutual=[x for x in back if x['data'].get('vamp')==d.get('opp')]   # v0.6.172: back-to-back combats within 4 s made one-sided pairs look like a wrong name
             if mutual: back=mutual
+            back.sort(key=lambda x: abs(x['t']-r['t']))
             if d.get('opp') is None: R['2 names: opp NULL']+=1
             elif back and d.get('opp')!=back[0]['data'].get('vamp') and not [x for x in cr if x['bot']!=r['bot'] and x['data'].get('round')==1 and abs(x['t']-r['t'])<9000 and x['data'].get('vamp')==d.get('opp') and x['data'].get('opp')==d.get('vamp')]: R['2 names: opp WRONG']+=1
             elif back: R['2 names: right']+=1
