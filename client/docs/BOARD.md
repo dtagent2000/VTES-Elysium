@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -15,18 +15,14 @@ and `planning/`. Our last reading of the plan is its section 7.8 (23 December). 
 ## 2. The owner's to decide
 A recommendation stands beside each, so a yes is enough. None of it is built.
 
-**UI and UX.** Proposed on 22 December after a look at other card clients, in this order; a sketch of Q8 was shown.
+**UI and UX.** Q8 to Q15 were built on 23 December as they were recommended: the table, the hand and the Stage's row in v2.7.2, the first game, the sign in the tab, the results and the finish in v2.7.3, the phone in v2.7.4. What is left of them is taste:
 
 | | The question | Recommended |
 |---|---|---|
-| Q8 | The table: the hand always in view with what can be played now lit; one's own uncontrolled vampires face up for oneself alone; name, and blood of capacity, on every vampire; whose turn it is, prey and predator; an arrow from who acts to whom | Yes, first. The hand at the table's edge and larger cards exist already, as settings |
-| Q9 | A button on the start page that plays a starter deck against a bot | Yes: the shortest way there is 13 presses. It also gives Lite its bots, which changes an earlier decision |
-| Q10 | A sign that it is your turn while another tab is in front, and a short account of what has happened since your last one | Yes. Against people nothing tells you, and one bleed between bots is 10 to 11 lines in the log |
-| Q11 | A board of results after the game, and a button to play again | Yes. Online it takes a new room today, and in Lite nothing but a line of the log says that the game is over |
-| Q12 | A calmer table: a bubble stands beside the one who speaks, and the Stage does not cover the opponents' top row | Yes. The first part is begun: a bot's question is no bubble while the Stage asks it (v2.6.195) |
-| Q13 | Finish: four dialogs have white fields without a style, and some labels are too small and too pale | Yes |
-| Q14 | A view of its own for the phone, where cards are less than 20 px wide today | Yes, last: it is the largest of them |
-| Q15 | The offline dialog proposes tournament mode, and a new player then sees no Stage. All helpers on instead? | Yes |
+| Q29 | A first visit gets Lite, but not Lite's own three settings (animations and outlines hidden, no sound), so the Settings say *Lite mode (custom)* before anything has been touched. Which of the two is meant? | Keep the animations and drop the three settings |
+| Q30 | Shall the light in the hand (what can be played now) also mark the cards on the table that can be used now? | Not before somebody has played with it for some evenings |
+| Q31 | A server that has KRCG's `vtes.json` in its own `images/`: shall its page read that one before KRCG's? A table without internet begins at once; today's box refreshes its copy by hand once a quarter, so new cards would come late there | No: KRCG first, the server's own when that fails, as now |
+| Q32 | At one screen a player who gives up is ousted, and the predator gets the victory point and 6 pool, as online. The rulebook knows only the withdrawal, after the library is empty, and that pays the predator nothing | Leave it as it is |
 
 **Smaller, from before.**
 
@@ -122,6 +118,15 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W62 | At one screen: two people vote within 3.5 seconds, and then a bot's message arrives that was written before both. The first one's votes are lost (constructed, not seen in 276 referendums) |
 | W63 | Tab walks out of an open dialog into the page behind it |
 | W64 | The tour's list keeps a basic chapter locked until the one before it is done. Each chapter lays its own table since v2.6.200, so the lock is no longer needed; it is the owner's design |
+| W65 | The Stage's row grows down when a question has many answers (46 px on the open table), over the uncontrolled cards of the upper seats; with two or three players that is somebody's globe |
+| W66 | The tour shows the table with the opened panel, which nobody has as the default since v2.7.2, and it has no chapter for the phone's view (v2.7.4): it shows the big table there and says so first |
+| W67 | At one screen with several people a vampire that is diablerised out of somebody else's torpor stays there (only a bot's is burned), and the next player in the chair can be asked about the blood hunt (`stgDiablerise`, `stg.hunt`) |
+| W68 | Whoever is out at a table with bots has to press once a round for the bots to play on |
+| W69 | Undo of one's own take of the Edge leaves it with nobody: it does not go back to whoever had it |
+| W70 | New vampires on a Structured board come out in one heap at its left edge |
+| W71 | Two bots added in the lobby within a second: the second one gets no seat |
+| W72 | The host's three buttons beside a guest in the lobby are 24 × 24 px and 4 px apart, too close for a thumb, and two of them (*to the watchers*, *mute*) act without asking |
+| W73 | Two lines that bot v0.7.3 writes when it acts and our table does not write when a person does: `NAME resigns the attempt to block (one block attempt at a time).`, when a bot's attempt is not taken up because another one stands, and `NAME resigns the attempt to block (no answer).`, when the person goes on over a prey that has said nothing: a bot that may block next is never asked (its handoff of 23 December, §1) |
 
 ## 4. To try: nobody has
 
@@ -129,7 +134,8 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 |---|---|
 | X1 | A whole match between people online with the Stage. So far seven single situations, played by a script in three windows of Chrome |
 | X2 | Firefox and Safari |
-| X3 | A real phone and a touch screen |
+| X3 | A real phone and a touch screen: the phone's view (v2.7.4) has been tried in Chrome's emulation only. Is 84 px of card right for a thumb; what do the keyboard over a chat field, an iPhone's own bars and the battery do? |
+| X9 | A real notification, and the dot on the tab's icon, in every browser (v2.7.3): headless Chrome has no notifications |
 | X8 | A shared link in Discord itself (the picture and the words, v2.6.200): the tags follow what Discord describes, and nobody has pasted one since |
 | X4 | A real mouse and touchpad: Shift + scroll in Chrome on Windows, the right button's events on Windows, a trackpad and Ctrl-click on macOS (with Ctrl as the key, a pinch over a card moves blood) |
 | X5 | An online table with bots and the bot ring. The bot half wants the log if a strike that is pressed before a bot in another tab has opened its round is lost there |
