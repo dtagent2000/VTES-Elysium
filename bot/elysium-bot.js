@@ -3247,6 +3247,7 @@ class Bot {
     return null;
   }
   _doEquip(vamp, name, cost, costBlood){   // E1: pay + materialize on the bearer; N0: retainers pay BLOOD from the bearer
+    if((cost | 0) > 0 || (costBlood | 0) > 0){ const h5 = this.fxLookup(name), dp = (cost | 0) > 0 ? this._ipCostOf(vamp, h5, 'pool', cost | 0) : 0, db = (costBlood | 0) > 0 ? this._ipCostOf(vamp, h5, 'blood', costBlood | 0) : 0; if(dp){ cost = (cost | 0) + dp; this._ipTold(h5, vamp, dp, 'pool'); } if(db){ costBlood = (costBlood | 0) + db; this._ipTold(h5, vamp, db, 'blood'); } }   // Kuyén: 'Animals cost Kuyén 1 less blood or pool'
     const p0 = this.pool; this.pool = Math.max(0, this.pool - (cost | 0));
     if(this.pool !== p0 && this.ev) this._invOnEvent(this.ev.push({ kind: 'pool', delta: this.pool - p0, via: 'cost', card: name, own: true, seat: this.seat }));   // v0.6.203 (hygiene): the pool ledger hears an equipment's cost (it was paid silently)
     if(costBlood) vamp.blood = Math.max(0, (vamp.blood | 0) - (costBlood | 0));
@@ -3547,6 +3548,7 @@ class Bot {
     if(NOT_FROM_HAND.has(window)) return;
     const h = this.fxLookup(card); if(!h || h.kind !== 'lib') return;
     this._atReactPaid(h.name, vampName);   // V5C
+    this._ipCostPaid(h, vampName);   // a card in play that makes it cheaper or dearer
     this._v5NotePlay(h, vampName);   // V5C: what a modifier or a reaction leaves for later in this action (Form of the Bat, Enchanting Gaze, Revelation of the Serpent)
     { const cv = this._inCombat && this._combatMyVamp, x5 = cv && cv.name === vampName ? this._v5StrikeTax(h, cv) : 0; if(x5) this._v5Drain(cv, x5); }   // V5C: Algirdas
     if(this._v5CombatTax() && (h.e.t || []).includes('combat')){ const cv = this._combatMyVamp; if(cv && cv.name === vampName) cv.blood = Math.max(0, (cv.blood | 0) - 1); }   // V5C: Morbidity at superior -- combat cards cost +1 blood
@@ -3995,7 +3997,7 @@ class Bot {
      modifiers and reactions are paid as played. The bot keeps taking the cost off at the announce -- that IS the parked blood a human sets
      aside so a modifier cannot spend what the action still needs -- and gives it back the moment the action is blocked, BEFORE the combat,
      in every branch (only the referendum did, since v0.6.126). The Edge burned as a cost is not restored (latent: Inside Dirt). */
-  _park(blood, pool){ const a = this._actingVamp; if(!a) return; a.parked = a.parked || { blood: 0, pool: 0 }; a.parked.blood += blood | 0; a.parked.pool += pool | 0; }
+  _park(blood, pool){ const a = this._actingVamp; if(!a) return; a.parked = a.parked || { blood: 0, pool: 0 }; a.parked.blood += blood | 0; a.parked.pool += pool | 0; this._ipCostPark(a, blood | 0, pool | 0); }
   _returnParked(){ const a = this._actingVamp, pk = a && a.parked; if(!pk || !(pk.blood || pk.pool)) return; a.parked = null;
     const v = a.v; if(pk.blood && v){ const cap = this._capOf(v); v.blood = Math.min(cap > 0 ? cap : 99, (v.blood | 0) + pk.blood); }   // v0.6.217: _capOf (Oblivion's +1 capacity)
     if(pk.pool){ this.pool = (this.pool | 0) + pk.pool; if(this.ev){ this._invOnEvent(this.ev.push({ kind: 'pool', delta: +pk.pool, via: 'cost-returned', own: true, seat: this.seat })); } }   // v0.6.180: a blocked action's parked pool cost comes back WITHOUT a table line -- the ledger hears it from here
@@ -4300,9 +4302,13 @@ class Bot {
     if(per === 'torporVamp') return cards.filter(c => c.kind === 'crypt' && c.zone === 'torpor').length;
     if(per === 'clanVamp') return readyV.filter(c => this._vampClan(c) === clan).length;   // v0.7.0: a born vampire's clan too
     if(per === 'cap8Vamp' || per === 'cap8Ready') return readyV.filter(c => cr(c) && (per === 'cap8Vamp' || c.zone === 'ready') && this._v5CapAt(c, seat) >= 8).length;   // v0.7.0: 'a ready vampire with capacity 8 or more' (Empires Fall); the capacity in play (D-111)
+    if(per === 'topCap') return readyV.filter(c => c.zone === 'ready').reduce((n, c) => Math.max(n, this._v5CapAt(c, seat) | 0), 0);   // 'the ready vampire they choose' (Ancient Influence), '... their predator chooses' (Reins of Power): the oldest
+    if(per === 'clans') return new Set(readyV.filter(c => c.zone === 'ready').map(c => this._vampClan(c)).filter(Boolean)).size;   // Diversity
     if(per === 'indieAnarchVamp') return readyV.filter(c => { const e = cr(c); return e && c.zone === 'ready' && /^(Independent|Anarch)$/i.test(e.sect || ''); }).length;   // 'for each ready Independent or Anarch vampire' (Exclusion Principle)
     return 0;
   }
+  _refHas(seat, w){                  // '... plus 3 additional pool if they control a ready vampire with capacity 4 or less' (Neonate Breach)
+    return this._seatCards(seat).some(c => c && c.kind === 'crypt' && c.zone === 'ready' && !c.faceDown && (w.capMax === undefined || (this._v5CapAt(c, seat) > 0 && this._v5CapAt(c, seat) <= w.capMax)) && (w.capMin === undefined || this._v5CapAt(c, seat) >= w.capMin) && (!w.titled || !!this._titleOf(c, this._seatCards(seat)).title)); }
   _refValue(deltas){                 // what a delta map is worth TO ME: my prey's loss in full, my own pool at 0.8, everyone else's loss a little
     const prey = this.preySeat(); let v = 0;
     Object.keys(deltas).forEach(k => { const st = k | 0, d = deltas[k];
@@ -4345,7 +4351,7 @@ class Bot {
           if(!clan) return null; notes.push('clan ' + clan);
         }
         seats.forEach(st => add(st, tm.sign * n * (tm.per ? this._refCount(st, tm.per, clan) : 1)));
-      } else if(tm.scope === 'chosen'){ add(tm.sign < 0 ? prey : this.seat, tm.sign * n);
+      } else if(tm.scope === 'chosen'){ const st = tm.sign < 0 ? prey : this.seat; if(!tm.has || this._refHas(st, tm.has)) add(st, tm.sign * n);
       } else if(tm.scope === 'self'){ add(this.seat, tm.sign * n);
       } else if(tm.scope === 'move'){
         /* Parity Shift: from a Methuselah with MORE pool than me -- my prey when it qualifies, else the
@@ -16100,7 +16106,7 @@ const V5C = {
 
   /* ---- what the table hears before their action, and what a block of it costs ---- */
   _v5OwnTerms(v){                    // Jürgen, Rexton, Parijat: every action of theirs carries the text (the announce terms every bot reads)
-    const av = this._actingVamp; if(!av || av.v !== v || av.ownSaid) return; av.ownSaid = true; const fx = v.kind === 'crypt' ? this._cryptFxOf(v.name) : null, out = [];
+    const av = this._actingVamp; if(!av || av.v !== v || av.ownSaid) return; av.ownSaid = true; this._ipActPay(v); const fx = v.kind === 'crypt' ? this._cryptFxOf(v.name) : null, out = [];
     if(fx && fx.blockToll) out.push([v.name, V5_TERM_SAY.toll({ n: fx.blockToll | 0, life: true })]);
     if(fx && fx.blockBarCap) out.push([v.name, 'allies cannot block this action'], [v.name, V5_TERM_SAY.capMax({ n: fx.blockBarCap | 0 })]);
     if(v.kind !== 'crypt' && this._v5KindOk(v, 'zombie|wraith')){ const p = this._v5OwnReady('allyBlockMill', c => c.zone === 'ready')[0]; if(p) out.push([p.v.name, V5_TERM_SAY.mill({})]); }
@@ -16164,7 +16170,7 @@ const V5C = {
     const r = mo && mo.req; if(!r) return true; if(r.beforeRange && !this._brStep) return false; if(this._inCombat && ((r.rangeClose && this._range !== 'close') || (r.rangeLong && this._range !== 'long') || (r.notFirstRound && !this._pastFirstRound()))) return false;
     if(!v || v.kind !== 'crypt' || !(r.title || r.titles || r.clan || r.sect || r.sects || r.anarch || r.capMin || r.capMax || r.words)) return true;
     const e = { req: { words: r.words, clan: r.clan, sect: r.sect, sects: r.sects, capMin: r.capMin, capMax: r.capMax, title: !!(r.title || r.titles), titles: r.titles || (typeof r.title === 'string' ? [r.title] : undefined) }, anarchReq: !!r.anarch }; return this._entryReqOk(e, v) && this._titleOk({ e }, v); },
-  _modeUsableBy(mo, v, o){ if(mo.no || !this._modeUsableBy0(mo, v, o) || !this._modeReqOk(mo, v) || (mo.if && !(o && o.dead) && !this._ipIfOk(mo.if, v))) return false; { const x = v && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(x && this._ipCardNo(v, x, mo)) return false; } { const e = v && v.kind === 'crypt' && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(e && (e.req || e.anarchReq) && (e.t || []).some(t => V5_HAND_T.has(t)) && (!this._entryReqOk(e, v) || !this._titleOk({ name: '', kind: 'lib', e }, v))) return false; if(e && this._v5NotWith(e, v)) return false;
+  _modeUsableBy(mo, v, o){ if(mo.no || !this._modeUsableBy0(mo, v, o) || !this._modeReqOk(mo, v) || (mo.if && !(o && o.dead) && !this._ipIfOk(mo.if, v))) return false; { const x = v && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(x && this._ipCardNo(v, x, mo)) return false; if(x && this._ipDear(v, x)) return false; } { const e = v && v.kind === 'crypt' && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(e && (e.req || e.anarchReq) && (e.t || []).some(t => V5_HAND_T.has(t)) && (!this._entryReqOk(e, v) || !this._titleOk({ name: '', kind: 'lib', e }, v))) return false; if(e && this._v5NotWith(e, v)) return false;
       if(e && this._inCombat && this._cb && this._cb.vamp === v.name && (e.t || []).includes('combat')){ const tx = this._v5CombatTax(); if(tx && ((e.cost && e.cost.blood) | 0) + tx > (v.blood | 0)) return false; } }   // the sweep register 8.1: the card's clan, sect, Path, capacity and title, in every finder; Morbidity [OBL] / [THA]: a card its vampire cannot pay for
     if(this._inCombat && this._cb && v && this._cb.vamp === v.name){ const f = mo && mo.fx; if(f && (typeof f.strike === 'number' || f.handStrike || typeof f.handBonus === 'number' || f.dodge || f.strikeCE || f.stealBlood || f.strikeFx) && (v.blood | 0) < this._v5TaxNow(v)) return false; } return true; },
   _v5Guard(v, taken, aggr){          // Opikun: 'can burn 1 blood to prevent up to 2 non-aggravated damage to that vampire from the opposing minion's strike'; Huldu: '... to prevent 1 damage to that minion' (another of mine)
@@ -16694,7 +16700,7 @@ const V5_REF = {
    open (`ask`) and one whose condition the file has only in words: nothing is counted twice, and nothing is guessed. Without the card file, or without a rules file that has the section, every question here is answered with nothing. */
 /* global RULES */
 const IPR = { rules: undefined, docs: new Map() }, ipArr = x => x === undefined || x === null ? [] : Array.isArray(x) ? x : [x];
-const IP_TYPE = { master: 'Master', action: 'Action', mod: 'Action Modifier', react: 'Reaction', combat: 'Combat', equip: 'Equipment', ally: 'Ally', retainer: 'Retainer', political: 'Political Action', event: 'Event', power: 'Power', conviction: 'Conviction' };
+const IP_TYPE = { master: 'Master', action: 'Action', mod: 'Action Modifier', react: 'Reaction', combat: 'Combat', equip: 'Equipment', ally: 'Ally', retain: 'Retainer', retainer: 'Retainer', political: 'Political Action', event: 'Event', power: 'Power', conviction: 'Conviction' };
 const IP_ACT = { bleed: 'bleed', hunt: 'hunt', equip: 'equip', attach: 'card', employ: 'employ', recruit: 'recruit', political: 'political', rush: 'rush', burnCard: 'cardU', ownRescue: 'rescue', enemyRescue: 'rescue', leaveTorpor: 'leave' };   // the bots' names of an action -> the file's; the rest is an action of a card
 const IP_MINE = e => e.do === 'control' && e.of === 'card' && e.to === 'me';   // 'you still control this card': whose it is where it lies (the adapter's ctl), nothing to do
 const IP_LACK = /^(?:that|who) has fewer life than (?:his or her|their|its) starting (?:amount|life)$/;   // an ally that lost some of its life: seen on the table
@@ -16726,13 +16732,13 @@ function ipRecord(h, F){       // what section 15 is told of one card: its types
   (e.modes || []).filter(m => !(m && m.fx && (m.fx.burnCardAction || m.fx.stealCardAction))).forEach(m => [].concat(m && m.l !== undefined ? m.l : [], m && m.fx && m.fx.ab && m.fx.ab.l !== undefined ? m.fx.ab.l : []).forEach(i => took.add(i)));
   const empty = l => !ipArr(l.fx).length && !ipArr(l.or).length; ipArr(F && F.ask).forEach(a => { const m = /^(use|then|holds)(?: ([^:]*?))?: (.*)$/.exec(a); if(!m) return; const k = m[1] + '|' + (m[2] || ''); if(m[3] === 'or' && F.lines.some(l => l.on === m[1] && ipArr(l.at).join('+') === (m[2] || '') && empty(l))) return; open.add(k); });   // a choice nobody is sure of stands on a line that says nothing else: that line is empty, the others of its kind are whole
   const keys = new Set((e.modes || []).flatMap(m => Object.keys((m && m.fx) || {}))), silent = l => hand && h.kind === 'lib' && l.on === 'use' && (l.act === 'card' || l.act === 'theft') && !!l.who && l.who.is === 'minion' && l.who.side !== 'mine' && !['burnCardAction', 'stealCardAction', 'caIn'].some(k => keys.has(k));   // an entry by hand that says nothing of what anybody's minions may do about the card: that line is read (Powerbase: Madrid)
-  const notNow = new Set(), lines = ipArr(F && F.lines).map((l, i) => { const k = l.on === 'use' && ipArr(l.if).find(c => { const z = ipKnow(c); return z && !z[1]; }); if(!k) return l; notNow.add(i); const o = Object.assign({}, l, { if: l.if.filter(c => c !== k) }); if(!o.if.length) delete o.if; return o; }).map((l, i) => l.on === 'play' || (hand && !silent(l)) || took.has(i) || l.rest !== undefined || open.has(l.on + '|' + ipArr(l.at).join('+')) || ipWordy(l) || ipOdd(l) ? OFF : l), W = ipArr(F && F.words), b = (F && F.body) || e.body || {};
+  const notNow = new Set(), tax = ipArr(F && F.lines).filter(l => l.on === 'holds' && !l.if && l.rest === undefined && !open.has('holds|' + ipArr(l.at).join('+'))).flatMap(l => ipArr(l.fx).filter(e => e.do === 'cost' && typeof e.n === 'number' && e.to === 'each' && e.of && typeof e.of === 'object' && e.of.left === 'that changes the target of a bleed').map(e => ({ n: e.n, pay: e.pay || {}, fx: 'bounce' }))), lines = ipArr(F && F.lines).map((l, i) => { const k = l.on === 'use' && ipArr(l.if).find(c => { const z = ipKnow(c); return z && !z[1]; }); if(!k) return l; notNow.add(i); const o = Object.assign({}, l, { if: l.if.filter(c => c !== k) }); if(!o.if.length) delete o.if; return o; }).map((l, i) => l.on === 'play' || (hand && !silent(l)) || took.has(i) || l.rest !== undefined || open.has(l.on + '|' + ipArr(l.at).join('+')) || ipWordy(l) || ipOdd(l) ? OFF : l), W = ipArr(F && F.words), b = Object.assign({}, e.body || {}, (F && F.body) || {}); if(!ipArr(b.kinds).length && /ally|retain/.test(ipArr(F && F.t).join())) b.kinds = W.filter(w => /^(?:mortal|ghoul|mage|werewolf|wraith|zombie|animal|changeling|demon|mummy|dhampir)$/i.test(w));
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1), q = e.req || {}, need = [q.sect, q.path && 'Path of ' + q.path].concat(ipArr(q.sects), ipArr(q.titles), ipArr(q.clan)).filter(Boolean);
   const text = h.kind === 'crypt' ? [F && F.sect].concat(W).filter(Boolean).map(cap).join('. ') + '.'
-    : (e.unique ? 'Unique ' : '') + W.map((w, i) => i || !e.unique ? cap(w) : w).join('. ') + '.' + (W.includes('location') && (e.t || []).includes('equip') ? ' In play, this is a location.' : '') + (b.kinds || b.life ? ' ' + cap(ipArr(b.kinds).join(' ') || 'minion') + ' with ' + (b.life | 0) + ' life.' : '') + (need.length ? ' Requires a ready ' + need.join(' ') + '.' : '');
+    : (b.kinds || b.life ? (e.unique ? 'Unique ' : '') + ((k) => e.unique ? k : cap(k))(ipArr(b.kinds).join(' ') || 'minion') + ' with ' + (b.life | 0) + ' life. ' : '') + (e.unique && !(b.kinds || b.life) ? 'Unique ' : '') + W.map((w, i) => i || !e.unique || b.kinds || b.life ? cap(w) : w).join('. ') + '.' + (W.includes('location') && (e.t || []).includes('equip') ? ' In play, this is a location.' : '') + (need.length ? ' Requires a ready ' + need.join(' ') + '.' : '');
   const on = k => lines.some(l => l.on === k);
   return { name: h.name, crypt: h.kind === 'crypt', hand, F: F || null, text, types: ipArr(F && F.t).map(t => IP_TYPE[t] || cap(t)), words: W, clans: h.kind === 'crypt' ? [] : ipArr(q.clan), disc: [...new Set((e.modes || []).map(m => m.at).filter(Boolean).join('+').toLowerCase().split('+').filter(Boolean))],
-    took, notNow, live: on('holds') || on('then') || on('use'), holds: on('holds'), then: on('then'), use: on('use'), is: lines.some(l => l.on === 'holds' && ipArr(l.fx).some(f => f.do === 'is')), entry: { id: F ? F.id : 0, name: h.name, lines } };
+    took, notNow, tax: tax.length ? tax : null, costs: lines.some(l => l.on === 'holds' && ipArr(l.fx).some(e => e.do === 'cost' && e.of !== 'attempt')), live: tax.length > 0 || on('holds') || on('then') || on('use'), holds: on('holds'), then: on('then'), use: on('use'), is: lines.some(l => l.on === 'holds' && ipArr(l.fx).some(f => f.do === 'is')), entry: { id: F ? F.id : 0, name: h.name, lines } };
 }
 const IP = {
   _ipOn(){ if(this._ipDocs === undefined || (!this._ipDocs && !IS_NODE)) this._ipDocs = ipDoc(this.o); return !!this._ipDocs && !!this.fx && !!ipRules(); },
@@ -16753,7 +16759,8 @@ const IP = {
     live.forEach(st => { const pub = st === this.seat ? null : ((this.table || {})[st] || {}).pub || {}, L = this._seatCards(st), id = x => { const c = L.find(z => z && (z.id === x || z.name === x)); return c ? c.id : null; };
       seats[st] = { pool: this._seatPool(st), edge: st === this.seat ? !!this.edge : !!pub.edge, hand: st === this.seat ? this.hand.length : (pub.counts || {}).hand, cards: L.map(c => this._ipCard(c, st, L, id)).filter(Boolean) }; if(!is) is = L.some(c => c && c.name && (this._ipRec(c.name) || {}).is); });
     const W = R.inplay.ready({ lib: this.fx._ip.lib, T: { live, name, bot }, turn: this.turnSeat | 0, n: this._turnSerial | 0, phase: this._ipPhase(), a: null, seats, used: this._ipUsed || [] });
-    return { sig, W, is, raw: seats, held: new Map(), use: live.some(st => W.seats[st].cards.some(c => { const e = this._ipRec(c.name); return !!e && e.use; })), then: live.some(st => W.seats[st].cards.some(c => { const e = this._ipRec(c.name); return !!e && e.then; })), bans: live.some(st => W.seats[st].cards.some(c => { const e = this._ipRec(c.name); return !!e && e.holds && e.entry.lines.some(l => l.on === 'holds' && ipArr(l.fx).some(f => f.do === 'cannot' && f.of && typeof f.of === 'object')); })) }; },
+    const recs = live.flatMap(st => W.seats[st].cards.map(c => this._ipRec(c.name)).filter(Boolean)), tax = recs.flatMap(e => (e.tax || []).map(x => Object.assign({ card: e.name }, x)));
+    return { sig, W, is, raw: seats, tax, costs: tax.length > 0 || recs.some(e => e.costs), held: new Map(), use: live.some(st => W.seats[st].cards.some(c => { const e = this._ipRec(c.name); return !!e && e.use; })), then: live.some(st => W.seats[st].cards.some(c => { const e = this._ipRec(c.name); return !!e && e.then; })), bans: live.some(st => W.seats[st].cards.some(c => { const e = this._ipRec(c.name); return !!e && e.holds && e.entry.lines.some(l => l.on === 'holds' && ipArr(l.fx).some(f => f.do === 'cannot' && f.of && typeof f.of === 'object')); })) }; },
   _ipSeatOf(c){ if((this.board || []).includes(c)) return this.seat; for(let st = 1; st <= (this.players || []).length; st++) if(st !== this.seat && this._seatCards(st).includes(c)) return st; return c && (this.board || []).some(x => x && x.id === c.id) ? this.seat : 0; },   // whose board a card lies on (a planner's copy of a card of mine is mine)
   _ipPhase(){ const p = this._ipPh; return p && p.seat === (this.turnSeat | 0) && p.n === (this._turnSerial | 0) ? p.i : null; },
   _ipCard(c, seat, L, idOf){   // a card of a board, as section 15 wants it; a minion's traits by the bot's own readers
@@ -16800,12 +16807,35 @@ const IP = {
   _ipAs(v, key){               // what a card in play makes this minion count as (its sect, clan, title); undefined: nothing does
     const t = v && this._ipTab(); if(!t || !t.is) return undefined; const st = this._ipSeatOf(v), f = L => L && (L.cards || []).find(x => x.id === v.id), k = f(t.W.seats[st]), r = f(t.raw[st]); return k && k.m && r && r.m && k.m !== r.m && JSON.stringify(k.m[key]) !== JSON.stringify(r.m[key]) ? k.m[key] : undefined; },
   _ipPhSet(seat, name){ const i = ['unlock', 'master', 'minion', 'influence', 'discard'].indexOf(String(name).toLowerCase()); if(i < 0) return; this._ipPh = { seat: seat | 0, n: this._turnSerial | 0, i }; if(seat !== this.seat) Promise.resolve().then(() => { try { this._ipDue(String(name).toLowerCase()); } catch(e){ this.o.log('ip error:', e.message); } }); },   // another seat's phase: what falls on me in it
+  _ipSeatL(seat, tab){         // ... and what holds for a Methuselah
+    const t = tab || this._ipTab(); if(!t || !t.W.seats[seat]) return []; const key = 'seat|' + seat; let L = t.held.get(key); if(!L){ L = ipRules().inplay.seatHas(t.W, seat).filter(x => x.ok); t.held.set(key, L); } return L; },
   _ipSeat(seat, what){         // for a Methuselah: hand size
-    const t = this._ipTab(); if(!t || !t.W.seats[seat]) return 0; const key = 'seat|' + seat; let L = t.held.get(key); if(!L){ L = ipRules().inplay.seatHas(t.W, seat).filter(x => x.ok); t.held.set(key, L); } return L.reduce((n, x) => n + (x.k === what && typeof x.n === 'number' ? x.n : 0), 0); },
+    return this._ipSeatL(seat).reduce((n, x) => n + (x.k === what && typeof x.n === 'number' ? x.n : 0), 0); },
   _ipCardNo(v, e, mo){         // may this minion not play, or bear, a card of this kind? ('cannot play cards that require Celerity [cel]', 'cannot have equipment') -> the card that says so
     const t = this._ipLate(); if(!t || !t.bans || !v || !e) return null; const L = (this._ipHeld(v) || []).filter(x => x.k === 'cannot' && x.how !== 'use' && x.of && typeof x.of === 'object' && !x.of.side && !x.of.where); if(!L.length) return null;
     const nm = this.fx.nameOf && this.fx.nameOf.get(e), r = nm && this._ipRec(nm); if(!r) return null; const at = mo && mo.at ? String(mo.at).toLowerCase().split('+') : r.disc, c = { id: '?', seat: this.seat, name: nm, types: r.types, text: r.text, clans: r.clans, disciplines: at, zone: 'ready' };
     const x = L.find(y => { const f = ipRules().inplay.fits(t.W, y.of, { seat: this.seat, c }, { base: this.seat }); return !f.no.length && !f.ask.length; }); return x ? x.from.name : null; },
+  /* what a card costs the one who plays it, beside its print: a card in play makes cards of a kind cheaper or dearer ('Cards that require Visceratika cost Tupdog 1 less blood', Narrow Minds). The finders reckon with the print; the difference is
+     paid, or comes back, where the price is (_notePlayRules, _park), and a card its minion cannot pay for is no card of its (_modeUsableBy) */
+  _ipCostOf(v, h, kind, printed){ // -> the change in blood (an ally's life) or in pool for this card now, never below nothing
+    const t = this._ipLate(); if(!t || !t.costs || !v || !h || h.kind !== 'lib') return 0; const r = this._ipRec(h.name); if(!r) return 0; const p = this.pending, av = this._actingVamp, o = this._inCombat ? { fight: this._ipFight(v) } : av && av.v === v ? { a: this._ipMyAct(v, 'block') } : p ? { a: this._ipTheirs(p, v) } : null, own = v.kind === 'crypt' ? 'blood' : 'life';
+    const L = (this._ipHeld(v, o) || []).concat(this._ipSeatL(this.seat, t)).filter(x => x.k === 'cost' && typeof x.n === 'number' && x.of && typeof x.of === 'object' && (!x.pay || !!x.pay[kind === 'pool' ? 'pool' : own])); let n = 0; if(L.length){ const D = this._discOf(v) || {}, mine = new Set((D.all || []).concat(D.sup || [])), c = { id: '?', seat: this.seat, name: h.name, types: r.types, text: r.text, clans: r.clans, disciplines: r.disc.filter(d => mine.has(d)), zone: 'ready' }; if(r.types.some(k => k === 'Ally' || k === 'Retainer')) c.m = { vampire: false, zone: 'ready', words: r.words, text: r.text };
+      L.forEach(x => { const f = ipRules().inplay.fits(t.W, x.of, { seat: this.seat, c }, { base: this.seat }); if(!f.no.length && !f.ask.length) n += x.n * ((x.pay && x.pay[kind === 'pool' ? 'pool' : own]) || 1); }); }
+    t.tax.forEach(x => { if((h.e.modes || []).some(m => m.fx && m.fx[x.fx]) && x.pay[kind === 'pool' ? 'pool' : own]) n += x.n; }); return Math.max(-(printed | 0), n); },
+  _ipDear(v, e){               // a card made dearer than its minion can pay
+    const t = this._ipLate(); if(!t || !t.costs || !(e.t || []).some(k => k === 'mod' || k === 'react' || k === 'combat')) return false; const nm = this.fx.nameOf && this.fx.nameOf.get(e), h = nm ? { name: nm, kind: 'lib', e } : null, b = (e.cost && e.cost.blood) | 0, d = h ? this._ipCostOf(v, h, 'blood', b) : 0; return d > 0 && b + d > (v.blood | 0) - (v.kind === 'crypt' ? 0 : 1); },
+  _ipTold(h, v, d, what){ this.note('Trainbot: ' + h.name + ' costs ' + v.name + ' ' + Math.abs(d) + ' ' + what + (d > 0 ? ' more' : ' less') + '.'); this._emit('ip', { card: h.name, what: 'cost', by: v.id, n: d }); },
+  _ipCostPaid(h, vampName){    // a modifier, a reaction or a combat card of mine has been played and its print paid
+    if(!vampName || !this._ipOn()) return; const av = this._actingVamp; if(av && av.act && av.act.name === h.name) return; const v = this._ofName(this.board.filter(x => x && this._isMinion(x) && x.zone !== 'uncontrolled'), vampName, x => x === (av && av.v) || x === this._combatMyVamp); if(!v) return; const b = (h.e.cost && h.e.cost.blood) | 0, d = this._ipCostOf(v, h, 'blood', b); if(!d) return;
+    if(d > 0) this._v5Drain(v, d); else v.blood = Math.min(v.kind === 'crypt' ? this._v5Cap(v) || 99 : 99, (v.blood | 0) - d); this._ipTold(h, v, d, 'blood'); this.push(); },
+  _ipCostPark(a, b, p){        // the card of my action: its price has been set aside
+    const v = a && a.v, name = a && a.act && a.act.name, h = v && name ? this.fxLookup(name) : null; if(!h || h.kind !== 'lib' || !this._ipOn()) return;
+    if(b > 0 && !a.ipB){ a.ipB = true; const d = Math.min(this._ipCostOf(v, h, 'blood', b), v.blood | 0); if(d){ v.blood = (v.blood | 0) - d; a.parked.blood += d; this._ipTold(h, v, d, 'blood'); } }
+    if(p > 0 && !a.ipP){ a.ipP = true; const d = Math.min(this._ipCostOf(v, h, 'pool', p), Math.max(0, (this.pool | 0) - 1)); if(d){ this._ipPool(-d, h.name); a.parked.pool += d; this._ipTold(h, v, d, 'pool'); } } },
+  _ipWordCost(v, kind){        // what an action of this kind costs the minion because of a card in play ('Marciana burns 1 blood to bleed')
+    const L = v && this._ipOn() ? this._ipHeld(v, { a: this._ipMine(v, kind, kind === 'bleed') }) : null; return L ? L.filter(x => x.k === 'cost' && x.of === kind && x.pay && typeof x.n === 'number' && x.n > 0).reduce((n, x) => n + x.n * ((v.kind === 'crypt' ? x.pay.blood : x.pay.life) | 0), 0) : 0; },
+  _ipActPay(v){                // ... set aside as it is announced, like the card's own price
+    const a = this._actingVamp, k = a && !a.hunt ? (a.act && a.act.kind) || 'bleed' : null; if(!a || a.v !== v || (k !== 'bleed' && k !== 'political')) return; const n = Math.min(this._ipWordCost(v, k), v.blood | 0); if(!n) return; this._v5Drain(v, n); a.parked = a.parked || { blood: 0, pool: 0 }; a.parked.blood += n; this.note('Trainbot: ' + v.name + ' burns ' + n + ' blood to ' + (k === 'bleed' ? 'bleed' : 'call a referendum') + '.'); this.push(); },
   _ipLate(){                   // the table as it was at the last message in or out: for the questions that every card in hand asks
     const k = (this._ipEp | 0) + ':' + (this.board || []).length; if(this._ipLk !== k){ this._ipLast = this._ipTab(); this._ipLk = k; } return this._ipLast; },
   _ipNot(c, what, o, seat){    // may this minion not do it, because of a card in play? what: the file's word ('act', 'block', 'vote', 'hunt' ..). -> the card that says so
@@ -16835,8 +16865,8 @@ const IP = {
   _ipDirNo(v){                 // may it take no directed action? A slave without a ready member of its master's clan [rulebook:slave], or a card in play
     const t = v && v.kind === 'crypt' ? this._ipTrait(v, 'directed') : null; return t && t.ok === false ? 'a slave without its master' : this._ipNot(v, 'act', { a: this._ipMine(v, 'ca', true, { target: this.preySeat() }) }); },
   _ipActCut(v, ctx){           // the actions that a trait or a card in play keeps from this minion are no candidates
-    const dir = this._ipDirNo(v), bl = dir || this._ipNot(v, 'bleed', { a: this._ipMine(v, 'bleed', true) }); if(bl){ ctx.card = null; ctx.plain = { n: 0, illegal: true }; this._emit('ip-no', { vamp: v.name, what: dir ? 'directed' : 'bleed', card: bl }); }
-    if(ctx.pol && this._ipNot(v, 'political', { a: this._ipMine(v, 'political', false) })) ctx.pol = null; if(!dir) return;
+    const dir = this._ipDirNo(v), bl = dir || this._ipNot(v, 'bleed', { a: this._ipMine(v, 'bleed', true) }) || (this._ipWordCost(v, 'bleed') > (v.blood | 0) ? 'no blood to pay for it' : null); if(bl){ ctx.card = null; ctx.plain = { n: 0, illegal: true }; this._emit('ip-no', { vamp: v.name, what: dir ? 'directed' : 'bleed', card: bl }); }
+    if(ctx.pol && (this._ipNot(v, 'political', { a: this._ipMine(v, 'political', false) }) || this._ipWordCost(v, 'political') > (v.blood | 0))) ctx.pol = null; if(!dir) return;
     Object.keys(ctx).forEach(k => { const c = ctx[k]; if(c && typeof c === 'object' && (['rush', 'pool', 'burnCard', 'enemyRescue'].includes(c.kind) || (c.kind === 'peek' && !c.supMode) || (c.kind === 'ca' && c.dir) || (c.target && c.target.seat && c.target.seat !== this.seat))) ctx[k] = null; }); },
 
   /* what may be used: a `use` line of a card of mine, of my minion, or of somebody else's card that lets my minions do something. The rules file says which are open now and what they cost and do (uses, needs, doUse); I use only what is said word

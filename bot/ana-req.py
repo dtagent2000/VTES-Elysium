@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# ana-req.py <serie>... | --self-test -- the requirement audit (v1.1.1, 23 Dec 2026, bot v0.7.3, RULINGS D-150): every card a vampire
+# ana-req.py <serie>... | --self-test -- the requirement audit (v1.2.0, 23 Dec 2026: Flight has no levels, a mode's own requirement, a trait the
+# card file has ('Requires a Black Hand vampire'), and a level that the library closes (`no`) is played by nobody; RULINGS D-150): every card a vampire
 # played -- a `play` row's (modifiers, reactions, combat cards) and an action's (`through`, `blocked`: action and political cards, an
 # equipment, a retainer, an ally) -- against that vampire: a discipline level one of the card's modes asks (the levels from
 # elysium-cardfx.json), the clan, the sect ('Requires an Anarch' too), the Path, the title (printed, or taken in play: the `title` rows),
@@ -14,19 +15,38 @@ low = lambda s: str(s or '').strip().lower()
 
 def load(path=None):
     fx = json.load(open(path or os.path.join(HERE, 'elysium-cardfx.json')))
+    try: words = {k: [low(w) for w in c.get('words') or []] for k, c in json.load(open(os.path.join(HERE, 'elysium-cards.json')))['cards'].items()}
+    except (OSError, ValueError, KeyError): words = {}
     by = {}
-    for n, e in fx['crypt'].items(): by.setdefault(bare(n), []).append(e)
+    for n, e in fx['crypt'].items(): e['words'] = words.get(str(e.get('id'))); by.setdefault(bare(n), []).append(e)
     return fx['lib'], by
 
 def level_ok(at, v):               # 'pot+pre' = both, an upper-case level = superior; None = no discipline
     if not at: return True
     d = v.get('disc') or {}; has, sup = set(d.get('all') or []), set(d.get('sup') or [])
+    if v.get('flight') or 'flight' in has: has.add('flight'); sup.add('flight')   # it has no levels
     return any(all((x.lower() in sup) if x.isupper() else (x.lower() in has) for x in part.split('+')) for part in re.split(r'/| or ', at))
 
-def faults(e, v, title=None):      # what the card asks that this vampire has not
+def mode_lacks(m, v, title):         # the same for one level of a card ('[pot] Requires a prince'): title, clan, sect, capacity, trait
+    q = m.get('req') or {}; w = []; t = low(title or v.get('title'))
+    if (q.get('title') and not t) or (q.get('titles') and not any(t and (t == low(x) or low(x) in t) for x in q['titles'])): w.append('its level asks a title')
+    if q.get('clan') and not any(low(k) in low(v.get('clan')).split('/') for k in q['clan']): w.append('its level asks clan ' + '/'.join(q['clan']))
+    if q.get('sect') and low(v.get('sect')) != low(q['sect']): w.append('its level asks sect ' + q['sect'])
+    if q.get('sects') and low(v.get('sect')) not in map(low, q['sects']): w.append('its level asks sect ' + '/'.join(q['sects']))
+    if q.get('anarch') and low(v.get('sect')) != 'anarch': w.append('its level asks an Anarch')
+    if (q.get('capMin') and (v.get('cap') or 0) < q['capMin']) or (q.get('capMax') and (v.get('cap') or 0) > q['capMax']): w.append('its level asks another capacity')
+    if q.get('words') and v.get('words') is not None and not all(low(x) in v['words'] for x in q['words']): w.append('its level asks the trait ' + ' and '.join(q['words']))
+    return w
+
+def faults(e, v, title=None, play=False):      # what the card asks that this vampire has not. play: a modifier, a reaction or a combat card, which only a level of the library plays (an action's own lines play it too)
     q = e.get('req') or {}; w = []; ms = [m for m in e.get('modes') or []]
     if 'equip' in (e.get('t') or []) and not q.get('disc'): ms = []   # 'The bearer with Auspex [aus] gets +1 intercept': a line's level is what it gives, not what the card asks (Bowl of Convergence, Drum of Xipe Totec)
     if ms and not any(level_ok(m.get('at'), v) for m in ms): w.append('discipline ' + '/'.join(str(m.get('at')) for m in ms))
+    elif play and ms and all(m.get('no') for m in ms if level_ok(m.get('at'), v)): w.append('a level that the library closes (%s)' % '; '.join(str(m.get('no')) for m in ms if level_ok(m.get('at'), v)))
+    elif play and ms:                # a way of playing it whose own requirement it meets
+        own = [mode_lacks(m, v, title) for m in ms if level_ok(m.get('at'), v) and not m.get('no')]
+        if all(own): w.append(min(own, key=len)[0])
+    if q.get('words') and v.get('words') is not None and not all(low(x) in v['words'] for x in q['words']): w.append('the trait ' + ' and '.join(q['words']))
     if not ms and q.get('disc') and not all(x in ((v.get('disc') or {}).get('all') or []) for x in q['disc']): w.append('discipline ' + '+'.join(q['disc']))
     if q.get('clan') and not any(low(k) == low(v.get('clan')) for k in q['clan']): w.append('clan %s, not %s' % ('/'.join(q['clan']), v.get('clan')))
     if q.get('path') and low(v.get('path')) != low(q['path']): w.append('Path %s, not %s' % (q['path'], v.get('path')))
@@ -42,6 +62,7 @@ def faults(e, v, title=None):      # what the card asks that this vampire has no
     if q.get('capMin') and (v.get('cap') or 0) < q['capMin']: w.append('capacity %d+, not %s' % (q['capMin'], v.get('cap')))
     return w
 
+GENERIC = {'after', 'card-action'}   # windows of cards that a line of the card file plays, not a level of the library
 PUT = {'equip': {'equip', 'retainer'}, 'recruit': {'ally'}}   # what an action puts in play, by its kind
 def action_card(e, d):             # is this row's card the one the vampire played for the action (not a card in play it used or burned)
     ty, k = set(e.get('t') or []), d.get('kind')
@@ -66,7 +87,7 @@ def audit_rows(rows, lib, crypt, out):
             best = None
             for nm in names:
                 for v in crypt.get(nm) or []:
-                    w = faults(e, v, title.get(nm))
+                    w = faults(e, v, title.get(nm), t == 'play' and d.get('window') not in GENERIC)
                     if best is None or len(w) < len(best): best = w
                 if best == []: break
             if best: out['bad'][(d['card'], who, deck.get(b), d.get('window') or d.get('kind') or 'action', '; '.join(best))] += 1
@@ -83,8 +104,9 @@ def self_test():
     lib = {'Slam': {'req': {'disc': ['pot']}, 'modes': [{'at': 'pot', 'fx': {}}, {'at': 'POT', 'fx': {}}]}, 'Domain': {'req': {'title': True, 'titles': ['prince', 'justicar']}, 'modes': [{'at': None, 'fx': {}}]},
            'Cloak': {'modes': [{'at': 'OBF', 'fx': {'stealthOther': {}}}]}, 'Pair': {'modes': [{'at': 'cel+PRE', 'fx': {}}]}, 'Clan': {'req': {'clan': ['Ravnos'], 'path': None, 'capMin': 5}, 'modes': []}, 'Faith': {'req': {'path': 'Caine'}, 'modes': []},
            'Rally': {'t': ['action'], 'anarchReq': True, 'modes': []}, 'Edict': {'t': ['political'], 'by': {'sect': 'Camarilla', 'titled': True}, 'modes': []}, 'Raid': {'t': ['action'], 'req': {'disc': ['obf']}, 'modes': [{'at': 'obf', 'fx': {}}]}, 'Rank': {'req': {'title': True}, 'modes': []}, 'Gun': {'t': ['equip'], 'req': {'clan': ['Ravnos']}, 'modes': []},
-           'Bowl': {'t': ['equip'], 'modes': [{'at': 'aus', 'fx': {}}, {'at': 'AUS', 'fx': {}}]}, 'Doll': {'t': ['equip'], 'req': {'disc': ['nec']}, 'modes': [{'at': 'nec', 'fx': {}}]}}
-    crypt = {'Ann': [{'cap': 4, 'clan': 'Brujah', 'sect': 'Anarch', 'disc': {'all': ['cel', 'pot', 'pre'], 'sup': ['pre']}}], 'Bo': [{'cap': 6, 'clan': 'Ravnos', 'sect': 'Camarilla', 'title': 'Prince', 'path': 'Caine', 'disc': {'all': ['obf'], 'sup': ['obf']}}]}
+           'Bowl': {'t': ['equip'], 'modes': [{'at': 'aus', 'fx': {}}, {'at': 'AUS', 'fx': {}}]}, 'Doll': {'t': ['equip'], 'req': {'disc': ['nec']}, 'modes': [{'at': 'nec', 'fx': {}}]},
+           'Wing': {'t': ['mod'], 'req': {'disc': ['flight']}, 'modes': [{'at': 'FLIGHT', 'fx': {}}]}, 'Shut': {'t': ['mod'], 'modes': [{'at': 'pot', 'no': 'fx put', 'fx': {}}]}, 'Watch': {'t': ['react'], 'req': {'words': ['black hand']}, 'modes': [{'at': None, 'fx': {}}]}, 'Own': {'t': ['mod'], 'modes': [{'at': 'obf', 'req': {'titles': ['prince'], 'title': True}, 'fx': {}}]}}
+    crypt = {'Ann': [{'cap': 4, 'words': [], 'clan': 'Brujah', 'sect': 'Anarch', 'disc': {'all': ['cel', 'pot', 'pre'], 'sup': ['pre']}}], 'Bo': [{'cap': 6, 'clan': 'Ravnos', 'sect': 'Camarilla', 'title': 'Prince', 'path': 'Caine', 'disc': {'all': ['obf'], 'sup': ['obf']}}], 'Cy': [{'cap': 3, 'flight': True, 'words': ['black hand'], 'clan': 'Gargoyle', 'sect': 'Sabbat', 'disc': {'all': ['obf'], 'sup': []}}]}
     def run(*rows):
         o = {'n': 0, 'other': 0, 'matches': 1, 'bad': collections.Counter(), 'unknown': collections.Counter()}
         audit_rows([{'type': 'manifest', 'bot': 'B', 'data': {'deck': 'x'}}, {'type': 'snapshot', 'bot': 'B', 'data': {'ready': [{'n': 'Ann (G6)'}, {'n': 'Bo'}]}}] + [{'type': t, 'bot': 'B', 'data': d} for t, d in rows], lib, crypt, o); return sum(o['bad'].values())
@@ -95,6 +117,7 @@ def self_test():
          (run(A('Rally', 'Ann')), 0, 'an action by an Anarch'), (run(A('Rally', 'Bo')), 1, 'planted: an action that asks an Anarch'), (run(A('Rally', 'Bo', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Rally', 'Bo', 'burnCard')), 0, 'an action to burn it is no play of it'),
          (run(A('Edict', 'Bo', 'political')), 0, 'called by a titled vampire of the sect'), (run(A('Edict', 'Ann', 'political')), 1, 'planted: called by another'), (run(A('Raid', 'Ann')), 1, 'planted: an action card without the discipline'),
          (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action'),
+         (run(P('Wing', 'Cy')), 0, 'Flight has no levels'), (run(P('Wing', 'Ann')), 1, 'planted: no Flight'), (run(P('Shut', 'Ann')), 1, 'planted: a level that the library closes'), (run(P('Watch', 'Cy')), 0, 'the trait'), (run(P('Watch', 'Ann')), 1, 'planted: not the trait'), (run(P('Own', 'Bo')), 0, 'its level asks a prince'), (run(P('Own', 'Cy')), 1, 'planted: the level asks a prince'),
          (run(A('Bowl', 'Ann', 'equip')), 0, "'the bearer with Auspex gets': no requirement"), (run(A('Doll', 'Ann', 'equip')), 1, 'planted: an equipment that asks a discipline')]
     bad = [m for g, w, m in T if g != w]
     print('ana-req --self-test: %d of %d checks passed%s' % (len(T) - len(bad), len(T), ''.join('\n  FAIL ' + m for m in bad))); return 1 if bad else 0
