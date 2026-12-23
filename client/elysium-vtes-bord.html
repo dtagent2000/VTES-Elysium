@@ -3277,6 +3277,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
     <tr><td><code>start-elysium</code> (.bat / .command / .sh)</td><td>Launchers, one per system. They check for Node.js and start the server the right way. Zero questions asked.</td></tr>
     <tr><td><code>start-elysium-guided</code> (.bat / .command / .sh)</td><td>The same, but it asks a few questions first: server password, referee key, single-room mode, tunnel proxy.</td></tr>
     <tr><td><code>start-cloudflare-tunnel</code> (.bat / .command / .sh)</td><td>Opens a temporary public https address for players who are not on your network (see <a href="#hs-internet">Beyond the LAN</a>).</td></tr>
+    <tr><td><code>elysium-cards.json</code> and its twin <code>elysium-cards.js</code></td><td>Optional — the shared card file: what every card does, line by line. The client's helpers offer what a card in play lets you do from it; without it they read the cards' texts instead. Menu → About says which one is in use.</td></tr>
     <tr><td><code>elysium-bot.js</code>, <code>elysium-cardfx.json</code>, <code>elysium-twd-profile.json</code>, <code>elysium-twd-archetypes.json</code> — and the <code>.js</code> twins <code>elysium-cardfx.js</code>, <code>elysium-twd-profile.js</code>, <code>elysium-twd-archetypes.js</code></td><td>Optional — the bots. Put them beside the client and bots work at your server's hotseat and lobby too (Help → Bots). The two <code>twd</code> files are the bots' tournament knowledge (how decks with these cards usually play); without them the bots simply read no decks. The <code>.js</code> twins carry the same data for a client opened as a local file, which cannot fetch <code>.json</code> files; the server never needs them.</td></tr>
   </table></div>
   <div class="note"><b>Where the files are.</b> Everything lives on GitHub at <a href="https://github.com/dtagent2000/VTES-Elysium">github.com/dtagent2000/VTES-Elysium</a>. Download the files you need and keep them together in <em>one folder</em> — the launchers expect to find the server beside them. Node.js itself comes from <a href="https://nodejs.org">nodejs.org</a> (the LTS version).</div>
@@ -5604,6 +5605,16 @@ const RULES=(function(){
     function wordsOf(R, x){ let L=arr(x.s).map(i=>R.S[i]).filter(Boolean); while(L.length>1 && LABELLED.test(L[0])) L=L.slice(1); return (L.length ? L : R.S).join(' ').replace(/\s+/g,' ').trim(); }   // the card's own words for a line, without what it is ('Unique location.', 'Ghoul with 2 life.') before them
     function unsaid(R, x){ const L=arr(x.rest).map(i=>R.S[i]).filter(Boolean); return L.length ? L.join(' ').replace(/\s+/g,' ').trim() : wordsOf(R, x); }   // ... and those that say more than the line does; nobody has said which: all of them
 
+    /* ---- a library card that becomes a minion ----
+       'Put this card in play. It becomes a 1-capacity (non-unique) Camarilla vampire of the same clan as the acting vampire and cannot perform actions this turn.' becomes(lib, c), c: { text, types, name, at } -> null, or
+       { kind: 'vampire' | 'ally', cap, life, sect, clan, disc, unique, clanOf / sectOf / likeOf: its clan, its sect, its Disciplines and capacity are those of the vampire that made it, waits: it cannot act this turn, later: only
+       once something has happened }. It is a vampire in the uncontrolled region too [RTR 19990712], and an action card in the ash heap [LSJ 20020115]. */
+    function becomes(lib, c){
+      const at=arr(c.at), hit=linesOf(lib, c).L.map(x=>x.l).filter(l=>!arr(l.at).length || (l.any ? arr(l.at).some(d=>at.indexOf(d)>=0) : arr(l.at).join('+')===at.join('+'))).map(l=>({ l, e:doesOf(l).find(z=>z.do==='is' && z.to==='card' && /^(?:vampire|ally)$/.test((z.a||{}).kind||'')) })).find(z=>z.e); if(!hit) return null;
+      const a=hit.e.a, t=String(c.text||''), s=(/(?:\b(?:it|this card)(?: then)? (?:becomes|represents)\b|\bturn this card into\b)[^.]*/i.exec(t)||[t])[0], num=w=>{ const m=new RegExp('\\b(\\d+)[- ]'+w+'\\b','i').exec(s)||new RegExp('\\b(\\d+)[- ]'+w+'\\b','i').exec(t); return m ? +m[1] : undefined; }, like=w=>new RegExp('\\bsame (?:[\\w, ]+(?:,| and) )?'+w+'\\b','i').test(s+' '+arr(a.left).join(' '));
+      return { kind:a.kind, cap:a.kind==='vampire' ? (a.min!==undefined && a.min===a.max ? a.min : num('capacity')) : undefined, life:a.kind==='ally' ? num('life') : undefined, sect:arr(a.sects)[0]||null, clan:arr(a.clans)[0]||null, disc:arr(a.disc).slice(), unique:a.unique===true, clanOf:a.same==='clan' || like('clan'), sectOf:a.same==='sect' || like('sect'), likeOf:like('Disciplines'), waits:/\bcannot (?:act|perform actions) this turn\b/i.test(t), later:hit.l.on!=='holds' };
+    }
+
     /* ---- the table ---- */
     const seatsOf=W=>arr(W.T && W.T.live).slice().sort((a, b)=>a-b), seatOf=(W, s)=>(W.seats||{})[s]||{}, cardsOf=(W, s)=>arr(seatOf(W, s).cards), ctlOf=c=>c.ctl||c.seat, onTable=z=>z==='ready' || z==='torpor';
     const cardAt=(W, seat, cid)=>cid ? cardsOf(W, seat).find(k=>k.id===cid)||null : null, hostOf=(W, c)=>c && c.host ? cardAt(W, c.seat, c.host) : null, same=(a, b)=>!!a && !!b && a.id===b.id && a.seat===b.seat;
@@ -5684,7 +5695,7 @@ const RULES=(function(){
     }
 
     /* ---- whom a word of `to`, `from` or `is.who` means: { seat, c } a card, { seat } a Methuselah, { all: true } everybody, null: there is none now, undefined: nobody can say ----
-       q: { me: the Methuselah who uses the line (of a `then` or `holds` line: who controls the card), c: the card, by: the minion that uses it, aim: whom it was used at } */
+       q: { me: the Methuselah who uses the line (of a `then` or `holds` line: who controls the card), c: the card, by: the minion that uses it, aim: whom it was used at, they: the Methuselah whom a line about 'each Methuselah' speaks of } */
     function refOf(W, word, q){
       const at=k=>k ? { seat:k.seat, c:k } : null, s=n=>n ? { seat:n } : null, a=W.a, bearer=hostOf(W, q.c)||(q.c && q.c.m ? q.c : null); switch(word){
         case undefined: case 'self': return q.by ? at(q.by) : q.c && q.c.m ? at(q.c) : s(q.me); case 'card': return at(q.c); case 'bearer': return at(bearer); case 'me': return s(q.me); case 'player': return q.c && q.c.by ? refOf(W, 'aim', { aim:q.c.by }) : undefined; case 'prey': return s(preyOf(W.T, q.me)); case 'predator': return s(predatorOf(W.T, q.me));
@@ -5865,16 +5876,16 @@ const RULES=(function(){
     /* ---- what it does ----
        Plain operations, and what is left for the player's own hands. Only what the file says plainly is one:
          { op: 'lock' | 'unlock' | 'burn' | 'torpor' | 'rescue' | 'wake' | 'attempt', seat, cid } · { op: 'blood' | 'life', seat, cid, n } · { op: 'pool', seat, n } · { op: 'counter', seat, cid, n | set, of } · { op: 'move', of, n, from, to } · { op: 'control', seat, cid, to, for } ·
-         { op: 'draw', seat, n, from } · { op: 'discard', seat, n, of } · { op: 'edge', seat } · { op: 'fight', a, b } · { op: 'ends' } · { op: 'cancel', of, free } · { op: 'phase', what, n } (phase actions spent) · { op: 'conviction' | 'ash', .. }
+         { op: 'draw', seat, n, from } · { op: 'discard', seat, n, of } · { op: 'edge', seat } · { op: 'fight', a, b } · { op: 'ends' } · { op: 'cancel', of, free } · { op: 'phase', what, n } (phase actions spent) · { op: 'conviction' | 'ash', .. } · { op: 'become', seat, cid } (the card is a minion now)
        and numbers for the action, the referendum or the combat under way: { k: 'stealth' | 'intercept' | 'bleed' | 'votes' | 'strength' | 'hand' | 'prevent' | 'maneuver' | 'press' | 'strikes' | 'strike' .., n, to: [ .. ] }. */
     const NUMS={ stealth:1, intercept:1, bleed:1, votes:1, strength:1, hand:1, capacity:1, prevent:1, maneuver:1, press:1, strikes:1, strike:1, damage:1, cost:1, level:1, abstain:1, cannot:1, range:1 }, NOBODY=/^(?:strikes?|maneuver|press|prevent|range)$/, WORDY=/^(?:cost|level|cannot|damage|capacity)$/;
     const OF_WHOM={ 'you control':'mine', 'your prey controls':'prey', 'controlled by your prey':'prey', 'your predator controls':'predator', 'controlled by your predator':'predator', 'controlled by the target methuselah':'target', 'controlled by other methuselahs':'others', 'in play':'all' };
     function perOf(W, p, q, can){                                                                 // 'per ready titled vampire you control': how many there are; null: nobody can count it. can: only whether it can be counted at all
       const it=hostOf(W, q.c||{})||q.c; let m; if(/^counters?(?: on (?:this card|it))?$/.test(p)) return can || int(q.c && q.c.ctr); if(/^cop(?:y|ies)\b/.test(p)) return can || cardsOf(W, ctlOf(q.c)).filter(z=>z.name===q.c.name && onTable(z.zone) && !z.faceDown).length;
-      if((m=/^(?:life|blood)(?: above (\d+))? it has$/.exec(p))) return can || Math.max(0, int(it && it.blood)-int(m[1])); m=/^(.+?) (you control|your (?:prey|predator) controls|controlled by (?:your prey|your predator|the target Methuselah|other Methuselahs)|in play|(?:on it|it has))$/.exec(p); if(!m) return null;
+      if((m=/^(?:life|blood)(?: above (\d+))? it has$/.exec(p))) return can || Math.max(0, int(it && it.blood)-int(m[1])); if(/^victory points? they have$/.test(p)) return can || (q.they && seatOf(W, q.they).vp!==undefined ? int(seatOf(W, q.they).vp) : null); m=/^(.+?) (you control|they control|your (?:prey|predator) controls|controlled by (?:your prey|your predator|the target Methuselah|other Methuselahs)|in play|(?:on it|it has))$/.exec(p); if(!m) return null;
       if(/^(?:on it|it has)$/.test(m[2]) && /^[A-Z]\w+$/.test(m[1])) return can || cardsOf(W, it.seat).filter(z=>z.host===it.id && z.name===m[1]).length+arr(it.marks).filter(z=>String(z).toLowerCase()===m[1].toLowerCase()).length;            // 'for each Orun it has': cards of that name on it, or counters
       const w=want(m[1].replace(/\bcards?$/,'card')); if(!w || w.left) return null; if(can) return true; const thingly=w.kind==='other', f=Object.assign({}, w, { kind:!thingly ? w.kind : THINGS[w.what] ? w.what : 'card', words:arr(w.words).concat(thingly && !THINGS[w.what] ? [w.what] : []), side:own(OF_WHOM, m[2].toLowerCase()) ? OF_WHOM[m[2].toLowerCase()] : 'all', torpor:w.zone==='torpor' ? true : undefined }); delete f.zone; delete f.what; if(!f.words.length) delete f.words;
-      if(/^(?:on it|it has)$/.test(m[2])) return cardsOf(W, it.seat).filter(z=>z.host===it.id && !z.faceDown && !fits(W, f, { seat:z.seat, c:z }, Object.assign({}, q, { base:q.me })).no.length).length; return countOf(W, f, q);
+      if(/^(?:on it|it has)$/.test(m[2])) return cardsOf(W, it.seat).filter(z=>z.host===it.id && !z.faceDown && !fits(W, f, { seat:z.seat, c:z }, Object.assign({}, q, { base:q.me })).no.length).length; if(m[2]==='they control') return !q.they || !seatOf(W, q.they).cards ? null : cardsOf(W, q.they).filter(z=>!z.half && !z.faceDown && onTable(z.zone) && !fits(W, Object.assign({}, f, { side:'all' }), { seat:q.they, c:z }, Object.assign({}, q, { base:q.me })).no.length).length; return countOf(W, f, q);
     }
     function amount(W, n, q, x){                                                                   // a number, or null: nobody can count it here
       if(n===undefined) return 1; if(typeof n==='number') return n; if(n==='X' || n==='-X') return x===undefined || x===null ? null : n==='X' ? int(x) : -int(x); if(n && n.upTo!==undefined) return x===undefined || x===null ? null : int(x); if(!n || n.per===undefined) return null; const p=n.per;
@@ -5912,7 +5923,7 @@ const RULES=(function(){
         case 'move': { const from=T(e.from, 'from'), k=e.n==='all' ? 'all' : n; return !!from && !!to && from.length===1 && to.length===1 && k!==null && /^(?:blood|pool|counter|life)$/.test(String(e.of)) && put('move', { of:e.of, n:k, from:id(from[0]), to:id(to[0]) }); }
         case 'unlock': case 'lock': case 'burn': case 'torpor': case 'rescue': case 'wake': case 'attempt': return each(t=>{ if(t.c) put(e.do, id(t)); });
         case 'control': { const w=typeof e.of==='string' ? refOf(W, e.of, q) : null; return !!w && !!w.c && !!to && to.length===1 && !!to[0].seat && put('control', { seat:w.seat, cid:w.c.id, to:to[0].seat, for:e.for||null }); }
-        case 'draw': return n!==null && each(t=>put('draw', { seat:t.seat, n, from:e.from==='crypt' ? 'crypt' : 'library' })); case 'discard': return n!==null && each(t=>put('discard', { seat:t.seat, n, of:e.of||null }));
+        case 'is': return e.to==='card' && /^(?:vampire|ally)$/.test((e.a||{}).kind||'') && !e.if && put('become', id({ seat:q.c.seat, c:q.c })); case 'draw': return n!==null && each(t=>put('draw', { seat:t.seat, n, from:e.from==='crypt' ? 'crypt' : 'library' })); case 'discard': return n!==null && each(t=>put('discard', { seat:t.seat, n, of:e.of||null }));
         case 'fight': { const a=q.by||(q.c.m ? q.c : null); return !!a && !!to && to.length===1 && !!to[0].c && put('fight', { a:{ seat:a.seat, cid:a.id }, b:id(to[0]), queued:!!e.queued }); } case 'ends': return put('ends', {}); case 'cancel': return typeof e.of==='string' && put('cancel', { of:e.of, free:!!e.free });
         default: return false; }                                                                       // put, show, retarget, goesOn, pass, own ...: in the card's own words
     }
@@ -5968,11 +5979,11 @@ const RULES=(function(){
         && !(!mine.length && R.L.some(x=>x.more) && said())));                                         // a line that says less than its sentence ('rest'), and a number in the text that no line has: the file has missed it
     }
     function carries(W, seat, c){                                                                    // for this minion: its own text, the cards on it, and the cards in play that speak of others
-      return holdings(W, (e, k, h, q)=>{ const on=same(h, c), it=same(k, c); if(e.to==='bearer' || (e.to===undefined && h)) return on ? (q.by=c, {}) : null; if(e.to==='card' || (e.to===undefined && k.m)) return it ? (q.by=c, {}) : null; if(e.to==='foe') return same(foeOf(W, h||k), c) ? {} : null; if(e.to==='actor') return same(actor(W), c) ? {} : null; if(e.to==='blocker') return same(blocker(W), c) ? {} : null;
+      return holdings(W, (e, k, h, q)=>{ q.they=seat; const on=same(h, c), it=same(k, c); if(e.to==='bearer' || (e.to===undefined && h)) return on ? (q.by=c, {}) : null; if(e.to==='card' || (e.to===undefined && k.m)) return it ? (q.by=c, {}) : null; if(e.to==='foe') return same(foeOf(W, h||k), c) ? {} : null; if(e.to==='actor') return same(actor(W), c) ? {} : null; if(e.to==='blocker') return same(blocker(W), c) ? {} : null;
         if(!e.to || typeof e.to!=='object') return null; const r=fits(W, e.to, { seat, c }, q); return r.no.length ? null : { ask:r.ask }; });
     }
     function seatHas(W, seat){                                                                      // for a Methuselah: hand size, and what else is said of one
-      return holdings(W, (e, k, h, q)=>{ if(e.to && typeof e.to==='object'){ if(e.to.kind!=='seat') return null; const r=fits(W, e.to, { seat }, q); return r.no.length ? null : { ask:r.ask }; } if(e.to===undefined) return e.do==='hand' && q.me===seat ? {} : null; const t=refOf(W, e.to, q); return t && !t.c && (t.all || t.seat===seat) ? {} : null; });
+      return holdings(W, (e, k, h, q)=>{ q.they=seat; if(e.to && typeof e.to==='object'){ if(e.to.kind!=='seat') return null; const r=fits(W, e.to, { seat }, q); return r.no.length ? null : { ask:r.ask }; } if(e.to===undefined) return e.do==='hand' && q.me===seat ? {} : null; const t=refOf(W, e.to, q); return t && !t.c && (t.all || t.seat===seat) ? {} : null; });
     }
     /* ---- what a card says beyond the numbers of the moment ----
        A modifier, a reaction or a combat card gives numbers, and the page counts those as it is played (MODES, section 3). What else its `play` line says is its player's to see to, in the card's own words.
@@ -6007,7 +6018,7 @@ const RULES=(function(){
         const i=arr(l.s).find(z=>P.S[z] && TELLS.cannot.test(P.S[z])); out.push({ of, but:e.but||null, press:e.press||null, to:e.to==='each' || e.to==='foe' ? e.to : 'self', till:e.for, ifs:arr(e.if), txt:i===undefined ? '' : plain(P.S[i]) }); })); return out;
     }
     const here=(V, c)=>c && !c.half && cardAt(V, c.seat, c.id)||c;
-    return { cards, linesOf, knows, ready, beyond:(W, c, o)=>beyond(ready(W), c, o), bars, judge:(W, L, o)=>{ const V=ready(W); return allOf(V, L, doer(V, o), null); }, standing:(W, c)=>{ const V=ready(W); return standing(V, here(V, c)); }, uses:(W, me, o)=>uses(ready(W), me, o), needs:(W, me, u, p)=>needs(ready(W), me, u, p), doUse:(W, me, u, p)=>doUse(ready(W), me, u, p), befalls:(W, ev)=>befalls(ready(W), ev), carries:(W, s, c)=>{ const V=ready(W); return carries(V, s, here(V, c)); }, seatHas:(W, s)=>seatHas(ready(W), s),
+    return { cards, linesOf, becomes, knows, ready, beyond:(W, c, o)=>beyond(ready(W), c, o), bars, judge:(W, L, o)=>{ const V=ready(W); return allOf(V, L, doer(V, o), null); }, standing:(W, c)=>{ const V=ready(W); return standing(V, here(V, c)); }, uses:(W, me, o)=>uses(ready(W), me, o), needs:(W, me, u, p)=>needs(ready(W), me, u, p), doUse:(W, me, u, p)=>doUse(ready(W), me, u, p), befalls:(W, ev)=>befalls(ready(W), ev), carries:(W, s, c)=>{ const V=ready(W); return carries(V, s, here(V, c)); }, seatHas:(W, s)=>seatHas(ready(W), s),
       gist, gistOf, fits:(W, f, t, q)=>{ const V=ready(W); return fits(V, f, t && t.c ? Object.assign({}, t, { c:here(V, t.c) }) : t, q); }, wantOf, condOf:(W, x, q)=>condOf(ready(W), x, q), keyOf, wordsOf, wordsOn, rel, FILE_V };
   })();
 
@@ -6670,7 +6681,7 @@ function refreshClanDisplay(){                                 // refresh the po
 let cardTypes=null; // Map: normalized name -> types[]
 let cardDBSrc=null;   // B-63: which loader tier filled cardTypes ('local folder' | 'cached' | 'KRCG' | 'cached/offline' | 'file') -- dump.env.db.source
 function isMinion(c){
-  if(c.kind==='crypt') return true;          // vampires & imbued
+  if(c.kind==='crypt' || c.born) return true;          // vampires & imbued, and a library card that has become a minion
   if(!cardTypes) return true;                // database unavailable — allow (graceful fallback)
   const t=cardTypes.get(norm(c.name));
   return !!t && t.includes('Ally');
@@ -8336,7 +8347,7 @@ function useTable(fresh){                                                       
 function useRead(){
   const T=stgT(), me=stgMe(), now=playNow(), a=now.a, L=playThen(now), mine=stgTurn()===me, Q=a && a.step!=='over' ? RULES.ask(stgS(), T, { mode:avr.mode, a:avr.a|0, b:avr.b|0, ph:avr.mode==='combat' ? stgPhNow() : 0 }) : null, word=Q ? (Q.seats||[]).slice() : null, P=stg.plays||[], p=P[P.length-1], S={};
   if(word && word.indexOf(me)<0 && stgBotAsks()) word.push(me);
-  T.live.concat(me && T.live.indexOf(me)<0 ? [me] : []).forEach(s=>{ const b=s===me ? null : stgPub(s), c=(b||{}).counts||{}; S[s]=s!==me && !b ? {} : Object.assign({ pool:stgPool(s), edge:stgEdge(s), hand:s===me ? state.zones.hand.length : c.hand, ash:s===me ? state.zones.ash.length : c.ash, cards:useCards(s) }, s===me && mine ? { mpa:phaseCount(1), dpa:phaseCount(4), transfers:phaseCount(3) } : null); });   // a board nobody has seen stays unknown
+  T.live.concat(me && T.live.indexOf(me)<0 ? [me] : []).forEach(s=>{ const b=s===me ? null : stgPub(s), c=(b||{}).counts||{}; S[s]=s!==me && !b ? {} : Object.assign({ vp:((net.roster||[]).find(p=>p.seat===s)||{}).vp|0, pool:stgPool(s), edge:stgEdge(s), hand:s===me ? state.zones.hand.length : c.hand, ash:s===me ? state.zones.ash.length : c.ash, cards:useCards(s) }, s===me && mine ? { mpa:phaseCount(1), dpa:phaseCount(4), transfers:phaseCount(3) } : null); });   // a board nobody has seen stays unknown
   const W=RULES.inplay.ready({ lib:_useF.lib, T, turn:stgTurn(), n:replTurn(), phase:mine ? state.phase : (i=>i<0 ? null : i)(RULES.PHASES.indexOf(stgS().phase||'')), a, need:L.need, word, late:now.late, begun:L.begun, limited:L.limited, regular:L.regular, did:stgS().did||[], fight:useFight(a, me),
     last:p && p.at && Date.now()-p.at<USE_JUST_MS ? { seat:p.by, name:p.card, cid:null } : null, used:state.uses||[], seats:S, stamp:useStamp() });
   _useW=W; Promise.resolve().then(()=>{ if(_useW===W) _useW=null; }); return W;
@@ -8353,7 +8364,7 @@ function useLevel(k){                                                           
 function useCards(s){                                                                // one board's cards. Not the ones that were used once and only lie there, nor one whose action is still under way (stgInPlay, stgOn)
   const me=stgMe(), out=[]; stgCards(s).forEach(k=>{ if(!k || !/^(?:ready|torpor|uncontrolled)$/.test(k.zone)) return; const cr=k.kind==='crypt', off=k.zone==='uncontrolled', seen=off && k.faceDown && s===me ? Object.assign({}, k, { faceDown:false }) : k; if((cr && stgHalf(k, s)) || (!cr && !(k.host ? stgOn(k) : stgInPlay(k, s)))) return;
     const top=cr ? stgTop(k, s) : k, two=cr ? stgMerged(k, s) : null, n=seen.faceDown ? '' : k.name, i=stgInfo(top===k ? seen : top)||{}, t=((k.as||{}).tg||[])[0], min=!off && !!n && isMinionPub(k) && !k.host;
-    const c={ id:k.id, seat:s, ctl:stgOf(k, s), name:n, types:n ? stgTypes(top.name) : [], text:String(i.text||''), clans:i.clansArr||[], disciplines:i.disciplines||[], at:useLevel(k), merged:!!two, zone:k.zone, host:k.host||null, locked:!!k.locked, faceDown:!!k.faceDown && !off, contested:(k.counters||[]).some(x=>/^contested$/i.test(String(x))), marks:(k.counters||[]).slice(), ctr:stgCtrs(k), blood:k.blood|0, aim:t && t.seat ? { seat:t.seat, cid:t.cid||null } : null, chosen:cr ? null : useChosen(k), by:(k.as||{}).by && k.as.by.seat ? { seat:k.as.by.seat, cid:k.as.by.cid||null } : null,
+    const c={ id:k.id, seat:s, ctl:stgOf(k, s), name:n, types:!n ? [] : i.born ? [i.types] : stgTypes(top.name), text:String(i.text||''), clans:i.clansArr||[], disciplines:i.disciplines||[], at:useLevel(k), merged:!!two, zone:k.zone, host:k.host||null, locked:!!k.locked, faceDown:!!k.faceDown && !off, contested:(k.counters||[]).some(x=>/^contested$/i.test(String(x))), marks:(k.counters||[]).slice(), ctr:stgCtrs(k), blood:k.blood|0, aim:t && t.seat ? { seat:t.seat, cid:t.cid||null } : null, chosen:cr ? null : useChosen(k), by:(k.as||{}).by && k.as.by.seat ? { seat:k.as.by.seat, cid:k.as.by.cid||null } : null,
       m:min ? Object.assign(playMinion(k, s), { barred:!!stgRead('barred', stgSays(k, s)).act }) : undefined, v:off && cr && i.text!==undefined ? playMinion(seen, s) : undefined };
     out.push(c); if(two) out.push(Object.assign({}, c, { half:true, text:String((stgInfo(two===top ? k : two)||{}).text||'') })); }); return out;                        // a merged vampire is one minion with two texts [rulebook:advanced-vampires]
 }
@@ -8420,6 +8431,7 @@ function useDue(ph, name){                                                      
   const key=RULES.PHASES[ph], keys=key==='discard' ? [key, 'turnEnd'] : [key], W=useTable(), me=stgMe(), out=[], seen={}, over={}, add=(n, open)=>{ seen[n]=1; if(open) over[n]=false; else if(over[n]===undefined) over[n]=true; };
   keys.forEach(K=>RULES.inplay.befalls(W, { k:K }).forEach(b=>{ if(b.ctl!==me || (name && b.name!==name)) return; add(b.name, !b.done); if(!b.done) out.push({ name:b.name, must:true, txt:b.txt, go:()=>useFall(b, K) }); }));   // the turn ends as its discard phase does
   useAll().forEach(u=>{ if(u.act || !keys.some(K=>[].concat(u.l.when||[]).indexOf(K)>=0) || (name && u.name!==name) || (u.l.who||{}).is==='minion') return; const spent=u.ok===false && /^(?:it has been used|has had it|it is locked)/.test(u.why[0]||''); if(u.ok===false && !spent) return; add(u.name, u.ok!==false); if(u.ok!==false && !u.idle) out.push({ name:u.name, must:false, txt:u.txt, use:u, go:()=>useGo(u) }); });
+  if(ph===2 && _useF.lib) state.cards.forEach(c=>{ if(c.locked || c.faceDown || c.zone!=='ready' || c.host || !isMinion(c)) return; useHeld(c, me, null).forEach(N=>{ if(N.k!=='must' || N.of==='bleed' || N.of==='hunt' || (name && N.from.name!==name)) return; add(N.from.name, true); if(!out.some(x=>x.name===N.from.name)) { const says=(c.name===N.from.name ? '' : c.name+': ')+N.txt; out.push({ name:N.from.name, must:true, txt:says, go:()=>toast(c.name+': '+N.txt, 4200) }); } }); });   // 'has to' (W24): a bleed and a hunt have their own buttons
   return { L:out, over, seen };
 }
 function useRem(R, ph, hush){                                                          // the reminders: what has been done is left out, what one press does is a button, and what the reader of the texts has missed is added -- but not the ones it has left out on purpose (hush: not yet, not again, counted by the bar)
@@ -8530,6 +8542,7 @@ function useOp(o, R, u, x){                                                     
     case 'draw': if(!mine){ R.left=true; say(who()+' draws '+many(n, 'card')); return; } if(o.from==='crypt'){ if(netGame()) mpSend({ t:'drawCrypt' }); else { const c=state.cards.get(state.zones.crypt.at(-1)); if(c){ move(c, 'uncontrolled'); state.cryptDrawHistory.push(c.id); } } say(who()+' draws a crypt card'); return; } for(let i=0; i<n; i++) drawCard('use'); say(who()+' draws '+many(n, 'card')); return;
     case 'discard': if(!mine){ R.left=true; say(who()+' discards '+many(n, 'card')); return; } { const L=(x.discard||[]).splice(0, n||1); L.forEach(c=>move(c, 'ash')); if(L.length) say(who()+' discards '+L.map(c=>'<b>'+esc(c.name)+'</b>').join(' and ')); else if(!o.pay) R.left=true; } return;
     case 'edge': if(state.edge){ state.edge=false; updateEdge(); removeEdgeToken(); } return; case 'phase': if(mine && hx('on')){ state.phaseUsed[o.what]=(state.phaseUsed[o.what]|0)+n; renderPhaseCounts(); } else if(!mine) R.left=true; say(who()+(n<0 ? ' has ' : ' has \u2212')+many(Math.abs(n), o.what==='influence' ? 'transfer' : o.what+' phase action')+(n<0 ? ' more' : '')); return;
+    case 'become': if(mine){ if(!useBirth(k, null, true)) R.left=true; } else R.left=true; R.told=R.told||mine; return;
     case 'fight': R.left=true; say(useRef(o.a.seat, stgCard(o.a.seat, o.a.cid))+' enters combat with '+useRef(o.b.seat, stgCard(o.b.seat, o.b.cid))); return; case 'ends': useEnds(u); R.told=true; return;
     case 'cancel': { const a=stgAct(); if(o.of==='attempt' && a && a.by===me && a.step==='attempt' && a.att){ log(useRef(me, stgCard(me, a.cid, a.name))+' plays <b>'+esc(u.name)+'</b>: cancels the block attempt by <b>'+esc(stgName(a.att.by))+'</b> \u2014 that minion cannot try again.'); if(avr.mode==='block'){ stgKeepSt(avr.a|0); avrClear(); } R.told=true; return; } R.left=true; say((o.of==='card' ? 'the card' : 'the '+o.of)+' is cancelled'+(o.free ? ' (its cost is not paid)' : '')); return; }
     default: R.left=true; }                                                                         // conviction, cards of an ash heap: in the card's own words
@@ -8609,6 +8622,23 @@ function useAfter(a){                                                           
   const me=stgMe(), L=(stg.dues||[]).filter(x=>x.n===a.n && x.seat===me && !x.txt); useCome(a, 'after'); if(!L.length) return; stg.dues=(stg.dues||[]).filter(x=>L.indexOf(x)<0); L.forEach(x=>{ if(x.when!=='after'){ useLeft(x.u.name, x.u.txt); return; } const e=Object.assign({}, x.e); delete e.when; const u=Object.assign({}, x.u, { l:Object.assign({}, x.u.l, { price:{}, act:undefined, or:undefined, fx:[e], if:undefined }), price:{}, act:null }), W=useTable(true), D=RULES.inplay.doUse(W, me, u, x.p);
     if(!D.ops.length && !D.nums.length && !D.left.length) return; D.falls=true; useDo(u, x.p, { discard:[] }, D); });
 }
+
+/* ---- a library card that has become a minion (W23): 'It becomes a 1-capacity (non-unique) Camarilla vampire of the same clan as the acting vampire.' ----
+   c.born = { kind: 'vampire' | 'ally', cap, clan, sect, disc }: what it counts as, for everybody to see (the board carries it, PROTOCOL section 3). A vampire of this kind is kind: 'crypt' on the table, as the bots show theirs; stgInfo() then
+   answers with what it is and not with the action card it was printed as. Moved to the uncontrolled region it stays a vampire [RTR 19990712]; in the ash heap it is an action card again [LSJ 20020115], and it never goes to the crypt [LSJ 20041201-2] */
+function useBornInfo(c, i){                                                                                // the info of such a card. A bot's, or one turned into a vampire by hand, says nothing of itself: then its text does, as far as that goes
+  const b=c.born||{}, k=JSON.stringify(b)+'|'+c.kind, was=i._born||(i._born={}); if(was[k]) return was[k]; const F={ text:String(i.text||''), types:stgTypes(c.name), name:c.name, at:[] }, x=c.born ? b : RULES.inplay.becomes(_useF.lib, F)||{};
+  return was[k]=Object.assign({}, i, { types:(x.kind||'vampire')==='ally' ? 'Ally' : 'Vampire', cap:x.cap===undefined ? null : x.cap, clansArr:x.clan ? [x.clan] : [], clans:x.clan||'', disciplines:(x.disc||[]).slice(), disc:(x.disc||[]).join(' '), sect:x.sect||'', title:'', path:null, born:true });
+}
+function useIsBorn(c, i){ return !!c.born || (c.kind==='crypt' && !!i && !/Vampire|Imbued/.test(i.types||'')); }
+function useKind(c, kind){ c.kind=kind; c.converted=kind==='crypt' || undefined; if(c.el){ c.el.classList.toggle('kcrypt', kind==='crypt'); c.el.classList.toggle('klib', kind!=='crypt'); const bi=c.el.querySelector('img.backimg'); if(bi) bi.src=kind==='crypt' ? BACKS.crypt : BACKS.lib; } }
+function useBear(c, b, who){                                                                               // the card is that minion now. who: the vampire that made it, whose clan and sect it may have
+  const m=who && stgIsVamp(who) ? playMinion(who) : null, clean=x=>String(x).replace(/^\w/, z=>z.toUpperCase()); c.born={ kind:b.kind, cap:b.kind!=='vampire' ? undefined : b.likeOf && m ? m.cap : b.cap===undefined ? 1 : b.cap, clan:b.clan||(b.clanOf && m && m.clans[0])||undefined, sect:b.sect||(b.sectOf && m && m.sect)||undefined, disc:(b.likeOf && m ? m.disc : b.disc||[]).slice(0, 12) };
+  if(b.kind==='vampire') useKind(c, 'crypt'); else if(b.life && !(c.blood|0)) c.blood=b.life; if(b.waits) c._recruited=net.turnNo||state.turn||1; const B=c.born;
+  log(cardRefCap(c)+' is '+(B.kind==='ally' ? 'an ally with '+(c.blood|0)+' life' : 'a '+B.cap+'-capacity '+[B.sect, B.clan].filter(Boolean).map(clean).map(esc).join(' ')+' vampire').replace(/  +/g,' ')+' now.'); renderCounters(c); updateMyClan(); layout(); schedulePush(); stgKick();
+}
+function useBirth(c, who, any){ if(!c || c.born || c.kind==='crypt' || (c.zone!=='ready' && c.zone!=='uncontrolled')) return false; const F=useCard(c.name), b=F && RULES.inplay.becomes(_useF.lib, Object.assign(F, { at:useLevel(c) })); if(!b || (b.later && !any)) return false; useBear(c, b, who); return true; }     // my card has come into play. any: what it waited for has come
+function useUnborn(c){ c.born=undefined; useKind(c, 'lib'); }
 
 /* ---- an action that a card in play gives: it goes the Stage's way of an action ---- */
 function useAct(u, p, D){
@@ -8926,7 +8956,7 @@ function cardMenu(c,x,y){
         }
         _specSub.push({label:'Convert to vampire', fn:()=>convertCardKind(c, true)});
       }
-      if(c.converted) _specSub.push({label:'Revert to library card', fn:()=>convertCardKind(c, false)});
+      if(c.converted || c.born) _specSub.push({label:'Revert to library card', fn:()=>convertCardKind(c, false)});
       if(_specSub.length){ items.push('-'); items.push({label:'Special…', sub:_specSub}); }
     }
   }
@@ -9065,7 +9095,7 @@ function snapshot(){
     edgeTok:(()=>{ const et=tokens.get('edge'); return (et && Number.isFinite(et.x)) ? {x:et.x, y:et.y} : null; })(),   // v2.5.46: the FREE Edge token's felt position - mirrors serializeGame's edgeTok (the state.target dual-transport lesson, now applied to tokens)
     zones:Object.fromEntries(Object.entries(state.zones).map(([k,v])=>[k,[...v]])),
     cards:[...state.cards.values()].map(c=>({
-      id:c.id, zone:c.zone, kind:c.kind, converted:c.converted||undefined, x:c.x, y:c.y, locked:c.locked, faceDown:c.faceDown,
+      id:c.id, zone:c.zone, kind:c.kind, converted:c.converted||undefined, born:c.born||undefined, x:c.x, y:c.y, locked:c.locked, faceDown:c.faceDown,
       blood:c.blood, blue:c.blue, green:c.green, counters:[...c.counters],
       host:c.host, attached:[...c.attached], z:c.z, controller:c.controller, owner:c.owner, actSt:c.actSt,
       _avSeq:c._avSeq||undefined,
@@ -9114,7 +9144,7 @@ function restoreSnap(s){
   d.cards.forEach(sc=>{
     const c=state.cards.get(sc.id);
     if(!c) return;
-    c.zone=sc.zone; if(sc.kind){ c.kind=sc.kind; c.converted=sc.converted||undefined; c.el.classList.toggle('kcrypt',c.kind==='crypt'); c.el.classList.toggle('klib',c.kind!=='crypt'); } c.x=sc.x; c.y=sc.y; c.locked=sc.locked; c.faceDown=sc.faceDown;
+    c.zone=sc.zone; if(sc.kind){ c.kind=sc.kind; c.converted=sc.converted||undefined; c.born=sc.born||undefined; c.el.classList.toggle('kcrypt',c.kind==='crypt'); c.el.classList.toggle('klib',c.kind!=='crypt'); } c.x=sc.x; c.y=sc.y; c.locked=sc.locked; c.faceDown=sc.faceDown;
     c.blood=sc.blood; c.blue=sc.blue; c.green=sc.green;
     c.host=sc.host; c.z=sc.z; c.controller=sc.controller; c.owner=sc.owner; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null;
     c.counters=[...sc.counters]; const late=c.attached.filter(id=>!known.has(id) && state.cards.has(id)), up=COUNTER_ZONES.includes(sc.zone); if(!up) late.forEach(id=>{ state.cards.get(id).host=null; }); c.attached=sc.attached.filter(id=>state.cards.has(id)).concat(up ? late : []); if(c.host && !state.cards.has(c.host)) c.host=null;   // a card on it that has left this board leaves no hole there either, and one another player has put on it since stays on it
@@ -14438,6 +14468,7 @@ const MP_HANDLERS = {
     const c=makeCard(String(m.name||'Card'), m.kind==='crypt'?'crypt':'lib', m.gid?String(m.gid):undefined);   // use the giver-assigned id (recall / undo of the give both reference it)
     c.blood=Math.max(0,m.blood|0); c.blue=Math.max(0,m.blue|0); c.green=Math.max(0,m.green|0);
     c.counters=(Array.isArray(m.counters)?m.counters:[]).slice(0,12).map(String);
+    if(m.born && typeof m.born==='object'){ c.born=m.born; if(c.kind==='crypt') c.converted=true; }   // v2.7.1: a library card that has become a minion
     c.locked=!!m.locked;
     c.owner=String(m.owner||m.from||'').slice(0,24)||null;
     move(c,'ready',{ faceDown:!!m.faceDown });                         // v2.6.149: the face goes IN with the move, so the free board's face rule (K1) sees it -- it was set after
@@ -17901,7 +17932,7 @@ function stgCard(s, cid, name){                                                 
   const M=L.filter(k=>k && k.name===name && !k.faceDown && (k.zone==='ready' || k.zone==='torpor')); return M.find(k=>k.kind==='crypt')||M[0]||null;
 }
 function stgOwnerOf(name){ const T=stgT(); return T.live.find(s=>!!stgCard(s, null, name))||0; }
-function stgInfo(c){ return (c && !c.faceDown && cardInfo && cardInfo.get(norm(c.name))) || null; }
+function stgInfo(c){ const i=(c && !c.faceDown && cardInfo && cardInfo.get(norm(c.name))) || null; return i && useIsBorn(c, i) ? useBornInfo(c, i) : i; }   // v2.7.1: a library card that has become a minion is what it has become
 function stgTypes(name){ return (cardTypes && cardTypes.get(norm(name))) || []; }
 function stgIsVamp(c){ return !!c && c.kind==='crypt' && !stgImbued(c); }
 function stgImbued(c){ return !!c && c.kind==='crypt' && !!c.name && /\bImbued\b/.test(stgTypes(c.name).join()); }   // [rulebook:1-imbued]: a crypt card, but a mortal ally -- life and not blood, no hunt, no title, no votes; at no life it is incapacitated, and lies where the torpid vampires lie [rulebook:5-incapacitated]
@@ -18274,7 +18305,7 @@ function stgBlockLock(a, me){                                                   
   if(stgNoLock(c, a)){ stgNote(c.name+' does not lock'); return; } setLocked(c, true, 'blocks'); stgNote(c.name+' locks', true);      // stgNoLock: 'This vampire does not lock for the block.'
 }
 function stgFreeAct(c){ const p=stg.pend; return !!(p && p.by===stgMe() && p.kind && stgAuto() && RULES.noLock((stgInfo(c)||{}).text, p.kind)); }   // 'does not lock when performing a recruit ally action'
-function isMinionPub(c){ return !!c && (c.kind==='crypt' || stgTypes(c.name).includes('Ally')); }
+function isMinionPub(c){ return !!c && (c.kind==='crypt' || !!c.born || stgTypes(c.name).includes('Ally')); }
 function stgFoes(){ const T=stgT(), me=stgMe(); return RULES.after(T, me).map(s=>({ s, L:stgCards(s).filter(c=>c && c.zone==='ready' && !c.faceDown && !c.host && isMinionPub(c)) })).filter(x=>x.L.length); }   // the minions a rush may be at, by player, the prey's first
 function stgRush(who, s, t, name, lvl){                                           // the rush line, in the shape every bot reads: the card and its level, and whom it is at [PROTOCOL section 12]
   pushUndo(); _undoHold++; try{ const own='<b>'+esc(stgName(s))+"</b>'s <b>"+esc(t.name)+'</b>', r=net.rtarget, l=state.target, used=state.targetUsed; net.rtarget=null; state.target=null;                  // the line names its target itself: an aim adds nothing to it
@@ -18504,7 +18535,7 @@ function stgFor(F, md, t, who){                                                 
 function stgSettle(c, U, D, p){                                                    // where the card ends up: on the minion its text names, on the table, on another Methuselah's side, or -- used once -- in the ash heap when what it was played in is over
   if(!U || U.to==='gone'){ stgUse(c.id, U ? 'gone' : 'ash'); return; } const me=stgMe(), i=stgInfo(c), A=stgS().act;
   if(U.when && !D.sure){ const w={ seat:me, cid:c.id, n:A ? A.n : 0, U, p, who:D.who ? D.who.id : null, md:D.md||null, tg:D.tg||null, when:U.when }, r=stgTruth(w, A, !A || A.step==='over'); if(r===undefined){ stg.wait=(stg.wait||[]).concat([w]); return; } stgWaited(w, r); return; }    // 'if this vampire blocks, put this card on the acting minion': it waits for that
-  if(U.unc && c.zone==='ready' && !c.host) move(c, 'uncontrolled', { faceDown:false }); stgCounters(c, D); if(U.locked && !c.locked) setLocked(c, true); if(c.host || c.zone!=='ready' || U.to==='play') return;
+  if(U.unc && c.zone==='ready' && !c.host) move(c, 'uncontrolled', { faceDown:false }); stgCounters(c, D); if(U.locked && !c.locked) setLocked(c, true); if(U.to==='play') useBirth(c, D.who); if(c.host || c.zone!=='ready' || U.to==='play') return;
   let t=null; if(U.to==='self') t=D.who ? { seat:me, cid:D.who.id } : null; else if(U.to==='chosen') t=D.tg && D.tg.cid ? D.tg : null; else if(U.to==='actor' && A){ const k=stgCard(A.by, A.cid, A.name); if(k) t={ seat:A.by, cid:k.id }; } else if(U.to==='seat' || U.to==='actorSeat'){ const s=U.to==='seat' ? D.tg && D.tg.seat : A && A.by; if(s && s!==me) giveCard(c, s, null, .5, .5, null); return; } else if(U.to==='foe' && A && A.step==='fight'){ const X=stgFightSide(A, me), o=X.me==='a' ? X.b : X.a; if(X.me && o.c) t={ seat:o.seat, cid:o.c.id }; }
   if(!t && U.to==='chosen' && p==='action' && D.who){                                                                                     // chosen only now: a referendum's choice is made when it is called, not when the action is announced
     const F=playFace(c.name); if(F && playHelp()) playAim(c, F, { p:'master', who:D.who, md:D.md||null }, U.want||RULES.want('a minion')).then(x=>{ if(x && x.cid) stgSettle(c, U, Object.assign({}, D, { tg:x, sure:true }), p); }); return; }
@@ -19590,7 +19621,7 @@ function qrGiveToTarget(c){                                 // play a hand card 
   const _gid=mintGid();   // giver-assigned id (v2.6.45: monotonic mintGid), so both sides reference the same card (enables recall + undo of the give)
   net.giving={ id:c.id, att: rt.name||null, gid:_gid, seat:rt.seat };
   mpSend({ t:'give', seat:rt.seat, attachTo: rt.cid||null, rx:0.5, ry:0.5, gid:_gid,
-           card:{ name:c.name, kind:c.kind, faceDown:false,
+           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
                   counters:[...c.counters], owner:c.owner||'' } });
   const _rn=(net.roster.find(p=>p.seat===rt.seat)||{}).name||('Seat '+rt.seat);
@@ -19726,6 +19757,7 @@ function attach(c, host){
 }
 
 function move(c, zone, opts={}){
+  if(c.born || (c.converted && c.kind==='crypt')){ if(zone==='burned' || zone==='crypt') zone='ash'; if(!COUNTER_ZONES.includes(zone)) useUnborn(c); }   // v2.7.1: a card that had become a minion is a library card in the ash heap [LSJ 20020115], and is burned where it would go to the crypt [LSJ 20041201-2]
   if(zone==='ash' && c.kind==='crypt'){
     logCo('noash',()=>log('Vampires never go to the ash heap — burn them or send them to torpor instead.'));
     return false;
@@ -19814,7 +19846,7 @@ function serializeGame(maxTurnLogs){   // cli-2.6.165 (C-16): maxTurnLogs (optio
       locked:c.locked, faceDown:c.faceDown,
       blood:c.blood, blue:c.blue, green:c.green,
       counters:[...c.counters], host:c.host, attached:[...c.attached],
-      controller:c.controller, owner:c.owner, actSt:c.actSt, _avSeq:c._avSeq||undefined, converted:c.converted||undefined,
+      controller:c.controller, owner:c.owner, actSt:c.actSt, _avSeq:c._avSeq||undefined, converted:c.converted||undefined, born:c.born||undefined,
       path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined
     }))
   });
@@ -19853,7 +19885,7 @@ function restoreGameNow(json, opts){
     c.counters=Array.isArray(sc.counters)?[...sc.counters]:[];
     c.host=has.has(sc.host) ? sc.host : null;                       // a save made while a card on another one had left the table (v2.6.194) opens again
     c.attached=Array.isArray(sc.attached)?sc.attached.filter(id=>has.get(id)===sc.id):[];
-    c.controller=sc.controller||null; c.owner=sc.owner||null; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null; c.converted=sc.converted||undefined;   // v2.6.197: a card that stands as something else (Revert to library card)
+    c.controller=sc.controller||null; c.owner=sc.owner||null; c.actSt=sc.actSt; c._avSeq=sc._avSeq||0; c.path=sc.path||null; c.noPath=!!sc.noPath; c.sup=sc.sup||null; c.converted=sc.converted||undefined; c.born=sc.born && typeof sc.born==='object' ? sc.born : undefined;   // v2.6.197: a card that stands as something else (Revert to library card)
     renderCounters(c); c.el.title=cardTitle(c);
   });
   state.cards.forEach(c=>{ const h=c.host && state.cards.get(c.host); if(c.host && !(h && h.attached.includes(c.id))) c.host=null; });   // v2.6.196: a card lies on another one only if both say so. A save an older version made after a restore has a hand card where the bearer, or the card it bore, used to be
@@ -19870,6 +19902,7 @@ function restoreGameNow(json, opts){
   state.turn=d.turn||1;
   if(!opts.keepLog) state.turnLogs=(Array.isArray(d.turnLogs)?d.turnLogs:[]).filter(b=>b && Array.isArray(b.lines)).map(b=>({ turn:b.turn|0, lines:b.lines.map(logClean) }));   // v2.6.197: logClean, below too.   hotseat swap keeps the SHARED turn-history (like curLines below) - otherwise each seat's blob clobbers it and only the creator's turns survive a lap
   state.drawHistory=Array.isArray(d.drawHistory)?[...d.drawHistory]:[]; state.owed=Array.isArray(d.owed)?d.owed.filter(e=>e && typeof e==='object' && typeof e.name==='string').slice(0,30):[]; state.replHold=!!d.replHold; state.replN=Math.max(0, Math.min(20, d.replN|0)); if(state.replN) replSoon(500);
+  state.uses=Array.isArray(d.uses)?d.uses.filter(e=>e && typeof e==='object' && typeof e.cid==='string' && typeof e.key==='string').slice(-60):[];   // v2.7.1: what cards in play have been used for, this turn and once in the game
   state.cryptDrawHistory=Array.isArray(d.cryptDrawHistory)?[...d.cryptDrawHistory]:[];
   state.discardHistory=Array.isArray(d.discardHistory)?[...d.discardHistory]:[];
   state.masterBonus=d.masterBonus||0; state.due=dueOf(d.due);
@@ -19928,7 +19961,7 @@ function buildPub(){
                host:c.host||undefined,
                actSt:c.actSt||undefined, _avSeq:c._avSeq||undefined,
                attached:c.attached.length?[...c.attached]:undefined,
-               path:c.path||undefined, sup:c.sup||undefined };
+               path:c.path||undefined, sup:c.sup||undefined, born:c.born && !c.faceDown ? c.born : undefined };
     }).filter(Boolean))
   };
 }
@@ -21998,7 +22031,7 @@ function giveCard(c, seat, cid, rx, ry, actor, then){       // v2.6.194: the giv
   mpSend({ t:'give', seat, gid:_gid,
            attachTo: cid,
            rx, ry,
-           card:{ name:c.name, kind:c.kind, faceDown:false,
+           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
                   counters:[...c.counters], owner:c.owner||'' } });
   const _rn=(net.roster.find(p=>p.seat===seat)||{}).name||('Seat '+seat);   // cross-table play animation: clone + recipient arrow, like any normal play
@@ -22018,7 +22051,7 @@ function giveBack(c){   // v2.5.62 (backlog 2.4.a, Johan's design): BOTH parties
   const _gid=mintGid();   // v2.6.45: monotonic gid
   giveAsk({ id:c.id, att:null, gid:_gid, seat:pp.seat });
   mpSend({ t:'give', seat:pp.seat, gid:_gid, attachTo:null, rx:0.5, ry:0.55,
-           card:{ name:c.name, kind:c.kind, faceDown:false,
+           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
                   counters:[...c.counters], owner:ow } });   // owner preserved: on their client the card self-describes as fully theirs again
   log('Gives '+cardRef(c)+' back to <b>'+esc(ow)+'</b>.');
@@ -22045,7 +22078,7 @@ function hotInjectCard(seat, cd, hostCid){
     if(host){ x=host.x|0; y=host.y|0; attached=true; host.attached=Array.isArray(host.attached)?host.attached:[]; if(host.attached.indexOf(cd.id)<0) host.attached.push(cd.id); tgtInfo={name:host.name, kind:host.kind, faceDown:!!host.faceDown}; }
     o.cards.push({ id:cd.id, name:cd.name, kind:cd.kind, zone:'ready', x, y, z:o.topZ,
                    locked:!!cd.locked, faceDown:!!cd.faceDown, blood:cd.blood|0, blue:cd.blue|0, green:cd.green|0,
-                   counters:Array.isArray(cd.counters)?[...cd.counters]:[], host:attached?hostCid:null, attached:[], controller:null, owner:cd.owner||undefined, actSt:null });
+                   counters:Array.isArray(cd.counters)?[...cd.counters]:[], born:cd.born||undefined, converted:cd.born && cd.kind==='crypt' ? true : undefined, host:attached?hostCid:null, attached:[], controller:null, owner:cd.owner||undefined, actSt:null });
     o.zones=o.zones||{}; o.zones.ready=(o.zones.ready||[]).concat(cd.id);
     net.hot.boards[seat]=JSON.stringify(o);
   }catch(e){ return null; }
@@ -22073,7 +22106,7 @@ function hotPullCard(seat, cid, requireOwner){
     if(i<0) return null;
     const k=arr[i];
     if(requireOwner!=null && (k.owner||null)!==requireOwner) return null;
-    data={ name:k.name, kind:k.kind, blood:k.blood|0, blue:k.blue|0, green:k.green|0,
+    data={ name:k.name, kind:k.kind, born:k.born||undefined, blood:k.blood|0, blue:k.blue|0, green:k.green|0,
            counters:Array.isArray(k.counters)?[...k.counters]:[], locked:!!k.locked, faceDown:!!k.faceDown,
            owner:k.owner||null, host:k.host||null, x:k.x|0, y:k.y|0 };
     if(k.host){ const h=arr.find(z=>z.id===k.host); if(h && Array.isArray(h.attached)){ const hi=h.attached.indexOf(cid); if(hi>-1) h.attached.splice(hi,1); } }   // detach from host on the private board
@@ -22223,7 +22256,7 @@ function giveHot(seat, hostCid, rx, ry, c, actor){           // hotseat give: no
   let attached=false, tgtInfo=null;
   const _actorC=actor||null;                          // v2.6.194: the minion that plays it, when a minion does
   const _actor=_actorC ? fxCardInfo(_actorC) : null;
-  const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
+  const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, born:c.born||undefined, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
   if(!_inj) return false;                              // unreadable board JSON -> abort; nothing changed
   attached=_inj.attached; tgtInfo=_inj.tgtInfo; x=_inj.x; y=_inj.y;
   const _step=undoStep(); (_step.gives=_step.gives||[]).push({ seat, cid:id, id:c.id, name:c.name, kind:c.kind });   // reversed by pulling the card back off the opponent's board (undoGiven)
@@ -23473,14 +23506,10 @@ function toggleLockSelected(){
   state.selected.forEach(id=>{ const c=state.cards.get(id); if(c && COUNTER_ZONES.includes(c.zone) && !c.locked) anyUnlocked=true; });
   groupLock(anyUnlocked);
 }
-function convertCardKind(c, toCrypt){
-  pushUndo();
-  const n=cardRefCap(c);
-  c.kind=toCrypt?'crypt':'lib';
-  c.converted=toCrypt||undefined;
-  c.el.classList.toggle('kcrypt', toCrypt);
-  c.el.classList.toggle('klib', !toCrypt);
-  const bi=c.el.querySelector('img.backimg'); if(bi) bi.src=toCrypt?BACKS.crypt:BACKS.lib;
+function convertCardKind(c, toCrypt){                     // by hand. v2.7.1: what the card says of the minion it becomes, with the clan and the sect of the vampire that is selected
+  pushUndo(); const n=cardRefCap(c), F=toCrypt ? useCard(c.name) : null, b=F && RULES.inplay.becomes(_useF.lib, Object.assign(F, { at:useLevel(c) })), s=stgPick();
+  if(toCrypt && b){ useBear(c, b, s && s!==c ? s : null); return; }
+  if(toCrypt) useKind(c, 'crypt'); else useUnborn(c);
   updateMyClan(); layout(); schedulePush();
   log(n+(toCrypt?' converted to a vampire.':' reverted to a library card.'));
 }

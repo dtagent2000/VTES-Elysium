@@ -12,7 +12,7 @@
      - (v2.6.173) client/SHA256SUMS holds the current SHA-256 of every release file of ours
        (sha256sums.js writes it; the bot bundle is not ours and is not listed)
      - (monorepo, 12 Oct 2026) the repository ROOT is the download: every root file must be a
-       byte copy of client/<name> (ours) or of bot/<name> (the eight bundle files) -- the rule
+       byte copy of client/<name> (ours) or of bot/<name> (the ten bundle files) -- the rule
        in the root CLAUDE.md, asserted instead of promised
    Born from the false-green lesson (a month-stale server hid in the snapshot)
    and the day the cleanup took split_client.py with it.
@@ -112,7 +112,7 @@ const ROOT_ONLY = new Set(['CLAUDE.md', 'README.md', 'LICENSE']);   // 23 Nov 20
 // The bot bundle is the ONLY thing the root takes from bot/. Everything else must equal client/ --
 // bot/ also carries read-only copies of OUR server, client and protocol, and a stale root server
 // matching bot/'s old copy must not pass as current.
-const BOT_BUNDLE = new Set(['elysium-bot.js', 'elysium-cardfx.json', 'elysium-cardfx.js', 'elysium-twd-profile.json', 'elysium-twd-profile.js',
+const BOT_BUNDLE = new Set(['elysium-bot.js', 'elysium-cardfx.json', 'elysium-cardfx.js', 'elysium-cards.json', 'elysium-cards.js', 'elysium-twd-profile.json', 'elysium-twd-profile.js',
                             'elysium-twd-archetypes.json', 'elysium-twd-archetypes.js', 'START-HERE-BOTS.html']);
 // When this directory is the monorepo's client/ (a parent with CLAUDE.md, bot/ and client/), every
 // regular file at the root must equal client/<name> or bot/<name> byte for byte. Root-only files

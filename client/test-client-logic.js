@@ -3547,7 +3547,7 @@ test('v2.6.140 the Stolen read-out follows bot v0.6.196\'s steal rule: a dodge O
 });
 test('v2.6.140 the .js twins a local-file table reads (elysium-twd-profile.js / elysium-twd-archetypes.js, bot v0.6.195) carry exactly the JSONs\' data under the names the client reads -- when the bot project\'s release sits beside the suite (skips loudly otherwise)', () => {
   const fs = require('fs'), path = require('path'), vm = require('vm');
-  const pairs = [['elysium-twd-profile', 'ELYSIUM_TWD_PROFILE', 'cards'], ['elysium-twd-archetypes', 'ELYSIUM_TWD_ARCHETYPES', 'archetypes'], ['elysium-cardfx', 'ELYSIUM_CARDFX', null]];
+  const pairs = [['elysium-twd-profile', 'ELYSIUM_TWD_PROFILE', 'cards'], ['elysium-twd-archetypes', 'ELYSIUM_TWD_ARCHETYPES', 'archetypes'], ['elysium-cardfx', 'ELYSIUM_CARDFX', null], ['elysium-cards', 'ELYSIUM_CARDS', 'cards']];
   let ran = 0;
   for (const [base, glob, key] of pairs) {
     const js = path.join(__dirname, base + '.js'), json = path.join(__dirname, base + '.json');
@@ -3559,7 +3559,7 @@ test('v2.6.140 the .js twins a local-file table reads (elysium-twd-profile.js / 
     if (key) assert(sb[glob][key], base + ': the shape the client checks (' + key + ')');
     ran++;
   }
-  if (ran) console.log('       (' + ran + ' of 3 twin pairs checked)');
+  if (ran) console.log('       (' + ran + ' of 4 twin pairs checked)');
 });
 test('v2.6.139 the knowledge layer reaches every browser bot: both spawn paths hand over twdProfile / twdArchetypes from ONE loader; http fetches the two JSONs beside cardfx, file:// injects .js siblings; the server serves the JSONs', () => {
   const html = require('fs').readFileSync(CLIENT, 'utf8');
@@ -3568,7 +3568,7 @@ test('v2.6.139 the knowledge layer reaches every browser bot: both spawn paths h
   const L = html.slice(html.indexOf('function hotLoadBotRes'), html.indexOf('/* ---------- v2.6.99 (Johan): ONLINE bots'));
   for (const nm of ['elysium-twd-profile.json', 'elysium-twd-archetypes.json', 'elysium-twd-profile.js', 'elysium-twd-archetypes.js', 'ELYSIUM_TWD_PROFILE', 'ELYSIUM_TWD_ARCHETYPES']) assert(L.indexOf(nm) > 0, 'the loader knows ' + nm);
   const srv = require('fs').readFileSync(require('path').join(__dirname, 'elysium-server.js'), 'utf8');
-  assert(/new Set\(\['\/elysium-bot\.js', '\/elysium-cardfx\.json', '\/elysium-twd-profile\.json', '\/elysium-twd-archetypes\.json'\]\)/.test(srv), 'srv-2.6.43 serves both JSONs on the exact-match route');
+  assert(/new Set\(\['\/elysium-bot\.js', '\/elysium-cardfx\.json', '\/elysium-cards\.json', '\/elysium-cards\.js', '\/elysium-twd-profile\.json', '\/elysium-twd-archetypes\.json'\]\)/.test(srv), 'srv-2.6.43 serves both JSONs on the exact-match route, srv-2.7.1 the shared card file as well');
 });
 testA('v2.6.139 hotLoadBotRes over http: three fetches (cardfx + profile + archetypes), each shape-checked, a missing or misshapen one is null and never fatal', async () => {
   const served = { 'elysium-cardfx.json': { fxv: 1 }, 'elysium-twd-profile.json': { cards: { 'Bum\'s Rush': [0.5] }, clans: {} }, 'elysium-twd-archetypes.json': { archetypes: [{ name: 'Lawfirm' }] } };

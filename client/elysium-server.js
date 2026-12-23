@@ -770,6 +770,12 @@ function watchReply(sock, room, w){
 const MAX_PILE = 250, MAX_PUB_CARDS = 400;
 
 function cleanSym(s){ return cleanCard(s).replace(/["']/g,''); }   // srv-2.6.47: a clan or path name never holds a quote
+function cleanBorn(b){                                             // srv-2.7.1: { kind: 'vampire' | 'ally', cap, clan, sect, disc }, on a card of a board and on one that is given
+  if(!b || typeof b !== 'object' || Array.isArray(b) || !/^(?:vampire|ally)$/.test(b.kind)) return undefined;
+  const word = s => typeof s === 'string' ? cleanSym(s).slice(0, 40) || undefined : undefined;
+  return { kind: b.kind, cap: Number.isFinite(+b.cap) && b.cap !== null ? Math.max(0, Math.min(20, Math.round(+b.cap))) : undefined, clan: word(b.clan), sect: word(b.sect),
+           disc: Array.isArray(b.disc) ? b.disc.slice(0, 12).filter(d => typeof d === 'string' && /^[a-z]{3,6}$/i.test(d)) : undefined };
+}
 function expandDeck(list){
   const out = [];
   if(Array.isArray(list)) for(const e of list){
@@ -856,6 +862,7 @@ function sanitizePub(pub, keepHidden){
       actSt: (c.actSt === 'played' || c.actSt === 'resolved') ? c.actSt : undefined,             // v2.5.62: Played-tab action batching for opponents' cards (client sent it; whitelist dropped it)
       _avSeq: (Number.isFinite(+c._avSeq) && +c._avSeq > 0) ? Math.round(+c._avSeq) : undefined, // v2.5.62: wall-clock play order — the cross-seat Played-tab interleave was broken online without it
       path: c.path ? (cleanSym(String(c.path)).slice(0, 40) || undefined) : undefined,          // v2.5.62: chosen-path badge on remote cards (crypt-only + chosen-only enforced client-side per the v2.5.72 merge decision)
+      born: (c.faceDown && !keepHidden) ? undefined : cleanBorn(c.born),                         // srv-2.7.1: a library card that has become a minion (The Embrace): what it counts as
       sup: (typeof c.sup === 'string' && /^[a-z]{3}$/i.test(c.sup)) ? c.sup.toLowerCase() : undefined // v2.5.62: superior-discipline trigram badge on remote library cards
     });
   }
@@ -950,7 +957,7 @@ function tallyCombat(m, prev){
   for(const k of TALLY_CMB_KEYS) out[k] = (k in m) ? f[k](m[k]) : (base[k] === undefined ? TALLY_CMB0[k] : base[k]);
   return out;
 }
-const BOT_STATICS = new Set(['/elysium-bot.js', '/elysium-cardfx.json', '/elysium-twd-profile.json', '/elysium-twd-archetypes.json']);   // srv-2.6.28 + srv-2.6.43: the hosted bot files, EXACT req.url match (see the route)
+const BOT_STATICS = new Set(['/elysium-bot.js', '/elysium-cardfx.json', '/elysium-cards.json', '/elysium-cards.js', '/elysium-twd-profile.json', '/elysium-twd-archetypes.json']);   // srv-2.6.28 + srv-2.6.43: the hosted bot files, EXACT req.url match (see the route)
 /* srv-2.6.43 (the bot project's spec-bot-tempo-2026-09-27): the table's BOT TEMPO. The players' main
    complaint about bots is the wait -- every block, reaction, vote and combat step a bot asks a human runs on
    a fixed clock. The humans own that clock now: any seated human may set it, at any time, and it applies to
@@ -1288,6 +1295,7 @@ const GAME_HANDLERS = {
       blood: ci(card.blood), blue: ci(card.blue), green: ci(card.green),
       counters: Array.isArray(card.counters) ? card.counters.slice(0, 12).map(cleanCard).filter(Boolean) : [],
       owner: cleanName(card.owner) || p.name,                       // auto-stamp the giver (srv-2.6.47: a name, cleaned like one)
+      born: cleanBorn(card.born),                                   // srv-2.7.1
       attachTo: m.attachTo ? (cleanId(String(m.attachTo)) || null) : null,   // srv-2.6.47: a card id
       rx: typeof m.rx === 'number' ? Math.max(0, Math.min(1, m.rx)) : null,
       ry: typeof m.ry === 'number' ? Math.max(0, Math.min(1, m.ry)) : null
@@ -2272,7 +2280,10 @@ const srv = http.createServer((req, res) => {
     /* srv-2.6.43: + the knowledge layer's data (bot v0.6.187 / v0.6.192): elysium-twd-profile.json and
        elysium-twd-archetypes.json. In node the bot reads them beside itself; in a browser the client fetches
        them from here and hands them to the bot (twdProfile / twdArchetypes). Still an exact Set.has(req.url) --
-       nothing decoded, nothing pattern-matched -- and still purged at the edge on deploy (four URLs now).  */
+       nothing decoded, nothing pattern-matched -- and still purged at the edge on deploy (four URLs now).
+       srv-2.7.1: + the shared card file, elysium-cards.json (what every card does, line by line, from the bot
+       project's release): the page asks for it when cards lie on a table, bots or no bots, and works without it.
+       Its .js twin is what a page opened from disk reads. */
     const nm = req.url.slice(1);
     fs.readFile(path.join(__dirname, nm), (err, data) => {
       if(err){ res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('Not found'); return; }

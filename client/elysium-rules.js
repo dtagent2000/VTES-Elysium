@@ -2043,6 +2043,16 @@ const RULES=(function(){
     function wordsOf(R, x){ let L=arr(x.s).map(i=>R.S[i]).filter(Boolean); while(L.length>1 && LABELLED.test(L[0])) L=L.slice(1); return (L.length ? L : R.S).join(' ').replace(/\s+/g,' ').trim(); }   // the card's own words for a line, without what it is ('Unique location.', 'Ghoul with 2 life.') before them
     function unsaid(R, x){ const L=arr(x.rest).map(i=>R.S[i]).filter(Boolean); return L.length ? L.join(' ').replace(/\s+/g,' ').trim() : wordsOf(R, x); }   // ... and those that say more than the line does; nobody has said which: all of them
 
+    /* ---- a library card that becomes a minion ----
+       'Put this card in play. It becomes a 1-capacity (non-unique) Camarilla vampire of the same clan as the acting vampire and cannot perform actions this turn.' becomes(lib, c), c: { text, types, name, at } -> null, or
+       { kind: 'vampire' | 'ally', cap, life, sect, clan, disc, unique, clanOf / sectOf / likeOf: its clan, its sect, its Disciplines and capacity are those of the vampire that made it, waits: it cannot act this turn, later: only
+       once something has happened }. It is a vampire in the uncontrolled region too [RTR 19990712], and an action card in the ash heap [LSJ 20020115]. */
+    function becomes(lib, c){
+      const at=arr(c.at), hit=linesOf(lib, c).L.map(x=>x.l).filter(l=>!arr(l.at).length || (l.any ? arr(l.at).some(d=>at.indexOf(d)>=0) : arr(l.at).join('+')===at.join('+'))).map(l=>({ l, e:doesOf(l).find(z=>z.do==='is' && z.to==='card' && /^(?:vampire|ally)$/.test((z.a||{}).kind||'')) })).find(z=>z.e); if(!hit) return null;
+      const a=hit.e.a, t=String(c.text||''), s=(/(?:\b(?:it|this card)(?: then)? (?:becomes|represents)\b|\bturn this card into\b)[^.]*/i.exec(t)||[t])[0], num=w=>{ const m=new RegExp('\\b(\\d+)[- ]'+w+'\\b','i').exec(s)||new RegExp('\\b(\\d+)[- ]'+w+'\\b','i').exec(t); return m ? +m[1] : undefined; }, like=w=>new RegExp('\\bsame (?:[\\w, ]+(?:,| and) )?'+w+'\\b','i').test(s+' '+arr(a.left).join(' '));
+      return { kind:a.kind, cap:a.kind==='vampire' ? (a.min!==undefined && a.min===a.max ? a.min : num('capacity')) : undefined, life:a.kind==='ally' ? num('life') : undefined, sect:arr(a.sects)[0]||null, clan:arr(a.clans)[0]||null, disc:arr(a.disc).slice(), unique:a.unique===true, clanOf:a.same==='clan' || like('clan'), sectOf:a.same==='sect' || like('sect'), likeOf:like('Disciplines'), waits:/\bcannot (?:act|perform actions) this turn\b/i.test(t), later:hit.l.on!=='holds' };
+    }
+
     /* ---- the table ---- */
     const seatsOf=W=>arr(W.T && W.T.live).slice().sort((a, b)=>a-b), seatOf=(W, s)=>(W.seats||{})[s]||{}, cardsOf=(W, s)=>arr(seatOf(W, s).cards), ctlOf=c=>c.ctl||c.seat, onTable=z=>z==='ready' || z==='torpor';
     const cardAt=(W, seat, cid)=>cid ? cardsOf(W, seat).find(k=>k.id===cid)||null : null, hostOf=(W, c)=>c && c.host ? cardAt(W, c.seat, c.host) : null, same=(a, b)=>!!a && !!b && a.id===b.id && a.seat===b.seat;
@@ -2123,7 +2133,7 @@ const RULES=(function(){
     }
 
     /* ---- whom a word of `to`, `from` or `is.who` means: { seat, c } a card, { seat } a Methuselah, { all: true } everybody, null: there is none now, undefined: nobody can say ----
-       q: { me: the Methuselah who uses the line (of a `then` or `holds` line: who controls the card), c: the card, by: the minion that uses it, aim: whom it was used at } */
+       q: { me: the Methuselah who uses the line (of a `then` or `holds` line: who controls the card), c: the card, by: the minion that uses it, aim: whom it was used at, they: the Methuselah whom a line about 'each Methuselah' speaks of } */
     function refOf(W, word, q){
       const at=k=>k ? { seat:k.seat, c:k } : null, s=n=>n ? { seat:n } : null, a=W.a, bearer=hostOf(W, q.c)||(q.c && q.c.m ? q.c : null); switch(word){
         case undefined: case 'self': return q.by ? at(q.by) : q.c && q.c.m ? at(q.c) : s(q.me); case 'card': return at(q.c); case 'bearer': return at(bearer); case 'me': return s(q.me); case 'player': return q.c && q.c.by ? refOf(W, 'aim', { aim:q.c.by }) : undefined; case 'prey': return s(preyOf(W.T, q.me)); case 'predator': return s(predatorOf(W.T, q.me));
@@ -2304,16 +2314,16 @@ const RULES=(function(){
     /* ---- what it does ----
        Plain operations, and what is left for the player's own hands. Only what the file says plainly is one:
          { op: 'lock' | 'unlock' | 'burn' | 'torpor' | 'rescue' | 'wake' | 'attempt', seat, cid } · { op: 'blood' | 'life', seat, cid, n } · { op: 'pool', seat, n } · { op: 'counter', seat, cid, n | set, of } · { op: 'move', of, n, from, to } · { op: 'control', seat, cid, to, for } ·
-         { op: 'draw', seat, n, from } · { op: 'discard', seat, n, of } · { op: 'edge', seat } · { op: 'fight', a, b } · { op: 'ends' } · { op: 'cancel', of, free } · { op: 'phase', what, n } (phase actions spent) · { op: 'conviction' | 'ash', .. }
+         { op: 'draw', seat, n, from } · { op: 'discard', seat, n, of } · { op: 'edge', seat } · { op: 'fight', a, b } · { op: 'ends' } · { op: 'cancel', of, free } · { op: 'phase', what, n } (phase actions spent) · { op: 'conviction' | 'ash', .. } · { op: 'become', seat, cid } (the card is a minion now)
        and numbers for the action, the referendum or the combat under way: { k: 'stealth' | 'intercept' | 'bleed' | 'votes' | 'strength' | 'hand' | 'prevent' | 'maneuver' | 'press' | 'strikes' | 'strike' .., n, to: [ .. ] }. */
     const NUMS={ stealth:1, intercept:1, bleed:1, votes:1, strength:1, hand:1, capacity:1, prevent:1, maneuver:1, press:1, strikes:1, strike:1, damage:1, cost:1, level:1, abstain:1, cannot:1, range:1 }, NOBODY=/^(?:strikes?|maneuver|press|prevent|range)$/, WORDY=/^(?:cost|level|cannot|damage|capacity)$/;
     const OF_WHOM={ 'you control':'mine', 'your prey controls':'prey', 'controlled by your prey':'prey', 'your predator controls':'predator', 'controlled by your predator':'predator', 'controlled by the target methuselah':'target', 'controlled by other methuselahs':'others', 'in play':'all' };
     function perOf(W, p, q, can){                                                                 // 'per ready titled vampire you control': how many there are; null: nobody can count it. can: only whether it can be counted at all
       const it=hostOf(W, q.c||{})||q.c; let m; if(/^counters?(?: on (?:this card|it))?$/.test(p)) return can || int(q.c && q.c.ctr); if(/^cop(?:y|ies)\b/.test(p)) return can || cardsOf(W, ctlOf(q.c)).filter(z=>z.name===q.c.name && onTable(z.zone) && !z.faceDown).length;
-      if((m=/^(?:life|blood)(?: above (\d+))? it has$/.exec(p))) return can || Math.max(0, int(it && it.blood)-int(m[1])); m=/^(.+?) (you control|your (?:prey|predator) controls|controlled by (?:your prey|your predator|the target Methuselah|other Methuselahs)|in play|(?:on it|it has))$/.exec(p); if(!m) return null;
+      if((m=/^(?:life|blood)(?: above (\d+))? it has$/.exec(p))) return can || Math.max(0, int(it && it.blood)-int(m[1])); if(/^victory points? they have$/.test(p)) return can || (q.they && seatOf(W, q.they).vp!==undefined ? int(seatOf(W, q.they).vp) : null); m=/^(.+?) (you control|they control|your (?:prey|predator) controls|controlled by (?:your prey|your predator|the target Methuselah|other Methuselahs)|in play|(?:on it|it has))$/.exec(p); if(!m) return null;
       if(/^(?:on it|it has)$/.test(m[2]) && /^[A-Z]\w+$/.test(m[1])) return can || cardsOf(W, it.seat).filter(z=>z.host===it.id && z.name===m[1]).length+arr(it.marks).filter(z=>String(z).toLowerCase()===m[1].toLowerCase()).length;            // 'for each Orun it has': cards of that name on it, or counters
       const w=want(m[1].replace(/\bcards?$/,'card')); if(!w || w.left) return null; if(can) return true; const thingly=w.kind==='other', f=Object.assign({}, w, { kind:!thingly ? w.kind : THINGS[w.what] ? w.what : 'card', words:arr(w.words).concat(thingly && !THINGS[w.what] ? [w.what] : []), side:own(OF_WHOM, m[2].toLowerCase()) ? OF_WHOM[m[2].toLowerCase()] : 'all', torpor:w.zone==='torpor' ? true : undefined }); delete f.zone; delete f.what; if(!f.words.length) delete f.words;
-      if(/^(?:on it|it has)$/.test(m[2])) return cardsOf(W, it.seat).filter(z=>z.host===it.id && !z.faceDown && !fits(W, f, { seat:z.seat, c:z }, Object.assign({}, q, { base:q.me })).no.length).length; return countOf(W, f, q);
+      if(/^(?:on it|it has)$/.test(m[2])) return cardsOf(W, it.seat).filter(z=>z.host===it.id && !z.faceDown && !fits(W, f, { seat:z.seat, c:z }, Object.assign({}, q, { base:q.me })).no.length).length; if(m[2]==='they control') return !q.they || !seatOf(W, q.they).cards ? null : cardsOf(W, q.they).filter(z=>!z.half && !z.faceDown && onTable(z.zone) && !fits(W, Object.assign({}, f, { side:'all' }), { seat:q.they, c:z }, Object.assign({}, q, { base:q.me })).no.length).length; return countOf(W, f, q);
     }
     function amount(W, n, q, x){                                                                   // a number, or null: nobody can count it here
       if(n===undefined) return 1; if(typeof n==='number') return n; if(n==='X' || n==='-X') return x===undefined || x===null ? null : n==='X' ? int(x) : -int(x); if(n && n.upTo!==undefined) return x===undefined || x===null ? null : int(x); if(!n || n.per===undefined) return null; const p=n.per;
@@ -2351,7 +2361,7 @@ const RULES=(function(){
         case 'move': { const from=T(e.from, 'from'), k=e.n==='all' ? 'all' : n; return !!from && !!to && from.length===1 && to.length===1 && k!==null && /^(?:blood|pool|counter|life)$/.test(String(e.of)) && put('move', { of:e.of, n:k, from:id(from[0]), to:id(to[0]) }); }
         case 'unlock': case 'lock': case 'burn': case 'torpor': case 'rescue': case 'wake': case 'attempt': return each(t=>{ if(t.c) put(e.do, id(t)); });
         case 'control': { const w=typeof e.of==='string' ? refOf(W, e.of, q) : null; return !!w && !!w.c && !!to && to.length===1 && !!to[0].seat && put('control', { seat:w.seat, cid:w.c.id, to:to[0].seat, for:e.for||null }); }
-        case 'draw': return n!==null && each(t=>put('draw', { seat:t.seat, n, from:e.from==='crypt' ? 'crypt' : 'library' })); case 'discard': return n!==null && each(t=>put('discard', { seat:t.seat, n, of:e.of||null }));
+        case 'is': return e.to==='card' && /^(?:vampire|ally)$/.test((e.a||{}).kind||'') && !e.if && put('become', id({ seat:q.c.seat, c:q.c })); case 'draw': return n!==null && each(t=>put('draw', { seat:t.seat, n, from:e.from==='crypt' ? 'crypt' : 'library' })); case 'discard': return n!==null && each(t=>put('discard', { seat:t.seat, n, of:e.of||null }));
         case 'fight': { const a=q.by||(q.c.m ? q.c : null); return !!a && !!to && to.length===1 && !!to[0].c && put('fight', { a:{ seat:a.seat, cid:a.id }, b:id(to[0]), queued:!!e.queued }); } case 'ends': return put('ends', {}); case 'cancel': return typeof e.of==='string' && put('cancel', { of:e.of, free:!!e.free });
         default: return false; }                                                                       // put, show, retarget, goesOn, pass, own ...: in the card's own words
     }
@@ -2407,11 +2417,11 @@ const RULES=(function(){
         && !(!mine.length && R.L.some(x=>x.more) && said())));                                         // a line that says less than its sentence ('rest'), and a number in the text that no line has: the file has missed it
     }
     function carries(W, seat, c){                                                                    // for this minion: its own text, the cards on it, and the cards in play that speak of others
-      return holdings(W, (e, k, h, q)=>{ const on=same(h, c), it=same(k, c); if(e.to==='bearer' || (e.to===undefined && h)) return on ? (q.by=c, {}) : null; if(e.to==='card' || (e.to===undefined && k.m)) return it ? (q.by=c, {}) : null; if(e.to==='foe') return same(foeOf(W, h||k), c) ? {} : null; if(e.to==='actor') return same(actor(W), c) ? {} : null; if(e.to==='blocker') return same(blocker(W), c) ? {} : null;
+      return holdings(W, (e, k, h, q)=>{ q.they=seat; const on=same(h, c), it=same(k, c); if(e.to==='bearer' || (e.to===undefined && h)) return on ? (q.by=c, {}) : null; if(e.to==='card' || (e.to===undefined && k.m)) return it ? (q.by=c, {}) : null; if(e.to==='foe') return same(foeOf(W, h||k), c) ? {} : null; if(e.to==='actor') return same(actor(W), c) ? {} : null; if(e.to==='blocker') return same(blocker(W), c) ? {} : null;
         if(!e.to || typeof e.to!=='object') return null; const r=fits(W, e.to, { seat, c }, q); return r.no.length ? null : { ask:r.ask }; });
     }
     function seatHas(W, seat){                                                                      // for a Methuselah: hand size, and what else is said of one
-      return holdings(W, (e, k, h, q)=>{ if(e.to && typeof e.to==='object'){ if(e.to.kind!=='seat') return null; const r=fits(W, e.to, { seat }, q); return r.no.length ? null : { ask:r.ask }; } if(e.to===undefined) return e.do==='hand' && q.me===seat ? {} : null; const t=refOf(W, e.to, q); return t && !t.c && (t.all || t.seat===seat) ? {} : null; });
+      return holdings(W, (e, k, h, q)=>{ q.they=seat; if(e.to && typeof e.to==='object'){ if(e.to.kind!=='seat') return null; const r=fits(W, e.to, { seat }, q); return r.no.length ? null : { ask:r.ask }; } if(e.to===undefined) return e.do==='hand' && q.me===seat ? {} : null; const t=refOf(W, e.to, q); return t && !t.c && (t.all || t.seat===seat) ? {} : null; });
     }
     /* ---- what a card says beyond the numbers of the moment ----
        A modifier, a reaction or a combat card gives numbers, and the page counts those as it is played (MODES, section 3). What else its `play` line says is its player's to see to, in the card's own words.
@@ -2446,7 +2456,7 @@ const RULES=(function(){
         const i=arr(l.s).find(z=>P.S[z] && TELLS.cannot.test(P.S[z])); out.push({ of, but:e.but||null, press:e.press||null, to:e.to==='each' || e.to==='foe' ? e.to : 'self', till:e.for, ifs:arr(e.if), txt:i===undefined ? '' : plain(P.S[i]) }); })); return out;
     }
     const here=(V, c)=>c && !c.half && cardAt(V, c.seat, c.id)||c;
-    return { cards, linesOf, knows, ready, beyond:(W, c, o)=>beyond(ready(W), c, o), bars, judge:(W, L, o)=>{ const V=ready(W); return allOf(V, L, doer(V, o), null); }, standing:(W, c)=>{ const V=ready(W); return standing(V, here(V, c)); }, uses:(W, me, o)=>uses(ready(W), me, o), needs:(W, me, u, p)=>needs(ready(W), me, u, p), doUse:(W, me, u, p)=>doUse(ready(W), me, u, p), befalls:(W, ev)=>befalls(ready(W), ev), carries:(W, s, c)=>{ const V=ready(W); return carries(V, s, here(V, c)); }, seatHas:(W, s)=>seatHas(ready(W), s),
+    return { cards, linesOf, becomes, knows, ready, beyond:(W, c, o)=>beyond(ready(W), c, o), bars, judge:(W, L, o)=>{ const V=ready(W); return allOf(V, L, doer(V, o), null); }, standing:(W, c)=>{ const V=ready(W); return standing(V, here(V, c)); }, uses:(W, me, o)=>uses(ready(W), me, o), needs:(W, me, u, p)=>needs(ready(W), me, u, p), doUse:(W, me, u, p)=>doUse(ready(W), me, u, p), befalls:(W, ev)=>befalls(ready(W), ev), carries:(W, s, c)=>{ const V=ready(W); return carries(V, s, here(V, c)); }, seatHas:(W, s)=>seatHas(ready(W), s),
       gist, gistOf, fits:(W, f, t, q)=>{ const V=ready(W); return fits(V, f, t && t.c ? Object.assign({}, t, { c:here(V, t.c) }) : t, q); }, wantOf, condOf:(W, x, q)=>condOf(ready(W), x, q), keyOf, wordsOf, wordsOn, rel, FILE_V };
   })();
 
