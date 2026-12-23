@@ -53,11 +53,11 @@ function canonFilter(f, o){
   if (q.other === false) delete q.other;
   return q;
 }
-function canonIf(list){ const out = [], put = list => list.forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); if (k === 'count' && isObj(v) && isObj(v.of)) v = Object.assign({}, v, { of: canonFilter(v.of) }); if (k === 'is' && isObj(v) && isObj(v.a) && (v.a.kind === 'minion' && Object.keys(v.a).length === 1)) return; if (k === 'is' && isObj(v.a)){ const j = out.findIndex(x => x.is && x.is.who === v.who && isObj(x.is.a) && Object.keys(x.is.a).every(z => v.a[z] === undefined || J(v.a[z]) === J(x.is.a[z]))); if (j >= 0){ out[j] = { is: { who: v.who, a: sortKeys(Object.assign({}, out[j].is.a, v.a)) } }; return; } }      // two conditions on one minion that do not contradict each other are one
+function canonIf(list){ const out = [], put = list => list.forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); if (k === 'at' && isObj(v)) v = canonFilter(v); if (k === 'count' && isObj(v) && isObj(v.of)) v = Object.assign({}, v, { of: canonFilter(v.of) }); if (k === 'is' && isObj(v) && isObj(v.a) && (v.a.kind === 'minion' && Object.keys(v.a).length === 1)) return; if (k === 'is' && isObj(v.a)){ const j = out.findIndex(x => x.is && x.is.who === v.who && isObj(x.is.a) && Object.keys(x.is.a).every(z => v.a[z] === undefined || J(v.a[z]) === J(x.is.a[z]))); if (j >= 0){ out[j] = { is: { who: v.who, a: sortKeys(Object.assign({}, out[j].is.a, v.a)) } }; return; } }      // two conditions on one minion that do not contradict each other are one
     out.push({ [k]: v }); }); });      // 'the acting minion is a minion' says nothing
   put([].concat(list || []));
   const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
-function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); if (isObj(q.of)) q.of = canonFilter(q.of); return q; }); }
+function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); for (const k of ['of', 'a', 'as']) if (isObj(q[k])) q[k] = canonFilter(q[k]); return q; }); }
 function canon(line){
   const l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
   if (l.at && !l.at.length) delete l.at; if (l.at) l.at = l.at.slice().sort();
@@ -78,7 +78,7 @@ function canon(line){
 /* ---- the fields a line is compared by, in the order the shared plan gives (part E, section 10) ---- */
 const FIELDS = ['at', 'any', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'dir', 'st', 'when', 'whose', 'early', 'if', 'lim'];
 const WORDS = ['stealth', 'intercept', 'bleed', 'strength', 'votes', 'hand', 'capacity', 'level', 'cost', 'blood', 'life', 'pool', 'counter', 'move', 'unlock', 'lock', 'wake', 'torpor', 'burn', 'control', 'rescue', 'put', 'draw', 'discard', 'show',
-  'fight', 'retarget', 'cannot', 'cancel', 'goesOn', 'attempt', 'pass', 'abstain', 'strike', 'ends', 'maneuver', 'press', 'strikes', 'prevent', 'damage', 'own'];
+  'fight', 'retarget', 'cannot', 'cancel', 'goesOn', 'attempt', 'pass', 'abstain', 'strike', 'ends', 'maneuver', 'press', 'strikes', 'prevent', 'damage', 'is', 'play', 'must', 'mpa', 'dpa', 'transfers', 'range', 'own'];
 function facts(line){   // { field: canonical JSON } ; an effect's facts under `fx:<word>`
   const l = canon(line), o = {};
   for (const k of FIELDS) if (l[k] !== undefined) o[k] = J(l[k]);
