@@ -32,8 +32,8 @@
     {"on":"play","at":["FOR","PRE"],"any":true,"s":[0,1,2,3],"who":{"other":"only","open":true},"req":{"path":"Cathari","kind":"vampire"},"when":"attempt","fx":[{"do":"lock","to":"blocker"},{"do":"lock"},{"do":"cancel","of":"attempt"},{"do":"cannot","for":"action","of":"block","to":"blocker"}]}
   ]},
   {"id":101706,"name":"Second Tradition: Domain","h":"c7be6f09","t":["react"], "lines": [
-    {"on":"play","s":[0,1],"req":{"raw":"prince or justicar","titles":["prince","justicar"],"kind":"vampire"},"when":"attempt","fx":[{"do":"intercept","n":2}]},
-    {"on":"play","s":[0,2,3],"who":{"locked":"only"},"req":{"raw":"prince or justicar","titles":["prince","justicar"],"kind":"vampire"},"price":{"blood":1,"fixed":1},"when":"action","early":true,"fx":[{"do":"unlock"},{"do":"attempt"},{"do":"intercept","n":2}]}
+    {"on":"play","s":[0,1],"req":{"raw":"prince or justicar","titles":["prince","justicar"],"kind":"vampire","sects":["Camarilla"]},"when":"attempt","fx":[{"do":"intercept","n":2}]},
+    {"on":"play","s":[0,2,3],"who":{"locked":"only"},"req":{"raw":"prince or justicar","titles":["prince","justicar"],"kind":"vampire","sects":["Camarilla"]},"price":{"blood":1,"fixed":1},"when":"action","early":true,"fx":[{"do":"unlock"},{"do":"attempt"},{"do":"intercept","n":2}]}
   ]},
   {"id":100518,"name":"Deflection","h":"8e27ceb6","t":["react"], "lines": [
     {"on":"play","at":["dom"],"s":[0,1,2],"price":{"blood":1},"aim":{"raw":"another Methuselah other than the acting minion's controller","kind":"seat","side":"others","notside":"actor","for":true},"when":"declined","if":[{"act":"bleed"},{"atMe":true}],"fx":[{"do":"lock"},{"do":"retarget","to":"aim"}]},

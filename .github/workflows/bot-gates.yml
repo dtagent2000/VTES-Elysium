@@ -134,13 +134,14 @@ jobs:
       - name: cardfx against KRCG (test-cardfx)
         if: ${{ !cancelled() }}
         run: node test-cardfx.js
-      - name: "The card file (cards/): its tools' self-tests, then the file made again from its pins: the same bytes (planning/SPEC-A-cards.md, section 7)"
+      - name: "The card file (cards/): its tools' self-tests, the file made again from its pins (the same bytes), and no new mark of the print against the line (planning/SPEC-A-cards.md, section 7)"
         if: ${{ !cancelled() }}
         run: |
-          for t in defs readings build read; do node cards/$t.js --self-test || exit 1; done
+          for t in defs readings build read lint; do node cards/$t.js --self-test || exit 1; done
           z="$RUNNER_TEMP/zero"; mkdir -p "$z/data"   # the definitions at the pin (cards/pins.json has their checksum; third-party data, fetched, never committed)
           curl -fsSL --retry 3 -o "$z/data/defs.json" "https://raw.githubusercontent.com/lionel-panhaleux/zero-vtes/$(node -p "require('./cards/pins.json').zero.commit")/data/defs.json"
           node cards/build.js --check --zero "$z"
+          node cards/lint.js --check
       - name: The precons against KRCG (gen-precon --check)
         if: ${{ !cancelled() }}
         run: node gen-precon.js --check
