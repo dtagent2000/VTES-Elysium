@@ -11,18 +11,18 @@ a combat with an id, an Undo play by play. The lines are the same as before, wit
 1. **Say so:** `play: n` in `create` and in every `join`, the last step of the spec's section 8 that you read. It stands in the roster (`players[].play`), and `joined` answers with `play: true` when the field gets through (a room on srv-2.7.0, and the hotseat's bridge).
    **From `play: 3` on two things change on our side.** We no longer count your minion's lost intercept for you: *allies*, *the younger*, a sect or a name lose it on **your** counter (`term`, `kind: 'malus'`, `of` or `tg`). And Hard Case goes out as `end`, `kind: 'combat'`: you begin no combat.
 2. **Hand `m.play` on** from your `log` and `say` handlers; that is all the wire asks. `v` is 1, `seat` is the sender's.
-3. **An action is its `act`'s `id`.** The card's line comes first and names it in `on`. `st` is always there: set an untouched counter from it. The same id again is the same action, at the `tg` it has now -- also when the one who bounced it writes it, so its number may begin with another seat.
+3. **An action is its `act`'s `id`.** The card's line comes first and names it in `on`. `st` is always there: set an untouched counter from it. The same id again is the same action, at the `tg` it has now -- also when the one who bounced it writes it, so its number may begin with another seat, and there is no `by`.
    It is directed when `tg` is somebody else's.
 4. **An `on` you do not know, in a combat, is that combat's id.** The `fight` may come a line later.
 5. **An `over`, a `fight` or an `end` may ride on a line about something else**, because a page writes no line for an event's sake. Compare names only where the line is about the play: `action` `act` `modifier` `reaction` `combat` `master` `event` `use` `block`. A `vote` with `by` stands in a line that names the Methuselah.
 6. **`over` may be missing, late, or come twice** (`blocked`, then `ended`: the later word). A new `act` of the same seat, its phase or its pass ends the action too, as today.
-7. **A No is about `re`.** One whose `on` is another action than yours came too late: drop it. Without `on` it answers what stands, as today: the acting side wrote no events. So it pays to write your own first.
-8. **`undo` strikes the play `re`**, not what you have answered in the meantime. Terms go with their card.
+7. **A No is about `re`.** One whose `on` is another action than yours came too late: drop it. Without `on` it answers what stands, as today: the acting side wrote no events. So it pays to write your own first. Without `re` it answers a card that had no event, yours for one; and a card that cancels another says which only when that one had an event.
+8. **`undo` strikes the play `re`**, if it is the sender's own, and not what you have answered in the meantime. Terms go with their card. **Keep a play under its id and its `seat`** (the bounce in point 3 is the one exception), and forget all of them when a match is loaded or a new one is dealt.
 9. `cost` is what was paid; it is missing when the player pays by hand.
 
 ## 3. When you write
-The same field on your `log` and `say`; leave out `v` and `seat`. The Stage takes from it, before the line: the minion and its id, the card and the level, the target, `n`, `st` (the block counter opens with it), the same action under its old id, `over`, `undo`, votes, terms, `end`, a queued `fight`.
-`refuse` with `re` = the person's play stands at the button they pressed (codes the Stage has words for: `one-attempt`, `one-block`, `too-late`, `late`, `unknown`; any other is shown with its hyphens as spaces). When a clock has run out, `no` with `tg` the silent one is yours to write; the Stage reads it as said by you.
+The same field on your `log` and `say`; leave out `v` and `seat`. Numbers as numbers (`"n":"2"` is dropped); a target's `name` with its `cid`, or it is dropped; `by` with its `cid`, and only for a minion of your own. The Stage takes from it, before the line: the minion and its id, the card and the level, the target, `n`, `st` (the block counter opens with it), the same action under its old id, `over`, `undo`, votes, terms, `end`, a queued `fight`.
+`refuse` with `re` = the person's play stands at the button they pressed (codes the Stage has words for: `one-attempt`, `one-block`, `too-late`, `late`, `unknown`; any other is shown with its hyphens as spaces). When a clock has run out, `no` with `tg` the silent one is yours to write; the Stage reads it as that seat's word. Our page writes none: it has no clock on you, and the `over` on its player's *It resolves* speaks for whoever has said nothing.
 A contradiction in a name is logged here as `play-mismatch` and a new `p` as `play-unknown`, once per page in our error log. `CORE.cleanPlay(R, seat, play)` (`client/elysium-core.js`, also under Node) is what the relay leaves of your field: hold your examples to it.
 
 ## 4. Your rig: two lines
@@ -104,7 +104,7 @@ Direct Intervention was played.
 Arika (G2) plays Deflection [dom].
   {"v":1,"id":"1-9-3","seat":1,"on":"3-9-1","p":"reaction","by":{"cid":"c1","name":"Arika (G2)"},"card":{"cid":"c3","name":"Deflection"},"at":["dom"],"cost":{"b":1}}
 Phillipe Rigaud (G4) bleeds for 2. Target: Trainbot's pool.
-  {"v":1,"id":"3-9-1","seat":1,"p":"act","kind":"bleed","by":{"name":"Phillipe Rigaud (G4)"},"tg":[{"k":"seat","seat":2}],"n":2,"st":0}
+  {"v":1,"id":"3-9-1","seat":1,"p":"act","kind":"bleed","tg":[{"k":"seat","seat":2}],"n":2,"st":0}
 say 7 "Pass"
   {"v":1,"id":"1-9-4","seat":1,"on":"3-9-1","re":"3-9-2","p":"no","kind":"react"}
 ```

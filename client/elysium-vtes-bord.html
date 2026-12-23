@@ -6533,28 +6533,33 @@ const CORE=(function(){
      By its shape and never by a list of kinds: a kind of play that is new needs no new server, and it is the reader that says it does not know it
      (play-unknown). A key that is unknown, of the wrong type or outside its limits is dropped and never bent to fit: a bent number would be read
      as the truth. A field whose `p` or `id` has not the shape is dropped whole. The name of a card that lies face down, or of an uncontrolled
-     vampire, is taken away whatever the sender wrote -- from the board the room knows. */
+     vampire, is taken away, whatever the sender wrote, as far as the room knows the card: by its id, on the board of the seat that is named, or on
+     every board when none is; and a `by` or a `card` without an id by its name, on the sender's own copy of their board. A target without an id has no
+     name. A card that lies on no board yet is the sender's to keep to themselves: a play face down has no event. */
   const shape=(v, n)=>typeof v==='string' && v.length>0 && v.length<=n && /^[A-Za-z0-9_-]+$/.test(v) ? v : undefined;
-  const num=(v, lo, hi)=>{ const n=typeof v==='number' ? v : typeof v==='string' && /^-?\d{1,3}$/.test(v) ? +v : NaN; return Number.isInteger(n) && n>=lo && n<=hi ? n+0 : undefined; };
+  const num=(v, lo, hi)=>typeof v==='number' && Number.isInteger(v) && v>=lo && v<=hi ? v+0 : undefined;                          // a number is a number: "7" is of the wrong type, like every other text
   const isObj=v=>!!v && typeof v==='object' && !Array.isArray(v), list=v=>Array.isArray(v) ? v : [], some=o=>Object.keys(o).length ? o : undefined;
   const disc=v=>typeof v==='string' && /^(?:[a-z]{2,12}|[A-Z]{2,12})$/.test(v) ? v : undefined;                                  // dom, DOM; flight
   const set=(o, k, v)=>{ if(v!==undefined && v!==null && v!=='') o[k]=v; return o; };
-  function hidden(R, seat, cid){                                                            // does the board of that seat show this card without its name? A card that is not on the board the room knows hides nothing
-    const on=s=>{ const q=(R.players || [])[s-1], P=q && q.pub && Array.isArray(q.pub.cards) ? q.pub.cards : []; return P.find(c=>c && c.id===cid); };
-    let c=on(seat); if(!c && /^g/.test(cid)) (R.players || []).some((q, i)=>(c=on(i+1)));                                            // g...: a card that was given away has one id at both boards
-    return !!c && (!!c.faceDown || c.zone==='uncontrolled');
+  const boards=(R, s)=>s===undefined ? (R.players || []).map((q, i)=>i+1) : [s], isHid=c=>!!c.faceDown || c.zone==='uncontrolled';
+  const cards=(R, s, key)=>{ const q=(R.players || [])[s-1], P=q && q[key]; return P && Array.isArray(P.cards) ? P.cards.filter(Boolean) : []; };
+  function hidden(R, seat, cid){                                                            // does the board of that seat show this card without its name? Of every seat, when none is said, and for a card that was given away (g...): it has one id at both boards. A card that is on no board the room knows hides nothing
+    const on=s=>cards(R, s, 'pub').filter(c=>c.id===cid), own=on(seat); return own.length ? own.some(isHid) : /^g/.test(cid) && boards(R).some(s=>on(s).some(isHid));
   }
-  function ref(R, seat, v){                                                                 // { cid, name } of a minion or a card
+  function secret(R, seat, name){                                                           // a name without an id: is it that of a hidden card on the sender's own board, and of none that lies there in the open? The sender's copy (`own`) has the names. Another seat's board is never asked by name: the answer would tell the sender what lies there
+    const low=x=>cleanCard(x).toLowerCase(), L=cards(R, seat, 'own').filter(c=>low(c.name)===low(name)); return L.length>0 && L.every(isHid);
+  }
+  function ref(R, seat, v, mine){                                                           // { cid, name } of a minion or a card; mine: one of the sender's own, which may be known by its name alone (a card from the hand has no id yet). Any other name goes with its id or not at all
     if(!isObj(v)) return undefined;
-    const o={}, cid=cleanId(v.cid).slice(0, 16); set(o, 'cid', cid);
-    if(!(cid && hidden(R, seat, cid))) set(o, 'name', cleanCard(v.name));
+    const o={}, cid=cleanId(v.cid).slice(0, 16), name=cleanCard(v.name); set(o, 'cid', cid);
+    if(cid ? !boards(R, seat).some(s=>hidden(R, s, cid)) : mine && !secret(R, seat, name)) set(o, 'name', name);
     return some(o);
   }
   function target(R, seat, v){
     if(!isObj(v) || !shape(v.k, 12)) return undefined;
     const o={ k:v.k }; if(v.seat!==undefined){ const s=num(v.seat, 1, (R.players || []).length); if(s===undefined || R.players[s-1].spect) return undefined; o.seat=s; }
     if(v.k==='play'){ set(o, 'cid', shape(v.cid, 16)); return o.cid ? o : undefined; }                                                // the play it is at, by that play's id
-    Object.assign(o, ref(R, o.seat || seat, v)); if(v.k==='slot') delete o.name;                                                       // an uncontrolled region: never whose
+    Object.assign(o, ref(R, o.seat, v)); if(v.k==='slot') delete o.name;                                                               // no seat said: looked up on every board. An uncontrolled region: never whose
     return Object.keys(o).length>1 ? o : undefined;
   }
   const levels=v=>{ const L=list(v).slice(0, 3).map(disc).filter(Boolean); return L.length ? L : undefined; };
@@ -6569,7 +6574,7 @@ const CORE=(function(){
     if(!isObj(v) || !shape(v.id, 16) || !shape(v.p, 12)) return null;
     const o={ v:PLAY_V, id:v.id, seat };                                                      // `v` and `seat` are the relay's own words, whatever the sender wrote
     ['on','re'].forEach(k=>set(o, k, shape(v[k], 16)));
-    o.p=v.p; set(o, 'kind', shape(v.kind, 12)); set(o, 'by', ref(R, seat, v.by)); set(o, 'card', ref(R, seat, v.card));
+    o.p=v.p; set(o, 'kind', shape(v.kind, 12)); set(o, 'by', ref(R, seat, v.by, true)); set(o, 'card', ref(R, seat, v.card, true));
     set(o, 'at', levels(v.at)); ['m','o'].forEach(k=>set(o, k, num(v[k], 0, 9))); set(o, 'tg', targets(R, seat, v.tg));
     ['x','n','st'].forEach(k=>set(o, k, num(v[k], -99, 99))); set(o, 'cost', price(v.cost)); set(o, 'how', shape(v.how, 12)); set(o, 'of', filter(v.of));
     set(o, 'rd', num(v.rd, 1, 99)); set(o, 'pair', num(v.pair, 0, 9)); ['free','queued'].forEach(k=>{ if(v[k]===true) o[k]=true; }); set(o, 'why', shape(v.why, 16));
@@ -14785,7 +14790,7 @@ const MP_HANDLERS = {
     net.lobby=false; net.spect=false; net.muted=false;
     _lastPubSent=''; _openHandSent={};                              // cli-2.6.165 (C-12/13): a seat taken over or a match loaded -- the next push goes out whatever was sent before
     if(m.token){ net.token=m.token; mpStore({addr:net.addr, sec:net.sec, room:net.room, token:net.token, name:net.you}); }
-    net.turnSeat=m.turn||null;
+    net.turnSeat=m.turn||null; net.evMid=true;                       // v2.7.0: a seat taken up, or a match loaded, in the middle of a turn: what the seat has numbered in it this page does not know, unless it has counted it itself (evId)
     if(m.loaded){ net.turnNo=0; net.roundNo=1; }                    // v2.6.149: a loaded match is at ITS count, whatever this client counted before
     net.tnSync=true; tnAdopt(m.pub);                                // v2.6.149: a seat taken over or a match loaded -- the count from the board handed over, then from the others' boards until the next turn (the players rejoining a loaded match take theirs from joined.myPub)
     if(typeof m.matchEnd==='number') net.matchEnd=m.matchEnd;
@@ -15564,7 +15569,7 @@ function hotPushBoardNow(){
   const seat=(typeof mySeat==='function')?mySeat():0; if(!seat) return;
   let pub=null; try{ pub=buildPub(); }catch(_e){ return; }
   const _out=hotBridge.pubPublic(pub, seat), _js=JSON.stringify(_out);
-  hotBridge.zeroNote(seat, _out);
+  hotBridge.zeroNote(seat, _out, pub);
   if(_hotPubSent[seat]!==_js){ _hotPubSent[seat]=_js; hotFanOut({ t:'board', seat, who:(net.you||state.playerName||'You'), pub:_out }, seat); }   // cli-2.6.164 (B-11): sanitised as the server would. The ACTIVE seat's board: at a two-human hotseat each human's pub lands while they hold the device, exactly as each client pushes its own online
   refreshOpenHands();                                         // v2.6.159: an open hand toward the bots follows every board change, as schedulePush does online
 }
@@ -17566,13 +17571,13 @@ const hotBridge = {
   tally: null,               // the ONE table tally {mode,a,b,ph,rd[,duel]} -- the server's room.tally
   _out: {}, _vp: {},         // seat -> ousted / victory points -- the server's p.out / p.vp
   _outAt: {}, _zeroAt: {}, _actAt: 0,   // v2.6.197: when a seat went out, since when it is out of pool, when something new last began -- the server's p.outAt / p.zeroAt / room.actAt (srv-2.6.57)
-  _pub: {}, _step: {},       // v2.7.0: the last board of each seat as the table has it (the server's p.pub), and the last step of the play event that a seat reads (its p.play)
+  _pub: {}, _own: {}, _step: {},   // v2.7.0: the last board of each seat as the table has it (the server's p.pub) and as its own player does (its p.pubOwn), and the last step of the play event that a seat reads (its p.play)
   botcfg: null,              // v2.6.139: the server's room.botcfg (srv-2.6.43) -- the table's bot tempo {tempo, waitSecs, who}; a bot that joins later gets it right after `joined`
   players(){ return (this._cfg || []).map((p, i) => ({ name: p.name, seat: i + 1, bot: !!p.bot, play: this.stepOf(i + 1) })); },
-  reset(cfg){ this.seats = {}; this._cfg = cfg || []; this.onPass = null; this.tally = null; this._out = {}; this._vp = {}; this._outAt = {}; this._zeroAt = {}; this._actAt = 0; this._pub = {}; this._step = {}; this.botcfg = null; this._q = []; },   // v2.6.177: + the delivery queue (a table torn down delivers nothing more)
+  reset(cfg){ this.seats = {}; this._cfg = cfg || []; this.onPass = null; this.tally = null; this._out = {}; this._vp = {}; this._outAt = {}; this._zeroAt = {}; this._actAt = 0; this._pub = {}; this._own = {}; this._step = {}; this.botcfg = null; this._q = []; },   // v2.6.177: + the delivery queue (a table torn down delivers nothing more)
   stepOf(seat){ return (this.isBot(seat) ? this._step[seat] : typeof PLAY_READS !== 'undefined' ? PLAY_READS : 0) || undefined; },   // v2.7.0: srv stepOf -- a bot said it as it joined; the people here read what this page reads
   room(){                    // v2.7.0: the table as the core reads it (planning/SPEC-D-relay.md, section 2). A bot whose line is down is away; the people at this screen never are
-    return { started: true, turnSeat: (net.turnSeat | 0) || null, players: (this._cfg || []).map((p, i) => ({ name: p.name, out: !!this._out[i + 1], off: !!p.bot && !this.seats[i + 1], pub: this._pub[i + 1] })) };
+    return { started: true, turnSeat: (net.turnSeat | 0) || null, players: (this._cfg || []).map((p, i) => ({ name: p.name, out: !!this._out[i + 1], off: !!p.bot && !this.seats[i + 1], pub: this._pub[i + 1], own: this._own[i + 1] })) };
   },
   relay(seat, m, person){    // v2.7.0 = srv relayCore: who hears a message, and what is left of it, is the core's answer at both kinds of table. A bot's message reaches the page first and then the bots' queue; what a person says was shown by the page as they said it, so it goes to the bots alone
     const r = CORE.relay(this.room(), seat | 0, m, {}); if (!r) return null;
@@ -17594,7 +17599,7 @@ const hotBridge = {
     return 0;
   },
   outNote(seat, on){ if (on && !this._out[seat]) this._outAt[seat] = Date.now(); if (!on) this._outAt[seat] = 0; this._out[seat] = !!on; },
-  zeroNote(seat, pub){ if (pub) this._pub[seat] = pub; if (pub && pub.pool != null) this._zeroAt[seat] = (pub.pool | 0) <= 0 ? (this._zeroAt[seat] || Date.now()) : 0; },
+  zeroNote(seat, pub, own){ if (pub){ this._pub[seat] = pub; this._own[seat] = own; } if (pub && pub.pool != null) this._zeroAt[seat] = (pub.pool | 0) <= 0 ? (this._zeroAt[seat] || Date.now()) : 0; },
   rosterMsg(){               // the server's rosterUpd shape, field for field (roster(), srv 303)
     return { t: 'roster', players: (this._cfg || []).map((p, i) => ({ seat: i + 1, name: p.name, online: true, out: !!this._out[i + 1], vp: this._vp[i + 1] || 0, vacant: false, play: this.stepOf(i + 1), bot: !!p.bot || undefined })) };
   },
@@ -17755,7 +17760,7 @@ const hotBridge = {
         break;
       case 'board': {
         const pub = B.pubPublic(m.pub, seat);   // cli-2.6.164 (B-11): what the server would relay
-        B.zeroNote(seat, pub);
+        B.zeroNote(seat, pub, m.pub);
         try { MP_HANDLERS.board({ t: 'board', seat, who, pub }); }
         catch (e) { net.boards[seat] = { who, pub }; }
         hotFanOut({ t: 'board', seat, who, pub }, seat);   // v2.6.98: and on to the OTHER bots -- this is what fills their this.table, which _tableThreat / _rushCandidates / _checkAshurTableWide all read
@@ -18586,7 +18591,7 @@ function stgFeed(by, f){
 }
 function stgLine(who, html, play){                                                // every public line, mine and everybody else's (beside bleedInTrack). play: the event that came with it (evFacts)
   const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); cmbTold(seat, bleedInPlain(html)); useHeard(seat, bleedInPlain(html));
-  if(seat!==stgMe() && /^Undo\b/.test(bleedInPlain(html))) (stg.undid=stg.undid||{})[seat]=Date.now(); let f=RULES.read(bleedInPlain(html)); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null; if(ev) f=evFacts(seat, ev, f); if(!f){ if(ev) evAfter(seat, ev); return; } if(f.k==='phase' && inRoom()) f.keep=true;
+  if(seat!==stgMe() && /^Undo\b/.test(bleedInPlain(html))) (stg.undid=stg.undid||{})[seat]=Date.now(); let f=RULES.read(bleedInPlain(html)); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null, said=f && f.card; if(ev) f=evFacts(seat, ev, f); if(!f){ if(ev) evAfter(seat, ev); else evBare(seat, null, null, html); return; } if(f.k==='phase' && inRoom()) f.keep=true;
   const m=/data-cid="([^"]+)"/.exec(String(html||'')), c=(f.name || m) ? stgCard(seat, m && m[1], f.name) : null; if(c && c.name===f.name && !f.cid) f.cid=c.id;
   if(f.k==='act' && !m && !(ev && ev.by && ev.by.cid) && c && stgCards(seat).filter(k=>k && k.name===f.name && k.zone==='ready' && !k.faceDown && !k.host).length>1) f.twin=true;   // two ready cards of one name, and the line does not say which: this is nobody's second bleed
   if(f.tref && !f.aimed){                                                        // 'Bob's Nana' names its Methuselah; a bare card name is the author's own card, or found on the table
@@ -18607,7 +18612,7 @@ function stgLine(who, html, play){                                              
     const md=stgModeOf(f.card, f.lvl); stg.pend={ by:seat, name:f.name, card:f.card, lvl:f.lvl, to:f.to, tseat:f.tseat, obj:f.obj, at:Date.now(), st:stgActStealth(f.card, md), kind:f.types.includes('Equipment') ? 'equip' : f.types.includes('Retainer') ? 'employ' : f.types.includes('Ally') ? 'recruit' : null };
   }
   if(stg.kept && (f.k==='act' || f.k==='passTurn')) stgKeptGo();                    // the table goes on: a combat whose counters were kept open for my question ends now
-  stgFeed(seat, f); if(ev) evAfter(seat, ev);
+  stgFeed(seat, f); if(ev) evAfter(seat, ev); else evBare(seat, f, said, html);
 }
 function stgIsCard(n){ return !!(cardInfo && cardInfo.get(norm(n))); }                // is there a card of this name? (RULES.cardNamed asks where one ends)
 /* What an action asks of those who answer it ('Some Card \u2014 minions burn 1 blood to attempt to block this action.', PROTOCOL section 12): said before the announcement or while the action is under way, kept with it in a.terms */
@@ -18657,23 +18662,30 @@ const EV_PLAYS='action act modifier reaction combat master event use block no te
 let _evIn=0, _evNext;                                                              // _evIn: how many lines are being read right now, one inside the other; _evNext: the event of the line that comes next (evWith)
 function evS(){ return stg.ev||(stg.ev={ act:{}, fight:{}, cost:{}, told:{}, seen:[], due:[], next:null, att:null, odd:{} }); }
 function evTold(){ return !net.spect && (inRoom() ? !!(net.relay||{}).play : hotBotsSeated()); }               // is there anybody who reads it? A server from before v2.7.0 drops the field
-function evId(){                                                                    // <seat>-<turn>-<serial>: the serial counts all of my plays in the turn, and none is ever used twice, not even one that was taken back
-  const s=stgMe()||1, t=replTurn(), M=net.evN||(net.evN={}); let e=M[s]; if(!e || e.t!==t) e=M[s]={ t, n:net.evMid ? 50 : 0 }; return s+'-'+t+'-'+(++e.n);      // evMid: this page came into a turn that had begun, and does not know what its seat has numbered in it
+function evId(){                                                                    // <seat>-<turn>-<serial>: the serial counts all of my plays in the turn, and none is ever used twice: not one that was taken back, nor in a turn that is played again (an older save is loaded). So the page keeps its count of every turn (net.evN)
+  const s=stgMe()||1, t=replTurn(), M=net.evN||(net.evN={}), E=M[s]||(M[s]={}); if(E[t]===undefined) E[t]=net.evMid ? 50 : 0; return s+'-'+t+'-'+(++E[t]);      // evMid: this page came into a turn that had begun, and does not know what its seat has numbered in it
 }
+function evCount(d){ const E={}; Object.keys(d && typeof d==='object' ? d : {}).slice(0, 400).forEach(t=>{ if(/^\d{1,5}$/.test(t) && d[t]>0) E[t]=Math.min(1e6, d[t]|0)+10; }); return E; }      // ... out of a save, and some more: a tab that was killed may have said what its last save does not know
+function evOwn(id){ return String(id).split('-')[0]===String(stgMe()||1); }                                                                                    // an id of mine: a bounce goes out under that of the action it is part of
 function evWho(c){ return !c ? undefined : c.faceDown || c.zone==='uncontrolled' ? { cid:c.id } : { cid:c.id, name:c.name }; }
 function evAt(t){                                                                   // whom or what: t as the play code has it, { seat, cid, name }. A card that no board shows (one in a hand that was opened to me) is its Methuselah, and no more
   if(!t || t.all || !t.seat) return undefined; const k=t.cid && t.cid!=='pool' ? stgCard(t.seat, t.cid) : null, z=k && k.zone; if(!k || z==='hand' || z==='library' || z==='crypt') return [{ k:'seat', seat:t.seat }];
   return [Object.assign({ k:z==='uncontrolled' ? 'slot' : z==='ash' || z==='burned' ? 'ash' : isMinionPub(k) && !k.host ? 'minion' : 'card', seat:t.seat }, evWho(k))];
 }
 function evOn(){ const a=stgAct(), L=a||stgS().act, X=evS(); return L ? (a && a.step==='fight' && X.fight[a.n]) || X.act[L.n] : undefined; }                       // the action, or the fight, that a play belongs to; unknown when its own side writes no events
-function evSeen(v, seat){ const X=evS(); if(!v || !v.id || X.seen.some(x=>x.id===v.id)) return; X.seen=X.seen.concat([{ id:v.id, seat, p:v.p, on:v.on, re:v.re, card:v.card && v.card.name || null, n:(stgS().act||{}).n|0 }]).slice(-160); }
+function evKeep(x){ const X=evS(), n=(stgS().act||{}).n|0; X.seen=X.seen.filter(y=>!(x.id && x.p==='act' && !y.id && y.p==='act' && y.seat===x.seat && y.n===n)).concat([Object.assign({ n, t:replTurn() }, x)]).slice(-160); }                       // in which turn and action it came. An action whose event comes a moment after its line (my own) stands there once
+function evSeen(v, seat){ if(!v || !v.id || evS().seen.some(x=>x.id===v.id && x.seat===seat)) return; evKeep({ id:v.id, seat, p:v.p, on:v.on, re:v.re, card:v.card && v.card.name || null }); }      // an id is its seat's: another seat that says it does not take its place
+function evBare(seat, f, card, html){ const t=bleedInPlain(html), act=!!f && f.k==='act'; if(evTold() && !/^Undo\b/.test(t) && (act || / plays \S/.test(t))) evKeep({ id:null, seat, p:act ? 'act' : 'play', card:card||(act ? null : '?') }); }      // a play whose line has no event (by a bot of today, by hand): kept without an id, so that an answer to it is not said to answer an older one
+function evNewest(){                                                                  // the card that somebody else has just played, if it has an id: in this turn, and in the action under way, or as the card that action is made with
+  const me=stgMe(), n=(stgS().act||{}).n|0, j=evLast(x=>x.seat!==me && x.card); return j && j.id && j.t===replTurn() && (j.n===n || (j.p==='action' && j.on===evS().act[n])) ? j : null;
+}
 function evLast(f){ const L=evS().seen.filter(f); return L.length ? L[L.length-1] : null; }
 
 /* out */
 function evWith(v, f){ const w=_evNext; _evNext=v; try{ f(); } finally { _evNext=w; } }                          // the next line that f writes carries it
 function evOut(v, html, top){                                                       // what goes out with this line of mine: its own event, or one that has waited for a line. A function is asked after the Stage has read the line
   if(!evTold()) return undefined; try{ if(typeof v==='function') v=v(); if(!v && top) v=evDue(); }catch(e){ v=null; dbg('evOut', e); } if(!v) return undefined;
-  const e=_undoHold || _undoOne===2 ? undoTop() : _undoTick; if(e && v.p!=='undo' && !evS().seen.some(x=>x.id===v.id)) (e.ev=e.ev||[]).push({ id:v.id, on:v.on, p:v.p, html:String(html||'') }); evSeen(v, stgMe()); return v;
+  const e=_undoHold || _undoOne===2 ? undoTop() : _undoTick; if(e && v.p!=='undo' && evOwn(v.id) && !evS().seen.some(x=>x.id===v.id && x.seat===stgMe())) (e.ev=e.ev||[]).push({ id:v.id, on:v.on, p:v.p, html:String(html||'') }); evSeen(v, stgMe()); return v;
 }
 function evDue(){ const X=evS(), me=stgMe(); for(let i=0;i<X.due.length;){ if(X.due[i].by!==me){ i++; continue; } const v=X.due.splice(i,1)[0].v(); if(v) return v; } return null; }
 function evWait(v){ if(evTold()) evS().due.push({ by:stgMe(), v }); }
@@ -18689,7 +18701,7 @@ function evPlay(c, D, F, tg){                                                   
   if(!evTold() || !F || !D.p || D.plain) return undefined; const X=evS(), me=stgMe(), A=stgAct(), who=D.who && isMinion(D.who) ? D.who : null, act=D.p==='action' && !D.special, lv=(D.md && D.md.at)||[], md=(!D.special && playSaid(F, D, who))||{}, M=RULES.moment(F.text, D.md||null)||{}, v={ id:evId(), p:act ? 'action' : D.special ? 'use' : D.p };
   if(D.two) v.tg=(evAt({ seat:me, cid:D.two.lock.id })||[]).concat(evAt({ seat:me, cid:D.two.free.id })||[]);                                                   // a pair: who is locked, then who acts unblocked
   if(D.special) v.kind='bring'; if(act){ X.next={ id:evId(), who:who && who.id, turn:replTurn() }; v.on=X.next.id; } else if(D.p==='master' || D.p==='event') v.on=A ? X.act[A.n] : undefined; else v.on=evOn();
-  if((D.md && D.md.reflex) || M.cancel){ const j=evLast(x=>x.seat!==me && x.card); if(j){ v.re=j.id; v.tg=[{ k:'play', cid:j.id }]; } }                              // it cancels a card as that is played
+  if((D.md && D.md.reflex) || M.cancel){ const j=evNewest(); if(j){ v.re=j.id; v.tg=[{ k:'play', cid:j.id }]; } }                                                  // it cancels a card as that is played: the newest one. If that one has no event, nothing is named
   if(who) v.by=evWho(who); v.card={ cid:c.id, name:c.name }; if(lv.length) v.at=lv.slice(0,3); if(D.md && D.md.i!==undefined && RULES.modes(F.text, F.types).filter(x=>(x.at||[]).join()===lv.join()).length>1) v.m=D.md.i; if(typeof D.x==='number') v.x=D.x;
   if(!v.tg && tg && !(who && tg.cid===who.id && tg.seat===me)) v.tg=evAt(tg); if(!act) v.cost=evBill(F, D, c, who, md);
   if(D.p==='modifier'){ v.n=md.bl||md.votes||undefined; const s=(md.st && !(md.stOpt && !(A && A.step==='attempt' && avr.mode==='block' && (avr.b|0)>=(avr.a|0))) ? md.st : 0)+(M.minus|0); v.st=s||undefined; }
@@ -18707,7 +18719,7 @@ function evCannot(a, t, re){ const me=stgMe(), k=t && stgCard(t.by, t.cid, t.nam
 function evVerdict(){                                                                 // the verdict's line: the attempt has failed, or it holds, and then the action is over -- which its own side says
   const a=stgAct(), t=a && a.att, re=evTryId(a); return !a || !evTold() ? undefined : ()=>{ const b=stgS().act; return !b || b.n!==a.n ? undefined : b.step!=='fight' && b.out!=='blocked' ? evCannot(a, t, re) : b.by===stgMe() ? evEnd(b, 'blocked') : undefined; };
 }
-function evMine(card){ const me=stgMe(), j=evLast(x=>x.seat===me && x.card===card); return j ? j.id : undefined; }               // my last play of this card
+function evMine(card){ const me=stgMe(), j=evLast(x=>x.seat===me && x.card===card && x.id); return j ? j.id : undefined; }               // my last play of this card
 function evOf(who, no){                                                               // whom a term reaches, when it names nobody: the words of its line as a filter in part A's words
   const w=String(who||''), D=n=>Object.keys(RULES.DISC).find(k=>RULES.DISC[k]===n), o={}; let m; if((m=/^([A-Z][a-z]+)s$/.exec(w))) o.sects=[m[1]]; else if((m=/^([A-Z][a-z]+) vampires$/.exec(w))) Object.assign(o, { kind:'vampire', sects:[m[1]] }); else if(w==='allies') o.kind='ally';
   else if((m=/^(?:(titled|non-[a-z]+) )?vampires(?: with capacity (\d+) or less)?$/.exec(w))){ o.kind='vampire'; if(m[1]) o.words=[m[1]]; if(m[2]) o.max=+m[2]; } else if((m=/^minions without (superior )?(\w+)$/.exec(w)) && D(m[2])) o.noDisc=m[1] ? D(m[2]).toUpperCase() : D(m[2]); else if(w && w!=='minions') o.words=[w];
@@ -18721,8 +18733,8 @@ function evTerm(F, x, tg){                                                      
 }
 function evCut(card, who, kind, free){ return { id:evId(), on:evOn(), re:evMine(card), p:'end', kind, by:evWho(who), free:free ? true : undefined }; }                       // a card of mine ends the action, or cancels the combat that follows
 function evVote(side, n, who, card){ const a=stgAct(); return { id:evId(), on:a ? evS().act[a.n] : undefined, p:'vote', kind:side, n, by:evWho(who), card }; }
-function evMove(s){                                                                   // the same bleed at somebody else, whoever sends it there: the old id, and the new target
-  const a=stgAct(), id=a && evS().act[a.n]; return id ? { id, p:'act', kind:a.kind, by:a.by===stgMe() ? evWho(stgCard(a.by, a.cid, a.name)) : a.name ? { name:a.name } : undefined, tg:[{ k:'seat', seat:s }], n:a.amt|0, st:a.sv!=null ? a.sv : stgStealth0(a) } : undefined;
+function evMove(s){                                                                   // the same bleed at somebody else, whoever sends it there: the old id, and the new target. `by` is always the writer's own, so one who bounces somebody else's bleed leaves it out: the id says whose it is
+  const a=stgAct(), id=a && evS().act[a.n]; return id ? { id, p:'act', kind:a.kind, by:a.by===stgMe() ? evWho(stgCard(a.by, a.cid, a.name)) : undefined, tg:[{ k:'seat', seat:s }], n:a.amt|0, st:a.sv!=null ? a.sv : stgStealth0(a) } : undefined;
 }
 function evFightEnd(a){                                                                // a combat in my action is over: with the line of the result, if I write it, else with my next one
   const X=evS(), k=a && a.by===stgMe() ? 'f'+a.n+':'+(a.tries|0) : ''; if(!k || !X.told[k+'!'] || X.told[k+'.']) return undefined; X.told[k+'.']=1; return { id:evId(), on:X.fight[a.n], p:'over', how:'resolved' };
@@ -18750,10 +18762,11 @@ function evSay(i){                                                              
   if(p==='It resolves'){ if(a.by!==me) return undefined; const n=RULES.step(stgS(), me, { k:'say', p }, stgT()).act; if(n.step==='fight' && a.step!=='fight') return evFight(n); if(n.step!=='over' || a.step==='over') return undefined; const k=stgAuto() ? X.cost[a.n]||stgDeedBill(a) : null; return evEnd(n, evHow(n, k), k); }
   if(a.step==='fight') return p==='Pass' ? no({ range:'maneuver', strike:'strike', press:'press' }[stgFightStep(a, me)]||'react', X.fight[a.n], { rd:Math.max(1, avr.rd|0) }) : undefined;
   if(a.step==='vote') return p==='Pass' ? no('vote', X.act[a.n]) : undefined; if(p==='No block') return a.by!==me ? no('block', X.act[a.n]) : undefined; if(p!=='Pass' && p!=='No reaction') return undefined;
-  const j=evLast(x=>x.seat!==me && x.on===X.act[a.n] && x.card && x.p!=='action' && !X.seen.some(y=>y.re===x.id && y.card)); return no(p==='Pass' && a.by!==me && a.step==='block' && a.order.indexOf(me)>=0 ? 'block' : 'react', a.step==='attempt' ? evTryId(a)||X.act[a.n] : j ? j.id : X.act[a.n]);                     // a Pass is a word on whatever stands: the block I am asked for, the attempt, the last card, or the action itself
+  if(p==='Pass' && a.by!==me && a.step==='block' && a.order.indexOf(me)>=0) return no('block', X.act[a.n]); const j=evLast(x=>x.seat!==me && x.n===a.n && x.card && !/^act/.test(x.p) && !(x.id && X.seen.some(y=>y.re===x.id && y.card)));
+  return no('react', a.step==='attempt' ? evTryId(a) : j ? j.id||undefined : X.act[a.n]);                     // a Pass is a word on whatever stands: the block I am asked for, the attempt, the last card, or the action itself. What has no id is not named
 }
 function evBack(s){                                                                     // Undo: one event for each play of the step, the last one first. What a card asked of the others (its terms) goes with the card
-  const X=evS(), me=stgMe(), L=evTold() ? (s.ev||[]).filter(x=>x.p!=='term').reverse() : []; X.due=X.due.filter(x=>x.by!==me); L.forEach(x=>{ if(x.p==='act') Object.keys(X.act).forEach(n=>{ if(X.act[n]===x.id) X.told['o'+n]=1; }); X.seen=X.seen.filter(y=>y.id!==x.id); });
+  const X=evS(), me=stgMe(), L=evTold() ? (s.ev||[]).filter(x=>x.p!=='term').reverse() : []; X.due=X.due.filter(x=>x.by!==me); L.forEach(x=>{ if(x.p==='act') Object.keys(X.act).forEach(n=>{ if(X.act[n]===x.id) X.told['o'+n]=1; }); X.seen=X.seen.filter(y=>!(y.id===x.id && y.seat===me)); });
   return L.map(x=>({ html:x.html, play:()=>({ id:evId(), on:x.on, re:x.id, p:'undo' }) }));
 }
 
@@ -18774,20 +18787,22 @@ function evFacts(seat, v, f){                                                   
   else if(v.p==='use'){ if(g.k && !g.card) put('card', v.card && v.card.name); }                                                          // what a card in play lets one do is no card that is played [advanced:1.5]: its line alone says what came of it
   else if(v.p==='act'){ g.k='act'; { const L=stgS().act, X=evS(); if(L && L.by===seat && X.act[L.n] && X.act[L.n]===v.id) g.same=true; } g.kind=RULES.ACTS[v.kind] ? v.kind : g.kind||(t && t.seat!==seat ? 'card' : 'cardU'); card(); put('n', v.n); put('st', v.st); }
   else if(v.p==='block'){ if(v.kind==='try') g.k='attempt'; else if(v.kind==='resign') g.k='withdraw'; }
-  else if(v.p==='term' && !f){ const j=evLast(x=>x.id===v.re), bar=v.kind==='noBlock' && !t; Object.assign(g, { k:'term', t:bar ? 'bars' : v.kind, card:j && j.card || '', to:t ? T.name[t.seat] : null, obj:t ? t.name||null : null, who:t ? null : evOfSays(v.of), n:v.n||0 }); }                      // the line has it, as a rule, with words the field has no room for
-  else if(v.p==='end' && !f && v.kind){ const j=evLast(x=>x.id===v.re); Object.assign(g, { k:'cut', name:v.by && v.by.name || null, card:j && j.card || '', of:v.kind==='action' ? (stgS().act||{}).name||null : null, unlock:!!v.free }); }
+  else if(v.p==='term' && !f){ const j=evLast(x=>x.id===v.re && x.seat===seat), bar=v.kind==='noBlock' && !t; Object.assign(g, { k:'term', t:bar ? 'bars' : v.kind, card:j && j.card || '', to:t ? T.name[t.seat] : null, obj:t ? t.name||null : null, who:t ? null : evOfSays(v.of), n:v.n||0 }); }                      // the line has it, as a rule, with words the field has no room for
+  else if(v.p==='end' && !f && v.kind){ const j=evLast(x=>x.id===v.re && x.seat===seat); Object.assign(g, { k:'cut', name:v.by && v.by.name || null, card:j && j.card || '', of:v.kind==='action' ? (stgS().act||{}).name||null : null, unlock:!!v.free }); }
   else if(v.p==='vote'){ if(v.kind==='for' || v.kind==='against'){ g.k='vote'; g.side=v.kind; put('n', v.n); if(!g.name) g.name=T.name[seat]; } }
-  if(t && (v.p==='act' || v.p==='action')){ g.tref=null; g.aimed=true; g.to=t.seat!==seat ? T.name[t.seat]||null : null; g.tseat=t.seat; g.obj=t.name||null; }
+  if(t && (v.p==='act' || v.p==='action')){ const k=!t.name && t.seat && t.cid && t.k!=='slot' ? stgCard(t.seat, t.cid) : null, nm=t.name||(k && k.name)||null;                       // a card or a minion that the field does not name is the one of that id on the board, else the one the line names; and whose it is, when the field has no seat
+    if(!(g.tref || g.obj) || (t.seat && (nm || !/^(?:minion|card)$/.test(t.k)))){ g.tref=null; g.aimed=true; g.to=t.seat!==seat ? T.name[t.seat]||null : null; g.tseat=t.seat; g.obj=nm; } }
   return g.k ? g : null;
 }
 function evAfter(seat, v){                                                                 // ... and what the Stage remembers of it, once the line has been read
   const X=evS(), a=stgAct(), L=stgS().act; evSeen(v, seat); if(v.p==='act' && a && a.by===seat) X.act[a.n]=v.id;
   if(v.p==='block' && v.kind==='try' && a && a.att && a.att.by===seat) X.att={ k:a.n+':'+a.tries, id:v.id };
-  if(v.p==='fight' && a && (a.step==='fight' || v.queued)){ if(v.queued){ const t=(v.tg||[])[0]; a.queue={ seat, name:v.by && v.by.name, to:t ? t.seat : 0, obj:t && t.name||null, card:'' }; } else X.fight[a.n]=v.id; }
+  if(v.p==='fight' && a){ const F=a.fight||{}, in2=seat===a.by || [F.a, F.b].some(q=>q && q.seat===seat);                                                       // a combat has its id from the acting side; one that waits, from the side whose card has queued it, and that side says it again when it begins
+    if(v.queued){ const t=(v.tg||[])[0]; if(in2) a.queue={ seat, name:v.by && v.by.name, to:t ? t.seat : 0, obj:t && t.name||null, card:'' }; } else if(a.step==='fight' && (seat===a.by || (in2 && a.queue && a.queue.seat===seat))) X.fight[a.n]=v.id; }
   if(v.p==='over' && L && L.by===seat && (!X.act[L.n] || X.act[L.n]===v.on)) stgFeed(seat, { k:'over', how:v.how });
   { const t=v.p==='no' && v.kind!=='cancel' && (v.tg||[])[0], on=t && t.k==='seat' && t.seat!==seat && L && L.by===seat && (v.on===X.act[L.n] || v.on===X.fight[L.n]); if(on) stgFeed(t.seat, { k:'say', p:{ block:'No block', react:'No reaction' }[v.kind]||'Pass' }); }       // the acting side says it for one who has let the clock run out
   if(v.p==='refuse' && String(v.re||'').split('-')[0]===String(stgMe())){ stg.refused={ me:stgMe(), seat, why:v.why||'', n:a ? a.n : 0, at:Date.now() }; stgKick(); }
-  if(v.p==='undo'){ const j=X.seen.find(x=>x.id===v.re); X.seen=X.seen.filter(x=>x!==j); if(j && j.p==='act' && a && a.by===seat && X.act[a.n]===j.id) stgFeed(seat, { k:'over', how:'never' });
+  if(v.p==='undo'){ const j=X.seen.find(x=>x.id && x.id===v.re && x.seat===seat); X.seen=X.seen.filter(x=>x!==j); if(j && j.p==='act' && a && a.by===seat && X.act[a.n]===j.id) stgFeed(seat, { k:'over', how:'never' });
     else if(j && j.card && L && j.n===L.n){ const i=(L.log||[]).map(x=>x.what==='play' && x.by===seat && x.card===j.card).lastIndexOf(true); if(i>=0) stg.st=Object.assign({}, stgS(), { act:Object.assign({}, L, { log:L.log.filter((x, k)=>k!==i) }) }); if(stg.plays){ const q=stg.plays.map(x=>x.by===seat && x.card===j.card).lastIndexOf(true); if(q>=0) stg.plays=stg.plays.filter((x, k)=>k!==q); } stgKick(); } }      // somebody else has taken a play back: it was not played in this action after all
 }
 const EV_WHY={ 'one-attempt':'one attempt to block at a time', 'one-block':'one attempt to block at a time', 'too-late':'too late: the moment is past', late:'too late: the moment is past', unknown:'it does not know that card' };
@@ -18804,7 +18819,7 @@ function stgFightAgain(){                                                       
   const k=stgFightKey(); stg.fp={ k, s:stg.fp && stg.fp.k===k ? stg.fp.s : {}, un:true };   // un: what the other side has said in this step was said while the page was away, or its line, so its player is not told to wait for the first word
 }
 function stgTurnChange(){ const s=stgTurn(); if(s!==stg.turn){ stg.turn=s; stg.pend=null; stgFeed(s, { k:'turn', seat:s }); } }
-function stgReset(){ stg.falls=[]; _useSeen=null; stg.st=RULES.fresh(); stg.later={}; stg.seat=0; stg.at=null; stg.turn=0; stg.tm=null; stg.pend=null; stg.over=null; stg.done={}; stg.deed=null; stg.used=[]; stg.wait=[]; stg.left=stg.bring=stg.nev=stg.aim=null; stg.mods=stg.due=stg.hit=stg.nonagg=stg.nonaggBy=stg.told=stg.ev=stg.dues=null; stg.lefts=[]; stg.bars=[]; stgKick(); }
+function stgReset(){ stg.falls=[]; _useSeen=null; stg.st=RULES.fresh(); stg.later={}; stg.seat=0; stg.at=null; stg.turn=0; stg.tm=null; stg.pend=null; stg.over=null; stg.done={}; stg.deed=null; stg.used=[]; stg.wait=[]; stg.left=stg.bring=stg.nev=stg.aim=null; stg.mods=stg.due=stg.hit=stg.nonagg=stg.nonaggBy=stg.told=stg.ev=stg.tmk=stg.undid=stg.refused=stg.dues=null; stg.lefts=[]; stg.bars=[]; stgKick(); }
 
 function stgRushStealth(name, who, tg){ const t=((cardInfo && cardInfo.get(norm(name)))||{}).text, his=who && /Vampire/.test(stgTypes(name).join()) && !stgSame({ name }, { name:who }), r=t && ((his && RULES.rushedBy(t, name)) || RULES.rushes(t, true) || RULES.rushedBy(t, name) || RULES.rushAll(t)); return r ? stgRushSt(r, tg && stgCard(tg.seat, null, tg.name), tg && tg.seat) : 0; }   // a rush a card in play allows: 'as a +1 stealth (D) action'. who: the minion that rushes -- by another vampire's text it does what that one lets others do, not what it does itself
 function stgActStealth(name, md){                                                  // the stealth an action card's action starts with: what it prints, else the action's own default (null: a card whose level nobody named)
@@ -20585,7 +20600,7 @@ function serializeGame(maxTurnLogs){   // cli-2.6.165 (C-16): maxTurnLogs (optio
     myPath:state.myPath||undefined,
     turn:state.turn, turnLogs:_tl, curLines:curLines,
     drawHistory:[...state.drawHistory], cryptDrawHistory:[...state.cryptDrawHistory], discardHistory:[...state.discardHistory], owed:(state.owed||[]).map(e=>({ ...e })), uses:(state.uses||[]).length ? state.uses : undefined, replHold:state.replHold||undefined, replN:state.replN||undefined, masterBonus:state.masterBonus||0, due:state.due ? { ...state.due } : undefined,
-    seq:state.seq, topZ:state.topZ, evn:(net.evN||{})[stgMe()]||undefined,   // evn: how many plays this seat has numbered in this turn (evId), so that a page that is loaded again uses no number twice
+    seq:state.seq, topZ:state.topZ, evn:(net.evN||{})[stgMe()]||undefined,   // evn: how many plays this seat has numbered, by the turn (evId), so that a page that is loaded again uses no number twice
     target:state.target||null, targetUsed:state.targetUsed||undefined,   // v2.6.175: the aim's used-flag travels with the aim (per seat)
     rtarget:net.rtarget||null,   // cross-board target (targeting another seat's card). Like state.target above, this is per-seat: saved here so a hotseat priority hand-off carries each seat's OWN target instead of leaking the previous active player's net.rtarget (a global) onto the next one. Online needs nothing here — each client holds its own net.rtarget.
     zones:Object.fromEntries(Object.keys(state.zones).map(z=>[z,[...state.zones[z]]])),
@@ -20619,7 +20634,7 @@ function restoreGameNow(json, opts){
   }
   logSettle();
   if(!opts.handoff) resolvePlayedActions();                         // the table that lies here is over
-  { const s=stgMe(), e=d.evn; if(!opts.handoff && s && e && e.t>0 && !(net.evN||{})[s]) (net.evN=net.evN||{})[s]={ t:e.t|0, n:Math.max(0, e.n|0)+10 }; }   // the plays this seat has numbered in the turn (evId), and some more: a tab that was killed may have said what its last save does not know
+  { const s=stgMe(), E=opts.handoff ? {} : evCount(d.evn); if(s) Object.keys(E).forEach(t=>{ const M=net.evN=net.evN||{}, m=M[s]=M[s]||{}; m[t]=Math.max(m[t]|0, E[t]); }); }   // the plays this seat has numbered (evId); what this page has counted itself stands, if it is more
   const has=new Map(); d.cards.forEach(k=>{ if(!has.has(String(k.id))) has.set(String(k.id), k.host||null); }); clearTable({keepLog:opts.keepLog, restore:!!opts.handoff});   // cli-2.6.164 (B-7)
   board.classList.add('no-anim');   // suppress the .42s card transition so newly-created cards don't fly in from (0,0); removed after the current call stack (rAF fires after any caller's own layout() calls too)
   state.deckName=d.deckName||'';

@@ -27,12 +27,13 @@
 2. **Write it where the play is made**, beside its line: `log(html, false, false, { play })`, or `evWith(()=>…, ()=>{ …the code that logs… })` when somebody else's
    code writes the line. Give a *function* when the engine has to have read the line first (the kind of an action, its stealth). `evId()` once for each event, never kept for
    later. Return `undefined` for a card outside the flow; do not test for bots yourself (`evOut` does, `evTold`).
-3. **Never a name nobody may know:** build `by` and `card` with `evWho(c)` and `tg` with `evAt({ seat, cid })`. The relay looks again, but at the board it has.
+3. **Never a name nobody may know:** build `by` and `card` with `evWho(c)` and `tg` with `evAt({ seat, cid })`. The relay looks again, but at the board it has. `by` is one of the sender's own minions, or it is left out.
 4. **Its price** comes from `stgBill` / `stgDeedBill`, before it is paid; the test compares it with what left the board.
 5. **Undo:** what goes out in the tick of a step, or inside one play, is taken back with it (`entry.ev`). An event that is sent later than that belongs to no step: check it.
 6. **Its line does not change.** A line without an event is all that an older page writes, and the bots read it. A new line goes into §12 and past the canary.
-7. **To read more of it:** `evFacts` puts the field over what `RULES.read` found; `evAfter` is for what has no line. A new fact of the table goes through `RULES.step` like any other.
-8. **Test:** one play of the kind against its line and event, in the suite's own short form (`evIs(t, ['LINE  =>  p:kind, #id, …'])`), then `test-loopback.js` when who may know it is the point. To see
+7. **To point at a play** (`re`, `tg`): `evNewest()` is the card somebody else has just played, `evMine(card)` mine, and both are `null` when that play has no event. A play by a line alone is kept in `evS().seen` too, without an id (`evBare`): never look for "the last one with an id", which is an older one. Whoever looks a play up by its id asks for its seat as well.
+8. **To read more of it:** `evFacts` puts the field over what `RULES.read` found; `evAfter` is for what has no line. A new fact of the table goes through `RULES.step` like any other.
+9. **Test:** one play of the kind against its line and event, in the suite's own short form (`evIs(t, ['LINE  =>  p:kind, #id, …'])`), then `test-loopback.js` when who may know it is the point. To see
    everything the suite sends, run it with a recorder in `evOut`; the reply to the bots has an example of each kind from a real page (`docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md`).
 
 *A verb* (`CORE.VERBS` in `elysium-core.js`; SPEC-D):

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   stage-run.js v1.1.2 (23 Dec 2026, client v2.7.0: the careless player goes on to the next minion when the one selected has acted) -- three ways to find what a scripted test did not think of
+   stage-run.js v1.1.2 (23 Dec 2026, client v2.7.0: the careless player goes on to the next minion when the one selected has acted; `--fast` reaches the bots, which it never did) -- three ways to find what a scripted test did not think of
    ------------------------------------------------------------
    people   Three browsers and the real server, no bot. A scenario says who presses what, one named button at a time. Every
             change of a player's Stage is printed, and the scenario's `expect` is checked at the end.
@@ -127,7 +127,7 @@ async function random(browser){
     await page.evaluate(async ([board, text, decks, fast]) => {
       await hotLoadBotRes(); const P = [{ name: 'Anna', bot: false, deckText: text }].concat(decks.map((d, i) => ({ name: ['Viktor', 'Lisa', 'Bo', 'Mara'][i], bot: true, deckText: null }))); helperAllOn = true; hotTournSession(false); applyHelper();
       offlineCfg = P.map((p, i) => ({ name: p.name, deckIdx: -1, botP: p.bot ? 'expert' : null, botDeckKey: p.bot ? decks[i - 1] : null })); startHotseat(P, board, { tableSetup: true, tableLayout: 'standard' }); hotSpawnBots(P.map((p, i) => p.bot ? i + 1 : 0).filter(Boolean), P, board);
-      if(fast) Object.values(hotBots).forEach(b => { b.o.paceMs = fast; b.o.chatPaceMs = 60; b.o.chatFloor = 0; });
+      if(fast) setInterval(() => Object.values(hotBots).forEach(b => { if(b.o.paceMs !== fast){ b.o.paceMs = fast; b.o.chatPaceMs = 60; b.o.chatFloor = 0; } }), 40);   // each bot as it sits down: none has when hotSpawnBots returns
     }, [board, deckText(arg('--deck', 'ventrue')), decks.slice(0, Math.min(4, N)), fast]); await sleep(1500);
     const end = Date.now() + SECS * 1000; let last = '', since = Date.now(), stuck = 0, clicks = 0, turns = 0, turn = 0;
     while(Date.now() < end && stuck < 6){
@@ -153,8 +153,9 @@ async function random(browser){
       if(did){ clicks++; if(VERBOSE) say('[' + did + '] ' + s.stage.slice(0, 220)); await sleep(240); }
       for(const e of page.errs.splice(0).concat(await debugErrors(page))){ bad++; say('ERROR ' + e); } if(s.left < 2){ say('the game is over'); break; }
     }
+    const pace = await page.evaluate(() => Object.values(hotBots).map(b => b.o.paceMs)[0]);
     console.log(JSON.stringify(await summary(page)) + '\n' + JSON.stringify(await page.evaluate(() => net.roster.map(r => r.name + (r.out ? ' (out)' : '') + ' ' + (r.vp || 0) + ' VP')))); await shot(page, 'random-' + board + '-' + seed);
-    console.log('\n' + (bad ? 'FAIL' : 'PASS') + ': ' + clicks + ' presses, ' + turns + ' turns, stood still ' + stuck + ' time' + (stuck === 1 ? '' : 's') + ', ' + bad + ' error' + (bad === 1 ? '' : 's') + ' (seed ' + seed + ', ' + board + ')'); if(stuck > 5) bad++;
+    console.log('\n' + (bad ? 'FAIL' : 'PASS') + ': ' + clicks + ' presses, ' + turns + ' turns, stood still ' + stuck + ' time' + (stuck === 1 ? '' : 's') + ', ' + bad + ' error' + (bad === 1 ? '' : 's') + ' (seed ' + seed + ', ' + board + ', the bots\' beat ' + pace + ' ms)'); if(stuck > 5) bad++;
   } finally { srv.close(); }
   return bad;
 }
@@ -181,7 +182,7 @@ async function cards(browser){
     await page.evaluate(async ([board, text, decks, people]) => {
       if(decks.length) await hotLoadBotRes(); const P = [{ name: 'Anna', bot: false, deckText: text }].concat(decks.map((d, i) => ({ name: ['Viktor', 'Lisa', 'Bo', 'Mara'][i], bot: true, deckText: null })), Array.from({ length: people }, (_, i) => ({ name: ['Bea', 'Cid', 'Dan', 'Eve'][i], bot: false, deckText: text }))); helperAllOn = true; hotTournSession(false); applyHelper();
       offlineCfg = P.map((p, i) => ({ name: p.name, deckIdx: -1, botP: p.bot ? 'expert' : null, botDeckKey: p.bot ? decks[i - 1] : null })); startHotseat(P, board, { tableSetup: true, tableLayout: 'standard' }); if(decks.length) hotSpawnBots(P.map((p, i) => p.bot ? i + 1 : 0).filter(Boolean), P, board);
-      Object.values(hotBots).forEach(b => { b.o.paceMs = 60; b.o.chatPaceMs = 60; b.o.chatFloor = 0; });
+      setInterval(() => Object.values(hotBots).forEach(b => { if(b.o.paceMs !== 60){ b.o.paceMs = 60; b.o.chatPaceMs = 60; b.o.chatFloor = 0; } }), 40);
       const W = window._W = { pays: [], outs: [], plays: [] }, sp = stgPay, so = stgOutcome, pg = playGo, un = undo;      // a notebook of what is played and paid; nothing is changed
       stgPay = function(F){ W.pays.push({ card: F && F.name, n: (stgS().act || {}).n }); return sp.apply(this, arguments); };
       stgOutcome = function(a, me, mine){ const r = so.apply(this, arguments); if(mine) W.outs.push({ n: a.n, card: a.card || null, kind: a.kind, out: a.out, paid: !!stg.done['a' + a.n + ':' + me + ':paid'] }); return r; };

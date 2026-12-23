@@ -12,7 +12,8 @@
    file (CI: --check). Never edit a copy. Tests: test-core.js, against core-fixtures.json.
 
      CORE.relay(R, seat, m, opt)  -> null when the verb does not stand in the table, else { out: [{ to, msg }], err, sys, pile }
-        R     the room as plain data: { started, chat, turnSeat, players: [{ name, out, off, muted, spect, pub, lib, crypt }], tally, reactSecs }
+        R     the room as plain data: { started, chat, turnSeat, players: [{ name, out, off, muted, spect, pub, own, lib, crypt }], tally, reactSecs };
+              pub: the board as the table sees it, own: as its player does, with the names of what is hidden
         seat  the sender's, from 1
         to    'others', 'all', 'sender' or a seat's number; those who watch are part of others and all
         err   { msg, code }: what the sender is told, and nobody else hears a word
@@ -35,28 +36,33 @@ const CORE=(function(){
      By its shape and never by a list of kinds: a kind of play that is new needs no new server, and it is the reader that says it does not know it
      (play-unknown). A key that is unknown, of the wrong type or outside its limits is dropped and never bent to fit: a bent number would be read
      as the truth. A field whose `p` or `id` has not the shape is dropped whole. The name of a card that lies face down, or of an uncontrolled
-     vampire, is taken away whatever the sender wrote -- from the board the room knows. */
+     vampire, is taken away, whatever the sender wrote, as far as the room knows the card: by its id, on the board of the seat that is named, or on
+     every board when none is; and a `by` or a `card` without an id by its name, on the sender's own copy of their board. A target without an id has no
+     name. A card that lies on no board yet is the sender's to keep to themselves: a play face down has no event. */
   const shape=(v, n)=>typeof v==='string' && v.length>0 && v.length<=n && /^[A-Za-z0-9_-]+$/.test(v) ? v : undefined;
-  const num=(v, lo, hi)=>{ const n=typeof v==='number' ? v : typeof v==='string' && /^-?\d{1,3}$/.test(v) ? +v : NaN; return Number.isInteger(n) && n>=lo && n<=hi ? n+0 : undefined; };
+  const num=(v, lo, hi)=>typeof v==='number' && Number.isInteger(v) && v>=lo && v<=hi ? v+0 : undefined;                          // a number is a number: "7" is of the wrong type, like every other text
   const isObj=v=>!!v && typeof v==='object' && !Array.isArray(v), list=v=>Array.isArray(v) ? v : [], some=o=>Object.keys(o).length ? o : undefined;
   const disc=v=>typeof v==='string' && /^(?:[a-z]{2,12}|[A-Z]{2,12})$/.test(v) ? v : undefined;                                  // dom, DOM; flight
   const set=(o, k, v)=>{ if(v!==undefined && v!==null && v!=='') o[k]=v; return o; };
-  function hidden(R, seat, cid){                                                            // does the board of that seat show this card without its name? A card that is not on the board the room knows hides nothing
-    const on=s=>{ const q=(R.players || [])[s-1], P=q && q.pub && Array.isArray(q.pub.cards) ? q.pub.cards : []; return P.find(c=>c && c.id===cid); };
-    let c=on(seat); if(!c && /^g/.test(cid)) (R.players || []).some((q, i)=>(c=on(i+1)));                                            // g...: a card that was given away has one id at both boards
-    return !!c && (!!c.faceDown || c.zone==='uncontrolled');
+  const boards=(R, s)=>s===undefined ? (R.players || []).map((q, i)=>i+1) : [s], isHid=c=>!!c.faceDown || c.zone==='uncontrolled';
+  const cards=(R, s, key)=>{ const q=(R.players || [])[s-1], P=q && q[key]; return P && Array.isArray(P.cards) ? P.cards.filter(Boolean) : []; };
+  function hidden(R, seat, cid){                                                            // does the board of that seat show this card without its name? Of every seat, when none is said, and for a card that was given away (g...): it has one id at both boards. A card that is on no board the room knows hides nothing
+    const on=s=>cards(R, s, 'pub').filter(c=>c.id===cid), own=on(seat); return own.length ? own.some(isHid) : /^g/.test(cid) && boards(R).some(s=>on(s).some(isHid));
   }
-  function ref(R, seat, v){                                                                 // { cid, name } of a minion or a card
+  function secret(R, seat, name){                                                           // a name without an id: is it that of a hidden card on the sender's own board, and of none that lies there in the open? The sender's copy (`own`) has the names. Another seat's board is never asked by name: the answer would tell the sender what lies there
+    const low=x=>cleanCard(x).toLowerCase(), L=cards(R, seat, 'own').filter(c=>low(c.name)===low(name)); return L.length>0 && L.every(isHid);
+  }
+  function ref(R, seat, v, mine){                                                           // { cid, name } of a minion or a card; mine: one of the sender's own, which may be known by its name alone (a card from the hand has no id yet). Any other name goes with its id or not at all
     if(!isObj(v)) return undefined;
-    const o={}, cid=cleanId(v.cid).slice(0, 16); set(o, 'cid', cid);
-    if(!(cid && hidden(R, seat, cid))) set(o, 'name', cleanCard(v.name));
+    const o={}, cid=cleanId(v.cid).slice(0, 16), name=cleanCard(v.name); set(o, 'cid', cid);
+    if(cid ? !boards(R, seat).some(s=>hidden(R, s, cid)) : mine && !secret(R, seat, name)) set(o, 'name', name);
     return some(o);
   }
   function target(R, seat, v){
     if(!isObj(v) || !shape(v.k, 12)) return undefined;
     const o={ k:v.k }; if(v.seat!==undefined){ const s=num(v.seat, 1, (R.players || []).length); if(s===undefined || R.players[s-1].spect) return undefined; o.seat=s; }
     if(v.k==='play'){ set(o, 'cid', shape(v.cid, 16)); return o.cid ? o : undefined; }                                                // the play it is at, by that play's id
-    Object.assign(o, ref(R, o.seat || seat, v)); if(v.k==='slot') delete o.name;                                                       // an uncontrolled region: never whose
+    Object.assign(o, ref(R, o.seat, v)); if(v.k==='slot') delete o.name;                                                               // no seat said: looked up on every board. An uncontrolled region: never whose
     return Object.keys(o).length>1 ? o : undefined;
   }
   const levels=v=>{ const L=list(v).slice(0, 3).map(disc).filter(Boolean); return L.length ? L : undefined; };
@@ -71,7 +77,7 @@ const CORE=(function(){
     if(!isObj(v) || !shape(v.id, 16) || !shape(v.p, 12)) return null;
     const o={ v:PLAY_V, id:v.id, seat };                                                      // `v` and `seat` are the relay's own words, whatever the sender wrote
     ['on','re'].forEach(k=>set(o, k, shape(v[k], 16)));
-    o.p=v.p; set(o, 'kind', shape(v.kind, 12)); set(o, 'by', ref(R, seat, v.by)); set(o, 'card', ref(R, seat, v.card));
+    o.p=v.p; set(o, 'kind', shape(v.kind, 12)); set(o, 'by', ref(R, seat, v.by, true)); set(o, 'card', ref(R, seat, v.card, true));
     set(o, 'at', levels(v.at)); ['m','o'].forEach(k=>set(o, k, num(v[k], 0, 9))); set(o, 'tg', targets(R, seat, v.tg));
     ['x','n','st'].forEach(k=>set(o, k, num(v[k], -99, 99))); set(o, 'cost', price(v.cost)); set(o, 'how', shape(v.how, 12)); set(o, 'of', filter(v.of));
     set(o, 'rd', num(v.rd, 1, 99)); set(o, 'pair', num(v.pair, 0, 9)); ['free','queued'].forEach(k=>{ if(v[k]===true) o[k]=true; }); set(o, 'why', shape(v.why, 16));
