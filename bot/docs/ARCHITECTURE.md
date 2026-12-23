@@ -72,8 +72,8 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   returned on a block (`_park` / `_returnParked`). A curated entry keyed by a printed variant is mirrored onto the printed name;
   never rename a key a bot list uses (`fxLookup(name).name` must equal the hand's own name). A new hand fx key on a library entry,
   or a backlog key on one more card, is answered in `cardfx-sharing.json` first: who else prints it [D-125; HOWTO].
-- **The cards on the table** (the block `IP`): what a card in play gives, forbids, owes and offers is asked of `RULES.inplay` (`elysium-rules.js`), never read
-  twice: a card by hand and a line a mode has taken (`l`) are left out, a word nobody knows is no (`elysium-cardfx-design.md`, 5b, 5c).
+- **The cards on the table** (the block `IP`): what a card in play gives, forbids, owes and offers is asked of `RULES.inplay`
+  (`elysium-rules.js`; `elysium-cardfx-design.md`, 5b, 5c).
 - **`FX_NORM` is the client's `norm()`**, byte for byte (section 154f). When main changes it, copy the table.
 - **The card engine** (v0.7.0, D-150; the block after the class, one-line hooks marked `V5C`). An action card is data (`fx.ca`: an op with its
   numbers) plus a row in `V5_CA` (find, done, comply, human): never a branch of its own. What an action asks of the table is said on

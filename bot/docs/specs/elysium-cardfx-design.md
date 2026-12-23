@@ -448,7 +448,9 @@ Other keys it brought: `bleedMax`, `actTerms`, `annTerms` (`titled`, `allies`, `
 combat is queued), `rushTo: 'weak'` (Harass), and of an ally `ab.etbAsh`, `ab.etbBurn`, `ab.haste`, `ab.strLife`; `strikeFx` from a strike that
 burns or sends to torpor (Coma, Entombment), `votesX` (votes for blood: Awe), `cancelMaster: 'beside'` with `cancelMasterMpa` (Wash: a master of the
 predator's or the prey's, whose action comes back), and of a referendum `ref.fx.titleCard` with `titleOf` (who may take the title it gives),
-`burnByRef` with `burnRefBy` (a card in play that a referendum burns, and who may call it).
+`burnByRef` with `burnRefBy` (a card in play that a referendum burns, and who may call it); `ifBled.unlock` (Illegalism [cel]); of a strike: combat ends, once
+the combat is over, `afterEnds.dmg` (Riposte) and `continueBlocked` for any card whose blocked action goes on: `except` the kinds of action it leaves out
+(Shadow Body [OBT]: a bleed, a referendum), `many` where the card has no limit for each action.
 Direction: `dir: 'aim'` in the file hangs on whose the target is; we aim what does its target good at our own, anything else at theirs. On a line of a
 card in play without a target of its own it hangs on who controls the card: burning somebody else's is directed at them [LSJ 19990812].
 
