@@ -17639,7 +17639,7 @@ const EVC = {
     if(!x && A && v.on && v.on !== A.id && v.on !== A.fight && this._evP && this._evP.has(A.seat + '|' + v.on) && this._evP.get(A.seat + '|' + v.on).p === 'act') return late('an action before this one');
     if(this._evMine(v.on) && v.kind === 'react' && av && av.bounceDue && av.bounceDue.who === who && this._evBounceAsk(av.bounceDue)) return true;   // they have played the card and not said to whom
     if(this._evMine(v.on) && a){
-      if(v.kind === 'block' && a.reactionsOnly) return late('the block, which is past');
+      if(v.kind === 'block' && a.reactionsOnly && !this._blockStepFor(who)) return late('the block, which is past');   // but for the one whom a bounce has given a block step of its own
       const r = v.re && own.get(v.re), q = a.evRe && own.get(a.evRe); if(v.kind === 'react' && a.reactionsOnly && r && q && r.i < q.i) return late('an earlier card'); }
     if(this._evMine(v.on) && !a && av && (v.kind === 'block' || v.kind === 'react')) (av.evNo = av.evNo || []).push({ who, kind: v.kind, re: v.re || null, i: m.i, at: Date.now() });   // said between two questions of mine: it waits for the one it names (_evEarly)
     const pw = this._phaseWait; if(pw && pw.who === who && !pw._wired && v.kind !== 'react'){ const at = { maneuver: 1, strike: 3, press: 5 }[v.kind]; if(at !== undefined && typeof pw.step === 'number' && at < pw.step) return late('the step before'); }
