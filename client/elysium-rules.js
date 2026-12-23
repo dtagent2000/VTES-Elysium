@@ -1904,7 +1904,7 @@ const RULES=(function(){
          seats: { seat: { pool, edge, hand, ash (cards in them), mpa, dpa, transfers (what is left of them), cards: [ .. ] (missing: nobody has seen that board) } } }
      A card on it: { id, seat (whose board), ctl (who controls it: a master on somebody else's minion stays its player's [rulebook:master-cards-in-library-cards]), name, types, text (KRCG's, whole), clans, disciplines,
          at: [the level it came in at], merged, zone, host (the id of the card it lies on), locked, faceDown, contested, ctr (its counters), blood (blood, or life), aim: { seat, cid } (whom it was put at),
-         m (the minion it is, as section 10 reads one; missing: it is none), v (an uncontrolled vampire, read the same way) }
+         m (the minion it is, as section 10 reads one; missing: it is none), v (an uncontrolled vampire, read the same way), half (true: no card of its own but the text of the other card of a merged vampire, under the vampire's id) }
      One use in W.used: { cid, name, m (the line), key, seat, by (the minion), to (whom it was for), turn, ph, act (the action's number), fight, round, words }. */
   const INPLAY=(function(){
     const FILE_V=1, PH={ unlock:0, master:1, minion:2, influence:3, discard:4 }, PHASE_IS=['unlock','master','minion','influence','discard'], ASK_MOMENT='Is this its moment?';
@@ -1927,16 +1927,18 @@ const RULES=(function(){
     function linesOf(lib, c){
       const B=lib||NOFILE, key=[c.text, arr(c.types).join('/'), c.name].join('\u0000'), was=B.seen.get(key); if(was) return was;
       const e=B.find(c.text, c.name), S=sentences(c.text), T=inPlay(c.text, arr(c.types), c.name)||[]; let r;
-      if(e){ const free=T.slice(); r={ from:'file', S, id:e.id, L:e.lines.map((l, i)=>({ l, i, s:l.s, open:openOf(e, l), more:own(l, 'rest'), rest:arr(l.rest) })).filter(x=>x.l.on!=='play') };
+      if(e){ const free=T.slice(); r={ from:'file', S, id:e.id, L:e.lines.map((l, i)=>({ l, i, s:l.s, open:openOf(e, l), more:own(l, 'rest'), rest:arr(l.rest) })).filter((x, i, A)=>x.l.on!=='play' && !A.some(y=>y!==x && half(x.l, y.l))) };
         r.L.forEach(x=>{ if(arr(x.s).length) return; const k=nearest(x.l, free); if(k>=0) x.s=free.splice(k, 1)[0].s; }); }          // a line that does not say which sentences it speaks for has those of the line the reader of the text makes of it
       else r={ from:'text', S, L:T.map(l=>({ l, i:null, s:l.s, open:{}, more:!!l.more || own(l, 'raw'), rest:[] })) };
       if(B.seen.size>6000) B.seen.clear(); B.seen.set(key, r); return r;
     }
+    function half(l, m){ const J=x=>JSON.stringify(x===undefined ? null : x); return l.on===m.on && !arr(l.s).length && arr(m.or).length>1 && ['at','who','when','whose','act','price','aim'].every(k=>J(l[k])===J(m[k])) && arr(m.or).some(o=>J(o.fx)===J(l.fx)); }     // is it one choice of the other line, said once more?
     function nearest(l, T){                                                                        // which of these lines says the same? By what comes of it, its moment, its action, its level and its price
       const J=x=>JSON.stringify(x===undefined ? null : x), D=doesOf(l).map(e=>e.do); let best=-1, top=1;
       T.forEach((t, i)=>{ if(t.on!==l.on) return; const d=doesOf(t).map(e=>e.do), n=2*D.filter(x=>d.indexOf(x)>=0).length+['when','act','at','price'].filter(k=>J(t[k])===J(l[k])).length; if(n>top){ top=n; best=i; } }); return best;
     }
-    function wordsOf(R, x){ const L=arr(x.s).map(i=>R.S[i]).filter(Boolean); return (L.length ? L : R.S).join(' ').replace(/\s+/g,' ').trim(); }   // the card's own words for a line
+    const LABELLED=/^(?:(?:Non-u|U)nique\b[^.]*|Master\b[^.]*|(?:Hunting ground|Location|Haven|Weapon|Gun|Melee|Equipment|Vehicle|Trifle|Boon|Contract|Frenzy|Archetype|Investment|Event|Gehenna|Discipline)\b[^.]*|(?![^.]*\b(?:can|may)\b)[^.]*\bwith \d+ life\b[^.]*|\d+ strength(?:, \d+ bleed)?)\.$/;
+    function wordsOf(R, x){ let L=arr(x.s).map(i=>R.S[i]).filter(Boolean); while(L.length>1 && LABELLED.test(L[0])) L=L.slice(1); return (L.length ? L : R.S).join(' ').replace(/\s+/g,' ').trim(); }   // the card's own words for a line, without what it is ('Unique location.', 'Ghoul with 2 life.') before them
     function unsaid(R, x){ const L=arr(x.rest).map(i=>R.S[i]).filter(Boolean); return L.length ? L.join(' ').replace(/\s+/g,' ').trim() : wordsOf(R, x); }   // ... and those that say more than the line does; nobody has said which: all of them
 
     /* ---- the table ---- */
@@ -2046,7 +2048,7 @@ const RULES=(function(){
       const no=[], ask=[]; arr(L).forEach(x=>{ const r=condOf(W, x, q), z=said && r.ask ? said[r.ask] : undefined; if(r.is===false) no.push(r.why); else if(r.is===null && z===false) no.push('that is not so'); else if(r.is===null && !z) ask.push(r.ask); }); return { is:no.length ? false : ask.length ? null : true, no:uniq(no), ask:uniq(ask) };
     }
     function countOf(W, f, q){                                                                     // how many of them are in play, or null: a board nobody has seen, a filter nobody can judge
-      let n=0, dark=false; seatsOf(W).forEach(s=>{ const on=sided(W, q.me, s, f.side, q.c); if(on===false) return; if(on===null || !seatOf(W, s).cards){ dark=true; return; } cardsOf(W, s).forEach(c=>{ if(c.faceDown || !onTable(c.zone)) return; const r=fits(W, f, { seat:s, c }, Object.assign({}, q, { base:q.me })); if(!r.no.length){ if(r.ask.length) dark=true; else n++; } }); }); return dark ? null : n;
+      let n=0, dark=false; seatsOf(W).forEach(s=>{ const on=sided(W, q.me, s, f.side, q.c); if(on===false) return; if(on===null || !seatOf(W, s).cards){ dark=true; return; } cardsOf(W, s).forEach(c=>{ if(c.half || c.faceDown || !onTable(c.zone)) return; const r=fits(W, f, { seat:s, c }, Object.assign({}, q, { base:q.me })); if(!r.no.length){ if(r.ask.length) dark=true; else n++; } }); }); return dark ? null : n;
     }
 
     /* ---- the moment ---- */
@@ -2083,11 +2085,11 @@ const RULES=(function(){
        The limit is the card's and not its bearer's, and a second copy has its own [advanced:1.2.1]. Without a word of it a use may come again and again [advanced:1.5.4], but 'during X, ... can ...' is once in each X with each copy, and so is what is used after something [advanced:1.2.1]. */
     const WORDS=['hunting ground'], wordsOn=c=>WORDS.filter(w=>thing(w, c)), keyOf=l=>JSON.stringify([l.on, l.when, l.act, l.price, l.s]), SAID={ turn:'this turn', unlock:'this turn', play:'this turn', action:'in this action', referendum:'in this referendum', combat:'in this combat', round:'in this round', strike:'in this round', game:'in this game' };
     function spentOf(W, x, c, q){                                                                  // why this line cannot be used again: '' = it can. q.by, q.aim: whose limit it is, where it is one minion's
-      const l=x.l, a=W.a, F=W.fight, mine=u=>u.cid===c.id && (x.i===null ? u.key===keyOf(l) : u.m===x.i), U=arr(W.used), L=l.lim, W1=L && L.of==='word' ? wordsOn(c) : [];
+      const l=x.l, a=W.a, F=W.fight, mine=u=>u.cid===c.id && u.m===x.i && (!u.key || u.key===keyOf(l)), U=arr(W.used), L=l.lim, W1=L && L.of==='word' ? wordsOn(c) : [];
       if(l.act) return q.by && U.some(u=>mine(u) && u.by===q.by.id && u.turn===W.n) ? 'has taken this action this turn' : '';                                                                    // each action via the same copy of a card in play once a turn, even if the minion unlocks; two copies, and two actions of one card, are not the same [rulebook:allies] [advanced:3.8.1]
-      if(!L){ const K=arr(l.when), pr=l.price||{}, ph=K.length===1 && own(PH, K[0]) ? PH[K[0]] : -1;
-        if(ph>=0) return !pr.mpa && !pr.dpa && !pr.transfers && U.some(u=>mine(u) && u.turn===W.n && u.ph===ph) ? 'it has been used in this phase' : '';                                             // one that is paid for with phase actions is used as often as there are any [advanced:1.2.1]
-        return (K.indexOf('polling')>=0 || (K.length===1 && K[0]==='after')) && a && U.some(u=>mine(u) && u.act===a.n) ? 'it has been used in this '+(K[0]==='after' ? 'action' : 'referendum') : ''; }
+      if(!L || L.by || L.of){ const K=arr(l.when), pr=l.price||{}, ph=K.length===1 && own(PH, K[0]) ? PH[K[0]] : -1;                                                                         // a limit that is a minion's, or is shared with other cards, stands beside this one: 'a vampire can gain blood from only one hunting ground each turn' does not let the ground feed two
+        if(ph>=0 && !pr.mpa && !pr.dpa && !pr.transfers && U.some(u=>mine(u) && u.turn===W.n && u.ph===ph)) return 'it has been used in this phase';                                            // one that is paid for with phase actions is used as often as there are any [advanced:1.2.1]
+        if((K.indexOf('polling')>=0 || (K.length===1 && K[0]==='after')) && a && U.some(u=>mine(u) && u.act===a.n)) return 'it has been used in this '+(K[0]==='after' ? 'action' : 'referendum'); if(!L) return ''; }
       const now=u=>L.per==='game' ? true : L.per==='action' || L.per==='referendum' ? !!a && u.act===a.n : L.per==='combat' ? !!F && u.fight===F.n : L.per==='round' || L.per==='strike' ? !!F && u.fight===F.n && u.round===F.round : u.turn===W.n;
       const hit=u=>now(u) && (L.of==='word' ? u.cid===c.id || arr(u.words).some(w=>W1.indexOf(w)>=0) : L.of==='card' ? u.cid===c.id : mine(u)), n=L.n||1;
       if(L.by==='minion'){ const t=q.aim && q.aim.cid ? q.aim.cid : q.by ? q.by.id : null; return t && U.filter(u=>hit(u) && (u.to||u.by)===t).length>=n ? 'has had it '+SAID[L.per] : ''; } return U.filter(u=>hit(u) && (L.by!=='seat' || u.seat===q.me)).length>=n ? 'it has been used '+SAID[L.per] : '';
@@ -2109,7 +2111,7 @@ const RULES=(function(){
 
     /* ---- who ---- */
     function usersOf(W, me, c, l){                                                                 // of whom this Methuselah may choose: null (it is not hers to use), or { L: [a minion's card | null: she does it herself], ask }
-      const w=l.who||{}, h=hostOf(W, c), ctl=ctlOf(c), z=w.side ? sided(W, ctl, me, w.side, c) : true, my=()=>cardsOf(W, me).filter(k=>k.m && !k.faceDown && !k.contested && onTable(k.zone)); switch(w.is){
+      const w=l.who||{}, h=hostOf(W, c), ctl=ctlOf(c), z=w.side ? sided(W, ctl, me, w.side, c) : true, my=()=>cardsOf(W, me).filter(k=>k.m && !k.half && !k.faceDown && !k.contested && onTable(k.zone)); switch(w.is){
         case 'you': return ctl===me ? { L:[null] } : null; case 'card': return ctl===me ? { L:[c] } : null; case 'bearer': return h ? (h.seat===me ? { L:[h] } : null) : c.m && ctl===me ? { L:[c] } : null;   // what a minion can do its own controller decides, whoever played the card that lies on it
         case 'minion': return z===false ? null : { L:my(), ask:z===null ? 'Is it for your minions?' : '' }; case 'seat': return z===false ? null : { L:[null], ask:z===null ? 'Is it for you?' : '' }; default: return ctl===me ? { L:[null], ask:'Who does it?' } : null; }
     }
@@ -2119,7 +2121,7 @@ const RULES=(function(){
       { const r=fits(W, f, { seat:b.seat, c:b }, { base:ctlOf(c), by:null, c }); no.push(...r.no); ask.push(...r.ask); } if(w.other && (same(b, c) || same(b, h))) no.push('is the one it lies on'); if(w.locked==='only' && !b.locked) no.push('is not locked'); if(w.open && b.locked) no.push('is locked'); if(w.torpor==='only' && b.zone!=='torpor') no.push('is not in torpor');
       if(w.acting && !same(b, actor(W))) no.push('is not the acting minion'); if(w.blocker==='only' && !same(b, blocker(W))) no.push('does not block'); if(w.foe && !same(b, foeOf(W, h||c))) no.push('is not the opposing minion');
       if(l.act){                                                                                   // [rulebook:3-minion-phase]: a ready unlocked minion acts; a recruited ally waits a turn [rulebook:effect-in-recruit-ally]; who must hunt does that first [rulebook:who-can-hunt]
-        const hungry=k=>!!k.m && mustHunt(k.m) && !k.contested && !k.faceDown, id={ name:b.name, cid:b.id }, st={ did:W.did||[] }; if(b.zone==='torpor' && !w.torpor) no.push('is in torpor'); if(b.locked && !w.locked) no.push('is locked'); if(m && m.fresh) no.push('came into play this turn'); if(m && m.barred) no.push('cannot act');
+        const hungry=k=>!!k.m && !k.half && mustHunt(k.m) && !k.contested && !k.faceDown, id={ name:b.name, cid:b.id }, st={ did:W.did||[] }; if(b.zone==='torpor' && !w.torpor) no.push('is in torpor'); if(b.locked && !w.locked) no.push('is locked'); if(m && m.fresh) no.push('came into play this turn'); if(m && m.barred) no.push('cannot act');
         if(hungry(b)){ if(l.act!=='hunt') no.push('has no blood and must hunt'); } else { const H=cardsOf(W, me).filter(hungry); if(H.length) no.push('has to wait: '+H.map(k=>k.name).join(' and ')+' must hunt first'); }
         if((l.act==='bleed' || l.act==='political') && did(st, me, id, l.act)) no.push(l.act==='bleed' ? 'has bled this turn' : 'has called a vote this turn'); }                                         // one bleed and one political action a turn [rulebook:who-can-bleed] [rulebook:who-can-take-a-political-action]
       else { const E=doesOf(l), self=e=>e.to===undefined || e.to==='self' || (e.to==='card' && same(b, c)) || (e.to==='bearer' && same(b, h)), mine=d=>E.some(e=>self(e) && d(e)), up=k=>e=>e.do===k && !(e.n<0), framed=arr(l.when).some(k=>k==='combat' || STEPS.indexOf(k)>=0), A=actor(W), B=blocker(W);
@@ -2132,7 +2134,7 @@ const RULES=(function(){
     function rowsOf(W, f, q, only, duel){                                                                // everybody a filter could mean: { ok: [{ seat, cid, name, c, ask }], no: [{ .., why }], where: it lies in a hand, a library or a heap }. only: the one minion the effect can reach
       const ok=[], no=[], put=(t, r)=>(r.no.length ? no : ok).push({ seat:t.seat, cid:t.c ? t.c.id : null, name:t.c ? t.c.name : null, c:t.c||null, why:r.no, ask:r.ask }); if(f.where && !/^(?:uncontrolled|play)$/.test(f.where)) return { ok, no, where:f.where };
       if(f.kind==='seat' || (!f.kind && f.any && f.any.every(a=>a.kind==='seat'))){ seatsOf(W).forEach(s=>put({ seat:s }, fits(W, f, { seat:s }, q))); return { ok, no }; }
-      seatsOf(W).forEach(s=>cardsOf(W, s).forEach(c=>{ if(f.where==='uncontrolled' ? c.zone!=='uncontrolled' : !onTable(c.zone)) return; const r=fits(W, f, { seat:s, c }, q); if(only && !same(c, only)) r.no=r.no.concat(['has no use for it now']); if(duel && !r.no.length && (s===q.me || c.zone!=='ready')) r.no=[s===q.me ? 'is yours' : 'is in torpor']; if(!r.no.some(w=>/^(?:is no |is a minion|lies face down)/.test(w))) put({ seat:s, c }, r); })); return { ok, no };
+      seatsOf(W).forEach(s=>cardsOf(W, s).forEach(c=>{ if(c.half || (f.where==='uncontrolled' ? c.zone!=='uncontrolled' : !onTable(c.zone))) return; const r=fits(W, f, { seat:s, c }, q); if(only && !same(c, only)) r.no=r.no.concat(['has no use for it now']); if(duel && !r.no.length && (s===q.me || c.zone!=='ready')) r.no=[s===q.me ? 'is yours' : 'is in torpor']; if(!r.no.some(w=>/^(?:is no |is a minion|lies face down)/.test(w))) put({ seat:s, c }, r); })); return { ok, no };
     }
     const duels=l=>l.act==='rush' || arr(l.fx).some(e=>e.do==='fight' && e.to==='aim');               // it leads to a combat with the one it is used at: only ready minions fight, and never two of the same Methuselah's [rulebook:combat]
     function reach(W, l){ const E=arr(l.fx).filter(e=>e.to==='aim'), up=k=>E.some(e=>e.do===k && !(e.n<0)); return !isLive(W) ? null : up('intercept') ? (W.a.att ? blocker(W) : null) : up('stealth') || up('bleed') ? actor(W) : null; }   // [rulebook:stealth-and-intercept-resolution]
@@ -2147,12 +2149,12 @@ const RULES=(function(){
       const l=x.l, U=usersOf(W, me, c, l); if(!U) return null; const lone=U.L.length===1 ? U.L[0] : null, q={ me, c, base:me, by:lone, aim:null }, why=[], ask=[], minions=U.L.filter(Boolean), byOne=l.lim && l.lim.by==='minion';
       const u={ seat:c.seat, cid:c.id, name:c.name, ctl:ctlOf(c), m:x.i, key:keyOf(l), l, x, from:R.from, txt:wordsOf(R, x), act:l.act||null, price:l.price||{}, by:[], aims:null }, M=momentOf(W, x, q), C=allOf(W, l.if, q, null), P=priceOf(W, l, c, q);
       if(U.ask) ask.push(U.ask); if(x.open.at) ask.push('Did the card come in at this level?'); if(Object.keys(x.open).some(k=>k!=='at' && k!=='when')) ask.push('The card file is not sure of one fact here. Is it as the card says?');
-      if(M.is===false) why.push(M.why); else { if(M.is===null) ask.push(M.ask); why.push(...C.no); } ask.push(...C.ask); { const z=l.act || byOne ? '' : spentOf(W, x, c, q); if(z) why.push(z); } why.push(...P.no); if(!minions.length) ask.push(...P.ask);
+      if(M.is===false) why.push(M.why); else { if(M.is===null) ask.push(M.ask); why.push(...C.no); } ask.push(...C.ask); { const z=l.act ? '' : spentOf(W, x, c, q); if(z) why.push(z); } why.push(...P.no); if(!minions.length) ask.push(...P.ask);
       if(minions.length || (l.who||{}).is==='minion'){ minions.forEach(b=>{ if(o && o.by && b.id!==o.by) return; const r=unable(W, me, c, x, b, q); u.by.push({ seat:b.seat, cid:b.id, name:b.name, c:b, why:r.no, ask:r.ask }); }); const F=u.by.filter(b=>!b.why.length);
         if(!F.length) why.push(u.by.length===1 ? u.by[0].name+' '+u.by[0].why[0] : u.by.length ? 'none of your minions can do it' : 'you control no minion that can do it'); else if(F.every(b=>b.ask.length)) ask.push(...F[0].ask); }
       if(l.aim){ const F=u.by.filter(b=>!b.why.length), A=rowsOf(W, l.aim, Object.assign({}, q, { by:F.length===1 ? F[0].c : lone }), M.is===false ? null : reach(W, l), duels(l)); u.aims={ ok:[], no:A.no, n:l.aim.n, where:A.where||null };
         A.ok.forEach(t=>{ const z=byOne ? spentOf(W, x, c, { me, by:null, aim:t }) : ''; if(z) A.no.push(Object.assign(t, { why:[z] })); else u.aims.ok.push(Object.assign(t, { idle:idleFor(l, t) })); });
-        if(!A.where && !u.aims.ok.length && !l.aim.may){ const near=A.no.filter(t=>t.why.length===1), one=near.length===1 ? near[0] : null; why.push(one ? (one.name||'that Methuselah')+' '+one.why[0] : 'there is nobody or nothing it could be for'); } else if(u.aims.ok.length && u.aims.ok.every(t=>t.ask.length)) ask.push('Does '+(u.aims.ok[0].name||'that Methuselah')+' fit: '+(l.aim.raw||u.aims.ok[0].ask[0])+'?'); }
+        if(!A.where && !u.aims.ok.length && !l.aim.may){ const near=A.no.filter(t=>t.why.length===1 && !(lone && t.cid===lone.id && t.seat===lone.seat) && !/^is (?:not an? |no |yours$)/.test(t.why[0])), one=near.length===1 ? near[0] : null; why.push('there is nobody or nothing it could be for'+(one ? ': '+(one.name||'that Methuselah')+' '+one.why[0] : '')); } else if(u.aims.ok.length && u.aims.ok.every(t=>t.ask.length)) ask.push('Does '+(u.aims.ok[0].name||'that Methuselah')+' fit: '+(l.aim.raw||u.aims.ok[0].ask[0])+'?'); }
       u.when=M; u.any=!!M.any; u.why=uniq(why); u.ask=uniq(ask); u.ok=u.why.length ? false : u.ask.length ? null : true; u.idle=!!u.aims && u.aims.ok.length>0 && u.aims.ok.every(t=>t.idle); return u;
     }
     function uses(W, me, o){
@@ -2246,7 +2248,7 @@ const RULES=(function(){
         if((E.k==='enter' || E.k==='leave') && E.cid && !(E.cid===c.id && E.seat===c.seat) && !(h && E.cid===h.id && E.seat===h.seat)) return;                                                              // a card speaks of its own coming and going, or of the minion it lies on
         const C=allOf(W, l.if, q, E.yes); if(C.is===false || (E.k==='any' && C.is===null)) return; const D={ ops:[], nums:[], later:[], left:[] }, txt=wordsOf(H.R, x), pickable=arr(l.or).length>1, r=pickable ? { miss:true, ask:[] } : doAll(W, l, q, { yes:E.yes }, D, txt), ask=uniq(C.ask.concat(r.ask));
         if(r.miss || x.more || Object.keys(x.open).length || !doesOf(l).length) D.left.push(unsaid(H.R, x)); const key=keyOf(l), ph=own(PH, E.k) ? PH[E.k] : -1;
-        out.push(Object.assign(D, { seat:s, cid:c.id, name:c.name, ctl, m:x.i, key, l, x, txt, ask, or:pickable ? l.or.map(z=>gistOf(arr(z.fx))) : null, plain:!D.left.length && !ask.length, done:arr(W.used).some(u=>u.cid===c.id && u.turn===W.n && (x.i===null ? u.key===key : u.m===x.i) && (ph<0 || u.ph===ph)) })); }); })); return out;
+        out.push(Object.assign(D, { seat:s, cid:c.id, name:c.name, ctl, m:x.i, key, l, x, txt, ask, or:pickable ? l.or.map(z=>gistOf(arr(z.fx))) : null, plain:!D.left.length && !ask.length, done:arr(W.used).some(u=>u.cid===c.id && u.turn===W.n && u.m===x.i && (!u.key || u.key===key) && (ph<0 || u.ph===ph)) })); }); })); return out;
     }
 
     /* ---- what holds ----
