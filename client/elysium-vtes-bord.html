@@ -9023,7 +9023,7 @@ function useByNow(){                                                            
   W.By=L; W.Bf=stg.falls; return L;
 }
 function useByRows(){                                                                      // ... under the Stage, in the cards' own words
-  return useByNow().slice(0, 3).map(({ b, x })=>{ const k=useFallKey(b, x), g=b.or ? '' : useEnv(b) ? b.l.fx[0].n+' damage each round' : RULES.inplay.gistOf(b.l.fx||[]), txt=b.txt.replace(/^(?:\[[A-Za-z]{3}\] ?)+/,''), can=!!(b.ops.length || b.nums.length || b.or || b.ask.length);
+  return useByNow().slice(0, 3).map(({ b, x })=>{ const k=useFallKey(b, x), g=b.or ? '' : useEnv(b) ? b.l.fx[0].n+' damage each round' : RULES.inplay.gistOf(b.l.fx||[]), txt=b.txt.replace(/^(?:\[[A-Za-z]{3}\] ?)+/,''), can=!!(b.ops.length || b.nums.length || b.or || b.ask.length || [].concat(b.l.fx||[]).some(e=>e.to && typeof e.to==='object' && /^(?:burn|lock|unlock|blood|life|torpor|rescue|counter|move)$/.test(e.do)));
     return '<div class="stgLeft"><b data-card-name="'+esc(b.name)+'">'+esc(b.name)+'</b><span title="'+esc(txt)+'">'+esc(txt)+'</span>'+(can ? stgBtn({ do:'falls', arg:k, label:g && g.length<34 ? g.charAt(0).toUpperCase()+g.slice(1) : 'Do it', crd:true, title:b.txt }) : '')+stgBtn({ do:'fell', arg:k, label:can ? 'Skip' : 'Done', txt:true, title:can ? 'It is done already, or it is not so' : 'I have done what the card says' })+'</div>'; }).join('');
 }
 async function useByDo(verb, arg){
