@@ -1,6 +1,6 @@
 {
  "fxv": 1,
- "generated": "2026-12-23T14:11:01.186Z",
+ "generated": "2026-12-23T14:16:25.015Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1446,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -2610,7 +2610,7 @@
   "Fleshcraft": {"t":["combat"],"req":{"disc":["vic"]},"persistent":true,"modes":[{"at":"vic","fx":{"strike":1},"no":"goes foe"},{"at":"VIC","fx":{"strike":1},"no":"goes foe"},{"at":null,"dir":true,"fx":{"burnCardAction":true,"burnBy":"host","burnStealth":1},"l":3}],"src":"file","id":100750},
   "Fleshforge Chamber": {"t":["master"],"req":{"clan":["Tzimisce"]},"unique":true,"loc":true,"persistent":true,"src":"file","id":102354},
   "Flow Within the Mountain": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["tha","vis"]},"modes":[{"at":"tha","fx":{"press":true}},{"at":"vis","fx":{"combatEnds":true,"strikeCE":true}},{"at":"VIS","fx":{"combatEnds":true,"strikeCE":true,"continueBlocked":{"many":true}}}],"src":"file","id":100751},
-  "Flurry of Action": {"t":["action"],"req":{"disc":["cel"]},"modes":[{"at":"cel","fx":{"bleedAct":true},"dir":true},{"at":"CEL","fx":{"bleedAct":true},"dir":true}],"src":"file","id":100752},
+  "Flurry of Action": {"t":["action"],"req":{"disc":["cel"]},"modes":[{"at":"cel","fx":{"bleedAct":true},"dir":true},{"at":"CEL","fx":{"bleedAct":true,"ifBled":{"unlock":true}},"dir":true}],"src":"file","id":100752},
   "Focus the Blood": {"t":["combat"],"req":{"clan":["Banu Haqim"],"beforeRangeDetermined":true},"persistent":true,"oncePerCombat":true,"src":"file","id":100753},
   "Foldable Machine Gun": {"t":["equip"],"cost":{"pool":2},"gun":true,"persistent":true,"modes":[{"at":null,"fx":{"strike":1,"ranged":true},"l":1}],"src":"file","id":100754},
   "Folderol": {"t":["react"],"req":{"disc":["aus","myt"]},"modes":[{"at":"aus","fx":{"payBlood":1,"reduce":1}},{"at":"myt","fx":{"reduce":1}},{"at":"MYT","fx":{"reduce":1}}],"src":"file","id":100755},
@@ -2820,7 +2820,7 @@
   "Ignore the Searing Flames": {"t":["combat"],"req":{"disc":["dai","ser"]},"src":"file","id":100949},
   "Igoli's Loyalty": {"t":["mod"],"cost":{"blood":1},"req":{"clan":["Ishtarri"]},"modes":[{"at":null,"fx":{"bloodBurn":2},"no":"rest"}],"src":"file","id":100950},
   "Illegal Search and Seizure": {"t":["master"],"src":"file","id":100951},
-  "Illegalism": {"t":["action"],"anarchReq":true,"req":{"disc":["cel","chi","pre"]},"modes":[{"at":null,"fx":{"bleedAct":true},"dir":true},{"at":"chi","fx":{"actStealth":1}},{"at":"pre","fx":{"bleed":1}}],"src":"file","id":100952},
+  "Illegalism": {"t":["action"],"anarchReq":true,"req":{"disc":["cel","chi","pre"]},"modes":[{"at":null,"fx":{"bleedAct":true},"dir":true},{"at":"cel","fx":{"ifBled":{"unlock":true}}},{"at":"chi","fx":{"actStealth":1}},{"at":"pre","fx":{"bleed":1}}],"src":"file","id":100952},
   "Illuminate": {"t":["power"],"req":{"disc":["inn"]},"persistent":true,"modes":[{"at":"inn","fx":{"actStealth":1},"no":"req kind imbued"}],"src":"file","id":100953},
   "Illusions of the Kindred": {"t":["combat"],"cost":{"blood":2},"req":{"disc":["chi"],"beforeRangeDetermined":true},"modes":[{"at":"chi","fx":{"combatEnds":true,"fightAgain":true},"if":[{"count":{"of":{"kind":"crypt","side":"mine","where":"crypt"},"min":1}}],"no":"fx put"},{"at":"CHI","fx":{"combatEnds":true,"fightAgain":true},"if":[{"count":{"of":{"kind":"crypt","side":"mine","where":"crypt"},"min":1}}],"no":"fx put"}],"src":"file","id":100954},
   "Illusory Resources": {"t":["action"],"req":{"disc":["chi"]},"unique":true,"persistent":true,"modes":[{"at":"chi","fx":{"actStealth":1},"no":"fx counter"},{"at":"CHI","fx":{"actStealth":1},"no":"fx counter"}],"src":"file","id":100955},
