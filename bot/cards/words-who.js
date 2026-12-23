@@ -31,6 +31,8 @@ const ALLY_OR_YOUNGER = { any: [{ kind: 'ally' }, { kind: 'vampire', younger: tr
 /* ---- where a word stands ---- */
 const mode = c => c.L.on === 'cond' ? null : c.on === 'play' ? (c.def.modes || [])[c.L._i] : c.on === 'use' ? (c.def.abilities || [])[c.L._a] : null;                                        // the line's own definition; none inside a condition
 const own = c => (mode(c) || {}).effects || [], effects = c => own(c).map(head), takes = e => /^(RemoveCounter|CounterTo|CountersTo|CountersX|PayActionWithCounters)/.test(e), cond = c => c.L.on === 'cond', of = (v, f) => typeof f === 'function' ? f(v) : f;
+/* what the action is directed at: a name (`card`, `bearer`, `chosen`) or filters */
+const at = f => (v, c) => IF({ at: typeof f === 'function' ? f(v, c) : f });
 /* the one a condition or a requirement on "the actor" speaks of */
 const forWhom = c => c.on === 'holds' && cond(c) && typeof c.toWhom === 'string' ? c.toWhom : 'Itself';
 const by = f => (v, c) => { const w = forWhom(c), F = of(v, f); return w !== 'Itself' ? is(w === 'Opponent' ? rival(c) : 'each', F) : !cond(c) && c.actor === 'ForOwnCombatant' ? { aim: F } : { by: F }; };      // 'give a Brujah you control 1 maneuver': the one who fights, whom the line is for
@@ -83,6 +85,8 @@ function onlyOne(v, c, kind, all){
    these cards as well, where nothing is printed of it ("The Guardian can lock ..."), and for a slave that takes its master's place, which is the rulebook's */
 const READY_UNSAID = ["Saulot's Guiding Wisdom", 'Enkil Cog', 'Fiorella, Empty One', 'Neighborhood Watch Commander', 'Gianna di Canneto', 'Giulia Giovanni Abruzzina', 'Ron Zertnert, S.A.D. Agent', 'Brigitte Gebauer', 'Marie-Pierre', 'Tyler', 'Emerald Legionnaire', 'Guardian, The'];
 const UNLOCKED_SAID = ['Roy', 'Aksinya Daclau', 'Cybele', 'Bartholomew', 'Barth', 'Ankou, The', 'Keller Thiel', 'Shemti'], LOCKED_SAID = ['Cry Wolf', 'Textbook Damnation, The', 'Helena', 'Annabelle Triabell'];
+/* the one a card remembers uses the line: the one chosen for it, the one who played it */
+const named = (w, t) => (v, c) => c.on === 'use' && !cond(c) ? { who: { is: w } } : cond(c) ? is(w, { acting: true }) : byLeft(t)(v, c);
 const slave = c => ((mode(c) || {}).requires || []).includes('ActingOfHostsMasterClan'), hostIs = a => (v, c) => is(c.host, a);
 const Requirement = {
   // the one who plays or uses it: what he is
@@ -137,11 +141,11 @@ const Requirement = {
   ActorOfByCircle: byLeft('of this circle'),
   ActorChosenForContractOnActing: byLeft('chosen for a contract on the acting minion', { kind: 'vampire' }),
   ActorChosenForContractOnOpponent: byLeft('chosen for a contract on the opposing minion', { kind: 'vampire' }),
-  ActorIsChosen: byLeft('chosen for this card'),
-  ActorAmongChosen: byLeft('chosen for this card'),
-  ActorChosenForThisAction: byLeft('chosen for this card'),
-  ActingIsBy: byLeft('who played this card'),
-  UserIsAgainst: byLeft('chosen for this card'),
+  ActorIsChosen: named('chosen', 'the chosen one'),                                                       // 'The chosen Banu Haqim can enter combat with ...'
+  ActorAmongChosen: named('chosen', 'one of the chosen minions'),
+  ActorChosenForThisAction: named('chosen', 'the chosen vampire'),
+  ActingIsBy: named('player', 'the one who played this card'),
+  UserIsAgainst: named('chosen', 'the chosen Methuselah'),
 
   // the exceptions to the usual player (3.2), and in what state he is
   ActorReady: by({ ready: true }),
@@ -195,7 +199,7 @@ const Requirement = {
 
   // what a card in play lets another minion, or another Methuselah, do with it (ACTOR.Methuselah of defs.js reads these two as well)
   OthersControlThisCard: { by: { side: 'others' } },
-  YouControlThisCard: (v, c) => c.actor === 'Methuselah' ? NONE : { by: { side: 'mine' } },
+  YouControlThisCard: (v, c) => c.actor === 'Methuselah' || ((mode(c) || {}).requires || []).includes('ActingIsBy') ? NONE : { by: { side: 'mine' } },
   NotHost: { by: { other: true } },
 
   // the acting minion
@@ -558,12 +562,21 @@ const Requirement = {
   FoughtByYoungerActing: IF({ is: { who: 'actor', a: { kind: 'vampire', younger: true } } }, { text: 'this vampire is about to enter combat with the acting vampire' }),
   ControlsPrinceOf: v => T('you control the Prince of ' + v),
   DiablerizedCapacityAtLeast: v => T('this vampire diablerizes a vampire' + (v ? ' with capacity ' + v + ' or more' : '')),
-  DirectedAtCard: v => T('the action is directed at ' + orList(v.map(cardWords))),
-  DirectedAtYourCard: v => T('the action is directed at ' + orList(v.map(cardWords)) + ' you control'),
-  DirectedAtOwnClan: v => T('the action is directed at ' + art(v) + ' you control'),
-  DirectedAtYourClan: v => T('the action is directed at ' + art(v) + ' you control'),
-  DirectedAtYourReadyClan: v => T('the action is directed at a ready ' + v + ' you control'),
-  DirectedAtYourOtherOfSect: v => T('the action is directed at another ' + v + ' you control'),
+  DirectedAtCard: at(v => anyOf(v.map(cardF))),
+  DirectedAtYourCard: at(v => Object.assign({}, anyOf(v.map(cardF)), { side: 'mine' })),
+  DirectedAtOwnClan: at(v => ({ kind: 'vampire', clans: [v], side: 'mine' })),
+  DirectedAtYourClan: at(v => ({ kind: 'vampire', clans: [v], side: 'mine' })),
+  DirectedAtYourReadyClan: at(v => ({ kind: 'vampire', clans: [v], side: 'mine', ready: true })),
+  DirectedAtYourOtherOfSect: at(v => ({ kind: 'vampire', sects: [v], side: 'mine', other: true })),
+  DirectedAtYourAlly: at({ kind: 'ally', side: 'mine' }),
+  DirectedAtYourMinion: at({ kind: 'minion', side: 'mine' }),
+  DirectedAtYourOtherMinion: at({ kind: 'minion', side: 'mine', other: true }),
+  ActionTargetsHost: at((v, c) => c.host),
+  ActionTargetsImbued: at({ kind: 'imbued' }),
+  DirectedAtThisVampire: at((v, c) => c.host),
+  DirectedAtActor: (v, c) => me(c) === 'self' ? T('the action is directed at this vampire') : IF({ at: me(c) }),
+  DirectedAtCardItIsOn: at('bearer'),                                                                  // 'an action directed at the attached location'
+  DirectedAtChosenCardYouControl: IF({ at: 'chosen' }, { is: { who: 'chosen', a: { side: 'mine' } } }),
   TermsChoseYourReadyClan: v => T('a ready ' + v + ' you control is chosen in the terms of the referendum'),
   EntrantLabeled: v => T('the ally or retainer is ' + art(title(v))),
   FewerCopiesThanReadyOfClan: (v, c) => T('you control fewer copies of ' + c.card.name + ' than ready unique ' + v),
@@ -593,20 +606,11 @@ const SAYS = {
   ActionDuringOrHadCombat: 'before resolution, or after a combat in this action',
   ActionHadCombat: 'the action led to combat',
   ActionPutsVampireInPlay: 'the action puts a vampire in play',
-  ActionTargetsHost: 'the action is directed at this minion',
-  ActionTargetsImbued: 'the action is directed at an imbued controlled by any player',
   BurnsLocationYouControl: 'the action burns a location you control',
   BleedAgainstHostController: 'the bleed is against the controller of this minion',
   BoonableBleed: 'another Methuselah is being bled by a minion you do not control and the bleed amount is 1 or more',
-  DirectedAtActor: 'the action is directed at this vampire',
   DirectedAtActorOrItsCard: 'the action is directed at this minion or a card on this minion',
-  DirectedAtThisVampire: 'the action is directed at this vampire',
-  DirectedAtCardItIsOn: 'the action is directed at the location this card is on',
-  DirectedAtChosenCardYouControl: 'the action is directed at the chosen location and you control it',
   DirectedAtRemembered: 'the action is directed at the same Methuselah or same set of Methuselahs',
-  DirectedAtYourAlly: 'the action is directed at an ally you control',
-  DirectedAtYourMinion: 'the action is directed at a minion you control',
-  DirectedAtYourOtherMinion: 'the action is directed at another minion you control',
   DirectedSeatHuntedSinceYourLastTurn: 'the target Methuselah controls a vampire who has successfully hunted since your last turn',
   TargetSeatHasEdge: 'the target Methuselah has the Edge',
   FightsAlly: 'this vampire is about to enter combat with an ally',
@@ -740,8 +744,8 @@ for (const k of Object.keys(SAYS)) Requirement[k] = T(SAYS[k]);
    it is one condition in the card's words, and a card that is not on the list below counts as a word without a row */
 const PRINTED = {
   'Protected District': 'during a bleed action against you or during the polling step of a political action', Rebel: 'they block a titled vampire or a political action', Champion: 'the action is directed at you or an imbued controlled by any player',
-  'Detect Authority': 'the action is directed at a minion or location you control', 'Touch of Pain': 'a bleed against you is successful or a referendum passes', 'Familial Bond': 'the action is directed at another Laibon you control or is a bleed against you',
-  'Ahrimane Protectorate': 'the action is directed at an ally or location you control', 'Draught of the Soul': 'this acting vampire burns another vampire', 'Genina, The Red Poet': 'the action is a diablerie or undirected', Durok: 'the action is directed at a card you control' };
+  'Touch of Pain': 'a bleed against you is successful or a referendum passes', 'Familial Bond': 'the action is directed at another Laibon you control or is a bleed against you',
+  'Draught of the Soul': 'this acting vampire burns another vampire', 'Genina, The Red Poet': 'the action is a diablerie or undirected' };
 function readAlts(group, v, c){   // -> [{ f: filters, q: conditions, odd }]
   const was = c.L, out = v.map(list => { const q = { f: {}, q: [], odd: false }; c.L = { on: 'cond' }; for (const x of [].concat(list)){ const p = D().row('who', group, x, c), F = p && (p.by || p.aim); if (!p || p.more || p.who || p.when || p.whose || p.there || p.lim || p.price || p._fx || p.fx) q.odd = true; if (F) for (const k of Object.keys(F)) q.f[k] = Array.isArray(q.f[k]) && Array.isArray(F[k]) ? q.f[k].concat(F[k]) : F[k]; if (p && p.if) q.q.push(...[].concat(p.if)); } return q; });
   c.L = was; return out;
@@ -760,6 +764,7 @@ function either(v, c){
   const A = readAlts('Requirement', v, c), only = k => A.every(a => !Object.keys(a.f).length && a.q.length === 1 && a.q[0][k] !== undefined); if (A.some(a => a.odd)) return null;
   if (A.every(a => !a.q.length)) return by(anyOf(A.map(a => a.f)))(null, c);
   if (A.every(a => !Object.keys(a.f).length && a.q.length && a.q.every(q => q.is && q.is.who === A[0].q[0].is.who))) return is(A[0].q[0].is.who, anyOf(A.map(a => Object.assign({}, ...a.q.map(q => q.is.a)))));
+  if (only('at')) return IF({ at: A.some(a => (a.q[0].at || {}).kind === 'card') ? A.find(a => a.q[0].at.kind === 'card').q[0].at : anyOf(A.map(a => a.q[0].at)) });      // 'a card you control' has the minions in it
   if (only('act')) return IF({ act: [].concat(...A.map(a => a.q[0].act)) }); if (only('played')) return IF({ played: orWords(A.map(a => a.q[0].played)) }); if (only('text')) return T(orWords(A.map(a => a.q[0].text)));
   return null;
 }
@@ -869,8 +874,8 @@ const Filter = {
   TargetNotBlocker: left('other than the blocking minion'),
   TargetFoughtPlayer: aim({ foe: true }),
   TargetOpposingSecond: left('fighting beside the opposing minion'),
-  TargetChosenByHostThisTurn: left('the chosen vampire'),
-  TargetMarkedThisTurn: left('the chosen location'),
+  TargetChosenByHostThisTurn: aim({ _is: 'chosen' }),                                                  // nobody chooses any more: defs.js lets the effects reach it by its name
+  TargetMarkedThisTurn: aim({ _is: 'chosen' }),
   // in what state
   ActorReady: aim({ ready: true }),
   TargetLocked: aim({ locked: true }),
@@ -969,7 +974,7 @@ const Filter = {
   .split(' ').forEach(k => { Filter[k] = NONE; });
 
 /* ---- what a play makes somebody choose or pay beside its target ---- a minion or a card picked from an ash heap or an uncontrolled region is the line's `aim` when it has no other; a pick beside
-   a target is `more`, unless it is said here or by the effect that takes it. An amount that is chosen within bounds ('2 to 5 blood', 'up to 3 cards') has no word yet */
+   a target is `more`, unless it is said here or by the effect that takes it. An amount that is chosen within bounds ('2 to 5 blood', 'up to 3 cards') goes to defs.js in `_x` */
 function filters(list, c){   // their filters one by one, as one filter of ours; { F, more }
   const was = c.L, q = { F: { kind: 'minion' }, more: false }; for (const x of [].concat(list || [])){ c.L = { on: 'cond', aim: q.F }; const p = D().row('who', 'Filter', x, c); if (!p || p.more || p.there || p.lim || p.if) q.more = true; if (p && p.aim) q.F = Object.assign({}, q.F, p.aim); }
   c.L = was; if (q.F.any) delete q.F.kind; return q;
@@ -980,6 +985,7 @@ const circle = o => Object.assign({ clans: ['Blood Brother'], side: 'mine', read
 const HEAP = {   // what an ash heap is searched for
   Mortal: Object.assign({ breeds: ['mortal'] }, HIRED), Vampire: { kind: 'vampire' }, MinionOrRetainer: { any: [{ kind: 'minion' }, { kind: 'retainer' }] }, NonUniqueEquipment: { kind: 'equipment', unique: false }, BurnedSinceYourLastTurn: { any: [{ kind: 'minion' }, { kind: 'retainer' }], left: SINCE },
   OthersMinionBurnedSinceYourLastTurn: { kind: 'minion', left: 'that was controlled by another Methuselah and has been burned since your last turn' } };
+const upTo = v => Object.assign(v.min > 1 ? { from: v.min } : {}, { upTo: v.max >= 255 ? 'any' : v.max });
 /* 'You can lock this card to discard a card': where nothing else comes of it the discard is what it does, and no price */
 const PAID = /^(LockSelf|SpendMasterPhaseAction|SpendDiscardPhaseAction|HostBurnBlood)$/, STORED = /^(StorePicked|SwapPicked)/;
 const Terms = {
@@ -990,7 +996,7 @@ const Terms = {
   XCounters: { price: { counter: 'X' } },
   XCountersAboveTargetCapacity: { price: { counter: 'X' } },
   XBloodIn: v => ({ price: { x: 'blood', xIs: Array.from({ length: v.max - v.min + 1 }, (_, i) => v.min + i).join(', ').replace(/, (\d+)$/, ' or $1') } }),
-  XPoolUpTo: v => ({ price: { pool: 'X', xIs: 'up to ' + v } }),
+  XPoolUpTo: v => ({ price: { pool: { upTo: v } } }),
   XBloodWithinHand: partly({ price: { x: 'blood' } }),                                                  // and as many cards discarded at random
   CopiesControlled: { price: { xIs: 'the number of copies of this card you control' } },
   NamePlayedThisCombat: { price: { xIs: 'the number of copies of this card already played this combat' } },
@@ -998,6 +1004,13 @@ const Terms = {
   OwnReadyUnlockedOfClan: v => ({ price: { xIs: 'the number of ready unlocked ' + (v === 'Daughter of Cacophony' ? 'Daughters of Cacophony' : v) + ' you control' } }),
   ActorGain: NONE,                                                                                      // 'the same amount of blood': the effect says it
   UpToMargin: NONE,                                                                                     // the effect reads it
+
+  // an amount within bounds: defs.js writes it where the line's effects have an X
+  Count: v => ({ _x: upTo(v) }),
+  BloodRange: v => ({ _x: upTo(v) }),
+  UpToTargetBlood: { _x: { upTo: 'any' } },
+  LifeFromTarget: partly({ _x: { upTo: 'any' } }),                                                      // 'not to exceed its starting life'
+  XHandCardsUpTo: v => ({ _x: { upTo: v } }),
 
   // cards from the hand
   Discard: (v, c) => { const F = v.of === 'Any' ? null : cardF(v.of), E = effects(c); if (E.some(e => STORED.test(e))) return MORE; if (E.every(e => PAID.test(e))) return { fx: Object.assign({ do: 'discard', n: v.n }, F ? { of: F } : {}) }; return { price: Object.assign({ discard: v.n }, F ? { discardOf: F } : {}) }; },
@@ -1045,7 +1058,7 @@ const Terms = {
   BurnNamedInPlay: NONE,                                                                                // the effect says which
 };
 /* choices and amounts that no key says: the line stays marked, and its sentence is shown */
-('Count BloodRange UpToTargetBlood LifeFromTarget BoonPool HandCards XHandCards XHandCardsUpTo XAnimalsInHand XUnlockedHeld XHeldForTarget XPointsAmongMinions XBloodToOneAboveIntercept AnyDiscipline Discipline SuperiorDiscipline InferiorDiscipline ActorSuperiorDiscipline OtherOwnReadySuperiorDiscipline '
+('BoonPool HandCards XHandCards XAnimalsInHand XUnlockedHeld XHeldForTarget XPointsAmongMinions XBloodToOneAboveIntercept AnyDiscipline Discipline SuperiorDiscipline InferiorDiscipline ActorSuperiorDiscipline OtherOwnReadySuperiorDiscipline '
   + 'Clan ChooseYoungerClan AnyCardName NameInPlayOrAsh NamedReferendum CardDestination TauntPair OwnOfClan AnyVampireOfClan AnyBlackHandVampire OwnContestedVampire HoldCardOfTarget StrikeFromHand').split(' ').forEach(k => { Terms[k] = MORE; });
 
 module.exports = { Requirement, Filter, Terms, cardF, filters };
