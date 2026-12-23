@@ -2293,10 +2293,10 @@ class Bot {
         if(mo === lf) (h.e.modes || []).forEach(ad => { if(!ad || !ad.at || !ad.fx || ad.fx.bleedAct || !this._modeUsableBy(ad, vamp)) return;   // each discipline the vampire has adds its line (all of them: the card costs the same)
           if(typeof ad.fx.bleed === 'number') amt += ad.fx.bleed;
           if(typeof ad.fx.actStealth === 'number') st += ad.fx.actStealth; });
-        if(!best || amt > best.n || (amt === best.n && st > (best.st | 0))) best = { idx, name: h.name, n: amt, st, cost: cB ? { blood: cB } : null, bloodAfter: (vamp.blood | 0) - cB };   // v0.6.116: cost paid at announce (the bleed branch), bloodAfter read by decide('action')'s cost drag
+        if(!best || amt > best.n || (amt === best.n && st > (best.st | 0))) best = Object.assign({ idx, name: h.name, n: amt, st, cost: cB ? { blood: cB } : null, bloodAfter: (vamp.blood | 0) - cB }, mo.fx.bleedMax ? { max: mo.fx.bleedMax } : null);   // v0.6.116: cost paid at announce (the bleed branch), bloodAfter read by decide('action')'s cost drag
       });
     });
-    if(best) best.n += this._cryptBleedBonus(vamp);   // VA: Lenny-class passive bleed bonus -- applied ONCE at ACTION construction so the decision scoring AND every downstream read (announce/emit/comply) agree; the MODIFIER finder (_bestBleedModifierFor) must NEVER carry this, or the same +1 lands twice when a modifier stacks on the boosted action (the 70c vanilla red test caught the first draft's mis-placed anchor doing exactly that)
+    if(best) best.n = Math.min(best.max || 99, best.n + this._cryptBleedBonus(vamp));   /* Night Moves, Cat Burglary, Concordance [ser]: 'If more than 1 pool is bled with this action, ignore the excess' */   // VA: Lenny-class passive bleed bonus -- applied ONCE at ACTION construction so the decision scoring AND every downstream read (announce/emit/comply) agree; the MODIFIER finder (_bestBleedModifierFor) must NEVER carry this, or the same +1 lands twice when a modifier stacks on the boosted action (the 70c vanilla red test caught the first draft's mis-placed anchor doing exactly that)
     return this._v5GearBleed(vamp, best);   // V5C: Codex of the Edenic Groundskeepers
   }
   _bestPoolDmgActionFor(vamp){      // fas B (16 July): Inside Dirt-class -- a DIRECTED action dealing pool damage that is NOT a bleed (its curated note calls it "the canonical 'block this even though it isn't a bleed' example"). v1 scope: the pool mode only ("burn 3 pool from your prey") -- the card's OTHER mode (burn 3 blood from any Methuselah's vampire) needs opponent-board mutation the sandbox routes through the OWNER, a separate phase.
@@ -2514,9 +2514,8 @@ class Bot {
       const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('mod')) return;   // v0.6.12: type filter -- 70 non-mod cards (Camera Phone-class equipment/master/ally bleed grants) carry fx.bleed-without-bleedAct and were offerable as post-announce modifiers
       if(!this._mayPlay(h.name, h.e, played)) return;
       if(h.e.costEdge && !this.edge) return;
-      if(h.e.limited && limitedUsed) return;
       (h.e.modes || []).forEach(mo => {
-        if(!mo.fx || typeof mo.fx.bleed !== 'number' || mo.fx.bleedAct) return;
+        if(!mo.fx || typeof mo.fx.bleed !== 'number' || mo.fx.bleedAct || (h.e.limited && !mo.unlimited && limitedUsed)) return;   // unlimited: a level that does not count against the limit (Power of One [pot])
         if(mo.fx.stealth && !mo.fx.stealthOpt) return;   // v0.6.244 (C1b, 10.25): fx.stealthOpt -- '+1 bleed (limited), or +1 stealth and +1 bleed (limited)' (Subversion [CEL], Fata Morgana [CHI], Revelation of the Serpent, Power of One [pre], Virtuosa [mel]): the bleed alone is a play of its own after the block
         if(!this._modeUsableBy(mo, vamp)) return;
         const pB = ((h.e.cost && h.e.cost.blood) || 0) + (mo.fx.payBlood | 0);   // v0.6.244 (C1b, 7.6): + the mode's own price (fx.payBlood)
@@ -2526,7 +2525,7 @@ class Bot {
           if(!tp || typeof tp.pool !== 'number' || tp.pool > mo.req.targetPoolMax) return;
         }
         const bn = mo.fx.bleed + this._plusIf(mo, 'bleed', vamp);   // v0.6.241 (7.1): Aire of Elation's +1 for a Toreador
-        if(!best || bn > best.n) best = { idx, name: h.name, n: bn, cost: pB !== ((h.e.cost && h.e.cost.blood) || 0) ? Object.assign({}, h.e.cost || {}, { blood: pB }) : (h.e.cost || null), costEdge: !!h.e.costEdge, edgeLock: !!h.e.edgeLock, limited: !!h.e.limited, poolMax: mo.req && typeof mo.req.targetPoolMax === 'number' ? mo.req.targetPoolMax : null };
+        if(!best || bn > best.n) best = { idx, name: h.name, n: bn, cost: pB !== ((h.e.cost && h.e.cost.blood) || 0) ? Object.assign({}, h.e.cost || {}, { blood: pB }) : (h.e.cost || null), costEdge: !!h.e.costEdge, edgeLock: !!h.e.edgeLock, limited: !!h.e.limited && !mo.unlimited, poolMax: mo.req && typeof mo.req.targetPoolMax === 'number' ? mo.req.targetPoolMax : null };
       });
     });
     return this._ipBleedUse(vamp, played, limitedUsed, this._v5BleedX(vamp, played, limitedUsed, best));   // V5C: Monkey Wrench
@@ -3105,12 +3104,13 @@ class Bot {
       const h = this.fxLookup(c.name); if(!h || h.kind !== 'lib') return false;
       const tt = (h.e.t) || []; return tt.includes('equip') || tt.includes('retainer'); });
   }
-  _bornOk(c, mo, vamp){              /* does this line of a card on a minion work: equipment asks its bearer's disciplines; a retainer is the version it was
-       employed at, whoever has it now (RULINGS R-46, R-47) [RTR 19941109] [ANK 20180612], and at least the basic one [LSJ 20100302] */
-    const h = this.fxLookup(c.name); if(!mo.at || !h || h.kind !== 'lib' || !(h.e.t || []).includes('retainer')) return this._modeUsableBy(mo, vamp);
+  _bornOk(c, mo, vamp){              /* does this line of a card on a minion work: a retainer is the version it was employed at, whoever has it now (RULINGS R-46, R-47)
+       [RTR 19941109] [ANK 20180612], and at least the basic one [LSJ 20100302]; so is equipment that takes a Discipline to equip: its bearer needs none [LSJ 20100207]. Other equipment asks its bearer */
+    const h = this.fxLookup(c.name); if(!mo.at || !h || h.kind !== 'lib' || !((h.e.t || []).includes('retainer') || this._equipDisc(h.e))) return this._modeUsableBy(mo, vamp);
     const lo = x => String(x).toLowerCase(), basic = mo.at === lo(mo.at); if(basic) return true;
     return c.at ? c.at === mo.at || (!!c.sup && lo(c.at) === lo(mo.at)) : !!c.sup || this._modeUsableBy(mo, vamp);
   }
+  _equipDisc(e){ return (e.t || []).includes('equip') && !!(e.req && (e.req.disc || []).length); }
   _borneEnvFor(vamp){                // N0: attached envDmgPerRound sum (Murder of Crows-class) -- the borne crows peck every combat, no once-per-combat card limit
     let n = 0;
     this._attachedEquips(vamp).forEach(c => { const h = this.fxLookup(c.name);
@@ -3196,6 +3196,7 @@ class Bot {
     const h = this.fxLookup(name); if(!h || h.kind !== 'lib' || !((h.e.t) || []).some(t => kk.includes(t))) return 0;
     if(h.e.unique && this._uniqueInPlay(h.name)) return 0;
     if(this._attachedEquips(vamp).some(c => c.name === h.name || (h.e.vehicle && ((this.fxLookup(c.name) || {}).e || {}).vehicle))) return 0;   /* V5C (8.7): 'A minion can have only one vehicle' */   // one-per-minion (Kevlar/vehicle wording) -- conservative for all equipment
+    if(!ignoreReq && vamp && this._equipDisc(h.e) && !h.e.req.disc.some(x => ((this._discOf(vamp) || {}).all || []).includes(String(x).toLowerCase()))) return 0;   // Tinglestripe, Baleful Doll: the Discipline is what it takes to equip it
     if(!ignoreReq && !this._entryReqOk(h.e, vamp)) return 0;   // v0.6.213 (V5 wave 1): 'this Salubri' -- Sword of the Archangel requires Salubri. v0.6.236: ignoreReq -- Biothaumaturgic Experiment [tha] employs 'ignoring requirements'
     let t = 4; const can = mo => this._modeUsableBy(mo, vamp) || !!(ignoreReq && vamp && mo.at && mo.at === String(mo.at).toLowerCase());   // R-47: the basic version
     (h.e.modes || []).forEach(mo => { const f = mo.fx || {};
@@ -6320,6 +6321,7 @@ class Bot {
     return ms.find(mo => mo.at && mo.at === want.join('+')) || ms.find(mo => mo.at && want.every(w => String(mo.at).split('+').includes(w))) || { fx: { rush: true } };
   }
   _ceBanNow(vamp){                   // v0.6.236 (the Banu Haqim pilot, §3.2 item 2): is MY vampire barred from a combat-ends strike now -- a rush card's ban against it (Hunter's Mark [CEL][THA]: 'the opposing minion cannot strike: combat ends during the first round of that combat'): 'r1' its first round, 'combat' the whole combat; the record taken at the combat's entry (_ceBanCombat), before it the comply's (_ceBanRec: the coming combat's round 1). 'round' / 'action' are read where a path carries them (none yet)
+    if(this._ipFightNo(vamp, 'end')) return true;   // a card in play says so (Dog Pack: 'Minions in combat with the employer cannot strike: combat ends')
     const w = this._inCombat ? this._ceBanCombat : this._ceBanRec; if(!w || !vamp || w.vamp !== vamp.name) return false;
     if(w.ban === 'combat') return true;
     if(w.ban === 'r1') return !this._pastFirstRound();
@@ -6507,7 +6509,7 @@ class Bot {
     return best;
   }
   _bestDodgeFor(vamp){               // steg 6 (16 July): a usable Strike:-dodge card (fx.dodge) -- the deck's ENTIRE combat suite (Dodge x10) had zero consumers until now. Rules: a dodge is a STRIKE choice; a successful dodge means no damage in EITHER direction this round (v1 one-round model: dealt 0, taken 0).
-    if(this._v5Undodge()) return null;   // V5C: Aggressive Corpse -- its strikes cannot be dodged
+    if(this._v5Undodge() || this._ipFightNo(vamp, 'dodge')) return null;   // V5C: Aggressive Corpse -- its strikes cannot be dodged
     if(this._handStrikeOnly) return null;   // v0.6.28 fix (found while verifying the half-finished Immortal Grapple work, source-verified independently): "You can not... use any Dodges... or any other strike that is not a hand strike" -- dodge is explicitly banned while Immortal Grapple is active, not merely one option among others
     let best = null;
     const limUsed = !!(this._xr && this._xr.used.limited);
@@ -6568,7 +6570,7 @@ class Bot {
   _aggrHandsOn(vamp){                // v0.6.213 (V5 wave 1): are this vampire's hand strikes aggravated now -- Claws of the Dead [pro] played this round (this._xr, the round's own record: it dies with the round), or Invigorate [pro] on the action this combat resolves (fx.aggrHands 'action', on the action's record)
     if(!vamp) return false;
     if(this._xr && this._xr.aggrHands === vamp.name) return true;
-    { const c5 = this._cbNow(vamp); if(c5 && c5.aggrRound && c5.aggrRound === this._curRound) return true; }   // V5C: Crossbreaker
+    { const c5 = this._cbNow(vamp); if(c5 && ((c5.aggrRound && c5.aggrRound === this._curRound) || c5.aggrAll)) return true; }   // V5C: Crossbreaker
     const av = this._actingVamp; return !!(av && av.aggrHands && av.v && av.v.name === vamp.name);
   }
   _tempStrength(vamp){               // v0.6.213: strength for this action only (Invigorate [ani]: '+1 strength this action') -- the acting vampire's, while its action lasts
@@ -6596,7 +6598,7 @@ class Bot {
       const h = this.fxLookup(n); if(best || !h || h.kind !== 'lib') return;
       if(!(h.e.t || []).includes(scope === 'round' ? 'combat' : 'mod') || !this._entryReqOk(h.e, vamp)) return;
       const cB = (h.e.cost && h.e.cost.blood) | 0; if(cB > (vamp.blood | 0)) return;
-      (h.e.modes || []).forEach(mo => { if(!best && mo.fx && mo.fx.aggrHands === scope && this._modeUsableBy(mo, vamp) && this._modeBlood(h.e, mo) <= (vamp.blood | 0)) best = { idx, name: h.name, at: mo.at || '', cost: this._modeBlood(h.e, mo) }; });
+      (h.e.modes || []).forEach(mo => { const long = !!mo.fx && scope === 'round' && mo.fx.aggrHands === 'combat'; if((!best || (long && best.name === h.name && !best.long)) && mo.fx && (long || mo.fx.aggrHands === scope) && this._modeUsableBy(mo, vamp) && this._modeBlood(h.e, mo) <= (vamp.blood | 0)) best = { idx, name: h.name, at: mo.at || '', cost: this._modeBlood(h.e, mo), long }; });   // long: for the rest of the combat (Bone Spur [PRO])
     });
     return best;
   }
@@ -6748,7 +6750,7 @@ class Bot {
     const ann = this.ev ? this.ev.last('announce', x => x.vamp === c.name) : null, since = Math.min(this._combatAt || 0, ann ? (ann.t || 0) : Infinity);   // a timestamp: never `| 0` (it is past 32 bits)
     const rnd = Math.max(this._rndAt || 0, this._combatAt || 0);   // this round's start (a stamp older than this combat is no round of it)
     const shown = this.ev ? this.ev.last('card-played', x => (x.seat | 0) === (c.seat | 0) && (() => { const e = lib(x.card); if(!e || (e.t || []).includes('equip')) return false; const t = x.t || 0;
-      return (e.modes || []).some(mo => { const f = mo.fx || {}; return (f.aggrHands === 'action' || (f.aggr && f.handStrike)) ? t >= since : (f.aggrHands || (f.aggr && (f.strike !== undefined || f.ranged))) ? t >= rnd : false; }); })()) : null;   // fx.aggrHands, fx.aggr
+      return (e.modes || []).some(mo => { const f = mo.fx || {}; return f.aggrHands === 'combat' ? t >= (this._combatAt || 0) : (f.aggrHands === 'action' || (f.aggr && f.handStrike)) ? t >= since : (f.aggrHands || (f.aggr && (f.strike !== undefined || f.ranged))) ? t >= rnd : false; }); })()) : null;   // fx.aggrHands, fx.aggr
     return !shown;
   }
   _noPreventDiscIn(){                // v0.6.214: the discipline the strike I just took cannot be prevented by -- read from the card its line named (`strikes with CARD for N.`, the consumed strike event), its fx.noPreventDisc (Soul Burn: 'for'); null for a line with no card (a human's `strikes for N.`)
@@ -6770,6 +6772,7 @@ class Bot {
     return best;
   }
   _bestPressFor(vamp, dir){          // v0.6.235 (the finished decks' round): dir = 'continue' (the default) or 'end' -- a card or a mode printed 'Press, only usable to continue / end combat' (cardfx pressDir) serves that direction only (Apportation [tha]: 12 presses to end in the 240; Disengage is a press to end). v0.6.22 (the project owner's combat GO, the multi-round loop -- Press): the SIMPLEST press shape only (Apportation: standalone, no bundled strike/steal, no third-party target) -- source-verified 19 July that press is OPTIONAL by default convention (Talbot's Chainsaw is the documented mandatory exception, not the rule), so this finder's presence just means "I COULD press", the decide-shaped "do I WANT to" choice lives in the caller (_resolveCombat), same split as _bestBloodStockFor/grinderReadyTarget. Excludes modes that ALSO carry maneuver/strike/stealBlood (a bundled ability like Grasp of the Python or Slam's superior -- documented in the combat plan §5.6, not built) and the same four unverifiable-precondition req flags every other v2 finder already excludes.
+    if(this._ipFightNo(vamp, 'press', dir || 'continue')) return null;
     let best = null;
     this.hand.forEach((n, idx) => {
       const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat')) return;
@@ -6785,6 +6788,7 @@ class Bot {
     return best;
   }
   _bestManeuverFor(vamp, dir){       // v0.6.236 (the Banu Haqim pilot, spec-sweep-pilot §3.2 items 3-4): a FREE maneuver first, before any hand card -- a rush card's granted maneuver (_rushGrantFor: 'This acting vampire gets 1 optional maneuver during that combat'), then a card on the vampire that gives one each combat (_eachManeuverFor: Biothaumaturgic Experiment [THA], Shadow of the Beast [pro], New Moon Sigil [spi]); either goes to any range. v0.6.214 (V5 wave 2): dir = 'long' (the default, v0.6.24's only direction) or 'close' (a counter to their maneuver to long); a mode that brings an optional press (Flash [CEL], Resist Earth's Grasp [cel]: pressOpt) is preferred within its card; a mode only usable toward the other direction (maneuverTo) is skipped. v0.6.24 (the project owner's combat GO, the range concept): the SIMPLEST maneuver shape only (Apportation [THA]/Swallowed by the Night [OBF]: standalone, no bundled strike/press/steal, no forced accompanying strike like Aid From Bats). Same exclusion pattern as _bestPressFor exactly -- measured 93 maneuver-carrying modes, 41 clean cards (Apportation, Swallowed by the Night among them), 44 bundled (documented in combat plan §5.6-successor, not built).
+    if(this._ipFightNo(vamp, 'maneuver', dir || 'long')) return null;
     { this._v5Dir = dir || 'long'; const g = this._rushGrantFor(vamp, 'mv'); this._v5Dir = null; if(g && g.mv > 0) return { idx: -1, name: g.card, n: 1, cost: null, fromEquip: true, fromGrant: true, rushGrant: true }; }   // v0.6.236: the rush card's maneuver
     { const ec = this._eachManeuverFor(vamp); if(ec) return { idx: -1, name: ec.name, n: 1, cost: null, fromEquip: true, fromGrant: true, eachId: ec.id }; }   // v0.6.236: a maneuver each combat from a card on the vampire
     let best = null;
@@ -6819,7 +6823,7 @@ class Bot {
     return null; }
   _strikeBound(vamp){ return !!vamp && !!((this._xr && this._xr.commit && this._xr.commit.vamp === vamp.name) || (this._rnd && this._rnd.gunCommitted)); }   // v0.6.214 (the graded readings): my strike this round is already chosen by a strike card's or a weapon's maneuver -- 'they cannot use a second strike card or weapon to maneuver again in the same round' (the rulebook, combat step 2)
   _bestCommitManeuverFor(vamp, dir){ // v0.6.214 (V5 wave 2): a STRIKE card whose optional maneuver goes one way only -- Slam [POT] ('with 1 optional maneuver, only usable to get to close range'). Using the maneuver commits the round's strike to the card (the maneuver cannot be used if the strike cannot be [LSJ 20021028]); a hand strike under an Immortal Grapple restriction is still a strike
-    if(this._strikeBound(vamp)) return null;   // a second Slam after the first one's maneuver (or after a gun's) is illegal
+    if(this._strikeBound(vamp) || this._ipFightNo(vamp, 'maneuver', dir)) return null;   // a second Slam after the first one's maneuver (or after a gun's) is illegal
     let best = null;
     this.hand.forEach((n, idx) => {
       const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat') || !this._entryReqOk(h.e, vamp)) return;
@@ -10191,8 +10195,8 @@ class Bot {
     const j = this.hand.indexOf(c.name); if(j >= 0){ this.hand.splice(j, 1); this._drawOwed = (this._drawOwed || 0) + 1; }
     this._toAsh(c.name);
     if(c.cost) myVamp.blood = Math.max(0, (myVamp.blood | 0) - c.cost);
-    this._xr.aggrHands = myVamp.name;
-    this.fxClone({ name: c.name, kind: 'lib' }, '[' + c.at + '] hand strikes aggravated this round', { actor: myVamp });
+    this._xr.aggrHands = myVamp.name; if(c.long){ const cb = this._cbNow(myVamp); if(cb) cb.aggrAll = true; }
+    this.fxClone({ name: c.name, kind: 'lib' }, '[' + c.at + '] hand strikes aggravated this ' + (c.long ? 'combat' : 'round'), { actor: myVamp });
     this._emitPlay(c.name, 'combat-aggr', myVamp.name);
   }
   _maybeInvigorate(v){               // Invigorate (an action modifier, 'Requires an Anarch') on a rush, where combat is certain whether it is blocked or not -- played as the action is announced, in the same tick (the window rule): [pro] 'This Anarch's hand strikes are aggravated this action' (fx.aggrHands 'action'), else [ani] '+1 strength this action' (fx.strengthAction). [dom] (allies cannot block) has no consumer yet
@@ -10265,20 +10269,21 @@ class Bot {
      starts, or at long range when my posture snipes and I hold the maneuver to get there. One card at a time, each weighed on top of the last.
      The pumps live per combat (_myPump), the grant per round (_xr.stealGrant). Between bots the step has no handshake: nothing here changes
      what the other bot must answer (its strike step reads my strike line). */
-  _brCands(vamp){                    // the before-range cards in hand this vampire can play now -- the best mode of each card
+  _brCands(vamp){ this._brStep = true; try { return this._brCands0(vamp); } finally { this._brStep = false; } }
+  _brCands0(vamp){                   // the before-range cards in hand this vampire can play now -- the best mode of each card
     const out = [], p = this._myPump, x = this._xr;
     if(!vamp || vamp.zone !== 'ready') return out;
     (this.hand || []).forEach((nm, idx) => {
-      const h = this.fxLookup(nm); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat') || !(h.e.req && h.e.req.beforeRangeDetermined) || h.e.persistent) return;
+      const h = this.fxLookup(nm); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat') || h.e.persistent) return; const whole = !!(h.e.req && h.e.req.beforeRangeDetermined); if(!whole && !(h.e.modes || []).some(m => m.req && m.req.beforeRange)) return;
       if(!this._entryReqOk(h.e, vamp)) return;   // Hunger of Marduk: a Banu Haqim
       const key = FX_NORM(h.name);
       if(h.e.oncePerCombat && p && p.vamp === vamp.name && (p.once || []).includes(key)) return;   // 'only one Form of the Wolf each combat'
       if(h.e.oncePerRound && x && (x.br || []).includes(key)) return;                              // 'only one Monstrous Form each round'
       const cost = (h.e.cost && h.e.cost.blood) | 0; if(cost > (vamp.blood | 0)) return;
-      const rank = f => (f.stealGrant | 0) + (f.handBonusCombat | 0) + (f.strengthSet | 0) + (f.strengthCombat | 0) + (f.pressOpt ? 0.5 : 0);
+      const rank = f => (f.stealGrant | 0) + (f.handBonusCombat | 0) + (f.strengthSet | 0) + (f.strengthCombat | 0) + (f.aggrHands === 'combat' ? 1.5 : 0) + (f.pressOpt ? 0.5 : 0);
       let best = null;
-      (h.e.modes || []).forEach(mo => { const f = mo.fx; if(!f || !this._modeUsableBy(mo, vamp)) return;
-        if(!(mo.fx.stealGrant > 0 || mo.fx.handBonusCombat > 0 || mo.fx.strengthSet > 0 || mo.fx.strengthCombat > 0)) return;   // the four keys spelled out (gen-deck-coverage scans fx.<key> reads)
+      (h.e.modes || []).forEach(mo => { const f = mo.fx; if(!f || (!whole && !(mo.req && mo.req.beforeRange)) || !this._modeUsableBy(mo, vamp)) return;
+        if(!(mo.fx.aggrHands === 'combat' || mo.fx.stealGrant > 0 || mo.fx.handBonusCombat > 0 || mo.fx.strengthSet > 0 || mo.fx.strengthCombat > 0)) return;   // the four keys spelled out (gen-deck-coverage scans fx.<key> reads)
         if(!best || rank(f) > rank(best.fx)) best = { idx, name: h.name, at: mo.at || '', cost, fx: f, key, oncePerCombat: !!h.e.oncePerCombat, oncePerRound: !!h.e.oncePerRound }; });
       if(best && !out.some(c => c.key === key)) out.push(best);
     });
@@ -10287,16 +10292,16 @@ class Bot {
   _brNext(vamp, c){                  // the pump / grant this card would leave: { pump } (this combat) or { grant } (this round)
     const f = c.fx;
     if(f.stealGrant > 0) return { pump: null, grant: { vamp: vamp.name, name: c.name, n: f.stealGrant | 0, ranged: !!f.ranged } };
-    const p0 = (this._myPump && this._myPump.vamp === vamp.name) ? this._myPump : { vamp: vamp.name, set: 0, str: 0, hand: 0, once: [] };
-    return { pump: { vamp: vamp.name, set: Math.max(p0.set | 0, f.strengthSet | 0), str: (p0.str | 0) + (f.strengthCombat | 0), hand: (p0.hand | 0) + (f.handBonusCombat | 0), once: (p0.once || []).slice() }, grant: null };
+    const claws = f.aggrHands === 'combat', p0 = (this._myPump && this._myPump.vamp === vamp.name) ? this._myPump : { vamp: vamp.name, set: 0, str: 0, hand: 0, once: [] };
+    return { pump: { vamp: vamp.name, set: Math.max(p0.set | 0, f.strengthSet | 0), str: (p0.str | 0) + (f.strengthCombat | 0), hand: (p0.hand | 0) + (f.handBonusCombat | 0), once: (p0.once || []).slice() }, grant: null, claws };   // claws: hand strikes aggravated for the combat (Raking Talons)
   }
   _brOut(vamp, range, nx){           // what this round's strike would deal at `range` -- with nx (a pump / grant from _brNext) on for the look; everything is put back
-    const sR = this._range, sP = this._myPump, x = this._xr, sG = x ? x.stealGrant : null;
+    const sR = this._range, sP = this._myPump, x = this._xr, sG = x ? x.stealGrant : null, sA = x ? x.aggrHands : null;
     this._range = range;
     if(nx && nx.pump) this._myPump = nx.pump;
-    if(nx && nx.grant && x) x.stealGrant = nx.grant;
-    try { return this._strikePick(vamp, false).out | 0; }
-    finally { this._range = sR; this._myPump = sP; if(x) x.stealGrant = sG; }
+    if(nx && nx.grant && x) x.stealGrant = nx.grant; if(nx && nx.claws && x) x.aggrHands = vamp.name;
+    try { const r = this._strikePick(vamp, false); return (r.out | 0) + (r.aggr && (r.out | 0) > 0 && this._aggrWorth() ? 1.5 : 0); }   // aggravated damage is worth more than its number against a vampire
+    finally { this._range = sR; this._myPump = sP; if(x){ x.stealGrant = sG; x.aggrHands = sA; } }
   }
   _rangeFixedPeek(){                 // the range this round's maneuver step will not change, read before the step runs (nothing consumed): a superior Immortal Grapple's close next round, a 'sets range to X' line, a human's locked range on the tally -- else null. The range step's own order
     if(this._forceCloseNextRound) return 'close';
@@ -10333,13 +10338,14 @@ class Bot {
     if(c.cost) myVamp.blood = Math.max(0, (myVamp.blood | 0) - c.cost);
     if(nx.grant) this._xr.stealGrant = nx.grant;
     else { if(c.oncePerCombat) nx.pump.once = nx.pump.once.concat([c.key]); this._myPump = nx.pump; }
+    if(nx.claws){ const cb = this._cbNow(myVamp); if(cb) cb.aggrAll = true; else this._xr.aggrHands = myVamp.name; }
     if(c.oncePerRound) this._xr.br = (this._xr.br || []).concat([c.key]);
     if(c.fx.pressOpt) this._bundledPress = true;   // Form of the Wolf [PRO]: 'gains 1 optional press' -- this round's press step [TOM 19960521]
-    const f = c.fx, what = nx.grant ? 'can steal ' + nx.grant.n + ' blood at any range with its strike this round'
+    const f = c.fx, what = nx.claws ? 'has aggravated hand strikes this combat' : nx.grant ? 'can steal ' + nx.grant.n + ' blood at any range with its strike this round'
       : f.strengthSet ? 'gets a strength of ' + f.strengthSet + ' this combat' : f.strengthCombat ? 'gets +' + f.strengthCombat + ' strength this combat'
       : 'gets +' + f.handBonusCombat + ' damage on its hand strikes this combat';
     this._emitPlay(c.name, 'combat-before-range', myVamp.name);
-    this.fxClone({ name: c.name, kind: 'lib' }, '[' + c.at + '] ' + what.replace(/^gets |^can /, ''), { actor: myVamp });
+    this.fxClone({ name: c.name, kind: 'lib' }, '[' + c.at + '] ' + what.replace(/^gets |^can |^has /, ''), { actor: myVamp });
     this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> ' + esc(what) + (f.pressOpt ? ', with 1 optional press' : '') + ' — <b>' + esc(c.name) + '</b> [' + esc(c.at) + '].' });
     if(this._rnd) this._rnd.br = (this._rnd.br || []).concat([c.name]);   // the round row: what the step played (only in a round that played one)
     this.push();
@@ -14562,6 +14568,7 @@ class Bot {
           let curAns = ans, pumped = 0, owedTried = false;
           while(true){
             if(this._actingVamp.archoned) break;   // v0.6.215: burned by Archon Investigation -- no more modifiers
+            { const mx = act.max | 0; if(mx && (this._actingVamp.n | 0) >= mx && !(this._actingVamp.owedAdd && !owedTried)){ this._actingVamp.n = mx; break; } }   // the excess is ignored: nothing to add
             if(this._actingVamp.lateBlock){ curAns = await this._lateBlock(curAns); if(curAns.what === 'block') break; }
             if(!owedTried){ owedTried = true; const ow = this._actingVamp.owedAdd;   // v0.6.244 (C1b, 10.17): a stealth card's own bleed, played in the contest (Bonding [DOM]) -- its add line first, with its reactions window (a modifier's shape)
               if(ow){ if(this._floorHeld()){ await this._floorClear(); if(this.out || this._actingVamp.archoned) continue; }
@@ -15481,6 +15488,7 @@ const V5C = {
     this._v5ReturnPuppets(); this._ipDue('turnEnd'); this._v5Sweep(); },
   _v5EquipInfo(v, name){             // the level a retainer was employed at, and its life (the counters on it)
     const h = this.fxLookup(name); if(!h || h.kind !== 'lib') return null; const ms = (h.e.modes || []).filter(m => m.fx && (m.fx.ret || m.fx.bearer) && this._modeUsableBy(m, v)), sup = m => !!m.at && m.at !== String(m.at).toLowerCase(), mo = ms.find(sup) || ms[0];
+    if(!mo && this._equipDisc(h.e)){ const d = this._discOf(v) || {}, x = h.e.req.disc.map(z => String(z).toLowerCase()), at = x.find(z => (d.sup || []).includes(z)), lo = x.find(z => (d.all || []).includes(z)); return at ? { at: at.toUpperCase(), sup: true } : lo ? { at: lo } : null; }
     if(!mo){ if(!(h.e.t || []).includes('retainer')) return null; const u = (h.e.modes || []).filter(m => m.fx && this._modeUsableBy(m, v)), l = ((u.find(sup) || { fx: {} }).fx.life | 0) || ((h.e.body || {}).life | 0), w = u.find(sup) || u.find(m => m.at) || (h.e.modes || []).find(m => m.at), o = Object.assign(l ? { blood: l } : {}, w && w.at ? { at: w.at } : null, w && sup(w) ? { sup: true } : null); return Object.keys(o).length ? o : null; }   // 'Animal with 1 life ... [ANI] As above, but Raven Spy has 2 life'
     const o = { at: mo.at || undefined }; if(mo.at && sup(mo)) o.sup = true; if((h.e.t || []).includes('retainer')) o.blood = (mo.fx.ret && mo.fx.ret.life) || ((h.e.body || {}).life | 0) || undefined; return o; },
   _v5Employed(v, id, name){          // Feral Hound: the employing vampire unlocks -- at superior after this action's resolution, at basic in the next discard phase
@@ -16136,7 +16144,7 @@ const V5C = {
   _modeBlood(e, mo){ return ((e && e.cost && e.cost.blood) | 0) + ((mo && mo.fx && mo.fx.payBlood) | 0); },   // cardfx v1.16.0: the blood of ONE way of playing a card -- the printed cost and what its own line asks ('Burn 1 blood to strike: 1R aggravated damage')
   _modeCost(e, mo){ const c = (e && e.cost) || null; return mo && mo.fx && mo.fx.payBlood ? Object.assign({}, c, { blood: this._modeBlood(e, mo) }) : c; },
   _modeReqOk(mo, v){                 // cardfx v1.16.0: what ONE way of playing a card asks beyond the card's own requirement -- title(s), clan, sect, capacity, and the range or the round of a combat
-    const r = mo && mo.req; if(!r) return true; if(this._inCombat && ((r.rangeClose && this._range !== 'close') || (r.rangeLong && this._range !== 'long') || (r.notFirstRound && !this._pastFirstRound()))) return false;
+    const r = mo && mo.req; if(!r) return true; if(r.beforeRange && !this._brStep) return false; if(this._inCombat && ((r.rangeClose && this._range !== 'close') || (r.rangeLong && this._range !== 'long') || (r.notFirstRound && !this._pastFirstRound()))) return false;
     if(!v || v.kind !== 'crypt' || !(r.title || r.titles || r.clan || r.sect || r.sects || r.anarch || r.capMin || r.capMax)) return true;
     const e = { req: { clan: r.clan, sect: r.sect, sects: r.sects, capMin: r.capMin, capMax: r.capMax, title: !!(r.title || r.titles), titles: r.titles || (typeof r.title === 'string' ? [r.title] : undefined) }, anarchReq: !!r.anarch }; return this._entryReqOk(e, v) && this._titleOk({ e }, v); },
   _modeUsableBy(mo, v, o){ if(mo.no || !this._modeUsableBy0(mo, v, o) || !this._modeReqOk(mo, v) || (mo.if && !(o && o.dead) && !this._ipIfOk(mo.if, v))) return false; { const x = v && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(x && this._ipCardNo(v, x, mo)) return false; } { const e = v && v.kind === 'crypt' && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(e && (e.req || e.anarchReq) && (e.t || []).some(t => V5_HAND_T.has(t)) && (!this._entryReqOk(e, v) || !this._titleOk({ name: '', kind: 'lib', e }, v))) return false; if(e && this._v5NotWith(e, v)) return false;
@@ -16414,8 +16422,8 @@ const gone = this.board.filter(x => x && x !== v && (x.host === v.id || (v.attac
     if(!this._xr || !v || !m) return; const h = this.fxLookup(m.name); if(h && h.kind === 'lib' && (h.e.modes || []).some(x => typeof this._modeStrikeDmg(x, v) === 'number')) this._xr.gunMv = { vamp: v.name, name: m.name }; },
   _v5GunStrike(v, o){                // the strike that weapon gives, whatever else is in hand; none when it cannot be used (hand strikes only, a melee weapon at long range)
     const g = this._xr && this._xr.gunMv; if(!g || !v || g.vamp !== v.name || (o && (o.noSteal || o.xtra))) return null; const long = this._range === 'long';
-    let best = null; if(!this._handStrikeOnly && !this._noStrikeRound) this._attachedEquips(v).filter(c => c.name === g.name).forEach(c => { const h = this.fxLookup(c.name); (h.e.modes || []).forEach(m => { const n = this._modeStrikeDmg(m, v);
-      if(typeof n === 'number' && this._modeUsableBy(m, v) && !(long && !(m.fx || {}).ranged) && (!best || n > best.n)) best = { idx: -1, name: c.name, n, cost: null, aggr: !!(m.fx || {}).aggr, fromEquip: true, at: m.at || '' }; }); });
+    let best = null; if(!this._handStrikeOnly && !this._noStrikeRound) this._attachedEquips(v).filter(c => c.name === g.name).forEach(c => { const h = this.fxLookup(c.name), own = (h.e.modes || []).filter(m => m.fx && m.fx.maneuver && typeof this._modeStrikeDmg(m, v) === 'number' && this._bornOk(c, m, v)); (own.length ? own : h.e.modes || []).forEach(m => { const n = this._modeStrikeDmg(m, v);   // of two strikes the one with the maneuver (Tinglestripe [MYT])
+      if(typeof n === 'number' && this._bornOk(c, m, v) && !(long && !(m.fx || {}).ranged) && (!best || n > best.n)) best = { idx: -1, name: c.name, n, cost: null, aggr: !!(m.fx || {}).aggr, fromEquip: true, at: m.at || '' }; }); });
     return { strike: best, steal: null, longFist: long, sbN4: 0, fistDmg: 0, stealTake: 0, stealOk: false, kind: best ? 'strike' : 'none', out: best ? best.n | 0 : 0, card: best ? best.name : null, aggr: !!(best && best.aggr), fistAggr: false, what: best ? best.name + ' (its maneuver)' : 'no strike' }; },
   _v5Taste(v, c, t){                 // Taste of Vitae, weighed once their losses are known and played in its own step: the end of the round comes after the presses (the rulebook, 7. End of Round)
     const d = { v, name: c.name, cost: (c.cost && c.cost.blood) | 0, n: t.n | 0, from: t.vamp }; if(this._v5Loop) this._v5Due = d; else this._v5TasteNow(d); },
@@ -16694,13 +16702,14 @@ function ipRecord(h, F){       // what section 15 is told of one card: its types
   const e = h.e, hand = h.kind === 'crypt' ? !!e.fx : e.src === 'hand', took = new Set(), open = new Set(), OFF = { on: 'play' };
   (e.modes || []).filter(m => !(m && m.fx && (m.fx.burnCardAction || m.fx.stealCardAction))).forEach(m => [].concat(m && m.l !== undefined ? m.l : [], m && m.fx && m.fx.ab && m.fx.ab.l !== undefined ? m.fx.ab.l : []).forEach(i => took.add(i)));
   const empty = l => !ipArr(l.fx).length && !ipArr(l.or).length; ipArr(F && F.ask).forEach(a => { const m = /^(use|then|holds)(?: ([^:]*?))?: (.*)$/.exec(a); if(!m) return; const k = m[1] + '|' + (m[2] || ''); if(m[3] === 'or' && F.lines.some(l => l.on === m[1] && ipArr(l.at).join('+') === (m[2] || '') && empty(l))) return; open.add(k); });   // a choice nobody is sure of stands on a line that says nothing else: that line is empty, the others of its kind are whole
-  const lines = ipArr(F && F.lines).map((l, i) => l.on === 'play' || hand || took.has(i) || l.rest !== undefined || open.has(l.on + '|' + ipArr(l.at).join('+')) || ipWordy(l) || ipOdd(l) ? OFF : l), W = ipArr(F && F.words), b = (F && F.body) || e.body || {};
+  const keys = new Set((e.modes || []).flatMap(m => Object.keys((m && m.fx) || {}))), silent = l => hand && h.kind === 'lib' && l.on === 'use' && (l.act === 'card' || l.act === 'theft') && !!l.who && l.who.is === 'minion' && l.who.side !== 'mine' && !['burnCardAction', 'stealCardAction', 'caIn'].some(k => keys.has(k));   // an entry by hand that says nothing of what anybody's minions may do about the card: that line is read (Powerbase: Madrid)
+  const lines = ipArr(F && F.lines).map((l, i) => l.on === 'play' || (hand && !silent(l)) || took.has(i) || l.rest !== undefined || open.has(l.on + '|' + ipArr(l.at).join('+')) || ipWordy(l) || ipOdd(l) ? OFF : l), W = ipArr(F && F.words), b = (F && F.body) || e.body || {};
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1), q = e.req || {}, need = [q.sect, q.path && 'Path of ' + q.path].concat(ipArr(q.sects), ipArr(q.titles), ipArr(q.clan)).filter(Boolean);
   const text = h.kind === 'crypt' ? [F && F.sect].concat(W).filter(Boolean).map(cap).join('. ') + '.'
     : (e.unique ? 'Unique ' : '') + W.map((w, i) => i || !e.unique ? cap(w) : w).join('. ') + '.' + (W.includes('location') && (e.t || []).includes('equip') ? ' In play, this is a location.' : '') + (b.kinds || b.life ? ' ' + cap(ipArr(b.kinds).join(' ') || 'minion') + ' with ' + (b.life | 0) + ' life.' : '') + (need.length ? ' Requires a ready ' + need.join(' ') + '.' : '');
   const on = k => lines.some(l => l.on === k);
   return { name: h.name, crypt: h.kind === 'crypt', hand, F: F || null, text, types: ipArr(F && F.t).map(t => IP_TYPE[t] || cap(t)), words: W, clans: h.kind === 'crypt' ? [] : ipArr(q.clan), disc: [...new Set((e.modes || []).map(m => m.at).filter(Boolean).join('+').toLowerCase().split('+').filter(Boolean))],
-    live: on('holds') || on('then') || on('use'), holds: on('holds'), then: on('then'), use: on('use'), is: lines.some(l => l.on === 'holds' && ipArr(l.fx).some(f => f.do === 'is')), entry: { id: F ? F.id : 0, name: h.name, lines } };
+    took, live: on('holds') || on('then') || on('use'), holds: on('holds'), then: on('then'), use: on('use'), is: lines.some(l => l.on === 'holds' && ipArr(l.fx).some(f => f.do === 'is')), entry: { id: F ? F.id : 0, name: h.name, lines } };
 }
 const IP = {
   _ipOn(){ if(this._ipDocs === undefined || (!this._ipDocs && !IS_NODE)) this._ipDocs = ipDoc(this.o); return !!this._ipDocs && !!this.fx && !!ipRules(); },
@@ -16778,6 +16787,9 @@ const IP = {
     const k = (this._ipEp | 0) + ':' + (this.board || []).length; if(this._ipLk !== k){ this._ipLast = this._ipTab(); this._ipLk = k; } return this._ipLast; },
   _ipNot(c, what, o, seat){    // may this minion not do it, because of a card in play? what: the file's word ('act', 'block', 'vote', 'hunt' ..). -> the card that says so
     const L = this._ipHeld(c, o, seat), x = L && L.find(y => y.k === 'cannot' && y.of === what && !y.but); return x ? x.from.name : null; },
+
+  _ipFightNo(v, what, way){    // ... in the combat it is in: strike to end it, dodge, maneuver (to a range), press (to continue or to end)
+    const L = v && this._inCombat ? this._ipHeld(v, { fight: this._ipFight(v) }) : null; return !!L && L.some(y => { if(y.k !== 'cannot' || y.of !== what || y.but) return false; const r = this._ipRec(y.from.name), l = r && r.entry.lines[y.m], e = (l && ipArr(l.fx).find(z => z.do === 'cannot' && z.of === what)) || {}, w = e.range || e.press; return !w || !way || w === way; }); },
 
   /* what a minion may not do */
   _ipTrait(c, ask, T){         // a trait of the rulebook's legacy sets (RULES.trait): may it do that? null: it has none, or nothing to ask with. A trait is printed, or a card in play gives it
@@ -16913,10 +16925,10 @@ const IP = {
 
   /* what a card in play is worth: to its controller, and to a minion of somebody else it lies on or speaks of -- a prior a line, for the question whether an action at it is worth taking. In bleed points, over the turns the table still has */
   _ipLineWorth(l){             // { own: what it gives its controller a turn, on: what it does to the minion it lies on (less than nothing: harm), prey, foes }
-    const w = { own: 0, on: 0, prey: 0, foes: 0, all: [] }, side = e => { const t = e.to; if(t === 'prey') return 'prey'; if(t === 'bearer' || t === 'card' || t === undefined || t === 'self') return l.on === 'use' && (l.who || {}).is !== 'bearer' ? 'own' : 'on'; if(t === 'me' || t === 'actor' || t === 'aim') return t === 'aim' && l.aim && ['others', 'prey', 'predator', 'beside'].includes(l.aim.side) ? 'foes' : 'own'; if(t && typeof t === 'object') return t.side === 'mine' ? 'own' : ['others', 'prey', 'predator', 'beside'].includes(t.side) ? 'foes' : null; return t === 'whose' && l.whose === 'others' ? 'foes' : null; };
-    const G = { hand: 0.35, bleed: 0.8, strength: 0.2, intercept: 0.35, stealth: 0.35, votes: 0.25, capacity: 0.1, pool: 1, blood: 0.35, life: 0.35, unlock: 0.8, rescue: 0.5, draw: 0.2, mpa: 0.5, dpa: 0.15, transfers: 0.35, prevent: 0.2, maneuver: 0.15, press: 0.15, strikes: 0.3, strike: 0.25, fight: 0.5, damage: 0.4, burn: 0, put: 0.3 };
+    const w = { own: 0, on: 0, prey: 0, foes: 0, all: [] }, side = e => { const t = e.to; if(t === 'prey') return 'prey'; if(t === 'bearer' || t === 'card' || t === undefined || t === 'self') return l.on === 'use' && (l.who || {}).is !== 'bearer' ? 'own' : 'on'; if(t === 'me' || t === 'actor' || t === 'aim') return t === 'aim' && l.aim && ['others', 'prey', 'predator', 'beside'].includes(l.aim.side) ? 'foes' : 'own'; if(t && typeof t === 'object') return t.side === 'mine' ? 'own' : t.side === 'bearer' ? 'on' : ['others', 'prey', 'predator', 'beside'].includes(t.side) ? 'foes' : null; return t === 'whose' && l.whose === 'others' ? 'foes' : null; };
+    const G = { hand: 0.35, bleed: 0.8, strength: 0.2, intercept: 0.35, stealth: 0.35, votes: 0.25, capacity: 0.1, pool: 1, blood: 0.35, life: 0.35, unlock: 0.8, rescue: 0.5, draw: 0.2, mpa: 0.5, dpa: 0.15, transfers: 0.35, prevent: 0.2, maneuver: 0.15, press: 0.15, strikes: 0.3, strike: 0.25, fight: 0.5, damage: 0.4, burn: 0 };   // what no reader of the bots carries out has no worth
     ipArr(l.fx).concat(...ipArr(l.or).slice(0, 1).map(o => ipArr(o.fx))).forEach(e => { const n = typeof e.n === 'number' ? e.n : e.n && typeof e.n.n === 'number' ? e.n.n : 1; if(e.do === 'cannot'){ const s = side(e), k = e.from ? -0.35 : { act: 1.2, unlock: 1.2, block: 0.5, vote: 0.3, bleed: 0.9, hunt: 0.3 }[typeof e.of === 'string' ? e.of : ''] || 0.25; if(s) w[s] -= k; else if(l.on === 'holds' && e.to && typeof e.to === 'object') w.all.push({ f: e.to, g: -k }); return; } if(e.do === 'control'){ if(e.to === 'me' && e.of === 'bearer') w.on -= 2.5; else if(e.to === 'me' && e.of === 'aim') w.foes -= 1; return; } if(e.do === 'unlock' && ipArr(l.fx).some(z => z.do === 'control')) return; if(e.do === 'cost'){ const s = side(e); if(s) w[s] -= 0.3 * n; return; }
-      if(e.do === 'move' && e.of !== 'counter'){ if(e.to === 'me') w.own += (e.of === 'pool' || (e.from && e.from !== 'me') ? 1 : 0) * Math.min(3, Math.abs(n)); if(e.from === 'prey') w.prey -= n; if(e.from === 'aim') w.foes -= 0.35 * n; if(e.from === 'card' && e.to !== 'me') w.own += 0.35 * Math.min(3, Math.abs(n)); return; } const g = G[e.do]; if(g === undefined) return; const s = side(e); if(s) w[s] += g * Math.max(-4, Math.min(4, n)) * (e.do === 'damage' && s !== 'own' ? -1 : 1); else if(l.on === 'holds' && e.to && typeof e.to === 'object') w.all.push({ f: e.to, g: g * Math.max(-4, Math.min(4, n)) }); });
+      if(e.do === 'move' && e.of !== 'counter'){ if(e.to === 'me') w.own += (e.of === 'pool' || (e.from && e.from !== 'me') ? 1 : 0) * Math.min(3, Math.abs(n)); if(e.from === 'prey') w.prey -= n; if(e.from === 'aim') w.foes -= 0.35 * n; if(e.from === 'card' && e.to !== 'me') w.own += 0.35 * Math.min(3, Math.abs(n)); return; } const g = G[e.do]; if(g === undefined) return; const s = side(e); if(s) w[s] += g * Math.max(-4, Math.min(4, n)) * (e.do === 'damage' && (s !== 'own' || typeof e.to === 'object') ? -1 : 1); else if(l.on === 'holds' && e.to && typeof e.to === 'object') w.all.push({ f: e.to, g: g * Math.max(-4, Math.min(4, n)) }); });
     const p = l.price || {}, c = (typeof p.blood === 'number' ? 0.35 * p.blood : 0) + (typeof p.pool === 'number' ? p.pool : 0) + (p.mpa ? 0.4 : 0) + (p.burn ? 0.4 : 0) + (p.lockSelf ? 0.5 : 0) + (p.edge ? 0.5 : 0) + (typeof p.discard === 'number' ? 0.2 * p.discard : 0); if(l.on === 'use') w.own = Math.max(0, w.own - c); const q = ipArr(l.if), k = (p.burn ? 0.4 : l.on !== 'holds' && ipArr(l.fx).some(e => e.do === 'burn' && e.to === 'card') ? 0.3 : 1) * (q.some(z => z.text) ? 0.35 : q.some(z => z.counters) ? 0.4 : q.length ? 0.7 : 1) * (ipArr(l.fx).some(e => e.n === 'X') ? 0.5 : 1);   // what comes once, or on a condition, is worth less than what comes every turn
     ['own', 'on', 'prey', 'foes'].forEach(z => { w[z] *= k; }); w.all.forEach(z => { z.g *= k; }); return w; },
   _ipAllWorth(L){              // lines that speak of every minion of a kind, whoever has it: mine of them against theirs, as the table stands (and the allies in my hand, half)
@@ -16941,25 +16953,25 @@ const IP = {
   _ipRushPay(v, act){ const p = act && act.ipPay; if(!p) return; act.ipPay = null; if(p.blood){ this._v5Drain(v, p.blood); this.note('Trainbot: ' + v.name + ' burns ' + p.blood + ' blood (' + act.name + ').'); } if(p.lock){ const c = this.board.find(x => x && x.id === p.lock); if(c) c.locked = true; } this.push(); },
   /* every other action of a card in play: its line carried out word for word, my part by me, the target's by its own Methuselah (V5_CA.line). Both sides read the same line of the card file, so the announce only has to name the card and its target */
   _ipActSay(l, x){             // what the action does, as the announce says it (no colon: V5_DACT). x: the number chosen, where only people read it
-    const n = e => typeof e.n === 'number' ? Math.abs(e.n) : e.n === undefined ? 1 : x || 'X', g = l.goes ? l.goes.to : null, on = !g ? [] : [g === 'play' ? 'puts it in play' : g === 'game' ? 'removes it from the game' : 'goes on ' + (g === 'self' ? 'themselves' : 'it')]; return on.concat(ipArr(l.fx).filter(e => !(l.on === 'play' && IP_MINE(e)) && !(e.do === 'counter' && e.of === 'blood' && ipArr(l.fx).some(z => z.do === 'blood' && z.to === e.to)) && !(e.if && ipArr(l.fx).length > 1)).map(e => { const at = e.to === 'aim', w = { blood: 'blood', life: 'life', pool: 'pool', counter: 'counter' }[e.do]; switch(e.do){ case 'burn': return at || e.to === 'card' ? 'burns it' : 'burns a card'; case 'lock': return at ? 'locks it' : 'locks'; case 'unlock': return at ? 'unlocks it' : 'unlocks'; case 'damage': return n(e) + (e.aggr ? ' aggravated' : '') + ' damage' + (at ? ' to it' : ' to itself'); case 'torpor': return 'sends it to torpor'; case 'rescue': return 'rescues it'; case 'control': return 'takes control of it'; case 'draw': return 'draws ' + n(e); case 'move': return 'moves ' + (e.n === 'all' ? 'all' : n(e)) + ' ' + e.of + (e.from === 'aim' ? ' from it' : '');
+    const n = e => typeof e.n === 'number' ? Math.abs(e.n) : e.n === undefined ? 1 : x || 'X', g = l.goes ? l.goes.to : null, on = !g ? [] : [g === 'play' ? 'puts it in play' : g === 'game' ? 'removes it from the game' : 'goes on ' + (g === 'self' ? 'themselves' : 'it')]; return on.concat(ipArr(l.fx).filter(e => !(l.on === 'play' && IP_MINE(e)) && !(e.do === 'counter' && e.of === 'blood' && ipArr(l.fx).some(z => z.do === 'blood' && z.to === e.to)) && !(e.if && ipArr(l.fx).length > 1)).map(e => { const at = e.to === 'aim', w = { blood: 'blood', life: 'life', pool: 'pool', counter: 'counter' }[e.do]; switch(e.do){ case 'burn': return at || e.to === 'card' ? 'burns it' : 'burns a card'; case 'lock': return at ? 'locks it' : 'locks'; case 'unlock': return at ? 'unlocks it' : 'unlocks'; case 'damage': return n(e) + (e.aggr ? ' aggravated' : '') + ' damage' + (at ? ' to it' : ' to itself'); case 'torpor': return 'sends it to torpor'; case 'rescue': return 'rescues it'; case 'control': return 'takes control of it'; case 'draw': return 'draws ' + n(e); case 'counter': if(e.set === 0) return 'burns all counters'; return (e.n < 0 ? 'burns ' : '+') + n(e) + ' counter' + (at ? ' on it' : ''); case 'move': return 'moves ' + (e.n === 'all' ? 'all' : n(e)) + ' ' + e.of + (e.from === 'aim' ? ' from it' : '');
       case 'blood': case 'life': case 'pool': case 'counter': return (e.n < 0 ? 'burns ' : '+') + n(e) + ' ' + w + (at ? ' on it' : e.to === 'prey' || e.to === 'target' ? ' of theirs' : ''); case 'put': return IP_MILL(e) ? 'burns the top ' + e.n + ' cards of the library' : 'puts a card'; case 'stealth': case 'bleed': case 'intercept': case 'strength': return (e.n < 0 ? '-' : '+') + n(e) + ' ' + e.do; default: return e.do; } })).join(', '); },
   _ipActs(v){                  // -> card actions as the pipeline knows them (_caAct's shape)
     const R = ipRules() && ipRules().inplay, out = []; this._ipActUses(v).forEach(({ u, W }) => { const l = u.l; if(l.act !== 'card' && l.act !== 'theft' || ipArr(l.or).length || ipArr(l.fx).some(e => e.do === 'fight' || e.opt || (e.n && typeof e.n === 'object') || e.n === 'X')) return; if(u.seat !== this.seat && (this._ipSelf(l, 'burn') || this._ipSelf(l, 'take'))) return;
       const A = l.aim ? (u.aims && !u.aims.where ? u.aims.ok.filter(a => !(a.ask || []).length).slice(0, 24) : []) : [null]; let best = null; A.forEach(a => { const pick = Object.assign({ by: v.id }, a ? { aim: { seat: a.seat, cid: a.cid } } : null); if(R.needs(W, this.seat, u, pick)) return; const o = R.doUse(W, this.seat, u, pick); if(o.later.length || !o.act) return;
         const sn = o.nums.filter(z => z.k === 'stealth' && typeof z.n === 'number'), stn = (o.act.st | 0) + sn.reduce((n, z) => n + z.n, 0), dmg = o.nums.filter(z => z.k === 'damage'); if(o.nums.length !== dmg.length + sn.length || (o.left.length && !dmg.length && !sn.length) || dmg.some(z => typeof z.n !== 'number' || z.to.length !== 1)) return; const all = o.pay.concat(o.cost, o.ops, dmg.map(z => ({ op: 'hurt', seat: z.to[0].seat, cid: z.to[0].cid, n: z.n, aggr: !!z.aggr }))), me = p => (p.op === 'move' ? p.from : p).seat === this.seat && (p.op !== 'move' || p.to.seat === this.seat);
-        const mine = all.filter(me), theirs = all.filter(p => !me(p)), ctl = u.seat !== this.seat && l.dir && !a ? { seat: u.seat, cid: u.cid } : null, tg = o.act.tg && o.act.tg.seat !== this.seat ? o.act.tg : ctl; if((theirs.length && !tg) || !mine.every(p => p.op === 'hurt' || this._ipCan(p, u.name)) || !theirs.every(p => ['burn', 'lock', 'blood', 'life', 'hurt', 'torpor', 'move', 'control', 'pool'].includes(p.op) && (p.op === 'move' ? p.from.seat === tg.seat && p.to.seat === this.seat && p.of === 'blood' : p.seat === tg.seat))) return;
+        const mine = all.filter(me), theirs = all.filter(p => !me(p)), ctl = u.seat !== this.seat && l.dir && !a ? { seat: u.seat, cid: u.cid } : null, tg = o.act.tg && o.act.tg.seat !== this.seat ? o.act.tg : ctl; if((theirs.length && !tg) || !mine.every(p => p.op === 'hurt' || this._ipCan(p, u.name)) || !theirs.every(p => ['burn', 'lock', 'blood', 'life', 'hurt', 'torpor', 'move', 'control', 'pool', 'counter'].includes(p.op) && (p.op === 'move' ? p.from.seat === tg.seat && p.to.seat === this.seat && p.of === 'blood' : p.seat === tg.seat))) return;
         const val = (v && mine.some(p => p.op === 'unlock' && p.cid === v.id) ? 0.7 : 0) - 0.5 * this._ipPrice(mine.filter(p => p.op !== 'hurt')) - mine.filter(p => p.op === 'hurt').reduce((n, p) => n + 0.35 * p.n, 0) + theirs.reduce((n, p) => n + this._ipHarm(p, tg.seat), 0); if(!(val > 0.05) || (best && val <= best.val)) return;
         const c = tg && tg.cid ? this._seatCards(tg.seat).find(y => y && y.id === tg.cid) : null; best = { name: u.name, idx: null, kind: 'ca', op: 'line', at: ipArr(l.at).join('+') || null, src: 'board', boardId: u.cid, cost: null, n: 0, f: { op: 'line', l }, persistent: true, dir: !!tg, target: tg ? Object.assign({ seat: tg.seat, owner: this.seatName(tg.seat) }, c ? { name: c.name, id: c.id } : null) : null, st: stn, val: +(val + 0.07 * stn).toFixed(3), off: !!tg, say: this._ipActSay(l), why: v.name + ' uses ' + u.name + ' (' + this._ipActSay(l) + ')', ip: { u, W, pick, mine, theirs } }; }); if(best) out.push(best); }); return out; },
   _ipHarm(p, seat){            // what one operation on a card of another Methuselah's is worth to me
     const c = (p.cid || (p.from && p.from.cid)) && this._seatCards(seat).find(x => x && x.id === (p.cid || p.from.cid)), h = this._v5Hurt(seat), b = c ? c.blood | 0 : 0, n = Math.abs(p.n === 'all' ? b : p.n | 0), body = c && this._isMinionName(c) ? 0.6 + 0.22 * (this._capOf(c, this._seatCards(seat)) || (this._v5Body(c).bleed | 0) * 3 + (c.blood | 0) || 2) : 0; switch(p.op){ case 'burn': case 'control': return (body ? h * body : Math.max(0, this._ipWorth(c, seat))) * (p.op === 'control' ? 1.5 : 1); case 'lock': return c && !c.locked && c.zone === 'ready' ? (body ? 0.55 * h : 0.1 * h) : 0;
-      case 'torpor': return h * (c && c.zone === 'ready' ? 0.8 * body : 0); case 'hurt': return h * (0.3 * Math.min(n, b) + (n > b && c && c.zone === 'ready' ? 0.8 * body : 0)); case 'blood': case 'life': return (p.n | 0) < 0 ? h * 0.3 * Math.min(n, b) : -h * 0.3 * n; case 'move': return h * (body ? 0.3 : 0.1) * n + (p.to.cid ? 0.2 : 0.5) * n; case 'pool': return (p.n | 0) < 0 ? h * n : -h * n; default: return 0; } },
+      case 'torpor': return h * (c && c.zone === 'ready' ? 0.8 * body : 0); case 'hurt': return h * (0.3 * Math.min(n, b) + (n > b && c && c.zone === 'ready' ? 0.8 * body : 0)); case 'blood': case 'life': return (p.n | 0) < 0 ? h * 0.3 * Math.min(n, b) : -h * 0.3 * n; case 'move': return h * (body ? 0.3 : 0.1) * n + (p.to.cid ? 0.2 : 0.5) * n; case 'pool': return (p.n | 0) < 0 ? h * n : -h * n; case 'counter': { const k = this._v5CntN(c); return p.set !== undefined ? h * 0.25 * Math.max(0, k - p.set) : (p.n | 0) < 0 ? h * 0.25 * Math.min(n, k) : -h * 0.25 * n; } default: return 0; } },
   _ipActDone(v, act){ const x = act.ip; if(!x) return; x.mine.forEach(p => p.op === 'hurt' ? this._ipFall(p, act.name) : this._ipOp(p, act.name)); x.theirs.filter(p => p.op === 'move').forEach(p => { const c = this.board.find(y => y && y.id === p.to.cid), n = p.n === 'all' ? 99 : p.n | 0, had = (this._seatCards(p.from.seat).find(y => y && y.id === p.from.cid) || {}).blood | 0, k = Math.min(n, had); if(c) c.blood = Math.min(c.kind === 'crypt' ? this._v5Cap(c) || 99 : 99, (c.blood | 0) + k); else this._ipPool(k, act.name); });
     if(x.mine.length) this.note('Trainbot: ' + act.name + ' \u2014 ' + this._ipTells(x.mine) + '.'); this._v5Sweep(); this._flushDraws(); },
   _ipHeard(h, m, who){         // the target's side: which line of that card is this action? -> a mode for _onCaLine
     if(!this._ipOn() || !h) return null; const r = this._ipRec(h.name), k = m[3] ? m[3].replace(/\]\[/g, '+') : null, hand = / plays /.test(m[0]), L = !r || !r.F ? [] : hand ? r.F.lines.filter(l => l.on === 'play' && l.act && (!k || l.any ? !k || ipArr(l.at).includes(k) : ipArr(l.at).join('+') === k)) : r.entry.lines.filter(l => l.on === 'use' && (l.act === 'card' || l.act === 'theft')), l = L.find(x => this._ipActSay(x) === m[5]) || (L.length === 1 ? L[0] : null); return l ? { at: ipArr(l.at).join('+') || null, fx: { ca: { op: 'line', l } } } : null; },
   _ipComply(ca){               // ... and what falls on me when it succeeds
-    const l = ca.f && ca.f.l, c = ca.cardId ? this._caCard(ca) : null; if(!l) return; ipArr(l.fx).filter(e => !(l.on === 'play' && IP_MINE(e))).forEach(e => { const n = typeof e.n === 'number' ? e.n : 1, it = e.to === 'aim' || (e.do === 'burn' && e.to === 'card') || e.from === 'aim' || e.of === 'aim' || (e.do === 'move' && e.from === 'card') || (e.do === 'control' && e.of === 'card'); if(e.do === 'pool' && n < 0 && ['aim', 'target', 'aimSeat', 'prey'].includes(e.to) && !c){ this._v5Pay(-n, ca.card); return; } if(!it || !c) return;
-      switch(e.do){ case 'burn': this._v5Burn(c, ca.card); this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(ca.name) + '</b> (' + esc(ca.vamp) + '\u2019s action).' }); break; case 'lock': c.locked = true; break; case 'torpor': if(c.zone === 'ready') this._v5ToTorpor(c); break; case 'damage': this._ipFall({ op: 'hurt', cid: c.id, n, aggr: !!e.aggr }, ca.card); break; case 'blood': case 'life': c.blood = Math.max(0, (c.blood | 0) + n); break; case 'move': c.blood = Math.max(0, (c.blood | 0) - (e.n === 'all' ? 99 : n)); break; case 'control': this._v5Give(c, ca.seat, { why: ca.card }); break; default: } }); this._v5Sweep(); this.push(); },
+    const l = ca.f && ca.f.l, c = ca.cardId ? this._caCard(ca) : null; if(!l) return; ipArr(l.fx).filter(e => !(l.on === 'play' && IP_MINE(e))).forEach(e => { const n = typeof e.n === 'number' ? e.n : 1, it = e.to === 'aim' || (e.do === 'burn' && e.to === 'card') || e.from === 'aim' || e.of === 'aim' || (e.do === 'move' && e.from === 'card') || (e.do === 'control' && e.of === 'card') || (e.do === 'counter' && e.to === 'card' && l.on === 'use'); if(e.do === 'pool' && n < 0 && ['aim', 'target', 'aimSeat', 'prey'].includes(e.to) && !c){ this._v5Pay(-n, ca.card); return; } if(!it || !c) return;
+      switch(e.do){ case 'burn': this._v5Burn(c, ca.card); this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> burns <b>' + esc(ca.name) + '</b> (' + esc(ca.vamp) + '\u2019s action).' }); break; case 'lock': c.locked = true; break; case 'torpor': if(c.zone === 'ready') this._v5ToTorpor(c); break; case 'damage': this._ipFall({ op: 'hurt', cid: c.id, n, aggr: !!e.aggr }, ca.card); break; case 'blood': case 'life': c.blood = Math.max(0, (c.blood | 0) + n); break; case 'move': c.blood = Math.max(0, (c.blood | 0) - (e.n === 'all' ? 99 : n)); break; case 'counter': this._ipOp({ op: 'counter', cid: c.id, n: e.set !== undefined ? 0 : n, set: e.set, of: e.of }, ca.card); break; case 'control': this._v5Give(c, ca.seat, { why: ca.card }); break; default: } }); this._v5Sweep(); this.push(); },
 
   /* a card of my hand that no finder plays: an action or a master whose lines of the card file say all it does. The line is laid on the table as if it were the use of a card of mine, so the same reader says who may play it, at whom, for what and
      what comes of it; what stays in play is worth its lines (_ipLineWorth) */
@@ -16981,7 +16993,7 @@ const IP = {
   _ipBare(){                   // the table laid out although no card on it has a line to read (_ipTab answers null then)
     if(this._ipBusy || !this._ipOn() || !this.players || !this.players.length) return null; this._ipBusy = true; try { return this._ipMake('bare'); } finally { this._ipBusy = false; } },
   _ipStayWorth(r, goes, host, at){   // what a card is worth where it will lie: on nobody, on a minion of mine, on one of theirs
-    if(!goes || goes.to === 'game') return 0; const k = at || '', w = ipArr(r.F.lines).filter(l => l.on !== 'play' && (!ipArr(l.at).length || ipArr(l.at).join('+') === k) && !(l.act && ipArr(l.fx).some(e => ['burn', 'control'].includes(e.do) && (e.to === 'card' || e.of === 'card')))).map(l => this._ipLineWorth(l)).reduce((a, z) => ({ own: a.own + z.own, on: a.on + z.on, prey: a.prey + z.prey, foes: a.foes + z.foes, all: a.all.concat(z.all) }), { own: 0, on: 0, prey: 0, foes: 0, all: [] });
+    if(!goes || goes.to === 'game') return 0; const k = at || '', w = ipArr(r.F.lines).filter((l, i) => l.on !== 'play' && (r.entry.lines[i] === l || r.took.has(i)) && (!ipArr(l.at).length || ipArr(l.at).join('+') === k) && !(l.act && ipArr(l.fx).some(e => ['burn', 'control'].includes(e.do) && (e.to === 'card' || e.of === 'card')))).map(l => this._ipLineWorth(l)).reduce((a, z) => ({ own: a.own + z.own, on: a.on + z.on, prey: a.prey + z.prey, foes: a.foes + z.foes, all: a.all.concat(z.all) }), { own: 0, on: 0, prey: 0, foes: 0, all: [] });
     const R = this._v5Rounds(), theirs = host && host.seat && host.seat !== this.seat; return 0.45 * R * (w.own + (theirs ? -w.on * this._v5Hurt(host.seat) : w.on) - w.prey - 0.4 * w.foes + this._ipAllWorth(w.all)); },
   _ipFilled(u, a){             // a number the section does not count: 'all the blood it lacks to its capacity' -- the offer with the number in its place, for this target
     const lack = e => e.n && typeof e.n === 'object' && /^(?:blood|life) it lacks to its (?:capacity|starting life)$/.test(String(e.n.per)); if(!ipArr(u.l.fx).some(lack)) return u; const c = a && a.c ? a.c : null, m = c && (c.m || c.v), n = m ? Math.max(0, (m.cap | 0) - (c.blood | 0)) : 0; return Object.assign({}, u, { l: Object.assign({}, u.l, { fx: u.l.fx.map(e => lack(e) ? Object.assign({}, e, { n: n * (e.n.n || 1) }) : e) }) }); },
@@ -16994,7 +17006,7 @@ const IP = {
         const o = R.doUse(W, this.seat, u, pick); if(o.later.length) return; const sn = o.nums.filter(z => z.k === 'stealth' && typeof z.n === 'number' && o.act), dmg = o.nums.filter(z => z.k === 'damage'); if(o.nums.length !== dmg.length + sn.length || dmg.some(z => typeof z.n !== 'number' || z.to.length !== 1 || z.when) || (o.left.length && !dmg.length && ipArr(u.l.fx).concat(...ipArr(u.l.or).map(z => ipArr(z.fx))).length)) return;
         const price = o.pay.concat(o.cost), pb = price.filter(p => p.op === 'blood' || p.op === 'life').reduce((n, p) => n - (p.n | 0), 0), pp = price.filter(p => p.op === 'pool').reduce((n, p) => n - (p.n | 0), 0); if(price.some(p => !['blood', 'pool', 'life'].includes(p.op)) || (v && pb > (v.blood | 0)) || pp + 2 > this.pool) return;
         const all = o.ops.concat(dmg.map(z => ({ op: 'hurt', seat: z.to[0].seat, cid: z.to[0].cid, n: z.n, aggr: !!z.aggr }))).filter(p => p.cid !== '?hand' || p.op === 'counter' || p.op === 'blood').concat(each, mill ? [{ op: 'mill', seat: this.seat, n: mill }] : []), here = p => p.cid === '?hand', me = p => (p.op === 'move' ? p.from : p).seat === this.seat && (p.op !== 'move' || p.to.seat === this.seat), mine = all.filter(p => me(p) && !here(p)), on = all.filter(here), theirs = all.filter(p => !me(p));
-        const tg = o.act && o.act.tg && o.act.tg.seat !== this.seat ? o.act.tg : a && a.seat !== this.seat ? { seat: a.seat, cid: a.cid } : null; if((theirs.length && !tg) || !mine.every(p => p.op === 'hurt' || p.op === 'mill' || this._ipCan(p, name)) || !theirs.every(p => ['burn', 'lock', 'blood', 'life', 'hurt', 'torpor', 'move', 'control', 'pool'].includes(p.op) && (p.op === 'move' ? p.from.seat === tg.seat && p.to.seat === this.seat && p.of === 'blood' : p.seat === tg.seat))) return;
+        const tg = o.act && o.act.tg && o.act.tg.seat !== this.seat ? o.act.tg : a && a.seat !== this.seat ? { seat: a.seat, cid: a.cid } : null; if((theirs.length && !tg) || !mine.every(p => p.op === 'hurt' || p.op === 'mill' || this._ipCan(p, name)) || !theirs.every(p => ['burn', 'lock', 'blood', 'life', 'hurt', 'torpor', 'move', 'control', 'pool', 'counter'].includes(p.op) && (p.op === 'move' ? p.from.seat === tg.seat && p.to.seat === this.seat && p.of === 'blood' : p.seat === tg.seat))) return;
         const g = l.goes || null, host = g && g.to === 'self' ? { seat: this.seat, cid: v && v.id } : g && g.to === 'aim' ? a && { seat: a.seat, cid: a.cid } : null; if(g && g.to === 'aim' && !(host && host.cid)) return; if(host && this._ipOnIt(host, name)) return; if(g && g.to === 'play' && !host && h.e.unique && this._inPlayNorms().has(FX_NORM(h.name))) return;
         const val = (v && mine.some(p => p.op === 'unlock' && p.cid === v.id) ? 0.7 : 0) - 0.5 * this._ipPrice(mine.filter(p => p.op !== 'hurt')) - mine.filter(p => p.op === 'hurt').reduce((n, p) => n + 0.35 * p.n, 0) + theirs.reduce((n, p) => n + this._ipHarm(p, tg.seat), 0) + this._ipStayWorth(r, g, host, at) + (g ? 0.05 * on.filter(p => p.op === 'counter').reduce((n, p) => n + Math.min(4, p.n | 0), 0) : 0) + (o.act ? 0.07 * ((o.act.st | 0) + sn.reduce((n, z) => n + z.n, 0)) : 0) - 0.16 * pb - (this.pool <= 8 ? 0.45 : 0.25) * pp; if(!(val > 0.1) || (best && val <= best.val)) return;
         const c = tg && tg.cid ? this._seatCards(tg.seat).find(y => y && y.id === tg.cid) : null, big = c ? this._capOf(c, tg ? this._seatCards(tg.seat) : null) || 0 : 0; best = { val: +(val + 0.001 * big).toFixed(3), x, u, W, pick, mine, theirs, on, goes: g, host, tg, tc: c, at, pb, pp, st: o.act ? (o.act.st | 0) + sn.reduce((n, z) => n + z.n, 0) : 0, dir: !!(o.act && (o.act.dir || tg)) }; })); }); return best; },

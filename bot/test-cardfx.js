@@ -1798,5 +1798,28 @@ ok(pat.counts.libLock >= 140,
   ok(notU.length <= 6, 'unique: every card that prints it, but what the file has open today: ' + notU.join(', '));
 }
 
+/* the sweep register's card entries (docs/SWEEP-REGISTER.md, {card}) that the card file closes: what the library had wrong, each check red on the library before it (bot v0.7.3). What the bots do with it: tests/v5-cases-register.js */
+{ console.log('\nthe sweep register\u2019s card entries');
+  const L = fx.lib, ms = n => (L[n] && L[n].modes) || [], at = (n, a) => ms(n).filter(m => (m.at || null) === (a || null)), any = (n, k) => ms(n).some(m => m.fx && m.fx[k] !== undefined), none = (k, ...N) => N.every(n => !!L[n] && !any(n, k)), J = JSON.stringify;
+  const REG = [
+    ['2.1', 'aggravated damage that a card prevents or takes as normal is no aggravated damage it deals (Bloodform, Skin of Night, Ignore the Searing Flames), and Soak and Resilience [FOR] prevent the other kind alone', () => none('aggr', 'Bloodform', 'Skin of Night', 'Ignore the Searing Flames') && ['for', 'FOR'].every(l => at('Soak', l)[0].fx.preventNonAggr) && at('Resilience', 'FOR')[0].fx.preventNonAggr && !at('Resilience', 'for')[0].fx.preventNonAggr],
+    ['2.2', 'an aggravated strike has its strike key, hands made aggravated theirs, for as long as the card says', () => ['Body of Sun', 'Mayaparisatya', 'Smite'].every(n => ms(n).some(m => m.fx.aggr && (m.fx.strike || m.fx.strBonus))) && at('Bone Spur', 'pro')[0].fx.aggrHands === 'round' && at('Bone Spur', 'PRO')[0].fx.aggrHands === 'combat' && at('Devil-Channel: Hands', 'abo')[0].fx.aggrHands === 'combat' && at('Devil-Channel: Hands', 'abo')[0].req.beforeRange && at('Raking Talons')[0].fx.aggrHands === 'combat'],
+    ['2.3', 'a weapon that is aggravated against one clan is no aggravated weapon', () => none('aggr', 'Dagger', 'Poker', 'Blade of Enoch')],
+    ['3.1, 3.2, 3.5', 'no key for a time (Expiate: "when combat ends"), for the chosen Osebo\u2019s strike (Battle Frenzy), for what Stutter-Step forbids', () => none('combatEnds', 'Expiate') && none('addStrike', 'Battle Frenzy', 'Stutter-Step')],
+    ['5.3', 'Crawling Chamber: before range is [VIS]\u2019s alone', () => !(L['Crawling Chamber'].req || {}).beforeRangeDetermined && at('Crawling Chamber', 'tha')[0].fx.maneuverTo === 'long' && at('Crawling Chamber', 'vis').length === 2],
+    ['7.4', 'the excess of a bleed that is ignored (Night Moves, Cat Burglary, Concordance [ser])', () => ['obf', 'OBF'].every(l => at('Night Moves', l)[0].fx.bleedMax === 1) && ['cel', 'CEL'].every(l => at('Cat Burglary', l)[0].fx.bleedMax === 1) && at('Concordance', 'ser')[0].fx.bleedMax === 1],
+    ['7.7', 'an X that the table counts is no number: the level has no mode (Unleash the Hounds [VIS], Inevitability of the Void [AUS][NEC], Shell Game)', () => ['Unleash the Hounds', 'Inevitability of the Void', 'Shell Game'].every(n => !/"X"/.test(J(ms(n))))],
+    ['7.8', 'pool damage on a condition is no plain number (Choir [MEL], Precision [CEL])', () => none('poolDmg', 'Choir', 'Precision')],
+    ['7.9', 'what a line costs beside the card stands on it (Folderol [aus], Chiropteran Marauder [VIC])', () => at('Folderol', 'aus')[0].fx.payBlood === 1 && !at('Folderol', 'myt')[0].fx.payBlood && at('Chiropteran Marauder', 'VIC')[0].fx.payBlood === 1 && !any('Chiropteran Marauder', 'handStrike')],
+    ['8.4', 'the capacity of one line (Hall of Hades\u2019 Court [dom]); Enkil Cog is no bleed modifier', () => at("Hall of Hades' Court", 'dom')[0].req.capMin === 5 && none('bleed', 'Enkil Cog')],
+    ['9.3', 'before range is asked where it is printed: not of the basic level (Alpha Glint, Gemini\u2019s Mirror, Eyes of Blades, Outside the Hourglass)', () => ['Alpha Glint', "Gemini's Mirror", 'Eyes of Blades', 'Outside the Hourglass', 'Bloodform'].every(n => !(L[n].req || {}).beforeRangeDetermined) && at('Outside the Hourglass', 'tem').length === 2],
+    ['9.12', 'the direction is the play\u2019s: a \u24b9 that a card in play grants is not', () => ['Black Forest Base', 'Remover', 'Heartrender', 'Atonement'].every(n => !ms(n).some(m => m.dir && !(m.fx && (m.fx.burnCardAction || m.fx.stealCardAction)))) && !at('Dive into Madness', 'DEM').some(m => m.dir)],
+    ['9.14', 'Rise of the Fallen is no pool damage; the limit of Power of One is not on its [pot]', () => none('poolDmg', 'Rise of the Fallen') && at('Power of One', 'pot')[0].unlimited === true && !at('Power of One', 'pre').some(m => m.unlimited)],
+    ['9.15', 'what a card gives its bearer or itself asks no level (Reliquary: Akunanse Remains, Tunnel Runner)', () => !ms('Reliquary: Akunanse Remains').some(m => m.at) && !ms('Tunnel Runner').some(m => m.at)],
+    ['10.20', 'the blocking minion\u2019s malus (Call of the Hungry Dead [nec], Mole\u2019s Tunneling [ani] against an ally or a younger vampire, Random Patterns [AUS][DEM])', () => at('Call of the Hungry Dead', 'nec')[0].fx.icpVs.n === -1 && at("Mole's Tunneling", 'ani')[0].fx.icpVs.who.join() === 'ally,younger' && at('Random Patterns', 'AUS+DEM')[0].fx.icpVs.n === -1],
+    ['10.24', 'Khabar: Glory is unique; Soul Painting has no play without a level; Drink the Blood of Ahriman deals no aggravated damage', () => L['Khabar: Glory'].unique === true && !at('Soul Painting').length && none('aggr', 'Drink the Blood of Ahriman')],
+  ];
+  REG.forEach(([no, what, f]) => { let r = false, why = ''; try { r = f() === true; } catch (e) { why = ' -- ' + e.message; } ok(r, no + ': ' + what + why); }); }
+
 console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));
 process.exit(failN ? 1 : 0);
