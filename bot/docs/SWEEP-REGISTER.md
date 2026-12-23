@@ -32,7 +32,7 @@ until then.
 | `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 10 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 14, then 14 |
+| `{bot}` | our own code: waits for nobody | 14, then 13 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
@@ -43,8 +43,8 @@ The word names what closes an entry for good.
 it: `test-cardfx.js` "the sweep register's card entries", `tests/v5-cases-register.js`. They were 1.4, 2.1–2.3, 3.1, 3.2, 3.4–3.6, 5.3, 7.4, 7.7–7.9, 8.1, 8.4, 8.5, 8.8, 9.3–9.5,
 9.7, 9.11, 9.12, 9.14, 9.15, 10.4, 10.19, 10.23, 10.27 and 10.28. The 16 left say why they are: the file still asks, a card is by hand, or a place in the engine is missing.
 
-**The play event closed 28 of its 40 entries whole and seven in part, and two of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
-4.6–4.8, 4.11, 4.12, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 6.1 and 11.24. In part 4.9, 4.10, 4.13–4.15, 11.8 and 11.22:
+**The play event closed 28 of its 40 entries whole and seven in part, and three of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
+4.6–4.8, 4.11, 4.12, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 4.4, 6.1 and 11.24. In part 4.9, 4.10, 4.13–4.15, 11.8 and 11.22:
 what is left of each stands in it. The other five wait for a strike in the event (4.27, 4.28, 12.10) or for a word that the page does not say (11.19, 11.23).
 
 **Migrated on 20 Nov** (each entry names its source): the pilot's riders (`history/specs/spec-sweep-pilot-2026-11-20.md` §6: *pilot*);
@@ -83,10 +83,6 @@ most of the class; these are left. [pilot]
 ## 4. Another seat's play the bots do not read (the readers' rounds, D-132)
 Mostly a human's: the client's line names no card, no level or no target, or the bots have no parser for it. A need on main's side
 is a handoff first. Bot-to-bot gaps are marked.
-- **4.4 Adaptive skips a maneuver a human holds without a card** — with an empty hand `_phaseSkip(1)` skips a vampire's own
-  maneuver each combat (Abaddon, salubri; no crypt key) and one granted this combat (Guard Dogs [ANI], a rush card's
-  `maneuverGrant`); only a card on the minion is read (since v0.6.194). [B; pilot] · human (nosferatu, ravnos hold Guard Dogs) ·
-  read them, or never skip step 1. {bot}
 - **4.5 The ban on the opponent's side, from a card of the hand** — Mind of the Wilds [ANI][AUS] (the action), Sanguine Entrapment (the round): the banned side does
   not read it, so both levels are closed to the bots. (What lies on the table is read: Dog Pack.) [pilot] · latent (no deck holds them). {card}
 - **4.9 What a bot's card asks of a person** — the payments of Tension in the Ranks and Anarch Revolt are chat reminders, and a human's Rack is not read (`memo.human: false`). (A

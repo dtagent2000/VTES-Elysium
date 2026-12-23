@@ -7109,7 +7109,7 @@ class Bot {
     const c = this._combatOpp(); if(!c || !who) return false;
     const handN = (this.opp && this.opp[c.seat]) ? (this.opp[c.seat].handN | 0) : 1; if(handN > 0) return false;
     if(step === 0 || step === 2 || step === 6) return true;
-    if(step === 1 || step === 4) return !((c.rec && c.rec.equip) || []).length && !(step === 1 && ((c.rec && c.rec.mvEach) || []).length);   // a maneuver can also come from a gun on the minion, a prevention from a vest: with equipment the step is waited on. v0.6.236 (the pilot's review, pass 2, B5): the maneuver step also with a card on the minion that gives it a maneuver each combat (rec.mvEach: Shadow of the Beast, New Moon Sigil, Biothaumaturgic Experiment [THA]) -- a legal answer with an empty hand (the tempo gate: the skip is rules-strict)
+    if(step === 1 || step === 4) return !((c.rec && c.rec.equip) || []).length && !(step === 1 && (((c.rec && c.rec.mvEach) || []).length || this._evManeuver(c)));   // a maneuver can also come from a gun on the minion, a prevention from a vest: with equipment the step is waited on. v0.6.236 (the pilot's review, pass 2, B5): the maneuver step also with a card on the minion that gives it a maneuver each combat (rec.mvEach: Shadow of the Beast, New Moon Sigil, Biothaumaturgic Experiment [THA]) -- a legal answer with an empty hand (the tempo gate: the skip is rules-strict)
     return false;
   }
   /* ==================== v0.6.165: THE COMBAT PHASES (the project owner, 22 Sep: the bot DRIVES the steps against a human) ====================
@@ -17500,6 +17500,11 @@ const EVC = {
   _evBare(who){                      // a person's Pass at the strike step is no strike said, and a minion that chooses none strikes with its hands [rulebook: choose strike] (register 4.23)
     if(!this._inCombat || this._oppEndedCombat || this._pendingStrikeEv()) return; const c = this._combatOpp(), nm = this._combatOppName || (c && c.name); if(!nm) return; const n = this._range === 'long' ? 0 : this._evFist(c ? c.seat : this._seatOfName(who), nm);
     if(!this.ev) this.ev = new EventLog(); this.ev.push({ kind: 'strike', who, seat: this._seatOfName(who), tier: 'parsed', vamp: nm, strike: 'hand', n }); this._markStrikePending(who, null); this.o.log('combat: ' + who + ' passes at the strike step -- ' + nm + ' strikes with its hands for ' + n + (this._range === 'long' ? ' (long range)' : '')); },
+  _evManeuver(c){                    // a maneuver that the minion I fight has without a card of the hand (register 4.4): in its own text or on a card in play (the card file says so), or from the card that it acts, or answers, with (the event)
+    const k = c && c.card; if(!k) return false; const D = this._ipOn() ? this._ipDocs : null, A = this._evA, av = this._actingVamp, on = [A && A.id, av && av.ev].filter(Boolean);
+    if(D && this._seatCards(c.seat).some(x => { const h = x && x.name && !x.faceDown && x.zone === 'ready' ? this.fxLookup(x.name) : null, d = h && h.e && h.e.id !== undefined ? D.cards[h.e.id] : null;
+      return ((d && d.lines) || []).some(l => l.on === 'use' && (l.when === undefined || [].concat(l.when).includes('range')) && /"do":"maneuver"/.test(JSON.stringify(l)) && (!l.who || l.who.is === 'bearer' ? x.host === k.id || (k.attached || []).includes(x.id) : l.who.is !== 'card' || x.id === k.id)); })) return true;
+    return [...(this._evP || new Map()).values()].some(v => { if(v.seat !== c.seat || !v.card || !v.by || v.by.cid !== k.id || !on.includes(v.on) || !/^(?:action|modifier|reaction)$/.test(v.p)) return false; const f = (this._evMode(v.card.name, v.at, v.m) || {}).fx || {}; return f.maneuverGrant > 0 || !!f.maneuver; }); },
   _evMine(id){ const av = this._actingVamp; return !!id && !!av && av.ev === id; },   // the action of mine that is under way
   _evAim(A){ return ((A && A.tg) || []).find(x => x && x.k !== 'play' && x.k !== 'ash') || null; },
   _evMode(name, at, m, key){         // the line of the card that was played: by its level (one with two Disciplines names both), by its number where two lines share a level, by what it does where the field names neither
