@@ -3570,7 +3570,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.7.0';   // v2.7.0 (23 Dec 2026, THE PLAY EVENT; ships with srv-2.7.0 -- purge the client and restart the server)
+const VERSION='2.7.0';   // v2.7.0 (23 Dec 2026, THE PLAY EVENT; ships with srv-2.7.0 -- restart the server first, then purge the client; no new verb; new fields: `play` on log, say, create, join, joined and in the roster, `as` on a card of a pub and of a give, `core` in joined; bot v0.7.2 beside): what a person plays goes out as facts beside the line people read: who played what, at which level, at whom, in which action, what was paid for it and what became of it, each play under an id of its own (planning/SPEC-C-play.md, PROTOCOL section 12.3). The line keeps its words, and a card that is played by hand, face down or without its helper has no event. The Stage reads events too, before the line. The server and the hotseat's bridge answer a line, a phrase, chat and a private line with one core (elysium-core.js). On the Stage: what a card takes from the blocker's intercept is weighed when the blocker has a name, and counted by the blocker's side where that seat reads the event; an action that has nothing left to act on is closed, and a person's own says so itself; a combat that is queued, a strike that cannot be dodged and an attempt that is given up are told; a title is contested with a bot as with anybody, while a card that a bot has too asks nobody for pool; a vampire that a bot rescues pays its share; and what a person's card ends is told to the bots in the one line they read
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.2.0';
@@ -16621,7 +16621,7 @@ function stgFeed(by, f){
 }
 function stgLine(who, html, play){                                                // every public line, mine and everybody else's (beside bleedInTrack). play: the event that came with it (evFacts)
   const T=stgT(), seat=(net.roster||[]).length ? RULES.seatNamed(T, who) : 1; if(!seat) return; stgWord(seat); cmbTold(seat, bleedInPlain(html));
-  let f=RULES.read(bleedInPlain(html)); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null; if(ev) f=evFacts(seat, ev, f); if(!f){ if(ev) evAfter(seat, ev); return; } if(f.k==='phase' && inRoom()) f.keep=true;
+  if(seat!==stgMe() && /^Undo\b/.test(bleedInPlain(html))) (stg.undid=stg.undid||{})[seat]=Date.now(); let f=RULES.read(bleedInPlain(html)); if(f) RULES.cardNamed(f, stgIsCard); const ev=play && evFits(play, f) ? play : null; if(ev) f=evFacts(seat, ev, f); if(!f){ if(ev) evAfter(seat, ev); return; } if(f.k==='phase' && inRoom()) f.keep=true;
   const m=/data-cid="([^"]+)"/.exec(String(html||'')), c=(f.name || m) ? stgCard(seat, m && m[1], f.name) : null; if(c && c.name===f.name && !f.cid) f.cid=c.id;
   if(f.k==='act' && !m && !(ev && ev.by && ev.by.cid) && c && stgCards(seat).filter(k=>k && k.name===f.name && k.zone==='ready' && !k.faceDown && !k.host).length>1) f.twin=true;   // two ready cards of one name, and the line does not say which: this is nobody's second bleed
   if(f.tref && !f.aimed){                                                        // 'Bob's Nana' names its Methuselah; a bare card name is the author's own card, or found on the table
@@ -16819,6 +16819,7 @@ function evAfter(seat, v){                                                      
   if(v.p==='block' && v.kind==='try' && a && a.att && a.att.by===seat) X.att={ k:a.n+':'+a.tries, id:v.id };
   if(v.p==='fight' && a && (a.step==='fight' || v.queued)){ if(v.queued){ const t=(v.tg||[])[0]; a.queue={ seat, name:v.by && v.by.name, to:t ? t.seat : 0, obj:t && t.name||null, card:'' }; } else X.fight[a.n]=v.id; }
   if(v.p==='over' && L && L.by===seat && (!X.act[L.n] || X.act[L.n]===v.on)) stgFeed(seat, { k:'over', how:v.how });
+  { const t=v.p==='no' && v.kind!=='cancel' && (v.tg||[])[0], on=t && t.k==='seat' && t.seat!==seat && L && L.by===seat && (v.on===X.act[L.n] || v.on===X.fight[L.n]); if(on) stgFeed(t.seat, { k:'say', p:{ block:'No block', react:'No reaction' }[v.kind]||'Pass' }); }       // the acting side says it for one who has let the clock run out
   if(v.p==='refuse' && String(v.re||'').split('-')[0]===String(stgMe())){ stg.refused={ me:stgMe(), seat, why:v.why||'', n:a ? a.n : 0, at:Date.now() }; stgKick(); }
   if(v.p==='undo'){ const j=X.seen.find(x=>x.id===v.re); X.seen=X.seen.filter(x=>x!==j); if(j && j.p==='act' && a && a.by===seat && X.act[a.n]===j.id) stgFeed(seat, { k:'over', how:'never' });
     else if(j && j.card && L && j.n===L.n){ const i=(L.log||[]).map(x=>x.what==='play' && x.by===seat && x.card===j.card).lastIndexOf(true); if(i>=0) stg.st=Object.assign({}, stgS(), { act:Object.assign({}, L, { log:L.log.filter((x, k)=>k!==i) }) }); if(stg.plays){ const q=stg.plays.map(x=>x.by===seat && x.card===j.card).lastIndexOf(true); if(q>=0) stg.plays=stg.plays.filter((x, k)=>k!==q); } stgKick(); } }      // somebody else has taken a play back: it was not played in this action after all
@@ -16962,7 +16963,7 @@ function stgAimWhy(a, s, k, z0){                                                
 }
 function stgAimed(a){ const s=a.tg[0], d=stgDeed(a), k=s && a.obj ? stgCard(s, d && d.tg && d.tg.seat===s ? d.tg.cid : null, a.obj) : null; return k ? { n:a.n, s, id:k.id, nm:k.faceDown || k.zone==='uncontrolled' ? 'Its target' : k.name, z:k.zone, why:stgAimWhy(a, s, k, k.zone) } : null; }
 function stgGone(a){                                                                   // { why, out: its Methuselah has left the game }, or null: it stands, or nobody can say
-  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgT().live.indexOf(s)<0) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || (s!==me && !(stgPub(s)||{}).cards)) return null;
+  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgOut(s)) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || (s!==me && !(stgPub(s)||{}).cards)) return null;
   const w=stgAimWhy(a, s, stgCard(s, x.id), x.z); return w && w!==x.why ? { why:x.nm+' '+w } : null;
 }
 function stgFizzles(a){                                                               // its player says so: the line, and the action is over
@@ -17221,7 +17222,8 @@ function stgTitleFights(){                                                      
   const L=[]; state.cards.forEach(c=>{ if(!c || c.faceDown || c.kind!=='crypt' || (c.zone!=='ready' && c.zone!=='torpor') || stgHalf(c)) return; const x=stgClaim(c), R=x.k ? stgRivals(c, stgMe(), x.k) : [], p=(stg.tp||{})[c.id]; if(R.length) L.push({ c, by:x.by||null, R, paid:!!p && p.turn===replTurn() && undoStack.indexOf(p.e)>=0, must:c.zone==='torpor' || !(c.blood|0) }); }); return L;
 }
 function stgTitleMark(){                                                           // a contest begins as the second claim comes into play, not with the first payment: from then on the word stands on my vampire, for every screen to see. A bot reads nothing else
-  if(net.spect || !stgAuto() || !stgMe()) return; let n=0; stgTitleFights().forEach(x=>{ if(stgTold(x.c, 'title contested')) return; x.c.counters=(x.c.counters||[]).concat(['Title contested']); renderCounters(x.c); n++; }); if(n) schedulePush();
+  if(net.spect || !stgAuto() || !stgMe()) return; let n=0; const me=stgMe(), F=stgTitleFights(), M=stg.tmk=stg.tmk||{}, off=/^title contested$/i; F.forEach(x=>{ if(stgTold(x.c, 'title contested')) return; x.c.counters=(x.c.counters||[]).concat(['Title contested']); renderCounters(x.c); M[x.c.id]={ me, turn:replTurn(), S:x.R.map(r=>r.s) }; n++; });
+  Object.keys(M).forEach(id=>{ const c=state.cards.get(id), m=M[id]; if(m.me!==me) return; if(!c || m.turn!==replTurn() || !stgTold(c, 'title contested')){ delete M[id]; return; } if(F.some(x=>x.c===c) || !m.S.some(s=>Date.now()-((stg.undid||{})[s]||0)<8000)) return; c.counters=c.counters.filter(z=>!off.test(String(z))); delete M[id]; renderCounters(c); n++; }); if(n) schedulePush();      // the other claim was a slip, and its player has taken it back: there never was a contest
 }
 function stgContend(c, pay){                                                      // 1 blood from the vampire keeps the contest up, or it yields: then its card says so, for everybody to see, for as long as it is there (stgClaim reads it) -- and a card that gave the title is burned
   const x=stgClaim(c), e=undoStep(); if(pay){ stg.tp=Object.assign({}, stg.tp, { [c.id]:{ turn:replTurn(), e } }); stgBloodBy(c, -1, 'contests the title'); if(!stgTold(c, 'title contested')){ c.counters=(c.counters||[]).concat(['Title contested']); renderCounters(c); schedulePush(); } stgKick(); return; }
@@ -18641,7 +18643,7 @@ function restoreGameNow(json, opts){
   }
   logSettle();
   if(!opts.handoff) resolvePlayedActions();                         // the table that lies here is over
-  { const s=stgMe(), e=d.evn; if(!opts.handoff && s && e && e.t>0 && !(net.evN||{})[s]) (net.evN=net.evN||{})[s]={ t:e.t|0, n:Math.max(0, e.n|0) }; }   // the plays this seat has numbered in the turn (evId)
+  { const s=stgMe(), e=d.evn; if(!opts.handoff && s && e && e.t>0 && !(net.evN||{})[s]) (net.evN=net.evN||{})[s]={ t:e.t|0, n:Math.max(0, e.n|0)+10 }; }   // the plays this seat has numbered in the turn (evId), and some more: a tab that was killed may have said what its last save does not know
   const has=new Map(); d.cards.forEach(k=>{ if(!has.has(String(k.id))) has.set(String(k.id), k.host||null); }); clearTable({keepLog:opts.keepLog, restore:!!opts.handoff});   // cli-2.6.164 (B-7)
   board.classList.add('no-anim');   // suppress the .42s card transition so newly-created cards don't fly in from (0,0); removed after the current call stack (rAF fires after any caller's own layout() calls too)
   state.deckName=d.deckName||'';

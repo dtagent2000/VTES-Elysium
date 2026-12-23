@@ -2,6 +2,30 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET SOM SPELAS SÄGS SOM FAKTA] (23 december 2026, klient v2.7.0, server srv-2.7.0)
+
+Den delade planens W27, och det som hängde på den: W19, W26, W36, W37, W38 och W39. Serien 2.7 är planens (#128); den andra klientchatten går vidare från 2.6.199 med sparningar, rader och gränssnitt.
+
+**Reläet som en tabell.** Servern och hotseatens brygga hade varsin kod för samma sak: vem som hör ett meddelande och vad som städas ur det. `elysium-core.js` svarar åt båda för `log`, `say`, `chat` och `logTo`. Tre svar lades bredvid varandra på samma 105 meddelanden och på 314 riktiga från bottarnas bänk: den gamla servern sade detsamma överallt, den gamla bryggan i 61 fall av 104.
+Fyra skillnader hade ingen bestämt; nu är de borta, och en person vid en hotseat med bottar hörs precis som i ett rum.
+
+**Spelhändelsen.** Raden som människor läser står kvar som den är. Bredvid den går samma sak som fakta med id: vem som spelade vad, på vilken nivå, mot vem, i vilken handling, vad som betalades och vad det blev av den. Den skrivs där sidan vet det, av det som trycktes, och läses aldrig tillbaka ur en mening. Ett kort som läggs för hand, med baksidan
+upp eller med hjälpen av har ingen, och inget dolt namn är med; det sista prövades vid riktiga sidor på den riktiga servern, med en domare som för egen lista. Scenen läser också händelser, före raden. Bottarna v0.7.2 läser raderna som förut och spelar vidare oförändrade.
+
+**Vad det gav på Scenen.** Det ett kort tar från blockerarens intercept vägs när blockeraren har ett namn, och hör till blockerarens sida så fort den läser händelsen (W36). En handling som inte har något kvar att verka på är över i stället för att stå kvar i en strid, och när ens egen kommer till det säger Scenen det och erbjuder båda svaren (W39). En strid i kö, ett slag som inte
+går att ducka och ett försök som ges upp syns (W19). En titel strids om även med en bot (W26), ett kort som boten också har ber ingen om pool förrän båda har regeln (W37), och en vampyr som en bot räddar betalar sin del (W38). Omvägen efter en persons Obedience är borta.
+
+**Vad specen ändrades med** står i dess avsnitt 11, femton punkter med skäl. Den största: en händelse kan rida på en rad som handlar om något annat, för sidan skriver ingen rad bara för händelsens skull.
+
+**Fel på vägen, våra egna.** En ny funktion fick samma namn som en gammal längre ned i filen, och den senare gällde utan ett ord; sviten räknar namnen nu. Läsaren kastade varje röst som namnger sin minion, eftersom raden namnger Methuselahn; det hittade kanariefågeln när den fick exemplen ur protokollet. Märket för en omstridd titel sätts nu av sidan själv, och måste då också tas av
+när den andre ångrar kortet som började striden.
+
+**Grindar:** klientsviten 775/0 (v2.6.198 mot den nya sviten 736/39), loopbackbordet 89/0, regelfilen 186/0 (den förra 180/6), kärnan 10/0, servern 133/0 (srv-2.6.58 130/3), protokollet 6/0, kanariefågeln 565/0, felmottagningen 64/0, vakten 42/0, hotseatkörningen med sin kontroll, inbäddningarna, B1 byte för byte. Tjugofyra böjda kopior av
+sidan och tio av regelfilen: var och en är röd i minst ett av de nya proven, utom en böjning som inget ändrar. Bottarnas egna grindar i en kopia med den här klienten: hotseat 12/0, kanariefågel 284/2, samma två som har varit röda sedan v2.6.194. Fyra vårdslösa partier mot bottar i en webbläsare och de sju scenerna mellan människor på den riktiga servern, utan fel; i ett av partierna
+stod den vårdslöse spelaren still för att riggen inte valde nästa minion, och det är rättat i riggen.
+
+**Osäkert, med besked.** Ett `over` eller en strid som ingen egen rad säger väntar på spelarens nästa rad (W52): bärs vidare, bottarna får säga om det håller upp dem. Bottarnas egen läsning av händelsen finns inte ännu, så det enda som prövats mot riktiga bottar är att inget ändras för dem. En hel match mellan människor online med händelserna: ingen har spelat den (X1).
+
 ## [VAKTEN SÄGER HUR LÅNGT EFTER] (23 december 2026, verktyg, arbetsflöden och driftsboken, inget släpp)
 
 #125, det som går att bygga (T1 och T6; W14, W16, W17). Resten är ägarens, vid kontona och servern (W18).

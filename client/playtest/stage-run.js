@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   stage-run.js v1.1.1 (22 Dec 2026, client v2.6.195) -- three ways to find what a scripted test did not think of
+   stage-run.js v1.1.2 (23 Dec 2026, client v2.7.0: the careless player goes on to the next minion when the one selected has acted) -- three ways to find what a scripted test did not think of
    ------------------------------------------------------------
    people   Three browsers and the real server, no bot. A scenario says who presses what, one named button at a time. Every
             change of a player's Stage is printed, and the scenario's `expect` is checked at the end.
@@ -144,7 +144,7 @@ async function random(browser){
           if(!x && r < .25) x = Q.find(b => b.classList.contains('crd')); if(!x && r > .8) x = f(/^Maneuver|^Press to/); x = x || st.querySelector('.stgB.pri') || Q[0];
         } else {
           if(net.turnSeat !== mySeat()) return null; x = f(/^Bring out/) || f(/^Vote on the blood hunt/);
-          if(!x && state.phase === 2 && !stgPick()){ const c = stgMine().find(c => RULES.mayAct(stgRules(c))); if(c){ selectOnly(c); stgKick(); return 'selects ' + c.name; } }
+          if(!x && state.phase === 2 && !(p => p && RULES.mayAct(stgRules(p)))(stgPick())){ const c = stgMine().find(c => RULES.mayAct(stgRules(c))); if(c){ selectOnly(c); stgKick(); return 'selects ' + c.name; } }
           if(!x && state.phase === 3 && phaseCount(3) > 0 && state.pool > 12){ const c = state.zones.uncontrolled.map(i => state.cards.get(i)).filter(c => c.kind === 'crypt').sort((p, q) => (stgCapHidden(p) - p.blood) - (stgCapHidden(q) - q.blood))[0]; if(c && (c.blood | 0) < stgCapHidden(c)){ const k = c.id + ':' + c.blood; if(window._xf !== k){ window._xf = k; bumpCounter(c, 1, 'blood'); return 'a transfer'; } window._xf = null; } }
           x = x || st.querySelector('.stgB.pri') || f(/^Influence|^Discard/);
         }
