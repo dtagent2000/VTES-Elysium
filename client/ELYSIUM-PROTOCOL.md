@@ -668,7 +668,7 @@ A human at the same screen reads the one shared log, so nothing is sent to a hum
 
 A `log` or a `say` may carry one field more, `play`: what the line says, as facts with ids -- who played what, at which level, at whom, in which action, for how much. The line stays as it is; whoever does not know the field reads the line, and a server that does not know it drops it and the line still arrives. The two halves agreed on it in `planning/SPEC-C-play.md`, which has the reasons; this is what the wire carries.
 
-**What it is made of.** Every key but `id` and `p` is optional. The relay cleans it key by key (`CORE.cleanPlay`, §12.4): an unknown key, one of the wrong type (a number that comes as text is one) or outside its limits is dropped, a field whose `id` or `p` has not the shape is dropped whole, and so is one of more than 600 characters. A kind of play it has never heard of goes through.
+**What it is made of.** Every key but `id` and `p` is optional. The relay cleans it key by key (`CORE.cleanPlay`, §12.4): an unknown key, one of the wrong type (a number that comes as text is one, and so is an id or a name that is no text) or outside its limits is dropped, a field whose `id` or `p` has not the shape is dropped whole, and so is one of more than 600 characters. A kind of play it has never heard of goes through.
 
 | key | | says |
 |---|---|---|

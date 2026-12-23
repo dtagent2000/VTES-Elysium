@@ -48,7 +48,7 @@ const CORE=(function(){
   }
   function ref(R, seat, v, mine){                                                           // { cid, name } of a minion or a card; mine: one of the sender's own, which may be known by its name alone (a card from the hand has no id yet). Any other name goes with its id or not at all
     if(!isObj(v)) return undefined;
-    const o={}, cid=cleanId(v.cid).slice(0, 16), name=cleanCard(v.name); set(o, 'cid', cid);
+    const o={}, text=x=>typeof x==='string' ? x : '', cid=cleanId(text(v.cid)).slice(0, 16), name=cleanCard(text(v.name)); set(o, 'cid', cid);
     if(cid ? !boards(R, seat).some(s=>hidden(R, s, cid)) : mine && !secret(R, seat, name)) set(o, 'name', name);
     return some(o);
   }
@@ -64,7 +64,7 @@ const CORE=(function(){
   function price(v){ if(!isObj(v)) return undefined; const o={}; ['b','p','c'].forEach(k=>set(o, k, num(v[k], 0, 99))); return some(o); }
   function filter(v){                                                                       // of: whom a term reaches when it names nobody, in part A's words
     if(!isObj(v)) return undefined;
-    const o={}, words=(x, n)=>{ const L=list(x).slice(0, n).map(w=>cleanCard(w).slice(0, 24)).filter(Boolean); return L.length ? L : undefined; };
+    const o={}, words=(x, n)=>{ const L=list(x).slice(0, n).map(w=>typeof w==='string' ? cleanCard(w).slice(0, 24) : '').filter(Boolean); return L.length ? L : undefined; };
     set(o, 'kind', shape(v.kind, 12)); set(o, 'max', num(v.max, 0, 99)); set(o, 'noDisc', disc(v.noDisc)); set(o, 'sects', words(v.sects, 5)); set(o, 'words', words(v.words, 4)); return some(o);
   }
   function cleanPlay(R, seat, v){
