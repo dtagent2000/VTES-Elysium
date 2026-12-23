@@ -1,7 +1,7 @@
 # The card file (23 December 2026, bot v0.7.4: no change of play)
 
 Rounds 1 to 3 of the shared plan (`planning/PLAN-one-engine.md`, part A §8, part E §10) in one: every card of the library and the crypt that has a text stands line by line in one file, `elysium-cards.json` / `.js`, in the format of
-`planning/SPEC-A-cards.md`. The client's helpers read it from v2.7.5 on, the bots from the release after this one; nothing reads it at the table yet.
+`planning/SPEC-A-cards.md`. The client's helpers read it from v2.7.5 on, the bots from the release after this one.
 
 ## What is in it
 4,212 cards, 8,178 lines: 3,625 say how a card is played (one for each level, with who may, the price, the target, the moment, where the card goes, when it is replaced), 1,974 what a card in play lets somebody do, 1,846 what holds while it lies there, 733 what
@@ -11,7 +11,7 @@ happens by itself. Fifty words for what a line does. 1,917 kB, 296 kB packed. Ea
 
 ## How it was made
 1. **Two readings that know nothing of each other**: main's rules file on KRCG's text (`cards/text.js`), and zero-vtes's exported definitions at a pin (`cards/defs.js` with four tables of their words). Set side by side fact by fact.
-2. **Every card read** against the text, the rulings and the rulebook by somebody who had written neither: 57 lots, each by a reader of its own. What he left is the entry (`cards/settled.json`), with his reasons: @REASONS@. No reading
+2. **Every card read** against the text, the rulings and the rulebook by somebody who had written neither: 57 lots, each by a reader of its own. What he left is the entry (`cards/settled.json`), with his reasons: 3,780 on 2,161 cards. No reading
    changes an entry any more.
 3. **A second time** by somebody else: the 1,113 hardest and a sample first, then all others.
 4. **From the other side**: 80 cards drawn at random and written by four readers who never saw the entries; the comparison is a program's.

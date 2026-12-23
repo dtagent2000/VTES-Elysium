@@ -1,11 +1,11 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.7.4** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.15.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.4.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.2.0 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.7.5 / srv-2.7.4 (the canary's second run).
+**Bot v0.7.4** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.15.0, curated 455 · hotseat tool v1.5.0 · coverage tool v1.1.57 · card ledger v1.4.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.4.0 · abstract table v1.2.0 · reader gate v1.2.0 · scenario bench v1.1.1 · the chat tools v1.0.0 · `tools/public-scan.py` v1.2.0 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.6.179 / protocol v2.6.179 / srv-2.6.51; the root's release is client v2.7.6 / srv-2.7.4 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 23 Dec): `main` `f0c1f55` carries bot v0.7.3 at the root, with client v2.7.4 / srv-2.7.3. Open pull requests: #145 `rows-in-page` (draft), #144 `client-the-host-passes-on` (draft), #141 `cards-in-use` (draft); the private data repo: none.
+**Deploy state** (read at the round's end, 23 Dec): `main` `28c0b82` carries bot v0.7.3 at the root, with client v2.7.6 / srv-2.7.4. Open pull requests: #144 `client-the-host-passes-on` (draft); the private data repo: none.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
