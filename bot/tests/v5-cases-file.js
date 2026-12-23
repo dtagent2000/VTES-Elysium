@@ -1,11 +1,11 @@
 'use strict';
 /* v5-cases-file.js -- cards nobody has read by hand: what they give, forbid, owe and offer while they lie on the table, from the card file alone (elysium-cards.json through RULES.inplay; elysium-bot.js, `the cards on the table`).
    Each case is a vampire's own text or a card in play that has no entry by hand; --without plays it once more without the card file, and it has to fail there unless it says that nothing happens. */
-const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, crypt, esc, loves } = require('../test-v5-cards.js');
+const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, crypt, mute, esc, loves } = require('../test-v5-cards.js');
 const V = (name, blood, o) => Object.assign({ name, blood }, o || {}), q = esc, full = s => { const n = Object.keys(FX.crypt).find(k => k === s || k.replace(/ \(G\d.*\)$/, '') === s || k.startsWith(s)); if(!n || FX.crypt[n].fx) throw new Error('no vampire known by the file alone: ' + s); return n; };
 const P = pv({ minCap: 6 }), P2 = pv({ minCap: 5, notName: [P] }), all = (...x) => x.find(y => y !== true) || true, blood = (n, r, st, name) => bloodOf(r, st, name) === n || name + ': blood ' + bloodOf(r, st, name) + ', not ' + n, pool = (n, r, st) => r.seats[st - 1].pool === n || 'pool ' + r.seats[st - 1].pool + ', not ' + n;
 const one = (mine, prey, o) => Object.assign({ acting: 1, seats: [seat('Hanna', 20, [], mine, (o || {}).me), prey || seat('Viktor', 20, [], [V(P2, 4, { locked: true })], (o || {}).prey), IDLE] }, (o || {}).spec || {});
-const blocks = seat('Viktor', 2, [], [V(P2, 4)]), file = o => Object.assign({ file: true }, o || {}), F = (name, what, spec, want, o) => add(name, what, spec, want, file(o));
+const blocksWith = who => seat('Viktor', 2, [], [V(who, 4)]), blocks = blocksWith(P2), file = o => Object.assign({ file: true }, o || {}), F = (name, what, spec, want, o) => add(name, what, spec, want, file(o));
 
 /* ---- numbers that hold ---- */
 { const a = full('Adonai'), s = full('Allanyan Serata'), i = full('Anatole, Prophet of Gehenna');
@@ -68,4 +68,11 @@ const blocks = seat('Viktor', 2, [], [V(P2, 4)]), file = o => Object.assign({ fi
   F('Liquidation', '7 cards of the library for 3 pool', H(['Liquidation'], [V(P, 4)], null, { me: { lib: Array(30).fill('Dodge') } }), [[1, /^Hanna plays Liquidation: burns the top 7 cards of the library, \+3 pool\.$/]], { check: r => all(pool(23, r, 1), on(r, 1, 'Dodge').length === 7 || 'burned: ' + on(r, 1, 'Dodge').length) });
   F('Animalism', 'gives a level to a vampire that has use for it', H(['Animalism'], [V(P, 4)]), [[1, new RegExp('^Hanna plays Animalism on ' + q(P) + ': goes on it\\.$')]]);
   F('Unmasking, The', 'an event: in the discard phase, one of them [rulebook:advanced-rules-discard-phase-actions]', H(['The Unmasking', 'The Unmasking'], [V(P, 4)], null, { me: { board: [{ name: 'War Ghoul', blood: 3 }] } }), [[1, /^Hanna plays The Unmasking: puts it in play\.$/]], { check: r => on(r, 1, 'The Unmasking').filter(c => c.zone === 'ready').length === 1 || 'in play: ' + on(r, 1, 'The Unmasking').length }); }
-void crypt;
+/* ---- conditions that no finder has a word for, judged on the table when the card is weighed (RULES.inplay.judge) ---- */
+{ const bare = f => crypt((e, n) => mute(e) && f(e, n)), old = bare(e => e.cap >= 8), yng = bare(e => e.cap === 4), dom = bare((e, n) => e.cap >= 6 && n !== old && e.disc.sup.includes('dom')), pre = bare((e, n) => e.cap >= 6 && e.disc.all.includes('pre') && !/Toreador/.test(e.clan));
+  const noBlock = bots => { const b = bots[1], d = b.decide.bind(b); b.decide = (k, c) => d(k, k === 'block-as-target' ? Object.assign({}, c, { blockAllowed: false }) : c); }, act = (who, ...hand) => ({ acting: 1, setup: noBlock, seats: [seat('Hanna', 20, ['Computer Hacking'], [V(who, 3)]), seat('Viktor', 20, hand, [V(who === yng ? dom : yng, 5)]), { name: 'Lisa', pool: 30, hand: [], ready: [] }] });
+  F('Murmur of the False Will', '[DOM] bounces the bleed of a younger vampire', act(yng, 'Murmur of the False Will'), [[2, /plays Murmur of the False Will/]]);
+  F('Lost in Translation', 'an ally\u2019s or a younger vampire\u2019s bleed', act(yng, 'Lost in Translation'), [[2, /plays Lost in Translation/]]);
+  F('Lost in Translation', 'not an older vampire\u2019s', act(old, 'Lost in Translation'), [], { not: [[2, /plays Lost in Translation/]] });
+  F("Toreador's Bane", 'ends the combat with a younger vampire', { acting: 1, seats: [seat('Hanna', 20, ["Toreador's Bane"], [V(pre, 3)]), blocksWith(yng), IDLE] }, [[1, /^Combat ends \u2014 Toreador's Bane\.$/]]);
+  F("Toreador's Bane", 'not that with an older one', { acting: 1, seats: [seat('Hanna', 20, ["Toreador's Bane"], [V(pre, 3)]), blocksWith(old), IDLE] }, [[2, new RegExp('^' + q(old) + ' strikes')]], { not: [[1, /Toreador's Bane/]] }); }

@@ -21,11 +21,16 @@ const NOBLEED = ['anarch', 'card', 'diab', 'employ', 'equip', 'hunt', 'political
 const LATER = { combat: 'combat', action: 'action', discard: 'discard', unlock: 'unlock', influence: 'influence' };
 const TITLES = ['prince', 'justicar', 'primogen', 'bishop', 'archbishop', 'cardinal', 'inner circle', 'regent', 'seneschal', 'baron', 'imperator', 'magaji', 'prime minister', 'priscus', 'kholo'];
 const arr = x => (x === undefined || x === null ? [] : Array.isArray(x) ? x : [x]), isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v);
-const only = (o, ...ks) => isObj(o) && Object.keys(o).every(k => k === 'raw' || ks.includes(k));      // an object with no key beside these (raw is the text, no fact)
+const only = (o, ...ks) => isObj(o) && Object.keys(o).every(k => k === 'raw' || (k === 'for' && o.for === true) || ks.includes(k));      // an object with no key beside these (raw is the text, no fact; for: true on an aim only says that it does its target good)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), uniq = L => [...new Set(L)];
 
 /* ---- the levels: ['ani','pro'] both -> 'ani+pro'; any -> one mode each ---- */
 const levelsOf = l => (!arr(l.at).length ? [null] : l.any ? l.at.slice() : [l.at.join('+')]);
+
+/* ---- a condition that no finder has a word for, but the table can answer (who acts, blocks or fights, the kind of the action, a number of cards or of pool): the mode carries it as the file has it (`if`), and the bots
+   have it judged when they weigh the mode (_ipIfOk, RULES.inplay.judge). One in the card's own words nobody can judge ---- */
+const JUDGED = new Set(['act', 'dir', 'atMe', 'range', 'round', 'pool', 'count', 'is', 'any', 'not', 'involves', 'at']), wordy = x => isObj(x) || Array.isArray(x) ? (Array.isArray(x) ? x.some(wordy) : x.text !== undefined || x.left !== undefined || Object.keys(x).some(k => k !== 'raw' && wordy(x[k]))) : false;
+const judged = c => JUDGED.has(Object.keys(c)[0]) && !wordy(c), later = (x, c, w) => (judged(c) ? !!(x.mo.if = (x.mo.if || []).concat([c])) : x.shut(w));
 
 /* ---- the conditions of a whole line: each is a finder's key, implied by what the line does, or a reason to keep the mode closed ---- */
 function lineConds(l, x){
@@ -33,18 +38,18 @@ function lineConds(l, x){
   const isBleed = acts.some(c => c.act === 'bleed'), atMe = acts.some(c => c.atMe);
   for (const c of acts){ const k = Object.keys(c)[0], v = c[k];
     if (k === 'act'){ if (v === 'bleed'){ if (x.face !== 'react' || !(bled || (atMe && x.unlocks))) x.mo.onlyBleed = true; continue; } if (same(arr(v).slice().sort(), NOBLEED)){ x.mo.notBleed = true; continue; }
-      if (v === 'political' && (arr(l.when).includes('polling') || just('votes'))) continue; if (v === 'political' && x.isAct) continue; x.shut('if act ' + arr(v).join('/')); continue; }
+      if (v === 'political' && (arr(l.when).includes('polling') || just('votes'))) continue; if (v === 'political' && x.isAct) continue; later(x, c, 'if act ' + arr(v).join('/')); continue; }
     if (k === 'atMe'){ if (!(isBleed && (bled || x.unlocks))) x.mo.onlyDirected = true; continue; }
     if (k === 'range'){ x.mo.req = Object.assign(x.mo.req || {}, v === 'close' ? { rangeClose: true } : { rangeLong: true }); continue; }
-    if (k === 'round'){ if (v === 'later') x.mo.req = Object.assign(x.mo.req || {}, { notFirstRound: true }); else x.shut('if round 1'); continue; }
+    if (k === 'round'){ if (v === 'later') x.mo.req = Object.assign(x.mo.req || {}, { notFirstRound: true }); else later(x, c, 'if round 1'); continue; }
     if (k === 'edge' && v === 'me'){ x.edge = true; continue; }
     if (k === 'success' || k === 'blocked' || k === 'passed'){ x[k] = v; continue; }
     if (k === 'dir' && x.face === 'mod' && f.some(e => ['stealth', 'bleed'].includes(e.do) && self(e))){ x.dirIf = v; continue; }
     if (k === 'pool' && v.of === 'target' && num(v.max) && v.min === undefined){ x.mo.req = Object.assign(x.mo.req || {}, { targetPoolMax: v.max }); continue; }
-    if (k === 'is' && v.who === 'actor' && only(v.a, 'kind', 'side') && v.a.side === 'predator'){ x.mo.onlyPredatorActs = true; if (v.a.kind && v.a.kind !== 'minion') x.shut('if is actor ' + v.a.kind); continue; }
+    if (k === 'is' && v.who === 'actor' && only(v.a, 'kind', 'side') && v.a.side === 'predator'){ x.mo.onlyPredatorActs = true; if (v.a.kind && v.a.kind !== 'minion') later(x, { is: { who: 'actor', a: { kind: v.a.kind } } }, 'if is actor ' + v.a.kind); continue; }
     if (k === 'is' && v.who === 'actor' && only(v.a, 'noDisc', 'kind') && v.a.noDisc && (!v.a.kind || v.a.kind === 'minion')){ x.mo.notActorDisc = v.a.noDisc; continue; }
     if (k === 'is' && v.who === 'self' && only(v.a, 'ready') && v.a.ready === true) continue;                                                              // whoever plays a card is ready
-    x.shut('if ' + k + (k === 'is' ? ' ' + v.who : k === 'text' ? '' : ' ' + JSON.stringify(v))); }
+    later(x, c, 'if ' + k + (k === 'is' ? ' ' + v.who : k === 'text' ? '' : ' ' + JSON.stringify(v))); }
 }
 /* ---- the condition of one effect: what kind of rider it makes of it, or null when no reader knows it ---- */
 function fxCond(list, x){
@@ -130,6 +135,7 @@ const SAFE = (e, x) => !!e.opt || (e.do === 'strike' && !!e.first && e.for) || (
 function playLine(l, i, x0){
   if (arr(l.or).length === 2 && !arr(l.fx).length){ const [p, q] = l.or.map(o => arr(o.fx)).sort((m, n) => m.length - n.length); if (p.length === 1 && p[0].do === 'bleed' && q.length === 2 && q.some(e => e.do === 'stealth') && q.some(e => same(e, p[0]))) return playLine(Object.assign({}, l, { or: undefined, fx: q }), i, x0).map(m => { m.fx.stealthOpt = true; return m; }); }
   if (arr(l.or).length){ const M = l.or.map(o => playLine(Object.assign({}, l, { or: undefined, fx: arr(l.fx).concat(arr(o.fx)) }), i, x0)); return [].concat(...M); }      // 'maneuver or press': a mode for each choice
+  { const e = arr(l.fx)[0]; if (arr(l.fx).length === 1 && e.if && !e.when && arr(e.if).every(judged) && fxCond(e.if, { clans: x0.clans }) === null) l = Object.assign({}, l, { if: arr(l.if).concat(arr(e.if)), fx: [Object.assign({}, e, { if: undefined })] }); if (arr(l.fx)[0] && l.fx[0].if === undefined) delete l.fx[0].if; }      // one effect with a condition: the condition of the line
   const open = x0.openOf(l), fx = {}, mo = { fx }, kinds = new Set(arr(l.fx).map(e => e.do)), face = l.as ? FACE[l.as] : x0.t.length === 1 ? x0.t[0] : x0.t.includes('mod') && !x0.t.includes('react') && kinds.has('stealth') ? 'mod' : null;
   const x = { e: x0.e, l, i, t: x0.t, face, fx, mo, kinds, clans: x0.clans, why: null, isAct: !!l.act, rush: l.act === 'rush', other: l.who && l.who.other === 'only', told: arr(l.when).some(k => k === 'announce' || k === 'action') };
   x.shut = w => { if (!x.why) x.why = w; x0.left.push({ i, at: arr(l.at).join('+'), what: w }); return false; }; x.unlocks = arr(l.fx).some(e => e.do === 'unlock' && self(e) && !e.if); x.term = t => { fx.annTerms = (fx.annTerms || []).concat([t]); return true; };

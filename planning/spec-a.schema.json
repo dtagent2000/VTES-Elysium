@@ -27,7 +27,7 @@
  }},
  "filters": {"type": "object", "additionalProperties": false, "description": "which minion or card is meant: one vocabulary for aim, who, req, if and to (3.5)", "properties": {
   "raw": {"type": "string"},
-  "kind": {"enum": ["vampire", "imbued", "ally", "minion", "retainer", "equipment", "location", "card", "seat", "other"]},
+  "kind": {"enum": ["vampire", "imbued", "ally", "minion", "retainer", "equipment", "location", "card", "seat", "library", "crypt", "other"]},
   "side": {"enum": ["mine", "prey", "predator", "beside", "others", "actor", "chosen", "target", "bearer", "foe", "blocker", "whose"], "description": "beside: the prey or the predator; whose: the Methuselah whose phase it is; target: whom the action is directed at; chosen: who controls the chosen minion; bearer: who controls the minion the card lies on; foe, blocker: who controls the opposing, the blocking minion"},
   "ready": {"type": "boolean"},
   "locked": {"type": "boolean"},
@@ -55,10 +55,10 @@
   "notclans": {"type": "array", "items": {"type": "string"}, "minItems": 1},
   "breeds": {"type": "array", "items": {"type": "string"}, "minItems": 1},
   "path": {"type": "string"},
-  "same": {"enum": ["clan", "sect"]},
+  "same": {"oneOf": [{"enum": ["clan", "sect", "circle", "path"]}, {"type": "array", "items": {"enum": ["clan", "sect", "circle", "path"]}, "minItems": 2}], "description": "the same as the one who plays it; a list: all of them"},
   "unique": {"type": "boolean"},
   "gehenna": {"type": "boolean"},
-  "n": {"oneOf": [{"type": "integer"}, {"const": "all"}, {"type": "object", "additionalProperties": false, "required": ["upTo"], "properties": {"upTo": {"oneOf": [{"type": "integer"}, {"const": "any"}]}, "from": {"type": "integer"}}}], "description": "how many of them: 2, all of them, up to two, one or more"},
+  "n": {"oneOf": [{"type": "integer"}, {"enum": ["all", "X"]}, {"type": "object", "additionalProperties": false, "required": ["upTo"], "properties": {"upTo": {"oneOf": [{"type": "integer"}, {"enum": ["any", "X"]}]}, "from": {"type": "integer"}}}], "description": "how many of them: 2, all of them, X, up to two, one or more"},
   "on": {"oneOf": [{"const": "self"}, {"$ref": "#/$defs/filters"}], "description": "what it lies on; self: the one who plays it (a gun on this minion)"},
   "any": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2, "description": "one or the other"},
   "none": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 1, "description": "none of these"},
@@ -68,11 +68,13 @@
   "notside": {"enum": ["prey", "predator", "actor"]},
   "bearer": {"const": true, "description": "the minion this card lies on"},
   "acting": {"const": true, "description": "the acting minion"},
-  "foe": {"const": true, "description": "the opposing minion in the combat"}
+  "foe": {"const": true, "description": "the opposing minion in the combat"},
+  "merged": {"type": "boolean"},
+  "circle": {"type": "string", "description": "a circle of Blood Brothers; 'picked': the one that was chosen"}
  }},
  "aim": {"type": "object", "additionalProperties": false, "properties": {
   "raw": {"type": "string"},
-  "kind": {"enum": ["vampire", "imbued", "ally", "minion", "retainer", "equipment", "location", "card", "seat", "other"]},
+  "kind": {"enum": ["vampire", "imbued", "ally", "minion", "retainer", "equipment", "location", "card", "seat", "library", "crypt", "other"]},
   "side": {"enum": ["mine", "prey", "predator", "beside", "others", "actor", "chosen", "target", "bearer", "foe", "blocker", "whose"], "description": "beside: the prey or the predator; whose: the Methuselah whose phase it is; target: whom the action is directed at; chosen: who controls the chosen minion; bearer: who controls the minion the card lies on; foe, blocker: who controls the opposing, the blocking minion"},
   "ready": {"type": "boolean"},
   "locked": {"type": "boolean"},
@@ -99,10 +101,10 @@
   "notclans": {"type": "array", "items": {"type": "string"}, "minItems": 1},
   "breeds": {"type": "array", "items": {"type": "string"}, "minItems": 1},
   "path": {"type": "string"},
-  "same": {"enum": ["clan", "sect"]},
+  "same": {"oneOf": [{"enum": ["clan", "sect", "circle", "path"]}, {"type": "array", "items": {"enum": ["clan", "sect", "circle", "path"]}, "minItems": 2}], "description": "the same as the one who plays it; a list: all of them"},
   "unique": {"type": "boolean"},
   "gehenna": {"type": "boolean"},
-  "n": {"oneOf": [{"type": "integer"}, {"const": "all"}, {"type": "object", "additionalProperties": false, "required": ["upTo"], "properties": {"upTo": {"oneOf": [{"type": "integer"}, {"const": "any"}]}, "from": {"type": "integer"}}}], "description": "how many of them: 2, all of them, up to two, one or more"},
+  "n": {"oneOf": [{"type": "integer"}, {"enum": ["all", "X"]}, {"type": "object", "additionalProperties": false, "required": ["upTo"], "properties": {"upTo": {"oneOf": [{"type": "integer"}, {"enum": ["any", "X"]}]}, "from": {"type": "integer"}}}], "description": "how many of them: 2, all of them, X, up to two, one or more"},
   "on": {"oneOf": [{"const": "self"}, {"$ref": "#/$defs/filters"}], "description": "what it lies on; self: the one who plays it (a gun on this minion)"},
   "any": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2, "description": "one or the other"},
   "none": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 1, "description": "none of these"},
@@ -114,7 +116,9 @@
   "notside": {"enum": ["prey", "predator", "actor"]},
   "bearer": {"const": true, "description": "the minion this card lies on"},
   "acting": {"const": true, "description": "the acting minion"},
-  "foe": {"const": true, "description": "the opposing minion in the combat"}
+  "foe": {"const": true, "description": "the opposing minion in the combat"},
+  "merged": {"type": "boolean"},
+  "circle": {"type": "string", "description": "a circle of Blood Brothers; 'picked': the one that was chosen"}
  }},
  "who": {"type": "object", "additionalProperties": false, "description": "who may play or use the line, where it is not the usual player (3.2)", "properties": {
   "other": {"enum": ["only", "too", true], "description": "on a play line only or too (3.2); on a use line true: not the bearer, not the card itself"},
@@ -124,7 +128,7 @@
   "blocker": {"enum": ["only"]},
   "open": {"const": true},
   "raw": {"type": "string"},
-  "kind": {"enum": ["vampire", "imbued", "ally", "minion", "retainer", "equipment", "location", "card", "seat", "other"]},
+  "kind": {"enum": ["vampire", "imbued", "ally", "minion", "retainer", "equipment", "location", "card", "seat", "library", "crypt", "other"]},
   "side": {"enum": ["mine", "prey", "predator", "beside", "others", "actor", "chosen", "target", "bearer", "foe", "blocker", "whose"], "description": "beside: the prey or the predator; whose: the Methuselah whose phase it is; target: whom the action is directed at; chosen: who controls the chosen minion; bearer: who controls the minion the card lies on; foe, blocker: who controls the opposing, the blocking minion"},
   "ready": {"type": "boolean"},
   "younger": {"type": "boolean"},
@@ -148,10 +152,10 @@
   "notclans": {"type": "array", "items": {"type": "string"}, "minItems": 1},
   "breeds": {"type": "array", "items": {"type": "string"}, "minItems": 1},
   "path": {"type": "string"},
-  "same": {"enum": ["clan", "sect"]},
+  "same": {"oneOf": [{"enum": ["clan", "sect", "circle", "path"]}, {"type": "array", "items": {"enum": ["clan", "sect", "circle", "path"]}, "minItems": 2}], "description": "the same as the one who plays it; a list: all of them"},
   "unique": {"type": "boolean"},
   "gehenna": {"type": "boolean"},
-  "n": {"oneOf": [{"type": "integer"}, {"const": "all"}, {"type": "object", "additionalProperties": false, "required": ["upTo"], "properties": {"upTo": {"oneOf": [{"type": "integer"}, {"const": "any"}]}, "from": {"type": "integer"}}}], "description": "how many of them: 2, all of them, up to two, one or more"},
+  "n": {"oneOf": [{"type": "integer"}, {"enum": ["all", "X"]}, {"type": "object", "additionalProperties": false, "required": ["upTo"], "properties": {"upTo": {"oneOf": [{"type": "integer"}, {"enum": ["any", "X"]}]}, "from": {"type": "integer"}}}], "description": "how many of them: 2, all of them, X, up to two, one or more"},
   "on": {"oneOf": [{"const": "self"}, {"$ref": "#/$defs/filters"}], "description": "what it lies on; self: the one who plays it (a gun on this minion)"},
   "any": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2, "description": "one or the other"},
   "none": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 1, "description": "none of these"},
@@ -161,7 +165,9 @@
   "notside": {"enum": ["prey", "predator", "actor"]},
   "is": {"enum": ["you", "card", "bearer", "minion", "seat", "player", "chosen"], "description": "on a use line, always: who does it. you: the card's controller, no minion needed; card: the card is a minion and does it itself; bearer: the minion it lies on; minion: some other minion, said by the filters; seat: another Methuselah, said by side"},
   "acting": {"const": true},
-  "foe": {"const": true}
+  "foe": {"const": true},
+  "merged": {"type": "boolean"},
+  "circle": {"type": "string", "description": "a circle of Blood Brothers; 'picked': the one that was chosen"}
  }},
  "there": {"type": "array", "minItems": 1, "description": "what has to be so before the card can be played at all (3.3)", "items": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["one", "of"], "properties": {"one": {"oneOf": [{"const": "seat"}, {"$ref": "#/$defs/filters"}], "description": "who may have only one"}, "of": {"type": "string"}}}, {"type": "object", "additionalProperties": false, "required": ["once"], "properties": {"once": {"const": "game"}}}, {"type": "object", "additionalProperties": false, "required": ["n", "want"], "properties": {"n": {"type": "integer"}, "want": {"$ref": "#/$defs/filters"}}}, {"type": "object", "additionalProperties": false, "required": ["gehenna"], "properties": {"gehenna": {"type": "integer"}, "of": {"const": "others"}}}]}},
  "goes": {"type": "object", "additionalProperties": false, "required": ["to"], "description": "where the card is afterwards (3.6)", "properties": {
@@ -194,7 +200,9 @@
   "transfers": {"type": "integer"},
   "discardOf": {"$ref": "#/$defs/filters"},
   "ash": {"$ref": "#/$defs/amount", "description": "so many cards of one's own ash heap removed from the game"},
-  "ashOf": {"$ref": "#/$defs/filters"}
+  "ashOf": {"$ref": "#/$defs/filters"},
+  "from": {"oneOf": [{"const": "card"}, {"$ref": "#/$defs/filters"}], "description": "who pays the blood or the life, when it is not the one who uses the line: card: this card (a retainer its own life); filters: a ready Tremere you control"},
+  "lockOf": {"$ref": "#/$defs/filters", "description": "other cards that are locked for it, with n (an Aye on this Laibon)"}
  }},
  "cond": {"type": "object", "minProperties": 1, "maxProperties": 1, "additionalProperties": false, "properties": {
   "act": {"type": ["string", "array"]},
@@ -214,18 +222,19 @@
   "pool": {"type": "object", "additionalProperties": false, "required": ["of"], "properties": {"of": {"enum": ["me", "target", "prey", "predator", "others"]}, "min": {"type": "integer"}, "max": {"type": "integer"}}},
   "counters": {"type": "object", "additionalProperties": false, "properties": {"min": {"type": "integer"}, "max": {"type": "integer"}}},
   "count": {"type": "object", "required": ["of"], "properties": {"of": {}, "min": {"type": "integer"}, "max": {"type": "integer"}}},
-  "is": {"type": "object", "additionalProperties": false, "required": ["who"], "properties": {"who": {"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist"]}, "a": {"$ref": "#/$defs/filters"}}},
-  "text": {"type": "string", "description": "a condition no key says, in the card's words: ask, never take it as true"}
+  "is": {"type": "object", "additionalProperties": false, "required": ["who"], "properties": {"who": {"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist", "caster"]}, "a": {"$ref": "#/$defs/filters"}}},
+  "text": {"type": "string", "description": "a condition no key says, in the card's words: ask, never take it as true"},
+  "inReferendum": {"type": "boolean"}
  }},
  "conds": {"type": "array", "items": {"$ref": "#/$defs/cond"}, "minItems": 1},
  "effect": {"type": "object", "additionalProperties": false, "required": ["do"], "properties": {
-  "do": {"enum": ["stealth", "intercept", "bleed", "strength", "votes", "hand", "capacity", "level", "cost", "blood", "life", "pool", "counter", "move", "unlock", "lock", "wake", "torpor", "burn", "control", "rescue", "put", "draw", "discard", "show", "fight", "retarget", "cannot", "cancel", "goesOn", "attempt", "pass", "abstain", "strike", "ends", "maneuver", "press", "strikes", "prevent", "damage", "is", "play", "must", "mpa", "dpa", "transfers", "range", "hunt", "own"]},
+  "do": {"enum": ["stealth", "intercept", "bleed", "strength", "votes", "hand", "capacity", "level", "cost", "blood", "life", "pool", "counter", "move", "unlock", "lock", "wake", "torpor", "burn", "control", "rescue", "put", "draw", "discard", "show", "fight", "retarget", "cannot", "cancel", "goesOn", "attempt", "pass", "abstain", "strike", "ends", "maneuver", "press", "strikes", "prevent", "damage", "is", "play", "must", "mpa", "dpa", "transfers", "range", "hunt", "diab", "vp", "own"]},
   "n": {"$ref": "#/$defs/amount"},
   "set": {"type": "integer"},
   "of": {},
-  "to": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "game", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist"]}, {"$ref": "#/$defs/filters"}]},
-  "from": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "torpor", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist"]}, {"$ref": "#/$defs/filters"}]},
-  "for": {"enum": ["strike", "round", "combat", "action", "turn", "unlock", "play", "game"]},
+  "to": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "game", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist", "caster", "nobody"]}, {"$ref": "#/$defs/filters"}]},
+  "from": {"oneOf": [{"enum": ["self", "bearer", "card", "actor", "blocker", "foe", "aim", "target", "me", "prey", "predator", "owner", "each", "play", "ash", "hand", "library", "crypt", "uncontrolled", "ready", "torpor", "bearerSeat", "whose", "chosen", "player", "aim2", "diablerist", "caster"]}, {"$ref": "#/$defs/filters"}]},
+  "for": {"enum": ["strike", "round", "combat", "attempt", "action", "referendum", "nextAction", "turn", "nextTurn", "unlock", "master", "discard", "play", "game"], "description": "how long; unlock, master, discard: until the next phase of that kind of the one it is on, or of who controls it"},
   "when": {"$ref": "#/$defs/when"},
   "if": {"$ref": "#/$defs/conds"},
   "pay": {"$ref": "#/$defs/price"},
@@ -241,9 +250,9 @@
   "a": {"$ref": "#/$defs/filters", "description": "on is: what it counts as while this holds (a sect, a clan, a title, a trait); titled: false for a title lost"},
   "as": {"$ref": "#/$defs/filters", "description": "on play: as what it may play such cards (as a vampire, as a justicar)"},
   "max": {"oneOf": [{"type": "integer"}, {"const": "start"}], "description": "no more than so much, whatever the number says; start: not above its starting life"},
-  "by": {"oneOf": [{"enum": ["aim", "foe", "blocker", "actor", "bearer", "target", "prey", "predator", "whose", "bearerSeat", "each"]}, {"$ref": "#/$defs/filters"}], "description": "who decides on it and pays for it, when that is not the one who uses the line: the opposing side can discard two combat cards to cancel it"},
+  "by": {"oneOf": [{"enum": ["aim", "foe", "blocker", "actor", "bearer", "target", "prey", "predator", "whose", "bearerSeat", "each", "card", "self", "caster", "me"]}, {"$ref": "#/$defs/filters"}], "description": "who decides on it and pays for it, when that is not the one who uses the line: the opposing side can discard two combat cards to cancel it"},
   "normal": {"const": true, "description": "on cannot (unlock, hunt): only what the rulebook gives, the unlocking of the unlock phase, the hunt action; an effect may still do it [advanced:5.2.2]"},
-  "paid": {"const": true, "description": "on put, into play: its requirements and its cost apply as normal; without it neither is asked"},
+  "paid": {"enum": [true, "cost", "req"], "description": "on what brings a card into play: requirements and cost as normal; cost: only the cost is paid; req: only the requirements are asked"},
   "place": {"enum": ["top", "bottom", "shuffled"], "description": "where in a library or a crypt"},
   "random": {"const": true, "description": "nobody chooses which"},
   "how": {"enum": ["ended", "failed", "cancelled"], "description": "on cancel of an action: what becomes of it, in the words of outcome (part B, 6.5)"},
@@ -256,7 +265,15 @@
   "range": {"enum": ["close", "long"]},
   "press": {"enum": ["continue", "end"]},
   "queued": {"type": "boolean"},
-  "name": {"type": "string"}
+  "name": {"type": "string"},
+  "with": {"type": "object", "additionalProperties": false, "properties": {"blood": {"oneOf": [{"type": "integer"}, {"enum": ["full", "half", "X"]}]}, "life": {"oneOf": [{"type": "integer"}, {"enum": ["start", "X"]}]}}, "description": "on put: what it comes with, from the blood bank: 0 blood, its starting life"},
+  "down": {"const": true, "description": "on put: face down"},
+  "keep": {"const": true, "description": "on draw: without discarding down to the hand size"},
+  "order": {"const": true, "description": "on show: and puts them back in any order"},
+  "force": {"const": true, "description": "on control of votes: and they have to be cast now"},
+  "anyone": {"const": true, "description": "on attempt: whoever the action is directed at, whatever the order of the seats"},
+  "via": {"$ref": "#/$defs/filters", "description": "on cannot: only by such cards (prevent with Fortitude)"},
+  "except": {"$ref": "#/$defs/filters", "description": "on cannot: except by such cards"}
  }},
  "when": {"oneOf": [{"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "turnEnd", "any"]}, {"type": "array", "items": {"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "enter", "leave", "oust", "turnEnd", "any"]}, "minItems": 2}]},
  "line": {"type": "object", "additionalProperties": false, "required": ["on"], "properties": {
@@ -287,10 +304,14 @@
    "of": {"enum": ["card", "line", "word"]}
   }},
   "body": {"$ref": "#/$defs/body"},
-  "terms": {"type": "object", "additionalProperties": false, "properties": {"points": {"type": "integer"}, "among": {"type": "string"}, "choose": {"oneOf": [{"$ref": "#/$defs/filters"}, {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2}]}}},
+  "terms": {"type": "object", "additionalProperties": false, "properties": {"points": {"$ref": "#/$defs/amount"}, "among": {"type": "string"}, "choose": {"oneOf": [{"$ref": "#/$defs/filters"}, {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2}]}}},
   "fx": {"type": "array", "items": {"$ref": "#/$defs/effect"}},
   "or": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["fx"], "properties": {"fx": {"type": "array", "items": {"$ref": "#/$defs/effect"}, "minItems": 1}}}, "minItems": 2},
   "rest": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "those of its sentences that say more than the line does, as places like s: a helper shows them, nobody takes the line as the whole of them; empty: some of it is unsaid and nobody has said where"},
-  "merged": {"const": true, "description": "only while the vampire is merged"}
+  "merged": {"const": true, "description": "only while the vampire is merged"},
+  "pick": {"type": "object", "additionalProperties": false, "required": ["of"], "properties": {"of": {"enum": ["discipline", "clan", "circle", "sect", "path", "name", "number", "virtue", "city", "side"]}, "among": {"type": "array", "items": {"type": "string"}, "minItems": 2}}, "description": "what the player chooses that is no card and nobody: a Discipline, a clan, the name of a card. 'picked' stands for it wherever such a value stands; on a card in play the table remembers it"},
+  "times": {"$ref": "#/$defs/amount", "description": "the whole line so many times, and what has a choice is chosen anew each time (Smiling Jack)"},
+  "uses": {"type": "integer", "description": "it takes so many successful uses before the effect comes (Pulled Fangs)"},
+  "xIs": {"oneOf": [{"type": "string"}, {"type": "object", "additionalProperties": false, "required": ["count"], "properties": {"count": {"$ref": "#/$defs/filters"}, "plus": {"type": "integer"}}}], "description": "what X is, where the card says so and it is no price"}
  }}
 }}

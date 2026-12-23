@@ -4056,46 +4056,6 @@
    ],
    "note": "V5 library (22 Dec 2026, D-150). 'Zombie with 2 life. 1 strength, 1 bleed. [obl] This ally can burn 1 life to prevent 1 damage to another copy of this ally you control in combat. This ally cannot have or use equipment. [OBL] As above, and during a bleed action, this ally can burn 1 life from another copy of this ally you control to get +1 bleed.' `ab` = the ally's own abilities (the engine's allies as minions); `body` is the compiler's."
   },
-  "Baltimore Purge": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "actStealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "selfClan": "Ravnos"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the action is at +1 stealth only if this vampire is Ravnos."
-  },
-  "Mirror's Visage": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "CHI",
-     "fx": {
-      "stealth": 1,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "actUndirected": true
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): [CHI]: +1 stealth on a directed action, +2 on an undirected one (plusIf actUndirected; C1 kept it unread)."
-  },
   "Corpse Balloon": {
    "merge": true,
    "modes": [
@@ -4115,27 +4075,6 @@
     }
    ],
    "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): [VIC]: the employer's +1 intercept holds only during directed actions (plusIf actDirected; C1 kept it unread)."
-  },
-  "Unlicensed Taxicab": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "actStealth": 2,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "the bearer, on hunt, recruit and employ actions"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the equip action is at 2 stealth in all (an equip's +1, R-14, and the card's additional +1); the bearer's +1 holds only on hunt, recruit and employ actions."
   },
   "Under Siege": {
    "t": [
