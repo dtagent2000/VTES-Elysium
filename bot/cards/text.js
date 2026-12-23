@@ -127,7 +127,9 @@ function readText(R, card){
   if (R.inPlay){ try { out.lines = out.lines.concat(R.inPlay(t, card.types || [], card.printed_name || card.name).map(l => normLine(l))); if (R.inPlayUnread) out.unread = R.inPlayUnread(t, card.types || [], card.printed_name || card.name); } catch (e){ out.errs.push('inPlay: ' + e.message); } }
   return out;
 }
-function normLine(l){ const q = Object.assign({}, l); for (const k of ['who', 'aim', 'req']) if (q[k]) q[k] = filters(q[k]); if (q.fx) q.fx = q.fx.map(e => Object.assign({}, e, e.to && typeof e.to === 'object' ? { to: filters(e.to) } : {}, e.from && typeof e.from === 'object' ? { from: filters(e.from) } : {})); return q; }
+/* a line in play from the engine: its filters in our words, and the moment that its price or its kind names ("use a master phase action": the master phase) */
+function normLine(l){ const q = Object.assign({}, l); if (q.on === 'then' && !q.when) q.when = 'any'; if (q.on === 'use' && !q.act && q.when === 'any' && q.price) for (const [k, w] of [['mpa', 'master'], ['dpa', 'discard'], ['transfers', 'influence']]) if (q.price[k]) q.when = w;
+  for (const k of ['who', 'aim', 'req']) if (q[k]) q[k] = filters(q[k]); if (q.price && q.price.discardOf) q.price = Object.assign({}, q.price, { discardOf: filters(q.price.discardOf) }); if (q.fx) q.fx = q.fx.map(e => Object.assign({}, e, e.to && typeof e.to === 'object' ? { to: filters(e.to) } : {}, e.from && typeof e.from === 'object' ? { from: filters(e.from) } : {})); return q; }
 
 /* the places (from 0) of the printed sentences a play line speaks for: what stands above the levels, and its own (part A, 3.9) */
 function placesOf(R, card, line, sent){

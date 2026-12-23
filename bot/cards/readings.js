@@ -48,6 +48,18 @@ function loose(field, x, y){
   for (const e of A){ const i = left.findIndex(f => { const p = bare(e), q = bare(f); if (p.if === '*' && q.if) q.if = '*'; if (q.if === '*' && p.if) p.if = '*'; if (field === 'fx:retarget'){ delete p.to; delete q.to; } if (field === 'if' && (p.text || q.text)) return !!p.text && !!q.text; return J(p) === J(q); }); if (i < 0) return undefined; const f = left.splice(i, 1)[0]; out.push((e.if && e.if.some(c => c.text)) || (f.to && !e.to) || e.text ? f : e); }
   return out.length === 1 && !Array.isArray(JSON.parse(x)) ? J(out[0]) : J(out);
 }
+/* a line in play as both have it, where they say one thing in two ways. The text's own word stands where the definitions have one word for two things, and what their engine needs and no card prints is no fact */
+const PHASE = /^(unlock|master|minion|influence|discard)$/;
+function meet(x, y){   // -> [text's line, the definitions' line]
+  const a = Object.assign({}, x), b = Object.assign({}, y); if (a.on === 'play') return [a, b]; for (const l of [a, b]) if (l.whose === 'mine') delete l.whose;      // whose turn: mine, when nothing is said (part A, 2.2)
+  if (a.who && b.who){ b.who = Object.assign({}, b.who); if (a.who.is === 'you' && /^(card|bearer)$/.test(b.who.is)) b.who.is = 'you';      // 'you can', printed on a card their engine gives to the card itself
+    if (b.who.locked === 'only' && !a.who.locked && (b.fx || []).some(e => e.do === 'unlock' && (!e.to || /^(self|card|bearer)$/.test(e.to)))) delete b.who.locked; }      // nothing to unlock: no word of the card's
+  if (b.aim && (b.aim.bearer || b.aim.card)){ const to = b.aim.card ? 'card' : (a.fx || []).map(e => e.to).find(t => /^(card|bearer)$/.test(t)) || 'bearer'; delete b.aim; b.fx = (b.fx || []).map(e => e.to === 'aim' ? Object.assign({}, e, { to }) : e); }      // at the one it lies on: nobody chooses
+  if (a.act === 'rush' && b.act === 'rush' && a.aim && b.aim && b.aim.side === 'others' && !a.aim.side){ b.aim = Object.assign({}, b.aim); delete b.aim.side; }      // nobody's minions fight each other [rulebook:combat]
+  if (a.price && a.price.edge && b.if) b.if = b.if.filter(c => c.edge !== 'me'); if (b.if && ((b.price && b.price.counter) || (b.fx || []).some(e => e.do === 'move' && e.from === 'card' || e.do === 'counter' && e.n < 0 && e.to === 'card')) && !(a.if || []).some(c => c.counters)) b.if = b.if.filter(c => !(c.counters && c.counters.min === 1 && c.counters.max === undefined));      // one cannot pay with what is not there
+  const frame = l => PHASE.test(l.when) && (!l.lim || (l.lim.n === 1 && /^(turn|unlock)$/.test(l.lim.per) && !l.lim.by && !l.lim.of)); if (frame(a) && frame(b) && (a.lim || b.lim)) a.lim = b.lim = a.lim || b.lim;      // 'during your master phase, you can': once in it with each copy [advanced:1.2.1]
+  return [a, b];
+}
 function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...} } -> rows
   const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ const m = loose(field, v.text, v.defs); if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
     const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
@@ -58,13 +70,14 @@ function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...
     const sameTags = on === 'play' && A.length === B.length && A.every((a, i) => J((a.at || []).slice().sort()) === J((B[i].at || []).slice().sort()));
     const pairs = sameTags ? A.map((_, i) => [i, i]) : on === 'play' ? pairPlay(A, B) : align(A, B);
     (W.pairs = W.pairs || {})[on] = pairs;
-    for (const [i, j] of pairs){ const a = i === null ? null : A[i], b = j === null ? null : B[j], fa = a ? facts(a) : {}, fb = b ? facts(b) : {}, at = i !== null ? i : 'd' + j; let c = null;
+    for (const [i, j] of pairs){ let a = i === null ? null : A[i], b = j === null ? null : B[j]; if (a && b) [a, b] = meet(a, b); const fa = a ? facts(a) : {}, fb = b ? facts(b) : {}, at = i !== null ? i : 'd' + j; let c = null;
       if (on === 'play' && a && C.length){ const key = J((a.at || []).slice().sort()); c = C.find(x => J((x.at || []).slice().sort()) === key) || (C.length === 1 && !C[0].at ? C[0] : null); }
       const fc = c ? facts(c) : {};
       if (!a || !b){ if (W.text && W.defs && !(on !== 'play' && W.noInPlay)) out.push({ id: card.id, name: card.name, on, line: at, field: 'line', state: 'one', [a ? 'text' : 'defs']: strip(a || b) }); continue; }
       if (b._seat && fa.aim === undefined) delete fb.aim;                                                       // a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
       const keys = new Set(FIELDS.concat(Object.keys(fa), Object.keys(fb), Object.keys(fc)));
-      for (const f of keys){ const say = { text: fa[f] !== undefined || speaks('text', a, f), defs: fb[f] !== undefined || speaks('defs', b, f), hand: c ? fc[f] !== undefined || (H.speaks(W.hand, f) && !/^fx:|^(at|any|req)$/.test(f)) : false }; if (/^fx:/.test(f)) say.hand = fc[f] !== undefined;
+      const any = f => f === 'when' && on !== 'play' && fa.when !== undefined && fb.when !== undefined && fa.when !== fb.when ? (fa.when === '"any"' ? 'text' : fb.when === '"any"' ? 'defs' : '') : '';      // 'any': no moment is printed, and the other one knows the moment the effect has
+      for (const f of keys){ const say = { text: fa[f] !== undefined || speaks('text', a, f), defs: fb[f] !== undefined || speaks('defs', b, f), hand: c ? fc[f] !== undefined || (H.speaks(W.hand, f) && !/^fx:|^(at|any|req)$/.test(f)) : false }; if (/^fx:/.test(f)) say.hand = fc[f] !== undefined; if (any(f)) say[any(f)] = false;
         const v = { text: fa[f], defs: fb[f], hand: fc[f] }; if (f === 'price' && say.hand){ const cut = x => { if (x === undefined) return x; const p = JSON.parse(x); delete p.late; delete p.x; return Object.keys(p).length ? J(p) : undefined; }; if (v.hand === card.cost || (v.hand === undefined && !card.cost)) say.hand = false; else if (cut(v.text) === cut(v.hand) || cut(v.defs) === cut(v.hand)) v.hand = cut(v.text) === cut(v.hand) ? v.text : v.defs; }
         if (/^fx:/.test(f)){ const n = x => x === undefined ? undefined : x; v.text = n(v.text); } add(on, at, f, v, say); } }
   }
