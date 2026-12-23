@@ -257,7 +257,7 @@
  }},
  "there": {"type": "array", "minItems": 1, "description": "what has to be so before the card can be played at all (3.3)", "items": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["one", "of"], "properties": {"one": {"oneOf": [{"const": "seat"}, {"$ref": "#/$defs/filters"}], "description": "who may have only one"}, "of": {"type": "string"}}}, {"type": "object", "additionalProperties": false, "required": ["once"], "properties": {"once": {"const": "game"}}}, {"type": "object", "additionalProperties": false, "required": ["n", "want"], "properties": {"n": {"type": "integer"}, "want": {"$ref": "#/$defs/filters"}}}, {"type": "object", "additionalProperties": false, "required": ["gehenna"], "properties": {"gehenna": {"type": "integer"}, "of": {"const": "others"}}}]}},
  "goes": {"type": "object", "additionalProperties": false, "required": ["to"], "description": "where the card is afterwards (3.6)", "properties": {
-  "to": {"enum": ["self", "actor", "foe", "aim", "play", "seat", "actorSeat", "uncontrolled", "gone"]},
+  "to": {"enum": ["self", "actor", "foe", "blocker", "aim", "play", "seat", "actorSeat", "uncontrolled", "gone"]},
   "locked": {"type": "boolean"},
   "even": {"const": true, "description": "also when the action or the referendum fails (Reinforcements)"},
   "if": {"$ref": "#/$defs/conds"}
@@ -387,7 +387,7 @@
   "life": {"const": true, "description": "on blood: or life, when it is an ally ('burns 1 blood or life'); without it an ally has no blood to lose or gain"},
   "unpreventable": {"type": "boolean"},
   "env": {"type": "boolean"},
-  "but": {"enum": ["hand", "weapon", "dodge", "ends"], "description": "the one strike that may still be used"},
+  "but": {"oneOf": [{"enum": ["hand", "weapon", "dodge", "ends"]}, {"type": "array", "items": {"enum": ["hand", "weapon", "dodge", "ends"]}, "minItems": 2}], "description": "the strike, or the strikes, that may still be used"},
   "range": {"enum": ["close", "long"]},
   "press": {"enum": ["continue", "end"]},
   "queued": {"type": "boolean"},
@@ -406,7 +406,7 @@
   "until": {"const": true, "description": "on put and show: cards are shown until one like that is found"},
   "unless": {"type": "object", "additionalProperties": false, "required": ["pay"], "properties": {"pay": {"$ref": "#/$defs/price"}, "by": {"$ref": "#/$defs/whom"}}, "description": "the effect comes unless that one pays this"},
   "initial": {"const": true, "description": "on what is said of a strike: the initial one of the round alone"},
-  "next": {"const": true, "description": "on what is said of a strike or a card: the next one alone"}
+  "next": {"const": true, "description": "of the next strike or card alone; on range and on a ban for a round: the next round of the combat, if there is one"}
  }},
  "when": {"oneOf": [{"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "played", "enter", "leave", "bloodhunt", "oust", "turnEnd", "any"]}, {"type": "array", "items": {"enum": ["unlock", "master", "minion", "influence", "discard", "announce", "action", "attempt", "blocked", "declined", "resolve", "after", "terms", "polling", "counted", "beforeRange", "range", "beforeStrikes", "strike", "more", "prevent", "press", "roundEnd", "combatEnd", "combat", "asPlayed", "played", "enter", "leave", "bloodhunt", "oust", "turnEnd", "any"]}, "minItems": 2}]},
  "line": {"type": "object", "additionalProperties": false, "required": ["on"], "properties": {
