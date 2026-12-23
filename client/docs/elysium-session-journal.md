@@ -2,6 +2,35 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [VÄRDSKAPET GÅR VIDARE] (23 december 2026, klient v2.7.7, srv-2.7.5, regelmotorn 1.5.0, bot v0.7.3)
+
+De avslutande svaren ligger i #123, #124 och #125, ett i varje tråd. Granskningarnas egna prov kördes oförändrade på `main` och ger nu de värden de väntade sig.
+
+Därefter Q27 på listan, som ägaren har sagt ja till. Bara värden kan passa eller slå ut åt en plats som har stannat, och var det värdens egen uppkoppling som var borta, i värdens egen tur, stod bordet stilla tills alla gav upp.
+
+**Servern** tittar var femte sekund. Efter en minut får bordet läsa att värden saknar uppkoppling och när någon annan tar över. Efter fem minuter går värdskapet till någon som är där: hellre en som är kvar i spelet än en som är utslagen, hellre en utslagen än en som värden har tystat, aldrig en bot.
+Det är ett lån. Den som hade det får tillbaka det i samma ögonblick som platsen, med sin flik eller med namn och lösenord, också efter en omstart av servern. Den som har det till låns och själv försvinner får inget tillbaka. I ett spel med en domare händer ingenting, för en domare kan samma sak.
+Den som är tillbaka i mindre än en halv minut har inte varit tillbaka. En dator som sover med locket stängt vaknar några sekunder då och då, och räknades varje sådan stund skulle värdskapet aldrig gå vidare. En sådan dator stänger heller ingenting: uppkopplingen tystnar, och servern märker det först efter 75 till 105 sekunder. Därför räknas allt från när den senast hördes av.
+
+**Sidan** säger till den som har blivit värd, också när värden har lämnat bordet; förut stod det bara på en rad i loggen. I lobbyn står det överst i lobbyns eget fönster, och dessförinnan vad alla väntar på. I turen för en spelare utan uppkoppling läser värden *Pass for NAMN* på knappen och får en fråga, som försvinner av sig själv om den inte längre gäller. Alla andra spelare får veta varför inget händer och vem som kan göra något åt det när de trycker P. Samma val ligger först under *Host…*, där det också gäller en spelare som har uppkoppling men inte svarar.
+
+**Det sidan säger i förbigående syns nu.** Meddelandena låg bakom varje öppet fönster, också lobbyns, och med dem varje nej från servern där. Vid ett strukturerat bord låg de dessutom bakom en annan spelares bord när man tittade på det. Det röda bandet från v2.6.199 (*No connection to the table*) syntes inte alls i en lobby. Båda låg i bordet, och bordet göms i lobbyn och är ett eget lager när ljusstyrkan är ändrad. Nu ligger de bredvid det, och överst.
+
+**Granskningen** gjordes av en oberoende granskare, i två omgångar. Först nio fynd: beskedet i lobbyn låg bakom fönstret; med en domare vid bordet lovade sidan något som aldrig kommer; ett långt namn på knappen trängde ut *Menu* mellan 1141 och 1255 pixlar; en uppkoppling som blinkar till behöll värdskapet för alltid; efter spelets slut gav knappen vinnaren en tur; en domare i en lobby låste den; "5 minutes" stod det också efter fyrtio; frågan stod kvar när den inte längre gällde; och en äldre sida miste lånet när ett sparat parti laddades. Sedan fem fynd i rättelserna: knappen tändes utanför sitt band vid 1150 till 1280 pixlar; en uppkoppling som tystnar räknades fel; rutan *You are the host now* blev kvar i flera exemplar och tog tangenterna från den som skrev; fyra ord stämde inte; och en plats som gavs till någon utan uppkoppling räknade trettio miljoner minuter. Allt är rättat.
+Slumpvandringarna hittade inget mer på den färdiga koden: servern mot en egen modell av regeln, också med uppkopplingar som tystnar, och bord med riktiga sidor, gamla och nya blandade. Enradsfel lades in, ett i taget, och alla upptäcktes, två av dem först efter ett nytt test.
+
+**Ihop med det som kom emellan.** Medan det här byggdes gick mer in på `main`, och numret blev nästa lediga: v2.7.7 och srv-2.7.5.
+
+- *v2.6.200 och v2.6.201 (#142).* srv-2.6.60 hade just lärt sig att lämna värdskapet vidare när ingen plats har det. Nu är det en funktion (`hostHeir`) som säger vem som står näst på tur, när ingen plats har det och när en värd lämnar bordet, och den börjar med samma personer som den nya regeln. Båda grenarna hade dessutom gett ett fält samma namn och olika innebörd (`hostLent`), och git lade dem bredvid varandra utan ett ord. Granskaren läste serverns del en gång till efteråt och hittade ett litet hål: en bot som har öppnat rummet och lånat ut värdskapet fick tillbaka det bara till låns. Det är lagat.
+- *Bot v0.7.3 (#138) och v2.7.0 (#139)* rör inget av detta. Koden möttes bara på versionsraden.
+- *v2.7.2 till v2.7.4 (#143)* möts på riktigt. Telefonen lånar meddelandet till sin egen vy och lägger tillbaka det där det låg, och det ligger inte längre i bordet. Raden ovanför handen säger *NAMN has the turn and no connection.*, och den som är värd har *Pass for NAMN* bredvid, där tummen är. Turens blad har samma knapp och samma förklaring. Och ett rum kan gå tillbaka till sin lobby medan värdskapet är utlånat.
+
+Granskaren tittade en femte gång, på mötet med #143, och hittade sju saker. Den allvarligaste: om en ny värd tog bort den gamla värdens bottar och började nästa spel, satte bottarna sig där som nya spelare när den gamla värdens dator vaknade. Servern släpper inte in dem längre. På telefonen låg beskedet över knapparna i ett öppet fönster, och *Pass for NAMN* saknades medan en handling stod kvar. Resultatsidan pekade på en värd som inte var där. Allt är rättat, och granskarens egna scener är körda igen.
+
+**Grindar:** klienten 1260/0 (v2.7.6 mot samma svit 1252/8), `test-loopback.js` 118/0 (113/5), servern 191/0 (srv-2.7.4 mot samma svit 175/16), kärnan 10/0, protokollet 6/0, reglerna 1255/0, kanariefågeln 580/0, felrapporterna 73/0, den serverade sidan 55/0, fuzzen och `html-gate` med sina kontroller, kartans tabeller, soak `--control` löste ut, hjälpsidorna, kärnan och regelmotorn i fas, B1 byte för byte. Av 136 enradsfel upptäcktes alla.
+
+**Osäkert.** En värd vars sida är öppen men som själv har gått därifrån håller fortfarande kvar värdskapet (Q28). Tystnar en uppkoppling utan att stängas vet servern bara på en halv minut när det hände. Firefox, Safari, en riktig telefon och riktiga människor är inte prövade, och de fem minuterna är körda med en klocka som provet styr, i Chrome med tolv sekunder, och en gång på riktigt.
+
 ## [SIDAN FRÅGAR RADERNA] (23 december 2026, klient v2.7.6, regelfilen 1.5.0)
 
 Regelbokens rader stod i regelfilen sedan förmiddagen, och sidan hade kvar sina egna svar. Nu frågar den raderna, och det som sidan hade fel rättades på köpet. En minion vars block misslyckades får försöka igen, med den intercept den redan hade fått. Det som står tryckt på den som handlar, på ett kort på den eller på någon bredvid kostar och spärrar som det ska, och sägs till bottarna i den rad de läser. Ett pris som kommer
@@ -278,7 +307,7 @@ kopiera över en okänd fil, alltså det enda beviset. Allt är rättat och har 
 
 ## [DET SOM STÅR DÄR ÄR SÅ] (23 december 2026, klient v2.6.198, srv-2.6.58, bot v0.7.2)
 
-#124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett var redan stängt (S4), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
+#124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett står öppet med flit tills en rapport har setts komma fram och en vecka har varit tyst (S4, Q21), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
 
 **En rapport som går av sig själv nämner ingen (W9, Q6).** Inställningen och meddelandet efter en krasch sade *anonymous*, och med rapporten gick de tio senaste raderna ur loggen, fulla av namn. Nu byts varje namn som sidan har mött: en spelares mot platsen, någon annans mot *Somebody*, rummets och en
 sparad match mot just det. Ett namn räknas bara när det är ett eget ord, det längsta först, och raden klipps efter bytet. En adress slutar där frågetecknet eller # börjar, eftersom en länk till ett rum kan bära både namn och rum. Texten säger vart rapporten går, och att den inte har några namn.
