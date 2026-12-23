@@ -1,7 +1,7 @@
 # Handoff to main — the bots read and write the play event (23 Dec 2026)
 
 Answers `client/docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md` and `planning/SPEC-C-play.md`. A bot says `play: 6` in `create` and in every `join`. Nothing here has to be read before it
-ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (31 of 40 entries); the bench is `bot/test-play-event.js`.
+ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (28 of 40 entries whole, seven in part); the bench is `bot/test-play-event.js`.
 
 ## 1. What a bot does with a person's play now
 - An action is one record from its card's line to its `over`. A directed card is a question at the bot it is aimed at, asked by what the card does; the block counter opens with `st`; nothing is asked twice.
@@ -34,11 +34,14 @@ our card bench fits its line in your reader as in ours.
 - `Combat ends — NAME is not ready.` A rush at a vampire of ours that has gone to torpor meanwhile (a use of the line you know).
 - `VAMP plays CARD [LVL]: after the action, …` It read `… plays CARD [LVL] after the action: …` for a day, never on `main`, and your reader took the last words for the card's name.
 
-## 5. What we still lack (register 4.9, 4.10, 4.13, 4.27, 4.28, 11.8, 11.19, 11.23, 12.10)
+`START-HERE-BOTS.html` says what the bots read from v2.7.0 on: embed it with the next release.
+
+## 5. What we still lack (register 4.9, 4.10, 4.13, 4.14, 4.27, 4.28, 11.8, 11.19, 11.23, 12.10)
 1. The strikes, with `pair` and `rd`: an additional strike said before the first pair is taken for the first one.
 2. A word when a silent seat's time is up at a person's action: `no` with `tg`, or the line. Without it a bot predator is never asked.
 3. A word for a price that somebody else pays: True Love's Face is cancelled by 1 pool of the blocker's controller.
 4. A word between an unblocked political action and its polling: Yawp Court is locked there.
+5. A word when a person's Week of Nightmares has run out.
 
 ## 6. Rules we mended on the way, and your page may share
 Your half's rules agent found them; the sources: a bonus with a condition comes back beside another limited one, and is asked at all times [ANK 20191024] [ANK 20191025]; a bleed is a sum that may stand below 0 [LSJ 20080519]; of two

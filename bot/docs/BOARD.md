@@ -23,7 +23,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   **W19**, the rest of v0.7.0–v0.7.3 on its side, those handoffs to history.
 - **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
   equal), then a row a request, our copy deleted with it.
-- **What is left of the play event** (`{event}`, nine entries): the strike with its `pair`, a No that the page says for a silent seat, a price that
+- **What is left of the play event** (`{event}`, ten entries): the strike with its `pair`, a No that the page says for a silent seat, a price that
   somebody else pays. *Done when* main's event has them and the entries their cases.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)

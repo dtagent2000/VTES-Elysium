@@ -29,10 +29,10 @@ until then.
 | in braces | it closes with | 23 Dec |
 |---|---|---|
 | `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47, then 16 |
-| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 9 |
+| `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 10 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 14, then 12 |
+| `{bot}` | our own code: waits for nobody | 14, then 14 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
@@ -43,9 +43,9 @@ The word names what closes an entry for good.
 it: `test-cardfx.js` "the sweep register's card entries", `tests/v5-cases-register.js`. They were 1.4, 2.1–2.3, 3.1, 3.2, 3.4–3.6, 5.3, 7.4, 7.7–7.9, 8.1, 8.4, 8.5, 8.8, 9.3–9.5,
 9.7, 9.11, 9.12, 9.14, 9.15, 10.4, 10.19, 10.23, 10.27 and 10.28. The 16 left say why they are: the file still asks, a card is by hand, or a place in the engine is missing.
 
-**The play event closed 31 of its 40 entries, and two of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3, 4.6–4.8, 4.11, 4.12,
-4.14–4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 11.22, 14.6 and 14.7; 6.1 and 11.24. The nine left say what is missing: four are what remains of an
-entry (4.9, 4.10, 4.13, 11.8), three wait for a strike in the event (4.27, 4.28, 12.10), two for a word that the page does not say (11.19, 11.23).
+**The play event closed 28 of its 40 entries whole and seven in part, and two of ours on the way** (23 Dec, client v2.7.0), each by a case of `tests/event-cases.js` that was red before: 1.5, 4.1–4.3,
+4.6–4.8, 4.11, 4.12, 4.16, 4.20, 4.21, 4.23, 4.26, 4.29, 4.30, 4.32, 4.35, 4.36, 11.2, 11.9, 11.13–11.15, 11.17, 11.18, 14.6 and 14.7; 6.1 and 11.24. In part 4.9, 4.10, 4.13–4.15, 11.8 and 11.22:
+what is left of each stands in it. The other five wait for a strike in the event (4.27, 4.28, 12.10) or for a word that the page does not say (11.19, 11.23).
 
 **Migrated on 20 Nov** (each entry names its source): the pilot's riders (`history/specs/spec-sweep-pilot-2026-11-20.md` §6: *pilot*);
 BOARD's card lines under "Known, not built" (*B*); BOARD's "The V5 waves' riders", that is the waves' own sections (*w1*–*w4*: each
@@ -95,6 +95,10 @@ is a handoff first. Bot-to-bot gaps are marked.
   (Night Terrors and One With the Land [PRO]: closed by the event.) [w6 §8] · human · the event has no word for a price that somebody else pays. {event}
 - **4.13 A bot's Yawp Court at a person's referendum** — nothing says that a person's political action has succeeded before the polling opens. (A person's Yawp Court at a
   bot's: closed by the event.) [w5 §12.10] · human · a word of the page's between the block and the poll. {event}
+- **4.14 The end of a person's Week of Nightmares** for the bots' Ravnos, and a person's Ravnos, whose counters are read from their board only. (A person's counter move: closed by
+  the event.) [w5 §12.10] · human · a word of the page's when the card has run out. {event}
+- **4.15 A person's pool for a bot's Terrifying Visage** — the bot tells the blocker's controller to burn 1 pool, and nothing checks that they do. (A directed action of unknown
+  kind: closed by the event.) [w4] · human · their board shows it. {bot}
 - **4.17 An opponent's Oblivion or Depravity** — the table model reads the printed disciplines (`_scanOpp`). [w4] · reachable
   (hecata and lasombra hold Oblivion, pathcaine Depravity; bot-to-bot too). {bot}
 - **4.18 A bot's frenzy combat card at my Salubri between bots** — only the rush is read. The card file has the word on the card; no reader of another seat's combat
@@ -226,6 +230,8 @@ Who may answer an action or a card, and in which window; a line read after its w
   declined (D-149). A bot that acts counts the end of a silent person's time as that word and says it since v0.7.3 (`NAME resigns the attempt to block (no
   answer).`). A person who acts says "It resolves", and a bot predator has never been asked, nor a bot with Eagle's Sight [AUS]. [v0.7.2, counting who
   answers] · human · the acting side's word for it, from a person's client too: the same line, or part C's `no` with `tg`: we write ours, and the page writes none (it has no clock on the others). {event}
+- **11.22 What a bot has counted of a minion is by its name** (`_minionRec`, the forecasts): two of one name share it. (Which of two a line means: closed by the event's `cid`.)
+  [v0.7.3] · reachable (tzimisce, hecata, pathdeath). {bot}
 - **11.23 A person whose card lets them block another's action has little time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
   150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" until then, and during the
   target's window, gives them as long as they want; but nobody asks them. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may
