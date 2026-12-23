@@ -296,5 +296,5 @@ A retired line keeps its number as a one-line stub so references stay valid.
 - **O-38** (2026-11-10) — A crypt whose top two clans tie at half (60 decks of the 8 Nov v5 TWDA) counts for the clan its card list names first, in both TWD tools, so the clan prior follows the archive's card order. Claude's proposal for the rebuild: count such a deck for both clans, in the profile and in the archetypes' clan counts.
 - **O-17, O-39 – O-50** — retired 13 Nov – 22 Dec, answered by R-48, D-114, D-115, D-119, D-117, D-117, D-121, D-126, D-122, D-128, D-140, R-47 and D-137 (O-43: as built).
 - **O-3, O-4, O-21, O-23, O-24** — card gaps, not questions: moved 20 Nov to `SWEEP-REGISTER.md` (4.6, 11.7, 10.3, 10.2, 6.2; D-135).
-- **O-10, O-12** — closed 23 Dec: the Fame chain runs (66 famed rushes in 240 matches), the steal pair is `SWEEP-REGISTER.md` 12.11.
+- **O-10, O-12** — closed 23 Dec: the Fame chain runs (66 famed rushes in 240 matches; its price: 13.16), the steal pair is `SWEEP-REGISTER.md` 12.11.
 - **O-6, O-9, O-11, O-22, O-26** — retired 20–29 Oct: answered by D-22, D-29, D-30 (Kevlar: D-52), D-98; O-26 obsolete (D-7).
