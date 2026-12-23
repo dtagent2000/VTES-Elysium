@@ -831,8 +831,8 @@ test('dumpRecord: whitelist at EVERY level -- unknown keys dropped, caps enforce
   eq(sg['k'.repeat(30)], undefined, 'settings: over-long keys dropped');
   eq(sg.inf, undefined, 'settings: non-finite numbers dropped');
   eq(sg.evil, 1, 'settings: the shape IS the whitelist -- a well-shaped unknown key passes by design (the field set is client-defined)');
-  const wide = {}; for (let i = 0; i < 60; i++) wide['k' + i] = true;
-  eq(Object.keys(S.dumpRecord({ env:{ settings: wide } }).env.settings).length, 48, 'settings capped at 48 entries');
+  const wide = {}; for (let i = 0; i < 80; i++) wide['k' + i] = true;
+  eq(Object.keys(S.dumpRecord({ env:{ settings: wide } }).env.settings).length, 64, 'settings capped at 64 entries (48 until v2.6.202)');
   eq(S.dumpRecord({ env:{ settings:{ f:function(){} } } }).env.settings, undefined, 'a settings bag with nothing shaped right contributes no settings key');
 });
 
@@ -2150,6 +2150,12 @@ test('srv-2.6.57 the copy of a seat is as old as the later of its two halves, an
   p.pubAt -= 50000; VERB(cs[1], { t:'handEscrow', blob: null }); assert(p.pubAt > old + 40000, 'an empty one too'); eq(p.handBlob, undefined);
   VERB(cs[0], { t:'board', pub: PUB57(30, 53, 8) }); VERB(cs[0], { t:'saveMatch', name:'n' }); ({ cs, room } = room57(['Ann', 'Cy'], 'pw')); const b = conn57('10.57.9.130'); VERB(b, { t:'join', room:'R57', name:'Bob', pass:'pw', anon: true, v:'2.7.0' }); room.players[0].anon = true; VERB(cs[0], { t:'loadMatch', name:'n' }); eq(S.rooms.get('R57').players.map(q => q.name + ' ' + !!q.anon).join(), 'Ann true,Bob true'); S.saves.clear(); S.rooms.clear();
 });
+test('v2.6.202 hostOust: the host can end an open seat\'s part in the game (it was refused: "No such player."): its predator gets the point and the 6 pool, once, an un-oust takes the point back, and nobody else can do it', () => {
+  const t = oustTable(4), { room, cs } = t, P = room.players, vp = () => P.map(p => p.vp || 0).join(), errs = c => c.sock.msgs.filter(x => x.t === 'err').map(x => x.msg).join('|'); S.handle(cs[1], JSON.stringify({ t:'leave' })); eq([!!P[1].vacant, !!P[1].out].join(), 'true,false', 'P2 has left: an open seat, and in the game'); cs.forEach(c => { c.sock.msgs.length = 0; });
+  S.handle(cs[2], JSON.stringify({ t:'hostOust', seat: 2 })); assert(/Only the host/.test(errs(cs[2]))); eq(!!P[1].out, false); S.handle(cs[2], JSON.stringify({ t:'bounty' })); eq(vp(), '0,1,0,0', 'P3 falls: the point is the open seat\'s, as it was'); later(room);
+  S.handle(cs[0], JSON.stringify({ t:'hostOust', seat: 2 })); eq(errs(cs[0]), ''); eq([!!P[1].out, vp()].join(), 'true,1,1,0,0', 'P1 is its predator'); eq(cs[0].sock.msgs.filter(x => x.t === 'bounty').map(x => x.from).join(), 'P2', 'and is told of the 6 pool'); assert(cs[3].sock.msgs.some(x => x.t === 'roster' && x.players[1].out && x.players[1].vacant), 'everybody sees it');
+  S.handle(cs[0], JSON.stringify({ t:'hostOust', seat: 2 })); assert(/already ousted/.test(errs(cs[0]))); eq(vp(), '1,1,0,0', 'once'); S.handle(cs[0], JSON.stringify({ t:'hostUnoust', seat: 2 })); eq([!!P[1].out, vp()].join(), 'false,0,1,0,0', 'taken back'); S.handle(cs[0], JSON.stringify({ t:'hostOust', seat: 9 })); assert(/No such player/.test(errs(cs[0])), 'a seat that is none'); S.rooms.clear();
+});
 
 /* ==================== package "sec" (srv-2.6.60): what the fuzz of every verb (test-fuzz-verbs.js) found ==================== */
 const table60 = (names, o) => {   // a room with a referee: the host, the players, the referee last
@@ -2348,6 +2354,16 @@ test('srv-2.6.59 when the host leaves, the table is told who is host now, after 
   let { cs } = room57(['Ann', 'Bob', 'Cy'], 'pw'); const sys = c => c.sock.msgs.filter(m => m.t === 'sys').map(m => m.msg); cs[1].sock.msgs.length = 0; VERB(cs[2], { t:'leave' }); eq(sys(cs[1]).join(' | '), 'Cy left the lobby.'); VERB(cs[0], { t:'leave' }); eq(sys(cs[1]).slice(1).join(' | '), 'Ann left the lobby. | Bob is the host now.'); S.rooms.clear();
   ({ cs } = room57(['Ann', 'Bob', 'Cy'], 'pw')); DEAL57(cs); cs[1].sock.msgs.length = 0; VERB(cs[0], { t:'leave' }); assert(/^Ann left the table .*\| Bob is the host now\.$/.test(sys(cs[1]).join(' | ')), sys(cs[1]).join(' | ')); S.rooms.clear();
   const src = require('fs').readFileSync(SRV, 'utf8'); assert(/if\(!nh\.bot\) nowHost = nh\.name;/.test(src), 'a bot holds a table in name only');
+});
+
+/* === srv-2.6.61 (package "table", the second look): an open seat's pool === */
+test('srv-2.6.61 hostSetPool: the pool of an open seat is written into the board that the table sees (it was refused: "No such player.", and nobody could take a bleed off): everybody is sent it, it is remembered for whoever takes the seat over, clamped as before, in the ledger, and the host\'s alone', () => {
+  const t = oustTable(4), { room, cs } = t, q = room.players[1], errs = c => c.sock.msgs.filter(x => x.t === 'err').map(x => x.msg).join('|'), boards = c => c.sock.msgs.filter(x => x.t === 'board').map(x => [x.seat, x.who, x.pub.pool].join('/')).join(), set = (c, seat, val) => { cs.forEach(k => { k.sock.msgs.length = 0; }); VERB(c, { t:'hostSetPool', seat, val }); };
+  VERB(cs[1], { t:'board', pub: PUB57(30, 70, 8, { cards: [{ id:'c1', name:'Hidden Vamp', kind:'crypt', zone:'uncontrolled', faceDown:true }] }) }); VERB(cs[1], { t:'leave' }); eq(!!q.vacant, true, 'set up: an open seat');
+  set(cs[2], 2, 5); assert(/Only the host/.test(errs(cs[2]))); eq(q.pub.pool, 30); set(cs[0], 2, 29); eq(errs(cs[0]), ''); [0, 2, 3].forEach(i => eq(boards(cs[i]), '2/P2/29', 'P' + (i + 1) + ' is sent the board')); eq([q.pub.pool, q.pubOwn.pool].join(), '29,29', 'and the server remembers it'); assert(/pool to 29/.test(TEXT(cs[3], 'sys'))); assert(room.ledger.some(x => x.seat === 2 && /pool 30 . 29/.test(x.line)), 'the ledger has it');
+  assert(!JSON.stringify(cs[3].sock.msgs).includes('Hidden Vamp'), 'no name of a card that lies face down'); eq(q.pub.cards.length, 1, 'the rest of the board is as it was'); set(cs[0], 2, 5000); eq(q.pub.pool, 999); set(cs[0], 2, -4); eq(q.pub.pool, 0); assert(q.zeroAt > 0, 'out of pool since now'); set(cs[0], 2, 7); eq(q.zeroAt, 0);
+  const w = conn57('10.61.0.9'); VERB(w, { t:'join', room:'OU', pass:'', name:'Eve', spect:true }); VERB(cs[0], { t:'promote', name:'Eve', seat: 2 }); eq(LAST(w, 'took').pub.pool, 7, 'whoever takes the seat over has that much'); set(cs[0], 2, 6); eq([LAST(w, 'forceSetPool').val, boards(cs[3]), q.pub.pool].join('|'), '6||7', 'and from then on their own page sets it'); set(cs[0], 9, 3); assert(/No such player/.test(errs(cs[0])));
+  const u = oustTable(3); VERB(u.cs[1], { t:'leave' }); VERB(u.cs[0], { t:'hostSetPool', seat: 2, val: 9 }); assert(/No such player/.test(errs(u.cs[0])), 'nothing was ever laid at that seat'); S.rooms.clear();
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed' + (fail ? '  - ' + failed.join(', ') : ''));

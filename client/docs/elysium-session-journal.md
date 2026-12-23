@@ -2,6 +2,26 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [BORDET GÅR ATT LÄSA] (23 december 2026, klient v2.6.202, srv-2.6.61, bot v0.7.2)
+
+Ägarens frågor Q8 och Q12, byggda på rekommendationerna. Det började med tio första blickar på bordet med en ny spelares ögon: vems tur är det, vem är mitt byte, vad kan jag spela, vems kort är det där?
+
+**Scenen har en egen rad** under menyraden. Filten börjar nedanför den i varje vy, så scenen ligger inte på någon, och ingenting flyttar sig när den kommer och går. Hemvyn på det öppna bordet är gjord för det som är fritt mellan raden och handen, så korten är större än förut.
+
+**Handen ligger alltid framme**, vid bordskanten, och det som går att spela just nu har en ljus kant. Ljuset är kortdörrens eget svar, inte en ny regel: samma funktioner som frågar när kortet spelas. De egna okontrollerade vampyrerna är uppvända för mig ensam, mörkare och med ett överkorsat öga.
+
+**Skyltar.** Varje minion har namn och blod av kapacitet. *PREY* och *PREDATOR* står i ord vid globerna, och vems tur det är. En pil går från den som handlar till målet. En fras står bredvid den som säger den, i stället för i stora bokstäver mitt på bordet.
+
+**Den som hade inställningar sedan förut** flyttas över en gång och får veta det en gång, med vägen tillbaka bredvid.
+
+**Vid en delad skärm** är nästa spelares hand täckt redan från given, och den öppnas inte av en pekare som har legat kvar där sedan förra turen. **När linan är nere** ligger de andra kvar på bordet och högarna i sina rutor, och ingen kan dela ut en ny hand från högar som inte finns där; förut tog det brädet med sig. Värden kan slå ut en plats som har blivit tom, och ändra dess pool.
+
+**Granskningen.** En som läste och körde koden och en som spelade hela partier som ny stoppade släppet, med rätta. Den första hittade en hand som låg öppen ett ögonblick när stolen bytte ägare vid en delad skärm, och en sida som räknade om sitt utseende vid varje rörelse med pekaren. Den andra hittade en hand som flydde från pekaren, blod som skymdes av en låst granne, och en notis som låg under *YOUR TURN!*. Allt är lagat och granskat igen på den hopslagna koden. Den andra genomgången hittade att nästa spelares hand fortfarande kunde öppnas av en pekare som aldrig lämnat den (gammalt, det finns på main också) och att ingen kunde ändra poolen på en plats som blivit tom. Båda är lagade.
+
+**Grindar:** klient 955/0, loopback 94/0, dispatch 162/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: 68 av de 69 nya klienttesterna är röda mot v2.6.201, och 3 av dispatch-testerna mot srv-2.6.60.
+
+**Osäkert.** Firefox, Safari och en svag dator är inte provade. I en hög där vampyrerna ligger tätare än ungefär 44 punkter kan en skylt skäras av: 5 av 438 gick att läsa som ett annat tal, mot 3 av 287 förut. När scenen har många svar kan dess rad fortfarande växa över de övre platserna.
+
 ## [DET DELADE BORDET KOMMER TILLBAKA] (23 december 2026, klient v2.6.201, srv-2.6.60 oförändrad, bot v0.7.2)
 
 W42 och scenens halva av W43. Ett bord på en skärm, med människor, bottar eller båda, sparas i webbläsaren som ett eget parti alltid har gjort, och *Resume* på startkortet tar tillbaka det helt: turen, bräden, högarna, scenen mitt i en handling, räknarna, loggen, ett *Hold on*, och bottarna med allt de visste.

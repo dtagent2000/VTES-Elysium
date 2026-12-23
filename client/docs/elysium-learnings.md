@@ -1,8 +1,18 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.201 / server v2.6.60 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.202 / server v2.6.61 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later still (THE TABLE CAN BE READ — v2.6.202):**
+- **What rises under the pointer must keep its place.** The hand closed up to a fan as it rose from the table's edge: of fourteen presses 0.3 s after pointing not one took the card that was pointed at, and eight took another. No test saw it, because every test pressed after the movement. Point, wait 0.1, 0.3 and 0.9 s, press, and
+  compare the card that is taken with the one that was meant.
+- **A default that changes is a change for everybody who never chose.** Who had settings from before is brought over once, told once, and has the way back beside the word. That word itself lay under another one ("Your turn!") for everybody it was meant for: look at a new note at the moment in which it appears, not alone.
+- **A light is the answer of the door it stands at.** What can be played now is not a second rule: the light asks the functions that the card's play asks. `playAny` is not "somebody fits", it asks whether the right kind of thing is in play. The card pool found that in five minutes, and no test had.
+- **A CSS variable on the board that changes with the zoom restyles every card on it** (6,700 elements a frame, 31 ms became 57). What scales with the camera is written on the few elements that need it, and the variable follows when the camera rests.
+- **An arrow is judged by where it begins and ends.** Counting the cards it crosses let it leave the felt, begin on the neighbour and end beside the card that is meant. Draw five hundred at random tables and ask four questions of each.
+- **A picture that belongs to one person must not be in the state.** One's own vampires are face up for oneself alone: `mineSeen` is asked where a card is drawn, and nothing of it is saved, sent or logged. Then nothing has to be taken out of what the others get.
+- **The view goes away with the line.** Half of the page asked "am I in a room?" to know whether there is a table to look at. When the line broke, the next thing that was laid out took everybody else off the table, on every version until now. Ask for what you mean: `tableView()` is not `inRoom()`.
 
 **23 Dec 2026, later still (THE SHARED TABLE COMES BACK — v2.6.201):**
 - **A new field in a save is a new field in every file that is opened as a save.** `restoreGame` has seven callers, and one of them opens a file that anybody can have written. The Stage's own books hold ready-made lines, so the first version let a crafted file put markup into the page. Ask who else calls the reader before it

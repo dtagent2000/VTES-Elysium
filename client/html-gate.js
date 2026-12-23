@@ -41,7 +41,8 @@ const EXCUSED = [                                                      // [funct
   ['helpStandalone', 'css', 'a block of this page itself (#helpCss): nothing writes to it'],
   ['helpStandalone', 'nav', 'a block of this page itself (#helpNavJs): nothing writes to it'],
   ['makeCard', 'this.src', 'the address this picture already has, with .jpg for .webp'],
-  ['addRCard', 'fEl.src', 'the address this picture already has, with .jpg for .webp']
+  ['addRCard', 'fEl.src', 'the address this picture already has, with .jpg for .webp'],
+  ['attrSet', 'k', 'it writes an attribute only when it changes; the few that call it name the attribute in our own words']
 ];
 const TAGS = /<\/?[bi]>|<b class="clog" data-(?:cid|name)="[^"<>]*"(?: data-from-seat="\d{1,2}")?>|<span class="(?:sysline|rwho)">|<span style="opacity:\.68">|<\/span>/gi;   // all that an 'html' escaper may let through
 

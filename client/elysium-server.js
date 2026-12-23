@@ -11,7 +11,7 @@ const fs     = require('fs');
 const path   = require('path');
 const os     = require('os');
 
-const VERSION = '2.6.60';   // srv-2.6.60 (23 Dec 2026, EVERY DOOR TRIED; ships with client v2.6.200): a flood of wrong passwords stops no table. The right word's fast hash is remembered for its room (PASS_KNOWN: in memory only), so a guess there costs nothing; what still needs a slow hash is made one at a time with a pause as long after it (HASH), and whoever comes in between is kept in line and answered in turn (hashTurn, hashStep; a page is told with `busy {secs}`). Connections are counted by the address that a trusted proxy names, 100 each: behind the tunnel nobody was counted. It needs --trust-proxy on the box. A public IPv6 address counts as its network (/64) for every limit by address. What the fuzz of every verb found (test-fuzz-verbs.js, in CI): somebody always holds the table; a turn does not stay with nobody; a `board` without a board no longer erases the seat's own copy; a name cut at a blank, two seats of one name, a verb called __proto__; the seating, the call of time and the host's view of the table are on the disk at once. A shared link has a picture (/share.jpg), and a server of one's own points at itself (sharePage). Card pictures of one's own are found in images/card/ too: that is how KRCG's archive of all cards unpacks.
+const VERSION = '2.6.61';   // srv-2.6.61 (23 Dec 2026, THE TABLE CAN BE READ; ships with client v2.6.202): `hostOust` and `hostSetPool` take an open seat too. A seat that its player has left is in the game: its predator bleeds it and is owed the point, nobody sits there to take the pool off or to give up, and until now nobody at the table could do either. And a problem report may carry 64 settings (48 before): the client has more of them, and what came last was dropped.
                                // warns on any mismatch when joining). 2.5.38 adds sanHtml() defence-in-depth
                                // on the logTo relay -- the first server logic change since 2.5.30.
 /* v2.5.68 (L1): named flags ride alongside the two positionals.
@@ -1346,15 +1346,20 @@ const GAME_HANDLERS = {
   hostSetPool(conn, room, p, m){
     if(!hostOrRef(conn, room, p)) return wsSend(conn.sock, { t:'err', msg:'Only the host can set a player’s pool.' });
     const q = room.players[(m.seat | 0) - 1];
-    if(!q || q.vacant) return wsSend(conn.sock, { t:'err', msg:'No such player.' });
+    if(!q || (q.vacant && !q.pub)) return wsSend(conn.sock, { t:'err', msg:'No such player.' });
     const v = Math.max(0, Math.min(999, parseInt(m.val, 10) || 0));
+    if(q.vacant){                                                      // srv-2.6.61: an open seat is in the game, its predator bleeds it, and nobody sits there to take the pool off: it goes into the board that everybody sees and that whoever takes the seat over is given
+      const was = q.pub; q.pub = Object.assign({}, was, { pool: v }); if(q.pubOwn) q.pubOwn = Object.assign({}, q.pubOwn, { pool: v });
+      q.pubAt = Date.now(); q.zeroAt = v > 0 ? 0 : (q.zeroAt || q.pubAt); ledgerDiff(room, q, was, q.pub);
+      bcast(room, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: q.pub });
+    }
     if(q.sock) wsSend(q.sock, { t:'forceSetPool', val: v });          // pool is client-authored -> the target applies it and rebroadcasts; a disconnected target can't (host can oust instead)
     sys(room, 'The host set ' + q.name + '’s pool to ' + v + '.');
   },
   hostOust(conn, room, p, m){
     if(!hostOrRef(conn, room, p)) return wsSend(conn.sock, { t:'err', msg:'Only the host can oust a player.' });
     const i = (m.seat | 0) - 1, q = room.players[i];
-    if(!q || q.vacant) return wsSend(conn.sock, { t:'err', msg:'No such player.' });
+    if(!q) return wsSend(conn.sock, { t:'err', msg:'No such player.' });   // v2.6.202: an open seat too. It is in the game (its predator is owed the point), nobody sits there to give up, and until now nobody could end that: its predator had no prey to beat
     if(q.out) return wsSend(conn.sock, { t:'err', msg:'That player is already ousted.' });
     q.out = true;                                                      // server-authoritative: works even if the target is disconnected
     if(room.players.length > 1) ousterPays(room, i, q, true, ' by the host');   // srv-2.6.48: one body with `bounty` (the VP remembered for an unoust)
@@ -2131,8 +2136,8 @@ function dumpRecord(d){                      // B-63, pure: parsed dump -> white
     if(Array.isArray(e.decks)) ee.decks=e.decks.slice(0,30).map(x=>{ if(!x||typeof x!=='object') return {};
       const r={ name:errScrub(x.name,40), crypt:dInt(x.crypt), library:dInt(x.library), warn:x.warn?1:0 };
       if(x.era!==undefined) r.era=errScrub(x.era,8); return r; });
-    if(e.settings && typeof e.settings==='object'){ const sg={}; let sn=0;   // srv-2.6.30 (Johan): the whole settings surface. A SHAPE whitelist rather than a name list -- the field set is client-defined and grows, so types and sizes are the contract: keys /^[A-Za-z0-9_]{1,24}$/, values boolean | finite number (3-dp rounded) | scrubbed string <=32, at most 48 entries; objects, arrays, functions and everything else dropped. Nothing unvetted reaches disk, same guarantee as the name lists above.
-      for(const k in e.settings){ if(sn>=48) break; if(!/^[A-Za-z0-9_]{1,24}$/.test(k)) continue;
+    if(e.settings && typeof e.settings==='object'){ const sg={}; let sn=0;   // srv-2.6.30 (the owner): the whole settings surface. A SHAPE whitelist rather than a name list -- the field set is client-defined and grows, so types and sizes are the contract: keys /^[A-Za-z0-9_]{1,24}$/, values boolean | finite number (3-dp rounded) | scrubbed string <=32, at most 64 entries (48 until v2.6.202: the client has more settings now, and what came last was dropped); objects, arrays, functions and everything else dropped. Nothing unvetted reaches disk, same guarantee as the name lists above.
+      for(const k in e.settings){ if(sn>=64) break; if(!/^[A-Za-z0-9_]{1,24}$/.test(k)) continue;
         const v=e.settings[k];
         if(typeof v==='boolean'){ sg[k]=v; sn++; }
         else if(typeof v==='number'&&Number.isFinite(v)){ sg[k]=Math.round(v*1000)/1000; sn++; }
