@@ -17,7 +17,7 @@ function readEntry(name, e){
   const inPlay = !!e.persistent && !isAct;                                           // a master or an event in play: its modes are what it does while it lies there, not the play
   for (const m of (e.modes || []).length ? e.modes : [{ at: null, fx: {} }]){ if (m.src === 'unmodelled') continue; const f = m.fx || {}, L = Object.assign({ on: 'play' }, levels(m.at)), fx = [];
     if (Object.keys(price).length) L.price = Object.assign({}, price); const q = reqOf(e.req); if (q) L.req = q;
-    if (isAct){ L.dir = !!m.dir; L.st = num(f.actStealth) ? f.actStealth : undefined; }
+    if (isAct){ if (m.dir || t.every(x => ACTION.includes(x))) L.dir = !!m.dir; L.st = num(f.actStealth) ? f.actStealth : undefined; }
     const lim = e.limited || m.limited || f.limited;
     if (!inPlay && !(e.persistent && isAct && !/^(action|political)$/.test(t[0]))){                 // an equipment's or an ally's numbers are the bearer's, not the play's
       if (num(f.stealth)) fx.push({ do: 'stealth', n: f.stealth }); if (num(f.intercept)) fx.push({ do: 'intercept', n: f.intercept }); if (num(f.bleed)) fx.push(Object.assign({ do: 'bleed', n: f.bleed }, lim ? { limited: true } : {})); if (num(f.votes)) fx.push({ do: 'votes', n: f.votes }); }
@@ -25,6 +25,6 @@ function readEntry(name, e){
   return { name, src: e.src || 'auto', flags, lines, isAct };
 }
 function readHand(lib){ const M = new Map(); for (const n of Object.keys(lib)) M.set(normName(n), readEntry(n, lib[n])); return M; }
-const speaks = (h, k) => k === 'price' || k === 'req' || k === 'at' || k === 'any' || (h.isAct && k === 'dir') || /^fx:(stealth|intercept|bleed|votes)$/.test(k);
+const speaks = (h, k) => k === 'price' || k === 'req' || k === 'at' || k === 'any' ||  /^fx:(stealth|intercept|bleed|votes)$/.test(k);
 module.exports = { readHand, readEntry, speaks };
 if (require.main === module){ const a = process.argv.slice(2), i = a.indexOf('--card'), lib = require('../elysium-cardfx.json').lib; if (i < 0){ console.error('usage: node cards/hand.js --card NAME'); process.exit(2); } const h = readHand(lib).get(normName(a[i + 1])); console.log(JSON.stringify(h, null, 1)); }

@@ -28,8 +28,7 @@ function level(l, w, card){
   if (q.on === 'play'){
     if (q.act && q.act !== 'card' && q.act !== 'bleed') delete q.if;                                            // the action's kind says it
     if (w === 'defs' && q.aim && (q.aim.kind === 'seat')) delete q.aim;                                       // whom a bleed is sent on to, a Methuselah chosen: the engine of the text asks for minions and cards, a seat is asked by the table
-    if (w === 'defs' && q.goes && /^(retain|equip)$/.test(card.t0)) q.goes = { to: 'self' };
-    if (w === 'defs' && q.act === 'recruit') q.goes = { to: 'play' };
+    if (w === 'defs' && /^(equip|employ)$/.test(q.act || '') && !q.goes) q.goes = { to: 'self' }; if (w === 'defs' && q.act === 'recruit' && !q.goes) q.goes = { to: 'play' };      // the action's kind says where such a card lies
     if (q.price && q.price.xIs) { q.price = Object.assign({}, q.price); delete q.price.xIs; }
     if (q.later && q.later.raw) q.later = { when: q.later.when };
     if (q.aim){ q.aim = Object.assign({}, q.aim); delete q.aim.for; delete q.aim.may; }                          // for whom it is good, and whether it may be left out: the text's own judgement
@@ -37,14 +36,24 @@ function level(l, w, card){
   } else { if (q.aim){ q.aim = Object.assign({}, q.aim); delete q.aim.for; delete q.aim.may; } if (q.price && q.price.late){ q.price = Object.assign({}, q.price); delete q.price.late; } }
   return q;
 }
+/* two values that say one thing in two ways: a condition in the card's own words (`text`) beside the same number under a condition in ours; an effect whose target one of the readers cannot
+   name. The fuller one stands. -> the value both mean, or undefined */
+function loose(field, x, y){
+  if (x === y) return x; if (!/^fx:|^if$/.test(field) || x === undefined || y === undefined) return undefined;
+  const A = [].concat(JSON.parse(x)), B = [].concat(JSON.parse(y)); if (A.length !== B.length) return undefined; const bare = e => { const q = Object.assign({}, e); if (q.if && q.if.some(c => c.text)) q.if = '*'; return q; }, out = [], left = B.slice();
+  for (const e of A){ const i = left.findIndex(f => { const p = bare(e), q = bare(f); if (p.if === '*' && q.if) q.if = '*'; if (q.if === '*' && p.if) p.if = '*'; if (field === 'fx:retarget'){ delete p.to; delete q.to; } if (field === 'if' && (p.text || q.text)) return !!p.text && !!q.text; return J(p) === J(q); }); if (i < 0) return undefined; const f = left.splice(i, 1)[0]; out.push((e.if && e.if.some(c => c.text)) || (f.to && !e.to) || e.text ? f : e); }
+  return out.length === 1 && !Array.isArray(JSON.parse(x)) ? J(out[0]) : J(out);
+}
 function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...} } -> rows
-  const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); if (!who.length) return; const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
+  const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ const m = loose(field, v.text, v.defs); if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
+    const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
     out.push({ id: card.id, name: card.name, on, line: i, field, state: who.length === 1 ? 'one' : vals.size === 1 ? 'agree' : 'differ', ...Object.fromEntries(who.map(w => [w, v[w] === undefined ? null : JSON.parse(v[w])])) }); };
   if (W.text && W.defs && W.text.card && W.defs.card) for (const k of ['unique', 'trifle', 'outOfTurn', 'burnOption', 'body', 'words']) add('card', null, k, { text: W.text.card[k] === undefined ? undefined : J(W.text.card[k]), defs: W.defs.card[k] === undefined ? undefined : J(W.defs.card[k]), ...(W.hand && /unique|trifle|outOfTurn/.test(k) ? { hand: W.hand.flags[k] ? 'true' : undefined } : {}) }, { text: true, defs: true, hand: !!W.hand && !(k === 'unique' && !W.hand.flags.unique) });
   for (const on of ['play', 'use', 'then', 'holds']){
     const A = ((W.text && W.text.lines) || []).filter(l => l.on === on).map(l => level(l, 'text', card)), B = ((W.defs && W.defs.lines) || []).filter(l => l.on === on).map(l => level(l, 'defs', card)), C = on === 'play' && W.hand ? W.hand.lines : [];
     const sameTags = on === 'play' && A.length === B.length && A.every((a, i) => J((a.at || []).slice().sort()) === J((B[i].at || []).slice().sort()));
     const pairs = sameTags ? A.map((_, i) => [i, i]) : on === 'play' ? pairPlay(A, B) : align(A, B);
+    (W.pairs = W.pairs || {})[on] = pairs;
     for (const [i, j] of pairs){ const a = i === null ? null : A[i], b = j === null ? null : B[j], fa = a ? facts(a) : {}, fb = b ? facts(b) : {}, at = i !== null ? i : 'd' + j; let c = null;
       if (on === 'play' && a && C.length){ const key = J((a.at || []).slice().sort()); c = C.find(x => J((x.at || []).slice().sort()) === key) || (C.length === 1 && !C[0].at ? C[0] : null); }
       const fc = c ? facts(c) : {};
@@ -62,10 +71,10 @@ function pairPlay(A, B){   // by level, in printed order; a line of theirs that 
 }
 function readAll(o){
   const V = require(o.vtes || '../vtes.json'), R = require(path.resolve(o.rules)), defs = D.readDefs(o.zero), hand = H.readHand(require('../elysium-cardfx.json').lib), w = JSON.parse(fs.readFileSync(path.join(__dirname, 'waves.json'), 'utf8')), wave = new Map(); for (const p of ['library', 'crypt']) for (const k of Object.keys(w[p])) for (const i of w[p][k]) wave.set(i, +k);
-  const T0 = { Retainer: 'retain', Equipment: 'equip', Ally: 'ally' }, all = [];
+  const all = [];
   for (const c of V){ const crypt = c.types.some(t => /Vampire|Imbued/.test(t)), wv = wave.get(c.id) || 5; if (o.part && (o.part === 'crypt') !== crypt) continue; if (o.only ? wv !== o.only : wv > (o.wave || 5)) continue; if (o.card && normName(c.name) !== normName(o.card) && normName(c.printed_name) !== normName(o.card)) continue;
     const W = { text: T.readText(R, c), defs: defs.byId.get(c.id) || null, hand: crypt ? null : hand.get(normName(c.name)) || hand.get(normName(c._name)) || null, noInPlay: !R.inPlay }; if (!R.inPlay && W.defs) W.defs = Object.assign({}, W.defs, { lines: W.defs.lines.filter(l => l.on === 'play') });
-    all.push({ card: { id: c.id, name: c.printed_name, types: c.types, t0: T0[c.types[0]] || '', text: c.card_text, rulings: c.rulings }, wave: wv, crypt, W, rows: rowsOf({ id: c.id, name: c.printed_name, t0: T0[c.types[0]] || '' }, W), unread: W.text.unread, miss: W.defs ? W.defs.miss : [] }); }
+    const rows = rowsOf({ id: c.id, name: c.printed_name }, W); all.push({ card: { id: c.id, name: c.printed_name, types: c.types, text: c.card_text, rulings: c.rulings }, wave: wv, crypt, W, rows, pairs: W.pairs, unread: W.text.unread, miss: W.defs ? W.defs.miss : [] }); }
   return { all, commit: defs.commit, reader: R.VERSION };
 }
 function table(rows){ const m = new Map(); for (const r of rows){ const k = r.on + ' ' + r.field; const e = m.get(k) || { agree: 0, differ: 0, one: 0, alone: {} }; e[r.state]++; if (r.state === 'one'){ const w = ['text', 'defs', 'hand'].find(x => r[x] !== undefined); e.alone[w] = (e.alone[w] || 0) + 1; } m.set(k, e); } return m; }
@@ -73,7 +82,7 @@ function selfTest(o){   // a fault planted in each witness must be found, and no
   let n = 0, f = 0; const ok = (c, m) => { n++; if (!c){ f++; console.log('FAIL ' + m); } };
   const mk = () => ({ text: { card: {}, lines: [{ on: 'play', at: ['dom'], act: 'bleed', st: 0, dir: true, price: { blood: 1, late: true }, fx: [{ do: 'bleed', n: 2 }] }, { on: 'play', at: ['DOM'], act: 'card', st: 1, dir: false, price: { blood: 1, late: true }, aim: { kind: 'vampire', younger: true, side: 'mine', where: 'uncontrolled' } }] },
     defs: { card: {}, lines: [{ on: 'play', at: ['dom'], act: 'bleed', st: 0, price: { blood: 1, late: true }, fx: [{ do: 'bleed', n: 2 }] }, { on: 'play', at: ['DOM'], act: 'card', st: 1, price: { blood: 1, late: true }, aim: { kind: 'vampire', younger: true, side: 'mine', where: 'uncontrolled' }, fx: [{ do: 'blood', n: 3, to: 'aim' }] }] },
-    hand: H.readEntry('X', { t: ['action'], cost: { blood: 1 }, req: { disc: ['dom'] }, modes: [{ at: 'dom', dir: true, fx: { bleed: 2 } }, { at: 'DOM', fx: { actStealth: 1 } }] }) }), card = { id: 1, name: 'X', t0: '' };
+    hand: H.readEntry('X', { t: ['action'], cost: { blood: 1 }, req: { disc: ['dom'] }, modes: [{ at: 'dom', dir: true, fx: { bleed: 2 } }, { at: 'DOM', fx: { actStealth: 1 } }] }) }), card = { id: 1, name: 'X' };
   const differ = W => rowsOf(card, W).filter(r => r.state === 'differ').map(r => r.line + ':' + r.field);
   ok(differ(mk()).length === 0, 'three readings that say the same differ nowhere: ' + differ(mk()));
   let W = mk(); W.text.lines[0].fx[0].n = 3; ok(differ(W).join() === '0:fx:bleed', 'a wrong bleed in the text\'s reading: ' + differ(W));

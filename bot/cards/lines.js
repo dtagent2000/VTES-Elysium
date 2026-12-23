@@ -23,6 +23,7 @@ function normName(s){   // zero-defs.js's, kept identical (its self-test compare
    - `raw` is the text and no fact; an empty key, `false` for "not said", 0 stealth of an undirected ... stay as they are printed.
    - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path) is `vampire`;
      `ready:true` is dropped in an aim (whoever may be chosen is ready unless the text says otherwise; torpor and `where` are kept).
+   - effects: `to: 'self'` is what is meant when nothing is said.
    - conditions: one object with many keys becomes many objects with one key; the list is sorted. */
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const VAMP = ['clans', 'notclans', 'sects', 'notsects', 'titled', 'titles', 'nottitles', 'min', 'max', 'path', 'younger', 'older'];
@@ -42,7 +43,7 @@ function canonFilter(f, o){
 }
 function canonIf(list){ const out = []; [].concat(list || []).forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); out.push({ [k]: v }); }); });
   const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
-function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); if (isObj(q.of)) q.of = canonFilter(q.of); return q; }); }
+function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); if (isObj(q.of)) q.of = canonFilter(q.of); return q; }); }
 function canon(line){
   const l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
   if (l.at && !l.at.length) delete l.at; if (l.at) l.at = l.at.slice().sort();

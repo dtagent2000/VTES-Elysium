@@ -39,7 +39,7 @@ const ACT = { 'Political Action': 'political', 'Equipment': 'equip', 'Retainer':
 /* the moment a level names itself (the engine's own marks), as one of the 29; what a type implies is left out, as part A 2.2 says */
 function momentOf(m, mo, part){
   const a = mo.after || {}; if (part === 'combat'){ if (m.end === 'round') return 'roundEnd'; if (m.end === 'combat') return 'combatEnd'; if (m.before === 'range') return 'beforeRange'; if (m.before === 'strikes') return 'beforeStrikes'; return undefined; }
-  if (mo.declined) return 'declined'; if (mo.announce) return 'announce'; if (mo.poll || mo.polling) return 'polling'; if (mo.attempt) return 'attempt'; if (a.out === 'blocked') return 'blocked'; if (mo.after) return 'after'; return undefined;
+  if (mo.fight && a.fight) return 'after'; if (mo.declined) return 'declined'; if (mo.announce) return 'announce'; if (mo.poll || mo.polling) return 'polling'; if (mo.attempt) return 'attempt'; if (mo.after) return 'after'; return undefined;
 }
 function playLines(R, card){
   const t = card.card_text || '', types = card.types || [], out = [], errs = [];
@@ -57,22 +57,32 @@ function playLines(R, card){
         const la = R.replaceWhen(t); if (la) l.later = la.raw ? { when: la.when, raw: la.raw } : la;
         const cost = COST(card);
         const mo = (m && p !== 'action' && p !== 'master' && p !== 'event' && R.moment(t, lv)) || {}, w = m ? momentOf(m, mo, p) : undefined; if (w) l.when = w;
-        if (mo.kind && mo.kind.length) ifs.push({ act: mo.kind.length === 1 ? mo.kind[0] : mo.kind }); if (mo.dir === 'you') ifs.push({ atMe: true }); else if (mo.dir === true || mo.dir === 'dir') ifs.push({ dir: true }); if (m && m.range) ifs.push({ range: m.range });
-        if (ifs.length) l.if = ifs; if (m && m.early) l.early = true; if (m && m.dir) l.dir = true;
-        if (p === 'action'){ const s = R.said(t, lv).join(' '); l.act = ACT[types.find(x => ACT[x])] || (m && m.isBleed ? 'bleed' : (l.if || []).some(c => c.act === 'hunt') ? 'hunt' : 'card'); if (l.act !== 'card') delete l.if; l.st = m && m.ast != null ? m.ast : /\+(\d) stealth[^.]*?action/.test(s) ? +RegExp.$1 : l.act === 'card' || l.act === 'bleed' ? 0 : 1; if (l.dir === undefined) l.dir = false; }
-        const fx = numbers(m, p); if (fx.length) l.fx = fx;
+        if (mo.kind && mo.kind.length) ifs.push({ act: mo.kind.length === 1 ? mo.kind[0] : mo.kind }); { const a = mo.after || {}; if (a.ref === 'passed') ifs.push({ passed: true }); if (a.ref === 'failed') ifs.push({ passed: false }); if (a.out === 'success') ifs.push({ success: true }); if (a.out === 'blocked') ifs.push({ blocked: true }); }
+        if (mo.dir === 'you') ifs.push({ atMe: true }); else if (mo.dir === true || mo.dir === 'dir') ifs.push({ dir: true }); if (m && p === 'combat'){ if (m.rng) ifs.push({ range: m.rng }); if (m.r1) ifs.push({ round: 1 }); if (m.r2) ifs.push({ round: 'later' }); }
+        if (ifs.length) l.if = ifs; if (m && m.early && (p === 'modifier' || p === 'reaction' || p === 'combat')) l.early = true;      // on a master or an action the words speak of what the card does later, in play
+        if (m && m.dir) l.dir = true;
+        if (p === 'action'){ const s = R.said(t, lv).join(' '); l.act = ACT[types.find(x => ACT[x])] || (m && m.isBleed ? 'bleed' : (l.if || []).some(c => c.act === 'hunt') ? 'hunt' : /(?:^|Ⓓ |\. )[Ee]nter combat with\b/.test(s) && !/\bbleed\b[^.]*\. *(?:If|After)\b/i.test(s) ? 'rush' : 'card'); if (l.act !== 'card') delete l.if; l.st = m && m.ast != null ? m.ast : /\+(\d) stealth[^.]*?action/.test(s) ? +RegExp.$1 : l.act === 'card' || l.act === 'bleed' ? 0 : 1; if (l.dir === undefined) l.dir = false; }
+        const fx = numbers(m, p); if (who.other === 'only' && p === 'modifier') for (const e of fx) if (/^(stealth|bleed)$/.test(e.do) && !e.to) e.to = 'actor';      // one who does not act adds it to the one who does
+        if (m && (p === 'modifier' || p === 'reaction')) for (const h of R.hangs(t, lv)){ const k = { st: 'stealth', ic: 'intercept', bl: 'bleed', votes: 'votes' }[h.k]; if (k && typeof h.add === 'number') fx.push(Object.assign({ do: k, n: h.add }, k === 'bleed' && m.limited ? { limited: true } : {}, { if: [{ text: h.when }] })); else if (k) l._silent = (l._silent || []).concat('fx:' + k); }
+        if (fx.length) l.fx = fx;
         if (mo.pays) for (const k of ['blood', 'pool', 'edge']) if (mo.pays[k]) cost[k] = k === 'edge' ? true : (typeof cost[k] === 'number' ? cost[k] : 0) + mo.pays[k]; if (Object.keys(cost).length) l.price = Object.assign(cost, p === 'action' ? { late: true } : {});
       } catch (e){ errs.push(p + ' ' + i + ': ' + e.message); }
       out.push(l); });
   }
   return { lines: out, errs };
 }
-/* the plain numbers the engine reads on a level. A number under a condition (`hangs`) is no plain number and is left out */
+/* what the engine reads of a level's effects: the plain numbers, the strike, and the few words it has a mark for. A number under a condition (`hangs`) is no plain number: the
+   engine keeps it apart, and so it is left out here. On the play of a card that stays in play the numbers in its text are the card's, not the play's: they come from inPlay() */
+const TILL = { round: 'round', strike: 'strike' };
+function strikeOf(s){ if (s.dodge) return { kind: 'dodge' }; if (s.ends) return { kind: 'ends' }; if (s.steal) return Object.assign({ kind: 'steal', n: s.steal }, s.ranged ? { ranged: true } : {}); if (s.other || (s.n === 0 && !s.base)) return null;
+  return s.base === 'strength' ? Object.assign({ kind: s.hand ? 'hand' : 'weapon' }, s.n ? { plus: s.n } : {}, s.agg ? { aggr: true } : {}, s.ranged ? { ranged: true } : {}) : Object.assign({ kind: 'damage', n: s.n }, s.ranged ? { ranged: true } : {}, s.agg ? { aggr: true } : {}); }
 function numbers(m, part){
-  const fx = []; if (!m) return fx; const n = (k, v) => { if (typeof v === 'number' && v) fx.push({ do: k, n: v }); };
-  if (part !== 'action') n('stealth', m.st); n('intercept', m.ic); n('bleed', m.bl); n('votes', m.v); n('strength', m.str);
-  for (const e of fx) if (e.do === 'bleed' && m.limited) e.limited = true;
-  return fx;
+  const fx = []; if (!m) return fx; const n = (k, v, o) => { if ((typeof v === 'number' && v) || v === 'X') fx.push(Object.assign({ do: k, n: v }, o || {})); };
+  if (part === 'action'){ if (m.isBleed) n('bleed', m.bl, m.limited ? { limited: true } : {}); return fx; } if (part === 'master' || part === 'event') return fx;
+  n('stealth', m.st); if (!m.strike) n('intercept', m.ic); if (part !== 'combat') n('bleed', m.bl, m.limited ? { limited: true } : {}); if (part !== 'combat') n('bleed', m.red ? -m.red : 0, { to: 'actor' }); n('votes', m.votes);
+  if (part === 'combat'){ if (m.strike){ const s = strikeOf(m.strike); if (s) fx.push(Object.assign({ do: 'strike' }, s)); if (m.strike.man) fx.push({ do: 'maneuver', n: 1 }); } if (m.man) fx.push(Object.assign({ do: 'maneuver', n: 1 }, typeof m.man === 'string' ? { range: m.man } : {})); if (m.press) fx.push(Object.assign({ do: 'press', n: 1 }, typeof m.press === 'string' ? { press: m.press } : {}));
+    if (!m.extraX) n('strikes', m.extra, m.limited ? { limited: true } : {}); if (!m.plusX && !m.hard) n('prevent', m.prevent === 99 ? 0 : m.prevent); for (const f of m.fist || []) if (f.str) n('strength', f.str, TILL[f.till] ? { for: TILL[f.till] } : {}); }
+  if (m.bounce) fx.push({ do: 'retarget' }); if (m.wake) fx.push({ do: 'wake' }); if (m.unlock && part === 'reaction') fx.push({ do: 'unlock' }); return fx;
 }
 /* the card itself: what it prints about itself, and its body. The labels stand in the first line ("Unique location. Hunting ground.", "Weapon: gun.", "Zombie with 3 life. 2 strength, 0 bleed.") */
 const LABEL = ['location', 'hunting ground', 'haven', 'archetype', 'title', 'discipline', 'trophy', 'gehenna', 'boon', 'investment', 'contract', 'frenzy', 'grapple', 'aim', 'ammo', 'condemnation', 'watchtower', 'operation antigen', 'government', 'vehicle', 'electronic', 'weapon', 'gun', 'melee', 'animal', 'mortal', 'ghoul', 'zombie', 'wraith', 'werewolf', 'mage', 'mummy', 'changeling', 'demon', 'dhampir', 'derivative'];
@@ -99,7 +109,12 @@ function readText(R, card){
 }
 function normLine(l){ const q = Object.assign({}, l); for (const k of ['who', 'aim', 'req']) if (q[k]) q[k] = filters(q[k]); if (q.fx) q.fx = q.fx.map(e => Object.assign({}, e, e.to && typeof e.to === 'object' ? { to: filters(e.to) } : {}, e.from && typeof e.from === 'object' ? { from: filters(e.from) } : {})); return q; }
 
-module.exports = { readText, filters, cardFacts, PART };
+/* the places (from 0) of the printed sentences a play line speaks for: what stands above the levels, and its own (part A, 3.9) */
+function placesOf(R, card, line, sent){
+  const t = card.text || card.card_text || '', bare = s => s.replace(/^(?:\[[^\]]+\]\s*(?:or\s+)?)+/, '').trim(), modes = R.usable(t, line.as || ({ modifier: 'modifier', reaction: 'reaction', combat: 'combat', master: 'master', event: 'event' })[line._part] || 'action', card.types), key = JSON.stringify((line.at || []).slice().sort());
+  const lv = modes.find(m => JSON.stringify((m.at || []).slice().sort()) === key), parts = [].concat(...(lv ? R.said(t, lv) : [t]).map(x => R.sentences(x))).map(bare), out = new Set(); parts.forEach(p => { const i = sent.findIndex((s, k) => !out.has(k) && bare(s) === p); if (i >= 0) out.add(i); }); return [...out].sort((a, b) => a - b);
+}
+module.exports = { readText, filters, cardFacts, placesOf, PART };
 if (require.main === module){
   const path = require('path'), a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
   const R = require(path.resolve(opt('--rules') || path.join(__dirname, '..', '..', 'client', 'elysium-rules.js'))), V = require('../vtes.json'), n = require('./lines.js').normName;
