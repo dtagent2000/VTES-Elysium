@@ -2,6 +2,27 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET DELADE BORDET KOMMER TILLBAKA] (23 december 2026, klient v2.6.201, srv-2.6.60 oförändrad, bot v0.7.2)
+
+W42 och scenens halva av W43. Ett bord på en skärm, med människor, bottar eller båda, sparas i webbläsaren som ett eget parti alltid har gjort, och *Resume* på startkortet tar tillbaka det helt: turen, bräden, högarna, scenen mitt i en handling, räknarna, loggen, ett *Hold on*, och bottarna med allt de visste.
+
+**Flera personer vid samma skärm** får först frågan vem som sätter sig, innan ett enda kort ligger på sidan, och handen kommer tillbaka täckt.
+
+**Bottarna fryses utan att klienten vet vad som finns i dem.** Allt som är vanliga data skrivs som det är, det en ny bot själv har med sig skrivs som en plats och hittas igen i den nya, och en timer lämnas utanför. En pågående tur lever däremot i funktioner som väntar på varandra och går inte att spara. Därför hålls det senaste hela ögonblicket i minnet, och en sida som dör mitt i en bots tur kommer tillbaka när turen började. Loggen säger det. En bot
+som inte går att väcka byts mot en ny med samma hand, högar, pool och bräde.
+
+**Att lämna** frågar numera om bordet ska läggas åt sidan eller vara slut. Den som bara slutar för kvällen ska inte tappa kvällen.
+
+**Gamla fel vid samma bord,** också på main, som visade sig när någon spelade hela kvällar och jämförde allt. Röster räknades två gånger om nästa spelare satte sig inom tre och en halv sekund: tre mot blev sex. Två spelare med samma namn delade på ett bräde; den andra får nu en siffra. Ett namnfält som lämnades tomt gjorde bottarna döva för den spelaren: de blockade aldrig och hörde inte *No block*. Och ett block som sades med ett mål efter sig (*Target: …*) kunde ingen bot läsa, så bordet stod still i minuter. Raden är nu `NAME blocks.` och inget mer. Står en bot ändå och väntar på någon vid skärmen säger scenen på vem, och ger en väg vidare efter åtta sekunder.
+
+**Scenen** följer också med i det egna partiet och i en plats vid ett nätbord. En sparfil som öppnas tar däremot ingen scen med sig: den kan vara skriven av vem som helst, och en del av det scenen vet är färdiga rader.
+
+**Granskningen.** En oberoende granskare stoppade släppet, med rätta. I den takt en spelare verkligen får kastade *Resume* ut bottar vid de flesta bord med två eller fler: frysningen saknade ett ord för en sorts minne som en bot skaffar först när den talar i lugn takt, och testernas snabba världar gjorde aldrig ett sådant. En utbytt bot gav två kort samma nummer. Och med full lagring lades ett bord "åt sidan" som inte var skrivet någonstans. Allt är lagat, två världar i verklig takt finns i sviten, och lagningarna är granskade igen: 76 öppningar av sparade bord och 276 omröstningar med 195 omladdningar mitt i, utan en enda skillnad. Den genomgången hittade ett gammalt fel, ett namnfält som lämnats tomt, och det är också lagat.
+
+**Grindar:** klient 888/0, loopback 91/0, dispatch 160/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: alla 56 nya klienttester är röda mot v2.6.200.
+
+**Osäkert.** En bots tur som pågick spelas om från början och kan gå annorlunda. *Undo* når inte tillbaka över omladdningen. En bot kan fortfarande vänta på ett ord som bordet inte längre frågar efter, 12 gånger på 1 754 turer med en vårdslös spelare: scenen ger en väg vidare, men orsakerna är inte jagade en och en. Firefox, Safari och en telefon som slänger sidan i bakgrunden är inte provade.
+
 ## [VARJE DÖRR PROVAD] (23 december 2026, klient v2.6.200, srv-2.6.60, bot v0.7.2)
 
 Säkerhetsplanens punkter 2 till 4 (W29) och sju småpunkter (W30 till W35, W45), byggda i två paket och lagda ihop i ett släpp. Det är det första av sex som står på varandra: tavlans öppna W-punkter och ägarens åtta UI-frågor, byggda på rekommendationerna. Under dem ligger v2.6.199 från den andra klientchatten.

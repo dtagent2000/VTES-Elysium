@@ -200,6 +200,7 @@ aside{
 /* the line: nobody asks you anything, or it is your own turn and nothing is under way */
 #stage.slim{width:max-content; max-width:min(var(--stg-max,860px), calc(100vw - var(--stg-aside,268px) - 28px)); border-radius:0 0 12px 12px}
 #stage.slim .stgRow{display:flex; align-items:center; gap:11px; padding:7px 14px 8px; min-height:42px; box-sizing:border-box}
+#stage .stgLone{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px 11px; padding:7px 12px 9px; box-sizing:border-box}   /* v2.6.201: a bot still waits for somebody at this screen (stgModel) */
 #stage.slim .stgPort{width:27px; height:32px; border-radius:6px}
 #stage.slim .stgPort .ini{font-size:11px}
 #stage.slim .stgLine{font-size:14.5px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -1002,6 +1003,7 @@ body.netdown #stage{top:78px}
   opacity:0; pointer-events:none; transition:opacity .35s, transform .35s; z-index:600;
 }
 #toast.show{opacity:1; transform:translate(-50%,-50%) scale(1)}
+@media (max-width:600px){ #board.l0mode > #toast{top:16%; width:max-content; max-width:88%; box-sizing:border-box} }   /* v2.6.201: on a phone it stands above the start card: it lay over the very Resume it speaks of */
 #empty{position:absolute; inset:0; display:none; place-items:center; z-index:80; overflow:auto;   /* v2.6.89: a tall welcome card scrolls instead of being cut */
   background:radial-gradient(130% 90% at 50% 36%, #28392f 0%, var(--felt) 46%, var(--felt2) 100%);
   box-shadow:inset 0 0 150px 35px rgba(0,0,0,.65)}
@@ -1086,6 +1088,14 @@ body.lite #emptyToolRow, body.lite #emptyPlayLine, body.lite #btnEmptyOffline, b
 .modal .dlgmsg{ white-space:pre-line; margin:0; }                                  /* honour \n in dialog messages */
 .modal .dlginput{ width:100%; box-sizing:border-box; margin-top:12px; padding:8px 10px; background:#100b06; color:inherit; border:1px solid #3a2c18; border-radius:5px; font-size:14px; }
 .modal .dlginput:focus{ outline:none; border-color:var(--brass); }
+.dlgrows{ display:flex; flex-direction:column; gap:8px; margin-top:12px; }          /* v2.6.201: a question with several answers of its own, one under the other (uiDialog, kind 'pick') */
+.dlgrow{ display:flex; align-items:stretch; gap:6px; }
+.dlgrow .dlgpick{ flex:1 1 auto; min-width:0; text-align:left; padding:9px 12px; line-height:1.35; white-space:normal; letter-spacing:normal; text-transform:none; }
+.dlgrow .dlgpick b{ display:block; font:600 14px/1.35 "Spectral",serif; color:var(--bone); overflow-wrap:anywhere; }
+.dlgrow .dlgpick span{ display:block; font:12.5px/1.4 "Spectral",serif; color:var(--bone2); }
+.dlgrow .dlgpick i{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align:0; }
+.dlgrow .dlgdrop{ flex:0 0 auto; padding:0 11px; }
+.dlgrow .dlgdrop svg{ width:15px; height:15px; display:block; }
 #browseGrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(96px,1fr)); gap:12px}
 .bcard{cursor:pointer; text-align:center}
 .bcard .bimg{width:100%; aspect-ratio:84/118; border-radius:6px; overflow:hidden; background:#221a10; border:1px solid #36290f; display:grid; place-items:center}
@@ -2137,6 +2147,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
     <div class="mbody">
       <p id="dlgMsg" class="dlgmsg"></p>
       <input type="text" id="dlgInput" class="dlginput" autocomplete="off" spellcheck="false">
+      <div class="dlgrows" id="dlgRows" hidden></div>
     </div>
     <div class="mfoot">
       <button class="btn" id="dlgCancel">Cancel</button>
@@ -2557,11 +2568,11 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
             <select id="imgFmt"><option value="webp">WebP</option><option value="jpg">JPEG</option></select>
           </div>
           <div class="set-row">
-            <span class="sl">Saved game (autosave) &mdash; <b id="storageSaveInfo">checking&hellip;</b></span>
-            <button class="btn" id="storageSaveClear" title="Delete the autosaved game from this browser">Clear</button>
+            <span class="sl">Saved games (autosave) &mdash; <b id="storageSaveInfo">checking&hellip;</b></span>
+            <button class="btn" id="storageSaveClear" title="Delete the autosaved games from this browser">Clear</button>
           </div>
           <label class="set-row">
-            <span class="sl" title="Your own game, or your seat online. Closing the tab saves a final time unless off.">Autosave the table. A table shared on one screen is not saved.</span>
+            <span class="sl" title="Your own game, your seat online, or a table shared on this screen, its bots too. Closing the tab saves a final time unless off.">Autosave the table</span>
             <select id="autosaveMode">
               <option value="minute">Every minute</option>
               <option value="pass">Every pass</option>
@@ -2746,7 +2757,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
   <div class="modal" id="offlineModal">
     <h3>Play offline &mdash; hotseat</h3>
     <div class="mbody">
-      <p class="note" style="margin-top:0">Seat each player and give them a deck &mdash; one screen, pass-and-play. Take whoever is acting from the <b>Table</b> panel (click their row); a player's hand stays hidden until you take their seat. The table lives in this page only: closing or reloading the page ends it.</p>
+      <p class="note" style="margin-top:0">Seat each player and give them a deck &mdash; one screen, pass-and-play. Take whoever is acting from the <b>Table</b> panel (click their row); a player's hand stays hidden until you take their seat. The table is saved in this browser, bots too: after a reload, <b>Resume</b> on the start card brings it back.</p>
       <div class="mpfield" style="margin-bottom:6px"><label>Board style</label><select id="offBoard"><option value="classic">Classic (open table)</option><option value="structured">Structured</option></select></div>
       <label class="mpcheck" id="offSetupRow" style="margin:0 0 8px" title="Classic tables: every seat starts at its own spot around the table, in turn order, and each player's first four crypt cards are placed face down beside their pool. Everything can still be moved."><input type="checkbox" id="offSetup" checked> Suggested table setup</label>   <!-- v2.6.146 -->
       <div class="mpfield" id="offLayoutRow" style="margin-bottom:6px" title="Classic tables. Large cards: every card a fifth larger and the lower seat row at the table's bottom edge. Made for the table edge (the button beside the dock's pin)."><label>Table layout</label><select id="offLayout"><option value="standard">Standard</option><option value="large">Large cards</option></select></div>   <!-- v2.6.153 -->
@@ -2811,7 +2822,7 @@ html.helpPage{scroll-padding-top:calc(64px + env(safe-area-inset-top,0px));scrol
       <p class="note">The software has <b>zero third-party dependencies</b>, sets no trackers or analytics, and requires no account.</p>
       <p class="note">Whoever runs the server you play on holds what follows. The server handles your display name, the room's name, the chat and the public board, and it holds your library and crypt in order, because it deals your cards. So that a table survives a restart, all of this but the chat goes to its disk moments after each change, together with your own board, face-down cards and their names included. A match that the host saves holds the same for every seat. <b>Your hand is sealed on your device with a key made from the room password before it leaves, so neither the other players nor the files show it</b> (in a room without a password it stays on your device). But the server deals your cards and checks the password when you join, and its files tell what has left your library: whoever runs it could work a hand out. It is trusted the way a dealer is. It keeps passwords only as slow, salted hashes. Its log names rooms and players, and your IP address only when an abuse limit trips. A room goes about an hour after the last player has gone, one with bots at it after ten minutes, and a named save after 90 days untouched, counted while the server runs.</p>
       <p class="note">A seat whose player is away goes back to whoever joins with its name and the room password, with the hand that belongs to it: that is how you come back on another device, and the table is told. So the room password is what protects an empty seat.</p>
-      <p class="note">Your deck library, settings and card images live <b>only in your browser</b>, and so do the saved copies of your own table, with your hand, the log and the chat in them: on a shared computer, leave or reset the table when you are done. One thing goes out only when you send it yourself: a problem report (Help &rsaquo; Report a problem) tells the names and sizes of your saved decks and your settings. If something goes wrong in the program, the page sends a short report to the server it came from, without the names of players or the room (Settings turns it off; a page opened as a file sends nothing). That server deletes reports after 60 days.</p>
+      <p class="note">Your deck library, settings and card images live <b>only in your browser</b>, and so do the saved copies of your own table, with your hand, the log and the chat in them. A table shared on this screen is saved whole, with every player&rsquo;s hand and piles: Resume opens it for anyone who uses this browser. On a shared computer, end such a table for good when you are done (<b>Leave seat</b> in the menu); a game of your own goes when you reset it. One thing goes out only when you send it yourself: a problem report (Help &rsaquo; Report a problem) tells the names and sizes of your saved decks and your settings. If something goes wrong in the program, the page sends a short report to the server it came from, without the names of players or the room (Settings turns it off; a page opened as a file sends nothing). That server deletes reports after 60 days.</p>
       <p class="note">Room passwords are shared phrases between friends — <b>pick a fun phrase, never a real password.</b> Questions, bug reports and feedback are happily received through the &lsquo;Tools feedback&rsquo; channel on the V:TES Discord.</p>
       <p class="note" style="margin-top:14px">If you enjoy Elysium, you can <a href="https://buymeacoffee.com/Theradon" target="_blank" rel="noopener" style="color:var(--brass);text-decoration:underline">buy me a coffee</a> — it&rsquo;s always appreciated!</p>
     </div>
@@ -3592,7 +3603,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.6.200';   // v2.6.200 (23 Dec 2026, EVERY DOOR TRIED; ships with srv-2.6.60 -- purge the client and restart the server; one new server message, `busy`; bot v0.7.2 beside): nothing that a server, a saved game or a bot sends becomes HTML, also where a number was expected: seats, pools, piles, victory points and blood of the server's messages went into the page as they came, and so did a saved game's turn and its cards' ids. `html-gate.js` holds every place where a string becomes HTML to that, in CI. A page that stands in line behind a flood of wrong passwords says so. And seven small things: the pointer goes through a card that is shown in the middle, and a press takes it away and does nothing else; on the open table the Edge's token goes with its holder's globe, and away when nobody holds it; in the Table panel what is said of a player stands beside the name and is never cut, and Enter in a field presses the dialog's button; a shared link shows a title and a picture, and one with the room's name alone works in Full too; the bots' decks at one screen are shuffled with the page's own chance; the Host Guide is written anew (2.0); and in the tour every chapter begins at a table that its words fit and asks before it takes one of your own, it says something of bots, saved matches and Help, and Esc does there what it does at any table. Beside them: stealth that is played before a block's counter opens counts, whoever opens it, and goes with its card when that is taken back; Undo no longer brings back an Edge that somebody else has taken; and a page without internet finds the texts of the cards at its own server also when it began before the pictures' folder was found.
+const VERSION='2.6.201';   // v2.6.201 (23 Dec 2026, THE SHARED TABLE COMES BACK; pure client, srv-2.6.60 unchanged -- purge the client; no new verb or field; bot v0.7.2 beside): a table on one screen (people, bots or both) is saved in the browser as a game of one's own is, and Resume on the start card brings it back whole: turn, boards, piles, the Stage in the middle of an action, counters, log, a Hold, and the bots with everything they knew. With several people the page asks who sits down first before any card is on it. A bot's turn that was under way is played again from its beginning, and the log says so; a bot that cannot come back is replaced by a fresh one with the same hand, piles, pool and board. Leaving the seat asks whether the table is put aside or ended for good, and nobody is told that a table is kept before it has been written: with a full or blocked storage the page says so and asks. What the Stage knows goes into the save of a game of one's own and of an online seat too. Beside it, older faults of a table on one screen: votes were counted twice when the next player sat down within 3.5 seconds; two players of one name shared a board, and the second gets a number now; a name field that is left empty no longer makes the bots deaf to that player; a block is said without an aim behind it, which no bot could read; and when a bot waits for somebody, the Stage says for whom, and after eight seconds offers a way on.
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.2.1';
@@ -5592,7 +5603,7 @@ try{ const _m=localStorage.getItem(AUTOSAVE_KEY); if(_m==='minute'||_m==='pass'|
 /* v2.6.197 (THE SEAT COMES BACK): an autosave entry belongs to the table that lies on the felt, and it is named when that table is laid, not when it is
    written. Until v2.6.196 the name was worked out at every write from the room the client happened to be in: leaving a hotseat or a lobby deleted the solo
    game, a minute on the start screen did too, and Resume followed by a minute's wait wrote the online table over it. */
-let tableKey=null;                     // the entry of the table on the felt. null: nobody has laid one (cards that lie there all the same are the solo game's, or the seat's); '': a table without an entry, a hotseat
+let tableKey=null;                     // the entry of the table on the felt. null: nobody has laid one (cards that lie there all the same are the solo game's, or the seat's); '': a table without an entry -- the tutorial's, and a hotseat until its first save gives it one (hotSave)
 let tableWas=null;                     // { t, salt, piles, line, seal, hand }: the table on the felt was opened from its entry, and this page has not taken its seat since -- it is as old as that entry, whatever the clock says
 function seatKey(){ try{ if(net && net.room && net.you && !localTable) return SAVE_KEY+'::'+net.room+'::'+net.you; }catch(err){} return null; }   // the entry of the seat this client holds online
 function saveKey(){ return tableKey!==null ? tableKey : (seatKey()||SAVE_KEY); }
@@ -5604,10 +5615,11 @@ function feltGone(){                   // this table is over: its entry goes wit
   try{ if(tableKey) localStorage.removeItem(tableKey); }catch(err){}
   tableKey=null; tableWas=null; saveDirty=false;
 }
-function feltFrom(json){ let d=null; try{ d=json ? JSON.parse(json) : null; }catch(err){} tableWas=d ? { t:+d.t||0, salt:d.salt, piles:d.piles, line:d.line, seal:d.seal, hand:handOf(d) } : null; }   // the table has just been opened from this entry
+function feltFrom(json){ let d=null; try{ d=json ? JSON.parse(json) : null; }catch(err){} tableWas=d ? { t:+d.t||0, salt:d.salt, piles:d.piles, line:d.line, seal:d.seal, hand:handOf(d), stg:d.stg } : null; }   // the table has just been opened from this entry
 function feltForeign(){ return !!tableKey && tableKey!==seatKey(); }   // what lies here is not the seat I hold: a solo game that I joined a room with, or another room's table
 function scheduleSave(){
   saveDirty=true;          // mark the board changed…
+  if(localTable) hotStir();   // v2.6.201: …the kept copy of a table on one screen is an old one now
   schedulePush();          // …push to opponents immediately (online), regardless of autosave mode
   tutGamePersist();        // …and persist the tutorial game to its own key (debounced, independent of the autosave cadence — works even when autosave is "off")
 }
@@ -5615,7 +5627,8 @@ function saveMine(){ if(net.sealed || (net.moved && saveKey()===seatKey())) retu
   const o=seatSaved(tableKey||undefined); return !(o && +o.d.line>(+(tableWas ? tableWas.line : net.line)||0)); }   // may this page write the entry of the table on the felt? A seat whose hand the server still holds is not whole, so its older entry stands; and one that is open in another page now is that page's to write, also when this one only waits for its line and that one has written it by a later line
 function flushSave(){      // actually write the local resume-save, honouring the chosen cadence
   if(!saveEnabled || !saveDirty) return;
-  saveDirty=false; const key=saveKey(); if(!key || !saveMine()) return;   // a hotseat has no entry
+  saveDirty=false; if(localTable){ if(!hotSave() && hotBusy()) saveDirty=true; return; }   // v2.6.201: a table on one screen is saved whole, every seat of it; one that is not whole yet is asked again
+  const key=saveKey(); if(!key || !saveMine()) return;
   try{
     if(state.cards.size) localStorage.setItem(key, serializeGame());
     else if(tableKey) localStorage.removeItem(key);
@@ -5624,16 +5637,19 @@ function flushSave(){      // actually write the local resume-save, honouring th
 function isQuotaErr(err){ const n=String(err&&err.name||''), m=String(err&&err.message||''); return /quota/i.test(n) || /QuotaExceeded|exceeded the quota|quota (has been )?exceeded/i.test(m) || n==='NS_ERROR_DOM_QUOTA_REACHED' || !!(err && (err.code===22 || err.code===1014)); }   // DOMException QuotaExceededError (code 22; old Firefox NS_ERROR_DOM_QUOTA_REACHED, 1014)
 const SAVE_STALE_MS=14*86400000;   // cli-2.6.165 (C-16): another room's resume-save untouched this long goes first when the storage is full
 let _saveFullTold={};   // cli-2.6.165: per message ('trim' / 'fail') -- the mild note must not silence a later total failure
-function saveQuotaRescue(){        // cli-2.6.165 (C-16): the write failed -- the save, which keeps every turn's log, has outgrown the browser's storage (a long match), or other saves filled it. Free stale saves, then write a copy with a shorter history; say so once
-  const key=saveKey(), now=Date.now();
-  try{ for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i);
-    if(!k || k===key || k.indexOf(SAVE_KEY+'::')!==0) continue;   // other ROOMS' resume-saves only -- the bare key is the offline game's
-    let t=0; try{ t=(JSON.parse(localStorage.getItem(k)||'{}')||{}).t||0; }catch(_e){}
-    if(now-t>SAVE_STALE_MS) localStorage.removeItem(k); } }catch(_e){}
+function saveStale(key){             // v2.6.201: the saves that nobody has touched for two weeks, of other rooms and of other tables on this screen: the first to go when the storage is full. The bare key is the offline game's and stays
+  const L=[], now=Date.now(); try{ for(let i=localStorage.length-1;i>=0;i--){ const k=localStorage.key(i);
+    if(!k || k===key || (k.indexOf(SAVE_KEY+'::')!==0 && !hotKeyed(k))) continue;
+    let t=0; try{ t=hotKeyed(k) ? (hotHead(localStorage.getItem(k))||{}).t||0 : (JSON.parse(localStorage.getItem(k)||'{}')||{}).t||0; }catch(_e){}
+    if(now-t>SAVE_STALE_MS) L.push(k); } }catch(_e){} return L;
+}
+function saveQuotaRescue(put){        // cli-2.6.165 (C-16): the write failed -- the save, which keeps every turn's log, has outgrown the browser's storage (a long match), or other saves filled it. Free stale saves, then write a copy with a shorter history; say so once
+  const key=saveKey(), gone=[]; saveStale(key).forEach(k=>{ try{ if(hotKeyed(k)) gone.push(hotHead(localStorage.getItem(k))||{}); localStorage.removeItem(k); }catch(_e){} });
+  gone.forEach(h=>{ const m=(h.who ? 'The table of '+hotNames(h)+', last played on '+hotWhen(h.t)+',' : 'An old table of this screen')+' was removed to make room: the browser\u2019s storage is full.'; toast(m, 7000); log('<span class="sysline">'+esc(m)+'</span>', true); });      // v2.6.201: it had been promised that it waits, so its end is told
   for(const keep of [Infinity, 40, 10, 0]){
-    try{ localStorage.setItem(key, serializeGame(keep)); if(keep!==Infinity) saveFullTell('trim', 'The game is saved in this browser '+(keep ? 'with only its last '+keep+' turns of log' : 'without the log of its earlier turns')+' \u2014 the storage is full.'); return true; }catch(_e){}
+    try{ if(put) put(keep); else localStorage.setItem(key, serializeGame(keep)); if(keep!==Infinity) saveFullTell('trim', 'The game is saved in this browser '+(keep ? 'with only its last '+keep+' turns of log' : 'without the log of its earlier turns')+' \u2014 the storage is full.'); return true; }catch(_e){}
   }
-  saveFullTell('fail', 'This game could not be saved in the browser: the storage is full. '+(inRoom() ? 'Delete old saved decks or games.' : 'Use \u201cSave game to file\u201d, or delete old saved decks or games.'));
+  saveFullTell('fail', (localTable ? 'This table' : 'This game')+' could not be saved in the browser: the storage is full. '+(localTable ? 'Remove old saved decks, or an old table under Resume on the start card.' : inRoom() ? 'Delete old saved decks or games.' : 'Use \u201cSave game to file\u201d, or delete old saved decks or games.'));   // v2.6.201: the file holds one seat, so it is no help at a shared table
   return false;
 }
 function saveFullTell(kind, msg){ if(_saveFullTold[kind]) return; _saveFullTold[kind]=true; toast(msg, 7000); log('<span class="sysline">'+esc(msg)+'</span>', true); }
@@ -7290,8 +7306,8 @@ function pileSub(c){
    v2.6.137/138 actStart and the undirected flag, v2.6.159 Reduce). A second caller must not grow a second copy. */
 function minionAct(c, verb, fxv, resolve=true, undir=false){ if(mpOfflineRefuse('act')) return; const n0=stgS().n; if(resolve) pushUndo(); dfxCancel(); if(resolve) actStart(c);   // v2.6.115: Block and friends end the Reaction window. The lock clone carries it to the other screens; this line is for the case where autoLock is off or the minion is already locked, so no clone is emitted
              if(resolve){ resolvePlayedActions(); _actUndir=!!undir; }   // v2.6.138: the undirected flag is set AFTER the batch-close (which ends the previous action and clears it). True actions close the current card-play batch; Block (reaction) passes resolve=false -- and the batch-close MUST stay ahead of targetSuffix() (pool-aim used-flag semantics, see resolvePlayedActions)
-             const _tn=targetShortRef();                          // v2.6.55 (Johan): the lock-clone verb was the ONE surface hiding the target ("X rescues" with no victim) -- ride the short ref on the same free-text channel Bleed X uses
-             if(conv.autoLock && !c.locked && !(fxv==='blocks' && stgAuto()) && !(resolve && stgFreeAct(c))){ setLocked(c, true, fxv+(_tn?' \u2192 '+_tn:'')); } else if(fxv==='blocks') cardFx(c, 'lock', { verb:'blocks' }); log(cardRefCap(c)+' '+verb+targetSuffix());   /* v2.6.193: [rulebook:3-minion-phase] a blocker locks when its block succeeds, and only then */ tutNotify('minion-action', fxv); if(fxv==='blocks'){ _cmbLastBlock=c.id; const a=_undoHold && stgAct(); if(a) undoNote('blk', a.n+':'+a.tries); } else if(resolve){ _cmbLastAct=c.id; stgBegan(n0); } }
+             const _blk=fxv==='blocks', _tn=_blk ? '' : targetShortRef();   // v2.6.201: a block goes for nobody. 'NAME blocks. Target: X' is a line no bot reads (ELYSIUM-PROTOCOL 12: `NAME blocks.`), so the one who had something aimed at blocked, and the bot went on waiting. The aim stays for my next action.   v2.6.55 (the owner): the lock-clone verb was the ONE surface hiding the target ("X rescues" with no victim) -- ride the short ref on the same free-text channel Bleed X uses
+             if(conv.autoLock && !c.locked && !(fxv==='blocks' && stgAuto()) && !(resolve && stgFreeAct(c))){ setLocked(c, true, fxv+(_tn?' \u2192 '+_tn:'')); } else if(fxv==='blocks') cardFx(c, 'lock', { verb:'blocks' }); log(cardRefCap(c)+' '+verb+(_blk ? '' : targetSuffix()));   /* v2.6.193: [rulebook:3-minion-phase] a blocker locks when its block succeeds, and only then */ tutNotify('minion-action', fxv); if(fxv==='blocks'){ _cmbLastBlock=c.id; const a=_undoHold && stgAct(); if(a) undoNote('blk', a.n+':'+a.tries); } else if(resolve){ _cmbLastAct=c.id; stgBegan(n0); } }
 function minionBleed(c, n){ if(mpOfflineRefuse('act')) return; n=n|0; const n0=stgS().n; pushUndo(); dfxCancel(); actStart(c); resolvePlayedActions();   // v2.6.16 Bleed X: act()'s batch-close + autoLock semantics, but the amount rides BOTH the log line and the lock-clone's verb string -- fx `verb` is free text (<=40 chars server-side), so remote clones show the number with zero fx-protocol changes
              const _tn=bleedTargetShortRef(); if(conv.autoLock && !c.locked){ setLocked(c, true, 'bleeds for '+n+(_tn?' \u2192 '+_tn:'')); } log(cardRefCap(c)+' bleeds for '+n+'.'+bleedTargetSuffix()); tutNotify('minion-action', 'bleeds'); _avrLastBleed=n; _cmbLastAct=c.id; _avrBleedCid=c.id; stgBegan(n0); }   // v2.6.187: + which minion bled (the ring's +Bleed)
 function stgBegan(n0){ const a=stgAct(); if(a && a.n!==n0 && a.by===stgMe()){ undoNote('act', a.n); undoNote('did', { turn:stgS().turn, L:(stgS().did||[]).slice(0,-1) }); } }   // v2.6.195: my action began in this step: Undo ends it (stgUndone)
@@ -8918,7 +8934,7 @@ function dlgNext(){ if(!_dlgUp && _dlgWait.length) _dlgWait.shift()(); }
 function dlgCheck(){ if(_dlgUp && _dlgStill && !_dlgStill()){ dlgDrop(); if(shownModal()==='dialogModal') closeOverlay(); } }   // the table is gone, and a question about it stood on the start screen
 function uiDialog(opts){ return _dlgUp ? new Promise(r=>{ _dlgWait.push(()=>{ if(opts.still && !opts.still()){ r(undefined); dlgNext(); } else uiDialogNow(opts).then(r); }); }) : uiDialogNow(opts); }   // still: is it a question yet, when its turn comes?
 function uiDialogNow(opts){                                        // opts.secret: the input hides what is typed. opts.stay: only its own buttons (and Enter) answer it, not Esc or a click beside it; taken off the screen it answers undefined
-  const kind = opts.kind || 'alert';                 // 'alert' | 'confirm' | 'prompt' | 'choose' (v2.6.50 R1 port: three-way -- resolves 'ok' | 'alt' | null; Enter=ok, Esc/backdrop=null)
+  const kind = opts.kind || 'alert';                 // 'alert' | 'confirm' | 'prompt' | 'choose' (v2.6.50 R1 port: three-way -- resolves 'ok' | 'alt' | null; Enter=ok, Esc/backdrop=null) | 'pick' (v2.6.201: resolves the row's own value, or undefined)
   const prev = shownModal();                          // remember the modal underneath, if any, and restore it on close
   const prevDuo = labDuo;                             // v2.6.44 (Johan: saving a deck from a lobby-side Deck Lab stranded the player): openOverlay('dialogModal') nulls labDuo + drops .duo, so restoring `prev` alone rebuilt the lab WITHOUT its beside-lobby. Remember the duo tie and restore it too.
   return new Promise(resolve => {
@@ -8931,6 +8947,7 @@ function uiDialogNow(opts){                                        // opts.secre
     inp.type = opts.secret ? 'password' : 'text';
     if(kind === 'prompt'){ inp.style.display=''; inp.value = opts.def != null ? String(opts.def) : ''; }
     else inp.style.display = 'none';
+    const row1=dlgRowsFill(kind==='pick' ? opts : null, v=>{ if(!soon()) finish(v); }); ok.style.display = row1 ? 'none' : '';   // v2.6.201: rows of their own instead of OK
     const okVal     = () => kind==='prompt' ? inp.value : (kind==='confirm' ? true  : (kind==='choose' ? 'ok' : undefined));
     const cancelVal = () => kind==='prompt' ? null      : (kind==='confirm' ? false : (kind==='choose' ? null : undefined));
     let done=false; const since=_dlgNew, soon=()=>Math.abs(Date.now()-since)<350;
@@ -8950,14 +8967,21 @@ function uiDialogNow(opts){                                        // opts.secre
     function onAlt(){ if(!soon()) finish('alt'); }
     function onKey(e){
       if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(!opts.stay) finish(cancelVal()); }
-      else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); const at=document.activeElement; if(e.repeat) return; if(at===cancel) onCancel(); else if(alt && at===alt) onAlt(); else onOk(); }   // v2.6.197: the button that has the focus. Tab to Cancel and Enter said OK
+      else if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); const at=document.activeElement; if(e.repeat) return; if(at && at.dlgRow) at.click(); else if(at===cancel) onCancel(); else if(alt && at===alt) onAlt(); else onOk(); }   // v2.6.197: the button that has the focus. Tab to Cancel and Enter said OK
     }
     function onBackdrop(e){ if(e.target===ov){ e.stopPropagation(); if(!opts.stay) finish(cancelVal()); } }   // capture+stop: pre-empt the global backdrop-close so prev is restored cleanly
     ok.addEventListener('click', onOk); cancel.addEventListener('click', onCancel); if(alt) alt.addEventListener('click', onAlt);
     document.addEventListener('keydown', onKey, true); ov.addEventListener('pointerdown', onBackdrop, true);
     openOverlay('dialogModal'); _dlgUp=()=>finish(opts.stay ? undefined : cancelVal(), true); _dlgStill=opts.still||null;
-    if(kind==='prompt'){ inp.focus(); inp.select(); } else ok.focus();
+    if(kind==='prompt'){ inp.focus(); inp.select(); } else (row1||ok).focus();
   });
+}
+function dlgRowsFill(opts, end){                                    // v2.6.201 (kind 'pick'): opts.rows = [{ head, sub, val, col: a seat's colour, drop: what its own quiet button answers }]. -> the row that has the focus (opts.first), or null
+  const box=$('#dlgRows'); if(!box) return null; box.innerHTML=''; box.hidden=!opts; if(!opts) return null; const L=(opts.rows||[]).map((r, n)=>{
+    const d=document.createElement('div'), b=document.createElement('button'), h=document.createElement('b'), t=document.createElement('span'), c=r.col ? seatColor(r.col) : null; d.className='dlgrow'; b.type='button'; b.className='btn dlgpick'+(n===(opts.first|0) ? ' primary' : ''); b.dlgRow=true;   /* the likeliest answer is the red one, as OK is */
+    if(c){ const i=document.createElement('i'); i.style.background=c.hex; h.appendChild(i); } h.appendChild(document.createTextNode(String(r.head||''))); t.textContent=String(r.sub||''); b.appendChild(h); if(r.sub) b.appendChild(t); b.addEventListener('click', ()=>end(r.val)); d.appendChild(b);
+    if(r.drop!==undefined){ const x=document.createElement('button'); x.type='button'; x.className='btn dlgdrop'; x.dlgRow=true; x.title='Remove it from this browser'; x.setAttribute('aria-label', 'Remove '+String(r.head||'')); x.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/></svg>'; x.addEventListener('click', ()=>end(r.drop)); d.appendChild(x); }
+    box.appendChild(d); return b; }); return L[opts.first|0]||L[0]||null;
 }
 function uiAlert(message, title){ return uiDialog({ kind:'alert',   message, title: title || 'Notice'  }); }
 function uiConfirm(message, title){ return uiDialog({ kind:'confirm', message, title: title || 'Confirm' }); }
@@ -9082,7 +9106,7 @@ $('#gameFile').addEventListener('change',e=>{
   e.target.value='';
   if(!f) return;
   const r=new FileReader();
-  r.onload=()=>{ if(!localTable && !inRoom()){ if(net._busyT) mpDropWait(); feltTake(SAVE_KEY); } restoreGame(String(r.result)); };
+  r.onload=()=>{ if(!localTable && !inRoom()){ if(net._busyT) mpDropWait(); feltTake(SAVE_KEY); } restoreGame(String(r.result), { file:true }); };   // v2.6.201: a file can be anybody's, and some of what the Stage knows is ready-made lines: it stays out
   r.readAsText(f);
 });
 
@@ -11948,6 +11972,7 @@ async function pass(){
   try{ await passNow(); } finally { if(_passBusy===_id) _passBusy=0; stgKick(); }
 }
 async function passNow(){
+  const _on=hotOn; hotOn=null; if(!_on){                                                      // v2.6.201: a table that was brought back while its bots played goes on from the seat whose turn it was (hotGoOn): this player has passed already
   if(state.phase<0 && stgAuto() && !stgOut(mySeat())) await activatePhase(0);                 // v2.6.193: [rulebook:1-unlock-phase] also a turn passed at once begins with the unlock
   if(state.phase>=0 && !(await phaseLeaveOK(state.phase, 5))) return;    // leaving the current phase to end the turn
   if(hx('on') && hx('passConfirm') && !(hx('guide') && state.phase===4) && !stgOut(mySeat()) && !(await uiConfirm('Ready to pass the turn?'))) return;   // v2.6.193: in the discard phase the guide's own 'End the turn' is the confirmation
@@ -11962,14 +11987,15 @@ async function passNow(){
   resetTurnTracking();
   setPhase(-1);
   if(inRoom()){ net._passPending=Date.now(); mpSend({t:'pass'}); }   // cli-2.6.164: cleared by the server's `turn`
+  }
   if(localTable && net.roster && net.roster.length>1){          // hotseat: rotate the turn AND hand control to the next HUMAN -- v2.6.65 (Johan's round 3): control must NEVER enter a bot seat; the bots take their turns via the sweep right here instead
-    let nxt=hotNextHuman(net.turnSeat);                          // v2.6.72: shared helper (same rule as before: the next non-bot seat around the circle)
+    let nxt=hotNextHuman(_on ? _on.turn : net.turnSeat);                          // v2.6.72: shared helper (same rule as before: the next non-bot seat around the circle)
     if(typeof hotBridge!=='undefined' && Object.keys(hotBridge.seats||{}).length){
-      try{ await hotRunBotTurns(net.turnSeat, nxt); }catch(_e){}      // v2.6.72: only the bots BETWEEN this human and the next one, in circle order
+      try{ await hotRunBotTurns(_on ? _on.from : net.turnSeat, nxt, _on); }catch(_e){}      // v2.6.72: only the bots BETWEEN this human and the next one, in circle order
       for(let g=0; localTable && g<10 && stgOut(nxt); g++){ const n2=hotNextHuman(nxt); if(n2===nxt || stgOut(n2)) break; const from=nxt; nxt=n2; try{ await hotRunBotTurns(from, nxt); }catch(_e){} }   // v2.6.193: the next human was ousted meanwhile and takes no turn: the bots after them play on, up to the next human still in the game
     }
     if(!localTable) return;                                          // v2.6.180: the table was left while the bots played (the sweep awaits a beat and a pan) -- no turn, cue or save for a table that is gone
-    net.turnSeat=nxt; hotTurnTallyClear(); tallyStaleClose('turn');   // v2.6.137: hotseat -- this screen is the only client, it tells the table; cli-2.6.164 (B-6): the bridge's table tally too
+    hotSweep=null; net.turnSeat=nxt; hotTurnTallyClear(); tallyStaleClose('turn');   // v2.6.137: hotseat -- this screen is the only client, it tells the table; cli-2.6.164 (B-6): the bridge's table tally too
     const gone=stgOut(nxt); if(!gone) advanceTurnCounter(nxt);   // v2.6.193: gone = nobody human is left in the game at this screen: no turn begins, and Pass lets the bots play on
     if(nxt!==mySeat()){                                          // hand the DEVICE over only when the next turn player is another human
       if(net.view==='ov') setActivePlayer(nxt, {quiet:true, keepView:true});   // v2.6.180 (Johan): a pass never takes you out of the helicopter view
@@ -12071,7 +12097,7 @@ function endYourTurn(){
 
 /* ---------- Buttons & keys ---------- */
 async function resetTable(){
-  const at=tableKey && tableKey!==SAVE_KEY ? tableKey.split('::')[1] : null;
+  const at=tableKey && tableKey!==SAVE_KEY && !localTable ? tableKey.split('::')[1] : null;
   if(await uiConfirm(at && !inRoom() ? 'Reset the table? This browser\u2019s copy of your seat at \u201c'+at+'\u201d goes with it. What the server still keeps is there when you join: your table, and your hand if that room has a password.' : 'Reset the table and remove the deck?')){
     clearTable(); if(!inRoom() && !localTable) feltGone(); $('#deckName').textContent=''; enterL0(); log('The table was reset.');
   }
@@ -14032,7 +14058,8 @@ function mpAbandonReconnect(quiet){                              // cli-2.6.165:
 function startHotseat(players, boardMode, opts){                         board.classList.remove('l0mode'); // the offline core — fed by both quick-start and (next) the setup window
   if(inRoom()){ toast('Leave the online room first'); return; }
   if(!players || !players.length) return;
-  feltTake('');                                                    // v2.6.197: a hotseat has no autosave entry (nothing can open one yet); what lay here is saved under its own name
+  let was=null; if(localTable){ was=hotAside(); hotBotsTeardown(); }                 // v2.6.201: the table that this one takes the place of is saved under its own name, and its bots go with it
+  feltTake(''); hotEnd();                                          // v2.6.197: what lay here is saved under its own name. v2.6.201: a table on one screen gets its entry with its first save
   if(net.status==='re') mpAbandonReconnect(); else mpDropWait();
   players=players.slice(0,6);
   passBusyReset();                                                 // cli-2.6.164: a new table starts with no pass in progress
@@ -14046,8 +14073,9 @@ function startHotseat(players, boardMode, opts){                         board.c
   net.room='Hotseat'; net.turnSeat=1;
   const _act=(players.findIndex(p=>p&&!p.bot)+1)||1;               // v2.6.72: the ACTIVE seat is the first HUMAN's -- seat 1 may be a bot now (offline seating is 'write the name where it sits'); turn 1 still belongs to seat 1, the opening sweep plays the leading bots
   net.roster=players.map((p,i)=>({ seat:i+1, name:p.name||('Player '+(i+1)), host:i===_act-1, online:true, vp:0, bot:!!p.bot }));
+  const namesakes=hotApart(net.roster); if(namesakes.length && offlineCfg.length===net.roster.length) net.roster.forEach((p, i)=>{ if(offlineCfg[i].name) offlineSeatSet(i, 'name', p.name); });   // v2.6.201: the bots sit down by these names (hotSpawnBots), and the window shows them the next time
   net.you=net.roster[_act-1].name; errNote({ players:net.roster });   // v2.6.198: the names of this table, for a report made after it has gone
-  net.boards={}; net.hot={ boards:{}, undo:{} }; net.openHandFrom={};   // v2.6.159: a new table starts with no hand opened to anyone (a debug bot of the last table left its grant behind)
+  net.boards={}; net.hot={ boards:{}, undo:{}, tut:!!(opts && opts.tut) || hotTutor() }; net.openHandFrom={};   // v2.6.201: tut -- the tutorial has laid it (its own snapshots keep it).   v2.6.159: a new table starts with no hand opened to anyone (a debug bot of the last table left its grant behind)
   players.forEach((p,i)=>{                                    // build each seat's full board, then capture its public view
     const seat=i+1;
     if(p.boardJson) restoreGame(p.boardJson, {keepLog:true, silent:true});
@@ -14063,11 +14091,18 @@ function startHotseat(players, boardMode, opts){                         board.c
   updateRoomBar();                                            // v2.6.95: brings the chat line up for the hotseat (the room bar itself stays hidden -- net.status is still 'off')
   hotPushBoardNow();                                          // v2.6.98: seed the bots with the human's opening board -- online a joiner is handed every existing pub, so a bot is never blind at turn 1
   if(_act===1){ resetTurnTracking(); startYourTurn(); }        // seat 1's turn begins (first-turn cue, like online); with a bot at seat 1 the cue comes from the opening sweep's handover (hotSpawnBots)
-  log('<span class="sysline">Hotseat — '+net.roster.length+' players seated. Take a player&rsquo;s seat from the <b>Table</b> panel (click their row); their board and hand follow. The table is not saved: closing or reloading the page ends it.</span>', true);   // v2.6.186: the PRIORITY bar is switched off (updateHotHud) and the Alt-view parked
+  log('<span class="sysline">Hotseat — '+net.roster.length+' players seated. Take a player&rsquo;s seat from the <b>Table</b> panel (click their row); their board and hand follow. '+(autoSaveMode==='off' ? 'Autosave is off, so closing or reloading the page ends this table (Settings, Files &amp; storage).' : (x=>x ? 'It cannot be saved: '+esc(HOT_WHY[x])+'. Closing or reloading the page ends this table.' : 'The table is saved in this browser: after a reload, <b>Resume</b> on the start card brings it back.')(hotCan()))+'</span>', true);   // v2.6.186: the PRIORITY bar is switched off (updateHotHud) and the Alt-view parked
+  namesakes.forEach(x=>log('<span class="sysline">Two players are called <b>'+esc(x[0])+'</b>. At this table the second one is <b>'+esc(x[1])+'</b>.</span>', true));   // v2.6.201
+  { const lost=hotLostSaid(was, 'the table that lay here'); if(lost) log('<span class="sysline">'+esc(lost)+'</span>', true); }   // v2.6.201
   log('<span class="sysline">▶ '+turnLabel()+' — '+esc(net.roster[0].name)+'.</span>', true);
   toast('Hotseat: '+net.roster.length+' players');
 }
-function leaveHotseat(){
+function hotApart(L){                                               // v2.6.201: a seat is found by its player's name in many places, so of two who are called Anna the first one's cards could not be reached any more. L: [{ name }, ...] -> [[the name, what the second one is called now], ...]
+  const key=x=>String(x||'').trim().toLowerCase(), all=new Set(L.map(p=>key(p.name))), met=new Set(), out=[];
+  L.forEach(p=>{ if(met.has(key(p.name))){ const was=String(p.name).trim(); let n=2; while(all.has(key(was+' '+n))) n++; p.name=was+' '+n; all.add(key(p.name)); out.push([was, p.name]); } met.add(key(p.name)); }); return out;
+}
+function leaveHotseat(opts){
+  const kept=opts && opts.gone ? null : hotAside();                // v2.6.201: whoever calls this only to make room (the tutorial, the start card, another game) puts the table aside: it keeps its entry. The entry goes along only where the player says that the table is left for good: opts.gone, the menu's Leave seat
   ohUnpin(); _ohInspect=null;                                      // v2.6.166: the pinned hand belongs to the table
   passBusyReset();                                                 // cli-2.6.164: the sweep a pass waits on dies here
   _hotPubSent={}; _openHandSent={}; _ohSeen=null;                  // cli-2.6.165 (C-12/13)
@@ -14083,9 +14118,10 @@ function leaveHotseat(){
   net.boardMode='structured'; net.tableSetup=false; net.tableLayout=''; net.setupSpots=null;
   net.hot=null; net.openHandFrom={};                        // v2.6.159: the bots' grants go with the table
   switchView(null);
+  if(!hotOurs()) tableKey=''; hotEnd();                       // v2.6.201: another page of this browser plays that table on: then the entry is that page's
   clearTable(); feltGone(); $('#deckName').textContent=''; enterL0();
   updateHotHud();
-  toast('Left hotseat');
+  const lost=hotLostSaid(kept, 'your table'); if(kept && kept.how==='now') toast('Your table is put aside. Resume brings it back.', 2200); else if(lost) toast(lost, 7000); else toast('Left hotseat');   // the first is short: it lies over the very button it speaks of
 }
 
 /* ---------- Hotseat: switch which player is active (controlling). Reuses the save format; all local. ---------- */
@@ -14566,23 +14602,19 @@ function netBotHelperUnlock(quiet){                                // v2.6.104: 
 }
 const hotBots={};                                                  // seat -> Bot instance (alpha bookkeeping)
 async function hotSpawnBots(botSeats, players, boardMode){
-  hotBotsTeardown();                                               // v2.6.68: a new game never inherits the previous game's bots
+  hotBotsTeardown(); hotSpawning=true;                             // v2.6.68: a new game never inherits the previous game's bots
   try{                                                             // v2.6.62: the silent-death class closed -- ANY spawn failure now tells the human what broke
     const { fx, twd, ark }=await hotLoadBotRes();
-    hotBridge.reset(offlineCfg.map(pl=>({ name:pl.name, bot:!!pl.botP })));
+    const called=seat=>(net.roster[seat-1]||{}).name||(offlineCfg[seat-1]||{}).name;      // v2.6.201: what the table calls them. A name field that is left empty is 'Player 2' there, and a bridge that said '' made the bots deaf to that player: no block, no reaction, no 'No block' heard
+    hotBridge.reset(offlineCfg.map((pl, i)=>({ name:called(i+1), bot:!!pl.botP })));
     hotBridge.botcfgIn('', BOTCFG_SEED);                           // v2.6.178: the table starts Turn-based (Johan; v2.6.139 seeded Standard, 3 s -- the tempo spec's decision 3) -- stored BEFORE any bot joins, so each bot gets it right after `joined` (the bridge's late-joiner rule) and the panel shows what the bots were told
     try{ hotBridge.syncRoster(net.roster); }catch(_e){}            // v2.6.122
     hotBridge._tableSetup=!!net.tableSetup; hotBridge._tableLayout=net.tableLayout||'';   // v2.6.153: mirrored too                          // v2.6.146: the room option, as srv-2.6.44's joined carries it (the reference bot does not read it yet)
     hotBridge._boardMode=boardMode||'structured';                  // v2.6.69 (the unc/uncontrolled bug's sibling class, found by Johan's sweep ask): the bot READS joined.boardMode -- classic flips caps.classic (no opening unc deal, drawCrypt as needed)
     for(const seat of botSeats){
-      const pl=offlineCfg[seat-1], nm=pl.name||('Bot '+seat);
+      const pl=offlineCfg[seat-1], nm=called(seat)||('Bot '+seat);
       const deckKey=hotBotDeckKey(pl.botDeckKey);
-      const b=new ElysiumBot.Bot({ name:nm, room:'hotseat', pass:'', transport:hotBridge.dialFor(seat,nm),
-        cardfxData:fx, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:pl.botP||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,
-        twdProfile:twd, twdArchetypes:ark,                         // v2.6.139: see the online twin
-        debug:botDebugOn(),                                        // v2.6.108: see the online twin
-        // v2.6.71 (Johan's Hold on report): 2 s closed the bot's Block? window before a human could even read the announce -- at a hotseat table the human is the ONLY decider and the \u2757 button exists to pause, so the window is human-scale now (online default 25)   // paceMs 3100 = Johan's live calibration (round 2): +2 s on the old 1100 so a human can parse and react between visible bot steps; askSecs 2 UNTIL HB2d's ask relay -- silence is the only possible answer today, so the dead air stays short (v2.6.62 amend)
-        log:function(){ try{ console.log('[bot '+seat+']', Array.prototype.join.call(arguments,' ')); }catch(_e){} } });
+      const b=hotBotNew(seat, { name:nm, botDeckKey:deckKey, botP:pl.botP, debug:botDebugOn() }, { fx, twd, ark });   // v2.6.201: made where a bot that comes back is made. debug, v2.6.108: see the online twin
       hotBots[seat]=b;
       await b.connect();
       const t0=Date.now();                                         // the deck upload drains through the bot's token bucket
@@ -14590,6 +14622,7 @@ async function hotSpawnBots(botSeats, players, boardMode){
       if(!hotBridge.seats[seat]||!hotBridge.seats[seat].deck) throw new Error('deck upload never arrived for seat '+seat);
       hotBridge.startFor(seat);
     }
+    hotSpawning=false;
     hotBotBtnShow(true);
     toast('\ud83e\udd16 '+botSeats.length+' bot'+(botSeats.length>1?'s':'')+' seated (alpha) \u2014 they play after your Discard, or press \u25b6.');
     const _firstHuman=(offlineCfg.findIndex(q=>q&&!q.botP)+1)||1;   // v2.6.72: THE OPENING -- bots seated BEFORE the first human take their turns now, then the human's first turn begins with the usual cue
@@ -14597,10 +14630,10 @@ async function hotSpawnBots(botSeats, players, boardMode){
       try{ await hotRunBotTurns(0, _firstHuman, {skipCounterFor:1}); }catch(_e){}
       hotFirstHumanTurn(_firstHuman);
     }
-  }catch(e){ try{ await uiAlert('Bot spawn failed: '+(e&&e.message||e)+'. The table works without them \u2014 the \ud83e\udd16 seats just will not act.','Bot spawn failed'); }catch(_e){} }
+  }catch(e){ hotSpawning=false; try{ await uiAlert('Bot spawn failed: '+(e&&e.message||e)+'. The table works without them \u2014 the \ud83e\udd16 seats just will not act.','Bot spawn failed'); }catch(_e){} }
 }
 function hotFirstHumanTurn(seat){                              // the opening sweep's handover: the first human's turn begins with the usual cue
-  net.turnSeat=seat; hotTurnTallyClear(); tallyStaleClose('turn'); advanceTurnCounter(seat); if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }   // cli-2.6.164 (the review): it starts clean, as every later turn does (the sweep's last bot could leave a tally behind)
+  hotSweep=null; net.turnSeat=seat; hotTurnTallyClear(); tallyStaleClose('turn'); advanceTurnCounter(seat); if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }   // cli-2.6.164 (the review): it starts clean, as every later turn does (the sweep's last bot could leave a tally behind)
   resetTurnTracking(); startYourTurn();
   log('<span class="sysline">\u25b6 '+turnLabel()+' \u2014 '+esc((net.roster.find(q=>q.seat===seat)||{}).name||('Seat '+seat))+'.</span>');
 }
@@ -14622,17 +14655,18 @@ async function hotRunBotTurns(fromSeat, toSeat, opts){             // one sweep 
     for(let st=1;st<=n;st++){ const s=((fromSeat-1+st)%n+n)%n+1; if(s===toSeat) break; ring.push(s); }
     botSeats=ring.filter(s=>allBot.includes(s));
   }
-  const order=[], prev=hotBridge.onPass, prevView=net.view, prevTurn=net.turnSeat;   // v2.6.118 (feedback): Tab could never reach a bot offline -- pass() keeps the HUMAN's seat in net.turnSeat for the whole sweep, so toggleActiveHome read 'active = me' and went home. The acting bot is the active player while it plays (v2.6.67: bot turns ARE turns); the human's seat is restored in finally, before pass() writes the next one         // v2.6.64 (Johan's live round 2): AUTO-VISIT the acting bot -- the board handler only paints a push when net.view===seat, so the sweep now moves the camera itself and hands it back after
+  const order=[], prev=hotBridge.onPass, prevView=net.view, prevTurn=opts.turn||net.turnSeat;   // v2.6.118 (feedback): Tab could never reach a bot offline -- pass() keeps the HUMAN's seat in net.turnSeat for the whole sweep, so toggleActiveHome read 'active = me' and went home. The acting bot is the active player while it plays (v2.6.67: bot turns ARE turns); the human's seat is restored in finally, before pass() writes the next one         // v2.6.64 (the owner's live round 2): AUTO-VISIT the acting bot -- the board handler only paints a push when net.view===seat, so the sweep now moves the camera itself and hands it back after
   try{
     for(const seat of botSeats){
       if(isOut(seat) || !hotBridge.seats[seat]) continue;          // v2.6.122: ousted DURING this sweep (an earlier bot's bleed) -- no toast, no camera, no turn
+      hotMoment(seat, toSeat, opts, prevTurn);                     // v2.6.201: nobody plays right now, so the table is whole: it is kept as it is, and the round can go on from here after a reload
       if(net.view!=='ov' && !freeBoard()){ try{ await camGo(seat, 'sweep'); }catch(_e){} }   // v2.6.180: the camera pans to the acting bot and the bot gets its turn once the camera is there -- unless the player chose the helicopter view: then nothing moves, and the zoom and pan stay as they were
       if(!hotBridge.seats[seat]) await new Promise(()=>{});          // v2.6.180: the table went away during the pan -- park, as hotAwaitPass does on a torn-down table (nothing may go on writing into a table that is gone)
       try{ toast('\ud83e\udd16 '+((hotBridge.seats[seat]||{}).name||('seat '+seat))+' is playing\u2026'); }catch(_e){}   // v2.6.180: after the camera arrives, so it does not ride out on the old picture
       net.turnSeat=seat; hotTurnTallyClear(); tallyStaleClose('turn'); try{ updatePhaseGlow(); }catch(_e){}   // v2.6.137: a bot's turn starts clean; cli-2.6.164 (B-6): on the bridge and every bot too
       if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }   // v2.6.180: in the helicopter view the acting bot's mat takes the turn glow now (it moved with the bot's first board before; online the `turn` handler re-renders the same way)
       if(seat!==opts.skipCounterFor) advanceTurnCounter(seat);     // v2.6.67: bot turns ARE game turns -- the transfer ramp and the Round/Turn label both depend on an honest counter (v2.6.72: except the opening's seat 1, already counted by {first:true})
-      const how=await hotAwaitPass(seat, opts);
+      const how=await hotAwaitPass(seat, opts); hotPast(seat);
       order.push(seat);
       if(how==='forced'){ (order.forced=order.forced||[]).push(seat);
         try{ log('<span class="sysline">\u23ed The turn was passed for <b>'+esc((hotBridge.seats[seat]||{}).name||('seat '+seat))+'</b>.</span>', true); }catch(_e){} }
@@ -14640,7 +14674,7 @@ async function hotRunBotTurns(fromSeat, toSeat, opts){             // one sweep 
       await new Promise(r=>setTimeout(r,900));                       // a beat on the final board before the camera moves on
     }
   } finally {
-    hotBridge.onPass=prev; net.turnSeat=prevTurn; try{ updatePhaseGlow(); }catch(_e){}
+    hotBridge.onPass=prev; net.turnSeat=prevTurn; try{ updatePhaseGlow(); }catch(_e){} if(hotSweep && hotSweep.kind==='hand') hotSweep=null;
     if(!Object.keys(hotBridge.seats||{}).length){ /* v2.6.180: the table went away (the 900 ms beat is awaited, and so is the pan): no camera move onto the start view */ }
     else if(freeBoard()){ if(typeof net.view==='number' && net.view===prevView){ /* the player looks at somebody's mat: let them */ } else if(!l4on()) goHome(); }   // v2.6.193: one table, all of it in sight
     else if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }      // v2.6.180 (Johan): the helicopter view stays -- the sweep ends where the player stands
@@ -14687,6 +14721,316 @@ function hotBotsTeardown(){                                        // v2.6.68 (J
   hotPassWaiter=null;
   try{ hotBridge.reset([]); }catch(_e){}
   hotBotBtnShow(false);
+}
+/* ===== v2.6.201: A TABLE ON ONE SCREEN SURVIVES A RELOAD (a hotseat, its bots included) =====
+   The whole table goes into ONE entry of this browser, under a name of its own ('elysium.hotseat::' and an id the table gets with its first save), on the
+   occasions every other autosave has: each minute, at a pass, when the page goes out of sight or closes. Resume on the start card opens it.
+     1. The freeze (icePack / iceMelt): any graph of plain data as JSON. A bot offers no way to save itself and its file is the sister project's, so its data is
+        known by shape: what every new bot brings along (options, handlers, line, card tables) is written as a place there and found again in the new one, a
+        timer is dropped, and a waiter that has had its answer becomes a function that does nothing.
+     2. A whole moment (hotBusy). With people alone the table is always whole. A bot's turn, a question of its, a combat run inside the bot's own code and cannot
+        be saved in the middle: the last whole table is KEPT (hotKept) and that one is written, and the log says at the return from when it is.
+     3. The way back (hotOpen): first who sits down, then the table is laid once, with that player in the chair. Before that nobody's cards are on the page.
+     4. Time stood still: every time in the entry moves by as long as the page was away, all alike (hotShift). */
+const HOT_KEY='elysium.hotseat::', HOT_V=1;                          // HOT_V: the entry's own shape. An entry of a higher number is a newer client's: it is kept and not opened
+const HOT_QUIET=1500, HOT_GAP=5000, HOT_EVENTS=1200, HOT_SILENT=12000;   // a table is looked at when nothing has moved for so long, and not oftener than that; how much of a bot's event log goes along; a bot that has the turn and says nothing for so long
+let hotKept=null, hotWrote=null, hotSeen='', hotNews=0, hotStirAt=0, hotLookT=null, hotSweep=null, hotOn=null, hotLaid=null, hotLate=false, hotSpawning=false, hotIdx=null, _hotPage='';
+/* ---- the freeze ---- */
+const ICE_T=/(?:[a-z]T|[tT]imer|^settle)$/;
+function iceTimer(k, v){ return typeof k==='string' && ICE_T.test(k) && ((typeof v==='number' && v>0 && v<1e9) || (!!v && typeof v==='object' && (typeof v.hasRef==='function' || typeof v.unref==='function'))); }   // a timer under way, by its name. In a browser it is a mere number: kept, it would stop somebody else's timer in the next page, or stand for one that never rings
+function iceIndex(roots){                                          // every object of the big shared tables -> its place there
+  const at=new Map(), walk=x=>{ if(x instanceof Map || x instanceof Set) return; for(const k of Object.keys(x)){ const y=x[k]; if(y && typeof y==='object' && !at.has(y)){ at.set(y, [x,k]); walk(y); } } };
+  for(const r of Object.keys(roots)){ const v=roots[r]; if(v && (typeof v==='object' || typeof v==='function') && !at.has(v)){ at.set(v, [null,r]); walk(v); } } return at;
+}
+function icePlace(at, x){ const p=[]; let e=at.get(x); while(e){ p.unshift(e[1]); e=e[0] ? at.get(e[0]) : null; } return p; }
+const ICE_ROWS={ Uint8Array, Int8Array, Uint8ClampedArray, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array };
+function iceDumb(x){                                               // a thing of the browser's own that cannot say what is in it (a Promise, a URL, an Error, an open request)
+  const p=Object.getPrototypeOf(x), c=p && p!==Object.prototype && p.constructor; return typeof c==='function' && /\[native code\]\s*\}\s*$/.test(Function.prototype.toString.call(c));
+}
+function icePack(root, places){                                    // -> { v, t }: plain JSON. In it an object with the key '~' is a mark: a number = that object of `t` (it was met more than once), u undefined, f a function, n a number JSON cannot say, p a place in a shared table, m Map, s Set, w WeakMap, k WeakSet, d Date, r RegExp, b a row of numbers (Uint8Array and its like), z an object without a prototype, a an array with names on it, c an instance of a class, e an object that has such a key itself, q something nobody has a word for (iceDumb): only its name
+  const P=[].concat(places||[]), in_=x=>P.find(m=>m.has(x)), n=new Map(), T=[], ref=new Map(), weak=[], frail=x=>x instanceof WeakMap || x instanceof WeakSet, plain=x=>{ const p=Object.getPrototypeOf(x); return p===Object.prototype || p===Array.prototype || p===null; }, sort=x=>x instanceof Map ? Map : x instanceof Set ? Set : null, own_=x=>{ const s=sort(x); return !!s && Object.getPrototypeOf(x)!==s.prototype; }, leaf=x=>!plain(x) && (own_(x) || (!sort(x) && (frail(x) || x instanceof Date || x instanceof RegExp || ArrayBuffer.isView(x) || iceDumb(x)))), skip=x=>typeof x.nodeType==='number' && typeof x.nodeName==='string', kids=(x, f)=>{
+    if(x instanceof Map) x.forEach((v, k)=>{ f(k); f(v); }); else if(x instanceof Set) x.forEach(v=>f(v)); else for(const k of Object.keys(x)) if(!iceTimer(k, x[k])) f(x[k]); };
+  (function count(x){ if(!x || typeof x!=='object') return; const c=n.get(x); if(c){ n.set(x, c+1); return; } n.set(x, 1); if(in_(x) || skip(x)) return; if(leaf(x)){ if(frail(x)) weak.push(x); return; } kids(x, count); })(root);
+  weak.forEach(w=>n.forEach((c, k)=>{ if(w.has(k) && !in_(k)) n.set(k, c+1); }));                       // what such a list has a hold of is met there once more, so it comes back as the one object it was. What nobody else holds is gone from the list anyway
+  const enc=x=>{
+    if(x===undefined) return { '~':'u' }; if(typeof x==='bigint' || typeof x==='symbol') return { '~':'q', n:typeof x }; if(typeof x==='function') return { '~':'f' }; if(typeof x==='number') return isFinite(x) && !Object.is(x, -0) ? x : { '~':'n', v:Object.is(x, -0) ? '-0' : String(x) };
+    if(x===null || typeof x!=='object') return x; const m=in_(x); if(m) return { '~':'p', v:icePlace(m, x) }; if(skip(x)) return { '~':'u' };
+    if(n.get(x)>1){ let i=ref.get(x); if(i===undefined){ i=T.length; ref.set(x, i); T.push(null); T[i]=body(x); } return { '~':i }; } return body(x); };
+  const obj=x=>{ const K=Object.keys(x); if(K.some(k=>k==='~' || k==='__proto__')) return { '~':'e', v:K.map(k=>[k, iceTimer(k, x[k]) ? null : enc(x[k])]) }; const o={}; K.forEach(k=>{ o[k]=iceTimer(k, x[k]) ? null : enc(x[k]); }); return o; };
+  const body=x=>{
+    if(Array.isArray(x)){ const v=[]; for(let i=0;i<x.length;i++) v.push(enc(x[i])); const K=Object.keys(x); if(K.length>x.length || (K.length && !/^\d+$/.test(K[K.length-1]))){ const o={}; K.forEach(k=>{ if(!/^\d+$/.test(k)) o[k]=enc(x[k]); }); return { '~':'a', v, o }; } return v; }
+    if(own_(x)) return { '~':'q', n:x.constructor.name }; if(x instanceof Map) return { '~':'m', v:[...x].map(e=>[enc(e[0]), enc(e[1])]) }; if(x instanceof Set) return { '~':'s', v:[...x].map(enc) }; if(x instanceof Date) return { '~':'d', v:+x };
+    if(x instanceof RegExp) return { '~':'r', v:x.source, g:x.flags, i:x.lastIndex }; if(ArrayBuffer.isView(x) && ICE_ROWS[x.constructor.name]) return { '~':'b', n:x.constructor.name, v:Array.from(x, enc) };
+    if(x instanceof WeakSet){ const L=[]; n.forEach((c, k)=>{ if(x.has(k) && !in_(k)) L.push(enc(k)); }); return { '~':'k', v:L }; }
+    if(x instanceof WeakMap){ const L=[]; n.forEach((c, k)=>{ if(x.has(k) && !in_(k)){ const v=x.get(k); L.push([enc(k), v && typeof v==='object' ? { '~':'q', n:'thing in a WeakMap' } : enc(v)]); } }); return { '~':'w', v:L }; }
+    if(leaf(x)) return { '~':'q', n:String((x.constructor||{}).name||'') };
+    const p=Object.getPrototypeOf(x); return p===null ? { '~':'z', v:obj(x) } : p===Object.prototype ? obj(x) : { '~':'c', n:(p.constructor && p.constructor.name)||'', v:obj(x) }; };
+  const v=enc(root); return { v, t:T };
+}
+function iceMelt(ice, roots, protos, soft){                        // and back. roots: the shared tables of now; protos: a class's name -> its prototype. What nobody knows any more -- a place that is gone, a class, a thing without a word -- throws. soft===true: it is undefined, and an unknown class a plain object. soft a list: it is LEFT OUT, and the list says what kind of thing it was. Never where it stood in full: a bot's lists go by the names of cards, and some of these are in its hand
+  const LOST={}, miss=(what, v)=>{ if(Array.isArray(soft)){ soft.push(what); return LOST; } if(soft) return v; throw new Error('no '+what); };
+  const shell=e=>{ if(Array.isArray(e)) return []; const t=e['~']; switch(t){ case undefined: case 'e': return {}; case 'a': return []; case 'm': return new Map(); case 's': return new Set(); case 'w': return new WeakMap(); case 'k': return new WeakSet(); case 'd': return new Date(e.v); case 'z': return Object.create(null);
+    case 'r': { const r=new RegExp(e.v, e.g); r.lastIndex=e.i|0; return r; } case 'b': return ICE_ROWS[e.n] ? ICE_ROWS[e.n].from(e.v, dec) : miss('class '+e.n, undefined); case 'c': return protos && protos[e.n] ? Object.create(protos[e.n]) : miss('class '+e.n, {}); case 'q': return miss('word for a '+e.n, undefined); } return miss('mark '+t, undefined); };
+  const S=(ice.t||[]).map(shell), put=(o, k, v)=>{ if(k==='__proto__') Object.defineProperty(o, k, { value:v, writable:true, enumerable:true, configurable:true }); else o[k]=v; };
+  const own=(o, k, e)=>{ const v=dec(e); if(v!==LOST) put(o, k, v); }, some=e=>{ const v=dec(e); return v===LOST ? undefined : v; };      // a lost value leaves no key behind, so that whoever has a value of its own there keeps it
+  const fill=(o, e)=>{ if(!o || typeof o!=='object' || o===LOST) return o; if(Array.isArray(e)){ for(let i=0;i<e.length;i++) o.push(some(e[i])); return o; } const t=e['~'];
+    if(t==='m') e.v.forEach(p=>{ const k=dec(p[0]), v=dec(p[1]); if(k!==LOST && v!==LOST) o.set(k, v); }); else if(t==='s') e.v.forEach(x=>{ const v=dec(x); if(v!==LOST) o.add(v); }); else if(t==='w' || t==='k') e.v.forEach(p=>{ const k=dec(t==='w' ? p[0] : p); if(k && k!==LOST && typeof k==='object'){ const v=t==='w' ? dec(p[1]) : null; if(t==='k') o.add(k); else if(v!==LOST) o.set(k, v); } }); else if(t==='a'){ e.v.forEach(x=>o.push(some(x))); Object.keys(e.o).forEach(k=>own(o, k, e.o[k])); }
+    else if(t!=='d' && t!=='r' && t!=='b'){ const b=t==='z' || t==='c' ? e.v : e; if(b['~']==='e') b.v.forEach(p=>own(o, p[0], p[1])); else for(const k of Object.keys(b)) own(o, k, b[k]); } return o; };
+  const dec=e=>{ if(e===null || typeof e!=='object') return e; if(!Array.isArray(e)){ const t=e['~']; if(typeof t==='number'){ if(t>=S.length) throw new Error('no object '+t); return S[t]; } if(t==='u') return undefined; if(t==='f') return Array.isArray(soft) ? function(){ dbg('iceMelt', new Error('a function that did not come along is called')); } : function(){}; if(t==='n') return e.v==='-0' ? -0 : Number(e.v);
+      if(t==='p'){ let x=roots; for(const k of e.v) x=x==null ? undefined : x[k]; return x===undefined ? miss('place '+e.v.slice(0, 2).join('.'), undefined) : x; } } return fill(shell(e), e); };
+  (ice.t||[]).forEach((e, i)=>fill(S[i], e)); return some(ice.v);
+}
+/* ---- made small: a table late in a long game is some megabytes of JSON that says the same lines five times over (each bot remembers what it has heard), and a browser keeps about five million characters for the whole page. An LZ of the plain kind, 15 bits to a character; it can be written as the page closes, which the browser's own (it answers later) cannot */
+function lzPack(s){
+  const n=s.length, HB=16, head=new Int32Array(1<<HB).fill(-1), prev=new Int32Array(n), C=new Uint16Array(n+4), out=[]; let chunk=[], acc=0, bits=0, i=0, last=0; for(let k=0;k<n;k++) C[k]=s.charCodeAt(k);
+  const put=(v, b)=>{ while(b>0){ const k=Math.min(b, 15-bits); acc=(acc<<k)|((v>>>(b-k))&((1<<k)-1)); bits+=k; b-=k; if(bits===15){ chunk.push(acc+32); if(chunk.length>8000){ out.push(String.fromCharCode.apply(null, chunk)); chunk=[]; } acc=0; bits=0; } } };   // 32..32799: no control character and no half of a pair, so every browser's storage takes it
+  const num=v=>{ const k=31-Math.clz32(v); put(k, 5); if(k) put(v-(1<<k), k); }, len=v=>{ if(v<4) put(v, 3); else if(v<20){ put(4, 3); put(v-4, 4); } else if(v<84){ put(5, 3); put(v-20, 6); } else { put(6, 3); num(v-83); } };
+  const hash=j=>(Math.imul(C[j]|(C[j+1]<<8)|(C[j+2]<<16)^(C[j+3]<<21), 2654435761)>>>(32-HB)), note=j=>{ if(j+4<=n){ const h=hash(j); prev[j]=head[h]; head[h]=j; } }, same=(p, q)=>{ let l=0; while(q+l<n && C[p+l]===C[q+l]) l++; return l; };
+  while(i<n){
+    let bl=0, bd=0; if(last && i>=last){ const l=same(i-last, i); if(l>=3){ bl=l+2; bd=last; } }                       // the distance of the last one again: two bits instead of twenty
+    if(i+4<=n){ let p=head[hash(i)], d=12; while(p>=0 && d-->0){ if(C[p+bl]===C[i+bl]){ const l=same(p, i); if(l>bl && l>=4){ bl=l; bd=i-p; if(l>258) break; } } p=prev[p]; } }
+    if(bd && bd===last) bl=same(i-last, i);
+    if(bl){ if(bd===last){ put(3, 2); len(bl-3); } else { put(2, 2); num(bd); len(bl-4); last=bd; } for(const e=i+bl; i<e; i++) note(i); }
+    else { const c=C[i]; if(c && c<128) put(c, 8); else { put(0, 8); put(c, 16); } note(i++); }
+  }
+  if(bits) chunk.push((acc<<(15-bits))+32); out.push(String.fromCharCode.apply(null, chunk)); return n+'|'+out.join('');
+}
+function lzOpen(z){
+  const b=z.indexOf('|'), n=+z.slice(0, b); if(!(b>0) || !(n>=0) || n>4e7) throw new Error('not packed'); const O=new Uint16Array(n), L=z.length; let p=b+1, acc=0, bits=0, i=0, last=0;
+  const get=k=>{ let v=0; while(k>0){ if(!bits){ if(p>=L) throw new Error('cut off'); acc=z.charCodeAt(p++)-32; bits=15; } const t=Math.min(k, bits); v=v*(1<<t)+((acc>>>(bits-t))&((1<<t)-1)); bits-=t; k-=t; } return v; };
+  const num=()=>{ const k=get(5); return k ? (2**k)+get(k) : 1; }, len=()=>{ const a=get(3); return a<4 ? a : a===4 ? 4+get(4) : a===5 ? 20+get(6) : 83+num(); };
+  while(i<n){ if(!get(1)){ const c=get(7); O[i++]=c||get(16); continue; } let l; if(get(1)) l=len()+3; else { last=num(); l=len()+4; } if(!last || last>i || i+l>n) throw new Error('not packed'); for(const e=i+l; i<e; i++) O[i]=O[i-last]; }
+  const out=[]; for(let k=0;k<n;k+=8000) out.push(String.fromCharCode.apply(null, O.subarray(k, k+8000))); return out.join('');
+}
+function lzSum(s){ let h=2166136261; for(let i=0;i<s.length;i++) h=Math.imul(h^s.charCodeAt(i), 16777619); return h>>>0; }   // is it what was written, to the last character?
+/* ---- the bots ---- */
+function hotStir(){ hotNews++; hotStirAt=Date.now(); if(!hotLookT && localTable && autoSaveMode!=='off' && Object.keys(hotBots).length) hotLookT=setTimeout(hotLook, HOT_QUIET); }   // something has changed at this table: a line, a card, a word to a bot or from one
+function hotBotNew(seat, pl, res, dial){                            // pl: { name, botDeckKey, botP, debug }, a seat of the offline window. The one way a bot is made at this table, the first time and when it comes back
+  const deckKey=pl.botDeckKey, { fx, twd, ark }=res;
+  return new ElysiumBot.Bot({ name:pl.name, room:'hotseat', pass:'', transport:dial||hotBridge.dialFor(seat, pl.name),
+    cardfxData:fx, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:pl.botP||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,
+    twdProfile:twd, twdArchetypes:ark,                              // v2.6.139: see the online twin
+    debug:!!pl.debug,                                                // v2.6.108: see the online twin
+    onEvent:hotStir,                                                // v2.6.201: whatever a bot is told makes the kept table an old one
+    // v2.6.71 (the owner's Hold on report): 2 s closed the bot's Block? window before a human could even read the announce -- at a hotseat table the human is the ONLY decider and the \u2757 button exists to pause, so the window is human-scale now (online default 25)   // paceMs 3100 = the owner's live calibration (round 2): +2 s on the old 1100 so a human can parse and react between visible bot steps
+    log:function(){ const s=Array.prototype.join.call(arguments,' '); try{ console.log('[bot '+seat+']', s); }catch(_e){} hotBotSays(seat, s); } });
+}
+function botBusy(b){                                                // '' = at rest: nothing asked, nothing under way, nothing waiting to be sent. Else what it is busy with
+  if(!b) return 'gone'; const K=Object.keys(b), open=w=>!!w && !w.done && !w.closed;
+  for(const k of K) if(k!=='onEvent' && typeof b[k]==='function') return k;                                         // a waiter of its own: somebody's word goes into it
+  if(b._ask || b._pq || b.pending || open(b._phaseWait) || open(b._refCall) || open(b._vWait) || b._refHeardW || b._revealWaiter) return 'a question';
+  if(b._acting || b._inCombat || b._pendingTurn) return 'its turn'; if((b._sq||[]).length || (b._heldTimers && b._heldTimers.size)) return 'its lines';
+  for(const k of K) if(k!=='_holdRemT' && k!=='_arkT' && iceTimer(k, b[k])) return k;                               // a clock that runs; the reminder of a Hold, and a remark that waits for a quiet moment, are wound up again (botThaw)
+  if(b.opp) for(const s of Object.keys(b.opp)) if(((b.opp[s]||{}).memo||[]).some(r=>r && r.settle)) return 'a memo';   // ... and the two seconds it gives a player to finish what a card said
+  const st=typeof b.status==='function' ? b.status().state : ''; return /^(?:idle|held|waiting-turn)$/.test(st) ? '' : st||'no status';
+}
+function hotTables(b){ if(!hotIdx || hotIdx.fx!==b.fx || hotIdx.twd!==b.twd || hotIdx.ark!==b.ark) hotIdx={ fx:b.fx, twd:b.twd, ark:b.ark, at:iceIndex({ fx:b.fx, twd:b.twd, ark:b.ark, x:ElysiumBot }) }; return hotIdx.at; }   // the card effects and the decklists: one of each for all the bots of a page, and too big to save
+function hotTail(L){                                                // the end of an event log, and of what came before only the last of each sort: that is what 'the last strike of hers' finds
+  const n=L.length-HOT_EVENTS, had=new Set(), old=[], key=e=>e ? [e.kind, e.stk, e.seat, e.who, e.vamp].join('|') : ''; if(n<=0) return L;
+  for(let i=L.length-1;i>=0;i--){ const k=key(L[i]); if(i<n && !had.has(k)) old.push(L[i]); had.add(k); } return old.reverse().concat(L.slice(n));
+}
+function botFreeze(b){                                              // everything a bot knows, as JSON. Only at rest (botBusy)
+  const own={}, at=new Map(), ev=b.ev; Object.keys(b).forEach(k=>{ if(k!=='onEvent') own[k]=b[k]; }); ['o','_handlers','ws','deck'].forEach(k=>{ const v=b[k]; if(v && typeof v==='object' && !at.has(v)) at.set(v, [null,k]); });
+  if(ev && Array.isArray(ev.ev)) own.ev=Object.assign(Object.create(Object.getPrototypeOf(ev)), ev, { ev:hotTail(ev.ev) }); return icePack(own, [at, hotTables(b)]);
+}
+function botCore(b){                                                // what a seat is made of whoever plays it: for a fresh bot, when the old one cannot come back
+  const flat=c=>{ const o={}; Object.keys(c||{}).forEach(k=>{ const v=c[k]; if(v===null || /^(?:string|number|boolean)$/.test(typeof v)) o[k]=v; else if(Array.isArray(v) && v.every(x=>/^(?:string|number|boolean)$/.test(typeof x))) o[k]=v.slice(); }); return o; };
+  const seq={}; Object.keys(b).forEach(k=>{ if(BOT_SEQ.test(k) && b[k]>0) seq[k]=b[k]|0; });
+  return { hand:(b.hand||[]).filter(x=>typeof x==='string'), board:(b.board||[]).map(flat), unc:(b.unc||[]).map(c=>c && c.id), pool:b.pool, edge:!!b.edge, seq, owe:flat(b._fetchDebt), own:b.ownTurns|0, out:!!b.out };      // owe: the cards it has fetched from its library whose copies still lie in the pile: each is drawn once more, and goes by
+}
+const BOT_SEQ=/^_(?:gid|[a-z]+Seq)$/;                              // what a bot numbers its cards by: _gid (bot2c7_ab1x), _mSeq (m1, m2: its masters and what it puts in play), _ashSeq (a1: its ash heap)
+function botSeqs(b, seq){                                          // no card gets a number that one of the bot's cards has already: the table keeps one picture to a number, so the second card would be seen as the first, or not at all
+  const top={}; (b.board||[]).forEach(c=>{ const m=/^(?:bot\d+(c)|([a-z]+))(\d+)(?:_|$)/.exec(String(c && c.id||'')), p=m && (m[1] ? '_gid' : m[2]); if(p && p!=='c') top[p]=Math.max(top[p]||0, +m[3]); });      /* c12 is a card of a person's, numbered by the page */ Object.keys(seq||{}).forEach(k=>{ if(BOT_SEQ.test(k)) b[k]=Math.max(b[k]|0, seq[k]|0); });
+  Object.keys(top).forEach(p=>{ const k=p==='_gid' ? p : ['_mSeq', '_ashSeq'].concat(Object.keys(seq||{})).find(x=>/Seq$/.test(x) && x.slice(1, -3).indexOf(p)===0); if(k) b[k]=Math.max(b[k]|0, top[p]); else dbg('botSeqs', new Error('nobody counts the cards called '+p+top[p])); });
+}
+function hotSeatLine(seat, F, res, quiet){                          // a new bot in this seat, its line to the table open and nothing said on it: it neither joins nor is dealt a hand. quiet: what it says goes nowhere until line.quiet is false
+  const line={ quiet:!!quiet }, dial=hotBridge.dialFor(seat, F.name), b=hotBotNew(seat, F, res, (url, cb)=>{ const w=dial(url, Object.assign({}, cb, { open(){} })); return { send(o){ if(!line.quiet) w.send(o); }, close(){ w.close(); } }; });
+  Promise.resolve(b.connect()).catch(()=>{}); const rec=hotBridge.seats[seat], D=b.deck||{}; if(!rec) throw new Error('no line to the table');
+  return { b, line, rec:Object.assign(rec, { deckName:F.deckName||'', deck:{ library:hotBridge._expand(D.library), crypt:hotBridge._expand(D.crypt) }, lib:F.lib.slice(), crypt:F.crypt.slice(), open:true, lastAt:Date.now() }) };
+}
+function botThaw(seat, F, res){                                     // F: what hotTake wrote of this seat. -> the bot, as it was; throws when it does not fit
+  if(!F.ice) throw new Error('it could not be written down');
+  const { b }=hotSeatLine(seat, F, res), P={}; Object.keys(b).forEach(k=>{ const v=b[k], p=v && typeof v==='object' && Object.getPrototypeOf(v), n=p && p.constructor && p.constructor.name; if(n && !/^(?:Object|Array|Map|Set|WeakMap|WeakSet|Date|RegExp|Promise)$/.test(n)) P[n]=p; });
+  const lost=[], own=iceMelt(F.ice, { o:b.o, _handlers:b._handlers, ws:b.ws, deck:b.deck, fx:b.fx, twd:b.twd, ark:b.ark, x:ElysiumBot }, P, lost), held=k=>Object.prototype.hasOwnProperty.call(F.ice.v||{}, k); if(!own || typeof own!=='object' || !Array.isArray(own.board)) throw new Error('nothing to thaw');
+  if(F.ver===ElysiumBot.BOT_VERSION) Object.keys(b).forEach(k=>{ if(k!=='onEvent' && !(k in own) && !held(k)) delete b[k]; });                        // a mark it had taken away does not come back; a newer bot keeps what only it knows of
+  if(lost.length) dbg('botThaw', new Error('seat '+seat+' goes on without '+[...new Set(lost)].concat(Object.keys(F.ice.v||{}).filter(k=>!(k in own))).slice(0, 16).join(', ')));                                          // something it held that nobody has a word for any more: the new bot's own, or nothing, stands in its place. Whether it can live with that is asked below, and watched until it has played a turn (hotBotSays)
+  Object.assign(b, own); if(b._holdBy && b._holdBy.size && typeof b._holdRemind==='function') b._holdRemind(); if(b._arkQ && b._arkQ.size && typeof b._arkPump==='function') b._arkPump();
+  const st=b.status(), had=((F.pub||{}).cards||[]).map(c=>c.id+' '+c.zone).sort().join(), now=(typeof b.buildPub==='function' ? hotBridge.pubPublic(b.buildPub()).cards.map(c=>c.id+' '+c.zone).sort().join() : had); if(!st || !st.state) throw new Error('it does not answer'); if(F.pub && now!==had) throw new Error('its table is another one');
+  return b;
+}
+function botFresh(seat, F, res){                                    // a new bot takes the seat over with the hand, the piles, the pool and the board as they are. What the old one had seen of the others it does not know
+  const C=F.core, { b, line, rec }=hotSeatLine(seat, F, res, true), tell=m=>rec.cb.msg(JSON.stringify(m)), who=s=>((net.roster||[]).find(q=>q.seat===s)||{}).name, me=mySeat();
+  tell({ t:'joined', room:hotBridge.roomName, seat, token:'hot-'+seat, lobby:true, boardMode:hotBridge._boardMode||'structured', tableSetup:hotBridge._tableSetup||undefined, tableLayout:hotBridge._tableLayout||undefined, players:hotBridge.players(), srv:'hotseat-bridge '+VERSION, piles:true });
+  if(hotBridge.botcfg) tell(Object.assign({ t:'botcfg' }, hotBridge.botcfg)); tell({ t:'started', players:hotBridge.players() }); tell({ t:'dealt', deckName:F.deckName||'', hand:C.hand, unc:[], lib:0, crypt:0 });
+  tell(hotBridge.rosterMsg()); (net.roster||[]).forEach(q=>{ if(q.seat===seat) return; const pub=q.seat===me ? buildPub() : (net.boards[q.seat]||{}).pub; if(pub) tell({ t:'board', seat:q.seat, who:who(q.seat), pub:hotBridge.pubPublic(pub) }); });
+  hotHoldBy.forEach(n=>tell({ t:'say', who:n, seat:hotHoldSeatOf(n), i:0 }));
+  if(b._sqT) clearTimeout(b._sqT); b._sqT=null; if(Array.isArray(b._sq)) b._sq.length=0; b._pushQ=false;             // the greeting and the first board of a new game: nobody heard them
+  b.hand=C.hand.slice(); b.board=C.board.map(c=>Object.assign({}, c)); b.unc=b.board.filter(c=>C.unc.indexOf(c.id)>=0); b.pool=C.pool; b.edge=!!C.edge; botSeqs(b, C.seq); if(Object.keys(C.owe||{}).length) b._fetchDebt=Object.assign({}, C.owe); b.ownTurns=C.own|0; b.out=!!C.out; b.libN=rec.lib.length; b.cryptN=rec.crypt.length;
+  line.quiet=false; if(!b.out) b.push(); return b;
+}
+function hotTakeOver(seat, F, res, why){                            // -> the bot that plays on, or null: then the seat has none, its turn is passed over (hotRunBotTurns looks for its line), and the player is told
+  const nm='<b>'+esc(F.name)+'</b>'; dbg('hotTakeOver', new Error('seat '+seat+': '+why)); try{ if(hotBots[seat]) hotBots[seat].close(); }catch(_e){} delete hotBots[seat]; delete hotBridge.seats[seat];
+  try{ const b=hotBots[seat]=botFresh(seat, F, res); log('<span class="sysline">'+nm+' could not go on where it was. A fresh bot takes the seat, with the same cards, pool and piles; what it had seen of the table it has forgotten.</span>', true); return b; }      /* why: in our own words, for the report (dbg) */
+  catch(e){ dbg('botFresh', e); try{ if(hotBots[seat]) hotBots[seat].close(); }catch(_e){} delete hotBots[seat]; delete hotBridge.seats[seat]; log('<span class="sysline">'+nm+'\u2019s bot could not be brought back. Its cards stay where they are and its turns are passed over; you can oust the seat from the Table panel.</span>', true); return null; }
+}
+function hotBotSays(seat, s){                                       // a bot that came back is watched until it has played a turn: did something break?
+  const W=hotLaid && hotLaid.seats[seat]; if(!W || W.done || !/\berror\b/i.test(s)) return; W.err=s; if(/^turn error/i.test(s) || W.F.ver!==ElysiumBot.BOT_VERSION) setTimeout(()=>hotStumbled(seat, s), 0);   // a turn that broke off would leave the table waiting for ever. A line it could not read is one line
+}
+function hotStumbled(seat, why){
+  const W=hotLaid && hotLaid.seats[seat], b=hotBots[seat], rec=hotBridge.seats[seat]; if(!W || W.done || !b || !rec) return; W.done=true;
+  const F=Object.assign({}, W.F, { core:botCore(b), lib:rec.lib, crypt:rec.crypt }), turn=!!hotPassWaiter && hotPassWaiter.seat===seat; if(!hotTakeOver(seat, F, hotLaid.res, why)){ if(turn) hotForcePass(seat); return; }
+  if(turn) hotBridge.turn(seat);                                    // it holds the turn: it begins it anew
+}
+function hotSilent(seat, W){                                           // it was given the turn a while ago. Has it said anything at all, and is it not at it either?
+  const b=hotBots[seat], rec=hotBridge.seats[seat]; if(!hotLaid || hotLaid.seats[seat]!==W || W.done || !b || !rec || !hotPassWaiter || hotPassWaiter.seat!==seat) return;
+  if(hotHoldBy.size || (rec.lastAt||0)>W.at || !/^(?:idle|waiting-turn)$/.test((b.status()||{}).state)) return; hotStumbled(seat, 'it did not take its turn');
+}
+/* ---- the whole table ---- */
+function hotKeyed(k){ return typeof k==='string' && k.indexOf(HOT_KEY)===0; }
+function hotTutor(){ return !!(tut.active || tutGameLive || tutPanelBridge); }   // the tutorial's table has a key and snapshots of its own
+function hotBusy(){                                                 // '' = this table is whole now
+  if(hotSpawning) return 'the bots sit down'; if(hotPassWaiter) return 'a turn'; if(hotBridge._inDrain) return 'a message';
+  for(const s of Object.keys(hotBots)){ const w=hotBridge.seats[s] ? botBusy(hotBots[s]) : ''; if(w) return 'seat '+s+': '+w; } return '';
+}
+const hotBareOf=new Map();                                          // a stored seat's text -> it without the log, which the table has once for all
+function hotBare(json, live){ let d=live ? null : hotBareOf.get(json); if(!d){ d=JSON.parse(json||'null'); if(d){ delete d.turnLogs; delete d.curLines; delete d.stg; } if(!live){ if(hotBareOf.size>12) hotBareOf.clear(); hotBareOf.set(json, d); } } return d; }
+function hotIce(s){ const b=hotBots[s], r=hotBridge.seats[s]; return b && r ? { name:b.o.name, botDeckKey:b.o.deckName, botP:b.o.persona, debug:!!b.o.debug, deckName:r.deckName||'', ver:ElysiumBot.BOT_VERSION, lib:r.lib.slice(), crypt:r.crypt.slice(), core:botCore(b), ice:hotIced(b, s) } : null; }
+function hotIced(b, s){ try{ return botFreeze(b); }catch(e){ dbg('botFreeze', new Error('seat '+s+': '+(e && e.message || e))); return null; } }      // one bot that cannot be written down costs its memory (a fresh one takes the seat, with the same cards) and not the whole table's save
+function hotTake(ices){                                             // the whole table as one plain object that nothing at the table can change any more. ices: the bots, when they have been frozen one by one already
+  const cp=x=>x===undefined ? undefined : JSON.parse(JSON.stringify(x)), me=mySeat(), B=hotBridge, boards={}, bots={}, pubs=cp(net.boards)||{};
+  Object.keys(net.hot.boards).forEach(s=>{ boards[s]=hotBare(net.hot.boards[s]); }); boards[me]=hotBare(serializeGame(0), true); pubs[me]={ who:net.you, pub:cp(buildPub()), ts:Date.now() };
+  Object.keys(hotBots).forEach(s=>{ const F=(ices && ices[s]) || hotIce(s); if(F) bots[s]=Object.assign({}, F, { pub:(pubs[s]||{}).pub }); });
+  return { t:Date.now(), news:hotNews, me, roster:cp(net.roster), turn:net.turnSeat, no:net.turnNo, rnd:net.roundNo, mode:net.boardMode, setup:!!net.tableSetup, lay:net.tableLayout||'', end:net.matchEnd||null, game:{ began:+net.began||0, ended:+net.ended||0, endRn:net.endRn|0, timeUp:!!net.timeUp }, all:!!helperAllOn, tourn:hotTournBefore===null ? null : !!conv.tournament, cfg:cp(offlineCfg),
+    boards, pubs, open:cp(net.openHandFrom)||{}, globes:[...l4Globes.values()].map(g=>({ seat:g.seat, x:g.x, y:g.y })), log:{ turns:state.turnLogs.slice(), cur:curLines.slice() }, holds:[...hotHoldBy], tray:[...avBaseline], qr:[...qrPhasePlayed], stg:stgPack(), sweep:cp(hotSweep)||null,
+    bridge:{ cfg:cp(B._cfg), tally:cp(B.tally), out:cp(B._out), vp:cp(B._vp), outAt:cp(B._outAt), zeroAt:cp(B._zeroAt), actAt:B._actAt||0, botcfg:cp(B.botcfg), setup:!!B._tableSetup, lay:B._tableLayout||'', mode:B._boardMode||'', mail:B._q.map(q=>[q.seat, q.txt]) }, bots };
+}
+function hotLook(){                                                 // nothing has moved for a moment: is there a whole table to keep? The bots are frozen one at a time, with room for the page to paint between them
+  hotLookT=null; if(!localTable || autoSaveMode==='off' || hotTutor() || !Object.keys(hotBots).length || (hotKept && hotKept.news===hotNews)) return;
+  const now=Date.now(), later=ms=>{ hotLookT=setTimeout(hotLook, ms); }, wait=Math.max(HOT_QUIET-(now-Math.max(hotStirAt, ...Object.keys(hotBridge.seats).map(s=>hotBridge.seats[s].lastAt||0))), hotKept ? HOT_GAP-(now-hotKept.t) : 0);
+  if(wait>0){ later(wait+20); return; } if(hotBusy()){ later(HOT_QUIET); return; }
+  const n0=hotNews, ices={}, S=Object.keys(hotBots), next=()=>{ hotLookT=null; if(!localTable) return; if(hotNews!==n0 || hotBusy()){ later(HOT_QUIET); return; }
+    try{ if(S.length){ const s=S.shift(); ices[s]=hotIce(s); hotLookT=setTimeout(next, 30); } else { hotKept=hotTake(ices); if(hotLate) hotSave(); } }catch(e){ dbg('hotLook', e); } }; next();
+}
+function hotMoment(seat, to, opts, turn){                           // the bots' round is about to give this seat the turn: a whole moment, and the round goes on from here
+  hotSweep={ from:seat-1, to:to|0, turn:turn|0, kind:_passBusy ? 'pass' : opts && opts.skipCounterFor ? 'open' : 'hand', skip:(opts && opts.skipCounterFor)|0 }; if(!localTable || !net.hot || autoSaveMode==='off' || hotTutor()) return;
+  try{ if(!hotBusy()) hotKept=hotTake(); }catch(e){ dbg('hotMoment', e); }
+  const W=hotLaid && hotLaid.seats[seat]; if(W && !W.done){ W.at=Date.now(); setTimeout(()=>hotSilent(seat, W), HOT_SILENT); }
+}
+function hotPast(seat){ if(hotSweep) hotSweep.from=seat; const W=hotLaid && hotLaid.seats[seat]; if(W) W.done=true; }   // it has passed: the round goes on after it
+/* ---- into the browser and out of it ---- */
+function hotHead(s){ try{ const i=String(s||'').indexOf('\n'), h=i>0 ? JSON.parse(s.slice(0, i)) : null; return h && h.hot>0 ? h : null; }catch(e){ return null; } }   // the first line of an entry: what the start card needs to say what it is, without opening the rest
+function hotRead(s){                                                // -> { h, E } or { h, why: 'cut' | 'newer' }
+  const h=hotHead(s); if(!h) return { h, why:'cut' }; if(h.hot>HOT_V) return { h, why:'newer' }; const z=s.slice(s.indexOf('\n')+1); if(z.length!==h.n || lzSum(z)!==h.sum) return { h, why:'cut' };
+  try{ const E=JSON.parse(lzOpen(z)); if(E && Array.isArray(E.roster) && E.roster.every(p=>p && p.seat>0) && E.boards && E.pubs && E.log && E.roster.some(p=>!p.bot && E.boards[p.seat])){
+    const twins=hotApart(E.roster).length; E.roster.forEach((p, i)=>{ [twins ? (E.cfg||[])[i] : null, ((E.bridge||{}).cfg||[])[i], (E.bots||{})[p.seat]].forEach(x=>{ if(x) x.name=p.name; }); if(twins && E.pubs[p.seat]) E.pubs[p.seat].who=p.name; });      // one name to a seat for all who ask: two of one name, or a field that was left empty, from a table that was laid before these were put right
+    return { h, E }; } }catch(e){ dbg('hotRead', e); } return { h, why:'cut' };
+}
+function hotSaved(){                                                // the tables of this screen that are in this browser, the newest first: [{ key, h }]. h.gone: the page went on after the moment that was saved
+  const L=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(hotKeyed(k)) L.push({ key:k, h:hotHead(localStorage.getItem(k)) }); } }catch(e){} return L.sort((a, b)=>((b.h||{}).t||0)-((a.h||{}).t||0));
+}
+function hotOurs(){                                                 // is the entry this page's own, as it last wrote or opened it? A second page of this browser can have opened the same table
+  try{ const s=tableKey ? localStorage.getItem(tableKey) : null, h=s && hotHead(s); return !s || !h || h.by+' '+h.w===hotSeen; }catch(e){ return true; }
+}
+function hotName(){ for(let n=0;;n++){ const k=HOT_KEY+(Date.now()+n).toString(36)+'-'+_hotPage.slice(-4); try{ if(localStorage.getItem(k)===null) return k; }catch(e){ return k; } } }   // a name nobody has
+/* What became of the last save of this table, for whoever is about to promise something: how 'now' -- it lies in the browser as it stands (in a bot's turn: as that turn began) | 'old' -- only an older copy does, from t | '' -- none.
+   why it is not 'now': 'full' | 'shut' (the browser lets the page keep nothing) | 'off' | 'wait' (the bots are only sitting down) | 'over' | 'tour' (the tutorial's table, which has its own snapshots) */
+let hotDid={ how:'', why:'wait', t:0 };
+const HOT_WHY={ full:'this browser\u2019s storage is full', shut:'this browser does not let the page keep anything', off:'Autosave is off', wait:'the bots are still sitting down' };
+function hotNot(why){ hotDid={ how:'', why, t:0 }; try{ const h=hotKeyed(tableKey) && hotHead(localStorage.getItem(tableKey)); if(h){ hotDid.how='old'; hotDid.t=h.t||0; } }catch(e){} return false; }
+function hotKeep(){                                                 // the table on the screen into the browser, now. -> what came of it. Asked before anybody says that a table is kept
+  if(!localTable || tutGameLive || !net.hot || net.hot.tut) hotDid={ how:'', why:'tour', t:0 }; else if(autoSaveMode==='off' && !stgEnded()) hotNot('off'); else hotSave(true); return hotDid;
+}
+function soloKeep(){                                                // the same answer for a game of one's own
+  const key=saveKey()||SAVE_KEY, t0=Date.now(); if(autoSaveMode!=='off'){ saveDirty=true; flushSave(); } let d=null; try{ d=JSON.parse(localStorage.getItem(key)||'null'); }catch(e){ return { how:'', why:'shut', t:0 }; }
+  const t=d ? +d.t||0 : 0; return autoSaveMode!=='off' && t>=t0 ? { how:'now', why:'', t } : { how:d ? 'old' : '', why:autoSaveMode==='off' ? 'off' : 'full', t };
+}
+function hotNotSaid(k, it){ return !HOT_WHY[k.why] ? '' : (k.why==='off' ? 'Autosave is off, so '+it+' is not saved as it stands now.' : it.charAt(0).toUpperCase()+it.slice(1)+' could not be saved: '+HOT_WHY[k.why]+'.')+(k.how==='old' ? ' Resume has an older copy, from '+hotWhen(k.t)+'.' : ''); }
+function hotLostSaid(k, it){ return k && (k.how==='old' || k.why==='full' || k.why==='shut') ? hotNotSaid(k, it) : ''; }       // ... to somebody who has left it already: only what they do not know
+function hotCan(){ try{ localStorage.setItem('elysium.try', 'x'.repeat(20000)); localStorage.removeItem('elysium.try'); return ''; }catch(e){ return !isQuotaErr(e) ? 'shut' : saveStale('').length ? '' : 'full'; } }      // '' = the browser has room for a table, or will have it when an old one goes
+function hotForget(){ try{ if(hotKeyed(tableKey) && hotOurs()) localStorage.removeItem(tableKey); }catch(e){} hotWrote=null; hotSeen=''; }
+function hotSave(anyway){                                           // the table as it is, or the last whole one, into its entry. anyway: also while a tutorial is about to take this table over
+  if(!localTable || !net.hot || (!anyway && hotTutor())) return hotNot('tour'); if(!anyway) net.hot.tut=false; if(stgEnded()){ hotForget(); hotKept=null; return hotNot('over'); }   // over: nothing to come back to
+  try{ if(!hotBusy()) hotKept=hotTake(hotKept && hotKept.news===hotNews ? hotKept.bots : null); }catch(e){ dbg('hotTake', e); try{ onClientError('hotseat-save: '+(e && e.message || e), 'autosave', 0, 0, e && e.stack); }catch(_e){} }      // the bots of a moment ago, when nobody has said a word since: they are the dear part of it
+  const E=hotKept; if(!E) return hotNot('wait'); if(hotKeyed(tableKey) && !hotOurs()){ tableKey=''; hotWrote=null; }           // the other page's table is not written over: this one goes on under a name of its own
+  _hotPage=_hotPage||Date.now().toString(36); const key=hotKeyed(tableKey) ? tableKey : hotName();                  // the table has a name when it lies there under it, and not before
+  const w=Date.now(), late=E.news!==hotNews, put=keep=>{                                                             // late: an older moment than now. Asked here, because making room can write a line of its own
+    if(!hotWrote || hotWrote.E!==E || hotWrote.keep!==keep) hotWrote={ E, keep, z:lzPack(JSON.stringify(keep===Infinity ? E : Object.assign({}, E, { log:{ turns:keep ? E.log.turns.slice(-keep) : [], cur:E.log.cur } }))) };
+    localStorage.setItem(key, JSON.stringify({ hot:HOT_V, app:VERSION, t:E.t, w, by:_hotPage, who:E.roster.map(p=>[p.name, p.bot ? 1 : 0, p.out ? 1 : 0]), rnd:E.rnd, no:E.no, gone:late ? 1 : 0, n:hotWrote.z.length, sum:lzSum(hotWrote.z) })+'\n'+hotWrote.z); tableKey=key; hotSeen=_hotPage+' '+w; hotDid={ how:'now', why:'', t:E.t }; };
+  hotLate=late;                                                     // an older moment: the one of now follows as soon as the table is whole (hotLook), and waits for no other occasion
+  try{ put(Infinity); return true; }catch(err){ if(isQuotaErr(err)) return saveQuotaRescue(put) || hotNot('full'); if(String(err && err.name||'')!=='SecurityError'){ try{ onClientError('autosave: '+(err && err.message||err), 'autosave', 0, 0, err && err.stack); }catch(_e){} } if(!_saveFullTold.shut){ _saveFullTold.shut=true; toast('This table cannot be saved: '+HOT_WHY.shut+'.', 7000); } return hotNot('shut'); }      // once, as for a full storage: the log said it as the table began, and a log is not always open
+}
+function hotEnd(){ hotDid={ how:'', why:'wait', t:0 }; clearTimeout(hotLookT); hotLookT=null; hotLate=false; hotKept=hotWrote=hotSweep=hotOn=hotLaid=null; hotSeen=''; hotSpawning=false; hotBareOf.clear(); }   // this table has gone from the screen
+function hotAside(){                                                // the table on the screen makes room, or the tutorial goes on with it: it is saved as it stands now, and its entry is nobody's to write or take away from here on. -> what Resume has of it (hotDid)
+  const k=hotKeep(); if(k.why==='tour') return k; tableKey=''; net.hot.tut=true; hotEnd(); return k;
+}
+function hotOwn(){ if(localTable && net.hot && !hotTutor()){ net.hot.tut=false; scheduleSave(); } }                    // a chapter has let go of the table on the screen ('Feel free to keep playing'): it is the reader's own from here on, and is saved and asked about like any other. End tutorial does not come this way: that table goes
+async function hotLeaveAsk(){                                       // the menu's Leave seat at a table on one screen -> 'aside' | 'gone' | '' (nobody leaves). Who only stops for tonight must not lose the evening, so that answer is the red one. Without a copy to keep there is one way to leave
+  const k=hotTutor() ? { how:'', why:'tour' } : hotKeep(), ask=async (message, okText)=>{ const r=await uiDialog({ kind:'choose', title:'Leave the table', message, okText, altText:'End it for good' }); return r==='ok' ? 'aside' : r==='alt' ? 'gone' : ''; };      // it is saved first, and asked for afterwards: 'put it aside' is offered only when it lies there
+  if(k.how==='now') return ask('Put this table aside and go on with it another time, or end it for good? A table that is put aside waits under Resume on the start card.'+(Date.now()-k.t>60000 ? ' It is kept as it stood at '+new Date(k.t).toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' })+'.' : ''), 'Put it aside');      // a bot has been in the middle of something since then
+  if(k.how==='old') return ask(hotNotSaid(k, 'this table')+' Leave it all the same?', 'Leave, and keep the older copy');
+  return await uiConfirm(HOT_WHY[k.why] && k.why!=='off' ? hotNotSaid(k, 'this table')+(k.why==='full' ? ' Old decks, or an old table under Resume, can be removed to make room.' : '')+' If you leave now, it is gone. Leave it all the same?' : 'Leave the current game?', 'Leave the table') ? 'gone' : '';
+}
+function hotShift(x, d, at){                                        // every time in it moves by d ms: a number of the month before the moment it was taken, or the day after, is a time
+  if(!d) return x; const lo=at-30*86400000, hi=at+86400000, go=o=>{ if(Array.isArray(o)){ for(let i=0;i<o.length;i++){ const v=o[i]; if(typeof v==='number'){ if(v>lo && v<hi) o[i]=v+d; } else if(v && typeof v==='object') go(v); } } else for(const k of Object.keys(o)){ const v=o[k]; if(typeof v==='number'){ if(v>lo && v<hi) o[k]=v+d; } else if(v && typeof v==='object') go(v); } };
+  if(x && typeof x==='object') go(x); return x;
+}
+/* ---- the way back ---- */
+function hotWhen(t){ try{ return t ? new Date(t).toLocaleString(undefined, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : ''; }catch(e){ return ''; } }
+function hotNames(h){ const L=(h.who||[]).map(x=>String(x[0]||'')+(x[1] ? ' (bot)' : '')); return L.length>1 ? L.slice(0, -1).join(', ')+' and '+L[L.length-1] : L.join(''); }
+async function hotChoose(S){                                        // Resume, with a table of this screen among what is saved: which one? With only one saved it is that one. -> { key } | 'seat' | 'solo' | null
+  for(;;){
+    const T=j=>{ try{ return +JSON.parse(j).t||0; }catch(e){ return 0; } }, round=h=>'Round '+(h.rnd||1)+' \u00b7 Turn '+(h.no||1), saved=t=>t ? 'saved '+hotWhen(t) : '';
+    const rows=S.hot.map(x=>x.h ? { val:{ key:x.key }, t:x.h.t, head:hotNames(x.h), sub:['This screen', round(x.h), saved(x.h.t)].filter(Boolean).join(' \u00b7 '), drop:{ drop:x.key } } : { val:{ key:x.key }, t:0, head:'A table on this screen', sub:'It was not saved whole and cannot be opened.', drop:{ drop:x.key } });
+    if(S.seat) rows.push({ val:'seat', t:T(S.seat), head:'Your seat at \u201c'+S.at.room+'\u201d', sub:['Online, as '+S.at.name, saved(T(S.seat))].filter(Boolean).join(' \u00b7 ') }); if(S.solo) rows.push({ val:'solo', t:T(S.solo), head:'A game of your own', sub:saved(T(S.solo)).replace(/^s/, 'S') });
+    if(!rows.length) return null; if(rows.length===1 && !S.asked) return rows[0].val; rows.sort((a, b)=>b.t-a.t);
+    const r=await uiDialog({ kind:'pick', title:'Resume', message:'This browser has saved more than one table. Which one?', rows }); if(!r || !r.drop) return r||null;
+    const x=S.hot.find(y=>y.key===r.drop); if(await uiConfirm('Remove '+(x && x.h ? 'the table of '+hotNames(x.h) : 'this table')+' from this browser? It cannot be brought back.', 'Remove a saved table')) try{ localStorage.removeItem(r.drop); }catch(e){} S=Object.assign(savedTables(), { asked:true }); syncWelcome();
+  }
+}
+async function hotWho(E){                                           // several people at one screen: who takes the chair? Asked before anything is laid, so nobody's hand has been on the page. -> a seat, or 0
+  const L=E.roster.filter(p=>p && !p.bot && E.boards[p.seat]); if(L.length<2) return (L[0]||{}).seat|0; const S=E.sweep, up=L.filter(p=>!p.out), nx=!S ? E.turn : S.kind==='hand' ? S.turn : (up.find(p=>p.seat>=S.to)||up[0]||{}).seat;      // whose turn comes: the one the round was on its way to, or, when they are out by now, the next
+  const r=await uiDialog({ kind:'pick', title:'Who sits down first?', message:'Choose who is at the screen now. Only that player\u2019s hand can be opened. It lies covered until then.', rows:L.map(p=>({ val:p.seat, col:p.seat, head:p.name, sub:p.out ? 'Out of the game' : p.seat===nx ? (S ? 'Next, when the bots have played' : 'Their turn') : 'Seat '+p.seat })), first:Math.max(0, L.findIndex(p=>p.seat===nx)) }); return r|0;
+}
+async function hotOpen(key){                                        // -> true when the table lies there again
+  let s=null; try{ s=localStorage.getItem(key); }catch(e){} if(!s){ toast('Save not found \u2014 it may have been cleared.'); syncWelcome(); return false; } const R=hotRead(s), E=R.E;
+  if(R.why==='newer'){ await uiAlert('This table was saved by a newer version of Elysium (v'+(R.h.app||'?')+'). Reload the page to get that version, and press Resume again. The table is kept.', 'Resume'); return false; }
+  if(!E){ if(await uiConfirm('This table was not saved whole, and it cannot be opened. Remove it from this browser?', 'Resume')){ try{ localStorage.removeItem(key); }catch(e){} syncWelcome(); } return false; }
+  const seat=await hotWho(E); if(!seat) return false; let res=null;
+  if(Object.keys(E.bots||{}).length){ try{ res=await hotLoadBotRes(); }catch(e){ await uiAlert('Could not load the bot files ('+(e && e.message || e)+'), and this table has bots. Place elysium-bot.js and '+(location.protocol==='file:' ? 'elysium-cardfx.js' : 'elysium-cardfx.json')+' beside the client, and press Resume again. The table is kept.', 'Bot files missing'); return false; } }
+  if(inRoom() || localTable){ toast('Leave the table you are at first.'); return false; }                              // the page has moved on while the question stood
+  if(uiLite()){ uiSetMode('full', { force:true, quiet:true }); toast('A table on one screen runs in Full mode \u2014 switched.', 3600); }
+  try{ hotLay(E, R.h, seat, res, key); return true; }
+  catch(err){ dbg('hotLay', err); tableKey=''; try{ onClientError('resume-hotseat: '+(err && err.message || err), 'autosave', 0, 0, err && err.stack); }catch(e){} try{ leaveHotseat({ gone:true }); }catch(e){} uiAlert('The table could not be laid again. It is kept in this browser.', 'Resume'); return false; }      // why: in the report, which has the page's own words for it
+}
+function hotLay(E, h, seat, res, key){                              // the whole table, in one go: nothing is painted or said to a bot before all of it lies there
+  const cp=x=>x==null ? x : JSON.parse(JSON.stringify(x)), was=E.t, B=hotBridge, X=E.bridge||{}, people=E.roster.filter(p=>p && !p.bot).length; if(net.status==='re') mpAbandonReconnect(); else mpDropWait();
+  feltTake(key); hotEnd(); hotSeen=h.by+' '+h.w; board.classList.remove('l0mode'); passBusyReset(); hotShift(E, Date.now()-was, was);   // what lay here is saved under its own name first
+  hotBotsTeardown(); hotHoldBy.clear(); _hotPubSent={}; _openHandSent={}; _ohSeen=null; ohUnpin(); _ohInspect=null; clearL4Globes(); localTable=true; tutGameLive=false;
+  net.boardMode=E.mode==='classic' ? 'classic' : 'structured'; net.tableSetup=!!E.setup; net.setupSpots=null; net.tableLayout=E.lay==='large' ? 'large' : ''; tableLayoutSync(false);
+  net.room='Hotseat'; net.roster=cp(E.roster); net.you=net.roster.find(p=>p.seat===seat).name; errNote({ players:net.roster }); net.turnSeat=E.turn|0; net.turnNo=E.no|0; net.roundNo=(E.rnd|0)||1; net.matchEnd=E.end||null;
+  { const G=E.game||{}; net.began=+G.began||0; net.ended=+G.ended||0; net.endRn=G.endRn|0; net.timeUp=!!G.timeUp; }                      // how long the game has been going, and whether its time was called
+  net.boards=cp(E.pubs); delete net.boards[seat]; net.hot={ boards:{}, undo:{} }; Object.keys(E.boards).forEach(s=>{ if(E.boards[s]) net.hot.boards[s]=JSON.stringify(E.boards[s]); }); net.openHandFrom=cp(E.open)||{};
+  const cfg=Array.isArray(E.cfg) && E.cfg.length===net.roster.length ? E.cfg : []; offlineCfg=net.roster.map((p, i)=>Object.assign({ name:p.name, deckIdx:-1, botP:p.bot ? HOT_BOT_PERSONA : null }, cp(cfg[i]))); helperAllOn=!!E.all; if(E.tourn!==null && E.tourn!==undefined) hotTournSession(E.tourn); applyHelper(); syncHelperUI();
+  restoreGame(JSON.stringify(Object.assign({}, E.boards[seat], { turnLogs:E.log.turns, curLines:E.log.cur })), { silent:true }); stgUnpack(E.stg); avBaseline=new Set(E.tray||[]); (E.qr||[]).forEach(x=>qrPhasePlayed.add(x));
+  B.reset(cp(X.cfg)||[]); B.tally=cp(X.tally)||null; B._out=cp(X.out)||{}; B._vp=cp(X.vp)||{}; B._outAt=cp(X.outAt)||{}; B._zeroAt=cp(X.zeroAt)||{}; B._actAt=+X.actAt||0; B.botcfg=cp(X.botcfg)||null; B._tableSetup=!!X.setup; B._tableLayout=X.lay||''; if(X.mode) B._boardMode=X.mode;
+  (E.holds||[]).forEach(n=>hotHoldBy.add(n)); if(res) hotLaid={ res, seats:{} };
+  Object.keys(E.bots||{}).forEach(s=>{ const F=E.bots[s]; hotLaid.seats[s]={ F, at:0, done:false }; try{ hotBots[s]=botThaw(+s, F, res); }catch(e){ hotTakeOver(+s, F, res, e && e.message || 'it does not fit'); hotLaid.seats[s].done=true; } });
+  (X.mail||[]).forEach(q=>{ const r=B.seats[q[0]]; if(r){ B._q.push({ seat:q[0], r, txt:String(q[1]) }); B._arm(); } });                       // what was on its way to a bot at that moment
+  layout(); updateHotHud(); updatePhaseGlow(); renderStats(); switchView(baseView()); (E.globes||[]).forEach(g=>{ const k=l4Globes.get(g.seat); if(k && Number.isFinite(g.x) && Number.isFinite(g.y)){ k.x=g.x; k.y=g.y; placeL4Globe(k); } });      // the globes, where they stood
+  if(people>1){ if(!rimOn()) setL2Dock(false); else { rimUp=null; rimPinHand=false; rimPinUI(); board.classList.add('handveil'); } }   // as when the device changes hands: a hand is turned up by the player who reaches for it
+  updateRoomBar(); updateTurnText(); hotHoldSync(); startMatchClock(); if(Object.keys(hotBots).length) hotBotBtnShow(true); renderAltIfOpen(); updateSelVisual(); if(!stgAct()) stgSweep(); stgKick();      // stgSweep: what was on its way to the ash heap goes on its way
+  const S=E.sweep, up=(net.roster.find(p=>p.seat===hotNextBot(S))||{}).name;
+  log('<span class="sysline">The table is back, as it stood on '+esc(hotWhen(was))+' ('+turnLabel()+').'+(h.gone ? ' While a bot is in the middle of something the table cannot be saved, so what was played after that is gone.' : '')+(up ? ' <b>'+esc(up)+'</b> begins their turn.' : '')+'</span>', true);
+  toast('The table is back: '+turnLabel()+'.', 3200); hotGoOn(S);
+}
+function hotNextBot(S){                                             // whose turn the bots' round gives next; 0: it is over. A person who is out is no end of it, the round goes on behind their chair (passNow); one by hand passes everybody and ends where it began
+  const n=(hotBridge._cfg||[]).length; for(let k=1;S && k<=n;k++){ const s=((S.from-1+k)%n+n)%n+1, out=stgOut(s); if(S.kind==='hand' ? s===S.to : !out && !((net.roster||[]).find(p=>p.seat===s)||{}).bot) return 0; if(!out && hotBridge.seats[s]) return s; } return 0;
+}
+function hotGoOn(S){                                                // the round of the bots goes on where it stood; without one it is somebody's turn, and that has gone on already
+  if(!S){ if(net.turnSeat===mySeat() && state.phase<0 && !stgOut(mySeat())) startYourTurn(); return; }
+  if(S.kind==='open'){ hotRunBotTurns(S.from, S.to, { skipCounterFor:S.skip, turn:S.turn }).then(()=>hotFirstHumanTurn(S.to), ()=>{}); return; }
+  if(S.kind==='hand'){ hotRunBotTurns(S.from, S.to, { turn:S.turn }).catch(()=>{}); return; }
+  const id=++_passSeq; _passBusy=id; hotOn=S; passNow().catch(e=>dbg('hotGoOn', e)).then(()=>{ if(_passBusy===id) _passBusy=0; stgKick(); });
 }
 /* ======================= v2.6.139: THE BOT TEMPO (spec-bot-tempo-2026-09-27) ==========================
    The players' main complaint about bots was the WAIT: every block, reaction, vote and combat step a bot
@@ -16202,7 +16546,7 @@ function avrResolve(){ if(!avr.mode) return;
   const wasBlock = avr.mode==='block';
   const wasFree = avr.mode==='free';   // v2.6.37: the bare fallback counter has no card-play semantics either -- treat it exactly like Block, wire included (shared, like every other resolver)
   const _tot=avr.mode==='combat' ? cmbTotals() : null;   // v2.6.135: the combat line sums EVERY round's damage dealt (normal + aggravated + each-round), not the last round's
-  const _vline=_tot ? AVR_DEFS.combat.line(_tot.a, _tot.b) : AVR_DEFS[avr.mode].line(avr.a|0, avr.b|0);
+  const _vline=_tot ? AVR_DEFS.combat.line(_tot.a|0, _tot.b|0) : AVR_DEFS[avr.mode].line(avr.a|0, avr.b|0);
   if(avr.mode==='combat') cmbWatch(Object.assign({}, avr), avrFresh(null), true);   // v2.6.129: resolving straight out of Strike / Damage logs what my side takes (Johan: automatic, no extra buttons)
   log(_vline);               // one fixed-format line to the whole table (mpRelay) -- the Trainbot's structured diet
   maybeVerdictPulse(_vline, net.you||state.playerName||'You', mySeat());   // v2.6.30: the resolver sees the pulse too
@@ -16316,7 +16660,7 @@ function cmbLogTaken(st){   // my own combatant only -- every client logs its ow
   if(!inc && (v.lost || v.got)){ _cmbDone=(_cmbDone+'|'+key).slice(-200); try{ stgWound(c, v); }catch(_e){ dbg('stgWound', _e); } return; }   // v2.6.193: a steal alone
   if(!inc){ if(st.ce) _cmbDone=(_cmbDone+'|'+key).slice(-200); return; }   // nothing came in -- nothing to report. v2.6.134: after a combat-ends strike the round's damage is HANDLED -- a later write (a bot striking anyway, stepping ph back to 4 -> 5) must not produce a line
   _cmbDone=(_cmbDone+'|'+key).slice(-200);
-  log(CMB_LINE.taken(cardRefCap(c), v.net, v.burn, v.left, v.wounded, v.burned));
+  log(CMB_LINE.taken(cardRefCap(c), v.net|0, v.burn|0, v.left|0, v.wounded, v.burned));
   try{ stgWound(c, v); }catch(_e){ dbg('stgWound', _e); }   // v2.6.193: ...and the board follows the line
 }
 function cmbSend(f){ if(net.spect || (!inRoom() && !hotBotsSeated())) return; const m=Object.assign({ t:'tally', mode:'combat' }, f); if(inRoom()) mpSend(m); else hotTallySend(m); }   // PARTIAL: srv-2.6.39 / hotBridge keep every field this write does not carry
@@ -16734,6 +17078,36 @@ function stgFightAgain(){                                                       
 }
 function stgTurnChange(){ const s=stgTurn(); if(s!==stg.turn){ stg.turn=s; stg.pend=null; stgFeed(s, { k:'turn', seat:s }); } }
 function stgReset(){ stg.st=RULES.fresh(); stg.later={}; stg.seat=0; stg.at=null; stg.turn=0; stg.tm=null; stg.pend=null; stg.over=null; stg.done={}; stg.deed=null; stg.used=[]; stg.wait=[]; stg.left=stg.bring=stg.nev=null; stg.mods=stg.due=stg.hit=stg.nonagg=stg.nonaggBy=stg.told=null; stgKick(); }
+/* v2.6.201: the Stage over a reload. stgPack(): what it knows as plain JSON -- the engine's state, this seat's bookkeeping, what waits for the others behind this
+   screen, the shared counters with what this screen remembers of the combat, and the marks on my cards that no save has. A card is its id.
+   stgUnpack(o) takes it back: it sets fields and paints, and runs no bookkeeping. What it does not know, or cannot read, is a blank Stage and never an error.
+   It is only ever read from this browser's own entries, never from a file that is opened (restoreGameNow, opts.file): a file can be anybody's, and some of this
+   is ready-made lines.
+   Not kept: what is painted, what lasts no longer than a message, and Undo. The small clocks: the outcome line and the window after an action run on for what is
+   left of them; what presses a button by itself after a wait ('Any blocks?', a Pass for a bot, 'to the strikes') begins its wait again. */
+const STG_NOT=new Set('html htmlAt hand marked discardEl deckN deckK low hs pm q overT who res again need soft wrote ib lone bv far going'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
+function stgPack(){
+  try{
+    const o={}, ids={}, at=new Map([[ids, [null,'c']]]), marks={}, tp={}; state.cards.forEach(c=>{ ids[c.id]=c; at.set(c, [ids, c.id]); const m={}; STG_MARKS.forEach(k=>{ if(c[k]!==undefined && c[k]!==null && c[k]!=='') m[k]=c[k]; }); if(Object.keys(m).length) marks[c.id]=m; });
+    Object.keys(stg).forEach(k=>{ if(!STG_NOT.has(k)) o[k]=stg[k]; }); o.st=stgS(); o.used=(stg.used||[]).concat(...(stg.going||[]));   // going: on their way to the ash heap in a second, and still on the table
+    if(stg.over) o.over={ n:stg.over.n, at:stg.over.at, ph:stg.over.ph }; o.notes=(stg.notes||[]).map(x=>Object.assign({}, x, { undo:false })); Object.keys(stg.tp||{}).forEach(k=>{ const p=stg.tp[k]; if(p && (!p.e || undoStack.indexOf(p.e)>=0)) tp[k]={ turn:p.turn }; }); o.tp=tp;
+    o.nudge=stg.nudge && stg.nudge.said ? stg.nudge : null; if(stg.sticky) o.sticky=Object.assign({}, stg.sticky, { at:0 });
+    return JSON.parse(JSON.stringify({ v:1, s:icePack(o, at), avr, cmb:{ n:_cmbSerial, base:_cmbBase, snap:_cmbSnap, done:_cmbDone, act:_cmbLastAct, blk:_cmbLastBlock, hist:_cmbHist, und:_actUndir, bl:_avrLastBleed, blc:_avrBleedCid, on:bleedIn }, marks }));
+  }catch(e){ dbg('stgPack', e); return undefined; }
+}
+function stgUnpack(o){                                                            // -> true when the Stage stands as it stood
+  const q=stg.q, bare=x=>{ clearTimeout(stg.overT); Object.keys(stg).forEach(k=>{ delete stg[k]; }); Object.assign(stg, { st:null, turn:0, tm:null, pend:null, over:null, notes:[], done:{}, owed:[], used:[], html:'', need:null }, x, { q }); }, is=(x, t)=>!!x && typeof x===t;
+  try{
+    if(!is(o, 'object') || o.v!==1 || !is(o.s, 'object') || !is(o.avr, 'object')) throw new Error('unknown'); const ids={}; state.cards.forEach(c=>{ ids[c.id]=c; });
+    const s=iceMelt(o.s, { c:ids }, null, true), S=s && s.st, a=S && S.act, C=o.cmb||{}, T=stgT(); if(!is(S, 'object') || !(S.n>=0) || !Array.isArray(S.did)) throw new Error('no state');
+    if(a && (!(a.n>0) || typeof a.step!=='string' || ![a.tg, a.order, a.log].every(Array.isArray) || !is(a.no, 'object') || (a.step==='fight' && !(a.fight && a.fight.a && a.fight.b)) || (a.step==='vote' && !(a.ref && Array.isArray(a.ref.votes))) || !T.name[a.by])) throw new Error('no action of this table');
+    ['notes','used','wait','plays','offs'].forEach(k=>{ if(s[k]!==undefined && s[k]!==null && !Array.isArray(s[k])) delete s[k]; }); bare(s); avrSendCancel(); avr=Object.assign(avrFresh(null), o.avr); if(!is(avr.duel, 'object')) avr.duel={};
+    _cmbSerial=C.n|0; _cmbBase=C.base||null; _cmbSnap=C.snap||null; _cmbDone=String(C.done||''); _cmbLastAct=C.act||null; _cmbLastBlock=C.blk||null; _cmbHist=Array.isArray(C.hist) ? C.hist : []; _actUndir=!!C.und; _avrLastBleed=C.bl|0; _avrBleedCid=C.blc||null; bleedIn=C.on||null;
+    state.cards.forEach(c=>{ const m=(o.marks||{})[c.id]||{}; STG_MARKS.forEach(k=>{ if(m[k]!==undefined) c[k]=m[k]; else delete c[k]; }); });      // what a card had, and no more: a restore stamps some of them as it goes
+    if(stg.over){ const left=ms=>{ const t=ms-(Date.now()-stg.over.at); if(t>0) stg.overT=setTimeout(stgKick, t+50); }; left(STG_AFTER_MS); left(STG_OVER_MS); }
+    stgModel(); avrRender(); return true;                                         // can it be shown? Else it is blank
+  }catch(e){ if(o) dbg('stgUnpack', e); bare(null); stgReset(); return false; }
+}
 
 function stgRushStealth(name, who, tg){ const t=((cardInfo && cardInfo.get(norm(name)))||{}).text, his=who && /Vampire/.test(stgTypes(name).join()) && !stgSame({ name }, { name:who }), r=t && ((his && RULES.rushedBy(t, name)) || RULES.rushes(t, true) || RULES.rushedBy(t, name) || RULES.rushAll(t)); return r ? stgRushSt(r, tg && stgCard(tg.seat, null, tg.name), tg && tg.seat) : 0; }   // a rush a card in play allows: 'as a +1 stealth (D) action'. who: the minion that rushes -- by another vampire's text it does what that one lets others do, not what it does itself
 function stgActStealth(name, md){                                                  // the stealth an action card's action starts with: what it prints, else the action's own default (null: a card whose level nobody named)
@@ -16794,8 +17168,8 @@ function stgTakeEdge(){                                                         
   pushUndo(); state.edge=true; updateEdge(); edgeTakeover(); log('<b>'+esc(stgMyName())+'</b> takes <b>the Edge</b>'+(from ? ' from <b>'+esc(from)+'</b>' : '')+'.'); schedulePush(); return true;
 }
 function stgSweep(delay){                                                         // the used cards of mine go to the ash heap -- or out of the game, when they say so -- when what they were played in is over. At a hotseat another player's wait until that one sits down again
-  const me=stgMe(), L=(stg.used||[]).filter(x=>x.seat===me); stg.used=(stg.used||[]).filter(x=>x.seat!==me); if(!L.length || !stgAuto()) return;
-  const go=()=>{ if(stgMe()!==me){ stg.used=(stg.used||[]).concat(L); return; } const n=[], out=[], names=A=>A.length<2 ? A.join('') : A.length>4 ? A.slice(0,3).join(', ')+' and '+(A.length-3)+' more' : A.slice(0,-1).join(', ')+' and '+A[A.length-1]; L.forEach(x=>{ const c=state.cards.get(x.id); if(!c || c.zone!=='ready' || c.host || c.kind==='crypt' || (c.attached||[]).length || !move(c, x.to==='gone' ? 'burned' : 'ash', {})) return; (x.to==='gone' ? out : n).push(cardRef(c)); });   // no step of its own: Undo takes back the last thing that mattered, and the card is on the table again with it
+  const me=stgMe(), L=(stg.used||[]).filter(x=>x.seat===me); stg.used=(stg.used||[]).filter(x=>x.seat!==me); if(!L.length || !stgAuto()) return; (stg.going=stg.going||[]).push(L);   /* v2.6.201: a reload in this second finds them (stgPack) */
+  const go=()=>{ stg.going=(stg.going||[]).filter(x=>x!==L); if(stgMe()!==me){ stg.used=(stg.used||[]).concat(L); return; } const n=[], out=[], names=A=>A.length<2 ? A.join('') : A.length>4 ? A.slice(0,3).join(', ')+' and '+(A.length-3)+' more' : A.slice(0,-1).join(', ')+' and '+A[A.length-1]; L.forEach(x=>{ const c=state.cards.get(x.id); if(!c || c.zone!=='ready' || c.host || c.kind==='crypt' || (c.attached||[]).length || !move(c, x.to==='gone' ? 'burned' : 'ash', {})) return; (x.to==='gone' ? out : n).push(cardRef(c)); });   // no step of its own: Undo takes back the last thing that mattered, and the card is on the table again with it
     if(n.length || out.length){ renderAltIfOpen(); if(n.length) log(names(n)+(n.length===1 ? ' goes' : ' go')+' to the ash heap.', true); if(out.length) log(names(out)+(out.length===1 ? ' is' : ' are')+' removed from the game.', true); } };
   setTimeout(go, delay==null ? 900 : delay);
 }
@@ -17085,7 +17459,7 @@ function stgContests(){                                                         
     (x.paid ? 'The blood for this turn is paid.' : x.must ? nm(x.c)+(x.c.zone==='torpor' ? ' is in torpor' : ' has no blood')+' and must yield it in your unlock phase: '+(x.by ? 'the card is burned.' : 'no title for the rest of the game.') : '1 blood from the vampire in each of your unlock phases keeps the contest up; or it yields'+(x.by ? ', and the card is burned.' : ', and has no title for the rest of the game.')) }); }); return out;
 }
 function stgTitleFights(){                                                        // my vampires whose title is contested [rulebook:advanced-rules-contested-titles] [rulebook:title]: { c, by: the card that gives the title, R: the others, must: it can only yield (in torpor, or without blood), paid: it has paid in this unlock phase }
-  const L=[]; state.cards.forEach(c=>{ if(!c || c.faceDown || c.kind!=='crypt' || (c.zone!=='ready' && c.zone!=='torpor') || stgHalf(c)) return; const x=stgClaim(c), R=x.k ? stgRivals(c, stgMe(), x.k) : [], p=(stg.tp||{})[c.id]; if(R.length) L.push({ c, by:x.by||null, R, paid:!!p && p.turn===replTurn() && undoStack.indexOf(p.e)>=0, must:c.zone==='torpor' || !(c.blood|0) }); }); return L;
+  const L=[]; state.cards.forEach(c=>{ if(!c || c.faceDown || c.kind!=='crypt' || (c.zone!=='ready' && c.zone!=='torpor') || stgHalf(c)) return; const x=stgClaim(c), R=x.k ? stgRivals(c, stgMe(), x.k) : [], p=(stg.tp||{})[c.id]; if(R.length) L.push({ c, by:x.by||null, R, paid:!!p && p.turn===replTurn() && (!p.e || undoStack.indexOf(p.e)>=0), must:c.zone==='torpor' || !(c.blood|0) }); }); return L;
 }
 function stgContend(c, pay){                                                      // 1 blood from the vampire keeps the contest up, or it yields: then its card says so, for everybody to see, for as long as it is there (stgClaim reads it) -- and a card that gave the title is burned
   const x=stgClaim(c), e=undoStep(); if(pay){ stg.tp=Object.assign({}, stg.tp, { [c.id]:{ turn:replTurn(), e } }); stgBloodBy(c, -1, 'contests the title'); if(!stgTold(c, 'title contested')){ c.counters=(c.counters||[]).concat(['Title contested']); renderCounters(c); schedulePush(); } stgKick(); return; }
@@ -17186,7 +17560,7 @@ function stgTruth(w, a, end){                                                   
   return end ? null : undefined;
 }
 async function stgWaited(w, r){                                                   // the answer has come. What no client can know is asked, with the card's own sentence
-  const c=state.cards.get(w.cid); if(!c || c.zone!=='ready' || c.host || stgMe()!==w.seat) return; if(r===null && playHelp()){ await playUntil(()=>!_ps, 120000); const F=playFace(c.name), t=F ? RULES.said(F.text, w.md).join(' ').split(/(?<=\.)\s+/).find(x=>x.toLowerCase().indexOf(w.when.toLowerCase())>=0)||'' : ''; const x=await playSheet({ c, q:w.ask||'<b>'+esc(c.name)+'</b>: did this happen?', note:t||undefined, rows:[], no:'No', skip:{ label:'Yes', v:{ yes:1 } } }); if(!x || c.zone!=='ready' || c.host || stgMe()!==w.seat) return; r=!!x.yes; }                                                 // closed without an answer: the card stays where it lies, and is the player's to place
+  const c=state.cards.get(w.cid); if(!c || c.zone!=='ready' || c.host || stgMe()!==w.seat) return; if(r===null && playHelp()){ await playUntil(()=>!_ps, 120000); const F=playFace(c.name), t=F ? RULES.said(F.text, w.md).join(' ').split(/(?<=\.)\s+/).find(x=>x.toLowerCase().indexOf(w.when.toLowerCase())>=0)||'' : ''; const x=await playSheet({ c, q:logClean(w.ask)||'<b>'+esc(c.name)+'</b>: did this happen?', note:t||undefined, rows:[], no:'No', skip:{ label:'Yes', v:{ yes:1 } } }); if(!x || c.zone!=='ready' || c.host || stgMe()!==w.seat) return; r=!!x.yes; }                                                 // closed without an answer: the card stays where it lies, and is the player's to place
   if(!r){ stgUse(c.id, 'ash'); stgSweep(); return; } stgSettle(c, w.U, { who:w.who ? state.cards.get(w.who)||null : null, md:w.md, tg:w.tg, sure:true }, w.p);
 }
 function stgWaits(a, end){ const me=stgMe(), L=(stg.wait||[]).filter(w=>w.seat===me).map(w=>({ w, r:stgTruth(w, a, end) })).filter(x=>x.r!==undefined); if(!L.length) return; stg.wait=stg.wait.filter(w=>!L.some(x=>x.w===w)); L.filter(x=>x.r!==null).forEach(x=>stgWaited(x.w, x.r)); L.filter(x=>x.r===null).reduce((p, x)=>p.then(()=>stgWaited(x.w, null)), Promise.resolve()); }   // asked after everything that happens to an action (stgBooks); one question at a time
@@ -17289,10 +17663,10 @@ function stgTermPay(c){                                                         
   const k=stgTermsOn(c); if(!k || !stgAuto()) return; if(k.toll) undoGroup(()=>{ stgBloodBy(c, -k.toll, 'to attempt to block'); stgNote('\u2212'+k.toll+(stgIsVamp(c) ? ' blood' : ' life')+' to attempt to block', true); }); if(k.mill) discardTopLibrary();
 }
 function stgTermCost(c){ const k=stgTermsOn(c); return k && (k.toll || k.mill) ? ' ('+[k.toll ? k.toll+(stgIsVamp(c) ? ' blood' : ' life') : '', k.mill ? 'your top card' : ''].filter(Boolean).join(', ')+')' : ''; }   // ... said on the button
-function stgWrote(k, v0){ const a=stgAct(); if(a && avr.mode && (avr[k]|0)!==v0) stg.wrote={ n:a.n, t:a.tries, m:avr.mode, k, v0, v:avr[k]|0, i:a.ref ? a.ref.votes.length : 0, at:Date.now(), left:2 }; }   // a number of mine went onto the shared counters
+function stgWrote(k, v0){ const a=stgAct(); if(a && avr.mode && (avr[k]|0)!==v0) stg.wrote={ s:stgMe(), n:a.n, t:a.tries, m:avr.mode, k, v0, v:avr[k]|0, i:a.ref ? a.ref.votes.length : 0, at:Date.now(), left:2 }; }   // a number of mine went onto the shared counters
 function stgWroteKept(){                                                          // a bot writes both sides of a counter at once. One that was on its way when I wrote mine puts the old number back: mine is written again
   const w=stg.wrote, a=stgAct(); if(!w) return; if(!a || a.n!==w.n || a.tries!==w.t || avr.mode!==w.m || !w.left || Date.now()-w.at>3500){ stg.wrote=null; return; }
-  const me=stgMe(), o=w.m==='vote' ? a.ref.votes.slice(w.i).reduce((x,v)=>x+(v.seat!==me && (v.side==='for')===(w.k==='a') ? v.n : 0), 0) : 0; if((avr[w.k]|0)!==w.v0+o) return;
+  const me=w.s, o=w.m==='vote' ? a.ref.votes.slice(w.i).reduce((x,v)=>x+(v.seat!==me && (v.side==='for')===(w.k==='a') ? v.n : 0), 0) : 0; if((avr[w.k]|0)!==w.v0+o) return;
   avr[w.k]=w.v+o; w.left--; avrRender(); avrPush();
 }
 function stgBotVerdict(a){                                                         // the side that is behind is a bot and it waits for my last word, and I -- the side ahead -- have nothing I may add. My word is Pass: the bot weighs its own cards first and then declares the verdict. Only if it never does, the counters decide
@@ -17888,7 +18262,8 @@ function stgStrikeOnWay(o, seat, lab){                                          
 }
 function stgFightAsk(a, T, me){
   const X=stgFightSide(a, me); if(avr.mode!=='combat'){ const w=T.bot[X.a.seat] ? X.a.seat : T.bot[X.b.seat] ? X.b.seat : 0; if(w && X.me!=='a') return Object.assign(stgWaitFor([w], T, 'begins the combat'), X.me ? { more:[{ do:'fOpen', label:'Begin it', txt:true }] } : {}); return X.me ? { q:'', B:[{ do:'fOpen', label:'Begin the combat', pri:true }] } : stgWaitFor([X.a.seat], T, 'begins the combat'); }
-  if(!X.me) return null; const mine=X[X.me], o=X.me==='a' ? 'b' : 'a', foe=X[o], c=stgCard(me, mine.cid, mine.name), bot=!!T.bot[foe.seat], ba=stgBotAsks('fight'), foeLab=stgLabel(o, foe.seat);
+  if(!X.me){ const L=[X.a.seat, X.b.seat].filter(stgHere), q=stgBots().find(b=>b.what==='fight' && L.some(s=>b.names.indexOf(stgName(s))>=0)), s=q ? L.find(s=>q.names.indexOf(stgName(s))>=0) : L[0]; return s ? stgWaitFor([s], T, q ? 'has the word' : 'is in this combat') : null; }      // v2.6.201: the combat of another player at this screen, and the bot in it may be waiting for them: their chair is one press away
+  const mine=X[X.me], o=X.me==='a' ? 'b' : 'a', foe=X[o], c=stgCard(me, mine.cid, mine.name), bot=!!T.bot[foe.seat], ba=stgBotAsks('fight'), foeLab=stgLabel(o, foe.seat);
   if(!c) return { q:'Who fights for you?', B:[{ do:'fJoin', label:'Choose', car:true, pri:true }] };
   const k=stgFightKey(), P=(stg.fp && stg.fp.k===k) ? stg.fp.s : {}, long=avr.rng==='long';
   if(ba) stg.phased=a.n; const g=stgFightStep(a, me), alone=bot && stgAlone(a), both=foeLab && stgLabel(X.me, me);         // a bot that does not know my combatant (an ally of mine) asks nothing step by step: its strike on the table is all it says, and the steps are mine to walk
@@ -17919,8 +18294,8 @@ function stgFightAsk(a, T, me){
     const v=cmbSideDamage(avr, X.me), inc=v.inc+v.agg, life=!stgIsVamp(c), w=life ? ' life' : ' blood', H=inc ? stgHandFor(['Combat'], c, m=>stgDoes(m, 'damage')===2 ? stgStops(m, v, 0) : 0) : [], more=!bot && cmbPairsLeft() && !cmbWounded(avr).length;   // a bot moves the table to the next pair itself
    
     const E=(avr.sp|0)<=1 && !(avr['x'+X.me]|0) && !cmbWounded(avr).length ? stgHandFor(['Combat'], c, m=>m.strike ? 0 : m.extra||(m.extraX ? .5 : 0)) : [];   // after the first pair, one card or effect a round
-    const end=v.burned ? ' and is burned' : v.wounded ? ' and goes to torpor' : '', st=v.lost ? '<b>'+esc(c.name)+'</b> loses <b>'+v.lost+'</b>'+w+' to the steal' : v.got ? '<b>'+esc(c.name)+'</b> steals <b>'+v.got+'</b> blood' : '';
-    const q=!inc ? (st ? st+end+'.' : '<b>'+esc(c.name)+'</b> takes no damage.') : (st ? st+' and' : '<b>'+esc(c.name)+'</b>')+(!v.net ? ' takes nothing: all of it is prevented.' : ' takes <b>'+v.net+'</b>'+(v.openG ? ' ('+v.openG+' aggravated)' : '')+': '+(v.burn ? '\u2212'+v.burn+w : 'no blood lost')+end+'.');
+    const end=v.burned ? ' and is burned' : v.wounded ? ' and goes to torpor' : '', st=v.lost ? '<b>'+esc(c.name)+'</b> loses <b>'+(v.lost|0)+'</b>'+w+' to the steal' : v.got ? '<b>'+esc(c.name)+'</b> steals <b>'+(v.got|0)+'</b> blood' : '';
+    const q=!inc ? (st ? st+end+'.' : '<b>'+esc(c.name)+'</b> takes no damage.') : (st ? st+' and' : '<b>'+esc(c.name)+'</b>')+(!v.net ? ' takes nothing: all of it is prevented.' : ' takes <b>'+(v.net|0)+'</b>'+(v.openG ? ' ('+(v.openG|0)+' aggravated)' : '')+': '+(v.burn ? '\u2212'+(v.burn|0)+w : 'no blood lost')+end+'.');
     return { q, B:stgHandBtns(H, c, x=>x.c.name+' \u2212'+x.n+(x.mode.plusX ? '+X' : '')).concat(stgHandBtns(E, c, x=>x.c.name+' +'+(x.mode.extraX ? 'X strikes' : x.n+' strike'+(x.n===1 ? '' : 's'))), inc ? [{ do:'fPrevent', label:'Prevent', car:true }] : [], [more ? { do:'fPair', label:'Next strikes', pri:true } : { do:'fPass', label:v.net ? 'Take it' : 'Go on', pri:true }]) };
   }
   if(g==='press'){
@@ -17995,7 +18370,17 @@ function stgTermsHtml(a, T, me){                                                
     +(tx ? '<div class="stgCap stgCard2" title="'+esc(tx)+'">'+esc(tx)+'</div>' : '<div class="stgCap">Pool each Methuselah loses or gains</div>');
 }
 function stgRemHtml(R){ if(!R || !R.length) return ''; return '<span class="stgCap">'+R.slice(0,3).map(x=>'<span class="stgRem" data-card-name="'+esc(x.name)+'" title="'+esc(x.txt)+'">'+esc(x.name)+'</span>').join(', ')+(R.length>3 ? ' <span title="'+esc(R.slice(3).map(x=>x.name+': '+x.txt).join('\n'))+'">+'+(R.length-3)+'</span>' : '')+'</span>'; }
-function stgModel(){
+const STG_LONE_MS=8000, STG_NOWAY=/^(?:undo|left|title|termsText|byHand|phase|endTurn|discard)$/;
+function stgModel(){                                               // v2.6.201: ... and a way out. A bot of this page can wait for somebody at this screen while the Stage has no button for it: it takes the action for over, or stands a step further on. The bot then waits for minutes, and nobody can tell for whom. After some seconds the Stage says so, and gives the bot's own way on (step(), the bot panel's \u25b6)
+  const m=stgModelNow(), T=stgT(), me=stgMe(), here=s=>!!s && !T.bot[s] && (s===me || stgHere(s)), b=!me || net.spect || !hx('on') ? null : stgBots().find(x=>x.bot && x.names.some(n=>here(RULES.seatNamed(T, n))));
+  if(!b || (m && [...m.html.matchAll(/<button type="button" class="stgB[^"]*" data-do="(\w+)"([^>]*)>/g)].some(x=>!STG_NOWAY.test(x[1]) && !/ disabled/.test(x[2])))){ stg.lone=null; return m; }
+  const W=b.names.map(n=>RULES.seatNamed(T, n)), s=W.indexOf(me)>=0 ? me : W.find(here), k=[b.seat, b.step, b.ph, s].join(':'); if(!stg.lone || stg.lone.k!==k){ stg.lone={ k, at:Date.now() }; setTimeout(stgKick, STG_LONE_MS+60); } if(Date.now()-stg.lone.at<STG_LONE_MS) return m;
+  const can=botPanelRead(b.bot).canStep, red=!m || !/class="stgB[^"]* pri\b/.test(m.html); if(s===me && !can) return m;                             // one red button at a time, and Space is that one
+  const go={ do:'botStep', arg:b.seat, label:s===me ? 'Nothing, go on' : 'Go on', pri:s===me && red, txt:s!==me, title:stgCall(b.seat, T)+' goes on as if '+(s===me ? 'you' : stgCall(s, T))+' had passed, as with \u25b6 in the bot panel' };
+  const row='<div class="stgRow stgLone"><span class="stgWait" style="--wc:'+(stgCol(b.seat)||'var(--brass)')+'"><span class="dot"></span><span><b>'+esc(stgCall(b.seat, T))+'</b> still waits for '+(s===me ? 'you' : '<b>'+esc(stgCall(s, T))+'</b>')+'.</span></span>'+(s===me ? '' : stgBtn({ do:'seat', arg:s, label:'Answer as '+stgCall(s, T), pri:red }))+(can ? stgBtn(go) : '')+'</div>';
+  return m ? Object.assign(m, { html:m.html+row }) : { slim:true, cls:'guide', sa:b.seat, sb:s, html:row };
+}
+function stgModelNow(){
   const a=stgS().act, T=stgT(), me=stgMe(); if(!hx('on') || !(state.cards.size || tableView() || (net.spect && inRoom()))) return null;   // a spectator has no cards of their own, and sees it from every view
   if(a && a.step!=='over'){ if(stgWanted(a)) return stgActView(a, T, me); }
   const Q=net.spect ? null : stgBotAsks(['pool','poolN']), K=Q && stgPoolAsk(Q), N=net.spect ? null : K ? { ph:'Question', line:K.q, B:K.B } : stgNext(a, me), G=N||stgGuide(), /* a bot's question waits for its answer after the action too, and may hold the next turn: it stands here until it has one */ O=!N && !(G && G.c) && stg.over && a && a.step==='over' && stg.over.n===a.n && Date.now()-stg.over.at<STG_OVER_MS;   // what just happened stands for a few seconds, until the player goes on
@@ -18483,7 +18868,8 @@ function serializeGame(maxTurnLogs){   // cli-2.6.165 (C-16): maxTurnLogs (optio
       counters:[...c.counters], host:c.host, attached:[...c.attached],
       controller:c.controller, owner:c.owner, actSt:c.actSt, _avSeq:c._avSeq||undefined, converted:c.converted||undefined,
       path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined
-    }))
+    })),
+    stg:localTable ? undefined : tableWas ? tableWas.stg : stgPack()   // v2.6.201: what the Stage knows (a table on one screen has it once, not in every seat). It is private to this browser (buildPub has nothing of it), and Undo keeps a memo of its own (stgMemo)
   });
 }
 
@@ -18565,6 +18951,7 @@ function restoreGameNow(json, opts){
   refreshClanDisplay();
   setPhase(Number.isFinite(d.phase)?d.phase:-1, { restore:true });   // cli-2.6.164 (B-7): a hand-off restores -- and v2.6.197 so does every save: the way through a phase change took the Trifle's action and the mark of the action under way off the table that had just been read
   if(!opts.handoff){ qrPhasePlayed.clear(); trayBaseline(); renderAltIfOpen(); }   // a table that is opened: what lies there is no play of this phase
+  if(!opts.handoff && !opts.file && !localTable && !inRoom() && (!tableKey || tableKey===SAVE_KEY) && d.stg && stgUnpack(hotShift(d.stg, Date.now()-(+d.t||Date.now()), +d.t||0)) && !stgAct()) stgSweep();   // v2.6.201: a game of one's own goes on in the middle of its action. A hotseat has its Stage from its own entry (hotLay), an online seat from seatBack, and a file brings none
   layout();
   if(!opts.silent) log('<b>Game restored</b>'+(state.deckName && !inRoom() ? ' — '+escapeHtml(state.deckName) : '')+' (turn '+(state.turn|0)+').');   // v2.6.197: a deck's name is its player's own (the server takes it off every board it passes on)
   requestAnimationFrame(()=> board.classList.remove('no-anim'));
@@ -21899,7 +22286,7 @@ $('#btnMenu').addEventListener('click',e=>{
   if(localTable || inRoom()){
     _menuItems.push({label:'Game log', fn:openLog});
     _menuItems.push({label:'Leave seat', fn:async ()=>{
-      if(localTable){ if(await uiConfirm('Leave the current game?')) leaveHotseat(); return; }
+      if(localTable){ const how=await hotLeaveAsk(); if(how) leaveHotseat({ gone:how==='gone' }); return; }
       if(mpCanCloseRoom()){                          // v2.6.105 (Johan): as host, leaving and ending the table are two different intentions -- ask which, rather than leaving a room standing that nobody meant to keep
         const r=await uiDialog({ kind:'choose', title:'Leave the table',
           message:'You are hosting. Leave on your own and let the others carry on, or close the table for everyone?',
@@ -21996,11 +22383,11 @@ $('#emptyHide').addEventListener('change',e=>{
 });
 /* Welcome dialog: conditional visibility */
 function savedTables(){                                         // what Resume can open: the seat I last held online, and the solo game
-  try{ const at=mpStored(), on=at && at.room && at.name ? SAVE_KEY+'::'+at.room+'::'+at.name : null; return { at, on, seat:on ? localStorage.getItem(on) : null, solo:localStorage.getItem(SAVE_KEY) }; }catch(e){ return { at:null, on:null, seat:null, solo:null }; }
+  try{ const at=mpStored(), on=at && at.room && at.name ? SAVE_KEY+'::'+at.room+'::'+at.name : null; return { at, on, seat:on ? localStorage.getItem(on) : null, solo:localStorage.getItem(SAVE_KEY), hot:hotSaved() }; }catch(e){ return { at:null, on:null, seat:null, solo:null, hot:[] }; }   // v2.6.201: hot, the tables of this screen
 }
 function syncWelcome(){
   const inner=$('#emptyInner'); if(!inner) return;
-  const S=savedTables(), hasSave=!!(S.seat || S.solo), rb=$('#emptyResume'); if(rb) rb.hidden=!hasSave;   // v2.6.197: as it is now, not as it was when the page was opened -- after a table that was left the card went on offering it
+  const S=savedTables(), hasSave=!!(S.seat || S.solo || S.hot.length), rb=$('#emptyResume'); if(rb) rb.hidden=!hasSave;   // v2.6.197: as it is now, not as it was when the page was opened -- after a table that was left the card went on offering it
   const inRoom=!!(net && net.room && (net.status==='in'||net.status==='re'));   // v2.6.44 (Johan: a visible way back if you close out of a room you're still in)
   const roomBox=$('#emptyRoom'); if(roomBox) roomBox.hidden=!inRoom;            // show the return affordance only when there's a live room to return to
   inner.style.display = (conv.showWelcome || hasSave || inRoom) ? '' : 'none';  // and never hide the whole card while it's the only way back
@@ -23286,7 +23673,7 @@ function lsSize(key){ try{ const v=localStorage.getItem(key); return v ? v.lengt
 function updateStorageUI(){
   /* Saved game */
   { const el=$('#storageSaveInfo');
-    if(el){ const sz=lsSize(SAVE_KEY); el.textContent=sz>0 ? fmtBytes(sz) : 'none'; } }
+    if(el){ const n=hotSaved(), sz=lsSize(SAVE_KEY)+n.reduce((x, k)=>x+lsSize(k.key), 0); el.textContent=sz>0 ? fmtBytes(sz)+(n.length ? ' ('+n.length+' table'+(n.length===1 ? '' : 's')+' of this screen)' : '') : 'none'; } }   // v2.6.201
   /* Deck library */
   { const el=$('#storageDeckInfo');
     if(el){ const decks=loadDecks(); el.textContent=decks.length ? decks.length+' decks, '+fmtBytes(lsSize(DECKS_KEY)) : 'empty'; } }
@@ -23306,14 +23693,14 @@ function updateStorageUI(){
   }
 }
 $('#storageSaveClear').addEventListener('click',async()=>{
-  if(!await uiConfirm('Delete the autosaved game? You will start fresh next time.')) return;
+  if(!await uiConfirm('Delete the autosaved games? Your own game, this browser\u2019s copies of your seats online and the tables of this screen go with it.')) return;
   try{ localStorage.removeItem(SAVE_KEY);
     /* also remove room-specific saves */
     const rm=[];
-    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.startsWith(SAVE_KEY+'::')) rm.push(k); }
+    for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && (k.startsWith(SAVE_KEY+'::') || hotKeyed(k))) rm.push(k); }
     rm.forEach(k=>localStorage.removeItem(k));
   }catch(e){}
-  log('Autosaved game cleared.', true);
+  log('Autosaved games cleared.', true);
   const _rb=$('#emptyResume'); if(_rb){ _rb.hidden=true; syncWelcome(); }
   updateStorageUI();
 });
@@ -23542,14 +23929,15 @@ document.addEventListener('visibilitychange',()=>{                    // v2.6.19
   if(!document.hidden) return; try{ logSettle(); if(inRoom() && !net.spect && !net.lobby) pushNow(); }catch(_e){}
   if(autoSaveMode!=='off') flushSave();
 });
-function leaveLoses(){                                               // v2.6.199: would closing or reloading this page take something with it for good? The bots that play in it at an online table have no way back into a running match, and a game on one screen is not saved
+function leaveLoses(){                                               // v2.6.199: would closing or reloading this page take something with it for good? The bots that play in it at an online table have no way back into a running match. (A table on this screen is saved, bots too, unless the autosave is off)
   if(inRoom() || mpReconnecting()) return !net.lobby && netBotCount()>0 && !stgEnded();
-  return !!localTable && !tutGameLive && (net.roster||[]).length>1 && state.cards.size>0 && !stgEnded();
+  if(!localTable || tutGameLive || !((net.roster||[]).length>1) || !state.cards.size || stgEnded()) return false; if(autoSaveMode==='off') hotNot('off'); else hotSave(); return hotDid.how!=='now' && hotDid.why!=='tour';      // it is saved here, and what came of that is the answer: a full storage loses it as surely as no autosave
 }
 window.addEventListener('beforeunload',e=>{
-  try{ if(leaveLoses()){ e.preventDefault(); e.returnValue=''; } }catch(_e){}        // the browser asks in words of its own
-  try{ logSettle(); if(inRoom() && !net.spect && !net.lobby) pushNow(); }catch(_e){}   // v2.6.197: the line of a burst that is still open, and the board and hand of the last half second: they waited for a timer that a closed page has no more
-  if(autoSaveMode!=='off' && state.cards.size && saveKey() && saveMine()){ try{ localStorage.setItem(saveKey(), serializeGame()); }catch(err){ if(isQuotaErr(err)) saveQuotaRescue(); } }   // cli-2.6.165: a full storage keeps a shorter copy instead of nothing
+  const did=hotDid; try{ logSettle(); if(leaveLoses()){ e.preventDefault(); e.returnValue=''; } }catch(_e){}        // the browser asks in words of its own
+  try{ if(inRoom() && !net.spect && !net.lobby) pushNow(); }catch(_e){}   // v2.6.197: the line of a burst that is still open, and the board and hand of the last half second: they waited for a timer that a closed page has no more
+  if(localTable){ if(autoSaveMode!=='off' && hotDid===did) hotSave(); }   // v2.6.201; leaveLoses has done it already, where it had to know
+  else if(autoSaveMode!=='off' && state.cards.size && saveKey() && saveMine()){ try{ localStorage.setItem(saveKey(), serializeGame()); }catch(err){ if(isQuotaErr(err)) saveQuotaRescue(); } }   // cli-2.6.165: a full storage keeps a shorter copy instead of nothing
 });
 /* Brightness (applied to the table only, so menus and panels stay readable) */
 let brightVal=100;
@@ -23671,7 +24059,7 @@ const TUT_SECTIONS = {
         text:'The purpose of these basic tutorials is to make you acquainted with the game client and how it works &mdash; what basic commands like <b>single-click</b>, <b>double-click</b> and <b>right-click</b> usually do, how menus are structured, and what you can expect when playing and handling cards and game actions. They are meant to make you comfortable enough to explore the more nitty-gritty parts of the client by yourself, and to give you more context for the advanced tutorials.',
         advance:{on:'manual'} },
       { id:'intro-resume', target:()=>tutVis($('#emptyResume')), place:'right', allowSkip:true,
-        text:'When you have a saved game, <b>Resume</b> picks it back up exactly where you left off. A table that several share on one screen is not saved: it lasts as long as the page is open.',
+        text:'When you have a saved game, <b>Resume</b> picks it back up exactly where you left off: a game of your own, your seat online, or a table that several share on one screen. If more than one is saved, it asks which.',
         advance:{on:'manual'} },
       { id:'intro-settings', target:()=>$('#btnEmptySettings'), place:'bottom',
         text:'Open <b>Settings</b> for your convenience helpers, editable keyboard shortcuts, and screen brightness. The KRCG card database is on by default; caching the card images for offline play lives under Settings &rarr; Files &amp; storage. We come back to a couple of these later.',
@@ -24462,11 +24850,11 @@ function tutStart(secId){
   tut.active=true; tut.secId=secId; tut.steps=sec.steps; tut.idx=-1; tut._bubblePin=null; tut._bubblePinIdx=-1;
   tutPanelRun=true; tutPanelFollow();   // v2.6.188 (Johan): the full panel for the tutorial, whatever the player chose -- their choice is not touched
   if(secId.indexOf('classic')===0 && localTable && net.boardMode==='classic'){
-    tutGameLive=true;   // the live Classic game is now the tutorial game -> persist & resume it
+    hotAside(); tutGameLive=true;   // the live Classic game is now the tutorial game -> persist & resume it
     try{ const _ck=tutChapKey(secId); if(!localStorage.getItem(_ck)){ const _es=tutGameSnapshot(); if(_es) localStorage.setItem(_ck, _es); } }catch(e){}   // capture THIS chapter's entry board once so a later replay restores exactly this starting point
   }
   if(secId.indexOf('structured')===0 && localTable && net.boardMode==='structured'){
-    tutGameLive=true;   // same persistence for the Structured tutorial game
+    hotAside(); tutGameLive=true;   // same persistence for the Structured tutorial game
     try{ const _ck=tutChapKey(secId); if(!localStorage.getItem(_ck)){ const _es=tutGameSnapshot(); if(_es) localStorage.setItem(_ck, _es); } }catch(e){}
   }
   $('#tutLayer').classList.add('on');
@@ -24590,7 +24978,7 @@ function tutGameResume(json){
   if(!d || !Array.isArray(d.seats) || !d.seats.length) return false;
   const players=d.seats.map(function(s){ return { name:s.name, boardJson:s.board }; });
   if((d.boardMode||'classic')==='classic') hotTournSession(true);   // v2.6.92: the resumed Classic tutorial follows the same rule as a fresh one (it relied on the leak before)
-  startHotseat(players, d.boardMode||'classic');   // restores each seat from its board; turn/VP reset to start (documented trade-off)
+  startHotseat(players, d.boardMode||'classic', { tut:true });   // restores each seat from its board; turn/VP reset to start (documented trade-off)
   return true;
 }
 function tutGamePersist(){
@@ -24648,8 +25036,8 @@ function tutScene(secId, json, fresh){                             // json: the 
   return ok;
 }
 function tutAsk(secId){                                            // somebody's own game is on the table, and this chapter cannot go on with it
-  const kept=!localTable && autoSaveMode!=='off';                  // a hotseat has no entry to come back to
-  uiConfirm('This part of the tutorial '+(secId.indexOf('classic')===0 ? 'has a table of its own' : 'begins on the start page')+'. Leave the game that is on the table now?'+(kept ? ' It is saved: Resume, on the start page, opens it again.' : ''), 'Tutorial').then(yes=>{ if(yes){ tutShowWelcome(); tutLaunch(secId, true); } });   // true: the answer is given
+  const k=localTable ? hotTutor() ? { how:'', why:'tour' } : hotKeep() : soloKeep();   // v2.6.201: a table on this screen is put aside as well (hotAside). It is saved first, and then the question says what came of it
+  uiConfirm('This part of the tutorial '+(secId.indexOf('classic')===0 ? 'has a table of its own' : 'begins on the start page')+'. Leave the game that is on the table now?'+(k.how==='now' ? ' It is saved: Resume, on the start page, opens it again.' : k.why==='off' && !k.how ? '' : (x=>x && ' '+x)(hotNotSaid(k, 'it'))), 'Tutorial').then(yes=>{ if(yes){ tutShowWelcome(); tutLaunch(secId, true); } });   // true: the answer is given
 }
 /* a chapter that needs a deck, and a reader who has none that its table takes: two starter decks from the card data join their saved decks, and the chapter says so */
 function tutHasDeck(tourn){ return loadDecks().some(d=>offlineTakes(d, tourn)); }
@@ -24690,11 +25078,11 @@ function tutQuickClassic(secId, lent){
     const players=[ { name:'You', deckText:decks[aIdx].text },
                     { name:(DEMO_NAMES[0]||'Opponent'), deckText:decks[bIdx].text } ];
     hotTournSession(true);                                            // Classic always runs in tournament mode -- for the table's duration only (v2.6.92: snapshot + restore in leaveHotseat; the bare write used to leak into the next saveConv)
-    startHotseat(players, 'classic');
+    startHotseat(players, 'classic', { tut:true });
     if(typeof endYourTurn==='function'){ try{ endYourTurn(); }catch(e){} }   // clear the just-fired turn cue so it is not behind the first tutorial step
     tutScene(secId, null, true); tutStart(secId);                       // v2.6.200: with what the chapters before this one would have left on the table
   };
-  if(localTable) uiConfirm('Start a fresh 2-player Classic table for this tutorial? Your current game will be cleared.', 'Tutorial').then(function(yes){ if(yes) go(); });
+  if(localTable) uiConfirm('Start a fresh 2-player Classic table for this tutorial? '+(k=>k.how==='now' ? 'Your current game is put aside, and Resume on the start card brings it back.' : (k.why==='full' || k.why==='shut' ? hotNotSaid(k, 'your current game')+' ' : '')+'Your current game will be cleared.')(hotKeep()), 'Tutorial').then(function(yes){ if(yes) go(); });
   else go();
 }
 
@@ -25047,11 +25435,11 @@ function tutFinishSection(){
         try{
           if(yes){ tutLaunch(nextId, true); }
           else { closeOverlay(); toast('Tutorial section complete: '+name+'  \u2713'); }   // done -> close Deck Lab, back to start
-        } finally { tutPanelBridge=false; tutPanelFollow(); }   // v2.6.188: a section that started holds the panel itself (tutPanelRun); otherwise the player's own comes back
+        } finally { tutPanelBridge=false; tutPanelFollow(); hotOwn(); }   // v2.6.188: a section that started holds the panel itself (tutPanelRun); otherwise the player's own comes back
       });
   } else {
     closeOverlay();                                          // no further section -> close Deck Lab / Import, reveal the start screen
-    toast('Tutorial section complete: '+name+'  \u2713');
+    toast('Tutorial section complete: '+name+'  \u2713'); hotOwn();
   }
 }
 
@@ -25113,7 +25501,8 @@ $('#tutPickClose').addEventListener('click', closeOverlay);
 $('#tutPickReset').addEventListener('click', tutResetProgress);
 
 async function resumeSaved(){                                       // Resume, on the start card: the seat I last held online, or the solo game. With both saved the player says which: the seat went first, whatever its age, also when its room had been gone for weeks, and then nothing led to the solo game
-  let { at, on, seat, solo }=savedTables(), fresh=seat || solo;
+  const S=savedTables(); let { at, on, seat, solo }=S, fresh=seat || solo;
+  if(S.hot.length){ const r=await hotChoose(S); if(!r) return; if(r.key) return hotOpen(r.key); if(r==='solo') seat=null; else solo=null; fresh=seat || solo; }   // v2.6.201: a table of this screen is among them
   if(!fresh){ toast('Save not found — it may have been cleared.'); syncWelcome(); return; }
   if(seat && solo){ const when=j=>{ try{ const t=+JSON.parse(j).t; return t ? ', saved '+new Date(t).toLocaleString(undefined, { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : ''; }catch(e){ return ''; } };
     const r=await uiDialog({ kind:'choose', title:'Resume', message:'This browser has saved two tables: your seat at \u201c'+at.room+'\u201d ('+at.name+')'+when(seat)+', and a game of your own'+when(solo)+'. Which one?', okText:'The seat at \u201c'+at.room+'\u201d', altText:'My own game' });

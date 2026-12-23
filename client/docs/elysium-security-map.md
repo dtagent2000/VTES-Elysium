@@ -165,12 +165,12 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 <!-- table: sinks -->
 | What a string becomes | Places |
 |---|---|
-| `innerHTML` | 160 |
+| `innerHTML` | 162 |
 | an address (`src`, `href`, `location`, `window.open`) | 53 |
-| a style (`cssText`, `background`) | 20 |
+| a style (`cssText`, `background`) | 21 |
 | `document.write` (the help in a tab of its own) | 1 |
 | `insertAdjacentHTML` | 1 |
-| functions that put an argument of theirs there | 26 |
+| functions that put an argument of theirs there | 25 |
 | excused, each with its reason | 6 |
 <!-- end -->
 

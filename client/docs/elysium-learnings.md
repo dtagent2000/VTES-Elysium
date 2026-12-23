@@ -1,8 +1,23 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.200 / server v2.6.60 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.201 / server v2.6.60 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later still (THE SHARED TABLE COMES BACK — v2.6.201):**
+- **A new field in a save is a new field in every file that is opened as a save.** `restoreGame` has seven callers, and one of them opens a file that anybody can have written. The Stage's own books hold ready-made lines, so the first version let a crafted file put markup into the page. Ask who else calls the reader before it
+  reads more.
+- **What runs in closures cannot be saved, and must not be saved around.** A bot's turn is a chain of functions that wait for each other. Freezing the bot in the middle of it gives a table that looks whole and stands still. Keep the last whole moment instead, and say in the log what is played again.
+- **Freeze what you do not know by its shape, not by its name.** Plain data goes as it is, what a new object brings along is written as a *place* in it, timers stay out: so a bot of a later version freezes too. The proof is not the round trip but two copies of one table that go on with the same chance, compared to the last field.
+  Four fields that were "not there" before and 0 after passed every round trip and were caught by that comparison.
+- **A check that can be skipped will be.** The strictest step of the proof was skipped without a word when the table was not at rest just then, and the check of the instrument took any exception for "found". Assert that the comparison took place.
+- **A mutant that survives is a missing test until the opposite is shown.** One line was removed as redundant because no test missed it. It was the line that keeps bots from playing twice when a person between them is ousted. Say in which game a line matters before you delete it.
+- **The safe meaning belongs to the bare call.** `leaveHotseat()` is called from many places just to make room, so it puts the table aside; only `{ gone:true }`, behind a question, ends it. The other way round, the next caller loses somebody's evening.
+- **Who opens a table has to set going again what was under way.** An `unpack` that feeds nothing also forgets the used card that was on its way to the ash heap.
+- **Tests that are quick play another game.** The LIVE worlds switched the bots' pace and the chat floor off, and with it the very field that broke: twelve tests were green while *Resume* threw a bot away at nearly every real table with two of them. One world at the settings a player has, long enough for turn twelve, before a freeze is believed.
+- **What one has no word for is left out and named, not thrown.** One unknown class in one field cost the bot its place at the table. And whatever is made anew begins its numbers above what lies there: two cards of one number are one picture.
+- **Say that something is kept after it has been kept.** The table was "put aside" by its name, and with a full storage nothing had been written. Whoever promises asks the writer first, and there is one writer to ask.
+- **A name is not a key.** Two players called the same shared one board, and nobody had tried it.
 
 **23 Dec 2026, later still (EVERY DOOR TRIED — v2.6.200 / srv-2.6.60):**
 - **A fuzz is worth what its judge knows and what its opening contains.** It had never loaded a match in which a hand was sealed, because its opening saved the match before anybody had sealed one: a server that hands somebody else's hand to whoever loads would have passed 200,000 messages. Plant faults you did not think of
