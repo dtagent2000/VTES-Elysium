@@ -6119,7 +6119,7 @@ const RULES=(function(){
         case undefined: case 'self': return q.by ? at(q.by) : q.c && q.c.m ? at(q.c) : s(q.me); case 'card': return at(q.c); case 'bearer': return at(bearer); case 'me': return s(q.me); case 'player': return q.c && q.c.by ? refOf(W, 'aim', { aim:q.c.by }) : undefined; case 'prey': return s(preyOf(W.T, q.me)); case 'predator': return s(predatorOf(W.T, q.me));
         case 'actor': return a ? at(actor(W))||undefined : null; case 'blocker': return a && (a.att || a.blocker) ? at(blocker(W))||undefined : null; case 'foe': { const k=q.by||bearer||q.c; return fights(W, k) ? at(foeOf(W, k))||undefined : null; }
         case 'aim': return q.aim ? (q.aim.cid ? at(cardAt(W, q.aim.seat, q.aim.cid)) : s(q.aim.seat)) : undefined; case 'target': return a && (a.tg||[])[0] ? s(a.tg[0]) : a && a.open ? undefined : null; case 'owner': return s(q.c && (q.c.own||ctlOf(q.c)));
-        case 'bearerSeat': { const h=hostOf(W, q.c); return h ? s(h.seat) : null; } case 'actorSeat': case 'blockerSeat': case 'foeSeat': case 'aimSeat': case 'selfSeat': { const t=refOf(W, word.slice(0, -4), q); return t && t.seat ? s(t.seat) : t; } case 'chosen': { const z=q.c && (q.c.chosen||q.c.aim); return z ? refOf(W, 'aim', { aim:z }) : undefined; } case 'whose': return s(W.turn); case 'each': return { all:true }; default: return undefined; }
+        case 'bearerSeat': { const h=hostOf(W, q.c); return h ? s(h.seat) : null; } case 'actorSeat': case 'blockerSeat': case 'foeSeat': case 'aimSeat': case 'selfSeat': { const t=refOf(W, word.slice(0, -4), q); return t && t.seat ? s(t.seat) : t; } case 'chosen': { const z=q.c && (q.c.chosen||(q.c.aim && q.c.aim.cid!==q.c.host ? q.c.aim : null)); return z ? refOf(W, 'aim', { aim:z }) : undefined; } case 'whose': return s(W.turn); case 'each': return { all:true }; default: return undefined; }
     }
 
     /* ---- the conditions (part A, 2.3): true, false with a reason, or null with the question ---- */
@@ -6266,6 +6266,7 @@ const RULES=(function(){
       const u={ seat:c.seat, cid:c.id, name:c.name, ctl:ctlOf(c), m:x.i, key:keyOf(l), l, x, from:R.from, txt:wordsOf(R, x), act:l.act||null, price:l.price||{}, by:[], aims:null }, M=momentOf(W, x, q), C=allOf(W, l.if, q, null), P=priceOf(W, l, c, q);
       if(U.ask) ask.push(U.ask); if(x.open.at) ask.push('Did the card come in at this level?'); if(Object.keys(x.open).some(k=>k!=='at' && k!=='when')) ask.push('The card file is not sure of one fact here. Is it as the card says?');
       if(M.is===false) why.push(M.why); else { if(M.is===null) ask.push(M.ask); why.push(...C.no); } ask.push(...C.ask); { const z=l.act ? '' : spentOf(W, x, c, q); if(z) why.push(z); } why.push(...P.no); if(!minions.length) ask.push(...P.ask); if(!hostOf(W, c) && !c.m && fxOf(l).some(e=>e.to==='bearer' || e.of==='bearer' || e.from==='bearer')) why.push('it lies on nobody');
+      { const f=fightAt(W, me, l, c); if(f && l.act && (f.seat===me || f.zone!=='ready')) why.push(f.name+(f.seat===me ? ' is yours' : ' is not ready')); }                          // only ready minions fight, and never two of the same Methuselah's [rulebook:combat]
       { const h=hostOf(W, c), Z=e=>e.to==='bearer' ? h : e.to==='card' && c.m ? c : null; if(!l.act && M.is!==false) why.push(...doesOf(l).map(e=>{ const t=Z(e), z=t && !minions.some(b=>same(b, t)) ? vain(W, l, e, t) : ''; return z && t.name+' '+z; }).filter(Boolean)); }                          // I use it, and somebody else has it: a retainer that gives its employer intercept is none for the block of another
       if(minions.length || (l.who||{}).is==='minion'){ minions.forEach(b=>{ if(o && o.by && b.id!==o.by) return; const r=unable(W, me, c, x, b, q); u.by.push({ seat:b.seat, cid:b.id, name:b.name, c:b, why:r.no, ask:r.ask }); }); const F=u.by.filter(b=>!b.why.length);
         if(!F.length) why.push(u.by.length===1 ? u.by[0].name+' '+u.by[0].why[0] : u.by.length ? 'none of your minions can do it' : 'you control no minion that can do it'); else if(F.every(b=>b.ask.length)) ask.push(...F[0].ask); }
@@ -6314,8 +6315,10 @@ const RULES=(function(){
       const k=typeof p==='object' ? countOf(W, p, q) : p==='X' || /^(?:counters?|blood|pool|life) (?:burned|spent|paid)(?: this way)?$/.test(p) ? (x===undefined || x===null ? null : int(x)) : perOf(W, p, q);
       if(k===null) return null; const r=k*(n.n===undefined ? 1 : n.n); return n.max===undefined ? r : Math.min(r, n.max);
     }
+    function fightAt(W, me, l, c){                                                                 // the minion that the card itself names for the combat: 'can enter combat with the attached minion', 'with Marcus Vitel'
+      const e=l.aim ? null : arr(l.fx).find(z=>z.do==='fight' && /^(?:bearer|card|chosen)$/.test(z.to)), t=e && refOf(W, e.to, { me, c }); return e ? (e.to==='bearer' ? hostOf(W, c) : t && t.c)||null : null; }
     function actAt(W, me, l, c, aim){                                                             // whom the action is at, and is it directed? At a card or a minion of another Methuselah it is, whatever its sign; at one's own it is not [advanced:3.1.5]
-      const own1=arr(l.fx).some(e=>(e.to==='card' || e.of==='card') && /^(?:burn|control|counter|move|lock)$/.test(e.do)), t=aim && aim.seat ? { seat:aim.seat, cid:aim.cid||null } : own1 ? { seat:ctlOf(c), cid:c.id, on:c.seat } : l.act==='bleed' ? { seat:preyOf(W.T, me), cid:null } : null;
+      const own1=arr(l.fx).some(e=>(e.to==='card' || e.of==='card') && /^(?:burn|control|counter|move|lock)$/.test(e.do)), f=fightAt(W, me, l, c), t=aim && aim.seat ? { seat:aim.seat, cid:aim.cid||null } : f ? { seat:f.seat, cid:f.id } : own1 ? { seat:ctlOf(c), cid:c.id, on:c.seat } : l.act==='bleed' ? { seat:preyOf(W.T, me), cid:null } : null;
       return { at:t, dir:t ? t.seat!==me : !!l.dir };
     }
     function doUse(W, me, u, pick){
@@ -9111,6 +9114,7 @@ function useTaken(a){                                                           
   pushUndo(); if(isMinion(k)) stgBurn(k, false, true); else move(k, 'ash'); stgNote(k.name+' is burned', true); log('<b>'+esc(stgMyName())+'</b> burns <b>'+esc(k.name)+'</b> ('+esc(a.name||'the acting minion')+'\u2019s action).'); layout(); schedulePush();
 }
 function useHeard(seat, txt){                                                                                   // 'CARD: NAME burns 1 pool.' of somebody else's card, and it is me: paid here, as the bots pay it
+  { const g=/^(.+?) (burns|gives) (.+?)(?: to .+)? \((.+)\u2019s action\)\.$/.exec(txt), a=g && stgAct(); if(a && a.by===stgMe() && a.tg[0]===seat && a.obj===g[3] && stg.aim && stg.aim.n===a.n){ stg.aim.met=g[2]==='burns' ? 'is burned' : 'is yours'; stgKick(); } }                                 // a bot burns (or hands over) its card as soon as it has let my action through [PROTOCOL section 12]: that is what the action was for, and no target that got away
   const m=/^(.+?)(?: \(x\d+\))?: (.+?) burns (\d+) pool\.$/.exec(txt)||/^(?:.+?) locks (Privileged Position) \u2014 (.+?) burns (\d+) pool\.$/.exec(txt), me=stgMe(); if(!m || seat===me || !me || m[2]!==stgMyName() || !stgAuto() || !useOn() || !stgIsCard(m[1])) return; undoGroup(()=>stgPoolBy(-(+m[3]), esc(m[1]))); stgNote('\u2212'+m[3]+' pool: '+m[1], true);
 }
 /* ===== /USING A CARD IN PLAY ===== */
@@ -18818,7 +18822,7 @@ function stgAimWhy(a, s, k, z0){                                                
 }
 function stgAimed(a){ const s=a.tg[0], d=stgDeed(a), k=s && a.obj ? stgCard(s, d && d.tg && d.tg.seat===s ? d.tg.cid : null, a.obj) : null; return k ? { n:a.n, s, id:k.id, nm:k.faceDown || k.zone==='uncontrolled' ? 'Its target' : k.name, z:k.zone, why:stgAimWhy(a, s, k, k.zone) } : null; }
 function stgGone(a){                                                                   // { why, out: its Methuselah has left the game }, or null: it stands, or nobody can say
-  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgOut(s)) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || (s!==me && !(stgPub(s)||{}).cards)) return null;
+  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgOut(s)) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || x.met || (s!==me && !(stgPub(s)||{}).cards)) return null;
   const w=stgAimWhy(a, s, stgCard(s, x.id), x.z); return w && w!==x.why ? { why:x.nm+' '+w } : null;
 }
 function stgFizzles(a){                                                               // its player says so: the line, and the action is over
@@ -19838,6 +19842,7 @@ function stgAskView(a, T, me, tl){                                              
   if(ask==='word' && !bnc){
     if(a.by!==me) return stgWaitFor([a.by], T, 'resolves the action');
     const gone=stgGone(a); if(gone) return { q:esc(gone.why)+'.', B:[{ do:'gone', label:'It has no effect', pri:true, title:'What it was at is no longer what it asks for: it is successful, does nothing, and its cost is not paid' }, { do:'word', label:'Resolve it anyway', txt:true }] };
+    if(stg.aim && stg.aim.n===a.n && stg.aim.met) return { q:'<b>'+esc(a.obj)+'</b> '+stg.aim.met+'.', B:[{ do:'word', label:'Go on', pri:true }] };
     const B=[]; if(a.kind==='bleed') B.push(...stgCanBtns(stgCan('modifier', (M,md)=>md.bl|0), stgPlus, A), ...useBtns('bleed'), ...stgByHand(['bleed']));
     if(a.ref) return { q:a.order.length ? 'Nobody blocks.' : '', B:[{ do:'toVote', label:'To the vote', pri:true }] };
     if(a.kind==='rescue'){ const t=stgTorpid(me, a.obj), ab=A ? A.blood|0 : 0, tb=t ? t.blood|0 : 0, n=A && t ? stgRise(A, t, me) : 2, hb=Math.floor(n/2), P=[]; if(n && ab>=n) P.push({ do:'pay', arg:'me', label:a.name+' pays '+n }); if(n && tb>=n) P.push({ do:'pay', arg:'them', label:(a.obj||'It')+' pays '+n }); if(hb && ab>=n-hb && tb>=hb) P.push({ do:'pay', arg:'each', label:n===2*hb ? hb+' each' : (n-hb)+' and '+hb }); if(P.length){ P[0].pri=true; return { q:'Nobody blocks. Who pays the '+n+' blood?', B:P }; } }
