@@ -132,7 +132,7 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `ledgerGet` | any seat | — | `ledger` → sender |  |
 | `listSaves` | host or referee | — | `saveList` → sender |  |
 | `loadMatch` | host or referee, before the start | policy | `err` → one seat, `took` → sender, `helperPolicy` → sender, `board` → sender, `joined` → one seat, `joined` → the watchers, `sys` → all, `roster` → all, `roomList` → who looks for a table | a save of this room’s name and password, by one who played in it under the same name (which a referee never has) |
-| `log` | any seat | log HTML | `log` → the others | free text under the sender’s name; a mute does not cover it (weakness 7) |
+| `log` | any seat | what is played, key by key (PROTOCOL 12.3), log HTML | `log` → the others | free text under the sender’s name; a mute does not cover it (weakness 7) |
 | `logTo` | any seat, after the start | number, log HTML | `logTo` → one seat | as `log`, to one seat |
 | `mute` | host or referee | name, yes or no | `muted` → one seat, `sys` → all, `roster` → all, `lobby` → all |  |
 | `openHand` | any seat, after the start | card text, fixed choice, number | `openHandRevoke` → the others, `openHandGrant` → the others, `openHandRevoke` → one seat, `openHandGrant` → one seat |  |
@@ -149,7 +149,7 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `revealHand` | any seat, after the start | card text, log HTML, fixed choice, number | `revealHand` → the others, `revealHand` → one seat, `log` → the others, `log` → the watchers |  |
 | `roll` | any seat | number | `roll` → all |  |
 | `saveMatch` | host or referee, after the start | card text, yes or no | `matchSaved` → sender, `sys` → all | a room with a password |
-| `say` | any seat | number | `say` → all |  |
+| `say` | any seat | number, what is played, key by key (PROTOCOL 12.3) | `say` → all |  |
 | `seat` | any seat, before the start | number | `lobby` → all |  |
 | `setHelperPolicy` | host or referee | policy | `helperPolicy` → all, `sys` → all |  |
 | `shufPile` | any seat | fixed choice | `pileN` → sender |  |
@@ -170,8 +170,8 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | a style (`cssText`, `background`) | 21 |
 | `document.write` (the help in a tab of its own) | 1 |
 | `insertAdjacentHTML` | 1 |
-| functions that put an argument of theirs there | 25 |
-| excused, each with its reason | 6 |
+| functions that put an argument of theirs there | 26 |
+| excused, each with its reason | 7 |
 <!-- end -->
 
 The rule there: a constant, a number, or something that went through an escaper. `escapeHtml` and `esc` turn `& < > " '` into entities, fit for text and for an attribute in quotes. `sanRemote` and `logClean` let three tags through, fit for text alone. `html-gate.js` reads the page's script and follows every value back until it is one of those, in CI, and fails otherwise; what it does not see is written at its head. The rulebook is the only page of somebody else that the script opens itself; it gets no hold on ours (`noopener`), and the gate asks for the word. The tests with *XSS* and *v2.6.200* in their names go through the page itself.

@@ -9,6 +9,11 @@ every implementation, and this file when the plan itself changes.
 State at writing: client **v2.6.71** · server **srv-2.6.31** · bot **v0.6.101** ·
 digest **v1.4** — the merge of the hotseat-bot and telemetry lineages, ONE line.*
 
+> **23 Dec 2026 (client v2.7.0, srv-2.7.0): the first piece of this plan is built, and it is not the deal.** `elysium-core.js` answers what becomes of
+> a message (`CORE.relay`): `log`, `say`, `chat` and `logTo` for now. In which order the rest moves is in `planning/SPEC-D-relay.md`, section 3 and 5,
+> which takes the place of step 1 below. Two things differ from what is written here: the server carries the core inside its own file, as the client
+> does (`embed-core.js` writes both, never a `require`), and the deal comes last.
+
 > **22 Dec 2026 (client v2.6.193): the other half of one brain is built.** This plan is about the TABLE's mechanics (the deal, the piles,
 > the turn, the tally). `client/elysium-rules.js` is the RULEBOOK's: who may block and in what order, stealth against intercept, votes,
 > damage, steals, ousting, what a card's text gives, and the state of the current action read from the table's public words. It follows
