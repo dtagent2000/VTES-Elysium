@@ -17,7 +17,10 @@
 6. **The numbers that hold** go through `useKnown(c, seat, kind)`: true only when the file has the whole of that kind for the card. Half from the file and half from the text counts something twice.
 7. **What happens by itself** (`then` lines) needs somebody to see it happen. A phase: `useDue`. A state of the table and what an action, a referendum or a combat has come to: `befalls(W, { k:'now' })`, `isNow` says which moment has come. Somebody who comes, goes
    or is ousted: `useWatch` compares the table with the one before, 90 ms after each change, and asks that earlier table, on which a burned card still speaks. `useFallsOn` leaves out what falls on a bot: the bots mind that themselves, and a second line would make them pay twice.
-8. **Run it over everything:** `node playtest/inplay-pool.js <vtes.json> --out /tmp/uses.txt` (`--card regex`, `--deck name`), then sit down at the table: the pool finds what throws, the table finds what nobody would press.
+8. **An action that a card gives has three moments.** As it is announced (`doUse`): its price, its target, the stealth of the one who takes it, judged on the table with this action on it (`begun`), and the terms of its referendum (`useTerms`, in the words of PROTOCOL §12). When it is blocked or its polls open: what waits for that
+   (`dueOn`, `usePromised`). When it has succeeded: everything else, worked out again on the table as it is then (`pick.come`, `useDone`). An effect with a new `when` belongs to one of the three; one that is in none of them is said, never dropped.
+9. **What has happened** (`did`) is judged off `W.past`: the actions that are over and the cards that were played, turn by turn (`useKeep`). What the page did not see whole, and what happened in a combat, is a question.
+10. **Run it over everything:** `node playtest/inplay-pool.js <vtes.json> --out /tmp/uses.txt` (`--card regex`, `--deck name`; it counts by the file's lines what the page answers, says, asks and does not show, with the reasons), then sit down at the table: the pool finds what throws, the table finds what nobody would press.
 
 ## Write a play event, read one, or move a verb into the core — v2.7.0 (THE PLAY EVENT)
 
