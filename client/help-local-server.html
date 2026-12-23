@@ -203,7 +203,7 @@
     <summary>Host tools <span class="sub">— the ★ in the room</span></summary>
     <div>
       <ul>
-        <li><span class="menu">Menu → Host…</span> holds New deal, Reset table, Randomize seating, Save/Load game to file and — online — <span class="menu">Close table…</span>, which disconnects everyone and removes the room.</li>
+        <li><span class="menu">Menu → Host…</span> holds, at one screen, New deal, Reset table, Randomize seating and Save/Load game to file; online, <span class="menu">Saved matches…</span> (and Randomize seating in the lobby) and <span class="menu">Close table…</span>, which disconnects everyone and removes the room.</li>
         <li>Every player row in the lobby and in the Table panel carries a red <span class="menu">✕</span> for the host: remove someone from the table (confirmed first). Their seat opens; a spectator can be promoted into it. If they will not take the hint, change the room password.</li>
         <li>On a player's seat menu: set or step their pool, oust, un-oust, pass their turn, mute. The same tools reach a bot seat. An un-oust takes back the 1 VP its oust paid (srv-2.6.48); the 6 pool is moved by hand.</li>
         <li><span class="menu">📋 Invite</span> puts address + room name on the clipboard; the password is deliberately never part of it. A <em>link invite</em> works too: <code>your-address/?server=&amp;room=&amp;name=</code> pre-fills and opens the Join dialog (srv-2.6.57; an older server answered 404 to it) — one click from seated, and it never joins on its own.</li>
@@ -222,7 +222,7 @@
   <details>
     <summary>Saving and loading a match <span class="sub">— continue next week</span></summary>
     <div>
-      <p>The server saves every table by itself, moments after each change, so a running game survives a server restart. That autosave keeps only the latest state and goes when the room closes (everyone offline for an hour). To keep a match longer — to continue next week, or after a long break — the host saves it under a name.</p>
+      <p>The server saves every table by itself, moments after each change, so a running game survives a server restart. That autosave keeps only the latest state and goes when the room closes (everyone offline for an hour; ten minutes at a table with bots). To keep a match longer — to continue next week, or after a long break — the host saves it under a name.</p>
       <h4>Saving</h4>
       <ul>
         <li>In a running game, click <span class="menu">💾 matches</span> in the room bar (host and referee only), type a name — <em>Friday game</em> — and <span class="menu">Save match</span>. Left empty, the name is the room's name with the date and time.</li>
@@ -313,7 +313,7 @@
     <tr><td>The page won't even load for a guest</td><td>Guest networks and mesh systems with “client isolation” block device-to-device traffic — switch to the main network, or use Tailscale.</td></tr>
     <tr><td>Port busy at startup</td><td>Start on another port: <code>node elysium-server.js 8200</code> — and share the new address.</td></tr>
     <tr><td>“No such room” / “Wrong password”</td><td>Room names are case-sensitive as created; the password is the host's. A server password is a separate thing: <span class="menu">Join game → Local server → Server password</span>.</td></tr>
-    <tr><td>“That name is taken”</td><td>The name is currently online in the room. An offline seat is reclaimed with the same name + the room password.</td></tr>
+    <tr><td>“That name is taken”</td><td>The name is currently online in the room. If it is you, on another device or in another window: close that page and join again. An offline seat is reclaimed with the same name + the room password.</td></tr>
     <tr><td>“Too many failed attempts”</td><td>The lockout — wait 10 minutes, or reconnect in the tab that still holds the token.</td></tr>
     <tr><td>“Connection lost — reconnecting in … s”</td><td>The table finds its way back on its own: it tries every few seconds for half a minute (the time in which the host cannot hand your seat to someone else), then less often (about every 15 seconds), and at once when the network or the tab comes back. Your seat waits much longer than that. Chat written meanwhile waits and goes out when you are back in, to whoever is at the table then. A pass, a draw, an oust, a card back to the deck, a shuffle, the dice, the Edge, a give, a reveal and stopping an open hand are refused until then — the table says so; do it again once you are back. On a server with a server password the reconnect carries the password you typed — clients before v2.6.165 were refused there and dropped out of the table, to be joined again by hand. Starting Play offline meanwhile leaves the lost table; Join game takes you back to your seat.</td></tr>
     <tr><td>“Too many wrong admin passwords”</td><td>The referee-key lockout — wait 10 minutes. Behind a tunnel without <code>--trust-proxy</code>, every guest's wrong guesses count together.</td></tr>

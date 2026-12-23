@@ -29,10 +29,44 @@ Green prompt = you're in. Commands that start with `sudo` will ask for a passwor
 **By hand, from a clone of `main`, after the merge.** Nothing on the box fetches from GitHub, and nothing in the repository sends anything to it. (An automatic deploy from a branch named `live` was drawn up on 14 October 2026. Our deploy notes from 15 November to 22 December 2026 said *the automated deploy restarts the server when it is empty*, but there is no such branch and no such script here, and the site followed no merge between 27 November and 22 December. If something on the box does it after all, this section is wrong: §8, last point.)
 
 1. Merge on GitHub. In your clone, on `main`: `git pull`.
-2. `node client/served-check.js` -- it changes nothing. `BEHIND` and `NOT SERVED` are files to copy; `/healthz` with `BEHIND` is the server. **`UNKNOWN`: stop and copy nothing over it, §10 comes first.**
-3. Copy what it names: the server §2 (first a copy of the data, `sudo cp -a /opt/elysium/data /root/elysium-data-$(date +%F)`; its restart waits for nobody: look at `/healthz` first, `"rooms":0` is the good moment), the page §3, the bot files §3b. The digest is not in the list, because the site does not hand it out: §9, when a deploy note says so.
-4. Purge in Cloudflare the bot files you copied (§3b). The page is sent with `no-store` and needs no purge, unless a cache rule is ever made for it.
-5. `node client/served-check.js` again: `CURRENT`.
+2. `node client/served-check.js` -- it changes nothing. (No Node at hand: GitHub → Actions → *served check* → *Run workflow*.) `BEHIND` and `NOT SERVED` are files to copy; `/healthz` with `BEHIND` is the server. **`UNKNOWN`: stop and copy nothing over it, §10 comes first.**
+3. Look at https://elysium.cards/healthz. `"rooms":0` is the good moment. A restart in the middle of a game is survivable, and nobody waits for it but you.
+4. **Copy everything in one go.** The page and the server belong together: on the box for an hour with only one of them, a table that reloads meets the other one's faults. In PowerShell, in the root of the clone (leave out what step 2 calls `CURRENT`, here and below):
+
+```
+scp elysium-vtes-bord.html elysium-bot.js elysium-cardfx.json elysium-twd-profile.json elysium-twd-archetypes.json elysium-server.js elysium-admin@ubuntu-4gb-hel1-2:/tmp/
+```
+
+   Then in the server window. The first two lines are your way back (below); the page lands before the server starts again:
+
+```
+B=/root/elysium-before-$(date +%F-%H%M); sudo mkdir $B
+sudo cp -a /opt/elysium/data /opt/elysium/*.js /opt/elysium/*.json /opt/elysium/*.html $B/ && sudo ls $B
+cd /tmp && F="elysium-vtes-bord.html elysium-bot.js elysium-cardfx.json elysium-twd-profile.json elysium-twd-archetypes.json elysium-server.js"
+sudo chown root:root $F && sudo mv $F /opt/elysium/ && sudo systemctl restart elysium && sleep 2 && curl -s http://127.0.0.1:8123/healthz
+```
+
+   The answer must hold the new version. No answer at all, but *cannot access*: a file in the list was not sent, nothing has been moved, and the old server goes on. Take its name out of `F` and run the last two lines again.
+5. Purge in Cloudflare the bot files you copied (§3b). The page is sent with `no-store` and needs no purge, unless a cache rule is ever made for it.
+6. `node client/served-check.js` again: `CURRENT`. The digest is not in its list, because the site does not hand it out: §9, when a deploy note says so.
+7. **Then ask the tables that are running to reload once and join again**, if the release's note says so: a page that was open goes on with what it had. **Not whoever added bots:** the bots play in that window, and cannot come back into a running match. That player keeps the page as it is until the game is over.
+
+**The way back.** *The server is what is wrong:* put the old one back, and nothing else. It reads what the newer one wrote unless the release's note says otherwise, and the new page works with it.
+
+```
+sudo cp /root/elysium-before-<date-time>/elysium-server.js /opt/elysium/ && sudo systemctl restart elysium
+```
+
+*The page or a bot file is what is wrong:* the same with that file, without the restart (and a purge for a bot file). *The data are what is wrong* -- only then, for this throws away everything played and saved since:
+
+```
+sudo systemctl stop elysium
+sudo mv /opt/elysium/data /root/elysium-data-set-aside-$(date +%F-%H%M)
+sudo cp -a /root/elysium-before-<date-time>/data /opt/elysium/data
+sudo systemctl start elysium
+```
+
+(The `mv` is not a detail: copied over a directory that is there, the copy ends up inside it, and the server starts on the data as they were.) A copy holds password hashes and decks: `sudo rm -r` the old ones when a release has stood for a while.
 
 | In `/opt/elysium/` | |
 |---|---|
@@ -44,7 +78,9 @@ Green prompt = you're in. Commands that start with `sudo` will ask for a passwor
 
 Everything else in the repository is for the download, not for the box: the `.js` twins, the start scripts, `START-HERE*.html`, the Host Guide.
 
-## 2. Updating the SERVER (new `elysium-server.js` from Claude)
+## 2. Updating the SERVER alone
+
+*A release goes the way of §1b, step 4. This is for the server by itself; take the copy of step 4 first.*
 
 Step 1 — in the root of your clone (§1b), in **PowerShell**:
 
@@ -67,17 +103,9 @@ curl -s http://127.0.0.1:8123/healthz
 
 The `curl` must answer with the **new** version number — that's the receipt. The restart is graceful: rooms and saves are flushed to disk, downtime is ~2 seconds, and connected players auto-reconnect with their tables restored. Mid-game updates are survivable by design. *(srv-2.6.43, 9 Oct 2026: before this version a restored table forgot its board style and referee password, and a table nobody had rejoined within ten minutes of the restart was swept as an empty shell — fixed; a restored table now lives by the ordinary one-hour offline rule.)*
 
-**srv-2.6.50 and later (11 Nov 2026, THE WATCHED DOOR): back up the data directory BEFORE the restart.** At its first start srv-2.6.50 turns every stored password hash (rooms, referee keys, saves) from SHA-256 into a slow, salted scrypt hash and writes both files at once. An older server cannot read the new hashes: going back to srv-2.6.49 needs the copy you take now.
+*Older than srv-2.6.50?* That release turned every stored password hash into a slow, salted one at its first start, and an older server cannot read them. Going back past it takes the data copy as well.
 
-```
-sudo cp -a /opt/elysium/data /root/elysium-data-before-2.6.50
-sudo systemctl restart elysium
-sudo journalctl -u elysium -n 40 --no-pager | grep -E "moved from SHA-256|restored|loaded"
-```
-
-The journal line says how many hashes moved (none, if no room or save had one). **Rollback, if ever:** stop the service, put srv-2.6.49 back AND copy the saved directory back over `/opt/elysium/data`, start. The salt lives inside each hash -- there is no extra key file to keep.
-
-## 3. Updating the CLIENT (new `elysium-vtes-bord.html`)
+## 3. Updating the CLIENT alone
 
 Same shape, no restart needed — the server reads the client file fresh on every page load:
 
@@ -92,7 +120,7 @@ sudo chown root:root /opt/elysium/elysium-vtes-bord.html
 
 Receipt: reload https://elysium.cards (Ctrl+F5 for a hard reload) and check the version in the client. **Note:** as of today no Cloudflare cache rule covers the page, so the new client serves immediately. *If* the Appendix B cache rules are ever enabled for `/`, add one step: Cloudflare dashboard → Caching → Purge Cache.
 
-Players don't need to do anything — next page load gets the new client. Remember the lockstep rule: client and server should share major.minor (2.6.x ↔ 2.6.x); if they drift, the in-game version warning tells the players by itself.
+Players get the new client at their next page load; until then an open page goes on as it was. When a release's note says that a running table should reload, ask it to, after the restart (§1b, step 7). Remember the lockstep rule: client and server should share major.minor (2.6.x ↔ 2.6.x); if they drift, the in-game version warning tells the players by itself.
 
 ## 3b. Updating the BOT files (releases of the Elysium Bots project)
 

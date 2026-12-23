@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W19, W26, W27 and W36 to W39 since v2.7.0, W21 to W23 since v2.7.1). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W19, W26, W27 and W36 to W39 since v2.7.0, W21 to W23 since v2.7.1). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -22,7 +22,7 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 | Q8 | The table: the hand always in view with what can be played now lit; one's own uncontrolled vampires face up for oneself alone; name, and blood of capacity, on every vampire; whose turn it is, prey and predator; an arrow from who acts to whom | Yes, first. The hand at the table's edge and larger cards exist already, as settings |
 | Q9 | A button on the start page that plays a starter deck against a bot | Yes: the shortest way there is 13 presses. It also gives Lite its bots, which changes an earlier decision |
 | Q10 | A sign that it is your turn while another tab is in front, and a short account of what has happened since your last one | Yes. Against people nothing tells you, and one bleed between bots is 10 to 11 lines in the log |
-| Q11 | A board of results after the game, and a button to play again | Yes. Online it takes a new room today |
+| Q11 | A board of results after the game, and a button to play again | Yes. Online it takes a new room today, and in Lite nothing but a line of the log says that the game is over |
 | Q12 | A calmer table: a bubble stands beside the one who speaks, and the Stage does not cover the opponents' top row | Yes. The first part is begun: a bot's question is no bubble while the Stage asks it (v2.6.195) |
 | Q13 | Finish: four dialogs have white fields without a style, and some labels are too small and too pale | Yes |
 | Q14 | A view of its own for the phone, where cards are less than 20 px wide today | Yes, last: it is the largest of them |
@@ -37,12 +37,13 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 | Q18 | May anybody at an online table resume the bots, or only the one who held them? | Leave it: *It resolves* resumes them for everybody |
 | Q19 | *Randomise seats* for the host in the lobby (the server takes part) | Yes, small |
 | Q20 | Chat history for a player who reconnects (the server would keep the last lines) | Not before somebody asks |
-| Q21 | Enforce the page policy that only reports today (security plan 1) | When a report has been seen to arrive *and* a week has been quiet; a quiet digest alone proves nothing |
+| Q21 | Enforce the page policy that only reports today (security plan 1) | When a report has been seen to arrive *and* a week has been quiet; a quiet digest alone proves nothing. One use would end with it: a page from one server at a table on another (*Local server*, by its address) needs `connect-src` to allow that. Such a page asks its own server for nothing but its files |
 | Q22 | Google's two font families: host them ourselves, about 200 kB, or leave them (security plan 10) | Together with Q21: it takes two foreign hosts out of the policy, against the wish for no files of others at the root |
 | Q23 | The server's passwords from a file instead of the command line (security plan 11) | Low: it matters only on a machine that others log in to |
 | Q24 | Who reads the code from outside (security plan 3)? | After the map (W29) |
 | Q25 | The README's list of what the licence does not cover | To be read through once |
 | Q26 | After a reload at an online table the start card offers *Resume*, which opens this browser's copy by itself, and the way back is *Join game* and *Join room*. One button there, *Back to your table*? | Yes, small: the tab knows the server, the room, the name and the seat, and since v2.6.197 the seat comes back without a question |
+| Q27 | A host whose line is gone for good (no *Leave*): when it is that seat's turn, nobody at the table can pass or oust for it. Shall the role go to the next player after a while? | Yes, after five minutes without a line. The server hands it on already when a host leaves, and says to whom since srv-2.6.59; and a host who comes back by name and password has it again |
 
 ## 3. The work
 
@@ -52,11 +53,12 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 | | |
 |---|---|
 | W42 | **A table shared on one screen is not saved** over a reload (Q5), and the page says so in four places. To save it, every seat goes into the entry, the bots' too, and the page asks who sits down first |
-| W43 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers a block: what was said meanwhile is not told, and both wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). For the rest the engine's state goes into the save, and the page is told the lines it missed |
+| W43 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers: since v2.6.199 what one does oneself without a line is refused and not lost, but what the others said meanwhile is not told, and then both can wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). For the rest the engine's state goes into the save, and the page is told the lines it missed |
 | W44 | **What the turn has used** (transfers, the master action) is only in the browser's own copy, so after a crash, in another browser and after a loaded match it is there in full again. It belongs in the published board |
-| W45 | The host's Table panel in a window 1366 px wide: its buttons push the other players' names out and cut the ✕. And Enter in a field of the Join dialog does nothing |
 | W46 | **A line that falls silent without closing** (a proxy that stops passing anything on) is not noticed by the page. More than three minutes later it still says nothing, while the table has long read that its player is gone, and what they do meanwhile reaches nobody. The page would have to hear from the server now and then |
 | W47 | A card that is given while the giver's line drops, or their page is reloaded, before the server has answered lies on both boards, and nobody is told. The window is one round trip |
+| W48 | **Bots do not come back into a running match.** They play in the window of the player who added them; when that is closed or loaded again they are gone, and the host passes for them by hand. Since v2.6.199 the browser asks before such a window closes, and who comes back reads which bots are gone. To seat them again takes both halves: a seat whose hand is sealed with the room's word, and a bot that can take up a board it has not seen from the start |
+| W49 | **Somebody else's card burns to the wrong ash heap.** A card that another player has put on one's vampire, sent *To ash heap* by the vampire's player, lies in that player's ash heap (its owner's own *Burn to my ash* does it right). It takes a message to the owner, as a card given has |
 
 ### 3.2 What the page promises (#124)
 Done in client v2.6.198 with srv-2.6.58: W9, W10, W11 and W13, on the recommendations for Q6 (the word *anonymous* goes, and names are replaced) and Q7 (the digest posts counts). What is left:
