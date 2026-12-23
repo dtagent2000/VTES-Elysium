@@ -1,8 +1,14 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.7.5 / server v2.7.4 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.6 / server v2.7.4 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, after it (THE PAGE ASKS THE RULES — v2.7.6):**
+- **An answer belongs to its question.** *It goes on* was kept as "this attempt has been answered", and silenced whatever was told after it. Keep what was asked (the row's own words, the amount), not that something was.
+- **A reset that names its keys forgets the next one.** The actions are numbered from 1 at every table, and nearly forty things the Stage remembered outlived the table they belonged to: a price paid there was paid here. The reset clears everything but the paint, and its test writes every key the source has.
+- **What the Stage keeps is a fact, set after the step has begun.** Who had paid for a title hung on a step of Undo, and was gone after a reload. The step's memo holds the facts as they stood before it; `pushUndo` takes that memo, and a second one on the same table takes it again.
+- **A condition added for one scene costs another.** "No block is known, so this card has ended nothing" was right for the reviewer's card and wrong for one that is played at a rush. Run the old scenes on both pages and read the difference before the mend counts as done.
 
 **23 Dec 2026, last (WHAT LIES IN PLAY — v2.7.5 / srv-2.7.4):**
 - **The pool finds what throws, the table finds what nobody would press.** Every card in every moment, 578,000 offers, threw at nothing. Then one evening at a real table showed a hound that gave its intercept to another vampire's block, a contract whose

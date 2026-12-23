@@ -2,6 +2,19 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [SIDAN FRÅGAR RADERNA] (23 december 2026, klient v2.7.6, regelfilen 1.5.0)
+
+Regelbokens rader stod i regelfilen sedan förmiddagen, och sidan hade kvar sina egna svar. Nu frågar den raderna, och det som sidan hade fel rättades på köpet. En minion vars block misslyckades får försöka igen, med den intercept den redan hade fått. Det som står tryckt på den som handlar, på ett kort på den eller på någon bredvid kostar och spärrar som det ska, och sägs till bottarna i den rad de läser. Ett pris som kommer
+mitt i ett försök betalas, eller så ger man upp det. En bleed är en summa som räknas om varje gång något den hänger på ändras, och som får stå under noll på vägen. Två egna vampyrer som strider om en titel: den som blir kvar betalar ännu en gång. En titel är aldrig värd mindre än inget, men en vampyrs röster kan stå under noll. Inget får spelas efter en handling som ett kort har avslutat, men väl efter en som blockerades. Ett slag som inte
+går att undvika träffar den som undviker. Det regelansvarige har avgjort sedan 2023 blev 44 fall, och sju av raderna sade något annat i någon del. Det svåraste var inte reglerna utan minnet: en rad kan bara svara på det sidan har sett. Vem som har vaknat, vad som har betalats och vad varje del av en bleed hänger på sparas nu där det händer; vem som ägde en lånad minion sparas ännu inte, och därför är rad 14 kvar.
+
+En oberoende granskning hittade tolv saker och inget läckage, och nästan alla handlade om minnet igen. *It goes on* svarade på mer än det som frågades, och ett nytt bord mindes det gamla bordets svar, eftersom handlingarna numreras från 1 igen. Nu är svaret knutet till frågan, återställningen glömmer allt utan att räkna upp det, och ett block som kostar
+något är ett steg i Ångra med sitt pris. Eat the Rich och fyra justicarkort räknas, liksom ett slag som inte går att undvika när det är en person som spelar det. Var och en av granskarens böjda kopior som överlevde testerna fälls nu av ett.
+
+Tre granskningar till, den sista på det som hade lagats. *Kan inte undvikas den här rundan* och *det här slaget* är två saker. Frågan efter ett block som misslyckades sade om det fanns ett kort i den täckta handen som kunde väcka någon; nu är den densamma vad handen än har. Och kontot över vad som har hänt sedan min senaste tur sade att min vampyr hade bränts fast handlingen var utan verkan, för boten säger det först när handlingen är över.
+
+**Grindar:** klientsviten 1253/0 (v2.7.5 mot de 38 nya 5/33; de fem håller det som redan var rätt), loopbackbordet 113/0, regelfilen 1255/0, resten som i v2.7.5. Vid bordet: en slumpspelare med fyra lekar, på båda borden och i telefonens mått, utan fel på sidan.
+
 ## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.5, server srv-2.7.4, regelfilen 1.4.0)
 
 Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
