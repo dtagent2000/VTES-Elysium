@@ -513,8 +513,8 @@ function next(r, w){                                                  // the nex
   if(!c.conn.player && !c.conn.ref && r.p(0.6)) v = r.of(['chat', 'chat', 'leave', 'join', v]);
   return ['msg', c.i, text(r, v, c, w)];
 }
-const CORES = new Set(VERBS.filter(v => /\bCORE\.relay\(/.test(String(H0[v] || ''))));    // whose fields are read in the core: the line, what stands beside it, whom it is for
-const READ = VERBS.flatMap(v => Array((FIELDS[v] || []).size || (CORES.has(v) ? 3 : 0)).fill(v));         // srv-2.7.0: at a table where what is broken cannot be read, more than half of the time a verb by the number of its fields (one that has none has nothing to break). By the usual weights alone the control below hung on the seed: one table in twenty found its half-done change
+const CORES = new Set(VERBS.filter(v => /\bCORE\.relay\(/.test(String(H0[v] || ''))));    // whose fields are read in the core (its table VERBS), and not where reads() looks: counted as three each
+const READ = VERBS.flatMap(v => Array((FIELDS[v] || []).size || (CORES.has(v) ? 3 : 0)).fill(v));         // srv-2.7.0: at a table where what is broken cannot be read, more than half of the time a verb by the number of fields its handler reads. One whose handler reads none comes by the usual ways, as do create, join and hello, which handle() reads itself. By the usual weights alone the control below hung on the seed: one table in twenty found its half-done change
 const TOTAL = VERBS.reduce((s, v) => s + (WEIGHT[v] || 1.5), 0);
 function pick(r){ let x = r() * TOTAL; for(const v of VERBS){ x -= WEIGHT[v] || 1.5; if(x < 0) return v; } return VERBS[0]; }
 function text(r, v, c, w){ if(r.p(0.02)) return r.of(GARBAGE); const m = make(r, v, c, w); return r.p(0.45) ? J(m) : breakIt(r, m); }
