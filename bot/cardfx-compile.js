@@ -96,9 +96,10 @@
    KRCG's vtes.json under Paradox Interactive's Dark Pack terms.
    ========================================================================= */
 
-const fs = require('fs');
+const fs = require('fs'), path = require('path'), FROM = require('./cardfx-file.js'), { hash: HASH } = require('./cards/lines.js');
 
-const FXC_VERSION = '1.15.0';   // 22 Dec 2026 (bot v0.7.2): `city` on a prince, a baron and an archbishop of the crypt -- vampires who claim one city contest the title
+const FXC_VERSION = '1.16.0';   // 23 Dec 2026 (the bots know every card): THE LIBRARY FROM THE SHARED CARD FILE (elysium-cards.json, cardfx-file.js) -- an entry that is not by hand is made of the card's lines there and carries `src: 'file'`; the pattern reading below is for a card the file does not have, or whose text KRCG has changed since the file was made (its `h`), and for a run without the file
+// const FXC_VERSION_1150 = '1.15.0';   // 22 Dec 2026 (bot v0.7.2): `city` on a prince, a baron and an archbishop of the crypt -- vampires who claim one city contest the title
 // const FXC_VERSION_1140 = '1.14.0';   // 22 Dec 2026 (the V5 library round, D-150): body, loc, req.path; the new keys' curated entries
 // const FXC_VERSION_1130 = '1.13.0';   // 27 Nov 2026 (C1b, SWEEP-REGISTER 10.25 and the agreeing rows' sample): `stealthOpt` -- a modifier's 'or' option, '+1 bleed (limited), or +1 stealth and +1 bleed (limited)' (and the reverse order: Virtuosa [mel]), the stealth optional on the mode (5 entries); `payBlood` on a line that sells its value ('Burn 1 blood to get +1 stealth.', 'This vampire burns 1 blood to get +1 intercept.': 9 entries); `unique` from a sentence of the header line ('+1 stealth action. Unique.': 45 entries the line-start reading missed); `notActorDisc` -- 'Not usable if the acting minion has Celerity [cel]' on the modes of its line, the token's case its level (Rooftop Shadow, The Mole [cel]). Every other entry compiles byte for byte as in v1.12.0
 // const FXC_VERSION_1120 = '1.12.0';   // 27 Nov 2026 (C1, the V5 sweep's first family: stealth, intercept, bleed against zero-vtes's definitions): a GRANTED action's stealth is not the card's own (GRANTED_STEALTH below)
@@ -1415,8 +1416,8 @@ function mergeModes(compiled, layerModes, changes, errors, name, addHk){
 }
 
 /* ---------------- compile ---------------- */
-function compile(cards, curated){
-  const crypt = {}, lib = {};
+function compile(cards, curated, file, checked){      // file: elysium-cards.json, parsed (v1.16.0); absent: every entry by the patterns, as before. checked: cardfx-fidelity.json's names -- somebody has held every clause of the card against the bot's play, so nothing the layer could not say keeps it closed
+  const crypt = {}, lib = {}, facts = file && file.v === 1 && file.cards ? file.cards : null, fileLeft = [], fileOld = [];
   /* aliases: gather every variant → all canonical candidates, then resolve
      deterministically. Collisions are real in the data (77 keys): base vs
      "(… ADV)" advanced vampires, and multi-group reprints ("(G3)" vs "(G6)").
@@ -1441,7 +1442,9 @@ function compile(cards, curated){
     if(rec._costUnknown) costUnknown++;
     if(fmt === 'v5' && rec.title) v5Titles++;
     if(rec._crypt) crypt[rec.name] = cryptEntry(rec);
-    else lib[rec.name] = libEntry(rec, wholeRefused);
+    else {
+      const c = facts && facts[String(rec.id)], fresh = c && c.h === HASH(rec.card_text), by = c && fresh ? FROM.fromFile(c, rec) : null; if(facts && !by) fileOld.push(rec.name + (c ? ' (its text has changed)' : ''));
+      if(by){ by.e.src = 'file'; lib[rec.name] = by.e; if(by.left.length) fileLeft.push({ name: rec.name, left: by.left }); } else lib[rec.name] = libEntry(rec, wholeRefused); }
     noteAlias(rec._name, rec.name);
     (rec.name_variants || []).forEach(v => noteAlias(v, rec.name));
     { const am = String(rec.name).match(/^(.*), (The|An|A)$/); if(am) noteAlias(am[2] + ' ' + am[1], rec.name); }   // v1.9.6 (main's KRCG v5 reply, 1 Nov 2026, item 5.2): the client now names library cards article-first from KRCG's v5 dump ('An Anarch Manifesto'); the v3 key is 'Anarch Manifesto, An' and its variants lacked that spelling (the one miss of 4,149, measured)
@@ -1571,8 +1574,8 @@ function compile(cards, curated){
       if(auto && auto.city && e.city === undefined) e.city = auto.city;   // v1.15.0: the city of a title (a contested title)
       if(auto && auto.flight && e.flight === undefined) e.flight = true;   // and the crypt's Flight [FLIGHT] (v1.11.3, F1; no curated Gargoyle today)
       if(auto && auto.onlyDirected && e.onlyDirected === undefined) e.onlyDirected = true;   // v1.9.11: the header's 'Only usable during an action directed at you' survives a curated entry (a line's own stays with the curated modes)
-      if(auto && auto.frenzy && e.frenzy === undefined) e.frenzy = auto.frenzy;   // v1.9.10: the frenzy tag survives a curated entry (Rage of Apedemak's 'self')
-      for(const k of ['onlyBleed', 'notBleed', 'onlyPredatorActs', 'oncePerUnlock', 'pressDir', 'noReplace']) if(auto && auto[k] !== undefined && e[k] === undefined) e[k] = auto[k];   // v1.9.12: the header's conditions survive a curated entry (a line's own stays with the curated modes, as onlyDirected's)
+      if(auto && auto.frenzy && e.frenzy === undefined && !(e.modes || []).some(m => m && m.frenzy)) e.frenzy = auto.frenzy;   // v1.9.10: the frenzy tag survives a curated entry (Rage of Apedemak's 'self')
+      for(const k of ['onlyBleed', 'notBleed', 'onlyPredatorActs', 'oncePerUnlock', 'pressDir', 'noReplace', 'oncePerTurn', 'oncePerRound', 'oncePerCombat', 'oncePerVampire', 'oncePerGame']) if(auto && auto[k] !== undefined && e[k] === undefined) e[k] = auto[k];   // v1.9.12: the header's conditions survive a curated entry (a line's own stays with the curated modes, as onlyDirected's)
       dst[name] = e;
       curApplied.push(name);
       /* v1.9.3: a curated key that is not a printed name but a known VARIANT of one (the alias table) is ALSO written under the
@@ -1592,6 +1595,11 @@ function compile(cards, curated){
     throw err;
   }
 
+  /* v1.16.0: every entry carries its card's KRCG id: the bot looks its lines up in the card file by it (a name can have two vampires) */
+  if(facts) cards.forEach(c => { const rec = normalizeCard(c).rec, id = rec.id; if(id === undefined || id === null) return; const e = rec._crypt ? crypt[rec.name] : lib[rec.name]; if(e) e.id = id; });
+  if(facts) Object.keys(lib).forEach(n => { const c = lib[n].id === undefined && alias[n.toLowerCase()]; if(c && lib[c]) lib[n].id = lib[c].id; });      // the printed variant's copy (Pentex(TM) Subversion)
+  /* v1.16.0: `no` closes a mode of which something is unsaid; what a hand entry says of a card, or a card read clause by clause, is whole */
+  if(facts) Object.entries(lib).forEach(([n, e]) => { if(e.src === 'hand' || (checked && checked[n])) (e.modes || []).forEach(mo => { delete mo.no; }); });
   const libModesN = Object.values(lib).filter(e => e.modes && e.modes.length).length;
   const libPersistentN = Object.values(lib).filter(e => e.persistent).length;   // v1.4.0
   const libLockN = Object.values(lib).filter(e => (e.modes || []).some(m => m.lock)).length;   // v1.4.0 -- entries with >=1 lock-tagged mode
@@ -1611,7 +1619,7 @@ function compile(cards, curated){
     },
     crypt, lib, alias
   };
-  return { out, collisions, curApplied, curNew, curVariant, costUnknown, v5Titles, costInherited, costMismatch, costX, reqInherited, merged, wholeRefused };
+  return { fileLeft, fileOld, out, collisions, curApplied, curNew, curVariant, costUnknown, v5Titles, costInherited, costMismatch, costX, reqInherited, merged, wholeRefused };
 }
 
 /* ---------------- diff-friendly serializer ----------------
@@ -1661,13 +1669,11 @@ function report(res, verbose){
     lines.push('  merged entries (v1.10.0: the curated layer over the compiled entry; src hand, merged, handKeys): ' + res.merged.length);
     res.merged.forEach(m => lines.push('    · ' + m.name + ': ' + (m.changes.join(' · ') || 'no change')));
   }
-  { /* v1.11.0: the whole-mode readings -- what they wrote on the compiled (auto) entries, and every mode they refused with the sentences
-       no key reads (a refused card whose entry is curated says so: the hand entry is what ships) */
-    const auto = Object.values(out.lib).filter(e => e.src === 'auto'), nm = (pred) => auto.reduce((n, e) => n + (e.modes || []).filter(mo => mo.fx && pred(mo.fx)).length, 0);
-    const ref = res.wholeRefused || [];
-    lines.push('  whole-mode readings (v1.11.0): rush on ' + nm(f => f.rush) + ' auto modes (grant: maneuver ' + nm(f => f.maneuverGrant) + ', press ' + nm(f => f.pressGrant) + ') · hand strike at +0 on '
-      + nm(f => f.handBonus === 0) + ', noPreventDisc on ' + nm(f => f.noPreventDisc) + ', nullOppWeapons on ' + nm(f => f.nullOppWeapons) + ' · refused ' + ref.length + ' mode(s)' + (verbose ? ':' : ' (--report lists them)'));
-    if(verbose) ref.forEach(r => lines.push('    · ' + r.name + ' [' + (r.at === null ? '—' : r.at) + ']' + (out.lib[r.name] && out.lib[r.name].src === 'hand' ? ' (a hand entry ships)' : '') + ': ' + r.why));
+  { /* v1.16.0: the entries made of the card file, and what of them stays closed to the bots' own play, with the reason */
+    const F = Object.entries(out.lib).filter(([n, e]) => e.src === 'file'), M = F.flatMap(([n, e]) => (e.modes || []).map(mo => [n, mo])), shut = new Map(); M.forEach(([n, mo]) => { if(mo.no){ const w = mo.no.replace(/[{\["].*/, '').trim(); shut.set(w, (shut.get(w) || []).concat(n + (mo.at ? ' [' + mo.at + ']' : ''))); } });
+    lines.push('  from the card file: ' + F.length + ' entries, ' + M.length + ' modes, ' + [...shut.values()].reduce((n, l) => n + l.length, 0) + ' of them closed to the bots\u2019 own play (`no`' + (verbose ? '):' : ', --report lists them)') + ((res.fileOld || []).length ? ' \u00b7 by the old patterns: ' + res.fileOld.length + ' (' + res.fileOld.slice(0, 6).join(', ') + (res.fileOld.length > 6 ? ', ...' : '') + ')' : ''));
+    if(verbose) [...shut].sort((a, b) => b[1].length - a[1].length).forEach(([w, l]) => lines.push('    \u00b7 ' + w + ': ' + l.length + ' (' + l.slice(0, 4).join(', ') + (l.length > 4 ? ', ...' : '') + ')'));
+    if(verbose && (res.wholeRefused || []).length) res.wholeRefused.forEach(r => lines.push('    \u00b7 refused by the patterns: ' + r.name + ' [' + (r.at === null ? '\u2014' : r.at) + ']: ' + r.why));
   }
   if(verbose){
     const freq = {};
@@ -1691,13 +1697,22 @@ function report(res, verbose){
   return lines.join('\n');
 }
 
+/* What the shipped library is made of, read from the folder this file is in: KRCG's cards, the hand entries, the shared card file (cards/build.js) and the names somebody has held clause by clause against the bot's play. The CLI, the suite and
+   the report tools compile the same four; a missing card file is null (the shipped library is not made without it: main below). */
+function inputs(o){
+  const at = f => path.resolve(__dirname, f), read = f => { try{ return JSON.parse(fs.readFileSync(at(f), 'utf8')); } catch(e){ if(e.code === 'ENOENT') return null; throw new Error(f + ': ' + e.message); } }, q = Object.assign({ vtes: 'vtes.json', curated: 'cardfx-curated.json', cards: 'elysium-cards.json' }, o || {});
+  return { cards: read(q.vtes), curated: read(q.curated), file: read(q.cards), checked: (read('cardfx-fidelity.json') || {}).checked || null };
+}
+const compileAll = o => { const i = inputs(o); return compile(i.cards, i.curated, i.file, i.checked); };
+
 /* ---------------- CLI ---------------- */
 function parseArgs(argv){
-  const o = { vtes: 'vtes.json', curated: 'cardfx-curated.json', out: 'elysium-cardfx.json', report: false };
+  const o = { vtes: 'vtes.json', curated: 'cardfx-curated.json', cards: 'elysium-cards.json', out: 'elysium-cardfx.json', report: false };
   for(let i = 0; i < argv.length; i++){
     const a = argv[i], next = () => argv[++i];
     if(a === '--vtes') o.vtes = next();
     else if(a === '--curated') o.curated = next();
+    else if(a === '--cards') o.cards = next();
     else if(a === '--out') o.out = next();
     else if(a === '--report') o.report = true;
     else if(a === '--help' || a === '-h') o.help = true;
@@ -1708,18 +1723,15 @@ function parseArgs(argv){
 if(require.main === module){
   const o = parseArgs(process.argv.slice(2));
   if(o.help){
-    console.log('usage: node cardfx-compile.js [--vtes vtes.json] [--curated cardfx-curated.json] [--out elysium-cardfx.json] [--report]');
+    console.log('usage: node cardfx-compile.js [--vtes vtes.json] [--curated cardfx-curated.json] [--cards elysium-cards.json] [--out elysium-cardfx.json] [--report]');
     process.exit(0);
   }
-  let cards;
-  try{ cards = JSON.parse(fs.readFileSync(o.vtes, 'utf8')); }
-  catch(e){ console.error('cannot read ' + o.vtes + ': ' + e.message); process.exit(1); }
-  let curated = null;
-  try{ curated = JSON.parse(fs.readFileSync(o.curated, 'utf8')); }
-  catch(e){ /* overlay is optional */ }
-  let res;
-  try{ res = compile(cards, curated); }
-  catch(e){ if(!e.mergeErrors) throw e; console.error(e.message); console.error('  ✗ nothing written'); process.exit(1); }   // v1.10.0: a merge that fails the compile
+  let I, res;
+  try{ I = inputs({ vtes: path.resolve(o.vtes), curated: path.resolve(o.curated), cards: path.resolve(o.cards) }); } catch(e){ console.error(e.message); process.exit(1); }
+  if(!I.cards){ console.error('cannot read ' + o.vtes); process.exit(1); }
+  if(!I.file){ console.error('  \u2717 no card file (' + o.cards + '): every library entry that is not by hand is made of it -- node cards/build.js makes it (cardfx-design, "The library from the card file")'); process.exit(1); }
+  try{ res = compile(I.cards, I.curated, I.file, I.checked); }
+  catch(e){ if(!e.mergeErrors) throw e; console.error(e.message); console.error('  \u2717 nothing written'); process.exit(1); }   // v1.10.0: a merge that fails the compile
   if(res.out.counts.lib > 0 && res.out.counts.libWithFx === 0){
     console.error(report(res, true));
     console.error('  ✗ ZERO library cards got fx — this smells like a data-format change.');
@@ -1734,5 +1746,5 @@ if(require.main === module){
   console.log('  → ' + o.out + ' (' + fs.statSync(o.out).size + ' bytes)');
 }
 
-module.exports = { compile, mergeHand, refTerms, extractFx, segment, libModes, libEntry, cryptEntry, normalizeCard, wholeModes,   // v1.11.1: wholeModes for test-cardfx's planted entries
+module.exports = { compile, compileAll, inputs, mergeHand, refTerms, extractFx, segment, libModes, libEntry, cryptEntry, normalizeCard, wholeModes,   // v1.11.1: wholeModes for test-cardfx's planted entries
                    serialize, report, TITLE_VOTES, TYPE_MAP, DISC_ABBR, discTri, FXC_VERSION };

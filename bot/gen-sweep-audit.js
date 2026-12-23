@@ -5,11 +5,10 @@
    eyeball every hit, not just the compiler's own --report samples. */
 
 const fs = require('fs');
-const { compile } = require('./cardfx-compile.js');
+const { compileAll } = require('./cardfx-compile.js');
 
 const cards = JSON.parse(fs.readFileSync('vtes.json', 'utf8'));
-const curated = JSON.parse(fs.readFileSync('cardfx-curated.json', 'utf8'));
-const res = compile(cards, curated);
+const res = compileAll();
 const lib = res.out.lib;
 const byName = {};
 cards.forEach(c => { byName[c.name] = c; });

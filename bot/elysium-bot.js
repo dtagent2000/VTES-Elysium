@@ -4093,7 +4093,8 @@ class Bot {
         if(!mo.fx || !mo.fx.votesBonus) continue;
         const needT = mo.req && mo.req.title;
         const pool = this.board.filter(v => { if(!v || v.kind !== 'crypt' || v.zone !== 'ready' || (v.locked && !this._wakeCardFor(v)) || !this._v5CanVote(v)) return false;   // V5C: a barred vampire casts no votes (Private Audience, Expulsion)   // v0.6.67 (the combo): the vote window gets the same widening. v0.6.235: the wake THIS reactor can play (_districtReact spends it)
-          if(!needT) return true;
+          if(!this._modeUsableBy(mo, v)) return false;   // cardfx v1.16.0: the mode's level and requirement, as every other finder asks them
+          if(!needT || typeof needT !== 'string') return true;
           return String(this._titleOf(v).title || '').toLowerCase() === String(needT).toLowerCase(); });   // v0.6.217: _titleOf (a title card counts)
         pool.sort((a2, b2) => ((a2.locked ? 1 : 0) - (b2.locked ? 1 : 0)));
         if(!pool.length) continue;
@@ -5177,12 +5178,12 @@ class Bot {
         const pool = (vamps || []).filter(v => { if(!v) return false;
           const up = this._awake(v, p), wk = up ? null : this._wakeCardFor(v); if(!up && !wk) return false;   // v0.6.241: a vampire woken this action reacts with no second wake
           if(!this._modeUsableBy(mo, v) || !this._entryReqOk(h.e, v) || !this._titleOk(h, v) || !this._dirOk(h.e, mo, p)) return false;
-          if((v.blood | 0) < cost + ((wk && wk.cost && wk.cost.blood) | 0)) return false;
+          if((v.blood | 0) < cost + (mo.fx.payBlood | 0) + ((wk && wk.cost && wk.cost.blood) | 0)) return false;
           if(!needT) return true;
           return String(this._titleOf(v).title || '').toLowerCase() === String(needT).toLowerCase(); });   // v0.6.217: _titleOf (a title card counts)
         pool.sort((a2, b2) => ((this._awake(a2, p) ? 0 : 1) - (this._awake(b2, p) ? 0 : 1)));   // unlocked (or woken this action, v0.6.241) PREFERRED -- never spend the wake needlessly
         if(!pool.length) continue;
-        { const all = mo.fx.reduce === 'all', n5 = all ? p.amount | 0 : Math.min(mo.fx.reduce | 0, p.amount | 0), w5 = n5 - (mo.lock ? 0.7 : 0) - 0.3 * cost; if(!best5 || w5 > best5.w5) best5 = { idx, name: h.name, n: all ? (p.amount | 0) : mo.fx.reduce, vamp: pool[0], cost, lock: !!mo.lock, all, w5 }; continue; }   // V5C: the best of the modes (Visions of Zapathasura [OBF][PRE]: 'Lock this vampire to reduce a bleed against you to 0')
+        { const all = mo.fx.reduce === 'all', n5 = all ? p.amount | 0 : Math.min(mo.fx.reduce | 0, p.amount | 0), c5 = cost + (mo.fx.payBlood | 0), w5 = n5 - (mo.lock ? 0.7 : 0) - 0.3 * c5; if(!best5 || w5 > best5.w5) best5 = { idx, name: h.name, n: all ? (p.amount | 0) : mo.fx.reduce, vamp: pool[0], cost: c5, lock: !!mo.lock, all, w5 }; continue; }   // V5C: the best of the modes (Visions of Zapathasura [OBF][PRE]: 'Lock this vampire to reduce a bleed against you to 0')
       }
     }
     if(best5) return best5;   // V5C
@@ -5688,6 +5689,7 @@ class Bot {
         const h = this.fxLookup(c.name); const mo = h && h.kind === 'lib' && (h.e.modes || []).find(m => m.fx && m.fx.burnCardAction); if(!mo) return;   // fx.burnCardAction -- a literal read for the coverage scanner
         if(this._isJackName(c.name)) return;   // v0.6.224: Smiling Jack has its own branch below (any seat, its price)
         if(this._w5UseWorth(h.e)) return;   // v0.6.230: the card-worth engine prices it (_w5AttackCands)
+        if(h.e.src === 'file') return;   // cardfx v1.16.0: the file names the burn action of seventy cards; this price is the Grand Ball's (its owner's title votes)
         const w = Math.min(1, this._seatTitleVotes(st) / 4);
         if(!best || w > best.target.w) best = { idx: null, name: h.name, kind: 'burnCard', target: { seat: st, owner: this.seatName(st), cardId: c.id, card: c.name, w }, st: ((mo.fx.burnStealthClan || {})[this._vampClan(vamp)] | 0), n: 0 }; }); }
     { const aggr = (this.persona && this.persona.aggression) || 1, curV = () => best ? (best.val != null ? best.val : (0.9 + 0.4 * (best.target.w || 0)) * aggr * this._planOffW()) : -Infinity;   // v0.6.230 (V5 wave 5, D-119 (3)): the card-worth engine's targets (Mob Connections' burn; The Rack's and Powerbase's steal) -- each priced in pool, against the Ball's present value
@@ -6371,7 +6373,7 @@ class Bot {
     for(let idx = 0; idx < this.hand.length; idx++){
       const h = this.fxLookup(this.hand[idx]); if(!h || h.kind !== 'lib' || !(h.e.t || []).some(t => t === 'react' || t === 'mod')) continue;
       const mo = (h.e.modes || []).find(m => m.fx && m.fx.wake);
-      if(mo) return { idx, name: h.name, cost: h.e.cost || null };
+      if(mo) return { idx, name: h.name, cost: this._modeCost(h.e, mo) };
     }
     return null;
   }
@@ -6486,10 +6488,10 @@ class Bot {
       if(played && played.has(FX_NORM(h.name))) return;
       (h.e.modes || []).forEach(mo => {
         if(!(mo.fx && mo.fx.bounce) || (best && (best.lock !== true || mo.lock === true)) || !this._v5BounceOk(mo.fx, p)) return;   // V5C: of two modes the one that does not lock (Deflection [DOM]: 'As above, but do not lock this vampire'); My Enemy's Enemy only from my predator
-        const usable = vv => this._modeUsableBy(mo, vv) && this._v5BounceAge(mo.fx, vv, p) && this._entryReqOk(h.e, vv) && this._titleOk(h, vv) && (vv.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0);
+        const usable = vv => this._modeUsableBy(mo, vv) && this._v5BounceAge(mo.fx, vv, p) && this._entryReqOk(h.e, vv) && this._titleOk(h, vv) && (vv.blood | 0) >= this._modeBlood(h.e, mo);
         const vUn = vamps.find(vv => this._awake(vv, p) && usable(vv));   // v0.6.241: unlocked, or woken this action
         const v = vUn || vamps.find(vv => !this._awake(vv, p) && usable(vv) && !!this._wakeCardFor(vv));   // v0.6.235 (the finished decks' round): the wake THIS reactor can play (_wakeCardFor: its discipline, its blood, once between its unlock phases) -- _commitBounce spends that one; the blind _wakeCard() picked a body it then could not wake, and re-asked the window for the same pick
-        if(v) best = { idx, name: h.name, cost: h.e.cost || null, vamp: v, lock: mo.lock, needsWake: !vUn, to: mo.fx.bounceTo || null };   // v1.4.3: mo.lock carried through (true = lock, undefined/absent = don't lock; mirrors cardfx's own three-state)
+        if(v) best = { idx, name: h.name, cost: this._modeCost(h.e, mo), vamp: v, lock: mo.lock, needsWake: !vUn, to: mo.fx.bounceTo || null };   // v1.4.3: mo.lock carried through (true = lock, undefined/absent = don't lock; mirrors cardfx's own three-state)
       });
     });
     return best;
@@ -6506,8 +6508,8 @@ class Bot {
         const xs = !!(mo.fx && mo.fx.addStrike > 0 && !(mo.fx.addStrikeLimited && limUsed));   // v0.6.213 (V5 wave 1): Arms of Ahriman [OBL] -- 'Strike: dodge, with 1 additional strike (limited)'
         if((best && !(xs && !best.addStrike)) || !(mo.fx && mo.fx.dodge)) return;
         if(!this._modeUsableBy(mo, vamp)) return;
-        if((vamp.blood | 0) < ((h.e.cost && h.e.cost.blood) || 0)) return;
-        best = { idx, name: h.name, cost: h.e.cost || null, addStrike: xs ? (mo.fx.addStrike | 0 || 1) : 0, limited: xs && !!mo.fx.addStrikeLimited };
+        if((vamp.blood | 0) < this._modeBlood(h.e, mo)) return;
+        best = { idx, name: h.name, cost: this._modeCost(h.e, mo), addStrike: xs ? (mo.fx.addStrike | 0 || 1) : 0, limited: xs && !!mo.fx.addStrikeLimited };
       });
     });
     const own = this._cryptDodgeFor(vamp) || this._v5GearDodge(vamp);   // V5C: Treasured Samadji   // v0.6.219 (crypt wave A): the vampire's own strike: dodge -- a free one (Flávio) before a dodge card, unless the card brings an additional strike; one that costs a random card (Phaibun) only when no dodge card is in hand
@@ -6544,10 +6546,12 @@ class Bot {
     if(!this._atReactOk(e, vamp)) return false;   // V5C: a reaction card under the action's terms (Unleashing the Bestial Soul, Consign to Oblivion)
     if(!this._anarchReqOk(e, vamp)) return false;   // v0.6.236 (the pilot's review, K2): the anarchReq marker is part of the card's requirement wherever the entry is checked (an ally's recruit, an equipment's bearer, a master's ready Anarch)
     const r = e && e.req; if(r && r.path && !r.pathN && this._vampPath(vamp) !== r.path) return false;   // V5C (cardfx v1.14.0): the Path a minion card requires
-    if(!r || (!(r.clan && r.clan.length) && !r.sect && !r.capMin)) return true;
+    if(!r || (!(r.clan && r.clan.length) && !r.sect && !r.sects && !r.capMin && !r.capMax)) return true;
     const h = vamp && this.fxLookup(vamp.name), ce = h && h.kind === 'crypt' ? h.e : null; if(!ce) return false;
     if(r.clan && r.clan.length && !r.clan.some(c => String(ce.clan || '').split('/').includes(c))) return false;
     if(r.sect && ce.sect !== r.sect) return false;
+    if(r.sects && !r.sects.includes(this._vampSect(vamp))) return false;   // cardfx v1.16.0: 'an Independent or Anarch vampire'
+    if(r.capMax && !(this._capOf(vamp) > 0 && this._capOf(vamp) <= r.capMax)) return false;   // cardfx v1.16.0: 'a vampire with capacity 4 or less'
     if(r.capMin && !(this._capOf(vamp) >= r.capMin)) return false;   // v0.6.233 (V5 wave 6a, cardfx v1.9.11): 'Requires a vampire with capacity 7 or more' (Sense the Savage Way) -- the capacity in play (_capOf; 0 = unknown fails closed). v0.6.232 let any Path of Caine vampire play its [ani] +1 intercept: 7 of the 12 are below 7
     return true;
   }
@@ -6582,7 +6586,7 @@ class Bot {
       const h = this.fxLookup(n); if(best || !h || h.kind !== 'lib') return;
       if(!(h.e.t || []).includes(scope === 'round' ? 'combat' : 'mod') || !this._entryReqOk(h.e, vamp)) return;
       const cB = (h.e.cost && h.e.cost.blood) | 0; if(cB > (vamp.blood | 0)) return;
-      (h.e.modes || []).forEach(mo => { if(!best && mo.fx && mo.fx.aggrHands === scope && this._modeUsableBy(mo, vamp)) best = { idx, name: h.name, at: mo.at || '', cost: cB }; });
+      (h.e.modes || []).forEach(mo => { if(!best && mo.fx && mo.fx.aggrHands === scope && this._modeUsableBy(mo, vamp) && this._modeBlood(h.e, mo) <= (vamp.blood | 0)) best = { idx, name: h.name, at: mo.at || '', cost: this._modeBlood(h.e, mo) }; });
     });
     return best;
   }
@@ -6652,8 +6656,8 @@ class Bot {
         const st = this._modeStrikeDmg(mo, vamp);   // v0.6.202 (point 18): absolute strike or hand strike + bonus
         const ag = !!(mo.fx.aggr || (mo.fx.handStrike && this._aggrHandsOn(vamp)));   // v0.6.213: aggravated by its own text (Sculpt the Flesh [pro]), or a hand strike while Claws of the Dead / Invigorate [pro] holds
         if(typeof st === 'number' && !mo.fx.maneuver && !mo.fx.press && (!this._handStrikeOnly || mo.fx.handStrike) && !(this._range === 'long' && mo.fx.handStrike) && !(this._range === 'long' && !mo.fx.ranged) && this._modeUsableBy(mo, vamp) &&   /* v0.6.175 (the cardfx sweep): at long range only a RANGED strike (cardfx fx.ranged, the R suffix) -- a melee card strike (Talbot's Chainsaw, Burning Touch, 14 cards) cannot be used */   // v0.6.156: a hand strike (Roundhouse) cannot be used at long range -- rulebook 6.4.3   // v0.6.20: co-located maneuver/press = a bundled ability, not a clean strike bonus (Slam's superior, Lam Into) -- same guard as steal's. It no longer excludes Pounce and Taming the Beast (it did by accident until cardfx v1.11.1 stripped the opponent's 'gets an optional press' and the 'cannot ... press' clause from them, D3): their riders are gated elsewhere since the pilot's review, pass 2 (F1) -- Pounce's [FLIGHT] requirement by _modeUsableBy (a level-less mode on a card with req.disc), Taming the Beast's 'this minion cannot ... press to end' by the compiler (no handBonus, cardfx v1.11.3), its [ABO] 'but strike: burn equipment' too (no strike keys). v0.6.28 (Immortal Grapple): while _handStrikeOnly is active, only handStrike-tagged modes qualify -- source-verified "strikes that are not hand strikes cannot be used this round (by either combatant)"
-           (vamp.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0) && (!best || val(st, ag) > val(best.n, best.aggr)))
-          best = Object.assign({ idx, name: h.name, n: st, cost: h.e.cost || null, aggr: ag, at: mo.at || '' }, mo.fx.undodge ? { undodge: true } : null);
+           (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || val(st, ag) > val(best.n, best.aggr)))
+          best = Object.assign({ idx, name: h.name, n: st, cost: this._modeCost(h.e, mo), aggr: ag, at: mo.at || '' }, mo.fx.undodge ? { undodge: true } : null);
       });
     });
     const eqSt = onlyUn ? null : this._equipCombatOption(vamp, 'strike');   // E1: the FUTURE arrived -- the .44's board-granted strike (fx.strike), never under Immortal Grapple, ranged works at any range
@@ -6670,8 +6674,8 @@ class Bot {
       (h.e.modes || []).forEach(mo => {
         const st = mo.fx && mo.fx.stealBlood;
         if(typeof st !== 'number' || mo.fx.maneuver || mo.fx.press || (this._handStrikeOnly && !mo.fx.handStrike) || (this._range === 'long' && !mo.fx.ranged)) return;   // v0.6.175: a steal at long range must be ranged   // v0.6.28 (Immortal Grapple): every measured steal-blood card is "Strike, ranged" or similar -- NONE are handStrike-tagged, so this correctly excludes ALL of them while the restriction is active, not a guess
-        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0) && (!best || st > best.n))
-          best = { idx, name: h.name, n: st, cost: h.e.cost || null };
+        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || st > best.n))
+          best = { idx, name: h.name, n: st, cost: this._modeCost(h.e, mo) };
       });
     });
     { const g = this._xr && this._xr.stealGrant;   // v0.6.214 (V5 wave 2): Hunger of Marduk, played before range -- 'this round, this vampire can strike, ranged: steal N blood'; no card leaves the hand at the strike (Immortal Grapple: not a hand strike)
@@ -6682,7 +6686,7 @@ class Bot {
     if(!prevent || !prevent.x || typeof prevent.n !== 'number') return 0;
     return Math.max(0, Math.min((taken | 0) - prevent.n, (vamp.blood | 0) - 1));
   }
-  _bestPreventFor(vamp, notDisc){    // a usable damage-prevention card for MY incoming hit (v1: assumes 1, the rulebook default). v0.6.214: notDisc = a discipline the incoming strike's damage cannot be prevented by (Soul Burn: 'cards requiring Fortitude' [LSJ 20050628]) -- such a mode is skipped
+  _bestPreventFor(vamp, notDisc, hit){    // a usable damage-prevention card for MY incoming hit (v1: assumes 1, the rulebook default). v0.6.214: notDisc = a discipline the incoming strike's damage cannot be prevented by (Soul Burn: 'cards requiring Fortitude' [LSJ 20050628]) -- such a mode is skipped
     let best = null;
     this.hand.forEach((n, idx) => {
       const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat')) return;   // v0.6.12: 22 non-combat prevent carriers (Blood Shield-class equipment, action-card armors)
@@ -6692,9 +6696,10 @@ class Bot {
         if(pv === undefined || !this._modeUsableBy(mo, vamp) || (vamp.blood | 0) < ((h.e.cost && h.e.cost.blood) || 0) + (mo.fx.payBlood | 0)) return;
         const any = (h.e.preventAny || []).includes(mo.at || ''); if(this._v5AnyOnly && !any) return;   // V5C (12.3)
         if(mo.fx.preventRound && best && !this._v5WantAll) return;   // V5C: Rolling with the Punches [FOR] -- 1 blood for the round's strikes, taken over its [for] when 1 is not enough
+        if(mo.fx.preventNonAggr && hit && !((hit.taken | 0) > 0)) return;   // cardfx v1.16.0: 'prevent 2 non-aggravated damage' stops nothing of a blow that is all aggravated
         if(notDisc && String(mo.at || '').toLowerCase().split('+').includes(notDisc)) return;
         const val = pv === 'all' ? 999 : pv;
-        if(!best || val > best._val || (val === best._val && mo.fx.preventX && !best.x) || (val === best._val && mo.fx.press && !best.press && this._combatMind())) best = { idx, name: h.name, n: pv, _val: val, cost: h.e.cost || null, x: !!mo.fx.preventX, press: !!mo.fx.press, payB: mo.fx.payBlood | 0, round5: !!mo.fx.preventRound, any };   // v0.6.142   // v0.6.156: press = the mode bundles an optional press (Hidden Strength [FOR]) -- consumed via _bundledPress: x = 'pay X blood for X more' (Hidden Strength)
+        if(!best || val > best._val || (val === best._val && mo.fx.preventX && !best.x) || (val === best._val && mo.fx.press && !best.press && this._combatMind())) best = { idx, name: h.name, n: pv, _val: val, cost: h.e.cost || null, x: !!mo.fx.preventX, press: !!mo.fx.press, payB: mo.fx.payBlood | 0, round5: !!mo.fx.preventRound, any, noAggr: !!mo.fx.preventNonAggr };   // v0.6.142   // v0.6.156: press = the mode bundles an optional press (Hidden Strength [FOR]) -- consumed via _bundledPress: x = 'pay X blood for X more' (Hidden Strength)
       });
     });
     return best;
@@ -6746,8 +6751,8 @@ class Bot {
     this.hand.forEach((n, idx) => {
       const h = this.fxLookup(n); if(!h || h.kind !== 'lib' || !(h.e.t || []).includes('combat')) return;
       (h.e.modes || []).forEach(mo => {
-        if(!mo.fx || !mo.fx.gainOppLoss || this._w5IsAlly(this._combatOppName || '') || !this._modeUsableBy(mo, vamp) || (vamp.blood | 0) < ((h.e.cost && h.e.cost.blood) || 0)) return;
-        if(!best) best = { idx, name: h.name, cost: h.e.cost || null };   // no numeric N to compare -- the gain is whatever the opponent announces, not a printed card value
+        if(!mo.fx || !mo.fx.gainOppLoss || this._w5IsAlly(this._combatOppName || '') || !this._modeUsableBy(mo, vamp) || (vamp.blood | 0) < this._modeBlood(h.e, mo)) return;
+        if(!best) best = { idx, name: h.name, cost: this._modeCost(h.e, mo) };   // no numeric N to compare -- the gain is whatever the opponent announces, not a printed card value
       });
     });
     return best;
@@ -6762,7 +6767,7 @@ class Bot {
       (h.e.modes || []).forEach(mo => {
         if(!mo.fx || !mo.fx.press || mo.fx.maneuver || typeof mo.fx.strike === 'number' || typeof mo.fx.handBonus === 'number' || mo.fx.stealBlood || mo.fx.restrictHandStrike || mo.fx.prevent !== undefined || mo.fx.dodge) return;   // v0.6.235 (the egress review, finding 5): + a dodge's press (The Jones [ser], Amria [CHI]: 'Strike: dodge, with 1 optional press') is the strike's, never a bare press   // v0.6.156: Hidden Strength [FOR] bundles its press WITH a prevent -- serie-cmb1 saw a Ventrue bot play it as a standalone press (a prevent card burned to continue a fight the deck wants no part of); the bundled press is consumed via _bundledPress when the card is played as a PREVENT   // v0.6.28 fix (found while verifying the half-finished Immortal Grapple work): Immortal Grapple's [POT] mode bundles press WITH restrictHandStrike -- without this exclusion, a press-decision step at end-of-round could mistake it for a plain press card and play it for that reason alone, silently also imposing the hand-strike restriction the caller never intended
         { const pd = mo.pressDir || h.e.pressDir; if(pd && pd !== (dir || 'continue')) return; }   // v0.6.235: the press's printed direction
-        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0) && !best) best = { idx, name: h.name, cost: h.e.cost || null };
+        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && !best) best = { idx, name: h.name, cost: this._modeCost(h.e, mo) };
       });
     });
     return best;
@@ -6779,7 +6784,7 @@ class Bot {
       (h.e.modes || []).forEach(mo => {
         if(!mo.fx || !mo.fx.maneuver || mo.fx.press || typeof mo.fx.strike === 'number' || typeof mo.fx.handBonus === 'number' || mo.fx.stealBlood || mo.fx.restrictHandStrike) return;   // v0.6.28: same defensive exclusion as _bestPressFor -- no current maneuver-tagged card also carries restrictHandStrike, but Grasp of the Python's superior (documented, not built) will, so this is future-proofing not a live fix
         if(mo.fx.maneuverTo && mo.fx.maneuverTo !== (dir || 'long')) return;   // v0.6.214: 'only usable to get to close range'
-        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0) && (!best || (best.idx === idx && mo.fx.pressOpt && !best.pressOpt))) best = Object.assign({ idx, name: h.name, cost: h.e.cost || null }, mo.fx.pressOpt ? { pressOpt: mo.fx.pressOpt } : null);   /* v0.6.214: the first card in hand, as before; within it the mode with an optional press */
+        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || (best.idx === idx && mo.fx.pressOpt && !best.pressOpt))) best = Object.assign({ idx, name: h.name, cost: this._modeCost(h.e, mo) }, mo.fx.pressOpt ? { pressOpt: mo.fx.pressOpt } : null);   /* v0.6.214: the first card in hand, as before; within it the mode with an optional press */
       });
     });
     const eqMv = this._equipCombatOption(vamp, 'maneuver');   // E1: the .44's one optional maneuver each combat (fx.maneuver)
@@ -6824,7 +6829,7 @@ class Bot {
       (h.e.modes || []).forEach(mo => {
         const n2 = mo.fx && mo.fx.envDmgPerRound;
         if(typeof n2 !== 'number') return;
-        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0) && (!best || n2 > best.n)) best = { idx, name: h.name, n: n2, cost: h.e.cost || null };
+        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || n2 > best.n)) best = { idx, name: h.name, n: n2, cost: this._modeCost(h.e, mo) };
       });
     });
     return best;
@@ -6838,7 +6843,7 @@ class Bot {
       (h.e.modes || []).forEach(mo => {
         if(!mo.fx || !mo.fx.restrictHandStrike) return;
         const isSup = !!mo.at && mo.at === mo.at.toUpperCase();
-        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= ((h.e.cost && h.e.cost.blood) || 0) && (!best || isSup)) best = { idx, name: h.name, superior: isSup, cost: h.e.cost || null };   // v0.6.28 fix (standing-question review, found live): the original "!best" (first-found-wins) meant [pot] (inferior, iterated first) always blocked [POT] from ever updating `best`, so `superior` silently reported FALSE even for a genuinely superior-potence vampire -- verified live against Aaradhya, The Callous Tyrant (real superior pot): reported false before this fix. A later usable SUPERIOR mode now always overrides an earlier inferior one.
+        if(this._modeUsableBy(mo, vamp) && (vamp.blood | 0) >= this._modeBlood(h.e, mo) && (!best || isSup)) best = { idx, name: h.name, superior: isSup, cost: this._modeCost(h.e, mo) };   // v0.6.28 fix (standing-question review, found live): the original "!best" (first-found-wins) meant [pot] (inferior, iterated first) always blocked [POT] from ever updating `best`, so `superior` silently reported FALSE even for a genuinely superior-potence vampire -- verified live against Aaradhya, The Callous Tyrant (real superior pot): reported false before this fix. A later usable SUPERIOR mode now always overrides an earlier inferior one.
       });
     });
     return best;
@@ -7292,7 +7297,7 @@ class Bot {
   }
   _masterReqOk(e){                   // v0.6.215 (V5 wave 3, R-42): a master's requirements are met by a READY vampire I control -- the rulebook (card types): 'only a Methuselah who controls a ready minion who meets the requirements of a master card can play it'. Clan and sect through _entryReqOk; a title requirement (Papillon's 'a ready vampire with a city title') by any printed title (the city titles are not told apart: fail open on the kind, closed on none)
     const r = e && e.req; if(r && r.path && this.board.filter(v => v && v.kind === 'crypt' && v.zone === 'ready' && this._vampPath(v) === r.path).length < (r.pathN || 1)) return false;   // v0.7.0: a printed Path is a requirement as a clan is (the advanced rules, 5.7.6).   // v0.6.230 (V5 wave 5): Privileged Position -- 'Requires 2 or more ready vampires who follow the Path of Power and the Inner Voice'
-    if(!(e && e.anarchReq) && (!r || (!(r.clan && r.clan.length) && !r.sect && !r.title))) return true;   // v0.6.236 (K2): 'Requires a ready Anarch' (anarchReq: Carfax Abbey, The Anarch Free Press, Piper ...) is met by a ready Anarch I control
+    if(!(e && e.anarchReq) && (!r || (!(r.clan && r.clan.length) && !r.sect && !r.sects && !r.capMin && !r.capMax && !r.title))) return true;   // v0.6.236 (K2): 'Requires a ready Anarch' (anarchReq: Carfax Abbey, The Anarch Free Press, Piper ...) is met by a ready Anarch I control
     return this.board.some(v => v && v.kind === 'crypt' && v.zone === 'ready' && this._entryReqOk(e, v) && this._titleOk({ e }, v));   // v0.7.0: req.titles tells the city titles apart (Papillon: a prince, a baron, an archbishop)
   }
   _printedTitle(v){ return (v && this._titleOf(v).title) || null; }   // v0.6.217: the title the vampire HOLDS -- a title card replaces the printed one (the name kept: R-42's master requirement and Carfax Abbey's baron read it)
@@ -9963,7 +9968,7 @@ class Bot {
         const inN = theirs && !theirs.dodge && !nW ? (theirs.dealt | 0) : 0, inG = theirs && !theirs.dodge && !nW ? (theirs.aggr | 0) : 0;
         if(inN + inG > 0){
           let t = this._takePre(myVamp, inN, inG);
-          const pv = (t.taken + t.aggr) > 0 ? this._bestPreventFor(myVamp, this._noPreventDiscIn()) : null;   // v0.6.214: the additional strike's card too
+          const pv = (t.taken + t.aggr) > 0 ? this._bestPreventFor(myVamp, this._noPreventDiscIn(), t) : null;   // v0.6.214: the additional strike's card too
           if(pv){ await this._pace(); if(ct !== this._combatTok) return; t = this._playPrevent(myVamp, pv, t.taken, t.aggr); }
           const r = this._takePost(myVamp, t.taken, t.aggr, false);
           this._noteOppCombat(this._combatOppName, r.taken + r.aggr, true);
@@ -10047,7 +10052,8 @@ class Bot {
       }
       this.fxClone({ name: prevent.name, kind: 'lib' }, 'prevents damage', { actor: myVamp });
       this.send({ t: 'log', html: '<b>' + esc(myVamp.name) + '</b> plays <b>' + esc(prevent.name) + '</b>: prevents ' + (prevent.n === 'all' ? 'all' : prevent.n) + ' damage.' });
-      if(prevent.n === 'all'){ taken = 0; aggr = 0; } else { const onAg = Math.min(aggr, prevent.n); aggr -= onAg; taken = Math.max(0, taken - (prevent.n - onAg)); if(env5) e5.p += Math.min(env5, Math.max(0, prevent.n - hit5)); }   // v0.6.167: prevention goes on aggravated first (VEKN 4)
+      if(prevent.noAggr){ const n = prevent.n === 'all' ? taken : Math.min(taken, prevent.n); taken -= n; if(env5 && prevent.n !== 'all') e5.p += Math.min(env5, Math.max(0, prevent.n - n)); }   // cardfx v1.16.0: non-aggravated damage only
+      else if(prevent.n === 'all'){ taken = 0; aggr = 0; } else { const onAg = Math.min(aggr, prevent.n); aggr -= onAg; taken = Math.max(0, taken - (prevent.n - onAg)); if(env5) e5.p += Math.min(env5, Math.max(0, prevent.n - hit5)); }   // v0.6.167: prevention goes on aggravated first (VEKN 4)
       { const f = {}, x = this._xr; f['p' + (this._cSide || 'b')] = prevent.n === 'all' ? 99 : Math.max(0, Math.min(99, (prevent.n | 0) + ((x && x.pTot) | 0))); if(x) x.pTot = f['p' + (this._cSide || 'b')]; this._cWrite(f); }   // v0.6.164: damage prevented, per side (v0.6.213: the round's total -- Wall of Filth and an additional pair add to it)
       if(prevent.press && this._combatMind()) this._bundledPress = true;   // v0.6.156: Hidden Strength [FOR] -- the prevent grants an optional press this round (Ventrue uses it to press to END)
     }
@@ -10991,7 +10997,7 @@ class Bot {
     let _t1 = this._takePre(myVamp, taken, opp && !opp.dodge && !nullW ? (opp.aggr | 0) : 0);   // v0.6.213 (V5 wave 1): the first pair's damage, cut out so an additional pair resolves the same way -- prevention on aggravated first (equipment, Guardian Angel, Wall of Filth, then a card)
     this._v5EnvOpen(); if(!(_t1.taken + _t1.aggr)) this._v5EnvPre(myVamp);   // V5C (12.3)
     this._v5WantAll = (_t1.taken + _t1.aggr) >= 2 || _t1.aggr > 0;   // V5C: Rolling with the Punches [FOR]
-    const prevent = (_t1.taken + _t1.aggr) > 0 ? this._bestPreventFor(myVamp, opp ? this._noPreventDiscIn() : null) : this._v5EnvPrevent(myVamp);   // v0.6.4: never burn a prevent card against zero incoming (a dodge) -- the old code would have wasted it. v0.6.214: not one the strike's card bars (Soul Burn)
+    const prevent = (_t1.taken + _t1.aggr) > 0 ? this._bestPreventFor(myVamp, opp ? this._noPreventDiscIn() : null, _t1) : this._v5EnvPrevent(myVamp);   // v0.6.4: never burn a prevent card against zero incoming (a dodge) -- the old code would have wasted it. v0.6.214: not one the strike's card bars (Soul Burn)
     if(prevent){
       await this._pace(); if(stale()) return gone();   // v0.4.5: a beat between the strike and the prevent card -- two combat plays no longer land in the same instant
       _t1 = this._playPrevent(myVamp, prevent, _t1.taken, _t1.aggr);
@@ -15153,7 +15159,7 @@ const V5C = {
   _v5OwnUndodge(v){ return !!(v && v.kind !== 'crypt' && this._v5Ab(v).undodge); },   // Aggressive Corpse
   async _v5Undodged(v, dodge, o2){   // I dodged a strike that cannot be dodged: its damage lands as on any strike, my dodge's own additional strike stands. False: the combat was superseded under it
     const ct = this._combatTok; let t = this._takePre(v, o2.dealt | 0, o2.aggr | 0); this._v5EnvOpen(); if(!(t.taken + t.aggr)) this._v5EnvPre(v); this._v5WantAll = (t.taken + t.aggr) >= 2 || t.aggr > 0;
-    const pv = (t.taken + t.aggr) > 0 ? this._bestPreventFor(v, this._noPreventDiscIn()) : this._v5EnvPrevent(v); if(pv){ await this._pace(); if(ct !== this._combatTok) return false; t = this._playPrevent(v, pv, t.taken, t.aggr); }
+    const pv = (t.taken + t.aggr) > 0 ? this._bestPreventFor(v, this._noPreventDiscIn(), t) : this._v5EnvPrevent(v); if(pv){ await this._pace(); if(ct !== this._combatTok) return false; t = this._playPrevent(v, pv, t.taken, t.aggr); }
     if(this.hand.length && (t.taken + t.aggr) > 0){ t = await this._v5HelperPrevent(v, t); if(ct !== this._combatTok) return false; } t = this._v5DamageIn(v, t);
     const r = this._v5StrikeIn(v, this._takePost(v, t.taken, t.aggr, true), o2); this._noteOppCombat(this._combatOppName, r.taken + r.aggr); this._rnd.taken = r.taken; if(r.aggr > 0) this._rnd.aggrTaken = r.aggr;
     const line = this._takenLine(v, r, null).replace(v.name + ' takes ', v.name + ' dodges the strike (this one cannot be dodged): takes '); this._emit('v5-undodged', { vamp: v.name, card: dodge.name, n: r.taken + r.aggr });
@@ -15187,9 +15193,9 @@ const V5C = {
   _v5Meal(v){                        // an action that feeds this vampire better than a hunt (Putrescent Sustenance, Touch of Valeren on itself), or null
     const a = this._bestCaFor(v); return a && ((a.op === 'ashFeed' && a.gain === 'blood') || (a.op === 'heal' && a.on === v.id)) && (a.n | 0) - ((a.cost && a.cost.blood) | 0) >= 2 ? a : null; },
   _caWhoOk(v, by){                   // a requirement the card prints on the acting minion beyond its discipline: { sect, titled, clan, capMin, baron, kind }
-    if(!by) return true; if(by.sect && this._vampSect(v) !== by.sect) return false; if(by.clan && this._vampClan(v) !== by.clan) return false;
+    if(!by) return true; if(by.sect && this._vampSect(v) !== by.sect) return false; if(by.sects && !by.sects.includes(this._vampSect(v))) return false; if(by.clan && this._vampClan(v) !== by.clan) return false;
     if(by.titled && !this._titleOf(v).title) return false; if(by.titles && !by.titles.some(t => String(this._titleOf(v).title || '').toLowerCase() === t)) return false; if(by.baron && String(this._titleOf(v).title || '').toLowerCase().indexOf('baron') !== 0) return false;
-    if(by.capMin && !(this._capOf(v) >= by.capMin)) return false; if(by.fertile){ const h = this.fxLookup(v.name); if(!h || h.kind !== 'crypt' || h.e.sterile) return false; } return true; },
+    if(by.capMin && !(this._capOf(v) >= by.capMin)) return false; if(by.capMax && !(this._capOf(v) > 0 && this._capOf(v) <= by.capMax)) return false; if(by.fertile){ const h = this.fxLookup(v.name); if(!h || h.kind !== 'crypt' || h.e.sterile) return false; } return true; },
   _caAct(x, a, o){                   // a find's partial act made whole
     const st = (o.st | 0) + (a.st | 0);
     return Object.assign({ name: x.name, idx: x.src === 'hand' ? x.idx : null, kind: 'ca', op: x.f.op, at: x.mo.at || null, src: x.src, boardId: x.card ? x.card.id : null, cost: Object.assign({}, o.cB ? { blood: o.cB } : null, o.cP ? { pool: o.cP } : null), n: 0, f: x.f, persistent: !!x.e.persistent }, a, { st, val: +(a.val + 0.07 * st - 0.16 * o.cB - (this.pool <= 8 ? 0.45 : 0.25) * o.cP).toFixed(3) }); },
@@ -16098,7 +16104,13 @@ const V5C = {
   _v5StrikeTax(h, v){
     const n = this._v5TaxNow(v); if(!n || !h || h.kind !== 'lib' || !(h.e.t || []).includes('combat')) return 0;
     return (h.e.modes || []).some(m => m.fx && this._modeUsableBy0(m, v) && (typeof m.fx.strike === 'number' || m.fx.handStrike || typeof m.fx.handBonus === 'number' || m.fx.dodge || m.fx.strikeCE || m.fx.stealBlood || m.fx.strikeFx)) ? n : 0; },
-  _modeUsableBy(mo, v, o){ if(!this._modeUsableBy0(mo, v, o)) return false; { const e = v && v.kind === 'crypt' && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(e && (e.req || e.anarchReq) && (e.t || []).some(t => V5_HAND_T.has(t)) && (!this._entryReqOk(e, v) || !this._titleOk({ name: '', kind: 'lib', e }, v))) return false; if(e && this._v5NotWith(e, v)) return false;
+  _modeBlood(e, mo){ return ((e && e.cost && e.cost.blood) | 0) + ((mo && mo.fx && mo.fx.payBlood) | 0); },   // cardfx v1.16.0: the blood of ONE way of playing a card -- the printed cost and what its own line asks ('Burn 1 blood to strike: 1R aggravated damage')
+  _modeCost(e, mo){ const c = (e && e.cost) || null; return mo && mo.fx && mo.fx.payBlood ? Object.assign({}, c, { blood: this._modeBlood(e, mo) }) : c; },
+  _modeReqOk(mo, v){                 // cardfx v1.16.0: what ONE way of playing a card asks beyond the card's own requirement -- title(s), clan, sect, capacity, and the range or the round of a combat
+    const r = mo && mo.req; if(!r) return true; if(this._inCombat && ((r.rangeClose && this._range !== 'close') || (r.rangeLong && this._range !== 'long') || (r.notFirstRound && !this._pastFirstRound()))) return false;
+    if(!v || v.kind !== 'crypt' || !(r.title || r.titles || r.clan || r.sect || r.sects || r.anarch || r.capMin || r.capMax)) return true;
+    const e = { req: { clan: r.clan, sect: r.sect, sects: r.sects, capMin: r.capMin, capMax: r.capMax, title: !!(r.title || r.titles), titles: r.titles || (typeof r.title === 'string' ? [r.title] : undefined) }, anarchReq: !!r.anarch }; return this._entryReqOk(e, v) && this._titleOk({ e }, v); },
+  _modeUsableBy(mo, v, o){ if(mo.no || !this._modeUsableBy0(mo, v, o) || !this._modeReqOk(mo, v)) return false; { const e = v && v.kind === 'crypt' && this.fx && this.fx.modeOf && this.fx.modeOf.get(mo); if(e && (e.req || e.anarchReq) && (e.t || []).some(t => V5_HAND_T.has(t)) && (!this._entryReqOk(e, v) || !this._titleOk({ name: '', kind: 'lib', e }, v))) return false; if(e && this._v5NotWith(e, v)) return false;
       if(e && this._inCombat && this._cb && this._cb.vamp === v.name && (e.t || []).includes('combat')){ const tx = this._v5CombatTax(); if(tx && ((e.cost && e.cost.blood) | 0) + tx > (v.blood | 0)) return false; } }   // the sweep register 8.1: the card's clan, sect, Path, capacity and title, in every finder; Morbidity [OBL] / [THA]: a card its vampire cannot pay for
     if(this._inCombat && this._cb && v && this._cb.vamp === v.name){ const f = mo && mo.fx; if(f && (typeof f.strike === 'number' || f.handStrike || typeof f.handBonus === 'number' || f.dodge || f.strikeCE || f.stealBlood || f.strikeFx) && (v.blood | 0) < this._v5TaxNow(v)) return false; } return true; },
   _v5Guard(v, taken, aggr){          // Opikun: 'can burn 1 blood to prevent up to 2 non-aggravated damage to that vampire from the opposing minion's strike'; Huldu: '... to prevent 1 damage to that minion' (another of mine)
