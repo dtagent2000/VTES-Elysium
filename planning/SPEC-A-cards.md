@@ -60,10 +60,13 @@ On a `play` line without `when` the moment is the type's own: an action card in 
 | a card in play | `any`: whenever the word is theirs, or as soon as it is so ("burn this card if it has no blood") |
 
 **A phase is any time in it when the word is theirs**, in the middle of an action or a referendum too ("During your minion phase, Nu can burn 1 blood to unlock" [LSJ 20020309]); the conditions `start` and `end` narrow it to its first and its last moment. **"When this vampire successfully bleeds"** is `resolve` and not
-`after`: it comes with the resolution, and what is played "after resolution" comes after it [LSJ 20020528] [ANK 20190113].
+`after`: it comes with the resolution, and what is played "after resolution" comes after it [LSJ 20020528] [ANK 20190113]. "When this vampire successfully *performs an action*" is `after`, and so comes after its combats [ANK 20240809 vekn-81665#m5].
+
+**What reaches `after`:** every action that was carried through, also one that was blocked, failed or had its bleed cut to 0. An action that was ended (Change of Target) or canceled never does [ANK 20261030 vekn-83273#m25]. Where an action goes on after a block
+(Form of Mist), what asks for the block (`blocker: 'only'`, `blockedBy`: Cats' Guidance, Forced Vigilance) may still be used until somebody attempts to block again; what is "after resolution" (Freak Drive) has to come before it goes on [ANK 20260218 vekn-82826#m6] [ANK 20260316 vekn-79952#m17].
 
 Stealth and intercept are played at `attempt`, by the side that is behind; that is the rulebook's (`RULES.behind`) and is not written on each card.
-`early: true` is the printed exception ("even if stealth is not yet needed").
+`early: true` is the printed exception ("even if stealth is not yet needed"). An ability that does more than give stealth, or whose outcome is not known yet, may be used at any time of the action; stealth that is not needed then is not gained, without `early` [ANK 20231031].
 
 ### 2.3 The conditions: `if`
 A list; all of them have to hold. On the line it says when the line may be used at all. On an effect it is asked **when that effect counts, and again
@@ -131,7 +134,7 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
 - **An effect on the action lasts until the action ends**, also when it goes on after a block, and what a block gives comes again at a second block
   ([RTR 19941109], [LSJ 20010814-2]). The rulebook file keeps that, not the card.
 - **What a line with a `strike` does to the `foe` is part of that strike, its card on him included, and a dodge stops all of it** [rulebook:dodge] [advanced:4.6.1]. `dodged: false` stands only where it is not evident: on an effect that comes later, on one's own side, or from a card that adds to a strike. What it does to the
-  striker happens all the same [advanced:4.6.2]. `sure: true`: it cannot be dodged.
+  striker happens all the same [advanced:4.6.2]. `sure: true`: it cannot be dodged. The same of a strike that is not ranged, at long range: it does nothing to the opponent, but gives its press or its maneuver and does what it does to the striker [ANK 20260522 vekn-83009].
 - `or: [ { fx }, { fx } ]` on the line: "+1 stealth or +1 bleed", "maneuver or press". The play event names which was taken. On a `then` line the one it falls on chooses, unless an effect says `by`.
 - A maneuver, a press, an additional strike and a strike are the player's to take or leave: `opt` is not written on them. **On a `then` line they are not**: "gets an additional strike each round", "a press (mandatory)" without the word optional have to be used [LSJ 20051016] [advanced:1.1.1], and `opt: true` there says that
   one of them may be left. On a play line `{ do: 'must', of: 'press' }` beside the press says the same (Save Face).
@@ -204,7 +207,7 @@ own. The last column says how many keys a word takes over, and the commonest of 
 
 **What an effect is said of (`of`) is a word of a closed list, or filters.** Of a strike or its damage (`strike`, `damage`, `prevent`, `strength`): `this` (this strike, or the damage in question), `strike` (any of that one's), `hand`, `card` (this weapon), `aim`, `bearer` (the weapon this card lies on), `aggravated`, `any`
 (whatever damage), a weapon or a retainer by filters (`{ words: ['melee', 'weapon'] }`, `{ ranged: true }`), what asks for a Discipline (`{ disc: 'pot' }`), or a list of these. Of a card or a minion: the words of `to`, and `played`: the action card, or the political action card, this action was taken with. Of what is
-canceled also `action`, `attempt`, `combat`, `referendum`, `block`, `bloodhunt`, `diab`, `strike`, `votes`; of a cost the acts of 2.1, `act`, and `attempt`, `vote`, `unlock`, `strike`, `press`, `maneuver`, `contest`, `discard`, `transfer`, `heal`; of `votes` `against`, `favor`, `ballots`, `edge`. `inWords` in `cards/lines.js` names what is left that is neither.
+canceled also `action`, `attempt`, `combat`, `referendum`, `block`, `bloodhunt`, `diab`, `strike`, `votes`; of a cost the acts of 2.1, `act`, and `attempt`, `vote`, `unlock`, `strike`, `press`, `maneuver`, `contest`, `discard`, `transfer`, `heal`; of `votes` `against`, `favor`, `ballots`, `edge`, and `title`: what a title is worth, which goes no lower than 0, while a vampire's own votes can [ANK 20251210 vekn-82686#m9]. `inWords` in `cards/lines.js` names what is left that is neither.
 
 A word is added when three cards need it, or when one card of the next wave does and `own` would hide a number that a player looks for. The half that
 needs it adds it to the schema with an example, in a request of its own.
@@ -248,7 +251,7 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 ### 3.3 `req` and `there`: what is asked for
 - `req` is asked of the minion: filters (3.5), with `raw`. "Requires a ready prince or justicar" is `{ raw, titles: ['prince','justicar'], ready: true }`.
 - **What an action of a card in play requires** (the clan, the sect, the capacity, the title that it asks of the one who takes it) stands in `req` as well as in `who`: such an action counts as requiring them [LSJ 20080604]. A card that requires a baron requires an Anarch [LSJ 20080603]. The generator writes both. *"Requires an Anarch", asked
-  of a card or an action, never means a negative requirement* ("non-Camarilla") [ANK 20250320].
+  of a card or an action, never means a negative requirement* ("non-Camarilla") [ANK 20250320]. **A title that belongs to one sect asks for that sect as well** (a primogen is Camarilla [ANK 20261103 vekn-83276#m6]): the generator writes `sects` beside `titles`, in `req` and in what a card is played `as`.
 - **`there` is new.** What has to be so before the card can be played at all, beyond the one who plays it. A list:
 
 | entry | printed | cards |
@@ -258,18 +261,18 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 | `{ n, want }` | "Requires 2 or more ready vampires who …" | 3 |
 | `{ gehenna: n, of: 'others' }` | "Requires at least one Gehenna card in play" | 15, of them 13 events |
 
-  One who has the card already may not have a second, so it cannot be played on or for them [LSJ 20070530]. *That does not hold for a place that hangs on something later* (3.6).
+  One who has the card already may not have a second, so it cannot be played on or for them [LSJ 20070530]. *That does not hold for a place that hangs on something later* (3.6): the entry has `late: true` then, and the card that is one too many burns as it comes [ANK 20260805 vekn-83144].
 - What a card *names* must exist as well [advanced:1.6.5], and that follows from `aim`. Where the card has something else to do without it, the entry says `aim.may: true`.
 
 ### 3.4 `price`
 As your schema has it. Four notes.
 - `late: true`: an action's price, paid when it succeeds. The play event then has it in `over`.
 - **A price in the text** ("Burn 1 blood to have that attempt fail", "burn X pool to reduce …") is `pay` on the effect when the player may leave it, and part of `price` when the line does nothing without it. Then **`fixed`** says how much of it is the text's (a number, or `'X'`): what reduces a card's cost takes nothing off that part
-  [ANK 20210226]. What a text buys with cards that leave the game ("remove two copies … to hunt with +2 hunt") has no word here: the cards are the line's `aim`, so that it cannot be used without them, or what follows hangs on `done`.
+  [ANK 20210226]. A card that is discarded or locked for it, or a counter, is always the text's: nothing reduces that [ANK 20250425 vekn-82250#m7]. What a text buys with cards that leave the game ("remove two copies … to hunt with +2 hunt") has no word here: the cards are the line's `aim`, so that it cannot be used without them, or what follows hangs on `done`.
 - **What makes another card dearer or cheaper is a `holds` line** (`do: 'cost'`), 138 of them on 135 cards. The table adds first and takes off afterwards [advanced:1.7.1 to 1.7.6]. `of` says what
   it reaches: `card` with filters (a type, a Discipline, "action cards"), `attempt`, `recruit`, `transfer`. `RULES.bill` does the sum.
 - *Since 23 December:* `{ blood: 1, life: 1 }` is "1 blood or life", whichever the minion has, and `{ blood: 1 }` alone no ally can pay. `ash` with `ashOf`: so many cards of one's own ash heap removed from the game. `discardOf` says
-  which cards may be discarded. **`from`**: who pays the blood or the life when it is not the one who uses the line, `'card'` (a retainer its own life) or filters ("1 blood from a ready Tremere you control"). `lockOf`, filters with `n`: other cards that are locked for it (an Aye on this Laibon).
+  which cards may be discarded. `mill`: so many cards burned off the top of one's own library; who has too few cannot pay ([LSJ 20070901], and Parijat's price for an attempt to block [ANK 20260317 vekn-82837#m7]). **`from`**: who pays the blood or the life when it is not the one who uses the line, `'card'` (a retainer its own life) or filters ("1 blood from a ready Tremere you control"). `lockOf`, filters with `n`: other cards that are locked for it (an Aye on this Laibon).
 
 ### 3.5 Filters, one vocabulary for `aim`, `who`, `req`, `if` and `to`
 Yours, and these that we meet in the texts and your schema lacks:
@@ -330,7 +333,7 @@ Yours, and these that we meet in the texts and your schema lacks:
   heap. `actorSeat`: on the side of whoever controls the acting minion. `gone`: out of the game, and with `even: true` also when the action or the referendum fails (Reinforcements). Our functions say
   `chosen` for `aim`, and `{ to: 'play', unc: true }` for `uncontrolled` (Web of Knives Recruit).
 - **`goes.if` is a condition of its own**, in the words of 2.3 ("if this vampire does not block", "if the opposing vampire is not ready"). Until it is answered the card lies nowhere. A vampire that has a
-  Dogged Pursuit may therefore play another, and burns one if two would lie there [ANK 20260805]. A referendum's passing is not such an `if`: the vampire is chosen, and must be able to have it, when it is called.
+  Dogged Pursuit may therefore play another, and burns one if two would lie there [ANK 20260805]. A referendum's passing is not such an `if`: the vampire is chosen, and must be able to have it, when it is called. Nor is a strike that may be dodged. `goes.opt: true`: whoever plays it may leave it ("you can put this card on ...").
 
 ### 3.7 `later`: when the card is replaced
 Missing: at once [rulebook:drawing-cards]. Else `{ when, raw }`, with `when` one of `combat` `action` `turn` `unlock` `discard` `influence` `inPlay` (as long as it lies there) `diablerie` `oust` `preyOust` `hunt` `untorpor`
@@ -431,6 +434,9 @@ facts that only one of them had, 224 were (20 %). Two readings that agree can be
 | read a second time by somebody else, who saw the entry and not who had said what: the hard ones first, then all others | 1,273 and 2,939 | 168 of the 2,939 (5.7 %), nearly all small; mended |
 | **written by readers who never saw the entry** (80 cards drawn at random, four readers), then compared by program, 815 facts | 80 | 2 (a number, and whose), both small; mended, and what each showed looked for in the whole file |
 
+**Then the rules director's own answers.** KRCG's rulings cite few of his posts of the last three years, so all of them since September 2023 were read whole (328) and held against the file. 34 entries were mended for it, each with
+the post as its reason, and the rules that reach many cards stand in the sections above, with the post's date and number (`[ANK 20240809 vekn-81665#m5]`: thread and post at vekn.net).
+
 So about one card in fifty still says something small that is wrong. Whoever meets one at the table corrects it for good (`cards/read.js --mend`, with the sentence or the ruling), and the two faults that came most often are rules of the mechanical check since.
 
 **When KRCG corrects a text**, the entry keeps the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone, and the generator names it for the next reading.
@@ -447,7 +453,7 @@ So about one card in fifty still says something small that is wrong. Whoever mee
   sentences in `rest`, those that stand in no line at all, the cards without a line.
 - **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes.
 - **`cards/lint.js`** holds what is printed against the lines, by some twenty rules that know neither the readings nor the reader: "(limited)", Ⓓ, a stealth, a number, "only one … each combat", a cost, an effect on somebody the line does not name. Its marks that somebody looked at and found right
-  stand in `cards/lint-known.json` (156 on 113 cards); a new one stops CI, so a mend that breaks something of this kind is seen the same hour.
+  stand in `cards/lint-known.json` (147 on 107 cards); a new one stops CI, so a mend that breaks something of this kind is seen the same hour.
 - **It lives in `bot/`**, where the pipeline is, and the bot half runs it with every lot. The client half's fields come from the client half's own
   functions, so the reading of a price is never written twice.
 

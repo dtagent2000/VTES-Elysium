@@ -255,12 +255,13 @@
   "notFirst": {"const": true, "description": "a card that says it cannot be used in the first round"},
   "seatOf": {"$ref": "#/$defs/whom", "description": "beside `side`: whose prey or predator, when it is not one's own: your predator's predator is {side: predator, seatOf: predator}"}
  }},
- "there": {"type": "array", "minItems": 1, "description": "what has to be so before the card can be played at all (3.3)", "items": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["one", "of"], "properties": {"one": {"oneOf": [{"const": "seat"}, {"$ref": "#/$defs/filters"}], "description": "who may have only one"}, "of": {"type": "string"}}}, {"type": "object", "additionalProperties": false, "required": ["once"], "properties": {"once": {"const": "game"}}}, {"type": "object", "additionalProperties": false, "required": ["n", "want"], "properties": {"n": {"type": "integer"}, "want": {"$ref": "#/$defs/filters"}}}, {"type": "object", "additionalProperties": false, "required": ["gehenna"], "properties": {"gehenna": {"type": "integer"}, "of": {"const": "others"}}}]}},
+ "there": {"type": "array", "minItems": 1, "description": "what has to be so before the card can be played at all (3.3)", "items": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["one", "of"], "properties": {"one": {"oneOf": [{"const": "seat"}, {"$ref": "#/$defs/filters"}], "description": "who may have only one"}, "of": {"type": "string"}, "late": {"const": true, "description": "asked as the card comes to lie there and not when it is played: it may be played all the same, and a copy too many is burned as it comes [ANK 20260805]"}}}, {"type": "object", "additionalProperties": false, "required": ["once"], "properties": {"once": {"const": "game"}}}, {"type": "object", "additionalProperties": false, "required": ["n", "want"], "properties": {"n": {"type": "integer"}, "want": {"$ref": "#/$defs/filters"}}}, {"type": "object", "additionalProperties": false, "required": ["gehenna"], "properties": {"gehenna": {"type": "integer"}, "of": {"const": "others"}}}]}},
  "goes": {"type": "object", "additionalProperties": false, "required": ["to"], "description": "where the card is afterwards (3.6)", "properties": {
   "to": {"enum": ["self", "actor", "foe", "blocker", "aim", "play", "seat", "actorSeat", "uncontrolled", "gone"]},
   "locked": {"type": "boolean"},
   "even": {"const": true, "description": "also when the action or the referendum fails (Reinforcements)"},
-  "if": {"$ref": "#/$defs/conds"}
+  "if": {"$ref": "#/$defs/conds"},
+  "opt": {"const": true, "description": "the player's to decide as it would come there (\"you can put this card on this vampire\")"}
  }},
  "later": {"type": "object", "additionalProperties": false, "required": ["when"], "description": "when the card is replaced; missing: at once (3.7)", "properties": {
   "when": {"oneOf": [{"enum": ["combat", "action", "turn", "unlock", "discard", "influence", "inPlay", "diablerie", "oust", "preyOust", "hunt", "untorpor", "titledTorpor", "liaison", "handGone", "told"]}, {"type": "array", "items": {"enum": ["combat", "action", "turn", "unlock", "discard", "influence", "inPlay", "diablerie", "oust", "preyOust", "hunt", "untorpor", "titledTorpor", "liaison", "handGone", "told"]}, "minItems": 2}]},
@@ -286,7 +287,7 @@
   "transfers": {"type": "integer"},
   "discardOf": {"$ref": "#/$defs/filters"},
   "ash": {"$ref": "#/$defs/amount", "description": "so many cards of one's own ash heap removed from the game"},
-  "ashOf": {"$ref": "#/$defs/filters"},
+  "ashOf": {"$ref": "#/$defs/filters"}, "mill": {"$ref": "#/$defs/amount", "description": "so many cards burned off the top of one's own library"},
   "from": {"oneOf": [{"const": "card"}, {"$ref": "#/$defs/filters"}], "description": "who pays the blood or the life, when it is not the one who uses the line: card: this card (a retainer its own life); filters: a ready Tremere you control"},
   "lockOf": {"$ref": "#/$defs/filters", "description": "other cards that are locked for it, with n (an Aye on this Laibon)"},
   "random": {"const": true, "description": "on discard: at random"},
