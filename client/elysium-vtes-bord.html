@@ -8582,19 +8582,29 @@ function useCost(u){ const p=u.price||{}; return (p.lock ? .2 : 0)+(p.lockSelf ?
 function useFor(ask){ return !useOn() ? [] : useAll().map(u=>({ u, n:u.ok===false || u.idle ? 0 : useWorth(u, ask) })).filter(x=>x.n>0).sort((x, y)=>y.n-x.n || useCost(x.u)-useCost(y.u)).map(x=>x.u); }
 function useLabel(u){ const g=RULES.inplay.gist(u), n=u.name.length>26 ? u.name.slice(0, 24).replace(/[\s,]+\S*$/,'')+'\u2026' : u.name; return n+': '+g.does+(g.price ? ', '+g.price : ''); }
 function useBtn(u, o){ return Object.assign({ do:'use', arg:useKey(u), label:useLabel(u), crd:true, title:u.txt }, o); }
-function useBtns(ask, quiet){ const L=useFor(ask); return L.slice(0, L.length===4 ? 4 : 3).map(u=>useBtn(u, quiet ? { crd:false, txt:true } : null)).concat(L.length>4 ? [{ do:'useMore', arg:ask, label:(L.length-3)+' more', car:true, txt:true, title:'More cards in play that can be used now' }] : []); }
+/* a number that may hold, and hangs on something nobody can see at the table ('gets +1 stealth on actions that require Necromancy'): never counted by itself, and one press away for the one who knows. The minion it is for: the one the question is about */
+function usePerhaps(ask){
+  const a=stgAct(), me=stgMe(), w=({ stealth:'stealth', intercept:'intercept', bleed:'bleed', range:'strength', damage:'' })[ask]; if(!w || !useOn() || !_useF.lib || !a) return []; const X=a.step==='fight' ? stgFightSide(a, me) : null, c=ask==='range' ? (X && X.me ? X[X.me].c : null) : ask==='intercept' ? (a.att && a.att.by===me ? stgCard(me, a.att.cid, a.att.name) : null) : a.by===me ? stgCard(me, a.cid, a.name) : null; if(!c) return []; const W=useTable();
+  return RULES.inplay.carries(W, me, { seat:me, id:c.id }).filter(N=>N.k===w && N.ok===null && typeof N.n==='number' && N.n>0 && N.m!==null && !(state.uses||[]).some(x=>x.key==='holds'+N.m && x.cid===N.from.cid && x.act===a.n && x.fight===(W.fight ? W.fight.n : null))).map(N=>({ N, c }));
+}
+function usePerhapsBtn({ N, c }, i, ask){ const n=N.from.name.length>26 ? N.from.name.slice(0, 24).replace(/[\s,]+\S*$/,'')+'\u2026' : N.from.name; return { do:'perhaps', arg:ask+','+i, label:n+': +'+N.n+' '+N.k+'?', crd:false, txt:true, title:N.txt+' \u2014 '+N.ask.join(' ') }; }
+function usePerhapsDo(arg){
+  const [ask, i]=String(arg).split(','), z=usePerhaps(ask)[+i]; if(!z) return; const { N, c }=z, me=stgMe(), u={ seat:N.from.seat, cid:N.from.cid, name:N.from.name, ctl:me, m:N.m, key:'holds'+N.m, l:{ on:'holds', fx:[{ do:N.k, n:N.n }] }, x:{}, txt:N.txt, price:{}, by:[{ seat:me, cid:c.id, name:c.name, why:[], c }], aims:null, act:null };
+  return useDo(u, { yes:{} }, { discard:[] }, { act:null, pay:[], cost:[], ops:[], nums:[{ k:N.k, n:N.n, to:[{ seat:me, cid:c.id }] }], later:[], left:[] });
+}
+function useBtns(ask, quiet){ const L=useFor(ask), P=quiet ? [] : usePerhaps(ask).slice(0, L.length ? 1 : 2).map((z, i)=>usePerhapsBtn(z, i, ask)); return L.slice(0, L.length===4 ? 4 : 3).map(u=>useBtn(u, quiet ? { crd:false, txt:true } : null)).concat(L.length>4 ? [{ do:'useMore', arg:ask, label:(L.length-3)+' more', car:true, txt:true, title:'More cards in play that can be used now' }] : [], P); }
 function useActBtns(c){ return !useOn() ? [] : useAll().filter(u=>u.act && u.act!=='rush' && u.ok!==false && !useVain(u) && u.by.some(b=>b.cid===c.id && !b.why.length) && u.seat===stgMe() && (u.cid===c.id || (state.cards.get(u.cid)||{}).host===c.id)).slice(0, 2).map(u=>useBtn(u)); }   // the actions that the selected minion's own text, or a card on it, gives it. A way into combat has the Rush button
 
 /* ---- what is due in a phase: the Stage's own reminders, with what the card file knows ---- */
-function useDue(ph, name){                                                              // what cards I control do or let me do in this phase and what has not been done yet: [{ name, must, txt, go }], and which cards have nothing left (over)
-  const key=RULES.PHASES[ph], keys=key==='discard' ? [key, 'turnEnd'] : [key], W=useTable(), me=stgMe(), out=[], seen={}, over={}, add=(n, open)=>{ seen[n]=1; if(open) over[n]=false; else if(over[n]===undefined) over[n]=true; };
+function useDue(ph, name, who){                                                              // what cards I control do or let me do in this phase and what has not been done yet: [{ name, must, txt, go }], and which cards have nothing left (over)
+  const key=RULES.PHASES[ph], keys=key==='discard' ? [key, 'turnEnd'] : [key], W0=useTable(), W=who && (who!==W0.turn || ph!==W0.phase) ? Object.assign({}, W0, { turn:who, phase:ph }) : W0, me=stgMe(), out=[], seen={}, over={}, add=(n, open)=>{ seen[n]=1; if(open) over[n]=false; else if(over[n]===undefined) over[n]=true; };
   keys.forEach(K=>RULES.inplay.befalls(W, { k:K }).forEach(b=>{ if(b.ctl!==me || (name && b.name!==name)) return; add(b.name, !b.done); if(!b.done) out.push({ name:b.name, must:true, txt:b.txt, go:()=>useFall(b, K) }); }));   // the turn ends as its discard phase does
-  useAll().forEach(u=>{ if(u.act || !keys.some(K=>[].concat(u.l.when||[]).indexOf(K)>=0) || (name && u.name!==name) || (u.l.who||{}).is==='minion') return; const spent=u.ok===false && /^(?:it has been used|has had it|it is locked)/.test(u.why[0]||''); if(u.ok===false && !spent) return; add(u.name, u.ok!==false); if(u.ok!==false && !u.idle) out.push({ name:u.name, must:false, txt:u.txt, use:u, go:()=>useGo(u) }); });
+  (W===W0 ? useAll() : cardInfo ? RULES.inplay.uses(W, me, {}) : []).forEach(u=>{ if(u.act || !keys.some(K=>[].concat(u.l.when||[]).indexOf(K)>=0) || (name && u.name!==name) || (u.l.who||{}).is==='minion') return; const spent=u.ok===false && /^(?:it has been used|has had it|it is locked)/.test(u.why[0]||''); if(u.ok===false && !spent) return; add(u.name, u.ok!==false); if(u.ok!==false && !u.idle) out.push({ name:u.name, must:false, txt:u.txt, use:u, go:()=>useGo(u) }); });
   if(ph===2 && _useF.lib) state.cards.forEach(c=>{ if(c.locked || c.faceDown || c.zone!=='ready' || c.host || !isMinion(c)) return; useHeld(c, me, null).forEach(N=>{ if(N.k!=='must' || N.of==='bleed' || N.of==='hunt' || (name && N.from.name!==name)) return; add(N.from.name, true); if(!out.some(x=>x.name===N.from.name)) { const says=(c.name===N.from.name ? '' : c.name+': ')+N.txt; out.push({ name:N.from.name, must:true, txt:says, go:()=>toast(c.name+': '+N.txt, 4200) }); } }); });   // 'has to' (W24): a bleed and a hunt have their own buttons
   return { L:out, over, seen };
 }
-function useRem(R, ph, hush){                                                          // the reminders: what has been done is left out, what one press does is a button, and what the reader of the texts has missed is added -- but not the ones it has left out on purpose (hush: not yet, not again, counted by the bar)
-  if(!useOn() || !cardInfo) return R; let D; try{ D=useDue(ph); }catch(e){ dbg('useRem', e); return R; } const has=n=>D.L.some(x=>x.name===n), out=R.filter(x=>!(D.over[x.name]===true)).map(x=>has(x.name) ? Object.assign({}, x, { go:true }) : x);
+function useRem(R, ph, hush, who){                                                          // the reminders: what has been done is left out, what one press does is a button, and what the reader of the texts has missed is added -- but not the ones it has left out on purpose (hush: not yet, not again, counted by the bar)
+  if(!useOn() || !cardInfo) return R; let D; try{ D=useDue(ph, null, who); }catch(e){ dbg('useRem', e); return R; } const has=n=>D.L.some(x=>x.name===n), out=R.filter(x=>!(D.over[x.name]===true)).map(x=>has(x.name) ? Object.assign({}, x, { go:true }) : x);
   D.L.forEach(x=>{ if(!(hush||{})[x.name] && !R.some(y=>y.name===x.name) && !out.some(y=>y.name===x.name)) out.push({ name:x.name, txt:x.txt, must:x.must, go:true }); }); return out.filter(x=>x.must).concat(out.filter(x=>!x.must));
 }
 function useDuePress(name, e){ const ph=stgTurn()===stgMe() ? state.phase : RULES.PHASES.indexOf(stgS().phase||''), L=ph<0 ? [] : useDue(ph, name).L; if(L.length===1) return L[0].go(); if(L.length) showMenu(useTwins(L.map(x=>({ label:x.txt, cls:'use', noUndo:true, use:x.use, fn:x.go }))), e.clientX, e.clientY); }
@@ -18811,7 +18821,7 @@ function stgReminders(ph, turn){                                                
       if(own && ((x.came && !(t0 && at>=t0)) || (x.later && t0 && at>=t0) || (x.next && P && at && (at>=P.at || (P.was && at<P.was && !/\bburn this card\b/i.test(x.txt)))))){ hush[c.name]=1; return; }   // 'If the action to equip ...': the turn it came; 'during your next discard phase': the first one after it came
       if(s===me && G.indexOf(c.name)>=0 && RULES.phaseActs(x.txt).length){ hush[c.name]=1; return; }                                                                                 // the bar has counted it
       add(c.name, x.txt, !/\b(?:can|may)\b/.test(x.txt)); }); }));
-  return useRem(out.filter(x=>x.must).concat(out.filter(x=>!x.must)), ph, hush);                       // what has to be done first
+  return useRem(out.filter(x=>x.must).concat(out.filter(x=>!x.must)), ph, hush, who);                       // what has to be done first
 }
 const STG_FAR_MS=7000;
 function stgFar(me){                                                              // somebody else's turn: what my own cards say of the phase it is in. It stands for some seconds at least: a bot is soon past it
@@ -19040,7 +19050,7 @@ async function stgDo(verb, arg, e){
     case 'block': { const c=state.cards.get(arg); if(c) stgBlock(c); return; }
     case 'blockMenu': showMenu(stgBlockers(a).map(c=>({ label:c.name+(stgIsVamp(c) ? '  \u00b7  '+(c.blood|0)+' blood' : '')+stgTermCost(c), noUndo:true, fn:()=>stgBlock(c) })), e.clientX, e.clientY); return;
     case 'verdict': stgVerdict(); return;
-    case 'use': { const u=useFind(arg); if(u) return useGo(u); stgKick(); return; }   // v2.7.1: a card in play answers
+    case 'perhaps': return usePerhapsDo(arg); case 'use': { const u=useFind(arg); if(u) return useGo(u); stgKick(); return; }   // v2.7.1: a card in play answers
     case 'useMore': showMenu(useFor(arg).map(u=>useRow(u, true)), e.clientX, e.clientY); return;
     case 'due': return useDuePress(String(arg), e);
     case 'botStep': { const b=stgBots().find(x=>x.bot && x.seat===+arg); if(b){ try{ b.bot.step(); }catch(_e){ dbg('stgBotStep', _e); } } stgKick(); return; }
