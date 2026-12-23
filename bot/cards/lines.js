@@ -28,7 +28,7 @@ function normName(s){   // zero-defs.js's, kept identical (its self-test compare
      `kind:'vampire'` alone is dropped where the line has a Discipline (only a vampire has one, or an ally that plays such cards as a vampire).
    - effects: `to: 'self'` is what is meant when nothing is said.
    - `there`: a Gehenna event that must lie in play is another one (`of:'others'` goes without saying: the card that asks is in the hand).
-   - conditions: one object with many keys becomes many objects with one key; the list is sorted. */
+   - conditions: one object with many keys becomes many objects with one key; two on one minion that do not contradict each other are one; the list is sorted. */
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const SECTS = ['Anarch', 'Camarilla', 'Independent', 'Laibon', 'Sabbat'];
 const VAMP = ['clans', 'notclans', 'sects', 'notsects', 'titled', 'titles', 'nottitles', 'min', 'max', 'path', 'younger', 'older'];
@@ -43,12 +43,16 @@ function canonFilter(f, o){
     q[k] = v; }
   if (q.words) q.words = q.words.map(w => typeof w === 'string' ? w.toLowerCase() : w); if (q.notwords) q.notwords = q.notwords.map(w => typeof w === 'string' ? w.toLowerCase() : w);
   if ((q.kind === 'minion' || q.kind === undefined) && (VAMP.some(k => q[k] !== undefined) || (q.words || []).some(w => /^(black hand|seraph)$/.test(w))) && !q.any && q.kind !== 'ally') q.kind = 'vampire';
+  if (q.any){ if (q.kind === 'minion') delete q.kind; for (const k of ['clans', 'sects', 'titles', 'breeds']) if (q.any && q.any.length > 1 && !q[k] && q.any.every(x => x[k]) && new Set(q.any.map(({ [k]: _, ...r }) => J(r))).size === 1){ const { [k]: _, ...r } = q.any[0]; q[k] = [...new Set([].concat(...q.any.map(x => x[k])))].sort(); delete q.any; Object.assign(q, r); } }      // 'a Tremere or a Tremere antitribu' is one list
+  if (q.gehenna){ if (q.kind === 'card') delete q.kind; if (q.where === 'play') delete q.where; }
   if (o && o.aim && q.ready === true) delete q.ready;
   for (const [k, n] of [['sects', 'notsects'], ['notsects', 'sects']]) if (q[k] && q[k].length === SECTS.length - 1 && !q[n]){ const r = SECTS.filter(s => !q[k].includes(s)); if (r.length === 1 && k === 'sects'){ delete q[k]; q[n] = r; } }
   if (q.other === false) delete q.other;
   return q;
 }
-function canonIf(list){ const out = []; [].concat(list || []).forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); if (k === 'is' && isObj(v) && isObj(v.a) && (v.a.kind === 'minion' && Object.keys(v.a).length === 1)) return; out.push({ [k]: v }); }); });      // 'the acting minion is a minion' says nothing
+function canonIf(list){ const out = [], put = list => list.forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); if (k === 'count' && isObj(v) && isObj(v.of)) v = Object.assign({}, v, { of: canonFilter(v.of) }); if (k === 'is' && isObj(v) && isObj(v.a) && (v.a.kind === 'minion' && Object.keys(v.a).length === 1)) return; if (k === 'is' && isObj(v.a)){ const j = out.findIndex(x => x.is && x.is.who === v.who && isObj(x.is.a) && Object.keys(x.is.a).every(z => v.a[z] === undefined || J(v.a[z]) === J(x.is.a[z]))); if (j >= 0){ out[j] = { is: { who: v.who, a: sortKeys(Object.assign({}, out[j].is.a, v.a)) } }; return; } }      // two conditions on one minion that do not contradict each other are one
+    out.push({ [k]: v }); }); });      // 'the acting minion is a minion' says nothing
+  put([].concat(list || []));
   const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
 function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (q.to === 'self') delete q.to; if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); if (isObj(q.of)) q.of = canonFilter(q.of); return q; }); }
 function canon(line){

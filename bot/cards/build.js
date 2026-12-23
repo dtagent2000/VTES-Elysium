@@ -114,7 +114,7 @@ function selfTest(){   // the way of a line through the generator, on lines of o
 }
 module.exports = { buildAll, assemble, rawOf, rawFacts, holds, settle, openKey, ordered, fileText, tell, load, HEAD, KINDS, ORDER, VERSION };
 if (require.main === module){
-  const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, o = { zero: opt('--zero', path.join(os.homedir(), 'zero-vtes')), rules: opt('--rules', path.join(__dirname, '..', '..', 'client', 'elysium-rules.js')), wave: +opt('--wave', 5), part: opt('--part'), card: opt('--card'), loose: a.includes('--loose'), texts: a.includes('--texts') };
+  const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, o = { zero: opt('--zero', path.join(os.homedir(), 'zero-vtes')), rules: opt('--rules', path.join(__dirname, '..', 'elysium-rules.js')), wave: +opt('--wave', 5), part: opt('--part'), card: opt('--card'), loose: a.includes('--loose'), texts: a.includes('--texts') };
   if (a.includes('--self-test')) process.exit(selfTest() ? 0 : 1);
   const b = buildAll(o);
   if (o.card){ const c = b.cards[0]; if (!c){ console.error('no such card'); process.exit(1); } console.log(b.all[0].card.text + '\n'); const { lines, ...h } = c; console.log(JSON.stringify(h)); lines.forEach((l, i) => console.log(i + ' ' + JSON.stringify(l))); const r = b.raws.get(c.id); if (r){ console.log('\nraw'); r.lines.forEach((x, i) => console.log(i + (x.solo ? ' (one witness) ' : ' ') + JSON.stringify(x.line))); } b.stops.forEach(s => console.log('! ' + (s.x ? s.x.on + ' ' : '') + (s.f || '') + ': ' + s.why)); process.exit(0); }

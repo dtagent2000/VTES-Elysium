@@ -139,7 +139,7 @@ function placesOf(R, card, line, sent){
 module.exports = { readText, filters, cardFacts, placesOf, PART };
 if (require.main === module){
   const path = require('path'), a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const R = require(path.resolve(opt('--rules') || path.join(__dirname, '..', '..', 'client', 'elysium-rules.js'))), V = require('../vtes.json'), n = require('./lines.js').normName;
+  const R = require(path.resolve(opt('--rules') || path.join(__dirname, '..', 'elysium-rules.js'))), V = require('../vtes.json'), n = require('./lines.js').normName;
   if (!opt('--card')){ console.error('usage: node cards/text.js --card NAME [--rules FILE]'); process.exit(2); }
   const c = V.find(x => n(x.name) === n(opt('--card')) || n(x.printed_name) === n(opt('--card'))); if (!c){ console.error('no such card'); process.exit(1); }
   console.log(c.card_text + '\n'); const r = readText(R, c); r.lines.forEach(l => console.log(JSON.stringify(l))); if (r.unread.length) console.log('unread:', r.unread); if (r.errs.length) console.log('errors:', r.errs);
