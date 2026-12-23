@@ -43,7 +43,7 @@ function lineConds(l, x){
     if (k === 'range'){ x.mo.req = Object.assign(x.mo.req || {}, v === 'close' ? { rangeClose: true } : { rangeLong: true }); continue; }
     if (k === 'round'){ if (v === 'later') x.mo.req = Object.assign(x.mo.req || {}, { notFirstRound: true }); else later(x, c, 'if round 1'); continue; }
     if (k === 'edge' && v === 'me'){ x.edge = true; continue; }
-    if (k === 'success' || k === 'blocked' || k === 'passed'){ x[k] = v; continue; }
+    if (k === 'success' && v === 'bleed'){ x.success = true; x.mo.onlyBleed = true; continue; } if (k === 'success' || k === 'blocked' || k === 'passed'){ x[k] = v; continue; }
     if (k === 'dir' && x.face === 'mod' && f.some(e => ['stealth', 'bleed'].includes(e.do) && self(e))){ x.dirIf = v; continue; }
     if (k === 'pool' && v.of === 'target' && num(v.max) && v.min === undefined){ x.mo.req = Object.assign(x.mo.req || {}, { targetPoolMax: v.max }); continue; }
     if (k === 'is' && v.who === 'actor' && only(v.a, 'kind', 'side') && v.a.side === 'predator'){ x.mo.onlyPredatorActs = true; if (v.a.kind && v.a.kind !== 'minion') later(x, { is: { who: 'actor', a: { kind: v.a.kind } } }, 'if is actor ' + v.a.kind); continue; }
@@ -54,7 +54,7 @@ function lineConds(l, x){
 /* ---- the condition of one effect: what kind of rider it makes of it, or null when no reader knows it ---- */
 function fxCond(list, x){
   const L = arr(list); if (!L.length) return { k: '' }; if (L.length === 1){ const c = L[0], k = Object.keys(c)[0], v = c[k];
-    if (k === 'success' && v === true) return { k: 'success' }; if (k === 'blocked' && v === true) return { k: 'blocked' }; if (k === 'blockedBy') return { k: 'blocks' }; if (k === 'passed') return { k: 'passed' };
+    if (k === 'success' && (v === true || v === 'bleed')) return { k: 'success' }; if (k === 'blocked' && v === true) return { k: 'blocked' }; if (k === 'blockedBy') return { k: 'blocks' }; if (k === 'passed') return { k: 'passed' };
     if (k === 'dir') return { k: 'plus', if: v ? { actDirected: true } : { actUndirected: true } };
     if (k === 'is' && v.who === 'self' && only(v.a, 'clans', 'kind') && arr(v.a.clans).length === 1) return { k: 'plus', if: { selfClan: v.a.clans[0] } };
     if (k === 'is' && v.who === 'self' && only(v.a, 'titled', 'kind', 'clans') && v.a.titled === true && (!v.a.clans || same(v.a.clans, x.clans))) return { k: 'plus', if: { selfTitled: true } };
@@ -169,6 +169,9 @@ function playLine(l, i, x0){
     else if (c && c.k === 'blocks' && face === 'react'){ const n = num(e.n) ? e.n : 1; if (e.do === 'maneuver' && x.unlocks) ok = put('maneuver', true); else if (e.do === 'maneuver' && !e.range) ok = ride('blockGrant', { mv: n }); else if (e.do === 'prevent' && num(e.n)) ok = ride('blockGrant', { pv: n });
       else if (e.do === 'cost' && num(e.n) && e.for === 'combat') ok = ride('blockGrant', { tax: n }); else if (e.do === 'unlock' && self(e) && e.pay && num(e.pay.blood)) ok = ride('blockGrant', { unlockPay: e.pay.blood }); else if (e.do === 'cannot' && isObj(e.of) && only(e.of, 'kind') && e.of.kind === 'equipment') ok = ride('blockGrant', { noEquip: true }); }
     else if (c && c.k === 'blocked' && (face === 'mod' || l.act === 'bleed')){ const n = num(e.n) ? e.n : 1; if (e.do === 'maneuver' && !e.range && self(e)) ok = ride('ifBlockedGrant', { mv: n }); else if (e.do === 'strength' && self(e)) ok = ride('ifBlockedGrant', { str: n }); else if (e.do === 'cannot' && self(e) && isObj(e.of) && only(e.of, 'kind') && e.of.kind === 'equipment') ok = ride('ifBlockedGrant', { noEquip: true }); }
+    if (!ok && c === null && num(e.n) && E.some(z => z !== e && z.do === e.do && !z.if && num(z.n) && z.n > 0)) ok = 'more';      // '+1 intercept, with an additional +1 if ..': the first one stands, the condition of the second nobody reads
+    if (!ok && num(e.n) && e.n < 0 && e.do === 'intercept' && face === 'mod' && isObj(e.to) && e.to.left && fx.bleed) ok = 'more';      // a malus on minions that the bots cannot tell apart, beside a bleed (Sense the Sin [DAI])
+    if (ok === 'more'){ x0.left.push({ i, at: arr(l.at).join('+'), what: 'fx ' + e.do + ' if', safe: true }); continue; }
     if (!ok){ const w = 'fx ' + e.do + (c === null ? ' if' : c.k ? ' (' + c.k + ')' : '') + (e.when ? ' @' + arr(e.when).join('/') : ''); if (c && c.k === '' ? SAFE(e, x) : (SAFE(one, x) || e.opt)) x0.left.push({ i, at: arr(l.at).join('+'), what: w, safe: true }); else x.shut(w); } }
   /* when: the windows the unlock and the poll know */
   if (x.unlocks && face === 'react'){ mo.when = kinds.has('attempt') ? 'lockedBlock' : l.who && l.who.blocker ? 'postBlock' : arr(l.if).some(c => c.act === 'bleed') && arr(l.if).some(c => c.atMe) ? 'bleedAtMe' : l.who && l.who.locked === 'only' ? 'lockedBlock' : undefined; if (!mo.when) x.shut('when unlock ' + arr(l.when).join('/')); }

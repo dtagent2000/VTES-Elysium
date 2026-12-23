@@ -71,7 +71,9 @@ const READERS = {
     { fn: '_bestFetchFor', reads: ['actStealth', 'fetchEquip'], take: (e, mo) => !!mo.fx.fetchEquip, why: 'the fetch action' },
     { fn: '_bestCreepFor', reads: ['actStealth'], take: (e, mo) => mo.fx.preyBurnPerCopy !== undefined, why: 'Creeping Sabotage\'s action' },
     { fn: '_bestPoolDmgActionFor', reads: ['poolDmg', '_cardActStealth'], take: (e, mo) => has(e, 'action') && !mo.at && (e.modes || []).some(m2 => m2 && m2.fx && m2.fx.poolDmg > 0),
-      why: 'a pool-damage action card: the announce books its header (v1.1.0, 9.13)' }],
+      why: 'a pool-damage action card: the announce books its header (v1.1.0, 9.13)' },
+    { fn: '_ipHandActs', reads: ['st'], take: (e, mo) => has(e, 'action') && e.src === 'file' && Object.keys(mo.fx).every(k => k === 'actStealth'),
+      why: 'an action that no finder plays: its line of the card file as it stands, stealth and all, or held' }],
   intercept: [
     { fn: '_bestInterceptFor', reads: ['intercept', 'payBlood'], take: (e, mo) => has(e, 'react', 'mod') && typeof mo.fx.intercept === 'number' && mo.when !== 'lockedBlock',
       why: 'a hand reaction or modifier (type-filtered to react / mod), its price paid with the card' },
@@ -166,7 +168,7 @@ function judgeRow(e, famKeys, lvl, ctx){
   const R = ctx.readers || READERS, C = ctx.callers || PLUSIF_CALLERS;
   const played = playedBy(e, R);
   const vals = [];
-  for(const mo of modesAt(e, lvl)){
+  for(const mo of modesAt(e, lvl)){ if(mo.no) continue;   // a closed level (`no`: why the translation of the card file keeps it from the bots) is played by nobody: nothing of it is half done
     for(const k of famKeys){
       if(mo.fx[k] === undefined) continue;
       const rs = R[k];

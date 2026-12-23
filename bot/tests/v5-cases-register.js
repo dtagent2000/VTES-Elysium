@@ -50,6 +50,14 @@ const noBlock = bots => { const b = bots[1], d = b.decide.bind(b); b.decide = (k
   F('8.5', 'Faerie Wards', '[aus] not against an older vampire', wards(elder), [[1, /block fails\.$/]], { file: false, not: [[2, /plays Faerie Wards/]] });
   F('8.5', 'Faerie Wards', '... but against a younger one', wards(child), [[2, /plays Faerie Wards/], [1, /block succeeds\.$/]]);
   F('8.5', "Hag's Wrinkles", '[obf] not on a bleed', one([V(o, 4)], ["Hag's Wrinkles"], blocks(P2)), [[1, /^Block: Stealth 0 vs Intercept 0 \u2014 block succeeds\.$/]], { file: false, not: [[1, /plays Hag's Wrinkles/]] }); }
+/* ---- 8.8: Flight that a card gives; 10.21: a bonus for one action ---- */
+{ const d = full('Dmitri Borodin');
+  F('8.8', 'As the Crow', '[FLIGHT] by a vampire that Concordance [DAI] gives flight', one([V(P, 4)], ['As the Crow'], null, { me: { board: [{ name: 'Concordance', on: P, at: 'DAI', sup: true }] } }), [[1, new RegExp('^' + q(P) + ' unlocks \u2014 As the Crow \\(after a successful action\\)\\.$')]]);
+  F('8.8', 'As the Crow', '... and by nobody without it', one([V(P, 4)], ['As the Crow']), [[1, new RegExp('^' + q(P) + ' bleeds for')]], { file: false, not: [[1, /unlocks \u2014 As the Crow/]] });
+  F('10.21', 'Marked Territory', 'burned for +2 intercept during one action', one([V(d, 4)], [], seat('Viktor', 2, [], [V(P2, 4)], { board: [{ name: 'Marked Territory', on: P2 }] })), [[2, /burns Marked Territory: \+2 intercept\.$/], [1, /^Block: Stealth 1 vs Intercept 2 \u2014 block succeeds\.$/]]); }
+/* ---- 10.23: a master in play that gives a clan bleed ---- */
+{ const sam = pv({ clan: 'Samedi', minCap: 4 }), gone = o => one([V(sam, 4)], [], seat('Viktor', 20, [], [V(P2, 0, { torpor: true })]), { me: { board: o ? [{ name: 'Blessings of the Loa' }] : [] } });
+  F('10.23', 'Blessings of the Loa', '+1 bleed for each vampire in torpor that the prey controls', gone(true), [[1, new RegExp('^' + q(sam) + ' bleeds for 2\\.$')]]); }
 /* ---- 9.7, 10.20: a location locked for stealth; the blocking minion's intercept ---- */
 { const nec = bare(e => e.cap >= 5 && e.disc.all.includes('nec'));
   F('9.7', 'Monastery of Shadows', 'locks to give a vampire of capacity 8 or more +1 stealth', one([V(old, 4)], [], blocks(P2), { me: { board: [{ name: 'Monastery of Shadows' }] } }), [[1, new RegExp('^' + q(old) + ' locks Monastery of Shadows: \\+1 stealth\\.$')], [1, /^Block: Stealth 1 vs Intercept 0 \u2014 block fails\.$/]]);

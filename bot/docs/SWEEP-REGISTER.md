@@ -28,7 +28,7 @@ until then.
 
 | in braces | it closes with | 23 Dec |
 |---|---|---|
-| `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47 |
+| `{card}` | the shared card file and the pass over the library (the plan's parts A and E): the entry says it right, and a reader reads it | 47, then 16 |
 | `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
@@ -39,11 +39,9 @@ until then.
 
 The word names what closes an entry for good. Where the sketch needs only our own code (4.12 between bots, 11.18), it may be built sooner.
 
-**Most of the card entries are about cards nobody plays.** 43 of the 47 are latent. They name 176 library cards outside our 18 decks: 13 of those are in the
-pass's second wave (Call of the Hungry Dead, Carlton Van Wyk, Chiropteran Marauder, Enkil Cog, Hag's Wrinkles, Illegalism, Monastery of Shadows, Outside
-the Hourglass, Power of One, Secure Haven, Sense the Sin, Soak, The Unmasking) and 8 in its third (Asanbonsam Ghoul, Baltimore Purge, Dog Pack, Khabar:
-Glory, Mind of the Wilds, Night Moves, Sanguine Entrapment, Spirit Marionette). 67 more are played now and then, and 88 have been in no tournament deck
-since January 2024. An entry about a card closes with that card's wave, not before.
+**The card file closed 31 of the 47 card entries** (23 Dec, the library made from it and `RULES.inplay` for what lies on the table), each by a check that was red before
+it: `test-cardfx.js` "the sweep register's card entries", `tests/v5-cases-register.js`. They were 1.4, 2.1–2.3, 3.1, 3.2, 3.4–3.6, 5.3, 7.4, 7.7–7.9, 8.1, 8.4, 8.5, 8.8, 9.3–9.5,
+9.7, 9.11, 9.12, 9.14, 9.15, 10.4, 10.19, 10.23, 10.27 and 10.28. The 16 left say why they are: the file still asks, a card is by hand, or a place in the engine is missing.
 
 **Migrated on 20 Nov** (each entry names its source): the pilot's riders (`history/specs/spec-sweep-pilot-2026-11-20.md` §6: *pilot*);
 BOARD's card lines under "Known, not built" (*B*); BOARD's "The V5 waves' riders", that is the waves' own sections (*w1*–*w4*: each
@@ -67,10 +65,6 @@ it takes to employ the card; once in play the effect does not depend on the hold
 later, a stolen retainer), unless the card restricts its own effect (Razor Bat: "The Gargoyle with this retainer") [ANK 20180612];
 a retainer brought in ignoring requirements comes in at its basic version [LSJ 20100302]. Built in v0.7.1 (1.1 and 1.2, closed): the
 level is stored at the employ and read by every reader of an attached retainer (`_bornOk`).
-- **1.4 Equipment with a discipline requirement is equipped without it** (Baleful Doll, Canopic Jar, Inscription, Tinglestripe):
-  R-46's twin — `_equipLadderTier` asks `_entryReqOk` (clan, sect, capacity), never `req.disc`. [pilot] · latent (no deck holds
-  them) · the equip finder asks the discipline as `_retainerReqMet` does; whether an equipment's discipline mode follows its bearer
-  or a version is the round's reading (KRCG's text and the rulings). {card}
 - **1.5 A retainer from another seat with no marker** — the table's own marker (`sup`, played at superior) says which version it is; one that
   comes without it is read at its holder's level, so a holder with the superior discipline reads too much. [v0.7.1] · latent (Puppet Master
   and Graverobbing take a vampire to another seat with its retainer, but the holder is still the vampire that employed it) · no marker =
@@ -78,25 +72,13 @@ level is stored at the employ and read by every reader of an attached retainer (
 
 ## 2. `aggr` misreads
 The compiler reads "aggravated" where the card says the opposite, misses an aggravated strike (which the weapon nullifier, Blood
-Rage-class since v0.6.236, then reads as the weapon's), or drops the condition on a weapon's. [pilot]
-- **2.1 Negated or prevented aggravation read as `aggr`** — "non-aggravated", "treats aggravated damage as normal", "prevent all
-  aggravated damage" (Soak, Resilience, Skin of Night …; C1b's second pass: Ignore the Searing Flames, all three lines); test-cardfx pins Bloodform [VIC]'s. · latent · the compiler's negation
-  strip for `aggr`; the pin flips. {card}
-- **2.2 Aggravated strikes with no strike key** — Body of Sun, Mayaparisatya [CHI], Smite, Bone Spur, Devil-Channel: Hands: the
-  nullifier reads their line as the weapon's (as K1 did). · latent · a strike key carrying `aggr`. {card}
-- **2.3 A weapon's conditional `aggr` counts as an aggravated weapon** — Dagger and Poker against a Kiasyd; Blade of Enoch against
-  Brujah. · latent · the condition kept on the key (class 7's shape). {card}
+Rage-class since v0.6.236, then reads as the weapon's), or drops the condition on a weapon's. [pilot] None open: the card file says it (23 Dec).
 
 ## 3. Another minion's sentence read as the player's (the rest of L-98's class)
 "Cannot X", a time, or another minion's grant read as the acting player's own key. The pilot's compiler (v1.11.0–v1.11.4) strips
 most of the class; these are left. [pilot]
-- **3.1 Expiate's `combatEnds`** — a time, not a combat end. · latent. {card}
-- **3.2 Battle Frenzy's `addStrike`** — the chosen Osebo's. · latent. {card}
-- **3.3 Necrosis [THN]'s rider** (its environmental damage: PR #94). · latent. {card}
-- **3.4 Ron Zertnert's press-step lock.** · latent. {card}
-- **3.5 Stutter-Step: "not usable as an additional strike"** is not read. · latent. {card}
-- **3.6 Mind of a Killer is Ⓓ** — a `strengthBonus` on it would let `_bestStrengthFor` play it on my own vampire. · latent (no
-  key today; a guard for when one is written). {card}
+- **3.3 Necrosis [THN]'s rider** (its environmental damage: PR #94). The card file asks its number still (`ask`), so the level is closed and the bots play [thn].
+  · latent · opens with the file's answer. {card}
 
 ## 4. Another seat's play the bots do not read (the readers' rounds, D-132)
 Mostly a human's: the client's line names no card, no level or no target, or the bots have no parser for it. A need on main's side
@@ -111,8 +93,8 @@ is a handoff first. Bot-to-bot gaps are marked.
   maneuver each combat (Abaddon, salubri; no crypt key) and one granted this combat (Guard Dogs [ANI], a rush card's
   `maneuverGrant`); only a card on the minion is read (since v0.6.194). [B; pilot] · human (nosferatu, ravnos hold Guard Dogs) ·
   read them, or never skip step 1. {bot}
-- **4.5 The ban on the opponent's side** — Mind of the Wilds [ANI][AUS] (the action), Dog Pack (every combat with the employer),
-  Sanguine Entrapment (the round): the banned side does not read it. [pilot] · latent (no deck holds them). {card}
+- **4.5 The ban on the opponent's side, from a card of the hand** — Mind of the Wilds [ANI][AUS] (the action), Sanguine Entrapment (the round): the banned side does
+  not read it, so both levels are closed to the bots. (What lies on the table is read: Dog Pack.) [pilot] · latent (no deck holds them). {card}
 - **4.6 A human's bounce card** — a human's bounce of a bot's bleed is read since v0.6.237 (D-136): the client's bot ring
   (v2.6.187) writes the re-announce the acting bot follows and a bot at the new seat arms from (so a HUMAN's bleed bounced by a
   human to a bot arms too), and a typed `bounce <name>` (the bot writes the re-announce); the card's play line is not read, the owner:
@@ -141,8 +123,8 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.16 The acting bot accepts a human's block of a barred action** (every bar). [w4] · human. {event}
 - **4.17 An opponent's Oblivion or Depravity** — the table model reads the printed disciplines (`_scanOpp`). [w4] · reachable
   (hecata and lasombra hold Oblivion, pathcaine Depravity; bot-to-bot too). {bot}
-- **4.18 A bot's frenzy combat card at my Salubri between bots** — only the rush is read. [w5 §12.10] · latent (in the decks only
-  Deep Song's rush carries the frenzy tag). {card}
+- **4.18 A bot's frenzy combat card at my Salubri between bots** — only the rush is read. The card file has the word on the card; no reader of another seat's combat
+  card asks it. [w5 §12.10] · latent (in the decks only Deep Song's rush carries the frenzy tag). {card}
 - **4.20 A human's Mirror Walk [THA]** — a bot blocker reads a bot actor's lines (RIDER_STEALTH, BLOCKED_LOCK; v0.6.241), not a
   human's: the client writes the level into a human's play line by default (`playLineHtml`; the table helper `modeChoice`, off in
   tournament mode or when the host locks it): `VAMP plays Mirror Walk [THA].`, or `Mirror Walk [THA] was played.` with no acting
@@ -204,11 +186,8 @@ is a handoff first. Bot-to-bot gaps are marked.
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
-- **5.1 `maneuverTo` on equipment and on before-range cards** — an equipment's is not read (`_equipCombatOption`: Blade of
-  Bellona); the evening's list adds the before-range cards that carry one (Angel's Gift, Crawling Chamber, Dark Steel), whose
-  reader the round locates (`_bestManeuverFor` reads the key). [pilot; the evening's list, D-135] · latent (no deck holds them) ·
-  the direction read wherever a maneuver is offered. {card}
-- **5.3 Crawling Chamber's [VIS] requirement** is lifted onto the whole card (its [tha] `maneuverTo` unused). [pilot] · latent. {card}
+- **5.1 A maneuver one way from a before-range card** — Angel's Gift, Dark Steel: their lines have no key, so the bots do not play them. (Equipment's is read:
+  Blade of Bellona.) [pilot; the evening's list, D-135] · latent (no deck holds them) · the before-range step grants it (`_brNext`). {card}
 - **5.4 Counters by posture and against a human** — only chase decks counter to close; a snipe without a ranged card keeps the
   close range it was given; against a human the bot maneuvers to long and reads the human's maneuver after it decided (the phase
   walk's range step, v0.6.165). Wave 1 had said the finders only maneuver to long; wave 2's back-and-forth (R-41) built the chase
@@ -223,115 +202,34 @@ A card in play is known by its name where its record should follow the card (its
 
 ## 7. Conditional and capped values
 A value the text conditions or caps, compiled as a plain number.
-- **7.4 Night Moves** — the bleed is capped at 1 pool; so is Cat Burglary's ("If more than 1 pool is bled with this action, ignore the
-  excess", KRCG; its [CEL] bleeds any Methuselah). [sweep §4.3: red; C1b's egress review] · latent (nothing in the sewer deck bleeds
-  for more; no deck holds Cat Burglary). {card}
-- **7.5 The `plusIf` row's other cards** — since C1b (v0.6.244) `_plusIf` reads the acting minion's title (Protection Racket: "with an
-  additional +1 intercept if the acting minion is titled", KRCG) and its sect (Ministry's +1 against a Sabbat acting vampire); left: Sense
-  the Sin [dai]'s additional +1 intercept "if the acting minion has any corruption counters" (the bots count no corruption counters) and
-  The Mausoleum, Venice's additional +1 vote while Ventrue Headquarters is not in play (`cardfx-sharing.json`'s plusIf row: owed). [the
-  exactness round's egress review, pass 3; C1b] · latent (no deck) · a corruption counter read on the actor; the Mausoleum's a check of
-  the table. {card}
+- **7.5 Corruption counters** — Sense the Sin [dai]'s additional +1 intercept "if the acting minion has any corruption counters" and [DAI]'s malus: the bots
+  count none, so the card gives its first +1, or its +2 bleed, alone. [the exactness round's egress review, pass 3; C1b] · latent (no deck). {card}
 
-- **7.6 C1's unread conditions** — the stealth / intercept / bleed family's corrections (v0.6.243) keep a value the text conditions on
-  `fx.plusIf` with an `unread` condition in words, which `_plusIf` fails closed. C1b (v0.6.244) reads the actor's title and sect, the
-  action's form (High Aye, Mirror's Visage [CHI], Corpse Balloon [VIC]) and a value sold for blood (`fx.payBlood`: Stone Travel, Pocket
-  Out of Time, Siren's Lure [cel], Mole's Tunneling [SPI], Ears of the Hare, Voices of the Castle [tha]; Speak with Spirits [SPI] on the
-  locked route). Left unread: an ally's or a monster's (Asanbonsam Ghoul, Carlton Van Wyk, Illuminate, The Unmasking); against the chosen
-  minion (Divine Sign, Canopic Jar); a bearer's on a card in play, a retainer or equipment (Abbot, No Secrets From the Magaji against
-  vampires, Anarch Manifesto, Giuseppe, Marijava Ghoul, The Ancestor's Talisman, Tremere Convocation, Watchtower: The Wolves Feed, on
-  actions that require a discipline, an anarch or a clan); an undirected action's on an action card (Lock); the target or its controller
-  (Bloodwork, Priestess of Sekhmet, Songs of the Distant Vitae [QUI], Rampage [pot], and the employ or equip action's own +1 on another's
-  minion: Charnas the Imp, Ilomba, Swarm, Bloodstone); a price in pool, in a counter or by a card in play (Special Report, Psalm of the
-  Damned [pre], Pentex™ Loves You!, Samuel Haight, The Rumor Mill's lock; the agreeing rows' sample, C1b: Polaris Coach's counter,
-  Changeling Skin Mask burned, WMRH Talk Radio's pool when its minion does not block, Revelation of Desire [SER]'s corruption counter);
-  and one each (Achilles' Heel, Bear-Baiting, Communal Haven: Temple, Form of Mist [PRO]: 9.8, Gravebound Drone [OBL], Guinea-Bissau
-  Carnival, Hexaped, Mithraic Cultist, Pallid, Phased Motion Detector, Sunset Strip, Unlicensed Taxicab, Charigger's hunt stealth;
-  Baltimore Purge's `selfClan` Ravnos, which the actStealth path does not read). Unlicensed Taxicab's own `actStealth` 2: the equip
-  announce books the basic +1 only. [C1's readers and the lead; C1b] · latent (Abbot's and
-  Gravebound Drone's were built in v0.7.0; the rest: no deck) · a reader per condition kind where the number is summed, the price paid where the bot plays the card. {card}
-
-- **7.7 A family value of X** — Unleash the Hounds [VIS] ("+1 bleed for each ready vampire of the enslaving clan you control",
-  KRCG) and Inevitability of the Void [AUS][NEC] (+1 bleed for every 10 cards in the target's ash heap) carry `bleed: 'X'`; the finders take a number only, so the mode is never played.
-  Shell Game's stealth X is the same shape (not gated: the bot plays no mode of it). [the card chain's reader gate] · latent (no
-  deck) · a count the reader computes from the table where the text names it, the mode skipped where it cannot. {card}
-
-- **7.8 Conditional pool damage read as a plain number** — Choir [MEL] ("Your prey burns 2 pool for each copy of this card you
-  control (not counting this one)", KRCG) and Precision [CEL] (1 pool only if the prey discards the named card, the vampire paying 1
-  blood) carry a flat `poolDmg`. [the card chain's egress review, pass 1] · latent (no deck) · a count and a condition the
-  pool-damage finder reads, or the mode skipped. {card}
-
-- **7.9 Prices outside the family** (C1b's second pass on the cross-check's extra-cost flags) — Folderol [aus] ("This vampire burns 1
-  blood to reduce a bleed against you by 1", KRCG: the reduce read free), Panacea [aus] (1 blood to unlock a younger vampire), Rayzeel's
-  Song [ani] (1 blood to unlock an ally), Chiropteran Marauder [VIC] (1 blood to make this round's hand strikes aggravated: read as an
-  aggravated hand strike with no price; class 2's reading too). The reduce, unlock and strike finders read no `payBlood`. [C1b's readers]
-  · latent (no deck) · `payBlood` on those lines, read where the bot plays them. {card}
+- **7.6 Conditions nobody reads** — a condition that the card file has in its own form is judged on the table when the card is weighed (`_ipIfOk`, `RULES.inplay.judge`).
+  Left are those in the card's words, or that the file still asks: Achilles' Heel, The Ancestor's Talisman, Bear-Baiting, Giuseppe, Hexaped, Illuminate, Ilomba, Lock,
+  Marijava Ghoul, Mithraic Cultist, Pallid, Rampage [pot], Songs of the Distant Vitae [QUI], Sunset Strip, Swarm, Tremere Convocation, WMRH Talk Radio, Bloodwork; and
+  a price in pool or in corruption counters on a play (Special Report, Psalm of the Damned [pre], Revelation of Desire [SER]). [C1's readers and the lead; C1b]
+  · latent (no deck) · the file's words get a form, or a price a payer. {card}
 
 ## 8. Requirements, conditions and gates
 A requirement or a condition the text prints and a finder does not ask (the five playability layers' second and third, HARNESS), or
 a legal play the bot refuses.
-- **8.1 `_entryReqOk` in the finders that pick no level** — since v0.7.0 `_modeUsableBy` asks the clan, sect, Path, capacity and
-  title for every level a finder weighs; what is left are the picks of a card with no level (an ally's recruit, an equipment, a
-  retainer ask it themselves). `ana-req.py` found none broken in 77,906 cards played over 840 matches. · latent. {card}
-- **8.4 A discipline line's own capacity** (Hall of Hades' Court [dom]: `_voteBoosts` plays it past its line's capacity; The
-  Missing Voice [cel]); **Enkil Cog** (`_bestBleedModifierFor` reads no requirement: its capacity 10 and "after resolution of a
-  successful bleed"). [w6 §8] · latent. {card}
-- **8.5 Conditions not tagged** — Faerie Wards [aus] (the directed condition with an ally-or-younger clause); Hag's Wrinkles' "Only
-  usable during an equip action" (KRCG; C1b's sample: its stealth agrees, the gate is not read); the leftover +1
-  intercept mode of The Mole plays at any action (Dogged Pursuit [ANI] and Speak with Spirits [SPI] were corrected in C1, v0.6.243); the condition sentences' untagged
-  variants (their list: `specs/spec-card-sweep-2026-11-18.md`'s status block, "The finished decks' round"). [w6 §8; B] · latent
-  (the named cards: no deck; Protected District's two halves are each read in their own window only, v0.7.0's audit). {card}
-- **8.8 Flight from a card** (Concordance [DAI], Taking the Skin: Vulture) is not read (a vampire's Flight is read from its text,
-  the crypt's `flight`; Pounce needs Flight). [pilot] · latent. {card}
-- **8.10 Over-strict: hosts** — allies are never offered as hosts for a card on a minion. [pilot; w3] · reachable. (The hunting
-  grounds' half was fixed in v0.7.0.) {card}
+- **8.10 Allies as hosts** — the generic play offers an ally wherever the card does (the rules file's `aims`), but no card of that kind has a worth the bots can weigh, and
+  Biothaumaturgic Experiment is by hand: its finder offers vampires only. [pilot; w3] · reachable (banuhaqim). {card}
 
 ## 9. Key and compiler shapes
 A key the compiler writes and a reader reads in another shape, or a sentence shape the compiler misreads or skips.
-- **9.2 Destilaria Estrela da Paraíba** — its intercept never plays (`intercept`, not `lockIntercept`); its hand size only for the
-  resulting combat. [w6 §8] · latent. {card}
-- **9.3 The auto tier's "before range" flag on superior-only sentences** (Alpha Glint, Bloodform, Gemini's Mirror, Eyes of
-  Blades, Outside the Hourglass). [w2] · latent. {card}
-- **9.4 Mode tags** — Whistling Up the Beast's [REFLEX] line shares its frenzy mode; Enrage's tag is the card's, not the mode's
-  (harmless: the Grove reads a target that is mine). [w5 §12.10] · latent. {card}
-- **9.5 Shapes the compiler cannot write or read** — a rush grant of 0 (`_grantOf`); an "As above" maneuver the other way; "but for
-  N environmental damage" over a strike (both synthetic-only). [pilot] · latent. {card}
-- **9.7 FULL by key name only** — Wrong and Crosswise and Monastery of Shadows: no play path that would play them reads their keys
-  (a reaction's votes, a location's stealth with no lock), as Priority Contract's was before the pilot. [sweep §4.3: found on the
-  way] · latent (no deck holds them). {card}
-- **9.11 The compiler's known misses** — `bloodAdd` and `bloodAddTo` on 59 card-keys. [sweep §4: row C] · reachable (C's harvest
-  item). {card}
-- **9.12 A granted action's Ⓓ marks the card's mode `dir`** — the compiler reads Ⓓ per segment, so a card in play whose only Ⓓ is in
-  an action it grants ("Any vampire may burn this location as a Ⓓ action": Black Forest Base, Remover, Heartrender, many masters and
-  allies) carries `dir: true` on a mode that is no directed play; the political cards lost theirs with their granted stealth in C1
-  (v0.6.243). Atonement and Dive into Madness [DEM] are the same reading on a card put on the acting vampire: their only Ⓓ is the
-  burn action the card grants (C1's readers' side notes, read in the card chain round: `docs/reports/readers-card-chain-2026-11-27.json`).
-  [C1's readers; C1b's] · latent (no
-  reader of a card in play's `dir` found; no finder plays those two values) · read Ⓓ and the effect with the granted clause stripped,
-  as GRANTED_STEALTH strips its stealth. {card}
+- **9.2 Destilaria Estrela da Paraíba** — the card file asks its hand size still (`ask`), so its +1 intercept is not read either. [w6 §8] · latent · opens with the
+  file's answer. {card}
 
-- **9.13 A bleed card's stealth or bleed outside the mode it plays** — since C1b (v0.6.244) the bleed finder books the header's "+1
-  stealth action." (`_cardActStealth`: Cat Burglary, The Eternal Mask, Fleetness …), takes the discipline lines of a level-free bleed
-  (Break the Bonds, Illegalism, Keystone Kine, The Platinum Protocol) and the pool-damage finder books its header (Choir, Clio's Kiss,
-  Edge Vitiation, Precision, Harmony). Left: a level's stealth in an action of its own beside the bleed, which the bot does not take
-  (unbuilt): Brutal Influence [POT], Dream World [PRE], Entrancement [PRE], Gremlins [myt], Rayzeel's Song [VAL], Smash and Grab [ani]
-  and [pot], Spirit Marionette [OBE], The Ailing Spirit [OBE], Steely Tenacity [qui]. [the card chain's reader gate; C1b] · reachable
-  (Entrancement: ravnos, pathcathari, ministry) / latent (the rest) · the action of its own, read in its family's round. {card}
-
-- **9.14 Two shapes the card chain's review saw** — Rise of the Fallen's `poolDmg: 1` reads as a pool-damage action, where the text puts
-  the card in play with a trigger ("Your prey burns 1 pool after resolution of each action during which you have burned corruption
-  counters", KRCG); Power of One carries `limited` on the entry, though its [pot] "+1 bleed ... does not count against the limit".
-  [the card chain's egress review, pass 1] · latent (no deck) · the trigger a key of its own; `limited` on the modes that print it. {card}
-- **9.15 A level the text does not ask** — Reliquary: Akunanse Remains' +1 bleed sits at [for] (one of the three Disciplines its unlock
-  phase offers), Tunnel Runner's +1 stealth for 1 life at [ani]: both are for the bearer or the ally as such. [main's `rules-audit.js`,
-  22 Dec] · latent (no deck). {card}
+- **9.13 A level's own action beside a bleed** — the bots play it as the line of the card file stands (Rayzeel's Song, Smash and Grab, Panacea). Left are those the file has
+  only in part or asks: Brutal Influence [POT], Dream World [PRE], Gremlins [myt], Spirit Marionette [OBE], The Ailing Spirit [OBE]; Entrancement [PRE] is by hand.
+  [the card chain's reader gate; C1b] · latent. {card}
 
 ## 10. Unbuilt modes, targets and riders
 A printed mode, target or rider the bots do not play on their own cards, or do not read when they meet it.
 - **10.3 Free block bars** — Beast Meld-class cards have tags, no consumer. [O-21; sweep §11.10] · latent (no deck; Seduction's and the
   other V5 cards' chosen minion is a term of the action since v0.7.0, `annTerms`). {card}
-- **10.4 The strength+N weapon family** beyond the Sword of the Archangel (`strBonus`). [w1] · latent (no deck; the rest of wave 1's
-  ambers was built in v0.7.0). {card}
 - **10.7 Wave 3's ambers** — Channel 10 after a cancelled-as-played first action; Family Gathering with a mixed crypt (no message puts a
   crypt card at the bottom); Archon Investigation against Secure Haven's extra cost. [w3; pilot] · latent (no V5 deck reaches them).
   Not taken, by choice: Anarch Railroad and Fortune Teller Shop for another Methuselah's vampire, KRCG News Radio's paid half, Wall
@@ -344,8 +242,8 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
 - **10.10 Wave 6's cut** — a second Absolute Tyranny's cut in one referendum (one `rc.tyr`); a District-class card's votes on an
   untitled vampire are not seen (the cut errs low); New Carthage and Eat the Rich (the same cut by clan or title, in no deck) could
   reuse it. [w6 §9.2, §9.5] · reachable (pathpower holds Absolute Tyranny ×3, nosferatu Protected District ×4) / latent. {rule 12}
-- **10.11 The pilot's** — Shadow of the Beast [PRO]'s press each combat; New Moon Sigil [SPI]'s paid stealth; Dead Hand's
-  superior-only Fortitude rider. [pilot] · latent (no deck). {card}
+- **10.11 Two entries by hand say less than the card file** — Shadow of the Beast [PRO]'s press each combat, New Moon Sigil [SPI]'s paid stealth: the generic reading would give
+  both, but it leaves a card with an entry by hand alone, and the fixtures of 182f and 182i stand on those entries. [pilot] · latent (no deck). {card}
 - **10.12 The route for a vampire already attempting to block** (a woken one, [ANK 20181122-2]), Eyes of the Wild's included.
   [w6 §8; B: the locked routes' last rungs] · reachable (gangrel holds Eyes of the Wild ×6). {bot}
 - **10.13 Waits for bot diablerie** (O-15) — Depravity's stealth, Regent's move to the diablerist: bots never diablerise. [w4] ·
@@ -359,46 +257,17 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   rules 6.1.4); the entry's `own-ready` and the handler pick only mine, and v0.6.241 holds the card while I have no ready vampire:
   no legal object in the first round, a choice where another seat has one. [the exactness round's egress review, pass 2] · latent
   (no bot gives another seat blood: no ally is modelled). {choice}
-- **10.19 Granted actions** — an action a card lets a minion take later has a key only on the V5 library's cards (`caIn`, `refIn`,
-  `burnCardAction`, v0.7.0); the cross-check flags the rest of the library's 152 that carry a stealth, intercept or bleed; Khazar's
-  Diary (Endless Night)'s wraith from an ash heap at 7 counters is still compiled as an [NEC] mode of the card's own (C1b's sample).
-  [C1; C1b] · latent (no deck). {card}
-- **10.20 The blocking minion's malus** — `icpVs` is missing on Call of the Hungry Dead [nec], Mole's Tunneling [ani], Random Patterns
-  [AUS][DEM], Smoke and Mirrors [obt], Suppressing Fire, and with a condition or a count on Council of Seraphim, Will-o'-the-Wisp
-  [chi], Iara and Lambreta. [C1's readers] · latent (Dominant Personality, Form of the Bat and Stygian Shroud have it since v0.7.0). {card}
-- **10.21 Maluses and lasting bonuses the family does not model** — a stealth malus on a bearer or a group (Banshee Ironwail, New in
-  Town, Pallid on a Laibon, Vivienne Géroux, Festivo dello Estinto, Codex of the Edenic Groundskeepers' -2 on bleeds); Peacemaker's
-  bleed malus on every minion this action; Bloodstone's +2 intercept against its bearer; and the lasting or later values C1 took
-  off the play they were booked on (Taking the Skin: Minion, Psychic Veil, Dream World [PRE], Defender of the Haven, Sins of the
-  Cauchemar [AUS], Dogged Pursuit [ANI], Marked Territory, Guard Duty, Under Siege, Shell Break, The Portrait's follow-up bleed,
-  Unholy Penance [PRE], Codex's granted bleed, Strained Vitae Supply's -1 on hunts). Blithe Acceptance's bearer stealth is the first
-  `bearerStat`. [C1's readers] · latent (Codex's and Under Siege's were built in v0.7.0; the rest: no deck). {card}
-- **10.22 Punish [COMBAT]** — the entry models the [ACTION] half (a +1 stealth action); "As [ACTION] above, but put this card on the
-  opposing vampire as a hand strike" is a combat use the entry's mode does not split out. [C1's readers] · latent (no deck). {card}
+- **10.20 The blocking minion's malus** — left: Smoke and Mirrors [obt], Council of Seraphim and Will-o'-the-Wisp [chi] (the file asks or has them in part), Suppressing Fire
+  (another minion plays it), and the use of Lambreta and Iara (−1 intercept on the blocker: no window weighs it). [C1's readers] · latent. {card}
+- **10.21 Maluses and lasting bonuses** — what a card in play gives or takes is read from the card file (`_ipN`). Left: Peacemaker (its condition), Taking the Skin: Minion (asked),
+  Psychic Veil, Dream World [PRE], The Portrait and Shell Break (in the card's words), Unholy Penance [PRE] and Sins of the Cauchemar [AUS] (a card that goes on somebody
+  else's minion from a combat or a reaction: no finder puts it there); Codex's and Under Siege's are by hand. [C1's readers] · latent. {card}
+- **10.22 Punish [COMBAT]** — the library has both uses now; the combat one is closed, because no finder puts a card on the opposing vampire. [C1's readers] · latent (no deck). {card}
 
-- **10.23 Family values no reader takes on a card in play, an ally or a reaction** — Blessings of the Loa's bleed (a master),
-  Cãoera's (an ally with no `ab` in cardfx: only those act), Charigger, The Axe's and Shaman's (a retainer's bleed and stealth for its bearer;
-  `_equipIntercept` reads a retainer's intercept only), Melange [AUS]'s bleed (a reaction). [the card chain's reader gate] · latent
-  (no deck) · the bearer readers take bleed and stealth beside intercept (Blithe Acceptance's `bearerStat` is the first). {card}
-- **10.24 C1's readers' side notes, read in the card chain round** (27 Nov; the verdicts, sources and fixes:
-  `docs/reports/readers-card-chain-2026-11-27.json`; Atonement and Dive into Madness are 9.12's) — Khabar: Glory lacks Unique, "Not usable if any non-mandatory actions have been performed this turn", the
-  4 pool when the prey is ousted and its burn in the unlock phase; Pulse of the Canaille [AUS]'s one per vampire; Brutal Influence
-  [pot]'s optional +X bleed from locking Orun; Soul Painting's level-free mode is its header, not a play; Abandoning the Flesh's
-  removal from the game; Draught of the Soul's "only after burning a vampire" and its blood; Shell Game unlocks a Blood Brother at
-  [san] too, two at [SAN]; The Guruhi Are the Land's hunt and equip uses; Walk of Caine's blood per pick and its circle cap; Madman's
-  Quill [AUS][DEM]'s +1 bleed for Dementation vampires against the Methuselah whose minion bears it; Drink the Blood of Ahriman [obt]'s `aggr` mode is a misread (the
-  text names aggravated damage only in its burn trigger). [C1's readers, read by bot-card-reader] · latent (Gifts From
-  Hereafter's and Enthrall's were built in v0.7.0; the rest: no deck) · eleven need a reader the bot has none of (the data file names
-  them); Soul Painting, Drink the Blood of Ahriman and Shell Game's [san] unlock are data fixes. {card}
-- **10.27 What another Methuselah's minions may do with a card in play** — Powerbase: Madrid ("Vampires controlled by other
-  Methuselahs can burn all the counters from this card as a Ⓓ action") and Black Forest Base ("Changeling allies can burn this
-  location as a +1 stealth Ⓓ action"): no bot takes either. [v0.7.0's egress review] · reachable (pathpower ×1; no deck holds a
-  Changeling). {card}
+- **10.24 Riders that need a reader** (`docs/reports/readers-card-chain-2026-11-27.json`) — Khabar: Glory's condition and its 4 pool on an oust, Brutal Influence [pot]'s Orun, Soul
+  Painting's second level, Abandoning the Flesh's removal from the game, Draught of the Soul, Shell Game, The Guruhi Are the Land, Walk of Caine: the card file has them in the
+  card's words, in part or asks, and the level is closed; Madman's Quill's lasting bleed is by hand. [C1's readers, read by bot-card-reader] · latent (no deck). {card}
 
-- **10.28 Main's reading of the whole library** (22 Dec, card by card in `client/docs/handoffs/REPLY-to-bot-2026-12-22-read-the-card.md` §5) —
-  the direction on 98 levels of 89 cards (a Ⓓ of the card in play read as the action's own), a replacement that waits on 17, `persistent` or
-  `limited` kept per card where the text says it per level on six, the X of Living Wood Staff's conviction. No play of a V5 deck turns on one
-  of them (looked at in v0.7.2). · latent · the joint pass (D-153). {card}
 - **10.29 My own defence is weighed without the action** — the five places that estimate an answer to a bleed call `_equipIntercept` with no
   action, so an intercept that hangs on it is never counted (Corpse Balloon's +1). [carried since 28 Nov] · latent (no deck). {bot}
 
