@@ -28,7 +28,8 @@ function normName(s){   // zero-defs.js's, kept identical (its self-test compare
      `kind:'vampire'` alone is dropped where the line has a Discipline (only a vampire has one, or an ally that plays such cards as a vampire).
    - effects: `to: 'self'` is what is meant when nothing is said.
    - `there`: a Gehenna event that must lie in play is another one (`of:'others'` goes without saying: the card that asks is in the hand).
-   - conditions: one object with many keys becomes many objects with one key; two on one minion that do not contradict each other are one; the list is sorted. */
+   - conditions: one object with many keys becomes many objects with one key; two on one minion that do not contradict each other are one; the list is sorted.
+     `act:'bleed'` says nothing where all that holds is a bleed's amount, `inCombat` nothing beside an opposing minion. */
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const SECTS = ['Anarch', 'Camarilla', 'Independent', 'Laibon', 'Sabbat'];
 const VAMP = ['clans', 'notclans', 'sects', 'notsects', 'titled', 'titles', 'nottitles', 'min', 'max', 'path', 'younger', 'older'];
@@ -44,6 +45,7 @@ function canonFilter(f, o){
   if (q.words) q.words = q.words.map(w => typeof w === 'string' ? w.toLowerCase() : w); if (q.notwords) q.notwords = q.notwords.map(w => typeof w === 'string' ? w.toLowerCase() : w);
   if ((q.kind === 'minion' || q.kind === undefined) && (VAMP.some(k => q[k] !== undefined) || (q.words || []).some(w => /^(black hand|seraph)$/.test(w))) && !q.any && q.kind !== 'ally') q.kind = 'vampire';
   if (q.any){ if (q.kind === 'minion') delete q.kind; for (const k of ['clans', 'sects', 'titles', 'breeds']) if (q.any && q.any.length > 1 && !q[k] && q.any.every(x => x[k]) && new Set(q.any.map(({ [k]: _, ...r }) => J(r))).size === 1){ const { [k]: _, ...r } = q.any[0]; q[k] = [...new Set([].concat(...q.any.map(x => x[k])))].sort(); delete q.any; Object.assign(q, r); } }      // 'a Tremere or a Tremere antitribu' is one list
+  if (q.any && !q.any.some(x => x.any || x.on)){ const beside = Object.keys(q).filter(k => !/^(any|none|left|n|named)$/.test(k)); if (beside.length && q.any.every(x => beside.every(k => x[k] === undefined || J(x[k]) === J(q[k])))){ q.any = q.any.map(x => canonFilter(Object.assign({}, x, Object.fromEntries(beside.map(k => [k, q[k]]))), o)).sort((a, b) => J(a) < J(b) ? -1 : 1); beside.forEach(k => { delete q[k]; }); } }      // what stands beside `any` goes for each of them: 'an animal ally or retainer'
   if (Array.isArray(q.disc) && q.disc.length === 1) q.disc = q.disc[0]; if (q.kind === 'other') q.kind = 'card'; if (Array.isArray(q.breeds) && q.breeds.length === 1 && q.breeds[0] === 'imbued'){ delete q.breeds; q.kind = 'imbued'; }
   if (q.gehenna){ if (q.kind === 'card') delete q.kind; if (q.where === 'play') delete q.where; }
   if (o && o.aim && q.ready === true) delete q.ready;
@@ -65,6 +67,7 @@ function canon(line){
   if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r, { aim: true }); if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
   if (l.if){ l.if = canonIf(l.if); if (!l.if.length) delete l.if; }
   if (l.fx) l.fx = canonFx(l.fx);
+  if (l.if && l.on === 'holds' && (l.fx || []).length && l.fx.every(e => e.do === 'bleed')) l.if = l.if.filter(c => c.act !== 'bleed'); if (l.if && l.if.some(c => c.is && c.is.who === 'foe')) l.if = l.if.filter(c => c.inCombat !== true); if (l.if && !l.if.length) delete l.if;
   if (l.or) l.or = l.or.map(x => ({ fx: canonFx(x.fx) }));
   if (l.when && Array.isArray(l.when)) l.when = l.when.length === 1 ? l.when[0] : l.when.slice().sort();
   if (l.there) l.there = l.there.map(x => { const q = Object.assign({}, x); if (q.gehenna && q.of === 'others') delete q.of; return sortKeys(q); }).sort((a, b) => J(a) < J(b) ? -1 : 1);
@@ -88,6 +91,7 @@ function facts(line){   // { field: canonical JSON } ; an effect's facts under `
 function score(a, b){
   if (a.on !== b.on) return -100; let s = 0; const A = facts(a), B = facts(b);
   const w = { at: 6, act: 5, price: 4, when: 4, whose: 3, who: 3, aim: 3, if: 1, lim: 1, st: 2, dir: 1 };
+  if (!Object.keys(A).length && !Object.keys(B).length) return 1;                       // two that say nothing yet: a sentence no key can say, on both sides
   for (const k of new Set(Object.keys(A).concat(Object.keys(B)))){ const g = w[k] || (/^fx:/.test(k) ? 4 : 1); if (A[k] !== undefined && B[k] !== undefined) s += A[k] === B[k] ? g : /^fx:/.test(k) ? g / 2 : -g / 3; else s -= g / 6; }
   return s;
 }

@@ -10,11 +10,11 @@
    How the words are read here
    - An "Actor" is the one who plays or uses the line. Inside a condition it is whom `conds` of defs.js names. A vampire's printed number that is for somebody else speaks of that
      one: `each` of them (defs.js makes it a filter in the effect's `to`), or the opposing minion.
-   - The acting minion, and the one that attempts to block, are the line's `aim` when a card in play gives them something ("lock to give a Gangrel you control +1 stealth"), else a condition
-     on `actor` and `blocker`.
+   - The acting minion, and the one that attempts to block, are the line's `aim` when a card in play gives them something while they act ("lock to give a Gangrel you control +1 stealth"), else a
+     condition on `actor` and `blocker` ("after a primogen you control performs a successful action, you can lock this location to unlock that primogen").
    - What a requirement says of an effect ("only usable to get to close range", "non-aggravated") is left in `_fx`, and defs.js lays it on the effect.
    - `played: '...'` says what the card that is being played is: a type, a label, a Discipline, a name.
-   - A list in `clans`, `sects`, `titles`, `breeds` means one of them; `words` means all of them. */
+   - A list in `clans`, `sects`, `titles`, `breeds`, `disc` means one of them, and one Discipline is a string; `words` means all of them. */
 const D = () => require('./defs.js');                                                                 // asked for late: defs.js reads this file
 const head = v => typeof v === 'string' ? v : Object.keys(v)[0], load = v => typeof v === 'string' ? undefined : v[Object.keys(v)[0]], isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const T = t => ({ if: { text: t } }), NONE = { none: true }, MORE = { more: true }, IF = (...q) => ({ if: q }), is = (who, a) => ({ if: { is: { who, a } } });
@@ -33,9 +33,12 @@ const mode = c => c.L.on === 'cond' ? null : c.on === 'play' ? (c.def.modes || [
 const own = c => (mode(c) || {}).effects || [], effects = c => own(c).map(head), takes = e => /^(RemoveCounter|CounterTo|CountersTo|CountersX|PayActionWithCounters)/.test(e), cond = c => c.L.on === 'cond', of = (v, f) => typeof f === 'function' ? f(v) : f;
 /* the one a condition or a requirement on "the actor" speaks of */
 const forWhom = c => c.on === 'holds' && cond(c) && typeof c.toWhom === 'string' ? c.toWhom : 'Itself';
-const by = f => (v, c) => { const w = forWhom(c), F = of(v, f); return w === 'Itself' ? { by: F } : is(w === 'Opponent' ? rival(c) : 'each', F); };
+const by = f => (v, c) => { const w = forWhom(c), F = of(v, f); return w !== 'Itself' ? is(w === 'Opponent' ? rival(c) : 'each', F) : !cond(c) && c.actor === 'ForOwnCombatant' ? { aim: F } : { by: F }; };      // 'give a Brujah you control 1 maneuver': the one who fights, whom the line is for
 /* a filter no key says, on the one who plays or uses it; as a condition it is a text */
 const byLeft = (t, f) => (v, c) => { const w = of(v, t); return cond(c) ? T(w) : { by: Object.assign({}, f, { left: w }) }; };
+/* the one who uses the line, by name: the card's own minion on its own line and where a thing happens by itself */
+const me = c => c.on === 'play' || c.on === 'use' && !/^Host/.test(c.actor) ? 'self' : c.host;
+const silent = c => effects(c).some(e => /^(AddStealth|BleedMod)$/.test(e)) && !((mode(c) || {}).windows || []).includes('ActionAsAnnounced');      // stealth and bleed are the acting minion's by themselves; 'after performing a successful action', 'as she announces an action' are not
 /* the opposing minion of a printed number: in combat the foe, for intercept and blocking the acting minion, for stealth and being blocked the one that blocks, in a referendum each voter, in a rescue the one who is rescued */
 const ROLE = { actor: /^(Intercept|CannotBlock|NoBlockOrRush|NoLockForBlocking|DirectedAtAnnounceBlood)$/, blocker: /^(Stealth|InterceptAgainst|CannotBeBlockedBy|BlockerDoesNotLock|FailedBlockerBurns|AttemptingBurnsForIntercept)$/, each: /^(VoteAgainstToll|NoVotesAgainst|CastsNoVotesInCallersReferendum|VotesCastWithIt)$/, aim: /^RescueDiscount$/ };
 function rival(c){ if (c.on !== 'holds') return 'foe'; const s = c.stat ? head(c.stat) : ''; if (s === 'BlockToll') return forWhom(c) === 'Opponent' ? 'blocker' : 'actor'; for (const k of Object.keys(ROLE)) if (ROLE[k].test(s)) return k; return 'foe'; }
@@ -44,7 +47,7 @@ const foe = f => (v, c) => is(rival(c), of(v, f));
 const foeAge = (k, other) => (v, c) => is(rival(c), { kind: 'vampire', [forWhom(c) === 'Opponent' ? other : k]: true });
 /* the acting minion, the one that attempts to block, and the one that blocks */
 const GIVES = { AddStealth: 'stealth', ReduceStealth: 'stealth', ReduceStealthToZero: 'stealth', BleedMod: 'bleed', UnlockActing: 'unlock', UnlockActingIfSuccessful: 'unlock', BloodToActing: 'blood', HuntBonusThisAction: '', ActingBurnsXForStealthThisTurn: 'stealth' };
-function gives(c){ const m = mode(c); if (!m || c.on !== 'use' || m.target || /^(ActingMinion|ActingCandidate|ActingOrReactingMinion)$/.test(c.actor) || (m.requires || []).some(r => /^(ActingIsHost|ActorActing)$/.test(head(r)))) return null; const W = effects(c).filter(e => GIVES[e] !== undefined); return W.length ? W.map(e => GIVES[e]).filter(Boolean) : null; }
+function gives(c){ const m = mode(c); if (!m || c.on !== 'use' || m.target || (m.windows || []).some(w => /^(ActionAfterResolution|ActionAsAnnounced|ReactionAsAnnounced)$/.test(w)) || /^(ActingMinion|ActingCandidate|ActingOrReactingMinion)$/.test(c.actor) || (m.requires || []).some(r => /^(ActingIsHost|ActorActing)$/.test(head(r)))) return null; const W = effects(c).filter(e => GIVES[e] !== undefined); return W.length ? W.map(e => GIVES[e]).filter(Boolean) : null; }
 const toAim = (c, W) => ({ _fx: Object.assign({}, c.L._fx, ...W.map(w => ({ [w]: Object.assign({}, (c.L._fx || {})[w], { to: 'aim' }) }))) });
 const acting = f => (v, c) => { const F = of(v, f), W = gives(c); return W ? Object.assign({ aim: Object.assign({ kind: 'minion' }, F) }, W.length ? toAim(c, W) : {}) : is('actor', F); };
 const attempting = f => (v, c) => { const F = of(v, f); return effects(c).includes('AttemptingIntercept') ? { aim: Object.assign({ kind: 'minion' }, F) } : is('blocker', F); };
@@ -109,14 +112,14 @@ const Requirement = {
   ActorAllyOf: by(v => ({ kind: 'ally', breeds: low(v) })),
   ActorSubtype: by(v => ({ kind: 'ally', breeds: [title(v)] })),
   ActorAllyCard: by(v => Object.assign({}, cardF(v), { kind: 'ally' })),
-  ActorHasDiscipline: by(v => v === 'flight' ? { words: ['flight'] } : { disc: [v] }),
+  ActorHasDiscipline: by(v => v === 'flight' ? { words: ['flight'] } : { disc: v }),
   ActorHolds: by(v => ({ has: [{ named: held(v), n: 1 }] })),
   ActorHoldsAtLeast: by(v => ({ has: [{ named: held(v[0]), n: v[1] }] })),
-  ActorHoldsUnlocked: by(v => ({ has: [{ named: held(v[0]), n: v[1] }] })),
+  ActorHoldsUnlocked: (v, c) => ((mode(c) || {}).requires || []).some(r => head(r) === 'ActorHoldsAtLeast' && held(load(r)[0]) === held(v[0])) ? NONE : by({ has: [{ named: held(v[0]), n: v[1] }] })(v, c),      // 'lock three Aye on this Laibon': what is locked has to be there
   ActorConvictionAtLeast: by(v => ({ has: [{ named: 'conviction', n: v }] })),                         // 'an imbued with 5 conviction': they lie on him
   ActorUnmergedAdvanced: by({ kind: 'vampire', words: ['advanced'], left: 'unmerged' }),
   ActorUnmergedBase: by({ kind: 'vampire', notwords: ['advanced'], left: 'unmerged' }),
-  ActorCanDiablerize: (v, c) => /^(Amaranth|Cloak of Blood)$/.test(c.card.name) ? { by: { left: 'who can commit diablerie' } } : NONE,      // these two print it
+  ActorCanDiablerize: (v, c) => /^(Amaranth|Cloak of Blood)$/.test(c.card.name) ? { by: { kind: 'vampire', left: 'who can commit diablerie' } } : NONE,      // these two print it
   ActorMustHunt: byLeft('who must hunt'),
   ActorOlderThanHost: by({ kind: 'vampire', older: true }),
   ActorYoungerThanSource: by({ kind: 'vampire', younger: true }),
@@ -132,13 +135,13 @@ const Requirement = {
   ActorOfSourcesPredator: by({ side: 'predator' }),
   ActorOfSourcesPreyOrPredator: by({ side: 'beside' }),
   ActorOfByCircle: byLeft('of this circle'),
-  ActorChosenForContractOnActing: byLeft('chosen for a contract on the acting minion'),
-  ActorChosenForContractOnOpponent: byLeft('chosen for a contract on the opposing minion'),
-  ActorIsChosen: byLeft('the chosen one'),
-  ActorAmongChosen: byLeft('one of the chosen minions'),
-  ActorChosenForThisAction: byLeft('the chosen vampire'),
-  ActingIsBy: byLeft('the one who played this card'),
-  UserIsAgainst: byLeft('a chosen Methuselah'),
+  ActorChosenForContractOnActing: byLeft('chosen for a contract on the acting minion', { kind: 'vampire' }),
+  ActorChosenForContractOnOpponent: byLeft('chosen for a contract on the opposing minion', { kind: 'vampire' }),
+  ActorIsChosen: byLeft('chosen for this card'),
+  ActorAmongChosen: byLeft('chosen for this card'),
+  ActorChosenForThisAction: byLeft('chosen for this card'),
+  ActingIsBy: byLeft('who played this card'),
+  UserIsAgainst: byLeft('chosen for this card'),
 
   // the exceptions to the usual player (3.2), and in what state he is
   ActorReady: by({ ready: true }),
@@ -146,11 +149,11 @@ const Requirement = {
   ActorUnlockedToLock: { who: { open: true } },
   MayBeLocked: { who: { locked: 'too' } },
   LockedActor: { who: { locked: 'only' } },
-  ActorHasBlocked: { who: { blocker: 'only' } },
+  ActorHasBlocked: (v, c) => c.on === 'play' && !cond(c) ? { who: { blocker: 'only' } } : IF({ blockedBy: 'self' }),
   ActorAttempting: (v, c) => effects(c).includes('AddIntercept') ? NONE : { who: { blocker: 'only' } },      // intercept is for the one that attempts to block, and that is the rulebook's
   ActorBlockedThisCombat: IF({ blockedBy: 'self' }),
   ActorInTorpor: { who: { torpor: 'only' } },
-  ActorActing: (v, c) => cond(c) ? is('self', { acting: true }) : effects(c).some(e => /^(AddStealth|BleedMod)$/.test(e)) ? NONE : { who: { acting: true } },      // stealth and bleed are the acting minion's by themselves; 'after performing a successful action' is not
+  ActorActing: (v, c) => cond(c) || c.on === 'use' ? silent(c) ? NONE : is(me(c), { acting: true }) : { who: { acting: true } },
   ActorActingInCombat: { who: { acting: true } },
   ActorNotActing: (v, c) => c.on === 'play' ? { who: { other: 'only' } } : is('self', { none: [{ acting: true }] }),
   ActorNotBlocking: (v, c) => effects(c).includes('AttemptingIntercept') ? { aim: { kind: 'minion', other: true } } : T('this minion is not blocking'),      // 'another minion you control' · 'not usable by a blocking minion'
@@ -159,13 +162,13 @@ const Requirement = {
 
   // the card's own minion, in play
   ActorIsHost: (v, c) => ({ who: { is: c.host } }),
-  ActingIsHost: (v, c) => /^Acting/.test(c.actor) ? { who: { is: c.host, acting: true } } : c.actor === 'Host' ? { who: { acting: true } } : is(c.host, { acting: true }),
+  ActingIsHost: (v, c) => Object.assign(/^Acting/.test(c.actor) ? { who: { is: c.host } } : {}, silent(c) ? {} : is(c.host, { acting: true })),
   HostActing: is('bearer', { acting: true }),
   HostVampire: by({ kind: 'vampire' }),
   HostAlly: by({ kind: 'ally' }),
   HostClan: by(v => ({ clans: [v] })),
   HostSect: by(v => ({ sects: sects(v) })),
-  HostDiscipline: by(v => ({ disc: [v] })),
+  HostDiscipline: by(v => ({ disc: v })),
   HostHolds: by(v => ({ has: [{ named: held(v), n: 1 }] })),
   HostHoldsUnlocked: by(v => ({ has: [{ named: held(v[0]), n: v[1] }] })),
   HostBloodAtMost: (v, c) => c.host === 'card' && !c.crypt ? T('it has ' + v + ' or fewer life') : { by: { maxBlood: v } },
@@ -222,7 +225,7 @@ const Requirement = {
   ActingNotBlackHand: acting({ notwords: ['Black Hand'] }),
   ActingNotSeraph: acting({ notwords: ['Seraph'] }),
   OtherActingInfernal: acting({ words: ['infernal'], other: true }),
-  ActingHasDiscipline: acting(v => ({ kind: 'vampire', disc: [v] })),
+  ActingHasDiscipline: acting(v => ({ kind: 'vampire', disc: v })),
   ActingLacksDiscipline: acting(v => v === 'flight' ? { notwords: ['flight'] } : { noDisc: v }),
   ActingLacksSuperior: acting(v => ({ noDisc: v.toUpperCase() })),
   ActingHolds: acting(v => ({ has: [{ named: held(v), n: 1 }] })),
@@ -235,13 +238,13 @@ const Requirement = {
   ActingOtherController: (v, c) => c.on === 'play' ? acting({ side: 'others' })(v, c) : NONE,             // an action at me is somebody else's by itself
   ActingCombatantYourVampire: is('actor', { kind: 'vampire', side: 'mine', fight: true }),
   ActingOfHostsMasterClan: T('a vampire you control of the clan to which it is enslaved is blocked'),   // the rulebook's slaves; the card prints 'Tremere slave.'
-  ActingIsChosen: T('the acting minion is the chosen one'),
+  ActingIsChosen: is('chosen', { acting: true }),
   ActingCapacityBelowCounters: T('the vampire has a capacity less than the number of counters on this card'),
   ActingGotEquipment: NONE,
   SameCircleAsActing: T('the acting Blood Brother is of the same circle as this one'),
   TargetAllyOrCapacityAtMost: by(allyOrCap),                                                           // inside `If`: the Target... words speak of whom it names
   TargetCapacityAtLeast: by(v => ({ min: v })),
-  TargetDiscipline: by(v => ({ disc: [v] })),
+  TargetDiscipline: by(v => ({ disc: v })),
   TargetCorrupted: byLeft('it has any corruption counters'),
   CallerTitleIn: v => is('actor', titleBy(v)),                                                         // who calls a referendum is the acting minion
   CallerTitledOfSect: v => is('actor', { titled: true, sects: [v] }),
@@ -351,7 +354,7 @@ const Requirement = {
   ActionBlocked: IF({ blocked: true }),
   ActionHuntSucceeded: IF({ act: 'hunt' }, { success: true }),
   HuntWouldSucceed: IF({ act: 'hunt' }, { success: true }),
-  BleedSuccessful: IF({ success: true }),
+  BleedSuccessful: (v, c) => ((mode(c) || {}).requires || []).includes('IsBleed') ? IF({ success: true }) : IF({ act: 'bleed' }, { success: true }),
   CombatFromBlock: IF({ blocked: true }),
   CombatFromSuccess: IF({ success: true }),
   BleedAgainstPrey: is('target', { kind: 'seat', side: 'prey' }),
@@ -417,7 +420,7 @@ const Requirement = {
   ControlsReadyBlackHand: requires({ words: ['Black Hand'] }),
   ControlsReadySeraph: requires({ words: ['Seraph'] }),
   ControlsReadyImbued: requires({ kind: 'imbued' }),
-  ControlsReadyClan: (v, c) => (mode(c) || {}).terms ? NONE : { there: { n: v[1], want: { clans: [v[0]], ready: true } } },      // 'Requires both Ministry and Tremere'; where one is chosen, the choice says it
+  ControlsReadyClan: (v, c) => (mode(c) || {}).terms ? NONE : { there: { n: v[1], want: { kind: 'vampire', clans: [v[0]], ready: true } } },      // 'Requires both Ministry and Tremere'; where one is chosen, the choice says it
   ControlsReadyOnPath: v => ({ there: { n: v[1], want: { kind: 'vampire', path: v[0], ready: true } } }),
   ControlsOtherUnlockedAnarch: { there: { n: 1, want: { sects: ['Anarch'], other: true, locked: false, ready: true } } },
   ReadyImbuedInPlay: count({ kind: 'imbued', ready: true }, { min: 1 }),
@@ -764,7 +767,8 @@ function either(v, c){
 /* ---- what is chosen ---- `aim`. A row that names what a card lies on adds to what stands there already */
 const aim = f => (v, c) => ({ aim: of(v, f) });
 const left = (t, f) => v => ({ aim: Object.assign({}, f, { left: of(v, t) }) });
-const lies = f => (v, c) => { const a = (c.L.aim || {}).on, F = of(v, f); return { aim: Object.assign({ on: a && a !== 'self' && F !== 'self' ? Object.assign({}, a, F) : F }, F === 'self' ? { side: 'mine' } : F.side ? { side: F.side } : {}) }; };
+const lies = f => (v, c) => { const a = (c.L.aim || {}).on, F = of(v, f); if (F === 'self') return { aim: { on: F, side: 'mine' } }; let q = Object.assign({}, a && a !== 'self' ? a : {}); if (F.any && q.kind === 'vampire' && F.any.some(x => x.younger)) q.younger = true; else if (F.any){ delete q.kind; Object.assign(q, F); } else { Object.assign(q, F, q.kind && q.kind !== 'minion' ? { kind: q.kind } : {}); if (!q.any && !q.kind) q.kind = 'minion'; if (q.any) delete q.kind; }
+  return { aim: Object.assign({ on: q }, F.side ? { side: F.side } : {}) }; };      // 'on a vampire' and 'on an ally or younger vampire' together: a younger vampire
 const Filter = {
   // what it is
   TargetVampire: aim({ kind: 'vampire' }),
@@ -777,7 +781,7 @@ const Filter = {
   TargetAllyCard: aim(v => Object.assign({}, cardF(v), { kind: 'ally' })),
   TargetClan: aim(v => ({ clans: [v] })),
   ActorClan: aim(v => ({ clans: [v] })),
-  TargetNotOfClan: aim(v => ({ notclans: [v] })),
+  TargetNotOfClan: (v, c) => ({ aim: (((mode(c) || {}).target || {}).filter || []).includes('TargetVampire') ? { notclans: [v] } : { none: [{ kind: 'vampire', clans: [v] }] } }),      // 'any minion, not a Nosferatu': an ally may be chosen
   TargetClanNotIn: aim(v => ({ notclans: [].concat(v) })),
   TargetSect: aim(v => ({ sects: sects(v) })),
   ActorSectIn: aim(v => ({ sects: sects(v) })),
@@ -792,8 +796,8 @@ const Filter = {
   TargetTitleContested: left('with a contested title'),
   TargetFollowsPath: aim(v => ({ kind: 'vampire', path: v })),
   TargetFollowsNoPath: { there: { one: { kind: 'vampire' }, of: 'path' } },                             // 'A vampire can have only one path.'
-  TargetDiscipline: aim(v => ({ disc: [v] })),
-  TargetNotSuperior: aim(v => ({ none: [{ kind: 'vampire', disc: [v.toUpperCase()] }] })),              // 'Cannot be put on a vampire with superior Oblivion [OBL].'
+  TargetDiscipline: aim(v => ({ disc: v })),
+  TargetNotSuperior: aim(v => ({ none: [{ kind: 'vampire', disc: v.toUpperCase() }] })),              // 'Cannot be put on a vampire with superior Oblivion [OBL].'
   TargetCapacityAtLeast: aim(v => ({ min: v })),
   TargetCapacityAtMost: aim(v => ({ max: v })),
   TargetAllyOrCapacityAtMost: aim(allyOrCap),
@@ -830,7 +834,7 @@ const Filter = {
   // whose
   Controlled: aim({ side: 'mine' }),
   TargetSelf: aim({ side: 'mine' }),
-  NotControlled: aim({ side: 'others' }),
+  NotControlled: (v, c) => (c.L.aim || {}).side && c.L.aim.side !== 'mine' ? NONE : { aim: { side: 'others' } },      // the prey's are others' already
   NotSelf: aim({ side: 'others' }),
   ControlledByPrey: aim({ side: 'prey' }),
   CardControlledByPrey: aim({ side: 'prey' }),
@@ -876,7 +880,7 @@ const Filter = {
   TargetCombatant: aim({ fight: true }),
   TargetInCombatWithDamage: aim({ fight: true }),
   TargetInCombatWithNormalDamage: aim({ fight: true }),
-  BloodAtLeast: aim(v => ({ minBlood: v })),
+  BloodAtLeast: (v, c) => c.card.name === 'Palace Hunting Ground' ? { aim: { minBlood: v } } : NONE,      // 'Not usable to move a blood to a Guruhi with no blood'; elsewhere the blood is what is taken
   BloodAtMost: aim(v => ({ maxBlood: v })),
   TargetBelowCapacity: left('who is not at full capacity'),
   TargetAllyHurt: (v, c) => /^(Sri Sansa|Mobile HQ)/.test(c.card.name) ? { aim: { kind: 'ally' } } : { aim: { kind: 'ally', left: 'who has fewer life than its starting life' } },      // these two print a cap: 'not to exceed their starting life'
@@ -912,7 +916,7 @@ const Filter = {
   TargetTookBloodFromActor: left('who gains blood from a Taste of Vitae or steals blood from this vampire'),
   EquippedOffActionLabeled: left('who successfully equipped with a vehicle from your hand'),
   TargetCastVotes: left('who cast any votes in the most recent referendum'),
-  HasCastVotes: left('who has cast votes or ballots in this referendum'),
+  HasCastVotes: left('who has cast votes or ballots in this referendum', { kind: 'vampire' }),
   TargetEnteredSinceYourLastTurn: left('that has been put into play since your last turn'),
   TargetEnteredSinceYourLastMinionPhase: (v, c) => ({ aim: { left: c.card.name === 'Chameleon' ? 'who entered play since your last minion phase' : 'whom you have just moved from your uncontrolled region to your ready region' } }),
   TargetEnteredInYourLastInfluencePhase: left('who entered your ready region during your last influence phase'),
@@ -929,7 +933,7 @@ const Filter = {
   TargetSeatContestsWithYou: left(v => 'who is contesting a ' + (v.vampire_only ? 'vampire' : 'card') + ' with you'),
   TargetSeatFailedBleedSinceYourLastTurn: left('who has attempted an unsuccessful bleeding action since your last turn'),
   // a card
-  TargetCard: (v, c) => { const F = cardF(v); if (F && F.any && c.L.aim && c.L.aim.kind === 'card') delete c.L.aim.kind; return F ? { aim: F } : null; },
+  TargetCard: (v, c) => { const F = cardF(v), was = (c.L.aim || {}).kind; if (!F) return null; if (F.any && was === 'card') delete c.L.aim.kind; if (F.kind === 'card' && was && was !== 'card') delete F.kind; return { aim: F }; },
   TargetCardNot: v => { const F = cardF(v); return F ? { aim: { none: [F] } } : null; },
   TargetWeapon: aim({ kind: 'equipment', words: ['weapon'] }),
   TargetWeaponSeizable: left(v => 'that costs more than ' + v.pool_above + ' pool or inflicts (with a regular strike) aggravated damage or more than ' + v.damage_above + ' damage', { kind: 'equipment', words: ['weapon'] }),
@@ -958,7 +962,7 @@ const Filter = {
   TargetWithout: (v, c) => onlyOne(v, c, 'minion', (((mode(c) || {}).target || {}).filter || []).filter(r => head(r) === 'TargetWithout')),
   SlotWithout: v => ({ there: { one: { kind: 'minion' }, of: held({ Named: v }) } }),
   TargetCardWithout: (v, c) => ({ there: { one: { kind: (c.L.aim || {}).kind || 'card' }, of: v } }),
-  AnyOf: (v, c) => { const A = readAlts('Filter', v, c); if (A.some(a => a.odd || a.q.length)) return null; const F = anyOf(A.map(a => a.f)); if (F.any && c.L.aim && c.L.aim.kind === 'card') delete c.L.aim.kind; return { aim: F }; },      // no kind beside `any` (3.5)
+  AnyOf: (v, c) => { const A = readAlts('Filter', v, c), was = (c.L.aim || {}).kind; if (A.some(a => a.odd || a.q.length)) return null; const F = anyOf(A.map(a => a.f.kind || a.f.any || !was || was === 'card' ? a.f : Object.assign({ kind: was }, a.f))); if (F.any && c.L.aim) delete c.L.aim.kind; return { aim: F }; },      // no kind beside `any` (3.5): each of them says its own
 };
 /* checks of their engine: that the one named can do or hold it, that there is something to take */
 'NotActingController ActorMayHoldTarget CanAttemptBlock CanSaveTarget NotAbstaining NotGehennaImmune TargetAshAtLeast TargetAshHasLibraryCard TargetBloodHuntable TargetConvictionUnplayed TargetCounterRoom TargetCryptNotEmpty TargetHasNoCardInPlay TargetHasUncontrolled TargetHoldsActionEquipment TargetLibraryNotEmpty TargetTakesContracts TargetUnmerged TargetWeaponStrikeUsable'
@@ -980,13 +984,13 @@ const HEAP = {   // what an ash heap is searched for
 const PAID = /^(LockSelf|SpendMasterPhaseAction|SpendDiscardPhaseAction|HostBurnBlood)$/, STORED = /^(StorePicked|SwapPicked)/;
 const Terms = {
   // X, and what it is
-  XBlood: { price: { x: 'blood' } },
-  XPool: { price: { x: 'pool' } },
+  XBlood: (v, c) => ({ price: c.on === 'use' ? { blood: 'X' } : { x: 'blood' } }),                       // on a play line `x` names the coin of the printed X; what a card in play costs to use is written out
+  XPool: (v, c) => ({ price: c.on === 'use' ? { pool: 'X' } : { x: 'pool' } }),
   XConvictions: { price: { x: 'conv' } },
   XCounters: { price: { counter: 'X' } },
   XCountersAboveTargetCapacity: { price: { counter: 'X' } },
   XBloodIn: v => ({ price: { x: 'blood', xIs: Array.from({ length: v.max - v.min + 1 }, (_, i) => v.min + i).join(', ').replace(/, (\d+)$/, ' or $1') } }),
-  XPoolUpTo: v => ({ price: { x: 'pool', xIs: 'up to ' + v } }),
+  XPoolUpTo: v => ({ price: { pool: 'X', xIs: 'up to ' + v } }),
   XBloodWithinHand: partly({ price: { x: 'blood' } }),                                                  // and as many cards discarded at random
   CopiesControlled: { price: { xIs: 'the number of copies of this card you control' } },
   NamePlayedThisCombat: { price: { xIs: 'the number of copies of this card already played this combat' } },

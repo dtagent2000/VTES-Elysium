@@ -17,7 +17,7 @@
 const { KIND } = require('./defs.js');
 const defs = () => require('./defs.js');                                           // asked for as a row is read: the two files need each other
 const F = (word, ...o) => ({ fx: Object.assign({ do: word }, ...o) });
-const RANDOM = { kind: 'card', left: 'at random' };
+const RANDOM = 'at random';                                                        // `of` a discard
 const lim = v => typeof v === 'object' ? v : { n: v };
 const inner = (group, v, c) => defs().row('holds', group, v, c);
 const fxOf = (v, c) => defs().row('fx', 'Effect', v, c);
@@ -60,6 +60,16 @@ const steal = (v, c) => Object.assign(F('control', { of: it(c), to: 'me' }), c.L
 /* ---- a price where somebody uses the line, an effect where it happens by itself ---- */
 const pays = (price, word, o) => (v, c) => auto(c) ? F(word, typeof o === 'function' ? o(v, c) : o) : { price: Object.assign({}, typeof price === 'function' ? price(v, c) : price, c.L.act ? { late: true } : {}) };
 
+/* "burn 2 blood or 1 life to …": two abilities of theirs that differ in nothing else are one price of ours */
+const or2 = (c, w) => { const m = raw(c), bare = l => JSON.stringify((l || []).map(e => e && typeof e === 'object' && /^HostBurn(Blood|Life)$/.test(Object.keys(e)[0]) ? 'pays' : e)), t = c.on === 'use' && (c.def.abilities || []).find(a => a !== m && bare(a.effects) === bare(m.effects) && (a.effects || []).some(e => e && e[w] !== undefined)); return t ? t.effects.find(e => e && e[w] !== undefined)[w] : 0; };
+const either2 = (c, w) => { const n = or2(c, w); if (n && c.L.who && c.L.who.kind){ c.L.who = Object.assign({}, c.L.who); delete c.L.who.kind; } return n; };   // and the price says who can pay which: the line asks for no vampire and no ally
+const locks = c => c.host === 'card' && byHost(c) ? { lock: true } : { lockSelf: true };
+const PRICE = /^(BurnSelf|LockSelf|LockHost|LockActor|HostBurnBlood|HostBurnLife|BurnOwnLife|BurnActorBlood|ActorBurnsBlood|PayBlood|PayPool|PayPoolX|PayPoolPerOtherEvent|BurnEdge|SpendMasterPhaseAction|SpendDiscardPhaseAction|SpendTransfers|RemoveCounter|BurnConviction|PayConviction|DiscardStoredCopy|DiscardAtRandom|RemoveOwnAshCards)$/;
+const onlyPrices = c => (raw(c).effects || []).every(e => PRICE.test(typeof e === 'string' ? e : Object.keys(e)[0]));
+
+const xPaid = k => (v, c) => { const p = c.L.price || {}; return p.x === k || p[k] === 'X' ? { none: true } : { price: k === 'counter' ? { counter: 'X' } : { x: k } }; };   // the row of the pick (words-who.js, Terms) has said it
+const pick = (c, F, where) => (c.L.aim || {}).where === (where || 'ash') ? 'aim' : F;   // the card that is chosen in an ash heap is the line's `aim` where the line has no other
+
 /* ---- wrappers ---- the effects of some patches with what the wrapper adds to each of them (a moment, a condition, how long) */
 const several = (patches, add) => { const fx = [], out = {}, wrap = e => { const q = Object.assign({}, add, e), w = (add.if || []).concat(e.if || []); if (w.length) q.if = w; else delete q.if; return q; };
   for (const p of patches){ if (!p || p.more || p.price || p.st !== undefined || p.goes || p.terms) out.more = true; if (p && p.fx) fx.push(...[].concat(p.fx).map(wrap)); if (p && p.or) out.or = p.or.map(x => ({ fx: x.fx.map(wrap) })); for (const k of ['holds', 'then', 'use']) if (p && p[k]) out[k] = (out[k] || []).concat(p[k]); }
@@ -98,7 +108,7 @@ const Effect = {
   // ---- what the action is, its stealth, where the card goes ----
   DeclareAction: (v, c) => { const w = typeof v === 'string' ? v : Object.keys(v)[0], k = KIND[w] ? Object.assign({}, KIND[w]) : { Power: { act: 'card', st: 1 }, RedListHunt: { act: 'rush', st: 1, dir: true }, BurnImbued: { act: 'diab', st: 0, dir: true } }[w]; if (k && c.on === 'use' && /^(Political|EquipFound)$/.test(w)) k.st = 0; if (w === 'StealCard') k.fx = { do: 'control', of: 'card', to: 'me' }; return k || null; },   // an action a card in play grants has the stealth that is printed, and no other
   HuntAction: { act: 'hunt' },
-  AddStealth: (v, c) => c.L.act && !c.wrapped ? { st: v, stAdd: true } : F('stealth', { n: v }, c.L.act ? {} : actor(c)),
+  AddStealth: (v, c) => is(c, 'Bujo') ? { none: true } : c.L.act && !c.wrapped ? { st: v, stAdd: true } : F('stealth', { n: v }, c.L.act ? {} : actor(c)),
   StealthForClan: v => F('stealth', { n: v.n, if: [{ is: { who: 'self', a: { clans: [v.clan] } } }] }),
   StealthForSect: v => F('stealth', { n: v.n, if: [{ is: { who: 'self', a: v.except ? { notsects: [v.sect] } : { sects: [v.sect] } } }] }),
   StealthForTitled: v => F('stealth', { n: v, if: [{ is: { who: 'self', a: { titled: true } } }] }),
@@ -125,12 +135,12 @@ const Effect = {
   TargetCardToChosen: v => F('put', { of: 'aim', to: { ReadyMinion: { kind: 'minion', side: 'mine', ready: true }, Vampire: { kind: 'vampire', side: 'mine' }, OwnVampire: { kind: 'vampire', side: 'mine' }, Ally: { kind: 'ally', other: true }, WherePlayable: { kind: 'minion', other: true, left: 'on whom the card could be played' } }[v] }),
   MovesToOldestUntitled: v => ({ then: { when: 'any', if: [{ text: 'this vampire is not a ready ' + v.sect + ' ' + v.clan + ', or there is an older ready untitled one' }], fx: [{ do: 'put', of: 'card', to: { kind: 'vampire', ready: true, titled: false, sects: [v.sect], clans: [v.clan], left: 'the oldest' } }] } }),
   GiveHold: v => ({ goes: { to: v.to === 'ActingController' ? 'actorSeat' : 'seat' }, fx: [{ do: 'put', n: 1, of: { kind: 'card', words: [words(v.of)], ...({ ActingController: { side: 'actor' }, Target: { side: 'chosen' } }[v.to] || {}), where: 'ash' }, from: 'ash', to: 'card' }] }),   // from the ash heap of the one who gets the card
-  PutOnTarget: { goes: { to: 'aim' } },
+  PutOnTarget: (v, c) => ({ goes: { to: (c.L.aim || {}).acting ? 'actor' : 'aim' } }),
   PutOnOpponentOnHit: v => Object.assign({ goes: { to: 'foe' } }, v.counters ? F('counter', { n: v.counters, to: 'card' }) : {}, v.only_one ? { there: { one: { kind: 'minion' }, of: 'card' } } : {}),
   TransfersToTorporedOpponent: () => ({ fx: [{ do: 'put', of: 'card', to: 'foe', when: 'strike', if: [{ text: 'that vampire is sent to torpor by it' }] }, { do: 'cannot', of: 'unlock', to: 'foe', when: 'unlock', if: [{ text: 'as long as that vampire remains in torpor' }] }] }),
   TrophyCap: v => v === 1 ? { there: { one: { kind: 'vampire' }, of: 'card' } } : { more: true },
   StillYours: () => F('control', { of: 'card', to: 'me' }),
-  EmployRetainer: v => ({ goes: { to: 'self' }, body: { life: v.life } }),
+  EmployRetainer: (v, c) => ({ goes: { to: c.L.aim ? 'aim' : 'self' }, body: { life: v.life } }),   // "Put Charnas on a minion"
   Version: v => ({ body: { life: v.life, str: v.strength, bleed: v.bleed } }),      // "[ANI] As above, but this ally has 2 life and 1 strength"
   BecomesVampire: v => Object.assign({ body: { cap: v.born.capacity }, more: true }, v.idle ? F('cannot', { of: 'act', to: 'card', for: 'turn' }) : {}),
   BecomesRetainerOnBy: () => Object.assign(F('put', { of: 'card', to: { kind: 'vampire', left: 'the one who brought this card into play' } }), { more: true }),   // it becomes a wraith retainer of theirs
@@ -141,36 +151,36 @@ const Effect = {
   CountersClearOnNewBearer: { then: { when: 'any', if: [{ text: 'another minion gets this card' }], fx: [{ do: 'counter', set: 0, to: 'card' }] } },
   EntryRemoveFromAshOrBurn: { then: { when: 'enter', or: [{ fx: [{ do: 'put', n: 1, of: { any: [{ kind: 'ally' }, { kind: 'vampire' }], side: 'mine', where: 'ash' }, from: 'ash', to: 'game' }] }, { fx: [{ do: 'burn', to: 'card' }] }] } },
   ActingBloodToNewUpTo: v => F('move', { of: 'blood', n: v, from: 'self', to: 'card', opt: true }),   // "up to"
-  ChooseTarget: { none: true },                                                     // the line's `aim` is the one the card remembers as chosen
+  ChooseTarget: (v, c) => c.L.act === 'equip' ? { goes: { to: 'self' } } : { none: true },   // the line's `aim` is the one the card remembers as chosen: the equipment lies on the one who equips
   RechoosesOnControlChange: { more: true },
 
   // ---- prices ----
-  LockSelf: pays({ lock: true }, 'lock', { to: 'card' }),
+  LockSelf: pays({ lock: true }, 'lock', { to: 'card' }),                           // on the card of a vampire or an ally the minion is this card, so it is `lock` for LockHost too
   BurnsBloodOrIsBurnedOnEntry: v => ({ or: [{ fx: [{ do: 'blood', n: -v, to: 'card' }] }, { fx: [{ do: 'burn', to: 'card' }] }] }),
   HostBurnsBloodOrIsBurned: (v, c) => ({ or: [{ fx: [{ do: 'blood', n: -v, to: c.host }] }, { fx: [{ do: 'burn', to: c.host }] }] }),
-  BurnSelf: (v, c) => beside(c, 'DiscardStoredCopy') ? F('burn', { to: 'card' }) : pays({ burn: true }, 'burn', { to: 'card' })(v, c),
-  LockHost: (v, c) => c.on === 'use' && byHost(c) ? { price: { lockSelf: true } } : F('lock', { to: c.host }),
-  LockActor: (v, c) => c.on === 'use' || is(c, ...LOCK_TO) ? { price: { lockSelf: true } } : F('lock', host(c)),
-  HostBurnBlood: (v, c) => c.on === 'use' && (byHost(c) || asks(c, 'ActorBloodAtLeast')) ? { price: Object.assign({ blood: v }, c.L.act ? { late: true } : {}) } : F('blood', { n: -v, to: c.host }, own(c)),
-  HostBurnLife: pays(v => ({ life: v }), 'life', (v, c) => ({ n: -v, to: c.host })),
+  BurnSelf: (v, c) => c.on === 'use' && (onlyPrices(c) || is(c, 'Judgment: Camarilla Segregation', 'Rise of the Fallen', 'Extremis Boon', 'Judgment: Death to the Brujah!', 'Prophecies of Gehenna', '419 Operation', 'Failsafe', 'Wider View')) ? F('burn', { to: 'card' }) : pays({ burn: true }, 'burn', { to: 'card' })(v, c),   // "burn 2 blood to burn this card": it is what comes of the line; "burn this card to …": what it costs
+  LockHost: (v, c) => c.on === 'use' && byHost(c) ? { price: locks(c) } : F('lock', { to: c.host }),
+  LockActor: (v, c) => c.on === 'use' || is(c, ...LOCK_TO) ? { price: locks(c) } : F('lock', host(c)),
+  HostBurnBlood: (v, c) => c.on === 'use' && (byHost(c) || asks(c, 'ActorBloodAtLeast')) ? { price: Object.assign({ blood: v }, either2(c, 'HostBurnLife') ? { life: or2(c, 'HostBurnLife') } : {}, c.L.act ? { late: true } : {}) } : F('blood', { n: -v, to: c.host }, own(c)),
+  HostBurnLife: pays((v, c) => ({ ...(either2(c, 'HostBurnBlood') ? { blood: or2(c, 'HostBurnBlood') } : {}), life: v }), 'life', (v, c) => ({ n: -v, to: c.host })),
   BurnOwnLife: pays(v => ({ life: v }), 'life', (v, c) => ({ n: -v, to: c.host })),
   BurnActorBlood: pays(v => ({ blood: v }), 'blood', (v, c) => ({ n: -v, to: c.host })),   // "Burn 1 blood to …": part A 3.4
   PayBlood: v => ({ price: { blood: v, late: true } }),
   PayPool: pays(v => ({ pool: v }), 'pool', v => ({ n: -v, to: 'me' })),
-  PayPoolX: { price: { x: 'pool' } },
+  PayPoolX: xPaid('pool'),
   PlayerBurnsPool: v => ({ price: { pool: v } }),                                    // "burn 3 pool to choose a justicar", beside what the card itself costs
   CostsLessBlood: v => ({ price: { blood: -v } }),                                  // the printed cost is added to it: "as above, but this card costs 1 fewer blood"
   BurnConviction: pays(v => ({ conv: v }), 'counter', (v, c) => ({ n: -v, of: 'conviction', to: c.host })),
   PayConviction: { price: { conv: 1, late: true } },
   ActorBurnsBlood: pays(v => ({ blood: v }), 'blood', (v, c) => ({ n: -v, to: c.host })),
-  ActorBurnsBloodX: { price: { x: 'blood' } },
+  ActorBurnsBloodX: xPaid('blood'),
   BurnEdge: { price: { edge: true } },
   RemoveCounter: pays(v => ({ counter: v }), 'counter', v => ({ n: -v, to: 'card' })),
   SpendMasterPhaseAction: { price: { mpa: 1 } },
   SpendDiscardPhaseAction: (v, c) => (raw(c).windows || []).includes('DiscardPhaseAction') ? { none: true } : { price: { dpa: 1 } },   // that window says it already
-  RemoveCountersX: { price: { counter: 'X' } },
+  RemoveCountersX: xPaid('counter'),
   SpendTransfers: v => ({ price: { transfers: v } }),
-  DiscardAtRandom: pays(v => ({ discard: v, discardOf: RANDOM }), 'discard', v => ({ n: v, of: RANDOM, to: 'me' })),
+  DiscardAtRandom: pays(v => ({ discard: v, discardOf: { left: RANDOM } }), 'discard', v => ({ n: v, of: RANDOM, to: 'me' })),
   DiscardStoredCopy: { price: { discard: 1, discardOf: { left: 'a copy of the card on this card' } } },
   RemoveOwnAshCards: pays(v => ({ ash: v }), 'put', v => ({ n: v, of: { kind: 'card' }, from: 'ash', to: 'game' })),
   OwnClanBurnsBlood: v => F('blood', { n: -1, to: { kind: 'vampire', side: 'mine', ready: true, clans: [v] } }),   // "burn 1 blood from a ready Tremere you control to …": another minion pays, so it is no price of the user's
@@ -318,7 +328,7 @@ const Effect = {
   LockTarget: () => F('lock', { to: 'aim' }),
   LockBlocker: (v, c) => F('lock', c.actor === 'ReactingMinion' ? {} : { to: 'blocker' }),   // a reaction locks the vampire who blocks and plays it; a modifier, or a card in play, locks the blocking minion
   LockXPicks: (v, c) => { const x = raw(c).terms.XMinionPicks, f = JSON.stringify(x.filter); return F('lock', { n: { per: 'X beyond the first', n: 1 }, to: { any: [{ kind: 'ally' }, { kind: 'vampire', ...(/Younger/.test(f) ? { younger: true } : {}) }], ...(/PredatorOrPrey/.test(f) ? { side: 'beside' } : {}), ...(x.one_exempt ? { left: 'one of them may be the same age or older' } : x.boost ? { left: 'not older than this vampire at the capacity it takes for this' } : {}) } }); },
-  LockActorHeld: (v, c) => Object.assign(F('lock', { n: v[1], to: Object.assign(cards(v[0], c), { left: 'on this vampire' }) }), { more: true }),
+  LockActorHeld: (v, c) => Object.assign(F('lock', { n: v[1], to: Object.assign(cards(v[0], c), { on: 'self' }) }), { more: true }),
   Stun: () => ({ fx: [{ do: 'lock', to: 'aim' }, NEXT({ to: 'aim' })] }),   // the keyword: locked, and it does not unlock in its next unlock phase
   LockAttempting: () => F('lock', { to: 'blocker' }),
   LockTargetCard: () => F('lock', { to: 'aim' }),
@@ -358,7 +368,7 @@ const Effect = {
   TargetToControllersUncontrolled: () => F('put', { of: 'aim', to: 'uncontrolled' }),
   MoveBetweenVampires: v => F('move', { of: 'blood, equipment' + (v.retainers ? ' and/or retainers' : ''), from: 'aim', to: { kind: 'vampire', side: 'mine', ready: true, other: true, ...(v.sect ? { sects: [v.sect] } : {}) } }),
   BurnSource: () => F('burn', { to: 'card' }),
-  EntryBurnAllyOrRetainer: { then: { when: 'enter', fx: [{ do: 'burn', to: { any: [{ kind: 'ally', side: 'mine' }, { kind: 'retainer', side: 'mine' }] } }] } },
+  EntryBurnAllyOrRetainer: { then: { when: 'enter', fx: [{ do: 'burn', to: { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine' } }] } },
   StealTargetVampire: steal,
   StealTargetAlly: steal,
   StealTargetCard: steal,
@@ -367,7 +377,7 @@ const Effect = {
   PredatorTakesControl: () => F('control', { of: 'card', to: 'predator' }),
   GiveToPrey: () => F('control', { of: 'card', to: 'prey' }),
   TakeControlOfHost: (v, c) => ({ fx: [{ do: 'unlock', to: c.host }, { do: 'control', of: c.host, to: 'me', for: 'turn' }] }),
-  TakeControlOfTargetUntilEndOfTurn: (v, c) => F('control', { of: it(c), to: 'me', for: 'turn' }),
+  TakeControlOfTargetUntilEndOfTurn: (v, c) => Object.assign(F('control', { of: it(c), to: 'me', for: 'turn' }), c.L.act === 'card' ? { act: 'theft' } : {}),
 
   // ---- cards from the library, the hand, the ash heap ----
   SearchToHand: (v, c) => F('put', { of: cards(v.filter, c), from: 'library', to: 'hand' }),
@@ -387,7 +397,7 @@ const Effect = {
   ExchangeHandForAsh: (v, c) => ({ fx: [{ do: 'put', n: 1, of: { kind: 'card' }, from: 'hand', to: 'ash' }, { do: 'put', n: 1, of: cards(v, c), from: 'ash', to: 'hand' }] }),
   AshCardToLibraryBottom: () => Object.assign(F('put', { n: 1, of: { kind: 'card' }, from: 'ash', to: 'library' }), { more: true }),   // to the bottom of it
   AshCardOfToHand: (v, c) => F('put', { n: 1, of: cards(v, c), from: 'ash', to: 'hand' }),
-  RemoveAshPick: (v, c) => { const k = raw(c).terms.AnyAshPick, M = [{ breeds: ['mortal'] }]; return F('put', { n: 1, of: { ...(k === 'Mortal' ? { any: [{ kind: 'ally', breeds: ['mortal'] }, { kind: 'retainer', breeds: ['mortal'] }] } : k === 'MinionOrRetainer' ? { any: [{ kind: 'minion' }, { kind: 'retainer' }] } : { kind: 'vampire' }), where: 'ash' }, from: 'ash', to: 'game' }); },
+  RemoveAshPick: (v, c) => { const k = raw(c).terms.AnyAshPick; return F('put', { n: 1, of: pick(c, { ...(k === 'Mortal' ? { any: [{ kind: 'ally', breeds: ['mortal'] }, { kind: 'retainer', breeds: ['mortal'] }] } : k === 'MinionOrRetainer' ? { any: [{ kind: 'minion' }, { kind: 'retainer' }] } : { kind: 'vampire' }), where: 'ash' }), from: 'ash', to: 'game' }); },
   ActionCardToHand: () => F('put', { of: 'the action card that was played', to: 'hand' }),
   SearchEmploy: (v, c) => ({ fx: [{ do: 'put', n: 1, of: v.filter.NamedAny ? { kind: 'retainer', breeds: ['gargoyle creature'] } : Object.assign(cards(v.filter, c), { kind: 'retainer' }), from: 'library' }].concat(v.off ? [{ do: 'cost', n: -v.off, of: 'that retainer' }] : [], v.extra_life ? [{ do: 'life', n: v.extra_life, to: { kind: 'retainer', left: 'that retainer' } }] : []), ...(v.hand ? { more: true } : {}) }),   // "and/or hand"
   EquipStored: () => F('put', { n: 1, of: { kind: 'equipment' }, from: 'card' }),
@@ -395,7 +405,7 @@ const Effect = {
   BurnTargetCryptTop: v => ({ fx: [].concat(v.only_vampire_with ? [{ do: 'show', of: 'crypt', n: 1, from: 'aim' }] : [], { do: 'put', n: 1, of: 'card', from: 'crypt', to: 'ash', ...(v.only_vampire_with ? { if: [{ text: 'it is a vampire with Blood Sorcery [tha]' }] } : {}) }, v.pool_if ? [{ do: 'pool', n: v.pool_if[1], to: 'me', if: [{ text: 'that card is a ' + words(v.pool_if[0]) }] }] : []) }),
   LookAtLibraryTop: v => F('show', { of: 'library', n: v.n, from: { Active: 'whose', Any: 'each', Prey: 'prey', Own: 'me' }[v.of] }),
   LookAtBledLibraryTop: v => F('show', { of: 'library', n: v, from: 'target' }),
-  PeekHand: () => F('show', { of: 'hand', from: 'aim' }),
+  PeekHand: (v, c) => F('show', { of: 'hand', from: (c.L.aim || {}).side === 'prey' ? 'prey' : 'aim' }),
   PeekBledHandIfBearer: () => F('show', { of: 'hand', from: 'target' }),
   PeekHostControllersHand: (v, c) => F('show', { of: 'hand', from: c.host === 'bearer' ? 'bearerSeat' : { kind: 'seat', left: "this vampire's controller" } }),
   PeekOpponentControllersHand: () => F('show', { of: 'hand', from: SEAT.foe }),
@@ -405,13 +415,13 @@ const Effect = {
   DiscardFromTargetHand: () => ({ fx: [{ do: 'show', of: 'hand', from: 'aim' }, { do: 'discard', n: 1, of: 'a card of your choice', to: 'aim' }] }),
   DiscardHand: (v, c) => F('discard', { n: 'all', to: c.actor === 'HostControllersPredator' ? { kind: 'seat', left: "this vampire's controller" } : 'me' }),
   DiscardChosenX: (v, c) => F('discard', { n: 'X' }, v === 'Any' ? {} : { of: cards(v, c) }),
-  DiscardOfElseLockHost: (v, c) => ({ or: [{ fx: [{ do: 'discard', n: 1, of: cards(v, c), to: 'me' }] }, { fx: [{ do: 'lock', to: c.host }] }] }),
+  DiscardOfElseLockHost: (v, c) => ({ or: [{ fx: [{ do: 'discard', n: 1, of: cards(v, c), to: c.host === 'bearer' ? 'bearerSeat' : 'me' }] }, { fx: [{ do: 'lock', to: c.host }] }] }),
   DiscardUpTo: v => F('discard', { n: v === 255 ? 'all' : v, opt: true }),           // "any number of cards"
   TargetSeatDiscardsAtRandom: (v, c) => F('discard', { n: v, of: RANDOM, to: c.L.aim ? 'aim' : 'target' }),
   TargetDiscardsAllOf: (v, c) => ({ fx: [{ do: 'show', of: 'hand', from: 'aim' }, { do: 'discard', n: 'all', of: cards(v.filter, c), to: 'aim' }].concat(v.blood_each ? [{ do: 'blood', n: { per: 'card discarded this way', n: v.blood_each } }] : [], v.put_on_actor ? [{ do: 'put', n: 1, of: { kind: 'equipment', left: 'one of the non-location cards discarded this way' }, from: 'ash', to: 'self', opt: true }] : []) }),
-  AshMinionCardToPlay: (v, c) => { const t = raw(c).terms, k = t && t.AnyAshPick ? words(t.AnyAshPick.BurnedSinceYourLastTurnOf) : ''; return F('put', { n: 1, of: { ...(k ? { kind: k } : { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine' }), where: 'ash', left: 'burned from play since your last turn' }, from: 'ash', ...(k === 'retainer' ? {} : { to: k ? 'ready' : 'play' }) }); },   // an ally to the ready region, a retainer to the acting minion
-  AshMinionCardToHand: () => F('put', { n: 1, of: { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine', where: 'ash', left: 'burned from play since your last turn' }, from: 'ash', to: 'hand' }),
-  AshVampireToReady: (v, c) => { const t = (raw(c).terms || {}).OwnAshBurnedVampire || { yours_since_last_turn: true }, that = { kind: 'vampire', left: 'the one that was moved' }; return { fx: [{ do: 'put', n: 1, of: { kind: 'vampire', side: 'mine', where: 'ash', left: t.yours_since_last_turn ? 'burned since your last turn' : 'burned from play, with superior Fortitude [FOR] and superior Necromancy [NEC]' }, from: 'ash', to: 'ready' }, { do: 'blood', set: 0, to: that }] }; },
+  AshMinionCardToPlay: (v, c) => { const t = raw(c).terms, k = t && t.AnyAshPick ? words(t.AnyAshPick.BurnedSinceYourLastTurnOf) : ''; return F('put', { n: 1, of: pick(c, { ...(k ? { kind: k } : { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine' }), where: 'ash', left: 'burned from play since your last turn' }), from: 'ash', ...(k === 'retainer' ? {} : { to: k ? 'ready' : 'play' }) }); },   // an ally to the ready region, a retainer to the acting minion
+  AshMinionCardToHand: (v, c) => F('put', { n: 1, of: pick(c, { any: [{ kind: 'ally' }, { kind: 'retainer' }], side: 'mine', where: 'ash', left: 'burned from play since your last turn' }), from: 'ash', to: 'hand' }),
+  AshVampireToReady: (v, c) => { const t = (raw(c).terms || {}).OwnAshBurnedVampire || { yours_since_last_turn: true }, that = { kind: 'vampire', left: 'the one that was moved' }; return { fx: [{ do: 'put', n: 1, of: pick(c, { kind: 'vampire', side: 'mine', where: 'ash', left: t.yours_since_last_turn ? 'burned since your last turn' : 'burned from play, with superior Fortitude [FOR] and superior Necromancy [NEC]' }), from: 'ash', to: 'ready' }, { do: 'blood', set: 0, to: pick(c, that) }] }; },
   AshToLibraryTop: (v, c) => Object.assign(F('put', { n: v.n, of: Object.assign(cards(v.filter, c), { side: 'mine', where: 'ash' }), from: 'ash', to: 'library' }, v.up_to ? { opt: true } : {}), { more: true }),   // on the top or at the bottom of it
   BurnBledLibraryTop: v => F('put', { n: v, of: { kind: 'card', side: 'target' }, from: 'library', to: 'ash' }),
   LookAtRandomPreyHandCard: v => ({ fx: [{ do: 'show', of: 'hand', n: 1, from: 'prey' }].concat(v.discard_if ? [{ do: 'discard', n: 1, of: 'that card', to: 'prey', if: [{ text: 'it is a political action card' }] }] : []), more: true }),   // which one: "at random"
@@ -511,7 +521,7 @@ const Effect = {
   BurnOpposingAllyOnHit: onStrike({ kind: 'burn', of: 'foe' }),
   AggravatedAgainstClan: v => F('damage', { aggr: true, of: 'this strike', to: 'foe', if: [{ is: { who: 'foe', a: { clans: [v] } } }] }),
   RetainerDamageWithStrike: v => F('damage', { n: v.n, ...(v.aggravated ? { aggr: true } : {}), to: { kind: 'retainer', n: 'all', left: v.own ? 'on either combatant' : 'on the opposing minion' } }),
-  AimOnHit: v => { const w = typeof v === 'string' ? v : Object.keys(v)[0], hit = [{ landed: true }]; return w === 'NoAdditionalNorPress' ? { fx: [{ do: 'cannot', of: 'strikes', to: 'foe', for: 'round', if: hit }, { do: 'cannot', of: 'press', to: 'foe', for: 'round', if: hit }] } : w === 'StrengthThisAction' ? F('strength', { n: v[w], to: 'foe', for: 'action', if: hit }) : w === 'MayBurnWeapon' ? F('burn', { to: { kind: 'equipment', words: ['weapon'], left: 'on that minion' }, opt: true, if: hit }) : w === 'VampireSkipsNextUnlock' ? { fx: NEXT({ to: 'foe', if: [...hit, { is: { who: 'foe', a: { kind: 'vampire' } } }] }) } : { more: true }; },   // more: setting the next range, "may use maneuvers or presses only if they require …"
+  AimOnHit: v => { const w = typeof v === 'string' ? v : Object.keys(v)[0], hit = [{ landed: true }]; return w === 'NoAdditionalNorPress' ? { fx: [{ do: 'cannot', of: 'strikes', to: 'foe', for: 'round', if: hit }, { do: 'cannot', of: 'press', to: 'foe', for: 'round', if: hit }] } : w === 'StrengthThisAction' ? F('strength', { n: v[w], to: 'foe', for: 'action', if: hit }) : w === 'MayBurnWeapon' ? F('burn', { to: { kind: 'equipment', words: ['weapon'], on: { foe: true } }, opt: true, if: hit }) : w === 'VampireSkipsNextUnlock' ? { fx: NEXT({ to: 'foe', if: [...hit, { is: { who: 'foe', a: { kind: 'vampire' } } }] }) } : { more: true }; },   // more: setting the next range, "may use maneuvers or presses only if they require …"
   FortitudeProofStrike: () => F('cannot', { of: 'prevent with Fortitude', to: 'foe', for: 'strike' }),
   NullifyOpposingWeapons: () => F('damage', { set: 0, of: 'weapons', from: 'foe', for: 'round' }),
   Prevent: (v, c) => F('prevent', { n: v }, mate(c)),
@@ -613,5 +623,5 @@ const Effect = {
     if (E && E.goes) out.goes = E.goes; if (T.some(x => !x || x.more) || (v.grants || []).length || v.non_anarch_titles_minus || v.titled_minus || v.edge_bonus || v.only_sect) out.more = true; return out; },
 };
 /* the words that one card alone has: words-fx-one.js, the same rows, written with the same helpers */
-const TOOLS = { F, RANDOM, NEXT, ACTS, discs, from, got, it, upTo, lim, inner, raw, asks, beside, is, unit, auto, byHost, host, among, isActor, actor, MATE, mate, phase, own, theirs, SEAT, voters, range, pays, several, lasting, LAST, onto, each, onStrike, words, cards };
+const TOOLS = { F, RANDOM, pick, NEXT, ACTS, discs, from, got, it, upTo, lim, inner, raw, asks, beside, is, unit, auto, byHost, host, among, isActor, actor, MATE, mate, phase, own, theirs, SEAT, voters, range, pays, several, lasting, LAST, onto, each, onStrike, words, cards };
 module.exports = { Effect: Object.assign({}, require('./words-fx-one.js')(TOOLS), Effect) };

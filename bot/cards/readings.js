@@ -40,8 +40,9 @@ function level(l, w, card){
 }
 /* two values that say one thing in two ways: a condition in the card's own words (`text`) beside the same number under a condition in ours; an effect whose target one of the readers cannot
    name. The fuller one stands. -> the value both mean, or undefined */
-const under = (p, q) => J(p.if) === J(q.if) && Object.keys(p).every(k => J(p[k]) === J(q[k]));
-function fuller(A, B){ const left = B.slice(), out = []; let more = 0; for (const e of A){ let i = left.findIndex(f => J(f) === J(e)); if (i < 0){ i = left.findIndex(f => under(e, f) || under(f, e)); if (i < 0) return null; more++; } const f = left.splice(i, 1)[0]; out.push(under(e, f) ? f : e); } return more ? out : null; }      // the same effects, and one of the two says a word more of one (its range, its end, "optional"): the fuller stands, with one witness for that word
+const words = v => isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (k === 'per' && !/^(counter|X|copy|point)$/.test(x)) || k === 'left' ? '*' : words(x)])) : Array.isArray(v) ? v.map(words) : v;      // `per` and `left` quote the card: two quotations of one thing are one
+const same = (x, y) => J(words(x)) === J(words(y)), under = (p, q) => same(p.if, q.if) && Object.keys(p).every(k => same(p[k], q[k]));
+function fuller(A, B){ const left = B.slice(), out = []; let more = 0; for (const e of A){ let i = left.findIndex(f => same(f, e)); if (i < 0){ i = left.findIndex(f => under(e, f) || under(f, e)); if (i < 0) return null; more++; } const f = left.splice(i, 1)[0]; out.push(under(e, f) ? f : e); } return more || out.length ? out : null; }      // the same effects, and one of the two says a word more of one (its range, its end, "optional"): the fuller stands, with one witness for that word
 const alone = v => Object.assign([v], { alone: true });
 function loose(field, x, y, on){
   if (x === y) return x; if (x === undefined || y === undefined) return /^(who|req|aim|if|lim|early|whose|there|goes|at)$/.test(field) || (field === 'price' && on !== 'play') ? alone(x === undefined ? y : x) : undefined;      // one says something and the other nothing: no contradiction, and one witness
