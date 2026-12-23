@@ -35,7 +35,7 @@ This section is the genomlysning proper. Every claim below was verified against 
 |---|---|---|---|
 | Message rate | 80 msg / 10 s per connection → hard close | per connection | n/a |
 | Max WS message | 256 KB (single frame AND fragment reassembly) | per message | n/a |
-| Concurrent sockets | 16 per IP | per IP, loopback exempt | ✔ restored by `--trust-proxy` |
+| Concurrent sockets | 16 per IP; 100 per address that a trusted proxy names | per IP, loopback exempt | ✔ by `--trust-proxy` since srv-2.6.60 (until then this row said so, and everybody behind the tunnel was exempt with it as well) |
 | Password failures | 5 / 10 min → lockout | per IP; per-room when loopback | ✔ by design |
 | Room creation | 4 / hour | per IP, loopback exempt; global bucket at 4× when all-loopback | ✔ restored by `--trust-proxy` |
 | Rooms (global) | 50 | global | n/a |

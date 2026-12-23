@@ -101,7 +101,9 @@ check('session block lists the pre-seat verbs create + join', () => {
     if (!doc_ses.has(v)) throw new Error('session block missing: ' + v);
 });
 
-const codeF_c2s = new Map([...code_c2s].map(v => [v, fieldsOf(S.GAME_HANDLERS[v])]));
+/* srv-2.7.0: a verb whose handler is the one that asks the core (relayCore) reads its fields there, in its own row of the core's table (elysium-core.js, CORE.VERBS) */
+const bodyOf = v => S.CORE && S.GAME_HANDLERS[v] === S.relayCore ? S.CORE.VERBS[v] : S.GAME_HANDLERS[v];
+const codeF_c2s = new Map([...code_c2s].map(v => [v, fieldsOf(bodyOf(v))]));
 const codeF_s2c = new Map([...code_s2c].map(v => [v, fieldsOf(API.MP_HANDLERS[v])]));
 /* v2.6.129 / srv-2.6.39: INDIRECT reads. The combat tally's fields are read by a helper called as
    helper(m, ...) -- tallyCombat on the server, tallyCombatMerge in the client -- over a key list,

@@ -283,6 +283,18 @@ test('a bleed nobody blocks: the prey is asked, then the actor has the word, the
   st = play(T5, [[2,'Bela reduces the bleed by 1.'],[2, say('No reaction')]], st); eq([st.act.step, st.act.out, st.act.amt], ['over','success',3]); eq(R.ask(st,T5), null);
 });
 test('"No reaction" to the announcement declines the block and every reaction: the actor\'s word lands it', () => { const st = play(T5, [[1,'Nana bleeds for 1.'],[2, say('No reaction')],[1, say('It resolves')]]); eq([st.act.step, st.act.out], ['over','success']); });
+test('"The bleed goes through: WHO, -N pool" of the one who acts lands a bleed whose target has taken it without saying so in our words; "It resolves" said twice does not, nor somebody else\u2019s line, nor one that comes before the target was asked', () => {
+  const L = 'The bleed goes through: Bela, -1 pool (adjust yours).', st0 = play(T5, [[1,'Nana bleeds for 1.'],[2, say('No block')]]); eq(play(T5, [[1, L]], JSON.parse(JSON.stringify(st0))).act.step !== 'over', true); let st = play(T5, [[1, say('It resolves')]], st0); eq(who(st,T5), 'react:2'); st = play(T5, [[1, say('It resolves')],[3, L]], st); eq(st.act.step, 'react'); st = play(T5, [[1, L]], st); eq([st.act.step, st.act.out, st.act.amt], ['over','success',1]);
+  const z = play(T5, [[1,'Nana bleeds for 1.'],[2, say('No block')],[1, say('It resolves')],[2,'Bela reduces the bleed by 2.'],[1,'The bleed goes through at 0: Bela loses no pool.']]); eq([z.act.amt, z.act.out, z.act.why], [0,'success','zero']);
+});
+test('two referendums in a row by the same Methuselah: the second has no terms until they are said [rulebook:1-choose-the-terms]; a bot says them before its action, and they wait for it', () => {
+  let st = R.fresh(); const T = { live:[1,2,3], name:{ 1:'Anna', 2:'Bob', 3:'Clara' }, bot:{} }, go = (by, f) => { const x = typeof f === 'string' ? R.read(f) : f; ok(x, String(f)); st = R.step(st, by, x, T); return st.act; }, ref = () => st.act.ref.txt;
+  go(1, { k:'turn', seat:1 }); go(1, { k:'act', kind:'political', name:'Vic' }).step = 'open'; go(1, 'Referendum terms \u2014 Low Tax: Bob \u22123.'); eq(ref(), 'Bob \u22123'); go(1, { k:'count', f:2, a:0, ok:true }); go(1, 'Referendum passes \u2014 Low Tax: Bob \u22123.'); go(1, 'Wim calls a political action.'); eq([st.act.name, ref()], ['Wim', null]);
+  go(1, 'Referendum terms \u2014 Low Tax: Clara \u22121.'); go(1, 'Wim\u2019s action ends unsuccessfully.'); eq(st.act.step, 'over'); go(1, 'Vera calls a political action.'); eq(ref(), null, 'the terms of one that was canceled go with it');
+  go(1, 'Vera\u2019s action ends unsuccessfully.'); go(1, 'Referendum terms \u2014 Blood hunt: Vic is burned.'); go(1, 'Referendum passes \u2014 Blood hunt: Vic is burned.'); go(1, 'Zed calls a political action.'); eq([st.act.name, ref()], ['Zed', null], 'a blood hunt between them had terms too');
+  go(2, { k:'turn', seat:2 }); go(2, 'Referendum terms \u2014 High Tax: Anna \u22121.'); go(2, 'Xeno calls a political action.'); eq(ref(), 'Anna \u22121'); go(3, 'Yan blocks.'); go(3, 'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.'); eq(st.act.step, 'fight');
+  go(2, 'Referendum terms \u2014 Next Tax: Clara \u22122.'); eq(ref(), 'Anna \u22121'); go(2, 'Xara calls a political action.'); eq([st.act.name, ref()], ['Xara', 'Clara \u22122'], 'said while the blocked one still stood');
+  go(3, 'Yan blocks.'); eq(st.act.step, 'attempt'); go(2, 'Referendum terms \u2014 Last Tax: Anna \u22123.'); go(2, 'Xena calls a political action.'); eq([st.act.name, ref()], ['Xena', 'Anna \u22123'], 'and while an attempt at it had no answer yet'); });
 test('a bot asks for reactions itself, so its word lands the bleed', () => { const T = Object.assign({}, T5, { bot:{ 1:true } }); eq(play(T, [[1,'Nana bleeds for 1.'],[2, say('No block')],[1, say('It resolves')]]).act.out, 'success'); });
 test('[rulebook:3-resolve-the-action] a bleed reduced to 0: nobody blocked the action, so it is successful and is paid for; the bleed is not [rulebook:effect]', () => { const st = play(T5, [[1,'Nana bleeds for 1.'],[2, say('No block')],[1, say('It resolves')],[2,'Bela reduces the bleed by 2.'],[2, say('Pass')]]); eq([st.act.amt, st.act.out, st.act.why], [0,'success','zero']); });
 test('[rulebook:who-may-attempt-to-block] an undirected action: prey, then predator; a decline is final', () => {
@@ -470,7 +482,7 @@ test('every way a bot announces an action card: on a minion, for a retainer or a
   const k = l => { const f = R.read(l); return f && [f.k, f.kind, f.name, f.card || null, f.lvl || null, f.verb || null, f.obj || null]; };
   eq(k('Lenny (G6) plays Preternatural Strength [pot] \u2014 on themselves (+1 strength).'), ['act','cardU','Lenny (G6)','Preternatural Strength','pot','on','Lenny (G6)']); eq(k('Zara plays Some Card [cel][THA] \u2014 on Bob Smith.'), ['act','cardU','Zara','Some Card','cel][THA','on','Bob Smith']);
   eq(k('Nana plays A Card [ANI] \u2014 employs Raven Spy.'), ['act','cardU','Nana','A Card','ANI','for','Raven Spy']); eq(k('Nana plays A Card [tha] \u2014 fetches .44 Magnum.'), ['act','cardU','Nana','A Card','tha','for','.44 Magnum']); eq(k('Nana plays A Card \u2014 puts it in play.'), ['act','cardU','Nana','A Card',null,null,null]);
-  eq(R.read('Nana rescues Bob\u2019s Bela from torpor (Bela pays 1, Nana pays 1).'), { k:'act', kind:'rescueO', name:'Nana', to:'Bob', obj:'Bela' }); eq(k('Nana employs J. S. Simmons, Esq.')[1], 'employ', 'the plain line still is what it was');
+  eq(R.read('Nana rescues Bob\u2019s Bela from torpor (Bela pays 1, Nana pays 1).'), { k:'act', kind:'rescueO', name:'Nana', to:'Bob', obj:'Bela', tpay:1 }, 'tpay: what the rescued one pays (W38)'); eq(R.read('Nana rescues Bob\u2019s Bela from torpor (Bela pays 0, Nana pays 2).'), { k:'act', kind:'rescueO', name:'Nana', to:'Bob', obj:'Bela' }); eq(k('Nana employs J. S. Simmons, Esq.')[1], 'employ', 'the plain line still is what it was');
   eq(R.read('Bob plays A Master \u2014 on Clara\'s Nora.'), { k:'play', name:'Bob', card:'A Master', lvl:null, tref:'Clara\'s Nora' }, 'a Methuselah\'s card on a minion is a card, not an action');
 });
 test('a bot that asks "Block?" about something no line described is acting all the same', () => {
@@ -705,8 +717,15 @@ test('v2.6.195 what a card leaves for its player to do: what it says beside its 
   eq(L('Unique location.\nGain 4 pool when you put this card into play or gain control of it.', 'master', 'Master'), 'Gain 4 pool when you put this card into play or gain control of it.', 'a whole sentence'); eq(L('+1 stealth action.\nPut this card on this acting vampire and unlock.', 'action', 'Action'), 'Unlock.');
   const g = '[dom] \u24b9 Bleed with +2 bleed.\n[DOM] +1 stealth action. Add 3 blood to a younger vampire in your uncontrolled region.'; eq(R.modes(g).map(m => R.leaves(g, m, 'action', ['Action'])), ['', 'Add 3 blood to a younger vampire in your uncontrolled region.']);
 });
+test('1.2.1 an action that its player takes back with Undo was never made: the next one is no second bleed on anybody\u2019s screen; one that ends for another reason counts', () => {
+  const first=[[1,'Nana bleeds for 1.']], did=st => (st.did||[]).filter(x => x.name==='Nana').length; let st=play(T5, first.concat([[1,'Undo. (Nana bleeds for 1.)'],[1,'Nana\u2019s action ends unsuccessfully.']])); eq([did(st), st.act.out], [0, 'ended']);
+  st=play(T5, [[1,'Nana bleeds for 1.']], st); eq(!!st.act.again, false, 'the next one is the first'); st=play(T5, first.concat([[1,'Nana\u2019s action ends unsuccessfully.'],[1,'Nana bleeds for 1.']])); eq(!!st.act.again, true, 'ended by a card: it was made');
+  st=play(T5, first.concat([[2,'Undo. (Nana bleeds for 1.)'],[1,'Nana\u2019s action ends unsuccessfully.']])); eq(did(st), 1, 'and somebody else cannot say it');
+  const by=[[1,'Nana plays Govern the Unaligned [DOM].'],[1,'Nana bleeds for 3.']], off=[1,'Nana\u2019s action ends unsuccessfully.']; st=play(T5, by.concat([[1,'Undo. (Nana plays Govern the Unaligned [DOM].)'], off])); eq([st.act.from, did(st)], ['Govern the Unaligned', 0], 'a bleed by a card is quoted by its card');
+  st=play(T5, by.concat([[1,'Nana plays Conditioning [dom].'],[1,'Undo. (Nana plays Conditioning [dom].)'], off])); eq(did(st), 1, 'a card played on the way was not the action'); eq(R.read('Undo. (Govern the Unaligned was played.)'), { k:'undone', name:null, card:'Govern the Unaligned' });
+});
 test('v2.6.195 an action its own player takes back is over: the line that quotes it is no action, the late counter of a bot opens nothing, one of a player does, and the corrected total of a bleed is read as a total', () => {
-  eq(R.read('Undo. (Nana hunts.)'), null); eq(R.read('Undo. (Nana adds +2 bleed (= 3).)'), null); let st = play(T5, [[1,'Nana hunts.'],[1,'Nana\u2019s action ends unsuccessfully.']]); eq([st.act.step, st.act.out, st.act.why], ['over','ended','void']);
+  eq(R.read('Undo. (Nana hunts.)'), { k:'undone', name:'Nana' }); eq(R.read('Undo. (Nana adds +2 bleed (= 3).)'), null); eq(R.read('Undo.'), null); let st = play(T5, [[1,'Nana hunts.'],[1,'Nana\u2019s action ends unsuccessfully.']]); eq([st.act.step, st.act.out, st.act.why], ['over','ended','void']);
   const B = Object.assign({}, T5, { bot:{ 2:true } }); ['block','combat','vote'].forEach(mode => eq(R.step(st, 2, { k:'tally', mode, from:null }, B).act.n, st.act.n, mode)); [1, 5].forEach(by => eq(R.step(st, by, { k:'tally', mode:'vote', from:null }, B).act.step, 'vote', 'a blood hunt is called after it'));
   st = play(T5, [[1,'Nana bleeds for 1.'],[1,'Nana adds +2 bleed (= 3).'],[1,'Nana adds +0 bleed (= 1).']]); eq(st.act.amt, 1); eq(play(T5, [[1,'Nana adds +0 bleed (= 0).']], st).act.amt, 0);
 });
@@ -941,6 +960,43 @@ test('the sub-step follows the action', () => {
   eq(at([[1,'Nana bleeds for 1.']]), 'Blocks'); eq(at([[1,'Nana bleeds for 1.'],[2, say('No block')]]), 'Reactions'); eq(at([[1,'Nana hunts.'],[2, say('No block')],[5, say('No block')]]), 'Resolve');
   eq(at([[1,'Nana calls a political action.'],[2, say('No block')],[5, say('No block')],[1, say('It resolves')]]), 'Terms');
   const f = [[1,'Nana hunts.'],[2,'Bela blocks.'],[2,'Block: Stealth 1 vs Intercept 1 \u2014 block succeeds.']]; eq([0,3,4,5,6].map(ph => at(f, { mode:'combat', ph })), ['Range','Strikes','Damage','Press','Press']);
+});
+
+console.log('\nv2.7.0: lines of the bots that the Stage did not know, and what the play event adds');
+test('an action that has nothing left to act on: both of the bots\' lines close it -- successful, without effect, no combat and no pool [ANK 20210124]; the reason stays', () => {
+  const rush = [[1,"Nana enters combat with Bob's Bela (Fleetness [cel])."],[2, say('No block')],[1, say('It resolves')]], after = l => { const a = play(T5, rush.concat(l ? [[1, l]] : [])).act; return [a.step, a.out, a.dud||null, a.dudTxt||null, !!a.fight]; };
+  eq(after(), ['fight', null, null, null, true], 'the phrase alone would start the combat'); eq(after('Fleetness has no effect: Bela is not locked as it resolves (no combat). Its cost is not paid.'), ['over','success','fizzled','Bela is not locked as it resolves (no combat)',false]);
+  const st = play(T5, [[1,'Nana bleeds for 3.'],[2, say('No block')],[1,'The bleed has no target: Bob was ousted in its window.']]); eq([st.act.step, st.act.out, st.act.dud, st.act.amt, st.act.dudTxt], ['over','success','fizzled',0,'Bob has left the game']); eq(R.ask(st, T5), null, 'and nobody is asked anything');
+  const own = play(T5, [[1,'Nana hunts.'],[3,'Fleetness has no effect: Bela is gone. Its cost is not paid.']]); eq(own.act.step, 'block', 'said by somebody else it ends nothing');
+});
+test('a combat that is queued, a strike that cannot be dodged, an attempt that is given up: the bots\' four lines (v0.7.1)', () => {
+  const F = [[1,'Nana bleeds for 1.'],[2,'Bela blocks.'],[2,'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.']];
+  let st = play(T5, F.concat([[1,"Nana \u2014 a combat with Bob's Bela is queued (Hedonism)."]])); eq(st.act.queue, { seat:1, name:'Nana', to:2, obj:'Bela', card:'Hedonism' }); eq(st.act.step, 'fight', 'after the one under way');
+  for(const l of ["Nana's queued combat is over (Hedonism).", 'Nana\u2019s queued combat does not take place (Hedonism).']) eq(play(T5, [[1, l]], JSON.parse(JSON.stringify(st))).act.queue, null, l);
+  st = play(T5, F.concat([[2,"Bela's strike cannot be dodged (Sniper Rifle)."]])); eq(st.act.fight.sure, { seat:2, name:'Bela', card:'Sniper Rifle' }); eq(play(T5, [[1,'Nana hunts.'],[2,"Bela's strike cannot be dodged (Sniper Rifle)."]]).act.fight, null, 'outside a combat it says nothing');
+  st = play(T5, [[1,'Nana hunts.'],[2,'Bela attempts to block.'],[2,'Bela resigns the attempt to block (Iron Toll).']]); eq([st.act.step, st.act.att, who(st, T5)], ['block', null, 'block:2'], 'given up: the same Methuselah may try with another');
+});
+test('the acting seat says it of a Methuselah (bot v0.7.3): an attempt that is not taken up leaves the one that stands alone, and who has said nothing until now has declined to block', () => {
+  const N = T5.name, go = (...L) => { const st = play(T5, [[1,'Nana hunts.']].concat(L)); return [st.act.step, st.act.att && st.act.att.name, who(st, T5)]; }, no = (s, why) => [1, N[s]+' resigns the attempt to block ('+why+').'];
+  eq(go(no(2, 'no answer')), ['block', null, 'block:5'], 'the prey has said nothing: the predator is next'); eq(go(no(2, 'nothing to block with'), no(5, 'no answer')).slice(0, 2), ['open', null], 'and then nobody is left');
+  eq(go([2,'Bela attempts to block.'], no(5, 'one block attempt at a time')).slice(0, 2), ['attempt', 'Bela'], 'the attempt that stands goes on'); eq(go([2,'Bela attempts to block.'], no(5, 'no answer')).slice(0, 2), ['attempt', 'Bela'], 'also when the other one has declined');
+  eq(go([2,'Bela attempts to block.'], no(5, 'no answer'), [2,'Bela resigns the attempt to block (Iron Toll).'], [2, say('No block')]).slice(0, 2), ['open', null], 'whose No counts afterwards');
+  eq(go([2, say('Block!')], no(2, 'nothing to block with')), ['block', null, 'block:5'], 'a Block! that named nobody goes with it'); eq(go([1,'Someone resigns the attempt to block (no answer).']), ['block', null, 'block:2'], 'a name that no seat has says nothing'); eq(go(no(1, 'no answer')), ['block', null, 'block:2'], 'nor does its own');
+  eq(go([2,'Bela attempts to block.'], [3,'Cora resigns the attempt to block (Iron Toll).']).slice(0, 2), ['attempt', 'Bela'], 'and nobody gives up an attempt that is somebody else\u2019s');
+});
+test('a bot that shouts first and names its blocker by the card it plays: the name is learnt from that line [PROTOCOL section 12]', () => {
+  const st = play(T5, [[1,'Nana hunts.'],[2, say('Block!')],[2,'Bela plays Eagle\u2019s Sight [AUS]: +1 intercept.']]); eq([st.act.step, st.act.att.name], ['attempt','Bela']);
+  const u = play(T5, [[1,'Nana hunts.'],[2,'Tora attempts to block.'],[2,'Bela plays Eagle\u2019s Sight [AUS]: +1 intercept.']]); eq(u.act.att.name, 'Tora', 'one that has a name keeps it');
+});
+test('what became of an action in one word (over): the eight of part B 6.5, on the acting side only', () => {
+  const go = (how, more) => { const a = play(T5, [[1,'Nana bleeds for 2.'],[2, say('No block')]].concat(more||[], [[1, { k:'over', how }]])).act; return [a.step, a.out, a.why, a.dud||null, !!a.never].join(); };
+  eq(go('resolved'), 'over,success,,,false'); eq(go('short'), 'over,success,short,short,false'); eq(go('fizzled'), 'over,success,fizzled,fizzled,false'); eq(['never','cancelled','ended','failed'].map(h => go(h)), ['over,ended,never,,true','over,ended,cancelled,,false','over,ended,ended,,false','over,ended,failed,,false']);
+  eq(go('blocked').split(',')[0], 'open', 'a block is read off its verdict'); const st = play(T5, [[1,'Nana bleeds for 2.'],[2, { k:'over', how:'ended' }]]); eq(st.act.step, 'block', 'nobody ends somebody else\'s action with it');
+  const did = how => play(T5, [[1,'Nana hunts.'],[1, { k:'over', how }]]).did.length; eq([did('ended'), did('cancelled'), did('never')], [1,0,0], 'one that is cancelled may be tried again [advanced:3.5.1] [ANK 20210124]');
+});
+test('the same action announced again (its id says so): at somebody else, who may block now; or going on after its block', () => {
+  const st = play(T5, [[1,'Nana bleeds for 2.'],[2, say('No block')],[1, { k:'act', kind:'bleed', name:'Nana', n:2, tseat:4, same:true }]]); eq([st.act.n, st.act.tg, st.act.bounced, who(st, T5)], [1, [4], 1, 'block:4']); eq(play(T5, [[1,'Nana bleeds for 2.'],[2, say('No block')],[1, { k:'act', kind:'bleed', name:'Nana', n:2, tseat:2 }]]).act.n, 2, 'without the id it is another bleed');
+  const on = play(T5, [[1,'Nana bleeds for 2.'],[2,'Bela blocks.'],[2,'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.'],[1, { k:'act', kind:'bleed', name:'Nana', n:2, tseat:2, same:true }]]); eq([on.act.n, on.act.amt, on.act.out, who(on, T5)], [1,2,null,'block:2'], 'blocked, and it goes on: the one whose minion blocked may try with another');
 });
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
