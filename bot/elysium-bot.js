@@ -9750,6 +9750,7 @@ class Bot {
   }
   _waitOn(key, ms){                  // v0.6.202 (R2): the one-shot line waiter of every combat handshake -- this[key] is the resolver the parsers call (after clearing the key); the safety net is a _heldTimeout, so it stands while a human holds the table and runs a fresh ms from the release (a held bot answers late, it is not given up on). A waiter that is replaced before it resolves resolves null (it used to hang).
     if(typeof this[key] === 'function'){ const old = this[key]; this[key] = null; try { old(null); } catch(e){} }
+    if(this._oppEndedCombat && this._inCombat && /^_(maneuver|pre|strikePeek)Waiter$/.test(key)){ this._v5Gone = this._combatTok; return Promise.resolve({ none: true, ended: true }); }   // v0.7.3: ended before range (Saulot's Guiding Wisdom), and the line came in a beat of mine, before I waited: nothing more comes (up to v0.7.2 I stood out each step's clock alone, into my own next turn)
     return new Promise(res => {
       let h = null;
       const w = v => { if(h) h.cancel(); res(v); };
@@ -11280,7 +11281,7 @@ class Bot {
     if((m = t.match(/^(.+?) plays (.+?): prevents (\d+|all) damage/))) return { kind: 'prevent', vamp: S(m[1]), card: S(m[2]), n: m[3] === 'all' ? 99 : +m[3] };   // v0.6.203 (the R2 smokes' 'strike-taken' flags, all on a Hidden Strength): the bot's own prevent line FIRST -- the generic shape below matched it too and read 'X plays CARD:' as the vampire, so the invariant never subtracted an opponent's prevention (moved up from below, where v0.6.180 put it)
     if((m = t.match(/^(.+?) puts (.+?) \[[A-Za-z]+\] in play \(on itself\)/))){ const c = S(m[2]); return { kind: 'card-played', vamp: S(m[1]), card: this.fxLookup(c) ? this.fxLookup(c).name : c }; }   // v0.6.213 (the egress review): the Wall of Filth line ('... to prevent 2 damage in combat.') before the generic prevent shape
     if((m = t.match(/^(.+?) burns (.+?): prevents (\d+) damage/))) return { kind: 'prevent', vamp: S(m[1]), card: S(m[2]), n: +m[3] };   // v0.6.213: Wall of Filth burned
-    if((m = t.match(/^(.+?) prevents? (\d+) damage/i))) return { kind: 'prevent', vamp: S(m[1]), n: +m[2] };
+    if((m = t.match(/^(.+?) prevents? (\d+)(?: of the \d+)? damage/i))) return { kind: 'prevent', vamp: S(m[1]), n: +m[2] };   // v0.7.3: 'prevents 1 of the 1 damage each round (Guardian Angel, ...)' too -- the invariant below took Carrion Crows' damage for lost
     if((m = t.match(/^(.+?) bleeds for (\d+)/))) return { kind: 'announce', vamp: S(m[1]), action: 'bleed', n: +m[2], directed: true };
     if((m = t.match(/^(.+?) hunts\./))) return { kind: 'announce', vamp: S(m[1]), action: 'hunt', directed: false };
     if((m = t.match(/^(.+?) calls a political action/))) return { kind: 'announce', vamp: S(m[1]), action: 'political', directed: false };
@@ -15000,7 +15001,7 @@ const V5C = {
   _v5QueueWait(){ return new Promise(res => this._v5Queue.wait.push(res)); },   // true: every combat of the action is over; false: the turn ended under it
   _v5QueueEnd(ok){ const q = this._v5Queue; this._v5Queue = null; if(q) q.wait.forEach(f => f(!!ok)); },
   _onFight(who, m){ const c = m[2] === this.seatName(this.seat) ? this._readyOf((this.board || []).filter(x => this._isMinion(x)), m[3], x => !!x.locked) : null; if(!c) return;   // the one the card locked as it cancelled its attempt
-    this._clearCombatStashes(); this._combatArmed = true; this._resolveCombat(c, m[1]).catch(e => this.o.log('fight error:', e.message)); },
+    this._clearCombatStashes(); this._v5PreEnd = null; this._combatArmed = true; this._resolveCombat(c, m[1]).catch(e => this.o.log('fight error:', e.message)); },   // v0.7.3: _v5PreEnd -- the 'Combat ends' heard before this line was the combat before it, not this one
   _v5Minion(name){ return this._readyOf((this.board || []).filter(c => this._isMinion(c)), name, c => c === this._combatMyVamp); },   // of two of one name the one that fought last
 
   /* ==================== ALLIES AS MINIONS ====================
@@ -15968,7 +15969,7 @@ const V5C = {
     const late = !!(askOpts && askOpts.late), no = late && av.target ? [this.seatName(av.target)] : av.ask0 && av.ask0.passed && av.ask0.undirected ? [...av.ask0.passed] : []; if(no.length) askOpts = Object.assign({}, askOpts || {}, { passed0: no, late: null });   // who declined before gets no other chance [ANK 20190116]; v0.7.3: nor the target of a bleed, when a seat that is not the target blocked it
     this._announceTallyA(a0 + (mc.f.stealth | 0)); if(av.owl5) this._owl = { vamp: v.name, opp: av.owl5.vamp, card: av.owl5.card, at: Date.now() };   // One With the Land [PRO] holds for the action [LSJ 20010814-2]
     const to = av.bounced && av.target ? this.seatName(av.target) : null;   // a bleed sent on goes on at its new target (the advanced rules, 3.7.1), in the bouncer's own shape: a bare announce armed the first target again, and the bleed landed there
-    (av.ann || []).filter(h => !/ plays .+?: \+\d+ (?:stealth|bleed)\.$/.test(stripTags(h).trim())).forEach(h => this.send({ t: 'log', html: h.replace(/( bleeds for )\d+(\.$)?/, (x, a, end) => a + (av.n | 0) + (end ? '.' + (to ? ' Target: ' + esc(to) + "'s pool." : '') : '')) }));   // the announce again, at the amount it has now: every window arms anew
+    (av.ann || []).filter(h => !/ plays [^\u2014]+?: \+\d+ (?:stealth|bleed)\.$/.test(stripTags(h).trim())).forEach(h => this.send({ t: 'log', html: h.replace(/( bleeds for )\d+(\.$)?/, (x, a, end) => a + (av.n | 0) + (end ? '.' + (to ? ' Target: ' + esc(to) + "'s pool." : '') : '')) }));   // the announce again, at the amount it has now: every window arms anew. v0.7.3: 'plays Heart of the City [PRE] \u2014 undirected: on themselves: +2 bleed.' is an announce, not a modifier: left out, nobody was asked again
     return this._askBlock(to ? 'Trainbot: ' + v.name + ' now bleeds ' + to + ' for ' + (av.n | 0) + ' (' + mc.name + '). Block?' : question, askOpts); },
 
   /* ---- a card another Methuselah controls goes with my own play ---- */

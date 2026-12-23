@@ -10383,6 +10383,7 @@ async function connectWithRetry(client, tries = 30){
           ok(pv.length === 1 && bv.blood === 3, '148b in combat the host prevents 1 damage, once: a strike for 2 costs Belinde 1 (blood ' + bv.blood + '; ' + pv.length + ' prevent line)'); }
         const evp = u._evClassify('U', 'Belinde (G6) prevents 1 damage (Guardian Angel, once this combat).', 'log');
         ok(!!(evp && evp.kind === 'prevent' && evp.n === 1 && evp.vamp === 'Belinde (G6)'), '148b ...the line is typed as a prevention, so the opposing bot’s strike-vs-taken invariant hears it');
+        const evr = u._evClassify('U', 'Belinde (G6) prevents 1 of the 1 damage each round (Guardian Angel, once this combat).', 'log'); ok(!!(evr && evr.kind === 'prevent' && evr.n === 1 && evr.vamp === 'Belinde (G6)'), '148b ...and so is what the host prevents of the damage each round (v0.7.3: got ' + JSON.stringify(evr) + ')');
         // the burn at torpor
         u._fameTorporHook(big);
         ok(!u.board.includes(ga) && !(big.attached || []).includes('ga') && u.board.some(c => c.zone === 'ash' && c.name === 'Guardian Angel'), '148b the host goes to torpor: Guardian Angel burns ("If this vampire is in torpor, burn this card")'); }
@@ -17952,7 +17953,8 @@ async function connectWithRetry(client, tries = 30){
        says which one a line means: the acting one is locked, a card lies on one of them, the opponent of a combat stays itself; (f, g) a steal reads an ally's
        life, and the row of one that never landed says 0; (h, i) an attempt that is not taken up: the line its bot reads, the counter's intercept, the window
        that opens again; (j) an attempt a card allows inside a window that only takes reactions, and the target's word while it stands; (k) the console
-       outside debug.
+       outside debug; (l) a queued combat that begins right after one a card has ended;
+       (m) a combat ended before range while this side was not waiting.
        LAST LINE OF 195 is the closing brace below. */
     {
       console.log('\n[195] v0.7.3 -- two minions of one name, a steal from an ally, an attempt that is not taken up, the console');
@@ -17992,6 +17994,12 @@ async function connectWithRetry(client, tries = 30){
           u._dispatch({ t: 'log', who: 'Viktor', html: "Abiku (G4) plays Eagle's Sight [AUS]: attempts to block the action of " + A + ', whatever its target.' }); u._dispatch({ t: 'tally', who: 'Viktor', mode: 'block', a: 1, b }); u._dispatch({ t: 'log', who: 'Viktor', html: 'Abiku (G4) attempts to block.' }); const by = u._ask && u._ask.attemptBy; u._onSay({ who: 'Hanna', i: SI('Pass') }); const still = !!u._ask;
           u._onSay({ who: 'Viktor', i: SI('Pass') }); const r = await Promise.race([ask, sleep(6000).then(() => ({ what: 'timeout' }))]); if(u._ask) u._answer('no', null); return [by, still, r.what, Date.now() - t0 < 5000].join(); };
         const won = await go(1), lost = await go(0); ok(won === 'Viktor,true,block,true' && lost === 'Viktor,true,no,true', '195j an attempt a card allows is taken up in a window that takes only reactions, and a target that passes while it stands has declined: a failed attempt ends the window (got ' + JSON.stringify([won, lost]) + ')'); }
+      { const u = mk5(), b = vamp(A, 4, { locked: true }); u.turnSeat = 2; u.board = [b]; pubs(u, 2, [vamp('Anson (G1)', 4)]); u._awaitOppStrike = () => Promise.resolve({ vamp: 'Anson (G1)', dealt: 1, dodge: false }); const hear = t => u._dispatch({ t: 'log', who: 'Hanna', html: t });
+        u._combatArmed = true; hear('Gostoso strikes: combat ends.'); hear('Combat ends \u2014 Kiss of Cathari.'); hear("Anson (G1) fights Claude's " + A + ' (Hedonism) \u2014 combat begins.'); const t0 = Date.now(); while(!u.rows.some(r => r[0] === 'combat-round') && Date.now() - t0 < 6000) await sleep(20);
+        const row = (u.rows.find(r => r[0] === 'combat-round') || [])[1] || {}; ok(row.strike === 'hands' && row.end !== 'opp-ended' && b.blood === 3, '195l a queued combat is fought on this side too, when the combat before it was ended by a card (got ' + JSON.stringify([row.strike, row.end || null, b.blood]) + ')'); }
+      { const u = mk5(false, { askSecs: 3 }), b = vamp(A, 4); u.turnSeat = 2; u.board = [b]; pubs(u, 2, [vamp('Anson (G1)', 4, { locked: true })]); const gate = u._phaseAsk.bind(u); u._phaseAsk = async k => { await sleep(60); return gate(k); };
+        const t0 = Date.now(), fight = u._resolveCombat(b, 'Anson (G1)'); await sleep(20); u._dispatch({ t: 'log', who: 'Hanna', html: 'Combat ends \u2014 Saulot\u2019s Guiding Wisdom.' }); await fight; const ms = Date.now() - t0, row = (u.rows.find(r => r[0] === 'combat-round') || [])[1] || {}, L = [ms < 1500, row.end, told(u).filter(t => / strikes /.test(t)).length, u._inCombat];
+        ok(JSON.stringify(L) === '[true,"opp-ended",0,false]', '195m a combat ended before range is over here too when its line comes in a beat, before the wait for the first maneuver (got ' + JSON.stringify(L) + ', ' + ms + ' ms)'); }
       { const u = mk5(); u.hand = ['Theft of Vitae', '.44 Magnum', 'A Card Nobody Knows']; lines.length = 0; const say = t => { lines.length = 0; u.o.log(t); return lines[0]; }, L = ['action (' + A + '): Theft of Vitae, not .44 Magnum.', 'villein: held', 'Change of Target (X): kept', 'A Card Nobody Knows: no', 'react window: no block', 'press (' + A + '): Deflection stays'].map(say); u._debugHand = true; const open = say('villein: Theft of Vitae');
         ok(L.join('|') === ['action (' + A + '): [card], not [card].', '[card]: held', '[card] (X): kept', '[card]: no', 'react window: no block', 'press (' + A + '): [card] stays'].join('|') && open === 'villein: Theft of Vitae', '195k the console names no library card, held or not, by its name or as the tag of a line; a debug bot\u2019s does (got ' + JSON.stringify([L, open]) + ')'); }
     }

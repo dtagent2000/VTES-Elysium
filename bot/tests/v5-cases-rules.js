@@ -1,7 +1,7 @@
 'use strict';
 /* v5-cases-rules.js v1.0.0 (23 Dec 2026, bot v0.7.3) -- rules the table play got wrong whatever the card: two minions of one name, a steal from an ally,
    the order of two blocks, a stealth below 0 (test-v5-cards.js). */
-const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf } = require('../test-v5-cards.js');
+const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, loves } = require('../test-v5-cards.js');
 const both = (...f) => (bots, h) => f.forEach(x => x(bots, h)), at = (r, st, re) => r.lines.findIndex(l => l.seat === st && re.test(l.txt)), q = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const blocks = (...sts) => bots => sts.forEach(st => { const b = bots[st - 1], d = b._decide.bind(b); b._decide = (k, c) => k === 'block-as-target' ? { block: true, bounce: false, why: 'the case' } : d(k, c); });
 const BL = pv({ disc: 'for', minCap: 5, without: ['ani', 'pro', 'obf', 'cel', 'dom', 'aus'] });
@@ -51,3 +51,8 @@ const CR = 'Childe of the Revolution', childe = (st, o) => bots => { const b = b
   add(BC, 'one without Auspex leaves it', hold(RC, [BC]), [], { not: [[1, /equips Bowl of Convergence/]] });
   add('Magic of the Smith', 'does not fetch the Bowl for a vampire without Auspex', hold(RC, ['Magic of the Smith'], [BC, 'Magic of the Smith']), [], { not: [[1, /(?:fetches|equips) Bowl of Convergence/]] });
   add('Magic of the Smith', '... and fetches it for one with it', hold('Aisling Sturbridge (G2)', ['Magic of the Smith'], [BC, 'Magic of the Smith']), [[1, /Bowl of Convergence/]]); }
+
+/* ---- an action that goes on after its block is announced again [register: `heard`]: whoever has not declined may block it anew [ANK 20190116] ---- */
+{ const HP = Object.keys(FX.crypt).sort().find(n => { const d = FX.crypt[n].disc || {}; return (d.sup || []).includes('pro') && (d.sup || []).includes('pre') && !FX.crypt[n].fx && FX.crypt[n].cap >= 5; }), ends = bots => { const b = bots[0], d = b._decide.bind(b); b._decide = (k, c) => k === 'combat-end' ? { end: true, why: 'the case' } : d(k, c); };
+  add('Form of Mist', '[PRO] a card action that goes on is heard again: the seat that blocked it is asked anew', { acting: 1, seats: [seat('Hanna', 30, ['Heart of the City', 'Form of Mist'], [{ name: HP, blood: 5 }]), seat('Viktor', 30, [], [{ name: BL, blood: 5 }]), seat('Lisa', 30, [], [{ name: BL, blood: 5 }], { board: [{ name: 'Sport Bike', on: BL }] })], setup: both(loves('Heart of the City'), blocks(3), ends) },
+    [[2, /^Pass$/], [3, /attempts to block\.$/], [1, /block succeeds\.$/], [1, /the action continues with \+1 stealth, as if unblocked\.$/], [1, /plays Heart of the City \[PRE\] \u2014 undirected: on themselves: \+2 bleed\.$/], [3, /^Pass$/], [1, /^It resolves$/]]); }

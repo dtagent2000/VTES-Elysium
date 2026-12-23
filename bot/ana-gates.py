@@ -12,7 +12,7 @@
 #                 VANISHED, UNEXPLAINED, no actor row, names NULL / WRONG, RANGE DISAGREES, stolen and lost not the same, a bleed through that
 #                 no seat took before the game's end. Default deny: a row a later audit adds is a gate until it is classed here.
 #     handshake   ana-combat2's integrity under 100 % as it prints it (rounded): a broken combat line (CLAUDE.md, the combat handshake
-#                 rule; the stray combat row -- BOARD, a rushed bot that meant to block -- is the known few that rounding absorbs)
+#                 rule; the few that rounding absorbs are `fought`'s to judge)
 #     invariants  a flag kind outside INV_KNOWN, or more flags than 1 in 20 matches on the sim (its series since v0.6.213 measured 1 in
 #                 27 to 1 in 150) / 1 in 3 on the arena (v0.6.180's arena baseline, HOWTO) -- and never fewer than one: a series under
 #                 20 matches (the V5 smoke's 12) may carry one known flag (v1.1.0, the owner 12 Nov; v1.0.0 allowed none there, so a single
@@ -56,9 +56,9 @@ LEDGER_COUNTS = {'1 bleed: equal', '1 bleed: more, actor modifiers', '1 bleed: l
                  '1 bleed: through after game ended', '2 names: right', '3 combat: dealt==taken', '3 combat: taken<dealt', '3 combat: taken<dealt, weapon nulled',
                  '3 combat: taken>dealt', '4 steal: stole', '4 steal: stolenFromMe', '4 steal pairs: equal', '5 creep: placed',
                  '5 creep: victim burns'}   # the dealt / taken differences: prevent, Crows, a combat that ends (the ledger's header)
-LEDGER_LEADS = {'4 steal pairs: no victim row': 'the stray combat row: BOARD, a rushed bot that meant to block',
-                '2 names: no reciprocal row': 'the stray combat row: BOARD, a rushed bot that meant to block'}
-INV_KNOWN = {'strike-taken': 'the stray combat row: BOARD, a rushed bot that meant to block'}   # v1.1.0: Wider View's two kinds fixed at their cause (bot v0.6.219)
+LEDGER_LEADS = {'4 steal pairs: no victim row': 'a combat with a row on one side only: `fought` judges the blocks',
+                '2 names: no reciprocal row': 'a combat with a row on one side only: `fought` judges the blocks, and Saulot\'s Guiding Wisdom ends one before the other side has a row'}
+INV_KNOWN = {'strike-taken': 'a damage line that came late, or a prevention whose line the reader does not know'}   # v1.1.0: Wider View's two kinds fixed at their cause (bot v0.6.219)
 INV_CAP = {'sim': 20, 'arena': 3}   # at most one flag in N matches, and at least one (v1.1.0)
 FAILED_END = ('stuck', 'timeout')
 
