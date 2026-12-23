@@ -33,7 +33,7 @@ until then.
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
 | `{bot}` | our own code: waits for nobody | 14 |
-| `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 18 |
+| `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
 
@@ -55,7 +55,7 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; 15: the tests' own debts, 23 Dec; Claude orders the rounds, D-137).
-Active entries: 11.24, once in 240 matches (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+Active entries: 11.24, twice in 240 matches (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
@@ -317,21 +317,23 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.18 `status()` runs ahead of the lines** — it can name the next question while the line that asks it is still paced; a human's
   answer sent in that moment counts for a question nobody has seen. [main, 22 Dec] · human · an answer before the question's line is
   on the wire (`_wired`) is not taken. {event}
-- **11.19 A silent person's clock ends the window for the predator too** — a bot's undirected action asks the prey first and the predator once
-  the prey has declined (D-149). A person who is the prey and says nothing lets the clock run out: the action goes on, and a bot predator
-  has never been asked (`_askTimeout`). [v0.7.2, counting who answers] · human · the end of the clock is the prey's decline: a word the
-  predator reads, and a time of its own. {event}
+- **11.19 A prey who says nothing at a person's action** — an undirected action is the prey's to block first, and a bot predator speaks when the prey has
+  declined (D-149). A bot that acts counts the end of a silent person's time as that word and says it since v0.7.3 (`NAME resigns the attempt to block (no
+  answer).`). A person who acts says "It resolves", and a bot predator has never been asked, nor a bot with Eagle's Sight [AUS]. [v0.7.2, counting who
+  answers] · human · the acting side's word for it, from a person's client too: the same line, or part C's `no`. {event}
 - **11.22 A line that means one of two** — a seat can hold two ready minions of one name (Childe of the Revolution, most allies). Since v0.7.3 the
-  state says which one a line means: who is locked, which one bears the card, whose id stands on the combat's counter. Where it does not, the bots agree or
-  count one: a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat
-  begins; "NAME cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body.
-  [v0.7.3] · reachable (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
-- **11.23 A person whose card lets them block another's action has no time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
-  150 ms after the target's word, 0.8 s where the bleed would oust. "Hold on…" during the target's window keeps that window open for whoever said it. [v0.7.3, reading 11.20] ·
-  human · the word that the acting seat waits for says who may still block, and by what right (part C). {event}
+  state says which one a line means: who is locked, which one bears the card, whose id stands on the combat's counter. Not yet at the line of a person who acts:
+  their client sends the board 0.6 to 1.5 s after it, and until then the lock points at the other one. Where the state does not say, the bots agree or count one:
+  a rush at NAME is a rush at the first ready one that fits, on both sides; of two unlocked ones that could be blocking, the first until the combat begins; "NAME
+  cannot block this action" binds both; what a bot has counted of a minion (`_minionRec`) and the forecasts know a name and not a body. [v0.7.3] · reachable
+  (tzimisce, hecata, pathdeath) · the event's `by` and `on` carry the card's id. {event}
+- **11.23 A person whose card lets them block another's action has little time to play it** (Eagle's Sight [AUS], Falcon's Eye [SPI]) — the acting bot goes on
+  150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" until then, and during the
+  target's window, gives them as long as they want; but nobody asks them. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may
+  still block, and by what right (part C). {event}
 - **11.24 A reduction between a modifier's two lines** — "VAMP plays CARD: +1 bleed." and "VAMP adds +1 bleed (= 3)." leave 200 ms apart, and the
   target's own reaction can fall between them: Protected District took 3 off a bleed it still read as 2 ("now 0"), the second line added its 1, and the
-  target paid 1 for a bleed that the acting bot resolved at 0. [the five-deck series of v0.7.3, match 194; v0.7.2 does the same] · active (nosferatu against
+  target paid 1 for a bleed that the acting bot resolved at 0. [the five-deck series of v0.7.3, matches 67 and 194; v0.7.2 does the same] · active (nosferatu against
   ministry) · a reaction waits for the total that the first line promises. {bot}
 
 ## 12. Combat's steps
@@ -402,6 +404,10 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   brings, or the commit takes the body that was judged (`_pickBlocker`, both paths). {choice}
 - **13.16 A rush at a vampire with Fame on it** has a flat bonus among the targets, not a price in the pool it takes from the vampire's owner. [O-10, BOARD's Fame chain; the chain itself
   runs] · reachable (nosferatu, brujah). {choice}
+- **13.17 The card after an action is weighed before the action is seen** — at a table's pace the bot's own "It resolves" stands in its queue for up to 7 s, and it weighs
+  Freak Drive or a location's lock meanwhile, on the pool it had before its bleed ousted the prey ("survival" at 6 pool, with 6 more on the way). [v0.7.3's first try at 11.23,
+  where every bot waited for its phrase: 24 of the 240 parted, 21 of them at Freak Drive, and a match took as long as before] · reachable (ventrue, tremere) · the bot weighs when its
+  phrase has left, as it does since v0.7.3 where a person sits. {choice}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

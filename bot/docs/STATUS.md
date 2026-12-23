@@ -10,15 +10,14 @@
 
 <!-- round.py:gates -->
 ## Last gates (`docs/round-record.json`)
-`tools/gates.sh --sim --smokes` on `answer-key` `00066d2` (22 Dec; bytes `3c43f277` / `57f45198` / cardfx `c86b6fa8`): PASS 25 · FAIL 1 · SKIPPED 0 — check 40 of 40 scripts parse · lint clean · canary 283/0 · canary-root 283/0 · cardfx 535/0 · precon 18 precons, no problems · ledger-self 85/0 · sheet-self 23/0 · cross-self 19/0 · zero-self 7/0 · table-self abstract table 1.2.0: 6/0 (252 ms) · reader 871 rows, 359 gated, 282 read, 60 unread (60 listed, 0 new), 0 stale, 17 no value · self-test 9/0 · bench 821 kept rows, 226 with a scenario, 292 scenarios, 292 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · v5-cards V5 card bench: 626/626 (297 cards) · ana-gates-self 42/0 · ana-req-self 23/0 · ana-hindsight-self ana-hindsight self-test: ok · coin-self 5/0 · hb1 11/0 (0 skip) · hotseat 12/0 · doc-budget FAIL · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files · sim-240 240 matches: DIVERGED 10, SAME-PLAY 230 · 0.7.0 -> 0.7.2, with the version put back: 240 matches: DIVERGED 10, SAME-PLAY 230 · ana-gates PASS (8 of 8) · bytes 3c43f277 57f45198 c86b6fa8 · v5-smokes 14 of 14 smokes PASS. CI's suite ×3: not read. doc-budget: two lines pending then
+`tools/gates.sh --sim --smokes` on `bot-v0.7.3` `bbe126c` + the working tree (23 Dec; bytes `55086894` / `2f2df9b7` / cardfx `c86b6fa8`): PASS 25 · FAIL 1 · SKIPPED 0 — check 40 of 40 scripts parse · lint clean · canary 287/0 · canary-root 510/0 · cardfx 535/0 · precon 18 precons, no problems · ledger-self 85/0 · sheet-self 23/0 · cross-self 19/0 · zero-self 7/0 · table-self abstract table 1.2.0: 6/0 (216 ms) · reader 871 rows, 359 gated, 282 read, 60 unread (60 listed, 0 new), 0 stale, 17 no value · self-test 9/0 · bench 821 kept rows, 226 with a scenario, 292 scenarios, 292 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · v5-cards V5 card bench: 662/662 (299 cards) · ana-gates-self 47/0 · ana-req-self 25/0 · ana-hindsight-self ana-hindsight self-test: ok · coin-self 5/0 · hb1 11/0 (0 skip) · hotseat 12/0 · doc-budget FAIL · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files · sim-240 240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 2f2df9b7 c86b6fa8 · v5-smokes 14 of 14 smokes PASS. CI's suite ×3: not read. doc-budget: two lines pending then; CI's suite on bbe126c: 3019/0 ×3
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-154)
-1. **The shared plan** (#128): read through by both halves (main on 23 December: begin); merged on the owner's word.
-2. **The cards** (D-154): round 1 of BOARD's first section, in a session of its own, from the merged plan; the joint pass (D-153) grows out of it.
-3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
-4. **What main's releases unlock** (BOARD, "When main has shipped"); a person's cards are read when its play event is there (D-151).
-5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
+1. **The cards** (D-154): round 1 of BOARD's first section, in a session of its own, from the shared plan (#128, merged 23 December); the joint pass (D-153) grows out of it.
+2. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
+3. **What main's releases unlock** (BOARD, "When main has shipped"); a person's cards are read when its play event is there (D-151).
+4. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
 
 ## Not yet consumed from main
 - **Client v2.6.193–198** (#127, #134–#136: the Stage, bots at the open table, `client/elysium-rules.js`, a seat that comes back): its replies are

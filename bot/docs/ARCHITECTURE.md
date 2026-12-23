@@ -90,9 +90,9 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
   `<vamp> currently has N stealth — …` once per (blocker, a, b) and waits for the counter. The first look against a human runs
   AFTER the reaction beat; second-look stealth, the blocker's intercept card and cancel-block land after the beat and are re-checked
   against the counter. Intercept by chat (bare `N` = total, `+N` = added) only while my action is contested.
-- **One attempt at a time.** [D-149, R-50] While a seat that may block has an attempt standing (`_standingFor`) my window waits; the
-  acting bot takes up one (`_attemptStands`) and tells the other's bot (`_onResign`). A predator weighs after its prey's decline
-  (`_preyDeclined`), a seat that a card lets block after the target's (`_v5EagleAt`).
+- **One attempt at a time.** [D-149, R-50] My window waits while another seat's attempt stands (`_standingFor`); the acting bot takes
+  up one (`_attemptStands`), and tells a refused seat, and a silent one's decline (`_seatResigns`, `_onResign`). A predator weighs
+  after its prey's decline (`_preyDeclined`), a card holder after the target's (`_v5EagleAt`).
 - **Two of one name** can stand at one seat (allies, Childes): a line's minion is `_actorCard`, `_blockerCard`,
   `_oppAt`, `_rushedOf` or `_ofName` with what fits the event, never a `.find` by name.
 - **The settled contest.** [O-36] A bot's standing attempt gets its verdict once the actor adds nothing (`_contestArm`); a blocker with
