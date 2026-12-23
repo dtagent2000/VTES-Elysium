@@ -5,7 +5,7 @@ Start with `CLAUDE.md` (the rules), then `docs/STATUS.md` (now) and `docs/BOARD.
 The folder is deliberately FLAT: the suites, the arena and every tool expect their inputs beside them. Run everything from here.
 
 ## The bundle (what the client project consumes — copied to the repository root at a release)
-`elysium-bot.js` · `elysium-cardfx.json` / `elysium-cardfx.js` · `elysium-twd-profile.json` / `.js` · `elysium-twd-archetypes.json` / `.js` · `START-HERE-BOTS.html`
+`elysium-bot.js` · `elysium-cardfx.json` / `elysium-cardfx.js` · `elysium-cards.json` / `.js` · `elysium-twd-profile.json` / `.js` · `elysium-twd-archetypes.json` / `.js` · `START-HERE-BOTS.html`
 
 ## Code
 | File | What |
@@ -16,6 +16,7 @@ The folder is deliberately FLAT: the suites, the arena and every tool expect the
 | `elysium-bot-hotseat.js` | the client's real `hotBridge` driven headless (needs `elysium-vtes-bord.html` beside it) |
 | `elysium-bot-sim.js` | THE SIM TABLE: the hotseat table under a virtual clock — about a second per match, the same spec gives the same trace byte for byte, every seating by default (`node elysium-bot-sim.js --decks malkavian,tremere,nosferatu,ventrue --seeds 10 --trace ./sim-x`; `--help`); it counts bots that played at 0 pool. Not a timing gate. |
 | `cardfx-compile.js`, `cardfx-curated.json` → `elysium-cardfx.json` / `.js` | the card-effect library pipeline (`node cardfx-compile.js --report`; needs `vtes.json`) |
+| `cards/` → `elysium-cards.json` / `.js` | THE CARD FILE both halves read (`planning/SPEC-A-cards.md`): every card line by line, from three readings (`text.js`, `defs.js` with its word tables, `hand.js`), compared in `readings.js`, settled in `verdicts.json`, written by `build.js`; `read.js` makes the sheets for a reader (HOWTO, "The card file") |
 | `cardfx-sharing.js`, `cardfx-sharing.json` | the sharing register (RULINGS D-125): every fx key that only hand entries of the library carry has a row — unique, shared (the cards that print it) or backlog (not asked yet; frozen); `node cardfx-sharing.js` prints the counts and the problems of the compiled library, `test-cardfx.js` is its gate |
 | `cardfx-fidelity.json` | the fidelity pass (RULINGS D-138): the cards whose entry was read clause by clause against KRCG's text, each with the open `docs/SWEEP-REGISTER.md` entries that are its own gaps; `gen-card-ledger.js` counts a deck's *text-checked* and *exact* from it, `test-cardfx.js` fails on a gap the register no longer lists |
 | `cardfx-exact.json` | the V5 sweep's exactness record by effect family (RULINGS D-144; spec-card-sweep §11.2 (5)): each cross-check row's state (agree, graded, corrected, explained: exact; open, with its `docs/SWEEP-REGISTER.md` entry; single: one witness), written by the family's round, checked by `test-cardfx.js`; a development file, never in the bundle |

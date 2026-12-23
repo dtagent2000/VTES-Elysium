@@ -25,6 +25,8 @@ on:
       - 'elysium-bot.js'
       - 'elysium-cardfx.js'
       - 'elysium-cardfx.json'
+      - 'elysium-cards.js'
+      - 'elysium-cards.json'
       - 'elysium-twd-profile.js'
       - 'elysium-twd-profile.json'
       - 'elysium-twd-archetypes.js'
@@ -63,7 +65,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "bot=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           files=$(git -c core.quotePath=false diff --name-only --no-renames HEAD^1 HEAD)
           printf '%s\n' "$files"
-          if grep -qE '^(bot/|elysium-bot\.js$|elysium-cardfx\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|\.github/workflows/bot-gates\.yml$)' <<< "$files"; then
+          if grep -qE '^(bot/|elysium-bot\.js$|elysium-(cardfx|cards)\.(js|json)$|elysium-twd-(profile|archetypes)\.(js|json)$|START-HERE-BOTS\.html$|\.github/workflows/bot-gates\.yml$)' <<< "$files"; then
             echo "bot=true" >> "$GITHUB_OUTPUT"
           else
             echo "bot=false" >> "$GITHUB_OUTPUT"; echo "::notice::no bot path changed: the checks and the suite are skipped and bot-gates succeeds"
@@ -90,7 +92,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           fail=0
-          for f in *.js; do node --check "$f" || { echo "::error file=bot/$f::node --check failed"; fail=1; }; done
+          for f in *.js cards/*.js; do node --check "$f" || { echo "::error file=bot/$f::node --check failed"; fail=1; }; done
           exit $fail
       - name: The correctness lint (26 rules, no style; nothing suppressed since round C2)
         if: ${{ !cancelled() }}
@@ -119,7 +121,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           fail=0
-          for f in elysium-bot.js elysium-cardfx.js elysium-cardfx.json elysium-twd-profile.js elysium-twd-profile.json elysium-twd-archetypes.js elysium-twd-archetypes.json START-HERE-BOTS.html; do
+          for f in elysium-bot.js elysium-cardfx.js elysium-cardfx.json elysium-cards.js elysium-cards.json elysium-twd-profile.js elysium-twd-profile.json elysium-twd-archetypes.js elysium-twd-archetypes.json START-HERE-BOTS.html; do
             cmp -s "$f" "../$f" || { echo "::error file=$f::the root's $f differs from bot/$f: release it (copy bot/'s bundle to the root, bot/CLAUDE.md)"; fail=1; }
           done
           exit $fail
@@ -132,6 +134,13 @@ jobs:
       - name: cardfx against KRCG (test-cardfx)
         if: ${{ !cancelled() }}
         run: node test-cardfx.js
+      - name: "The card file (cards/): its tools' self-tests, then the file made again from its pins: the same bytes (planning/SPEC-A-cards.md, section 7)"
+        if: ${{ !cancelled() }}
+        run: |
+          for t in defs readings build read; do node cards/$t.js --self-test || exit 1; done
+          z="$RUNNER_TEMP/zero"; mkdir -p "$z/data"   # the definitions at the pin (cards/pins.json has their checksum; third-party data, fetched, never committed)
+          curl -fsSL --retry 3 -o "$z/data/defs.json" "https://raw.githubusercontent.com/lionel-panhaleux/zero-vtes/$(node -p "require('./cards/pins.json').zero.commit")/data/defs.json"
+          node cards/build.js --check --zero "$z"
       - name: The precons against KRCG (gen-precon --check)
         if: ${{ !cancelled() }}
         run: node gen-precon.js --check

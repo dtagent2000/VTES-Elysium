@@ -94,10 +94,14 @@ gate(){   # gate NAME SKIPCHECK(0|1) CMD... -- runs CMD in bot/, logs to OUT/NAM
 }
 
 # ---- the gates (functions run in bot/) ----
-g_check(){ local f bad=0 n=0; for f in *.js tools/*.js; do [ -f "$f" ] || continue; n=$((n + 1)); node --check "$f" || { echo "node --check failed: $f"; bad=$((bad + 1)); }; done; echo "RESULT: $((n - bad)) of $n scripts parse"; [ "$bad" = 0 ]; }
+g_check(){ local f bad=0 n=0; for f in *.js tools/*.js cards/*.js; do [ -f "$f" ] || continue; n=$((n + 1)); node --check "$f" || { echo "node --check failed: $f"; bad=$((bad + 1)); }; done; echo "RESULT: $((n - bad)) of $n scripts parse"; [ "$bad" = 0 ]; }
 g_lint(){ npx --yes eslint@10.13.0 -c tools/eslint.config.mjs --suppressions-location tools/eslint-suppressions.json . && echo "lint: clean"; }
 g_canary_root(){ bash tools/canary-root.sh; }
 g_vtes(){ [ -s vtes.json ] || { echo "vtes.json missing: bash tools/setup.sh"; return 1; }; "$@"; }
+g_cards(){   # the card file: its tools' self-tests, then the file made again from its pins, the same bytes (planning/SPEC-A-cards.md, 7)
+  local t; for t in defs readings build read; do node cards/$t.js --self-test || return 1; done; node cards/build.js --check | tail -1
+  return "${PIPESTATUS[0]}"
+}
 g_docs(){ bash tools/doc-budget.sh --base "$MB"; }
 g_selfrun(){   # g_selfrun TOOL PREFIX -- the tool's --self-test, then the tool itself; one RESULT line (D-147: the card chain's gates)
   local tool=$1 pre=$2 st out rc
@@ -113,11 +117,11 @@ g_suite(){   # one frozen snapshot: bot/ copied, the root's client one level up 
   (cd "$d/bot" && sha256sum elysium-bot.js test-bot-logic.js elysium-cardfx.json > ../sha.txt && timeout 900 node --max-old-space-size=6144 test-bot-logic.js)
   local rc=$?; grep -qE '\([0-9]+[a-z]* skipped:' "$OUT/suite-$1.log" 2>/dev/null && { echo "a section skipped: its input is missing"; return 1; }; return $rc
 }
-BUNDLE="elysium-bot.js elysium-cardfx.json elysium-cardfx.js elysium-twd-profile.json elysium-twd-profile.js elysium-twd-archetypes.json elysium-twd-archetypes.js"
+BUNDLE="elysium-bot.js elysium-cardfx.json elysium-cardfx.js elysium-cards.json elysium-cards.js elysium-twd-profile.json elysium-twd-profile.js elysium-twd-archetypes.json elysium-twd-archetypes.js"
 g_sim(){   # the footprint: two frozen copies of this bot/, the base's bundle in A, these bytes in B; one sim and one client for both
   local s="$OUT/sim" f va vb rc=0 norm=""; rm -rf "$s"; mkdir -p "$s/base" "$s/head"
   (tar --exclude='./serie-*' --exclude='./bench-*' -cf - .) | tar -xf - -C "$s/base"; (cd "$s/base" && tar -cf - .) | tar -xf - -C "$s/head"
-  for f in $BUNDLE; do git -C "$R" show "$MB:bot/$f" > "$s/base/$f" 2>/dev/null || { echo "the base has no bot/$f"; return 1; }; done
+  for f in $BUNDLE; do git -C "$R" show "$MB:bot/$f" > "$s/base/$f" 2>/dev/null || { rm -f "$s/base/$f"; case "$f" in elysium-cards.*) continue ;; esac; echo "the base has no bot/$f"; return 1; }; done   # a base from before the card file has none
   (cd "$s/head" && sha256sum elysium-bot.js test-bot-logic.js elysium-cardfx.json) > "$s/head.sha"   # the bytes that ran
   (cd "$s/base" && node elysium-bot-sim.js --decks malkavian,tremere,nosferatu,ventrue --seeds 10 --trace "$s/A" > "$s/A.out" 2>&1) || { echo "the base's sim failed: $s/A.out"; return 1; }
   (cd "$s/head" && node elysium-bot-sim.js --decks malkavian,tremere,nosferatu,ventrue --seeds 10 --trace "$s/B" > "$s/B.out" 2>&1) || { echo "the sim failed: $s/B.out"; return 1; }
@@ -148,6 +152,7 @@ gate lint 0 g_lint
 gate canary 1 node test-bot-canary.js
 gate canary-root 1 g_canary_root
 gate cardfx 0 g_vtes node test-cardfx.js
+gate cards 0 g_vtes g_cards
 gate precon 0 g_vtes node gen-precon.js --check
 gate ledger-self 0 node gen-card-ledger.js --self-test
 gate sheet-self 1 node gen-review-sheet.js --self-test
