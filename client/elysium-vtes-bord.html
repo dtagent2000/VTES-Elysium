@@ -4853,7 +4853,7 @@ const RULES=(function(){
       case 'turn': return Object.assign(fresh(), { turn:int(f.seat), n:st.n });
       case 'phase': if(by===st.turn || !st.turn){ st.phase=f.p; if(live && a.step!=='fight' && !(f.keep && a.step==='react')) over(a, a.word || a.step==='open' ? 'success' : 'ended', 'phase'); st.bar=null; } return st;   // leaving a phase ends the action in progress. keep (players who do not share a screen): but the bled Methuselah has the impulse now, and may still reduce or bounce it [rulebook:impulse]
       case 'passTurn': if(live){ if(a.step==='react') land(a); else over(a,'ended','turn'); } return st;
-      case 'bar': st.bar={ by, card:f.card, who:f.who }; if(live && mine) a.bar=st.bar; return st;
+      case 'bar': { const x={ by, card:f.card, who:f.who }; if(mine && a.step!=='fight') a.bar=x; else st.bar=x; return st; }                                                            // for the action under way, else for the next one this seat announces: never for both
       case 'term': {                                                                             // for the action under way while it can still be blocked or answered, else for the next one this seat announces, as `bar` is
         const x={ by, k:f.t, src:f.card, seat:f.to ? seatNamed(T, f.to) : 0, name:f.obj||null, who:f.who||null, no:f.no||null, n:int(f.n), life:!!f.life, hold:!!f.hold }; if(f.to && !x.seat) return st;
         const now=mine && a.step!=='fight', L=now ? a.terms||[] : (st.said||[]).filter(y=>y.by===by && y.ph===st.phase); if(L.some(y=>y.k===x.k && y.src===x.src && y.seat===x.seat && y.name===x.name && y.who===x.who)) return st;   // a bot says its terms again when a blocked action goes on
@@ -9116,6 +9116,10 @@ function useTaken(a){                                                           
 function useHeard(seat, txt){                                                                                   // 'CARD: NAME burns 1 pool.' of somebody else's card, and it is me: paid here, as the bots pay it
   { const g=/^(.+?) (burns|gives) (.+?)(?: to .+)? \((.+)\u2019s action\)\.$/.exec(txt), a=g && stgAct(); if(a && a.by===stgMe() && a.tg[0]===seat && a.obj===g[3] && stg.aim && stg.aim.n===a.n){ stg.aim.met=g[2]==='burns' ? 'is burned' : 'is yours'; stgKick(); } }                                 // a bot burns (or hands over) its card as soon as it has let my action through [PROTOCOL section 12]: that is what the action was for, and no target that got away
   const m=/^(.+?)(?: \(x\d+\))?: (.+?) burns (\d+) pool\.$/.exec(txt)||/^(?:.+?) locks (Privileged Position) \u2014 (.+?) burns (\d+) pool\.$/.exec(txt), me=stgMe(); if(!m || seat===me || !me || m[2]!==stgMyName() || !stgAuto() || !useOn() || !stgIsCard(m[1])) return; undoGroup(()=>stgPoolBy(-(+m[3]), esc(m[1]))); stgNote('\u2212'+m[3]+' pool: '+m[1], true);
+}
+function useMet(a){                                                                   // what my action at a bot's card has come to already, or '': the bot moves its card as soon as it has let the action through, its board says so first and its line a moment later
+  const x=stg.aim, s=a.tg[0]; if(!x || x.n!==a.n || a.by!==stgMe()) return ''; if(x.met) return x.met; if(a.kind!=='theft' || !stgT().bot[s] || a.att || a.step==='fight') return ''; const k=stgCards(s).find(c=>c.id===x.id);
+  return a.verb==='burn' ? (!k || k.zone==='ash' || k.zone==='burned' ? 'is burned' : '') : !k && [...state.cards.values()].some(c=>c.name===a.obj && c.zone==='ready') ? 'is yours' : '';
 }
 /* ===== /USING A CARD IN PLAY ===== */
 function burnCard(c){
@@ -18822,7 +18826,7 @@ function stgAimWhy(a, s, k, z0){                                                
 }
 function stgAimed(a){ const s=a.tg[0], d=stgDeed(a), k=s && a.obj ? stgCard(s, d && d.tg && d.tg.seat===s ? d.tg.cid : null, a.obj) : null; return k ? { n:a.n, s, id:k.id, nm:k.faceDown || k.zone==='uncontrolled' ? 'Its target' : k.name, z:k.zone, why:stgAimWhy(a, s, k, k.zone) } : null; }
 function stgGone(a){                                                                   // { why, out: its Methuselah has left the game }, or null: it stands, or nobody can say
-  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgOut(s)) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || x.met || (s!==me && !(stgPub(s)||{}).cards)) return null;
+  const me=stgMe(), s=a.tg[0], x=stg.aim; if(a.by!==me || !s || a.ref) return null; if(s!==me && stgOut(s)) return { out:true, why:stgName(s)+' was ousted' }; if(!x || x.n!==a.n || x.s!==s || useMet(a) || (s!==me && !(stgPub(s)||{}).cards)) return null;
   const w=stgAimWhy(a, s, stgCard(s, x.id), x.z); return w && w!==x.why ? { why:x.nm+' '+w } : null;
 }
 function stgFizzles(a){                                                               // its player says so: the line, and the action is over
@@ -19842,7 +19846,7 @@ function stgAskView(a, T, me, tl){                                              
   if(ask==='word' && !bnc){
     if(a.by!==me) return stgWaitFor([a.by], T, 'resolves the action');
     const gone=stgGone(a); if(gone) return { q:esc(gone.why)+'.', B:[{ do:'gone', label:'It has no effect', pri:true, title:'What it was at is no longer what it asks for: it is successful, does nothing, and its cost is not paid' }, { do:'word', label:'Resolve it anyway', txt:true }] };
-    if(stg.aim && stg.aim.n===a.n && stg.aim.met) return { q:'<b>'+esc(a.obj)+'</b> '+stg.aim.met+'.', B:[{ do:'word', label:'Go on', pri:true }] };
+    { const met=useMet(a); if(met) return { q:'<b>'+esc(a.obj)+'</b> '+met+'.', B:[{ do:'word', label:'Go on', pri:true }] }; }
     const B=[]; if(a.kind==='bleed') B.push(...stgCanBtns(stgCan('modifier', (M,md)=>md.bl|0), stgPlus, A), ...useBtns('bleed'), ...stgByHand(['bleed']));
     if(a.ref) return { q:a.order.length ? 'Nobody blocks.' : '', B:[{ do:'toVote', label:'To the vote', pri:true }] };
     if(a.kind==='rescue'){ const t=stgTorpid(me, a.obj), ab=A ? A.blood|0 : 0, tb=t ? t.blood|0 : 0, n=A && t ? stgRise(A, t, me) : 2, hb=Math.floor(n/2), P=[]; if(n && ab>=n) P.push({ do:'pay', arg:'me', label:a.name+' pays '+n }); if(n && tb>=n) P.push({ do:'pay', arg:'them', label:(a.obj||'It')+' pays '+n }); if(hb && ab>=n-hb && tb>=hb) P.push({ do:'pay', arg:'each', label:n===2*hb ? hb+' each' : (n-hb)+' and '+hb }); if(P.length){ P[0].pri=true; return { q:'Nobody blocks. Who pays the '+n+' blood?', B:P }; } }

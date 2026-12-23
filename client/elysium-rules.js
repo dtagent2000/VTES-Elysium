@@ -1291,7 +1291,7 @@ const RULES=(function(){
       case 'turn': return Object.assign(fresh(), { turn:int(f.seat), n:st.n });
       case 'phase': if(by===st.turn || !st.turn){ st.phase=f.p; if(live && a.step!=='fight' && !(f.keep && a.step==='react')) over(a, a.word || a.step==='open' ? 'success' : 'ended', 'phase'); st.bar=null; } return st;   // leaving a phase ends the action in progress. keep (players who do not share a screen): but the bled Methuselah has the impulse now, and may still reduce or bounce it [rulebook:impulse]
       case 'passTurn': if(live){ if(a.step==='react') land(a); else over(a,'ended','turn'); } return st;
-      case 'bar': st.bar={ by, card:f.card, who:f.who }; if(live && mine) a.bar=st.bar; return st;
+      case 'bar': { const x={ by, card:f.card, who:f.who }; if(mine && a.step!=='fight') a.bar=x; else st.bar=x; return st; }                                                            // for the action under way, else for the next one this seat announces: never for both
       case 'term': {                                                                             // for the action under way while it can still be blocked or answered, else for the next one this seat announces, as `bar` is
         const x={ by, k:f.t, src:f.card, seat:f.to ? seatNamed(T, f.to) : 0, name:f.obj||null, who:f.who||null, no:f.no||null, n:int(f.n), life:!!f.life, hold:!!f.hold }; if(f.to && !x.seat) return st;
         const now=mine && a.step!=='fight', L=now ? a.terms||[] : (st.said||[]).filter(y=>y.by===by && y.ph===st.phase); if(L.some(y=>y.k===x.k && y.src===x.src && y.seat===x.seat && y.name===x.name && y.who===x.who)) return st;   // a bot says its terms again when a blocked action goes on
