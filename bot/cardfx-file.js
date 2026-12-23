@@ -255,12 +255,20 @@ function inPlay(l, i, x0){
   return out;
 }
 /* An ally that the engine runs has an `ab` on the mode it is recruited at: what it can do beside its body (V5's own words: strike, mv, st, rush, prevRound, life, str). An ally with nothing beside its body has an empty one. */
+/* what an ally asks for as it comes into play: 'burn an ally or retainer you control' (etbBurn), 'remove an ally or vampire in your ash heap from the game or burn this ally' (etbAsh) */
+function enters(l){
+  if (l.on !== 'then' || l.when !== 'enter' || l.if || l.rest) return null; const E = arr(l.fx), O = arr(l.or), mineAlly = f => isObj(f) && same(arr(f.any).map(a => a.kind).sort(), ['ally', 'retainer']) && f.any.every(a => a.side === 'mine' || f.side === 'mine') && only(f, 'any', 'side');
+  if (!O.length) return E.length === 1 && E[0].do === 'burn' && mineAlly(E[0].to) && only(E[0], 'do', 'to') ? { etbBurn: true } : null;
+  if (O.length !== 2 || E.length) return null; const P = O.map(o => arr(o.fx)).find(F => F.length === 1 && F[0].do === 'put'), B = O.map(o => arr(o.fx)).find(F => F.length === 1 && F[0].do === 'burn' && F[0].to === 'card'); if (!P || !B) return null; const e = P[0], f = e.of;
+  if (e.from !== 'ash' || e.to !== 'game' || !num(e.n) || !isObj(f) || !only(e, 'do', 'n', 'of', 'from', 'to')) return null; if (only(f, 'kind') && f.kind === 'card') return { etbAsh: { n: e.n, of: 'card' } };
+  return only(f, 'any', 'side', 'where') && same(arr(f.any).map(a => a.kind).sort(), ['ally', 'vampire']) && f.any.every(a => only(a, 'kind')) ? { etbAsh: { n: e.n, of: 'minion' } } : null;
+}
 function allyOf(L, at, body, x0){
-  const ab = {}; for (const [l, i] of L){ if (l.on === 'play') continue; const lv = levelsOf(l); if (lv[0] !== null && !lv.includes(at)) continue; const E = arr(l.fx), f = E.length === 1 ? E[0] : null; if (!f || Object.keys(x0.openOf(l)).length || l.rest || l.or || l.if || f.if || f.pay || !none(l.price)) continue; const me = !f.to || f.to === 'self' || f.to === 'card' || f.to === 'foe', took = () => { (ab.l = ab.l || []).push(i); };
+  const ab = {}; for (const [l, i] of L){ if (l.on === 'play') continue; const lv = levelsOf(l); if (lv[0] !== null && !lv.includes(at)) continue; { const z = enters(l); if (z){ Object.assign(ab, z); (ab.l = ab.l || []).push(i); continue; } } const E = arr(l.fx), f = E.length === 1 ? E[0] : null; if (!f || Object.keys(x0.openOf(l)).length || l.rest || l.or || l.if || f.if || f.pay || !none(l.price)) continue; const me = !f.to || f.to === 'self' || f.to === 'card' || f.to === 'foe', took = () => { (ab.l = ab.l || []).push(i); };
     if (l.on === 'use' && (l.who || {}).is === 'card' && only(l.who, 'is')){ if (f.do === 'strike' && !l.act && me && !f.for && f.kind === 'damage' && (num(f.n) || num(f.plus))){ if (!ab.strike){ ab.strike = Object.assign({ n: num(f.n) ? f.n : f.plus + ((x0.e.body || {}).str | 0) }, f.ranged ? { r: true } : null, f.aggr ? { aggr: true } : null); took(); } }
       else if (f.do === 'maneuver' && !l.act && me && !f.range && l.lim && l.lim.per === 'combat'){ ab.mv = 1; took(); } else if (f.do === 'prevent' && !l.act && me && num(f.n) && f.aggr === undefined && l.lim && l.lim.per === 'round'){ ab.prevRound = f.n; took(); }
       else if (l.act === 'rush' && f.do === 'fight' && f.to === 'aim' && !l.st && l.aim && only(l.aim, 'kind', 'side', 'ready')){ ab.rush = !l.aim.kind || l.aim.kind === 'minion' ? 'minion' : l.aim.kind; if (ab.rush !== 'minion' && ab.rush !== 'vampire') delete ab.rush; else took(); } }
-    else if (l.on === 'holds' && f.to === 'card'){ if (f.do === 'stealth' && num(f.n) && f.n > 0){ ab.st = f.n; took(); } else if (f.do === 'cannot' && f.of === 'gain life'){ ab.noGain = true; took(); } } }
+    else if (l.on === 'holds' && f.to === 'card'){ if (f.do === 'stealth' && num(f.n) && f.n > 0){ ab.st = f.n; took(); } else if (f.do === 'cannot' && f.of === 'gain life'){ ab.noGain = true; took(); } else if (f.do === 'is' && same(f.a, { fresh: false })){ ab.haste = true; took(); } else if (f.do === 'strength' && isObj(f.n) && f.n.n === 1 && (f.n.per === 'life it has' || (isObj(f.n.per) && f.n.per.of === 'life' && (f.n.per.who === undefined || f.n.per.who === 'card' || f.n.per.who === 'self')))) ab.strLife = true; /* for its worth alone: its fist is asked of the line itself */ } }
   if (body){ if (num(body.life) && body.life !== (x0.e.body || {}).life) ab.life = body.life; if (num(body.str) && body.str !== (x0.e.body || {}).str) ab.str = body.str; } return ab;
 }
 
