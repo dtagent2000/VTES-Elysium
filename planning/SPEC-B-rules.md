@@ -43,7 +43,7 @@ positions that v0.7.0 had wrong under the row.
 | 2 | **Who is awake?** | `awake(m, act)` → bool | A wake lasts until the action is over and is no unlock: a card that forbids unlocking does not forbid it [PIB 20150703] | `_awake`, `_v5NoUnlockNow` | 1 |
 | 3 | **May this minion react?** | `mayReact(m, act, card)` → `{ ok, why, price }` | Unlocked or awake, not barred by a term, able to pay what the action adds to the price; the same card once an action, whatever the level | `_atNow`, the finders | |
 | 4 | **Does the target still stand?** | `stands(want, target, act)` → bool | Asked again as the action resolves. If not, the action *fizzles*: it is successful, it has no effect, and its cost is not paid [LSJ 20090224] [ANK 20210124] | `_v5Still`, `_rushTargetLockedNow` | 2 |
-| 5 | **What does an outcome mean?** | `outcome(act, how)` → `{ success, effect, pays, spent }` | `how`: resolved, blocked, ended, cancelled as played, fizzled for its target, short of its price. Only a resolved action pays in full; one that cannot pay pays what it can and fizzles; one cancelled as it was played was never performed | `_returnParked`, `_fizzleIfOusted` | |
+| 5 | **What does an outcome mean?** | `outcome(act, how)` → `{ performed, success, blocked, effect, pays, again, after }` | `how`: `resolved` `blocked` `ended` `failed` `cancelled` `never` `fizzled` `short`. What each of them means stands in 6.5, and `failed` and `after` in section 7 (6). Only a resolved action pays in full; one that cannot pay pays what it can and fizzles; one cancelled as it was played was never performed | `_returnParked`, `_fizzleIfOusted` | |
 | 6 | **The action goes on after its block** | `goesOn(act)` → `{ ok, why, act }` | All that was played on it still holds, "even those pertaining to a successful block" [RTR 19941109] [ANK 20190116]; a second block gets afresh what a block gives [LSJ 20010814-2]; whoever blocked may block again. Not while a combat is queued [RTR 20250612] | `_v5GoesOn`, `_v5TakeCarry` | 2 |
 | 7 | **The combats of an action** | `combats(act)` → list in order | The block's combat, then one queued at most, then what comes "after resolution" [ANK 20250613]. A queued combat with a minion that is not ready does not happen [ANK 20220429], and an action that ends first takes it along [LSJ 20090826] | `_v5Queue`, `_runQueuedFights` | 1 |
 | 8 | **Which strikes land?** | `lands(a, b, round)` → `{ a, b, ends, first }` | Combat ends comes before everything; a hand or a melee strike reaches only at close range; a dodge stops the other's strike unless it cannot be dodged; first strike goes before; damage that a card keeps from being inflicted was not inflicted, and what a strike's card does after the combat is lost with a strike that was dodged [LSJ 20070124] | `_v5Undodge`, `_v5TheyNull`, `_v5EndsRider`, the strike step | 4 |
@@ -72,7 +72,7 @@ referendum is cancelled.
 - The row then replaces our copy in one request, and the copy is deleted in the same request. The random tables stay as a test of the file with the last
   answers our copy gave.
 - The answer key's positions run on the bench after every row (188 today). They cost ten seconds.
-- `client/test-rules.js` is welcome to the same positions as plain data. The first 21 stand beside this page (`rules-cases.first.json`; section 7).
+- `client/test-rules.js` is welcome to the same positions as plain data. The first 24 stand beside this page (`rules-cases.first.json`; section 7).
 - The bundle carries the file through the client half's own `embed-rules.js`, with `--check` in our CI, and says `RULES.VERSION` when it joins.
 
 ## 6. The client half's part
@@ -139,7 +139,7 @@ whatever counts actions, but it never reached resolution, so the same minion may
 
 ## 7. The bot half on section 6 (22 December)
 1. **What a row is, the versions, who changes what: yes, as written.** `RULES.ROWS` and a `code` beside every reason are what we would have asked for.
-2. **The first cases are here**: `rules-cases.first.json`, 21 of them, for the rows that go first: `oust` (5), `stands` (5), `outcome` (6) and `contest` (5). Those of `oust` and `stands` that rules 1.2.0 can
+2. **The first cases are here**: `rules-cases.first.json`, 21 of them (24 since point 6), for the rows that go first: `oust` (5), `stands` (5), `outcome` (6) and `contest` (5). Those of `oust` and `stands` that rules 1.2.0 can
    answer today were run against it, and nothing differs. Take them into `client/rules-cases.json` as they are. The next ones come with each row, written out before we take it.
 3. **One wish for the shape.** Your `{ row, table, action, minion, answer, src }` fits rows 1 to 3; `oust` and `contest` have neither an action nor a minion. We wrote
    `{ row, what, args, answer, src }`, with `args` by the names of the row's signature. Then one loop runs every row, and `what` is the sentence a person reads when it fails.
@@ -147,3 +147,14 @@ whatever counts actions, but it never reached resolution, so the same minion may
    answer beside successful and blocked.
 5. **Row 15 is yours to write** from your `stgClaim` and `stgRivals`, which have it for people; ours stands in seven cases on our bench (`bot/tests/v5-cases-table.js`). Until then the state both halves read is the word on the card:
    `Title contested`, `Title yielded`.
+6. *23 December, on 6.5.* **Row 5: yes, with `again` and `cancelled`.** We held the table against KRCG's texts and rulings, and every line of it stands. Two things are missing, and two could be read wrongly.
+   - **`failed`, an eighth `how`.** Some cards make an action *fail*: Screamer in a V5 deck, Detect Authority, Hide the Heart [val], Faerie Wards [myt]. Such an action was not blocked [LSJ 20070219], it has reached
+     resolution and may not be tried again [ANK 20211015], and it pays nothing. In all of that it is like `ended`.
+   - **`after`: may what is played at the end of an action, or after it, still be played on this one?** Not when it was `ended` or `cancelled`: no modifier and no reaction follows [RTR 20180719]. Yes when it `failed`
+     [LSJ 20041022] [ANK 20221205], and yes for the other four that were performed. A table that takes *fails* for *ends* closes a window that is open.
+   - **`performed` says that the minion locked for it and that it counts** wherever actions are counted. The director says of an action that was cancelled on its way that it *was performed* [ANK 20210124]; the advanced
+     rules (3.5.1) say of the same one that it is *not*. They mean what the table calls `again`.
+   - **`blocked` says that a block was *resolved*.** What a successful block sets off by itself (Unleash Hell's Fury, Aching Beauty) belongs to the moment `blocked` and stands, also when Change of Target ends the action right
+     after it [RTR 19991206]. Nobody should ask the outcome for that.
+
+   The file of cases has `again` and `after` in each answer of this row, and three cases more: 24. The three are `failed`, `cancelled`, and `cancelled` after an earlier block, where `act` has to say that there was one.

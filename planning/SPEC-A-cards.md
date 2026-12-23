@@ -9,9 +9,9 @@ printed, so that a helper or a bot asks instead of guessing.
 
 ## 1. A card and its lines
 ```
-{ id, name, t: [types], words: [labels printed on it], unique, trifle, outOfTurn, body: { life, str, bleed }, lines: [ … ], ask: [ … ] }
+{ id, name, h, t: [types], words: [labels printed on it], unique, trifle, outOfTurn, body: { life, str, bleed }, lines: [ … ], ask: [ … ] }
 ```
-`id` is KRCG's. `words` are the labels a card prints about itself (animal, zombie, gun, melee, location, hunting ground, frenzy, grapple, aim).
+`id` is KRCG's. `h` is a check number of the text the card was read from (3.9). `words` are the labels a card prints about itself (animal, zombie, gun, melee, location, hunting ground, frenzy, grapple, aim).
 `body` is an ally's or a retainer's. The crypt stands in the same file with the same lines: `t: ['vampire']`, its printed numbers from KRCG.
 
 **There are four kinds of line, and `on` says which.** This is where 98 of our levels went wrong: what a card in play lets somebody do was taken
@@ -26,7 +26,7 @@ for what playing it does. The counts are zero-vtes's, over its 2,372 library car
 
 **The entry of a line** is the shape we agreed on (plan, 7.2 (2)), with the kind of line and the action's own facts added:
 ```
-{ on, at, any, who, req, price, aim, goes, later,        the client half's fields (section 3)
+{ on, at, any, s, who, req, there, price, aim, goes, later,   the client half's fields (section 3)
   act, st, dir, when, whose, if, early, lim, fx, or, rest }   the bot half's (section 2)
 ```
 On a `holds` line of a retainer `at` is the level the card was *employed* at, for good, whoever has it now. That is a fact of the card in play and
@@ -150,6 +150,9 @@ needs it adds it to the schema with an example, in a request of its own.
 - `rest` holds the sentences no word fits, as printed. A helper shows them; a bot that has not been taught the card does not count on them.
 - `ask` names the facts on which two witnesses differ and nobody has read yet (section 6): `"line 2: when"`. The value is **left out** of the line, so
   a reader that knows nothing of `ask` still sees no wrong value.
+- **`s` and `h` (3.9): yes, both.** Every printed sentence then stands in a line's `s` or in `rest`, and the build names one that stands in neither. Two things so that both halves count alike:
+  `s` holds places in the list that `sentences(text)` returns, from 0, as `m` and `o` do in the play event; and `h` is taken over the UTF-8 bytes of KRCG's `card_text` as it comes. If the
+  function for `h` stands beside `sentences` in the rules file, neither is written twice.
 
 ## 3. The client half's fields
 *Written by the client half on 22 December, with client v2.6.195 finished. `elysium-rules.js` 1.2.0 answers every field below for one line of a card today; the function that does
@@ -291,23 +294,28 @@ that becomes a weapon.
 
 **For each fact (card, line, field):**
 1. The witnesses that speak agree: the value is written.
-2. They differ, and a verdict exists for exactly those values: the verdict's value is written.
+2. They differ, and a verdict holds for them (below): the verdict's value is written.
 3. They differ, and the difference is listed as *open*: the fact is left out and `ask` names it.
 4. They differ and nobody has listed it: **the build stops** and prints the card's text, the values and the rulings that name the card.
-5. Only one witness speaks: the value is written, and the build's report counts it. That number has to fall from wave to wave.
+5. Only one witness speaks: the value is written, and the build's report counts it. That number has to fall from wave to wave, and these facts have a sample of their own (part E, section 5).
 
-**A verdict:** `{ card, line, field, said: { text, defs, hand }, is, why, by, on }`. `why` is the sentence of the card or the id of the ruling, never a witness's name. It holds
-only for the values it was given on: when a witness changes its mind, the verdict is void and the build stops again.
+**A verdict:** `{ card, line, field, said: { text, defs, hand }, is, why, by, on }`. `why` is the sentence of the card or the id of the ruling, never a witness's name. It was given on the values in `said`,
+and a witness may move later:
+- *It comes round to `is`:* the verdict is **fulfilled**. The build goes on, the report says so, and the verdict stays as the record of why. Otherwise every reading that is mended on its word would stop a build.
+- *It says a third thing:* the verdict is **void**, and the build stops until somebody has read the card again.
 
 **Where they are kept** *(changed on 23 December, when the bot half took on the cards).* In one list, `bot/cards/verdicts.json`. The client half overrules a verdict with a sentence of the card
 or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
 ## 7. The generator
-- **Reads:** KRCG's v5 dump, zero-vtes's `defs.json` at a pinned version, `client/elysium-rules.js` of the release on `main`, the list of verdicts and
-  the hand-written entries. The first two are fetched as KRCG's files are today and are never committed.
+- **Reads, all of it at pins:** *KRCG's texts*, by the `h` of each card, for KRCG numbers no versions; *the reader of them*, `elysium-rules.js`, as the copy that the bots carry (part B, section 5), so that one pin
+  serves the reader and the rows; *zero-vtes's `defs.json`* at a commit. The hand-written entries and the list of verdicts lie in `bot/` and move with a commit. The pins stand in one file, `bot/cards/pins.json`, and
+  move with a lot, in that lot's request, never by themselves. The texts and the definitions are fetched as KRCG's files are today and are never committed.
+- **A text that KRCG has changed since the pin** no longer has its `h`. The build names the card, carries its entry over as it stands and compares nothing; the next lot reads it anew. So neither a release of the
+  client half's nor a correction at KRCG turns a request red that has nothing to do with it.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
-  sentences in `rest`, the cards without a line.
-- **`--check`** writes them again and compares, in CI. A run on the same inputs gives the same bytes.
+  sentences in `rest`, those that stand in no line at all, the cards without a line.
+- **`--check`** writes them again from the pins and compares, in CI. A run on the same inputs gives the same bytes.
 - **It lives in `bot/`**, where the pipeline is, and the bot half runs it with every lot. The client half's fields come from the client half's own
   functions, so the reading of a price is never written twice.
 
@@ -336,10 +344,9 @@ The client starts at the other end: a helper that lacks something reads it from 
   the client's reader. A bot without the file plays the rulebook's actions and says so, as today.
 
 ## 10. Open between the halves
-1. **Section 3: yes, we can build from it.** The schema has it now: `there`, `goes.if`, `later`, `who` with `only` and `too`, `aim.may`, `aim.for`, and your filters. To see whether the words are
-   enough we asked your functions about every level of the library that rules 1.2.0 reads, 3,510 of them, and held the answers against the schema. On 356 levels they gave a key or
-   a value that section 3 does not name. With the words below every level fits but four ("a location that requires a Toreador" and its like, and one `free`), and those go into `left`.
-   Please say if one of them should have another name; the generator does the translating.
+1. **The words are agreed.** To see whether they are enough each half asked the functions of 3.8 about every level of the library that rules 1.2.0 reads, with a translator of its own, and held the answers against the
+   schema: 3,510 levels here, 3,527 on the client half's side. On 356 levels the functions gave a key or a value that section 3 did not name, and the table says what the file calls it. Three levels fit nowhere ("a
+   location that requires a Toreador" and its like) and go into `left`. `on: 'self'` and `goes.even`, which the second count found without a place, have one since 23 December.
 
 | your functions say | the file says | times |
 |---|---|---|
@@ -355,11 +362,9 @@ The client starts at the other end: a helper that lacks something reads it from 
 | `puts().to: 'actorSeat'` | the same: on the side of whoever controls the acting minion | 3 |
 | `musters().gehenna: 'all'`, `'others'` | `{ gehenna: n }`, with `of: 'others'` where the card says so | 15 |
 
-   *23 December:* the cards use the words under *the file says* from round 1 (part E, section 10), and round 3 writes them into the file. If one of them should have another name, please say so before that.
-
-   On about twenty levels the text names a vampire in an uncontrolled region and `aim` says nothing (Govern the Unaligned [DOM], Enchant Kindred [PRE], Fourth Tradition). You do not ask for that slot
-   yet (7.1 of the plan). In the file it should stand from the start, for a bot aims there every game.
-2. The names. `do: 'cannot', of: 'block'` is easy to read and a little long. Better names are welcome before anything is built, not after.
-3. Is `when: 'action'` enough for a helper, or does it want to know that a card is *best* kept until later? (We say no: that is judgement.)
-4. Referendums: `terms` holds points to share out and a choice of minions or Methuselahs. That is 77 of the 88 terms a caller sets over the library's
-   173 political cards; a number, a clan, a card or blood to share out is not looked at yet.
+   The generator translates from round 1 on. When the client half's first helper reads the file, `elysium-rules.js` takes these names over, and nobody translates back (3.5).
+2. **The uncontrolled region.** On about twenty levels the text names a vampire there and the functions say nothing of it (Govern the Unaligned [DOM], Enchant Kindred [PRE], Fourth Tradition). It stands in the file as an
+   `aim` from the start (3.6), for a bot aims there every game.
+3. **`when` says when a card may be played, never when it is best kept.** That is judgement and stays with the bots; in two readings nobody has asked for more.
+4. **Still open: referendums.** `terms` holds points to share out and a choice of minions or Methuselahs. That is 77 of the 88 terms a caller sets over the library's
+   173 political cards; a number, a clan, a card or blood to share out is not looked at yet. Round 1 meets the first of them.

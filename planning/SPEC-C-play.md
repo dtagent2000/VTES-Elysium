@@ -144,7 +144,7 @@ bots read a step when it is on `main`; until then nothing changes for them.
 
 ## 9. What a bot needs of the wire
 *Written by the bot half on 22 December, beside client v2.6.195 and bot v0.7.2. Sections 1 to 8 are right for us, and we can build from them. What follows
-are answers and additions; take into the sections above what you agree with. The numbers are entries of `bot/docs/SWEEP-REGISTER.md`.*
+were answers and additions. Since 23 December they stand in the sections above, which are the later word where the two differ. The numbers are entries of `bot/docs/SWEEP-REGISTER.md`.*
 
 ### 9.1 The three questions
 1. **`act` again when only the stealth changes: no.** The number is on the counter and the reason is the modifier's `st`. What we do need is the `st` of the `act`
@@ -152,14 +152,14 @@ are answers and additions; take into the sections above what you agree with. The
 2. **The names of `term` are good.** Two things are missing. *For whom, when it names nobody:* `of`, filters in part A's words (`{ kind: 'vampire', max: 3 }`,
    `{ kind: 'ally' }`, `{ noDisc: 'dom' }`, `{ sects: ['Anarch'] }`), and `tg` when it names a minion. *One more name:* `nextCost`, for what only the next reaction card costs
    more. `noBlock` with `of` also says "vampires cannot block this action" (Daring the Dawn). *And one rule beside the names: the blocker's side counts what a term takes from the blocker.* Your client adds a person's
-   "allies get −1 intercept" to that person's stealth today, because the bots did not read the line. When v0.7.2 learnt to read it, both took the point, and each half's own test was green. We leave it to you until step 2.
+   "allies get −1 intercept" to that person's stealth today, because the bots did not read the line. When v0.7.2 learnt to read it, both took the point, and each half's own test was green. We leave it to you until step 3 (section 4).
 3. **Votes: the counter does for the sum, and not for who has spoken.** A poll is over when everybody has, so a bot waits for each of them. `p: 'vote'` with `kind: 'for'`,
    `'against'` or `'none'` ("no more from me"), `n`, and `by` when the votes are one minion's. A bot reads the vampire out of the number today and can name the wrong one (4.12).
 
 ### 9.2 One event that ends an action: `over`
 Our bot closes its record of an action on one of five sentences: *It resolves*, *Blocked. Combat begins.*, *… the action of VAMP ends …*, *VAMP's action ends
 unsuccessfully.* and *… has no effect …*. We would rather have one event, written by the acting side, whatever became of the action:
-`{ p: 'over', on, how, cost }`, with `how` in the words of `outcome` (part B, row 5): `resolved` `blocked` `ended` `never` `fizzled` `short`. It takes the place of `paid`, whose
+`{ p: 'over', on, how, cost }`, with `how` in the eight words of `outcome` (part B, row 5). It takes the place of `paid`, whose
 `cost` and `short` it carries. `end` keeps what it is for: which card ended it.
 
 ### 9.3 A No for every question, with the question it answers
@@ -175,7 +175,7 @@ action may have two (Hedonism; a second block after Form of Mist), and the cards
 ### 9.5 What lies on the table remembers how it was played
 `board` and `give` should carry one more key on a card: `as: { at, m, o, tg, x }`, as the play had it. Today `sup` says half of the level and `give` drops even that. A retainer works at
 the level it was employed at, for good (part A, section 1), and a card that was put at somebody (Priority Contract, 4.3) has to say at whom to one who joins late or
-loads the page again. A *contested* card lies face down, and then the wire takes its name away: nobody can see that the contest goes on, or with whom (part B, row 16).
+loads the page again. (A *contested* card lay face down here, and the wire took its name away. Section 2 has the better way: it is not sent face down.)
 
 ### 9.6 A refusal
 `{ p: 'refuse', on, re, why }`, with a code of the rules file as `why`. When a bot cannot take what somebody played ("one block attempt at a time") it says so in the

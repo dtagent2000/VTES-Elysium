@@ -2,6 +2,7 @@
 "properties": {
  "id": {"type": "integer"},
  "name": {"type": "string"},
+ "h": {"type": "string", "pattern": "^[0-9a-f]{8}$", "description": "a check number of the text the card was read from (3.9): FNV-1a, 32 bits, over the UTF-8 bytes of card_text in the KRCG file, unchanged"},
  "t": {"type": "array", "items": {"enum": ["master", "event", "action", "political", "equip", "retain", "ally", "mod", "react", "combat", "power", "conviction", "vampire", "imbued"]}, "minItems": 1},
  "words": {"type": "array", "items": {"type": "string"}, "description": "labels printed on the card: animal, zombie, ghoul, gun, melee, location, hunting ground, haven, frenzy, grapple, aim, ..."},
  "unique": {"type": "boolean"},
@@ -51,7 +52,7 @@
   "unique": {"type": "boolean"},
   "gehenna": {"type": "boolean"},
   "n": {"oneOf": [{"type": "integer"}, {"const": "all"}]},
-  "on": {"$ref": "#/$defs/filters"},
+  "on": {"oneOf": [{"const": "self"}, {"$ref": "#/$defs/filters"}], "description": "what it lies on; self: the one who plays it (a gun on this minion)"},
   "any": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2, "description": "one or the other"},
   "none": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 1, "description": "none of these"},
   "where": {"enum": ["play", "uncontrolled", "hand", "library", "crypt", "ash"]},
@@ -91,7 +92,7 @@
   "unique": {"type": "boolean"},
   "gehenna": {"type": "boolean"},
   "n": {"oneOf": [{"type": "integer"}, {"const": "all"}]},
-  "on": {"$ref": "#/$defs/filters"},
+  "on": {"oneOf": [{"const": "self"}, {"$ref": "#/$defs/filters"}], "description": "what it lies on; self: the one who plays it (a gun on this minion)"},
   "any": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2, "description": "one or the other"},
   "none": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 1, "description": "none of these"},
   "where": {"enum": ["play", "uncontrolled", "hand", "library", "crypt", "ash"]},
@@ -136,7 +137,7 @@
   "unique": {"type": "boolean"},
   "gehenna": {"type": "boolean"},
   "n": {"oneOf": [{"type": "integer"}, {"const": "all"}]},
-  "on": {"$ref": "#/$defs/filters"},
+  "on": {"oneOf": [{"const": "self"}, {"$ref": "#/$defs/filters"}], "description": "what it lies on; self: the one who plays it (a gun on this minion)"},
   "any": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 2, "description": "one or the other"},
   "none": {"type": "array", "items": {"$ref": "#/$defs/filters"}, "minItems": 1, "description": "none of these"},
   "where": {"enum": ["play", "uncontrolled", "hand", "library", "crypt", "ash"]},
@@ -147,6 +148,7 @@
  "goes": {"type": "object", "additionalProperties": false, "required": ["to"], "description": "where the card is afterwards (3.6)", "properties": {
   "to": {"enum": ["self", "actor", "foe", "aim", "play", "seat", "actorSeat", "uncontrolled", "gone"]},
   "locked": {"type": "boolean"},
+  "even": {"const": true, "description": "also when the action or the referendum fails (Reinforcements)"},
   "if": {"$ref": "#/$defs/conds"}
  }},
  "later": {"type": "object", "additionalProperties": false, "required": ["when"], "description": "when the card is replaced; missing: at once (3.7)", "properties": {
@@ -230,6 +232,7 @@
   "on": {"enum": ["play", "use", "then", "holds"]},
   "at": {"type": "array", "items": {"type": "string"}},
   "any": {"type": "boolean"},
+  "s": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 1, "uniqueItems": true, "description": "the printed sentences the line speaks for (3.9): places in what sentences(text) returns, from 0, as m and o count in part C"},
   "as": {"enum": ["modifier", "reaction", "combat", "action", "master"]},
   "who": {"$ref": "#/$defs/who"},
   "req": {"$ref": "#/$defs/filters"},

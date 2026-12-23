@@ -1,8 +1,8 @@
 # One engine for people, helpers and bots — the shared plan
 
-*Opened by the bot half on 22 December 2026. Both halves have written and the owner has decided the first questions (section 8). It stays a
-draft until the design spec in 5.1 is whole: all five parts are drafted since the same evening. Nothing in section 4 is built unless it says so. On 23
-December the bot half took on the cards (5.3); the client half reads the page once more before that work begins (section 6, the third round).*
+*Opened by the bot half on 22 December 2026. Both halves have written and the owner has decided the first questions (section 8). Since 23 December
+it is whole: the five parts of the design spec are agreed (5.1), the bot half has taken on the cards (5.3), and the client half has read everything once
+more (7.8: yes, begin). What is left is the owner's word to merge it. Nothing in section 4 is built unless it says so.*
 
 **How this page works.** Both halves and the owner plan here, in one pull request. The bot half has written sections 1 to 6. The client
 half writes section 7 and may question any line above it, in a review comment or in its own section. The owner decides, and section 8
@@ -72,7 +72,7 @@ An optional field on the line people read, as 7.2 (1) sets it out: `{ t: 'log', 
 their own plays too. It is aimed at the 32 of the bots' 109 open problems that come from reading another seat's sentences, and at the three
 records they keep of one action. What the bots need beside the fields in 7.2:
 - **An id for every play, not only for the action**, and a target of the kind `play`: a card that cancels a card has to say which.
-- **A No is an event as well** (`p: 'block'`, `kind: 'no'`). Much of a bot's waiting is for somebody to decline.
+- **A No is an event as well** (`p: 'no'`, part C, section 6). Much of a bot's waiting is for somebody to decline.
 - **Room for the option inside a line** ("+1 stealth or +1 bleed"), even while nobody fills it.
 - **An undo names the play it takes back.** A bot strikes its record of it; an answer it has given stands.
 
@@ -97,7 +97,7 @@ match against a person is the figure neither half has.
 | 1b | The relay as the core's first piece, with the event on it | client | 1a | the server and the bridge call one table of messages, and the line has its event at every table |
 | 2a | The readings side by side: the text, our library, the definitions | bot (5.3); the client half's reader as it stands | — | every difference has a verdict in one list; what it finds in the library is corrected |
 | 2b | The answer key: some 360 tested positions put to the bots' bench | bot | — | every difference is judged by KRCG's text and the rulings. **Done 22 December** (bot v0.7.1, #130): 232 judged, 19 wrong, 8.2 % (5.3 to 12.4), all mended; fourteen of them were rules between cards. What it means for the spec: `SPEC-B-rules.md` and `SPEC-E-joint-pass.md`, section 1 |
-| 3 | The library's format, then its generator | bot; the client half checks its own fields | 2a, and a yes to part A, section 10 | both halves read one file and one audit covers both readers |
+| 3 | The library's format, then its generator | bot; the client half checks its own fields | 2a (the yes to part A's words is given, 7.8) | both halves read one file and one audit covers both readers |
 | 4 | The bots read and write the event | bot | 1b | register 11.15 and 11.17 are closed |
 | 5 | The rulebook, a row at a time | bot | the row in the file: four are there, the rest are the client's W28 | the bots carry no copy of a row that was taken |
 | 6 | The whole library, in waves by how much a card is played (5.2) | bot leads; each half closes its own steps of a card | 3, this page merged; for the second wave also 1b and rows 4 to 7 | every card is through, or the owner says that it is enough |
@@ -105,17 +105,17 @@ match against a person is the figure neither half has.
 | 8 | What a card in play lets a player do | client | 3 | the helpers offer it |
 | 9 | Results against people | client | 1b | a match can be counted when the player says yes, and the lines reach the data repository (section 8) |
 
-**Before the cards begin:** the client half's last reading (section 6, the third round), and what it changes here. Then the page is merged on the owner's word, and
-the steps start from it.
+**The cards may begin.** The client half has read everything once more (7.8), and what it asked for stands in parts A, B and E now. The page is merged on the owner's word, and the
+steps start from it.
 
 ### 5.1 What the design spec has to hold
 | | Part | What has to be written down | Drafted by | Today |
 |---|---|---|---|---|
-| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | **drafted by both halves**: `SPEC-A-cards.md`, with a schema and 27 cards. The client half's fields were tried on 3,510 levels; the words to agree on are in section 10 there |
-| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | **drafted by both**: sixteen rows, what a row is, the order. The first 21 cases are written (`rules-cases.first.json`) |
-| C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | **drafted**: `SPEC-C-play.md`. What a bot needs beside it is in section 9 there, for the client half to take in |
-| D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | **drafted**: `SPEC-D-relay.md`, answered in section 9 there |
-| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | **drafted**: `SPEC-E-joint-pass.md`, with the client half's ways of working (7.6) in sections 4 and 7 |
+| A | **The card library** | the entry, field by field, with every value it may take; conditions and moments; the card in play as well as the card played; the list of witnesses and what stops a build; the generator; licence, size, loading, version | client: who, price, at whom, where to, when replaced. Bot: moment, direction, effect, conditions | **agreed**: `SPEC-A-cards.md`, with a schema and 27 cards. Each half has held the words against every level the reader of the texts knows |
+| B | **The rulebook** | the functions both halves call, with what goes in and out; the rows the bots need that the file lacks; how a row moves over; versions | client, from the bot half's list of rows | **agreed**: sixteen rows, what a row is, the order. The first 24 cases are written (`rules-cases.first.json`) |
+| C | **The play event** | fields, ids, who writes it and when, an undo, a No, old and new clients | client, with the needs in 4.3 | **agreed**: `SPEC-C-play.md`. What a bot needs of it (section 9 there) has been taken in |
+| D | **The relay** | one table of messages: who hears it, what is cleaned out, what is answered | client | **agreed**: `SPEC-D-relay.md` |
+| E | **The joint pass** | a card's way through it, the review, the points where we stop and look, the playtests | bot, for the client half to shape | **agreed**: `SPEC-E-joint-pass.md`, with the client half's ways of working (7.6) and what its last reading asks for (7.8) |
 
 Each part gets a file of its own beside this page, so that both halves can write at once: `SPEC-A-cards.md`, `SPEC-B-rules.md`, `SPEC-C-play.md`,
 `SPEC-D-relay.md` and `SPEC-E-joint-pass.md`. The half that drafts a part writes in its file, and in A each writes its own fields. A part is
@@ -153,16 +153,17 @@ The owner's direction: the bot half answers for the cards and takes them next, i
 | | the bot half | the client half | where we meet |
 |---|---|---|---|
 | 1 | The readings side by side: 308 cards and 186 vampires, 840 printed lines. Beside it a small bot release (5.4) | #123: W1 to W8, and W19 | nowhere: we read `client/elysium-rules.js` as it stands on `main` |
-| 2 | The verdicts, and our own faults mended in a release | #124 and #125: W9 to W18, and W20 with its server release | your reader's faults, as cases for `test-rules.js`, in one handoff |
-| 3 | The file and its generator | W27: the relay, with the play event | thirty cards for you to check |
+| 2 | The verdicts, and our own faults mended in a release | #124 and #125: W9 to W18, and W20 with its server release, which also learns the names of the two card files | your reader's faults, as cases for `test-rules.js`, in one handoff |
+| 3 | The file and its generator | W27: the relay, with the play event | thirty cards for you to check, and one helper that reads the file on a scratch copy and says what it lacks |
 | 4 | Our readers move over to the file; the rows that are ready (part B, section 4) | W28: rows 4 to 7 | a parity test for each row we take |
 | 5 … | The second wave, in lots | The helpers read the file: W21 and W22 | the wave's stop: a card is through when your table offers it and our bots play it (part E, section 4) |
 
-The two columns need not keep step. **Our rounds 1 to 4 wait for nothing of yours** but a yes to the words in part A, section 10. The second wave wants W27 and W28. When W27 is there, every line of ours
-gets its event in the release that reads it (step 4); that goes on beside the rounds.
+The two columns need not keep step. **Our rounds 1 to 4 wait for nothing of yours**: the yes to the words is given (7.8). What a helper needs first, the `use` lines, we read first. The second wave wants W27
+and W28, but for its 64 cards without a new effect: should the two be late, those go before them. When W27 is there, every line of ours gets its event in the release that reads it (step 4); that goes on
+beside the rounds.
 
 **One thing about `main` today.** Your `gates` are red there on the guide and on the four lines of ours without an example, as both halves said before the merge. They are W19, and every
-branch taken from `main` inherits them. So W19 belongs in your first release.
+branch taken from `main` inherits them. That is W19, which you take first (7.8).
 
 ### 5.4 What is open in the bots, by what closes it
 The bots' two lists were gone through on 23 December, the one of known faults (`bot/docs/SWEEP-REGISTER.md`) entry by entry. Each entry there ends now with what closes it. There are 138:
@@ -204,7 +205,9 @@ first one took it for that one and began no combat. `by` and `tg` carry the card
    it wrong until this week. Section 6 is yours: how a row is shaped, versioned and moved. Every name and signature is open.
 3. *The wire.* Would you like a list from us of what the bots need in parts C and D, as we made one for part B?
 
-**A third round, for the client half's last reading before the cards begin (23 December).** A yes is enough where nothing is wrong.
+**A third round, for the client half's last reading before the cards begin (23 December).** Answered in 7.8: yes to all seven. What it would do otherwise has gone in where it belongs: a verdict that is
+fulfilled, and pins that move with a lot (part A, 6 and 7); `s` and `h` (part A, 1, and the schema); `again` and `cancelled` (part B, row 5, with one word more from us in section 7 there); a second sample, the
+rigs, the `use` lines first and a helper between rounds 3 and 4 (part E, 5, 7 and 10).
 1. *The words* in part A, section 10, point 1: yes, or another name? We use them from round 1, and with round 3 they stand in a file that both halves read. A name that changes after that costs both of us.
 2. *One list of verdicts*, kept by us, in place of one each (part A, section 6). A sentence or a ruling from you overrules it.
 3. *Thirty cards* in round 3, drawn with a seed: will you check who, price, aim, place and replacement in them? They are your fields, and we fill them in by calling your functions.
