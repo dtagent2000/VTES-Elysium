@@ -976,6 +976,14 @@ test('a combat that is queued, a strike that cannot be dodged, an attempt that i
   st = play(T5, F.concat([[2,"Bela's strike cannot be dodged (Sniper Rifle)."]])); eq(st.act.fight.sure, { seat:2, name:'Bela', card:'Sniper Rifle' }); eq(play(T5, [[1,'Nana hunts.'],[2,"Bela's strike cannot be dodged (Sniper Rifle)."]]).act.fight, null, 'outside a combat it says nothing');
   st = play(T5, [[1,'Nana hunts.'],[2,'Bela attempts to block.'],[2,'Bela resigns the attempt to block (Iron Toll).']]); eq([st.act.step, st.act.att, who(st, T5)], ['block', null, 'block:2'], 'given up: the same Methuselah may try with another');
 });
+test('the acting seat says it of a Methuselah (bot v0.7.3): an attempt that is not taken up leaves the one that stands alone, and who has said nothing until now has declined to block', () => {
+  const N = T5.name, go = (...L) => { const st = play(T5, [[1,'Nana hunts.']].concat(L)); return [st.act.step, st.act.att && st.act.att.name, who(st, T5)]; }, no = (s, why) => [1, N[s]+' resigns the attempt to block ('+why+').'];
+  eq(go(no(2, 'no answer')), ['block', null, 'block:5'], 'the prey has said nothing: the predator is next'); eq(go(no(2, 'nothing to block with'), no(5, 'no answer')).slice(0, 2), ['open', null], 'and then nobody is left');
+  eq(go([2,'Bela attempts to block.'], no(5, 'one block attempt at a time')).slice(0, 2), ['attempt', 'Bela'], 'the attempt that stands goes on'); eq(go([2,'Bela attempts to block.'], no(5, 'no answer')).slice(0, 2), ['attempt', 'Bela'], 'also when the other one has declined');
+  eq(go([2,'Bela attempts to block.'], no(5, 'no answer'), [2,'Bela resigns the attempt to block (Iron Toll).'], [2, say('No block')]).slice(0, 2), ['open', null], 'whose No counts afterwards');
+  eq(go([2, say('Block!')], no(2, 'nothing to block with')), ['block', null, 'block:5'], 'a Block! that named nobody goes with it'); eq(go([1,'Someone resigns the attempt to block (no answer).']), ['block', null, 'block:2'], 'a name that no seat has says nothing'); eq(go(no(1, 'no answer')), ['block', null, 'block:2'], 'nor does its own');
+  eq(go([2,'Bela attempts to block.'], [3,'Cora resigns the attempt to block (Iron Toll).']).slice(0, 2), ['attempt', 'Bela'], 'and nobody gives up an attempt that is somebody else\u2019s');
+});
 test('a bot that shouts first and names its blocker by the card it plays: the name is learnt from that line [PROTOCOL section 12]', () => {
   const st = play(T5, [[1,'Nana hunts.'],[2, say('Block!')],[2,'Bela plays Eagle\u2019s Sight [AUS]: +1 intercept.']]); eq([st.act.step, st.act.att.name], ['attempt','Bela']);
   const u = play(T5, [[1,'Nana hunts.'],[2,'Tora attempts to block.'],[2,'Bela plays Eagle\u2019s Sight [AUS]: +1 intercept.']]); eq(u.act.att.name, 'Tora', 'one that has a name keeps it');

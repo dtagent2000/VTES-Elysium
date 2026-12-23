@@ -1093,7 +1093,7 @@ const RULES=(function(){
     [/^(.+?) rescues (.+?)['\u2019]s (.+?) from torpor \((?:.+? pays (\d+), .+? pays \d+\)\.$)?/, m=>Object.assign({ k:'act', kind:'rescueO', name:m[1], to:m[2], obj:m[3] }, +m[4] ? { tpay:+m[4] } : {})],      // tpay: the part of the price that the rescued one pays
     [/^(.+?)['\u2019]s queued combat (is over|does not take place) \(([^()]+)\)\.$/, m=>({ k:'queue', name:m[1], card:m[3], end:true })],
     [/^(.+?)['\u2019]s strike cannot be dodged \(([^()]+)\)\.$/, m=>({ k:'undodge', name:m[1], card:m[2] })],
-    [/^(.+?) resigns the attempt to block \(([^()]+)\)\.$/, m=>({ k:'withdraw', name:m[1], card:m[2] })],                          // its own choice: a toll it does not pay (bot v0.7.1's four)
+    [/^(.+?) resigns the attempt to block \(([^()]+)\)\.$/, m=>({ k:'withdraw', name:m[1], card:m[2] })],                          // its own choice: a toll it does not pay (bot v0.7.1's four). From the seat that acts it is a Methuselah's name (v0.7.3)
     [/^(.+?) commits diablerie!(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'diabO', name:m[1], tref:m[2]||null })],
     [/^(.+?) takes an undirected action\./, m=>({ k:'act', kind:'cardU', name:m[1] })],
     [/^(.+?) takes a card action\.(?: Target: (.+)\.)?$/, m=>({ k:'act', kind:'card', name:m[1], tref:m[2]||null })],
@@ -1319,7 +1319,9 @@ const RULES=(function(){
         if(a.att) return st;                                                                      // one attempt at a time
         a.att={ by, name:f.name||null, cid:f.cid||null }; a.step='attempt'; delete a.no[by];
         const k=a.order.indexOf(by); if(k>=0) a.at=k; note({ what:'attempt', name:f.name }); return st; }
-      case 'withdraw': if(live && a.att){ a.att=null; settle(a); } return st;
+      case 'withdraw': {                                                                          // the blocker's side gives its attempt up. Said by the acting seat the name is a Methuselah's (bot v0.7.3): their attempt was not taken up, for one at a time is made and the one that stands goes on, or they have said nothing until now and have declined
+        if(mine && f.card){ const s=seatNamed(T, f.name); if(!s || s===a.by || /^one block attempt/.test(f.card)) return st; a.no[s]=true; if(a.att && a.att.by===s) a.att=null; if(!a.att) settle(a); return st; }
+        if(live && a.att && (!f.card || a.att.by===by)){ a.att=null; settle(a); } return st; }
       case 'cancelBlock': if(live && a.att){ const t=a.att; a.att=null; a.tries++; a.failed=(a.failed||[]).concat([{ by:t.by, name:t.name||f.obj||null, cid:t.cid }]); settle(a); note({ what:'cancelBlock', card:f.card }); } return st;   // that minion cannot try again; another one of theirs may
       case 'verdict': {
         const early=live && a.step==='fight' ? (a.fight.via==='block' && a.fight.b.seat ? { by:a.fight.b.seat, name:a.fight.b.name, cid:a.fight.b.cid } : 0) : null;   // the counters went to combat ahead of this line
