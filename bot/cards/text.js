@@ -123,10 +123,21 @@ function cardFacts(card){
   if (/\brepresents an? (?:unique )?location\b|\bIn play, this is an? (?:unique )?location\b/.test(text)) words.add('location'); if (/\bthis is a unique location\b/.test(text)) o.unique = true;      // equipment that is a place while in play
   if (words.has('gun') || words.has('melee')) words.add('weapon'); if (words.size) o.words = [...words].sort(); if (card.burn_option) o.burnOption = true; return o;
 }
+/* a vampire's label sentences: what the crypt card says it is. "Camarilla Prince of Berlin:", "Sabbat. Black Hand:", "2 votes (titled)", "Tremere slave.", "[MERGED] Baron of New York." What a trait does stands in the rulebook and is written on no card */
+const TRAIT = { 'black hand': 'Black Hand', seraph: 'Seraph', 'red list': 'Red List', infernal: 'infernal', scarce: 'scarce', sterile: 'sterile', 'blood cursed': 'blood cursed', 'flight [flight]': 'flight', slave: 'slave' };
+function cryptFacts(card){
+  const o = {}, words = new Set(), titleOf = (s, to) => { let m; if ((m = /^(Prince|Baron|Archbishop) of (.+)$/i.exec(s))) to.title = { name: m[1].toLowerCase(), of: m[2].replace(/\bDC$/, 'D.C.') }; else if ((m = /^Imperator \((\d) votes\)$/.exec(s))) to.title = { name: 'imperator', votes: +m[1] }; else if ((m = /^(.+) (Justicar|Inner Circle)$/i.exec(s))) to.title = { name: m[2].toLowerCase(), of: m[1] }; else if (/^(primogen|bishop|priscus|cardinal|magaji|kholo|regent|imperator|liaison)$/i.test(s)) to.title = { name: s.toLowerCase() }; else return false; return true; };
+  const label = (s, to) => { s = s.replace(/^Advanced,? ?/, '').trim(); let m = /^(Camarilla|Sabbat|Independent|Anarch|Laibon)\b ?(.*)$/.exec(s); if (m){ const r = m[2]; if (r && !/^slave$/i.test(r) && !titleOf(r, to)){ const v = /^(.+) slave$/i.exec(r); if (!v) return false; words.add('slave'); to.serves = v[1]; } to.sect = m[1]; return true; } return titleOf(s, to); };
+  for (const line of String(card.card_text || '').split('\n')){ const merged = /^\s*\[MERGED\]/.test(line), to = merged ? (o.merged = o.merged || {}) : o; let s = line.replace(/^\s*\[MERGED\]\s*/, '');
+    for (let first = true; s; first = false){ const m = /^(.*?)(?:([:.])(?=\s|$)|$)\s*/.exec(s); let x = m[1].trim(); s = s.slice(m[0].length); let k;
+      if (!x){ if (!m[0]) break; continue; } if (first && label(x, to)) continue; if ((k = /^(.+) slave$/i.exec(x)) && x.split(' ').length <= 3){ words.add('slave'); o.serves = k[1]; continue; } if ((k = /^(.+) circle$/i.exec(x)) && x.split(' ').length <= 3){ o.circle = k[1]; continue; }
+      if (/^black hand seraph$/i.test(x)){ words.add('Black Hand'); words.add('Seraph'); continue; } if (TRAIT[x.toLowerCase()]){ words.add(TRAIT[x.toLowerCase()]); continue; } if (/^non-unique$| (?:is|are) not unique$/i.test(x)){ o.unique = false; continue; } if ((k = /^(?:\S.* (?:has|gets) )?(\d) votes? \(titled\)$/.exec(x))) to.title = { votes: +k[1] }; } if (merged && !Object.keys(to).length) delete o.merged; }
+  if (words.size) o.words = [...words].sort(); return o;
+}
 const COST = c => { const p = {}, v = k => c[k] === undefined || c[k] === '' || c[k] === null ? null : String(c[k]) === 'X' ? 'X' : +c[k]; for (const [k, w] of [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conv']]){ const x = v(k); if (x === 'X') p.x = w; else if (x) p[w] = x; } return p; };
 /* The sentences of a text and the places a play line speaks for: what stands above the levels and its own (part A, 3.9). Needs sentences() of 1.3.0. */
 function readText(R, card){
-  const t = card.card_text || '', crypt = (card.types || []).some(x => /Vampire|Imbued/.test(x)), out = { lines: [], unread: [], errs: [], card: crypt ? {} : cardFacts(card) };
+  const t = card.card_text || '', crypt = (card.types || []).some(x => /Vampire|Imbued/.test(x)), out = { lines: [], unread: [], errs: [], card: crypt ? cryptFacts(card) : cardFacts(card) };
   if (!crypt){ const p = playLines(R, card); out.lines = p.lines; out.errs = p.errs; }
   if (R.inPlay){ try { out.lines = out.lines.concat(R.inPlay(t, card.types || [], card.printed_name || card.name).map(l => normLine(l))); if (R.inPlayUnread) out.unread = R.inPlayUnread(t, card.types || [], card.printed_name || card.name); } catch (e){ out.errs.push('inPlay: ' + e.message); } }
   return out;

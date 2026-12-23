@@ -12,7 +12,10 @@ printed, so that a helper or a bot asks instead of guessing.
 { id, name, h, t: [types], words: [labels printed on it], unique, trifle, outOfTurn, body: { life, str, bleed }, lines: [ … ], ask: [ … ] }
 ```
 `id` is KRCG's. `h` is a check number of the text the card was read from (3.9). `words` are the labels a card prints about itself (animal, zombie, gun, melee, location, hunting ground, frenzy, grapple, aim).
-`body` is an ally's or a retainer's. The crypt stands in the same file with the same lines: `t: ['vampire']`, its printed numbers from KRCG.
+`body` is an ally's or a retainer's. The crypt stands in the same file with the same lines: `t: ['vampire']` or `['imbued']`; its clan, Disciplines, capacity and group come from KRCG. What its text says it *is* stands on the card *(23 December)*:
+`sect`, `title: { name, of, votes }` (`of` the city, or the clan of a justicar or of a member of the Inner Circle: what is contested; `votes` where the card prints them), `words` for its traits (Black Hand, Seraph, Red List,
+infernal, scarce, sterile, slave, blood cursed, flight), `serves` for the clan of a slave, `circle`, `unique: false`, and `merged: { sect, title }` for what it is instead while it is merged. **What a trait does is the rulebook's**
+(an infernal minion does not unlock as normal, one that is blood cursed cannot commit diablerie), so no line says it: the rules file does.
 
 **There are four kinds of line, and `on` says which.** This is where 98 of our levels went wrong: what a card in play lets somebody do was taken
 for what playing it does. The counts are zero-vtes's, over its 2,372 library cards.

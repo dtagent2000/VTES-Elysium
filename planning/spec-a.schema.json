@@ -4,15 +4,21 @@
  "name": {"type": "string"},
  "h": {"type": "string", "pattern": "^[0-9a-f]{8}$", "description": "a check number of the text the card was read from (3.9): FNV-1a, 32 bits, over the UTF-8 bytes of card_text in the KRCG file, unchanged"},
  "t": {"type": "array", "items": {"enum": ["master", "event", "action", "political", "equip", "retain", "ally", "mod", "react", "combat", "power", "conviction", "vampire", "imbued"]}, "minItems": 1},
- "words": {"type": "array", "items": {"type": "string"}, "description": "labels printed on the card: animal, zombie, ghoul, gun, melee, location, hunting ground, haven, frenzy, grapple, aim, ..."},
- "unique": {"type": "boolean"},
+ "words": {"type": "array", "items": {"type": "string"}, "description": "labels printed on the card: animal, zombie, ghoul, gun, melee, location, hunting ground, haven, frenzy, grapple, aim, ...; on a crypt card its traits: Black Hand, Seraph, Red List, infernal, scarce, sterile, slave, blood cursed, flight. What a trait does is the rulebook's, and no line says it"},
+ "unique": {"type": "boolean", "description": "a library card that prints it; a crypt card is unique, and says false when it is not"},
  "trifle": {"type": "boolean"},
  "outOfTurn": {"type": "boolean"}, "burnOption": {"type": "boolean", "description": "the burn option icon: a Methuselah who controls no minion that meets the card's requirement may discard it in any unlock phase and replace it, one a phase [rulebook:advanced-rules-burn-option]"},
  "body": {"$ref": "#/$defs/body"},
+ "sect": {"enum": ["Camarilla", "Sabbat", "Independent", "Anarch", "Laibon"], "description": "a crypt card's, as printed; clan, capacity, Disciplines and group come from KRCG"},
+ "title": {"$ref": "#/$defs/title"},
+ "serves": {"type": "string", "description": "the clan a slave serves"},
+ "circle": {"type": "string", "description": "a Blood Brother's circle"},
+ "merged": {"type": "object", "additionalProperties": false, "properties": {"sect": {"type": "string"}, "title": {"$ref": "#/$defs/title"}}, "description": "what it is instead while it is merged"},
  "lines": {"type": "array", "items": {"$ref": "#/$defs/line"}, "description": "empty: a vampire whose text says nothing a line would hold (a sect, a title)"},
  "ask": {"type": "array", "items": {"type": "string"}, "description": "facts two witnesses give differently and nobody has read yet, as \"line 2: when\": a reader asks the player instead of guessing"}
 },
 "$defs": {
+ "title": {"type": "object", "additionalProperties": false, "properties": {"name": {"enum": ["primogen", "prince", "justicar", "inner circle", "imperator", "baron", "bishop", "archbishop", "priscus", "cardinal", "regent", "magaji", "kholo"]}, "of": {"type": "string", "description": "the city, or the clan of a justicar or of a member of the Inner Circle: what is contested"}, "votes": {"type": "integer", "description": "only where the card prints them: 2 votes (titled)"}}},
  "body": {"type": "object", "additionalProperties": false, "properties": {
   "life": {"type": "integer"},
   "str": {"type": "integer"},
