@@ -10425,7 +10425,7 @@ async function connectWithRetry(client, tries = 30){
         u.board = [al, tp, unc]; u.unc = [unc]; u.hand = []; let terr = null;
         try { await u._playTurn(); } catch(e){ terr = e.message; }
         const logs = u.sent.filter(m => m.t === 'log').map(m => strip148(m.html));
-        ok(!terr && logs.some(l => /locks \[card\] to add 1 blood to an uncontrolled vampire/.test(l)), '148d Arcane Library locks in the influence phase of a real turn (v0.6.204: it was played and never used -- the phase never asked; ' + (terr || logs.filter(l => /Arcane|influence/i.test(l)).join(' | ')) + ')');
+        ok(!terr && logs.some(l => /locks Arcane Library to add 1 blood to an uncontrolled vampire/.test(l)), '148d Arcane Library locks in the influence phase of a real turn (v0.6.204: it was played and never used -- the phase never asked; ' + (terr || logs.filter(l => /Arcane|influence/i.test(l)).join(' | ')) + ')');
         const u2 = mk148('U2', 'tremere'); u2.pool = 10; u2.inf = 1; u2.cryptN = 0;
         const full = { id: 'f1', name: 'Lauren', kind: 'crypt', zone: 'uncontrolled', faceDown: true, locked: false, blood: 4, cap: 4 };
         u2.board = [full]; u2.unc = [full]; u2._infSaid = [];
