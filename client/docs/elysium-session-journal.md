@@ -8,6 +8,9 @@ Regelbokens rader stod i regelfilen sedan förmiddagen, och sidan hade kvar sina
 mitt i ett försök betalas, eller så ger man upp det. En bleed är en summa som räknas om varje gång något den hänger på ändras, och som får stå under noll på vägen. Två egna vampyrer som strider om en titel: den som blir kvar betalar ännu en gång. En titel är aldrig värd mindre än inget, men en vampyrs röster kan stå under noll. Inget får spelas efter en handling som ett kort har avslutat, men väl efter en som blockerades. Ett slag som inte
 går att undvika träffar den som undviker. Det regelansvarige har avgjort sedan 2023 blev 44 fall, och sju av raderna sade något annat i någon del. Det svåraste var inte reglerna utan minnet: en rad kan bara svara på det sidan har sett. Vem som har vaknat, vad som har betalats och vad varje del av en bleed hänger på sparas nu där det händer; vem som ägde en lånad minion sparas ännu inte, och därför är rad 14 kvar.
 
+En oberoende granskning hittade tolv saker och inget läckage, och nästan alla handlade om minnet igen. "It goes on" svarade på mer än det som frågades, och ett nytt bord mindes det gamla bordets svar, eftersom handlingarna numreras från 1 igen. Nu är svaret knutet till frågan, återställningen glömmer allt utan att räkna upp det, och ett block som kostar
+något är ett steg i Ångra med sitt pris. Eat the Rich och fyra justicarkort räknas, liksom ett slag som inte går att undvika när det är en person som spelar det. Var och en av granskarens böjda kopior som överlevde testerna fälls nu av ett.
+
 ## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.1, server srv-2.7.1, regelfilen 1.4.0)
 
 Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
