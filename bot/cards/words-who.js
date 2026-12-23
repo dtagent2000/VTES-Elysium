@@ -36,6 +36,7 @@ const at = f => (v, c) => IF({ at: typeof f === 'function' ? f(v, c) : f });
 /* the one a condition or a requirement on "the actor" speaks of */
 const forWhom = c => c.on === 'holds' && cond(c) && typeof c.toWhom === 'string' ? c.toWhom : 'Itself';
 const by = f => (v, c) => { const w = forWhom(c), F = of(v, f); return w !== 'Itself' ? is(w === 'Opponent' ? rival(c) : 'each', F) : !cond(c) && c.actor === 'ForOwnCombatant' ? { aim: F } : { by: F }; };      // 'give a Brujah you control 1 maneuver': the one who fights, whom the line is for
+const ofHost = f => (v, c) => !cond(c) && c.actor === 'Controller' ? is(c.host, of(v, f)) : by(f)(v, c);      // 'lock as an action directed at this Lasombra is announced': you use it, the Lasombra is the bearer
 /* a filter no key says, on the one who plays or uses it; as a condition it is a text */
 const byLeft = (t, f) => (v, c) => { const w = of(v, t); return cond(c) ? T(w) : { by: Object.assign({}, f, { left: w }) }; };
 /* the minion a word speaks of, by name: the one who plays or uses the line; the card's own where a Methuselah uses it or a thing happens by itself */
@@ -52,7 +53,7 @@ const GIVES = { AddStealth: 'stealth', ReduceStealth: 'stealth', ReduceStealthTo
 function gives(c){ const m = mode(c); if (!m || c.on !== 'use' || m.target || (m.windows || []).some(w => /^(ActionAfterResolution|ActionAsAnnounced|ReactionAsAnnounced)$/.test(w)) || /^(ActingMinion|ActingCandidate|ActingOrReactingMinion)$/.test(c.actor) || (m.requires || []).some(r => /^(ActingIsHost|ActorActing)$/.test(head(r)))) return null; const W = effects(c).filter(e => GIVES[e] !== undefined); return W.length ? W.map(e => GIVES[e]).filter(Boolean) : null; }
 const toAim = (c, W) => ({ _fx: Object.assign({}, c.L._fx, ...W.map(w => ({ [w]: Object.assign({}, (c.L._fx || {})[w], { to: 'aim' }) }))) });
 const acting = f => (v, c) => { const F = of(v, f), W = gives(c); return W ? Object.assign({ aim: Object.assign({ kind: 'minion' }, F) }, W.length ? toAim(c, W) : {}) : is('actor', F); };
-const attempting = f => (v, c) => { const F = of(v, f); return effects(c).includes('AttemptingIntercept') ? { aim: Object.assign({ kind: 'minion' }, F) } : is('blocker', F); };
+const attempting = f => (v, c) => { const F = of(v, f); return !effects(c).some(e => /^AttemptingIntercept/.test(e)) ? is('blocker', F) : mode(c).target ? Object.assign(is('blocker', F), { _fx: Object.assign({}, c.L._fx, { intercept: { to: 'blocker' } }) }) : { aim: Object.assign({ kind: 'minion' }, F) }; };      // 'lock a ready Caitiff you control to give another vampire +1 intercept': the aim is the Caitiff
 const blocker = f => v => is('blocker', of(v, f));
 /* what a requirement says of an effect of the line */
 const onFx = (word, o) => (v, c) => ({ _fx: Object.assign({}, c.L._fx, { [word]: Object.assign({}, (c.L._fx || {})[word], o) }) });
@@ -168,10 +169,10 @@ const Requirement = {
   ActorIsHost: (v, c) => ({ who: { is: c.host } }),
   ActingIsHost: (v, c) => Object.assign(/^Acting/.test(c.actor) ? { who: { is: c.host } } : {}, silent(c) ? {} : is(c.host, { acting: true })),
   HostActing: is('bearer', { acting: true }),
-  HostVampire: by({ kind: 'vampire' }),
+  HostVampire: ofHost({ kind: 'vampire' }),
   HostAlly: by({ kind: 'ally' }),
-  HostClan: by(v => ({ clans: [v] })),
-  HostSect: by(v => ({ sects: sects(v) })),
+  HostClan: ofHost(v => ({ clans: [v] })),
+  HostSect: ofHost(v => ({ sects: sects(v) })),
   HostDiscipline: by(v => ({ disc: v })),
   HostHolds: by(v => ({ has: [{ named: held(v), n: 1 }] })),
   HostHoldsUnlocked: by(v => ({ has: [{ named: held(v[0]), n: v[1] }] })),
@@ -199,7 +200,7 @@ const Requirement = {
 
   // what a card in play lets another minion, or another Methuselah, do with it (ACTOR.Methuselah of defs.js reads these two as well)
   OthersControlThisCard: { by: { side: 'others' } },
-  YouControlThisCard: (v, c) => c.actor === 'Methuselah' || ((mode(c) || {}).requires || []).includes('ActingIsBy') ? NONE : { by: { side: 'mine' } },
+  YouControlThisCard: (v, c) => /^(Methuselah|Controller)$/.test(c.actor) || ((mode(c) || {}).requires || []).includes('ActingIsBy') ? NONE : { by: { side: 'mine' } },
   NotHost: { by: { other: true } },
 
   // the acting minion
@@ -267,7 +268,7 @@ const Requirement = {
   AttemptingBlackHand: attempting({ words: ['Black Hand'] }),
   AttemptingNotHost: attempting({ other: true }),
   AttemptingOfActorsMasterClan: attempting({ kind: 'vampire', left: 'to whom this vampire is enslaved' }),
-  YourAttemptNeedsIntercept: { when: 'attempt', aim: { kind: 'minion', side: 'mine' } },
+  YourAttemptNeedsIntercept: (v, c) => Object.assign({ when: 'attempt' }, ((mode(c) || {}).requires || []).includes('HostAttempting') ? {} : attempting({ side: 'mine' })(v, c)),                      // the card's own minion attempts: 'once each action, Larry can burn 1 blood to get +1 intercept'
   OthersAttemptNeedsIntercept: { when: 'attempt', aim: { kind: 'minion', side: 'others' } },
   AnyAttemptNeedsIntercept: { when: 'attempt', aim: { kind: 'minion' } },
   BlockerYours: blocker({ side: 'mine' }),
@@ -479,7 +480,7 @@ const Requirement = {
   ActorWithout: (v, c) => onlyOne(v, c, 'minion', ((mode(c) || {}).requires || []).filter(r => /^(ActorWithout|ActorFollowsNoPath)$/.test(head(r)))),
   ActorFollowsNoPath: { there: { one: { kind: 'vampire' }, of: 'path' } },
   OwnTurn: (v, c) => c.actor === 'Methuselah' ? NONE : /^(Controller|Host.*)$/.test(c.actor) ? { whose: 'mine' } : T('in a turn of their own'),      // any Methuselah's own turn: ACTOR.Methuselah says it
-  OwnMinionPhase: (v, c) => c.actor === 'Methuselah' ? { when: 'minion', whose: 'any' } : { when: 'minion', whose: 'mine' },
+  OwnMinionPhase: (v, c) => Object.assign({ when: 'minion' }, c.on === 'use' && c.actor === 'Methuselah' ? { whose: 'any', who: { side: 'whose' } } : { whose: /Predator$/.test(c.actor) ? 'predator' : /Prey$/.test(c.actor) ? 'prey' : 'mine' }),
   OthersMinionPhase: { when: 'minion', whose: 'others' },
   InMasterPhase: { when: 'master', whose: 'any' },
   InOwnInfluencePhase: { whose: 'mine', if: { text: 'during your influence phase' } },                  // 'as New Blood enters play during your influence phase': the moment is that he enters
@@ -733,12 +734,14 @@ const SAYS = {
 };
 for (const k of Object.keys(SAYS)) Requirement[k] = T(SAYS[k]);
 /* checks of their engine that no card prints: what the price, the window or the card itself says already; that what the text names, chooses or takes is there at all; that the one who plays it is able to */
-('CardUnlocked HostBloodAtLeast HostConvictionAtLeast ActorBloodAtLeast PoolAtLeast LibraryAtLeast CryptNotEmpty DamagePending MasterPhaseActionLeft DiscardPhaseActionLeft ActorMayUseEquipment NotOwnTurn CanAttemptBlock NoBlockAttempt '
+('CardUnlocked HostBloodAtLeast HostConvictionAtLeast ActorBloodAtLeast PoolAtLeast LibraryAtLeast CryptNotEmpty DamagePending MasterPhaseActionLeft DiscardPhaseActionLeft ActorMayUseEquipment CanAttemptBlock NoBlockAttempt '
   + 'ActionCardToAsh ActionNotFailed ActorHasSuperior ActorMayBlockActing ActorMayEquipStored ActorStayedReady ActorUnprintedCircle AllyInAnyAsh AnarchCardInAshAndHand AshAtLeast AshHasAlly AshPickInAnyAsh BlackHandVampireInPlay BledCryptNotEmpty BledLibraryNotEmpty BledSeatInGame BleedTargetAshAtLeast '
   + 'BurnedAllyInAnyAsh CanAttemptBlockAnyone CanAttemptBlockLocked CardLocked ChosenCardInPlay ChosenInPlay ContestsACard ControlsCardWith ControlsLockedInfernal ControlsReadyOfSect ControlsReadyVampires CopiesInPlayAtLeast DiablerieStrikeRound DirectedHandNotEmpty EffectNormalDamagePending '
   + 'HandHas HandHasStoredCopy HandNotEmpty HostAttempting HostBloodAtLeastPlayedCost HostControllerPoolAtLeast HostInterceptWouldBeNeeded HostMayReact HostMayWake HostOutOfPlay LifeAtLeast LookedLibraryNotEmpty MinionInAnyAsh NoCombatEndsStrike NoGreatBeastControlled NoQueuedCombat NoSlaveInstead NoSlaveTookCombat '
   + 'NotActingMethuselah NotContinued NotInDamageResolution OutOfTurnMasterLeft OwnActionCardToAsh OwnAshHas OwnAshNotEmpty OwnAshVampire OwnReadyClanWithBlood OwnUncontrolledVampire PoliticalCardToAsh PreyAshAnyNotEmpty PreyAshHasPair PreyAshNotEmpty PreyHasUncontrolled PreySlotAffordable PreyUncontrolledHasBlood '
   + 'SourceHeldWhenBlocking StoreNotEmpty UncontrolledAtLeast UniqueVampireInAnyAsh').split(' ').forEach(k => { Requirement[k] = NONE; });
+
+Requirement.NotOwnTurn = (v, c) => c.on === 'use' || c.actor !== 'Methuselah' ? { whose: 'others' } : NONE;                             // 'not usable during your own turn' (Power of All), 'any other Methuselah\'s unlock phase' (Shahid); a master says it with 'out-of-turn'
 
 /* ---- a disjunction ---- each alternative is read by the same rows. When all of them speak of one thing (the one who plays it, one minion, the kind of action, the card played) that is said; else
    it is one condition in the card's words, and a card that is not on the list below counts as a word without a row */
