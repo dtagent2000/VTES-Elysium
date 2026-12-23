@@ -66,6 +66,7 @@ const FILES = [
   { url: '/', file: 'elysium-vtes-bord.html', need: true },
   { url: '/elysium-bot.js', file: 'elysium-bot.js' },
   { url: '/elysium-cardfx.json', file: 'elysium-cardfx.json' },
+  { url: '/elysium-cards.json', file: 'elysium-cards.json' },
   { url: '/elysium-twd-profile.json', file: 'elysium-twd-profile.json' },
   { url: '/elysium-twd-archetypes.json', file: 'elysium-twd-archetypes.json' }
 ];
