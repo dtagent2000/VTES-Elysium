@@ -19,11 +19,12 @@ const { J, isObj, schemaCheck } = L;
 const VERDICTS = path.join(__dirname, 'verdicts.json');
 
 const hasAlt = v => isObj(v) ? !!v['?'] || Object.values(v).some(hasAlt) : Array.isArray(v) ? v.some(hasAlt) : false;
+const lone = x => (x.ones || []).filter(f => !(x.line.on === 'play' && f === 'when') && !(f === 'dir' && !x.line.dir));      // the moment of a play and "no Ⓓ" have one witness by the way the readers are built: no reason to look twice
 function show(card, V, raw, wave, R){
   const tags = [].concat((V.disciplines || []).map(d => '[' + d + ']'), V.clans || [], V.path ? ['Path: ' + V.path] : []), cost = [['blood_cost', 'blood'], ['pool_cost', 'pool'], ['conviction_cost', 'conviction'], ['capacity', 'capacity']].filter(([k]) => V[k] !== undefined && V[k] !== null && V[k] !== '').map(([k, w]) => w + ' ' + V[k]);
   const S = raw.sentences || String(card.text).split('\n'), out = ['## ' + card.id + ' ' + card.name + ' · ' + card.types.join('/') + (tags.length ? ' · ' + tags.join(' ') : '') + (cost.length ? ' · ' + cost.join(', ') : '') + ' · wave ' + wave];
   S.forEach((s, i) => out.push(i + '  ' + s.replace(/\n/g, ' / '))); if ((card.rulings || []).length) out.push('rulings', ...card.rulings.map(r => '- ' + r.text.replace(/\s+/g, ' ')));
-  if (Object.keys(raw.head).length) out.push('head ' + JSON.stringify(raw.head)); raw.lines.forEach((x, i) => out.push('#' + i + ' ' + JSON.stringify(x.line) + (x.solo ? '   ~ the whole line' : x.ones && x.ones.length ? '   ~ ' + x.ones.join(', ') : ''))); if (!raw.lines.length) out.push('(no line)'); return out.join('\n') + '\n';
+  if (Object.keys(raw.head).length) out.push('head ' + JSON.stringify(raw.head)); raw.lines.forEach((x, i) => out.push('#' + i + ' ' + JSON.stringify(x.line) + (x.solo ? '   ~ the whole line' : lone(x).length ? '   ~ ' + lone(x).join(', ') : ''))); if (!raw.lines.length) out.push('(no line)'); return out.join('\n') + '\n';
 }
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t = (t + Math.imul(t ^ (t >>> 7), t | 61)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function sheets(o){
