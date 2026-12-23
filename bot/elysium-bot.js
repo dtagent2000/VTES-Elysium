@@ -6944,9 +6944,13 @@ class Bot {
     const lost = this._stealLand(v, n);   // my strike is already resolved (and it was neither a dodge nor combat ends): the steal lands now
     this.o.log('combat (' + v.name + '): ' + who + ' steals ' + lost + ' blood (' + via + ', not damage' + (r && r.stealNet ? '; both steals resolve together' : '') + ')'); this.push();
   }
+  _stealPaid(v){                     // v0.7.3: they paid for their own strike after I had read what they hold, and only what is left moves [rulebook:steal-blood]. Before two steals are resolved together (_stealLand), or at my strike's resolution
+    const r = this._rnd; if(!r || r.stealNet || r.stealDone || !(r.stole | 0) || r.stealBase == null || !isFinite(r.stealAvail)) return;
+    const paid = this._oppPaid(e => e.seq > r.stealSeq); if(!paid) return; r.stealPaid = paid; r.stealSeq = this.ev.seq; r.stealAvail = Math.max(0, r.stealAvail - paid); const take = Math.min(r.stole, r.stealAvail); if(take === r.stole) return;
+    r.stole = take; v.blood = Math.min(this._v5Cap(v), r.stealBase + take); this._stealGain = Math.max(0, v.blood - r.stealBase); this.o.log('combat (' + v.name + '): they paid ' + paid + ' blood for their strike -- my steal takes ' + take); }
   _stealLand(v, n){                  // their steal lands on my vampire -- returns the blood it takes. v0.6.202 (play-test 14 Oct, point 19): when I stole THIS round too, both steals resolve simultaneously -- "blood amounts are adjusted by the total of gain and loss and no blood wear off" [ANK 20200123] [LSJ 20041027]: from my blood before my steal, + what I take (their own gain counts toward what they hold, so a steal limited by their blood takes up to that plus theirs) - what they take, and only the NET is held to capacity. The old order drained my gain at capacity first and then paid theirs (5/6, both Theft [THA]: 7 -> 6 -> 4 instead of 5).
-    const r = this._rnd;
-    if(r && (r.stole | 0) > 0 && r.stealBase != null && !r.stealDone){   // stealDone: my strike's resolution is past -- a steal line that comes later (a lost-line safety net) must not rewrite blood the damage already moved
+    const r = this._rnd; this._stealPaid(v);
+    if(r && ((r.stole | 0) > 0 || r.stealPaid) && r.stealBase != null && !r.stealDone){   // stealDone: my strike's resolution is past -- a steal line that comes later (a lost-line safety net) must not rewrite blood the damage already moved
       const take = ((r.stealN | 0) > (r.stole | 0) && isFinite(r.stealAvail)) ? Math.min(r.stealN | 0, Math.max(0, r.stealAvail | 0) + (n | 0)) : (r.stole | 0);
       const gross = (r.stealBase | 0) + take, lost = Math.min(n | 0, gross);
       const cap = r.stealCap != null ? (r.stealCap | 0) : (v.cap | 0);
@@ -10971,8 +10975,7 @@ class Bot {
       this.o.log('combat (' + myVamp.name + '): ' + ((opp && opp.vamp) || 'the opponent') + ' ends combat -- it resolves first; my strike never lands');
       return { oppEnded: true };
     }
-    if(steal && this._rnd && this._rnd.stole && isFinite(this._rnd.stealAvail)){ const r = this._rnd, paid = this._oppPaid(e => e.seq > r.stealSeq), take = Math.max(0, Math.min(r.stole, r.stealAvail - paid));   // v0.7.3: they paid for their own strike after I had read what they hold, and only what is left moves [rulebook:steal-blood]
-      if(paid) r.stealAvail -= paid; if(take < r.stole){ myVamp.blood = Math.min(this._v5Cap(myVamp), r.stealBase + take); this._stealGain = Math.max(0, myVamp.blood - r.stealBase); r.stole = take; this.o.log('combat (' + myVamp.name + '): they paid ' + paid + ' blood for their strike -- my steal takes ' + take); } }
+    if(steal) this._stealPaid(myVamp);
     this._stealSettle(myVamp, null);   // v0.6.196: my strike is resolved and it was not a dodge or combat ends -- a steal they declared first lands now
     if(this._rnd && this._rnd.stealNet && steal && strikeLine.includes(steal.name)) strikeLine = myVamp.name + ' strikes with ' + steal.name + ' for 0 (steals ' + (this._rnd.stole | 0) + ' blood; both steals resolve together' + (this._rnd.stealDrain ? ', ' + this._rnd.stealDrain + ' drains off at capacity ' + (myVamp.cap | 0) : ', nothing drains off') + ')';   // v0.6.202 (point 19): the drain my strike line announced was computed before their steal
     if(opp && opp.vamp) this._learnOpp(opp.vamp);   // v0.6.163 (serie-cmb10): the certain hook -- the strike I just received names my opponent (11 of ~340 round-1 rows still had none: the name-keyed stash paths hand over a stashed strike without passing _stashAccept again)
