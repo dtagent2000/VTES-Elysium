@@ -168,8 +168,10 @@ there (695 tests, and the hand in the open). `test-loopback.js` runs real pages 
    CI red); the list is every root file of ours (`releaseFiles`), so a new launcher joins it by itself.
 6. **The watchdog** (`served-check.js`): a new file the server hands out joins `FILES` with the root file it must be a
    version of, and `test-served-check.js` gets a line for it. Run it by hand against any server:
-   `node served-check.js --base http://127.0.0.1:8123 --repo .. --ref HEAD` (exit 0 / 1 / 2). A served file must be
-   byte-identical to the release -- a server that rewrites what it sends (a nonce, an injected tag) breaks it.
+   `node served-check.js --base http://127.0.0.1:8123 --repo .. --ref HEAD` (exit 0 current, 1 unknown, 2 could not check,
+   3 behind or mixed for longer than `--grace` days). A served file must be byte-identical to the release -- a server
+   that rewrites what it sends (a nonce, an injected tag) breaks it. Which of the four answers a set gets is decided
+   against `main`'s own line (its first parents), so a new case goes into the test's little repository, not into ours.
 
 ## Add a table-state verb (store + relay + late-join replay + snapshot) — v2.6.139 (`botcfg`), the pattern `tally` started
 A piece of state the whole TABLE shares (the bot tempo, the resolver counters) needs five places, and missing one is silent:
@@ -237,8 +239,14 @@ A full game in a real browser, one human against the bots, recorded and measured
 
 ## The gates in CI — v2.6.165 (`.github/workflows/client-gates.yml`)
 
-1. **What runs:** on every PR and every push to `main` that touches `client/` or a root file we release (the client,
-   the server, `START-HERE.html`, the host guide, `start-*`) or the root `LICENSE` (23 Nov 2026), plus `workflow_dispatch` for any branch: the bot bundle
+1. **What runs:** every PR reports the check `client-gates` (since 23 Dec 2026, so that it can be required on `main`): the
+   first job looks at the paths, the gates run for every path that is not the bot half's (`bot/`, `.claude/`, the bundle at
+   the root, `bot-gates.yml`) or shared, and the last job is green when both agree. A PR that touches none of ours but
+   something both halves share (`README.md`, `LICENSE`, the root `CLAUDE.md`, `planning/`) gets the
+   name scan and `check-versions.js` alone. A push to `main` on our paths and `workflow_dispatch` run everything, under another
+   name (`client-gates (not a pull request)`): a hand run on a PR's branch tests it without `main` and without the scan, and must
+   not answer for the PR's own check. **A PR whose base is changed starts no run** (a stacked one that is moved to `main`): its
+   green belongs to the old base, so close it and open it again. The gates: the bot bundle
    copied from the root beside the suite, then `check-versions.js`, the dispatch suite, the protocol lint, the client
    suite, the canary, the error endpoint, the soak `--control`, the served-bytes watchdog test (`test-served-check.js`,
    v2.6.173), both `embed-help --check` and B1 (split and build in `$RUNNER_TEMP` via `SPLIT_SRC` / `SPLIT_OUT`, then

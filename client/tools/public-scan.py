@@ -74,7 +74,7 @@ SELF = {'client/tools/public-scan.py'}                # its own word list and te
 
 
 def owned(path):
-    return path.startswith('client/') or path in MAIN_ROOT or path.startswith('start-')
+    return path.startswith('client/') or path in MAIN_ROOT or path.startswith(('start-', 'planning/'))   # planning/: written by both halves (23 Dec 2026), so both may read it
 
 
 def sha(s):
