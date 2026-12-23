@@ -1,7 +1,7 @@
 # SPEC A — the card library
 
-*Draft of 22 December 2026: section 3 by the client half, the rest by the bot half, and each may question any line of the other's. The format also stands as a
-schema (`spec-a.schema.json`), and 27 cards are written in it (`spec-a.examples.json`). Nothing here is built.*
+*Written on 22 December 2026, section 3 by the client half, the rest by the bot half; built on the 23rd. The file is `bot/elysium-cards.json` (`.js` for a page): all 4,212 cards of the library and the crypt, 8,154 lines, every card read whole at least twice against
+its text and its rulings (section 6). The format also stands as a schema (`spec-a.schema.json`), and 27 cards are written out in `spec-a.examples.json`. Each half may question any line of the other's.*
 
 **In short.** One file, one entry per printed line. A line says who may do what, when, at what price and to whom, and then what comes of it. What
 comes of it is said in **forty words**, where our library has 264 keys today. A sentence that no word fits stands in the entry as it is
@@ -43,7 +43,7 @@ Only on lines that are an action, played or used.
 - `st` is the stealth the action starts with, as a total: 0 for a bleed, 1 for "+1 stealth action" and for the rulebook's undirected actions.
 - `dir`: is it directed? The Ⓓ on a card is a reminder; an action is directed when it targets another Methuselah or what another Methuselah controls, a hand, a library, a crypt and an uncontrolled region among them, an ash heap never
   [rulebook:who-may-attempt-to-block] [advanced:3.1.5]. So `true`: at another Methuselah, whoever plays it (a bleed, "your prey burns 1 pool", a minion of theirs); `false`: undirected; **`'aim'`**: directed when what it is aimed at is somebody else's, undirected
-  when it is one's own ("Unlock a younger vampire", "Ⓓ Burn a location"): 350 lines, worked out by the generator from the filters (`lines.js`, `directed`); `'never'`: undirected, whoever controls it, as printed (Shattering [dem]). An action with several targets is
+  when it is one's own ("Unlock a younger vampire", "Ⓓ Burn a location"), worked out by the generator from the filters (`lines.js`, `directed`). On a line of a card in play that has no `aim` it speaks of the card itself ("Minions can burn this card"): directed at whoever controls the card [LSJ 19990812], 154 lines; `'never'`: undirected, whoever controls it, as printed (Shattering [dem]). An action with several targets is
   directed at every Methuselah who controls one. It belongs to the line and never to the card.
 
 ### 2.2 The moment: `when`
@@ -58,6 +58,9 @@ On a `play` line without `when` the moment is the type's own: an action card in 
 | a combat | `beforeRange` `range` `beforeStrikes` `strike` `more` (additional strikes) `prevent` `press` `roundEnd` `combatEnd`, and `combat` for any time in it |
 | the table | `asPlayed`: as somebody's card is played, which is when it can be canceled · `played`: after it has been played, and replaced ("after any Methuselah plays a Gehenna card") · `bloodhunt`: while a blood hunt is called, from the diablerie to its referendum's result · `enter` · `leave`: a minion or a card is about to leave · `oust` · `turnEnd`: at the end of the turn, after the discard phase |
 | a card in play | `any`: whenever the word is theirs, or as soon as it is so ("burn this card if it has no blood") |
+
+**A phase is any time in it when the word is theirs**, in the middle of an action or a referendum too ("During your minion phase, Nu can burn 1 blood to unlock" [LSJ 20020309]); the conditions `start` and `end` narrow it to its first and its last moment. **"When this vampire successfully bleeds"** is `resolve` and not
+`after`: it comes with the resolution, and what is played "after resolution" comes after it [LSJ 20020528] [ANK 20190113].
 
 Stealth and intercept are played at `attempt`, by the side that is behind; that is the rulebook's (`RULES.behind`) and is not written on each card.
 `early: true` is the printed exception ("even if stealth is not yet needed").
@@ -106,7 +109,7 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
   bounds, `{ upTo: -2 }` burns up to 2. X + 1 is two effects, `'X'` and 1; 2X is `{ n: 2, per: 'X' }`. **`per` is a measure**, as are `xIs` and the two sides of `cmp`: `'counter'` (on this card), `'point'` (allocated), `'X'`, `'bleed'`, `'seats'` (Methuselahs in the game); `{ of, who }`: the `blood`,
   `life`, `capacity` (of an ally what it costs), `cost`, `pool`, `strength`, `stealth`, `intercept`, `votes`, `hand`, `vp`, `counter` (with `name`, `mine`), `damage` (that one has inflicted this round), `lost` (to damage), `lacks` (blood to its capacity, life to its starting life), `stolen` or `moved` (by the effect before) of
   somebody; `bled` (the pool the bleed took), `room` (cards a hand lacks to its size); or `{ count: filters }`: how many like that; with `times`, `plus` and `minus` (another measure), `coin` on a cost (its pool or its blood alone) and `even` on damage (prevented or not). `'margin'` is the votes by which the referendum passed. **`one`, in an amount, is the one the
-  effect reaches**: "each Methuselah burns 1 pool for each minion they control" counts `{ kind: 'minion', side: 'one' }`. `each: 2` beside `per`: for each 2 of them, `up: true`: rounded up. `set: 0` instead of `n` puts it at that value, and `max` is a ceiling ("to a maximum of 3").
+  effect reaches**: "each Methuselah burns 1 pool for each minion they control" counts `{ kind: 'minion', side: 'one' }`. `each: 2` beside `per`: for each 2 of them, `up: true`: rounded up. `set: 0` instead of `n` puts it at that value (stealth or intercept that is below 0 already stays where it is [LSJ 20021211]), and `max` is a ceiling ("to a maximum of 3").
 - `to`: whom or what it reaches. `self` (the minion that plays or uses it), `bearer`, `card` (this card), `actor`, `blocker`,
   `foe` (the opposing minion), `aim` (what the line's `aim` named), `target` (the Methuselah the action is directed at), `me`, `prey`, `predator`,
   `owner`, `each`, or filters. For a card in play also `bearerSeat` and `whose` (section 4), `chosen` (what was chosen when the card was played, and the table remembers: Baleful Doll) and `player` (the minion that played it:
@@ -114,7 +117,7 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
   build stops without it. That is where a table books a card on the wrong minion most easily (the client half's 7.5).
 - `for`: how long. `strike`, `round`, `combat`, `attempt` (to block), `action`, `referendum`, `nextAction` (until the end of the next one), `turn`, `nextTurn`, `unlock`, `master`, `discard` (until the next phase of that kind of whoever it is on, or controls it),
   `play` (as long as the card is in play), `game`. When
-  nothing is said, stealth, intercept and bleed last the action, strength the combat, votes the referendum, and everything else happens once.
+  nothing is said, stealth, intercept and bleed last the action, strength the combat, votes the referendum, and everything else happens once. What somebody becomes (`is`) and a level he gains are for good, and the generator writes `game` where the card does not go on saying it.
 - `when`: only where it differs from the line's own moment.
 - `pay`: a price for this effect alone ("they can burn 1 blood to …"). `opt: true`: "can". `lim`: how often this effect alone.
 - `by`: who decides on it and pays for it, when that is not the one who uses the line ("the opposing minion's controller can discard two combat cards to cancel this card": `by: 'foe'`, with `opt` and `pay`).
@@ -127,6 +130,8 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
   printed as not aggravated.
 - **An effect on the action lasts until the action ends**, also when it goes on after a block, and what a block gives comes again at a second block
   ([RTR 19941109], [LSJ 20010814-2]). The rulebook file keeps that, not the card.
+- **What a line with a `strike` does to the `foe` is part of that strike, its card on him included, and a dodge stops all of it** [rulebook:dodge] [advanced:4.6.1]. `dodged: false` stands only where it is not evident: on an effect that comes later, on one's own side, or from a card that adds to a strike. What it does to the
+  striker happens all the same [advanced:4.6.2]. `sure: true`: it cannot be dodged.
 - `or: [ { fx }, { fx } ]` on the line: "+1 stealth or +1 bleed", "maneuver or press". The play event names which was taken. On a `then` line the one it falls on chooses, unless an effect says `by`.
 - A maneuver, a press, an additional strike and a strike are the player's to take or leave: `opt` is not written on them. **On a `then` line they are not**: "gets an additional strike each round", "a press (mandatory)" without the word optional have to be used [LSJ 20051016] [advanced:1.1.1], and `opt: true` there says that
   one of them may be left. On a play line `{ do: 'must', of: 'press' }` beside the press says the same (Save Face).
@@ -171,7 +176,7 @@ own. The last column says how many keys a word takes over, and the commonest of 
 | `diab` | commits diablerie on `to` | new: Amaranth |
 | `vp` | victory points | new: Life Boon, Gambit Accepted |
 | `rescue` | leaves torpor | 2: `rescueTorpor`, `rescue` |
-| `put` | a card or a minion goes somewhere: `of` what, `to` where | 7: `attach`, `fetchEquip`, `strikeAttach`, `employAnimal` … |
+| `put` | a card or a minion goes somewhere: `of` what, `to` where. A library card that has become a minion never goes to a crypt: it is burned instead [LSJ 20041201-2] (the rules file's) | 7: `attach`, `fetchEquip`, `strikeAttach`, `employAnimal` … |
 | `draw` | draws from the library or the crypt | 3: `drawCrypt`, `drawCryptClan`, `handCycle` |
 | `discard` | discards | 4: `discardBonus`, `peekPreyDiscard`, `bleedDiscardCombat`, `bleedDiscardClan` |
 | `show` | a hand or a library is looked at | 1: `openHandPrey` |
@@ -242,6 +247,8 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 
 ### 3.3 `req` and `there`: what is asked for
 - `req` is asked of the minion: filters (3.5), with `raw`. "Requires a ready prince or justicar" is `{ raw, titles: ['prince','justicar'], ready: true }`.
+- **What an action of a card in play requires** (the clan, the sect, the capacity, the title that it asks of the one who takes it) stands in `req` as well as in `who`: such an action counts as requiring them [LSJ 20080604]. A card that requires a baron requires an Anarch [LSJ 20080603]. The generator writes both. *"Requires an Anarch", asked
+  of a card or an action, never means a negative requirement* ("non-Camarilla") [ANK 20250320].
 - **`there` is new.** What has to be so before the card can be played at all, beyond the one who plays it. A list:
 
 | entry | printed | cards |
@@ -257,7 +264,8 @@ The usual player is not written: the acting minion for a modifier, a ready unloc
 ### 3.4 `price`
 As your schema has it. Four notes.
 - `late: true`: an action's price, paid when it succeeds. The play event then has it in `over`.
-- **A price in the text** ("Burn 1 blood to have that attempt fail", "burn X pool to reduce …") is `pay` on the effect when the player may leave it, and part of `price` when the line does nothing without it.
+- **A price in the text** ("Burn 1 blood to have that attempt fail", "burn X pool to reduce …") is `pay` on the effect when the player may leave it, and part of `price` when the line does nothing without it. Then **`fixed`** says how much of it is the text's (a number, or `'X'`): what reduces a card's cost takes nothing off that part
+  [ANK 20210226]. What a text buys with cards that leave the game ("remove two copies … to hunt with +2 hunt") has no word here: the cards are the line's `aim`, so that it cannot be used without them, or what follows hangs on `done`.
 - **What makes another card dearer or cheaper is a `holds` line** (`do: 'cost'`), 138 of them on 135 cards. The table adds first and takes off afterwards [advanced:1.7.1 to 1.7.6]. `of` says what
   it reaches: `card` with filters (a type, a Discipline, "action cards"), `attempt`, `recruit`, `transfer`. `RULES.bill` does the sum.
 - *Since 23 December:* `{ blood: 1, life: 1 }` is "1 blood or life", whichever the minion has, and `{ blood: 1 }` alone no ally can pay. `ash` with `ashOf`: so many cards of one's own ash heap removed from the game. `discardOf` says
@@ -269,7 +277,7 @@ Yours, and these that we meet in the texts and your schema lacks:
 | key | says |
 |---|---|
 | `kind` | the schema's list; `imbued` among them, and `library` or `crypt` for a library card or a crypt card of any type. No `kind` beside `any` |
-| `words`, `notwords` | lists, in small letters: what is printed on it that is no kind (weapon, haven, gun; Black Hand, infernal, Seraph, slave, Red List) |
+| `words`, `notwords` | lists, in small letters: what is printed on it that is no kind (weapon, haven, gun; Black Hand, infernal, Seraph, slave, Red List). `['action']` takes in every action card: equipment, retainers, allies and political actions too [ANK 20200813-2] |
 | `where`, `torpor` | `where: 'uncontrolled'`: a slot in an uncontrolled region; `torpor: true`; `incapacitated: true` of an imbued |
 | `disc` | of a minion: what it has, all of a list; of a card: what it asks for, any one of a list ("cards requiring Dominate or Presence"); `'any'`: some Discipline or other |
 | `cost` | of a card, `{ of: 'pool', max: 1 }`: "costing 1 or fewer pool" |
@@ -316,7 +324,7 @@ Yours, and these that we meet in the texts and your schema lacks:
   good; two readings had it wrong alike more often than anything else. Where no effect says, the words of the text do.
 - **`pick: { of, among }`**: what the player chooses that is no card and nobody: a Discipline, a clan, a circle, the name of a card, a number. `'picked'` stands for it wherever such a value stands (`{ do: 'level', of: 'picked' }`, `clans: ['picked']`); on a card
   in play the table remembers it (Agent of Power, Trophy: Clan Respect).
-- What the terms of a referendum choose is its `aim` (and `aim2`: a location, and a Methuselah). `terms` holds the points and among whom they are allocated (`{ kind: 'seat', other: true, n: { from: 2, upTo: 'any' } }`: two or more other Methuselahs).
+- What the terms of a referendum choose is its `aim` (and `aim2`: a location, and a Methuselah). `terms` holds the points and among whom they are allocated (`{ kind: 'seat', other: true, n: { from: 2, upTo: 'any' } }`: two or more other Methuselahs); `most: 3`: no more than 3 of them on one.
 - **A card that can be played with more than one of its Disciplines at once** has a whole line for every combination ("A line is whole", 3.1); a line without a Discipline it has only when it can be played without one [rulebook:disciplines].
 - `goes` is where the card is afterwards: `{ to: 'self' | 'actor' | 'foe' | 'aim' | 'play' | 'seat' | 'actorSeat' | 'uncontrolled' | 'gone', locked, even, if }`. No `goes`: it is used once and goes to the ash
   heap. `actorSeat`: on the side of whoever controls the acting minion. `gone`: out of the game, and with `even: true` also when the action or the referendum fails (Reinforcements). Our functions say
@@ -394,6 +402,8 @@ that becomes a weapon.
 - **The reader's known fault showed too**: v2.6.194 gave `who` per card, so Cloak the Gathering [obf], Cats' Guidance [ANI] and Second Tradition's
   first line came out restricted to the minion that the *other* line names. Rules 1.2.0 has all three right. The examples are filled from it now, and it found
   one more fault of ours: whoever plays Hedonism has to be unlocked.
+
+*(What the 27 taught before the library was read whole; kept for its three lessons.)*
 
 ## 6. The witnesses, and what stops a build
 | witness | what it can say | where it comes from |
