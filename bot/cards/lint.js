@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const { isObj, J } = require('./lines.js');
 
 /* what `cannot` and `must` may be said of (SPEC-A 2.6) */
-const DEEDS = new Set('act block react unlock lock vote bloodhunt strike strikes dodge end prevent maneuver press recruit employ equip hunt bleed political rush rescue diab transfer replace text target contest yield burn torpor move again leaveTorpor anarch theft'.split(' ').concat(['gain blood', 'gain life', 'gain pool', 'gain title', 'gain edge']));
+const DEEDS = new Set('act block react unlock lock vote bloodhunt strike strikes dodge end prevent maneuver press recruit employ equip hunt bleed political rush rescue diab transfer replace text combat target contest yield burn torpor move again leaveTorpor anarch theft'.split(' ').concat(['gain blood', 'gain life', 'gain pool', 'gain title', 'gain edge']));
 const ONE = new Set(['hunt', 'equip', 'employ', 'recruit', 'political', 'anarch', 'rescue', 'diab']);      // the rulebook's own actions that are at +1 stealth
 const walk = (v, f) => { if (Array.isArray(v)) v.forEach(x => walk(x, f)); else if (isObj(v)){ f(v); for (const k of Object.keys(v)) walk(v[k], f); } };
 const effects = l => [].concat(l.fx || [], ...(Array.isArray(l.or) ? l.or.map(o => o.fx || []) : []));
