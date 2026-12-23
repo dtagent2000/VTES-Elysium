@@ -2103,8 +2103,8 @@ const RULES=(function(){
        The unlock phase of an ousted Methuselah never comes: until then is for good [LSJ 20021112]. m.breaks: something takes it out of play now, which ends every loan: the last one who had it for good has it again [RTR 20000501] */
     function holder(m, T){
       const t=T||{}, L=t.live, b=m && m.back, out=s=>!!L && L.indexOf(s)<0; if(!m || m.seat===undefined) return { now:null, back:null, gone:null }; if(out(m.seat)) return { now:null, back:null, gone:true }; if(!b) return { now:m.seat, back:null, gone:false };
-      const u=b.until||{}, n=t.now, due=!!n && !!u.phase && u.phase===n.phase && (u.seat===undefined || u.seat===n.seat); if(m.breaks || due) return out(b.to) ? { now:null, back:null, gone:true } : { now:b.to, back:null, gone:false };
-      return { now:m.seat, back:u.phase==='unlock' && u.seat!==undefined && out(u.seat) ? null : b.to, gone:false };
+      const u=b.until||{}, n=t.now, due=!!n && !!u.phase && u.phase===n.phase && (u.phase!=='unlock' || u.seat===n.seat); if(m.breaks || due) return out(b.to) ? { now:null, back:null, gone:true } : { now:b.to, back:null, gone:false };
+      if(n && n.phase==='unlock' && u.phase==='unlock' && u.seat===undefined) return { now:null, back:b.to, gone:null }; return { now:m.seat, back:u.phase==='unlock' && out(u.seat) ? null : b.to, gone:false };
     }
     /* 15. Who has a contested title? T.titled: every vampire in play that claims one, [{ id, seat, title, of (the city or the clan), zone, blood, contested (it has been, and is not settled), yielded (true; 'now': in the unlock phase that is under way), idle (it is of another sect or clan now, and has no benefit of it), quits ('immediately yields instead of contesting'),
        must ('any vampire contesting this title must yield'), cost (blood; 1 when nothing is said) }], a later title of the same vampire behind the one before. -> [{ id, has, unlock, now }] in the same order. has: does it have the benefit of the title? unlock: what it does in its Methuselah's unlock phase: 'pay' its blood to go on, or 'yield' it for good; 'back': the title is its own again. now:'yield': it does so at once.
