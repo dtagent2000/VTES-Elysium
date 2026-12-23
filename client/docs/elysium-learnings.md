@@ -1,8 +1,20 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.202 / server v2.6.61 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.203 / server v2.6.62 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later still (THE FIRST GAME — v2.6.203 / srv-2.6.62):**
+- **Count the presses.** From the start card to the first card in hand was thirteen presses, and each of them had a good reason. One press with what most people want, and *Change* beside it, took none of the choices away.
+- **What one game leaves behind is found by listing it, not by looking at the next one.** "Back to the lobby" had to clear a seat, a room, a page and a watcher's page, and a field that nobody thought of comes back in the next game: a clock that ran out in the lobby stayed "called", a laptop that slept through the lobby laid its old
+  table into the new game and drew the same cards twice. `GAME_OF_SEAT` is the list, and a test holds it against a seat that has never played. The salt says which game it is.
+- **A server believes in a dead line for a minute.** Cards that go out in that minute reach nobody, and the seat sat there without a hand, at a table where a new deal is refused. Whatever is sent once must be told again to whoever comes back, or be asked for.
+- **The same sentence is read by several readers.** "You takes the Edge" is what the bots parse, what a save holds and what the other pages get, so the line stays as it is, and the page that belongs to that player reads it in the second person (`youRead`). A line that means something to a program is changed where it is shown, not where
+  it is written.
+- **A new thing between two packages has no owner.** The account's button was styled for the Stage by one package and put into the Stage's row by the other, and stood there as a grey button of the browser's own, for everybody, every turn. Each package's notes said that there was nothing to do. Look at the joined page, not at the notes.
+- **A list with numbers in front is a ranking**, whatever the numbers were meant to be.
+- `Object.assign(x, { get y() {…} })` reads the getter once and copies the value: a stub built that way answered "no dialog" for ever. And `/ 10 min$/` is also true of *1 h 10 min*: anchor both ends of what a player reads.
+- **A proposed name has to be a name.** The first seat of *Play offline* was called *You*, and at a shared screen the log told whoever sat there of "your pool" when it was the other one's. The second person is for one reader who is known to be that one; everybody else is named.
 
 **23 Dec 2026, later still (THE TABLE CAN BE READ — v2.6.202):**
 - **What rises under the pointer must keep its place.** The hand closed up to a fan as it rose from the table's edge: of fourteen presses 0.3 s after pointing not one took the card that was pointed at, and eight took another. No test saw it, because every test pressed after the movement. Point, wait 0.1, 0.3 and 0.9 s, press, and

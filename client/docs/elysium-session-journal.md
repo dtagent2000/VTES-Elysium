@@ -2,6 +2,29 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET FÖRSTA PARTIET] (23 december 2026, klient v2.6.203, srv-2.6.62, bot v0.7.2)
+
+Ägarens frågor Q9, Q10, Q11, Q13 och Q15, byggda på rekommendationerna: vägen in, den som tittar bort, och slutet på ett parti.
+
+**Ett tryck delar ut ett parti mot bottar** från startkortet, också i Lite. Det var tretton tryck som kortast. Vad det delar ut står under knappen, och *Change* öppnar lek, antal och hur bra de är. Första kvällen blir det Malkavian mot två bottar på nybörjarnivå: en enkel plan, ett byte och en jägare, och motståndare som lämnar plats för misstag.
+
+**Play offline** föreslår alla hjälpare på. Förut föreslog den turneringsläge, och då såg en ny spelare ingen scen.
+
+**Fliken säger till** när bordet väntar på mig och en annan flik ligger framför. Notis och ljud finns i Settings för den som vill. När min tur börjar står det i högst fem rader vad som har hänt sedan sist.
+
+**När partiet är slut** kommer resultatet på varje sida: vem som vann, om det är en *game win*, poäng, pool och vem som slog ut vem. *Play again* delar om direkt vid en skärm, med lottade platser. På nätet går rummet tillbaka till sin lobby med samma folk, lekar, bottar och inställningar, i stället för att alla ska in i ett nytt rum. Det är serverns nya verb `again`. Rummet får ett nytt salt, så att ingen
+sidas kopia av det gamla bordet kan tas för det nya.
+
+**Finish (Q13):** fält, listor, rutor och reglage har ett utseende i alla dialoger, och ingen etikett är mindre än 11 px.
+
+**Gammalt och smått på vägen.** En nedhållen Enter tryckte samma knapp om och om igen, och på *Join room* med fel lösenord blev det tio minuters spärr på ett enda tryck. En matchlängd som servern inte tar sägs nu, i stället för att matchen tyst blir utan klocka. *New deal* frågar överallt där det går att välja.
+
+**Granskningen.** Samma två som släppet under. De hittade att det gamla partiets bottar handlade vidare i det nya, att en gäst vars lina dött i tysthet satt vid det nya bordet med sin gamla hand, att en tom plats inte var någons byte, och att den som tittade på fick höra en annan runda än spelarna. Allt är lagat och provat igen: 40 kvällar med bottar i värdens sida, 48 med människor och 200 återkomster, dödat vid tolv olika ögonblick runt omstarten, utan en fel hand eller ett dubbelt kort. Den andra genomgången hittade att loggen sade "du" till fel person vid en delad skärm. Nu säger den ett namn där.
+
+**Grindar:** klient 1026/0, loopback 109/0, dispatch 171/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: 70 av de 71 nya klienttesterna är röda mot v2.6.202, och 9 av dispatch-testerna mot srv-2.6.61.
+
+**Osäkert.** Notiser och ljud är provade med ersättare, inte i en webbläsare som fått tillstånd. En bot i en egen process kan fortfarande göra ett drag eller två av det gamla partiet efter *Play again*; en lapp till bottprojektet säger vad som behövs. En flik som dödas inom en halv sekund från given får en ny hand, och bordet får veta det. Ingen utom vi har spelat det.
+
 ## [BORDET GÅR ATT LÄSA] (23 december 2026, klient v2.6.202, srv-2.6.61, bot v0.7.2)
 
 Ägarens frågor Q8 och Q12, byggda på rekommendationerna. Det började med tio första blickar på bordet med en ny spelares ögon: vems tur är det, vem är mitt byte, vad kan jag spela, vems kort är det där?
