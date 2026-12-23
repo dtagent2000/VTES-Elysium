@@ -46,6 +46,8 @@ Slagen på Scenen jämförs med kortfilen, och det som valdes är det som slås.
 
 En femte granskare spelade om alla 25 och fann fyra småsaker till. En av dem var en regel: Molotov Cocktail börjar med *Ranged strike*, och hade slutat vara ett strike card.
 
+Bottarnas byggare körde samma regelfil med sina egna kort och fann fyra till: ett tomt library räknades som tomt fast det hade kort i sig, *minions du styr gör +1 skada* gällde ingen när kortet låg för sig, ett kort på ett vapen hittade inte motståndaren, och *en location som kräver en klan* passade ingen. Två som läser samma fil finner det som en inte ser.
+
 **Ihopläggningen med v2.6.200 och v2.6.201.** HTML-grinden, som är ny där, fann 81 ställen i den här utgåvan där ett tal eller ett ord ur kortfilen sattes in som det var; nu är vart och ett ett tal eller städat. Och bordet som sparas på en skärm bar med sig hela kortfilen så fort något väntade under Scenen, för den tabell som händelsen lästes mot pekar på den. Nu sparas tabellen med en plats i stället för en kopia, och det som väntar, både en rad och ett löfte, finns kvar efter en omladdning; det har ett eget prov.
 
 **Siffror.** Verktyget `playtest/inplay-pool.js` lägger varje kort på bordet i varje ögonblick: 448 882 erbjudanden, inget kastade. Av kortfilens 4 553 rader för kort i spel svarar sidan på 2 703 själv, säger 497 med kortets ord och lämnar dem åt spelarens händer, frågar om 224 och visar inte 1 129 (mest förbud och kostnader, som textläsaren tar så långt den kan). I de 18 V5-lekarna: 387 rader, 303 / 26 / 8 / 50. Verktyget hittade också ett fel som ingen svit hade: ett pris som beror på räknarna på kortet räknades som gratis.
