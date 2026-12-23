@@ -98,7 +98,7 @@ referendum is cancelled.
 - Where the sources do not settle it, the answer is `null` with the code `unsettled`, and the question goes to the owner.
 
 ### 6.4 The rows, seen from here
-**All of them are in the file: rules 1.4.0, section 15, with 620 cases in `client/rules-cases.json`** (23 December; `RULES.ROWS` names them). Our page still uses its own functions; it takes the rows one at a time, after the other work on it.
+**All of them are in the file: rules 1.4.0, section 15, with more than 600 cases in `client/rules-cases.json`** (23 December; `RULES.ROWS` names them). Our page still uses its own functions; it takes the rows one at a time, after the other work on it.
 Each row's comment says what it reads and rests on. What this table adds is what a caller has to know, and where the sources say something else than one of us, or both of us, did.
 
 | row | what it gives | what the sources settle that a copy had otherwise |
