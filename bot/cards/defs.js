@@ -1,0 +1,186 @@
+'use strict';
+/* cards/defs.js -- the second witness: zero-vtes's exported card definitions (Lionel Panhaleux, MIT; `data/defs.json` of a checkout OUTSIDE
+   the repository, at the pin of tools/setup.sh) said in part A's words (planning/SPEC-A-cards.md). A development-time reader like
+   zero-defs.js: the definitions themselves are never copied into git, their engine is never run (RULINGS D-125, D-140, D-154).
+
+   One entry a printed line: a mode is a `play` line, an ability a `use` line, a rider a `then` line, a layer or a vampire's printed number a `holds` line.
+   What a word of theirs means in ours stands in the tables beside this file, one word a row:
+     words-who.js      requirements and target filters: who may, at whom, on what condition; the picks a play asks for (`Terms`)
+     words-fx.js       effects: what comes of it, and what of it is a price
+     words-holds.js    what is true while a card lies in play: layers, a vampire's printed numbers, a referendum's outcome, a strike, a block's rider
+   A row is a patch, or a function (value, c) -> patch. A patch may hold
+     by      filters on the one who plays or uses the line (they land in `req` on a play line, in `who` on a use line)
+     who     the exceptions of 3.2: { locked, torpor, other, out, blocker, open } and `is`
+     aim     filters on what is chosen   ·   if  one condition or a list   ·   there  an entry of 3.3
+     price, act, st, dir, when, whose, early, lim, goes, later   the line's own fields
+     fx      one effect or a list   ·   then / holds / use  a line of its own (or a list) that the same word brings: { fx, if, when, whose, ... }
+     none    true: the word says nothing a card prints (a check of their engine, an affordability)
+     more    true: our words say only a part of it; the line is marked, and its sentence is shown
+   A word without a row is counted (`miss`), its line marked: an unknown word never becomes a silent fact.
+
+   readDefs(zeroDir) -> { byId: Map(id -> { id, name, lines, miss }), commit }        node cards/defs.js --card NAME [--raw] | --todo who|fx|holds|rest [--wave N] [--min N] [--text N] | --count [--wave N] | --schema [--wave N] | --self-test   [--zero DIR] */
+const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const { J, isObj, normName } = require('./lines.js');
+
+const isWord = o => typeof o === 'string' ? /^[A-Z]/.test(o) : isObj(o) && Object.keys(o).length === 1 && /^[A-Z]/.test(Object.keys(o)[0]);
+const head = v => typeof v === 'string' ? v : Object.keys(v)[0], load = v => typeof v === 'string' ? undefined : v[Object.keys(v)[0]];
+
+/* ---- windows: 59 of theirs, 29 moments of ours (part A 2.2). `w` says whose turn, `a` the action a play is, `lim` what the window itself allows ---- */
+const WINDOW = {
+  MasterPhase: { when: 'master' }, DiscardPhase: { when: 'discard' }, DiscardPhaseAction: { when: 'discard', price: { dpa: 1 } }, OthersDiscardPhase: { when: 'discard', whose: 'others' }, InfluencePhaseOwn: { when: 'influence' }, Transfers: { when: 'influence' }, OthersInfluencePhase: { when: 'influence', whose: 'others' },
+  UnlockPhaseOwn: { when: 'unlock', whose: 'mine' }, UnlockPhaseAny: { when: 'unlock', whose: 'any' }, UnlockConviction: { when: 'unlock', whose: 'mine' }, OthersMinionPhaseEnd: { when: 'minion', whose: 'others' }, InfluencedOut: { when: 'influence', whose: 'mine' },
+  ActionDeclare: {}, ActionDeclarePolitical: { act: 'political' }, ActionDeclareEquip: { act: 'equip' }, ActionDeclareRecruit: { act: 'recruit' }, ActionDeclareEmploy: { act: 'employ' }, ActionDeclarePower: { act: 'card' },
+  CardAsPlayed: { when: 'asPlayed' }, ActionAsAnnounced: { when: 'announce' }, ReactionAsAnnounced: { when: 'announce' }, ActionDuring: { when: 'action' }, ReactionDuringAction: { when: 'action' }, ReactionUnlock: { when: 'action' }, ReactionUnlockAttempt: { when: 'action' }, Wake: { when: 'action' }, AnyImpulse: { when: 'any' },
+  ActionStealthIntercept: { when: 'attempt' }, ActionBlockAttempt: { when: 'attempt' }, BlockWouldSucceed: { when: 'attempt' }, ActionBlocked: { when: 'blocked' }, ActionBlocksDeclined: { when: 'declined' }, ActionWouldBeSuccessful: { when: 'resolve' }, ActionAfterResolution: { when: 'after' }, ActionAfterDiablerie: { when: 'after' }, ActionQueuedCombat: { when: 'after' }, BloodHuntWouldBurn: { when: 'after' },
+  Referendum: { when: 'polling' }, CombatBeforeRange: { when: 'beforeRange' }, CombatDetermineRange: { when: 'range' }, CombatBeforeStrikes: { when: 'beforeStrikes' }, CombatStrikeDeclaration: { when: 'strike' }, CombatStrikeAnnounced: { when: 'strike' }, CombatUntimed: { when: 'combat' }, CombatAdditionalStrike: { when: 'more' },
+  CombatBeforeResolution: { when: 'prevent' }, CombatDamagePrevention: { when: 'prevent' }, CombatDamageLanding: { when: 'prevent' }, CombatPress: { when: 'press' }, CombatEndOfRound: { when: 'roundEnd' }, CombatWouldEnd: { when: 'combatEnd' },
+  CombatGoingToTorpor: { when: 'leave' }, GoingToTorpor: { when: 'leave' }, AllyWouldBurnInCombat: { when: 'leave' }, VampireWouldBurn: { when: 'leave' }, MinionWouldBurn: { when: 'leave' }, ReadyTitledLeft: { when: 'leave' }, Ousting: { when: 'oust' }, ControlAboutToChange: { when: 'leave' } };
+
+/* ---- who: 31 of theirs ---- `c.on` tells a play line from a use line; `host` is `card` for a minion's own text and `bearer` for a card on a minion */
+const HOST = c => ({ who: { is: c.host } });
+const ACTOR = {
+  ActingCandidate: c => c.on === 'use' ? { who: { is: 'minion' } } : {}, ActingMinion: c => c.on === 'use' ? { who: { is: 'minion', acting: true } } : {}, ReactingMinion: () => ({}), Combatant: c => c.on === 'use' ? { who: { is: 'minion', fight: true } } : {}, Methuselah: c => c.on === 'use' ? { who: { is: 'you' } } : {},
+  Host: HOST, HostOutOfCombat: c => ({ who: { is: c.host, out: 'only' } }), HostAnyCombat: c => ({ who: { is: c.host, out: 'too' } }), ForOwnCombatant: c => ({ who: { is: c.host, out: 'only' } }), Controller: () => ({ who: { is: 'you' } }),
+  OtherOwnMinion: () => ({ who: { other: 'only' } }), ActingOrReactingMinion: () => ({ who: { other: 'too' } }), AnyReadyVampire: c => c.on === 'use' ? { who: { is: 'minion', kind: 'vampire' } } : { by: { kind: 'vampire' } }, AnyMethuselahsMinion: () => ({ who: { is: 'minion' } }), AnyMethuselahsVampire: () => ({ who: { is: 'minion', kind: 'vampire' } }),
+  OtherMethuselahsMinion: () => ({ who: { is: 'minion', side: 'others' } }), OtherMethuselahsVampire: () => ({ who: { is: 'minion', side: 'others', kind: 'vampire' } }), OwnOutOfCombat: () => ({ who: { out: 'only' } }), UnlockedOutOfCombat: () => ({ who: { out: 'only', open: true } }), OutOfCombatVampire: () => ({ who: { out: 'only', torpor: 'too' }, by: { kind: 'vampire' } }), OutOfCombatMinion: () => ({ who: { out: 'only', torpor: 'too' } }),
+  BurningVampire: () => ({ by: { kind: 'vampire' } }), HuntedVampire: () => ({ by: { kind: 'vampire' } }), MasterForMinion: () => ({}), OpposingCombatant: () => ({ who: { is: 'minion', foe: true } }),
+  ChosenController: () => ({ who: { is: 'seat', side: 'chosen' } }), HostControllersPredator: () => ({ who: { is: 'seat', side: 'predator' } }), HostControllersPrey: () => ({ who: { is: 'seat', side: 'prey' } }), ControllersPrey: () => ({ who: { is: 'seat', side: 'prey' } }), BledMethuselah: () => ({ who: { is: 'seat', side: 'target' } }), OtherMethuselahOfHost: () => ({ who: { is: 'seat', side: 'others' } }) };
+
+/* ---- how often: 23 of theirs ---- on a play it is the card's "can play only one … each …"; on a use the line's own */
+const LIMIT = {
+  PerRound: { per: 'round' }, PerCombat: { per: 'combat' }, PerAction: { per: 'action' }, PerTurn: { per: 'turn' }, PerGame: { per: 'game' }, TwicePerCombat: { n: 2, per: 'combat' }, PerReferendum: { per: 'referendum' }, PerPhaseEach: { per: 'turn' },
+  PerActionCard: { per: 'action', of: 'card' }, PerReferendumCard: { per: 'referendum', of: 'card' }, PerCombatCard: { per: 'combat', of: 'card' }, PerTurnCard: { per: 'turn', of: 'card' }, PerRoundCard: { per: 'round', of: 'card' },
+  PerReferendumEachUser: { per: 'referendum', by: 'minion' }, PerReferendumEachSeat: { per: 'referendum', by: 'seat' }, PerExchange: { per: 'strike' }, PerCombatThisMode: { per: 'combat', of: 'line' }, OnePerAction: { per: 'action', by: 'card' }, OnePerActionThisMode: { per: 'action', by: 'card', of: 'line' }, OnePerCombat: { per: 'combat', by: 'card' },
+  BetweenUnlockPhases: { per: 'unlock' }, NotAfterLastRound: { per: 'round' }, PerPhaseEachTarget: { per: 'turn' } };
+
+/* ---- the 19 kinds of action ---- st: the stealth the rulebook gives the kind before a card says more */
+const KIND = { Bleed: { act: 'bleed', st: 0, dir: true }, Hunt: { act: 'hunt', st: 1 }, LeaveTorpor: { act: 'rescue', st: 1 }, Diablerie: { act: 'diab' }, Rescue: { act: 'rescue' }, Employ: { act: 'employ', st: 1 }, Recruit: { act: 'recruit', st: 1 }, Political: { act: 'political', st: 1 }, Card: { act: 'card', st: 0 }, BurnCard: { act: 'card', st: 0 },
+  StealCard: { act: 'theft', st: 0 }, Equip: { act: 'equip', st: 1 }, EquipFrom: { act: 'equip', st: 1 }, EquipFound: { act: 'equip', st: 1 }, Ability: { act: 'card', st: 0 }, BecomeAnarch: { act: 'anarch', st: 1 } };
+
+/* ---- what happens by itself: 83 hooks ---- the scope says in whose turn, where the hook is a phase */
+const SCOPE = { Controller: 'mine', Every: 'any', Others: 'others', Prey: 'prey', PredatorOrPrey: 'beside' };
+const HOOK = {
+  UnlockPhase: { when: 'unlock', phase: true }, UnlockPhaseEnd: { when: 'unlock', phase: true }, DiscardPhase: { when: 'discard', phase: true }, MasterPhaseStart: { when: 'master', phase: true }, MasterPhaseEnd: { when: 'master', phase: true }, MinionPhaseStart: { when: 'minion', phase: true }, MinionPhaseEnd: { when: 'minion', phase: true }, EndOfTurn: { when: 'discard', phase: true, if: { text: 'at the end of the turn' } },
+  EntersPlay: { when: 'enter' }, HostToTorpor: { when: 'leave', if: { text: 'goes to torpor' } }, HostBurnedOrToTorpor: { when: 'leave', if: { text: 'is burned or goes to torpor' } }, HostLeftReady: { when: 'leave', if: { text: 'leaves the ready region' } }, ByLeavesReady: { when: 'leave', if: { text: 'leaves the ready region' } }, BearerBurned: { when: 'leave', if: { text: 'the bearer is burned' } }, SelfBurned: { when: 'leave', if: { text: 'this card is burned' } }, HostIncapacitated: { when: 'leave', if: { text: 'is incapacitated' } }, HostLeavesTorpor: { when: 'enter', if: { text: 'leaves torpor' } },
+  HostBlocked: { when: 'blocked' }, HostBlocks: { when: 'blocked', if: { blockedBy: 'self' } }, HostAttemptsBlock: { when: 'attempt' }, OwnVampireBlocked: { when: 'blocked' }, VampireBlocked: { when: 'blocked' }, ChosenMinionBlocked: { when: 'blocked' }, HostEntersCombat: { when: 'beforeRange', if: { round: 1 } }, ByEntersCombat: { when: 'beforeRange', if: { round: 1 } }, HostCombatEnded: { when: 'combatEnd' }, OwnAnarchCombatEnded: { when: 'combatEnd' },
+  OwnBleedSuccessful: { when: 'after', if: [{ act: 'bleed' }, { success: true }] }, BledSuccessfully: { when: 'after', if: [{ act: 'bleed' }, { success: true }, { atMe: true }] }, SuccessfulHunt: { when: 'after', if: [{ act: 'hunt' }, { success: true }] }, VampireHuntsSuccessfully: { when: 'after', if: [{ act: 'hunt' }, { success: true }] }, HostActionSuccessful: { when: 'after', if: { success: true } }, HostDirectedActionSuccessful: { when: 'after', if: [{ dir: true }, { success: true }] }, ClanActionSuccessful: { when: 'after', if: { success: true } },
+  ActionEnds: { when: 'after' }, OwnBleedEnds: { when: 'after', if: { act: 'bleed' } }, HostAnnouncesAction: { when: 'announce' }, HostActionAnnounced: { when: 'announce' }, ActionAnnouncedAtTarget: { when: 'announce' }, NonAnarchVampireActs: { when: 'announce' }, HostAboutToBleedRemembered: { when: 'resolve', if: { act: 'bleed' } }, HostPlaysCard: { when: 'asPlayed' },
+  OwnReferendumPassed: { when: 'counted', if: { passed: true } }, OwnReferendumFailed: { when: 'counted', if: { passed: false } }, PoliticalReferendumPassed: { when: 'counted', if: { passed: true } }, AnyReferendumPassed: { when: 'counted', if: { passed: true } }, AnyReferendumFailed: { when: 'counted', if: { passed: false } }, OwnReferendumPassedAfterEffects: { when: 'after', if: { passed: true } }, BearerVotedAgainstFailed: { when: 'counted', if: { passed: false } },
+  PreyOusted: { when: 'oust' } };   // the rest (a card or a minion enters, leaves or changes) is `text`: see hookOf
+
+/* ---- one line, built patch by patch ---- */
+function merge(L, p, c){
+  if (!p) return; const cat = (k, v) => { L[k] = (L[k] || []).concat(v); };
+  for (const k of Object.keys(p)){ const v = p[k]; if (v === undefined || v === null) continue;
+    if (k === 'by'){ if (L.on === 'play') L.req = Object.assign(L.req || {}, join(L.req, v)); else L.who = Object.assign(L.who || {}, join(L.who, v)); }
+    else if (k === 'who' || k === 'aim' || k === 'price' || k === 'goes') L[k] = Object.assign(L[k] || {}, k === 'price' ? sum(L[k], v) : join(L[k], v));
+    else if (k === 'if') cat('if', v); else if (k === 'there') cat('there', v); else if (k === 'fx') cat('fx', v); else if (k === 'terms') L.terms = Object.assign(L.terms || {}, v);
+    else if (k === 'then' || k === 'holds' || k === 'use') [].concat(v).forEach(x => c.extra.push(Object.assign({ on: k }, x)));
+    else if (k === 'none') continue; else if (k === 'more') L._more = true; else if (k === 'miss') miss(c, v);
+    else if (k === 'st') L.st = (p.stAdd && L.st != null ? L.st : 0) + v; else if (k === 'stAdd') continue; else L[k] = v; }
+}
+const join = (a, b) => { const q = Object.assign({}, b); for (const k of Object.keys(b)) if (a && Array.isArray(a[k]) && Array.isArray(b[k])) q[k] = [...new Set(a[k].concat(b[k]))]; return q; };
+const sum = (a, b) => { const q = Object.assign({}, b); for (const k of Object.keys(b)) if (a && typeof a[k] === 'number' && typeof b[k] === 'number') q[k] = a[k] + b[k]; return q; };
+const miss = (c, w) => { c.miss.push(w); c.L._more = true; };
+
+let TABLES = null; const tables = () => TABLES || (TABLES = { who: require('./words-who.js'), fx: require('./words-fx.js'), holds: require('./words-holds.js') });
+function row(table, group, v, c){   // the patch of one word, or null and the word on the list
+  const T = tables()[table][group] || {}, w = head(v), r = T[w]; if (r === undefined){ miss(c, group + '.' + w); return null; }
+  const p = typeof r === 'function' ? r(load(v), c, v) : r; if (p === undefined || p === null){ miss(c, group + '.' + w); return null; } return p;
+}
+/* requirements on the line itself; filters on the target. A patch of a filter speaks of the target: its `aim`, or `by` for the acting minion */
+const need = (v, c) => merge(c.L, row('who', 'Requirement', v, c), c), filt = (v, c) => merge(c.L, row('who', 'Filter', v, c), c);
+/* a requirement inside a wrapper as conditions: for `If`, `printed.requires`, a rider's `requires` */
+function conds(list, c, on){ const tmp = { on: 'cond' }, was = c.L; c.L = tmp; [].concat(list || []).forEach(v => need(v, c)); c.L = was; if (tmp._more) c.L._more = true;
+  const out = [].concat(tmp.if || []), who = Object.assign({}, tmp.who || {}, tmp.req || {}); delete who.is; for (const k of ['locked', 'torpor']) if (typeof who[k] === 'string') who[k] = true; if (who.open){ delete who.open; who.locked = false; } if (Object.keys(who).length) out.push({ is: { who: on || 'self', a: who } }); return out; }
+function effect(v, c){ const p = row('fx', 'Effect', v, c); merge(c.L, p, c); return p; }
+
+function hookOf(v, scope, c){ const w = head(v), h = HOOK[w], out = {}; if (!h){ c.miss.push('Hook.' + w); c.L._more = true; return { when: 'any', if: [{ text: w.replace(/([A-Z])/g, ' $1').trim().toLowerCase() }] }; }
+  out.when = h.when; if (h.if) out.if = [].concat(h.if); if (h.phase) out.whose = SCOPE[typeof scope === 'string' ? scope : head(scope)] || 'any'; return out; }
+
+function lineOf(on, m, c, extra){
+  const L = Object.assign({ on }, extra || {}); c.L = L; c.on = on; c.actor = m.actor ? head(m.actor) : '';
+  const ws = (m.windows || []).map(w => { if (WINDOW[w] === undefined) miss(c, 'Window.' + w); return WINDOW[w] || {}; });
+  if (ws.length){ const whens = [...new Set(ws.map(w => w.when).filter(Boolean))]; if (whens.length === 1) L.when = whens[0]; else if (whens.length) L.when = whens; ws.forEach(w => { if (w.whose) L.whose = w.whose; if (w.act) L.act = w.act; if (w.price) merge(L, { price: w.price }, c); }); }
+  if (m.actor){ const a = ACTOR[head(m.actor)]; if (a) merge(L, a(c), c); else miss(c, 'Actor.' + head(m.actor)); }
+  if (m.target){ const k = m.target.kind; merge(L, { aim: k === 'Seat' ? { kind: 'seat' } : k === 'Card' ? { kind: 'card' } : k === 'Uncontrolled' ? { kind: 'vampire', where: 'uncontrolled', side: 'mine' } : { kind: 'minion' } }, c); (m.target.filter || []).forEach(f => filt(f, c)); }
+  (m.requires || []).forEach(r => need(r, c));
+  if (m.terms) merge(L, row('who', 'Terms', m.terms, c), c);
+  if (m.limit){ const l = LIMIT[head(m.limit)]; if (l) L.lim = Object.assign({ n: 1 }, l); else miss(c, 'Limit.' + head(m.limit)); }
+  if (m.waives_needed) L.early = true;
+  (m.effects || []).forEach(e => effect(e, c));
+  return L;
+}
+function readCard(x){
+  const card = x.card || {}, crypt = card.capacity !== undefined, types = card.types || [], out = { id: card.id, name: card.name, lines: [], miss: [], crypt };
+  const parts = [[x.def, false]].concat(x.merged_def ? [[x.merged_def, true]] : []);
+  for (const [d, merged] of parts){ if (!d) continue;
+    const c = { card, def: d, crypt, types, host: crypt || types.includes('Ally') ? 'card' : 'bearer', extra: [], miss: out.miss, L: {}, on: '' }, add = L => { if (merged) L.merged = true; out.lines.push(L); };
+    const tagsOf = i => { const m = (card.modes || [])[d.lines && d.lines.length ? d.lines[i] : i]; return m ? m.tags : []; }, nm = (d.modes || []).length;
+    (d.modes || []).forEach((m, i) => { const tags = tagsOf(i), L = lineOf('play', m, c, { at: tags.filter(t => /^[a-z]{3}$|^[A-Z]{3}$/.test(t)), _i: i }), P = tags.filter(t => !/^[a-z]{3}$|^[A-Z]{3}$/.test(t)); if (P.length) L._tag = P;
+      if (d.delayed_replacement) L.later = { when: LATER[head(d.delayed_replacement)] || 'told' }; add(L); c.extra.splice(0).forEach(e => add(Object.assign(e, nm > 1 ? { at: L.at, _i: i } : {}))); });
+    (d.abilities || []).forEach((m, i) => { const L = lineOf('use', m, c, { _a: i }); add(L); c.extra.splice(0).forEach(add); });
+    (d.riders || []).forEach((r, i) => { const L = { on: 'then', _r: i }; c.L = L; c.on = 'then'; Object.assign(L, hookOf(r.hook, r.scope, c)); L.if = (L.if || []).concat(conds(r.requires, c, c.host)); if (!L.if.length) delete L.if; (r.effects || []).forEach(e => effect(e, c)); delete L.who; add(L); c.extra.splice(0).forEach(add); });
+    (d.printed || []).forEach((p, i) => { const L = { on: 'holds', _p: i }; c.L = L; c.on = 'holds'; merge(L, row('holds', 'Stat', p.stat, Object.assign(c, { n: p.n, per: p.per, toWhom: p.to })), c); const q = conds(p.requires, c, 'card'); if (q.length) L.if = (L.if || []).concat(q); if (p.per && p.per !== 'One') (L.fx || []).forEach(e => { if (typeof e.n === 'number') e.n = { per: perOf(p.per), n: e.n }; }); add(L); c.extra.splice(0).forEach(add); });
+  }
+  out.lines = out.lines.map(tidy); return out;
+}
+const perOf = v => head(v).replace(/([A-Z])/g, ' $1').trim().toLowerCase();
+const LATER = { MethuselahOusted: 'oust', Diablerie: 'diablerie', TitledToTorpor: 'titledTorpor', SuccessfulHunt: 'hunt', LeavesTorpor: 'untorpor', Liaison: 'liaison', PreyOusted: 'preyOust', NextUnlockPhase: 'unlock', NextDiscardPhase: 'discard', EndOfAction: 'action', AfterCombat: 'combat', LeavesPlay: 'inPlay', EndOfTurn: 'turn', InfluencePhase: 'influence' };
+/* an action is in the minion phase, so its line has no `when`; `who.is` alone on a play line says nothing */
+function tidy(L){ const l = Object.assign({}, L); if (l.on === 'play'){ if (l.who){ l.who = Object.assign({}, l.who); delete l.who.is; if (!Object.keys(l.who).length) delete l.who; } if (l.when === 'master' && l.at && !l.act) delete l.when; } if (l.act && l.when === undefined) delete l.whose;
+  if (l.st === undefined && l.act) l.st = 0; for (const k of ['if', 'fx', 'there']) if (l[k] && !l[k].length) delete l[k]; return l; }
+
+function fileOf(zero){ return path.join(zero, 'data', 'defs.json'); }
+function readDefs(zero){
+  const doc = JSON.parse(fs.readFileSync(fileOf(zero), 'utf8')); if (doc.schema_version !== 1) throw new Error('cards/defs.js: data/defs.json has schema ' + doc.schema_version + ', this reader knows 1');
+  let commit = '?'; try { commit = cp.execFileSync('git', ['-C', zero, 'log', '-1', '--format=%h'], { encoding: 'utf8' }).trim(); } catch (e){ /* no checkout */ }
+  const byId = new Map(); for (const x of doc.library.concat(doc.crypt)) byId.set(x.card.id, readCard(x)); return { byId, commit, doc };
+}
+
+/* ---- the words nobody has written yet, by how many lines wait for them ---- */
+const WAVES = () => { const w = JSON.parse(fs.readFileSync(path.join(__dirname, 'waves.json'), 'utf8')), m = new Map(); for (const p of ['library', 'crypt']) for (const k of Object.keys(w[p])) for (const i of w[p][k]) m.set(i, +k); return id => m.get(id) || 5; };
+function todo(zero, table, min, texts, wave){
+  const { byId } = readDefs(zero), T = new Map(), W = WAVES(); for (const d of byId.values()) if (W(d.id) <= wave) for (const w of d.miss){ const e = T.get(w) || { n: 0, cards: new Set() }; e.n++; e.cards.add(d.name); T.set(w, e); }
+  const G = { who: /^(Requirement|Filter|Terms)\./, fx: /^Effect\./, holds: /^(Layer|Stat|RefEffect|Term|BlockRider|Lasting|Strike)\./, rest: /^(Window|Actor|Limit|Hook|Kind)\./ }, list = [...T].filter(([w, e]) => (!table || G[table].test(w)) && e.n >= min).sort((a, b) => b[1].n - a[1].n || (a[0] < b[0] ? -1 : 1));
+  const S = JSON.parse(fs.readFileSync(path.join(zero, 'data', 'defs.schema.json'), 'utf8')).$defs, desc = (g, w) => { const D = S[{ Filter: 'Requirement', Layer: 'Modifier', Strike: 'StrikeKind' }[g] || g]; for (const v of (D && (D.oneOf || D.anyOf)) || []){ if ((v.enum || []).includes(w) || v.const === w || (v.properties && v.properties[w])) return (v.description || (v.properties && v.properties[w] && v.properties[w].description) || '').replace(/\s+/g, ' '); } return ''; };
+  let V = null; if (texts) V = new Map(require('../vtes.json').map(c => [normName(c.name), c]));
+  for (const [w, e] of list){ const [g, k] = w.split('.'); console.log(w + '  x' + e.n + '  ' + [...e.cards].slice(0, 3).join(' | ') + (desc(g, k) ? '\n    = ' + desc(g, k) : '')); if (V) for (const n of [...e.cards].slice(0, texts)){ const c = V.get(normName(n)); if (c) console.log('    « ' + n + ': ' + c.card_text.replace(/\n/g, ' / ')); } }
+  console.log(list.length + ' words' + (table ? ' of table ' + table : '') + ' without a row (at least ' + min + ' uses), ' + list.reduce((s, x) => s + x[1].n, 0) + ' uses');
+}
+function count(zero, wave){ const { byId } = readDefs(zero), W = WAVES(); let lines = 0, part = 0, cards = 0, full = 0; const by = {}; for (const d of byId.values()){ if (!d.lines.length || W(d.id) > wave) continue; cards++; let ok = true; for (const l of d.lines){ lines++; by[l.on] = by[l.on] || [0, 0]; by[l.on][0]++; if (l._more){ part++; by[l.on][1]++; ok = false; } } if (ok) full++; }
+  console.log(cards + ' cards with lines, ' + full + ' said whole; ' + lines + ' lines, ' + part + ' in part  ' + JSON.stringify(by)); }
+
+/* every line held against planning/spec-a.schema.json: a row that says something the file has no place for */
+function schema(zero, wave){ const { byId } = readDefs(zero), W = WAVES(), chk = require('./lines.js').schemaCheck(), bad = new Map(); let n = 0;
+  for (const d of byId.values()) if (W(d.id) <= wave) for (const l of d.lines){ n++; const q = {}; for (const k of Object.keys(l)) if (k[0] !== '_') q[k] = l[k]; for (const e of chk({ name: d.name, t: ['master'], lines: [q] })){ const k = e.replace(/^.*?lines\[0\]/, ''), g = k.replace(/\[\d+\]/g, '[]').replace(/: .*/, ''); bad.set(g, (bad.get(g) || []).concat(d.name + k)); } }
+  for (const [g, L] of [...bad].sort((a, b) => b[1].length - a[1].length)) console.log(L.length + '  ' + g + '   ' + L.slice(0, 3).join('  |  ')); console.log(n + ' lines held against the schema, ' + [...bad.values()].reduce((s, x) => s + x.length, 0) + ' do not fit'); }
+
+function selfTest(){   // invented words: the tables are read through the same functions
+  let n = 0, f = 0; const eq = (a, b, m) => { n++; if (J(a) !== J(b)){ f++; console.log('FAIL ' + m + ': got ' + J(a) + ', want ' + J(b)); } };
+  const was = TABLES; TABLES = { who: { Requirement: { IsHit: { if: { act: 'bleed' } }, Clannish: v => ({ by: { clans: [v] } }), Ready2: { none: true } }, Filter: { Yng: { aim: { younger: true, kind: 'vampire' } } }, Terms: {} },
+    fx: { Effect: { DeclareAction: v => KIND[v], Hide: v => ({ st: v, stAdd: true }), Plus: v => ({ fx: { do: 'bleed', n: v } }), Stay: { goes: { to: 'play' } }, PayB: v => ({ price: { blood: v } }), Aura: v => ({ holds: { fx: [{ do: 'strength', n: v, to: 'bearer' }] } }) } }, holds: { Stat: { Str: (v, c) => ({ fx: { do: 'strength', n: c.n, to: 'card' } }) } } };
+  const x = { card: { id: 1, name: 'Alpha', types: ['Action'], modes: [{ tags: ['dom'] }, { tags: ['DOM'] }] }, def: { modes: [
+      { windows: ['ActionDeclare'], actor: 'ActingCandidate', requires: ['IsHit', { Clannish: 'Ven' }], effects: [{ DeclareAction: 'Bleed' }, { Plus: 2 }], limit: null, target: null, terms: null },
+      { windows: ['ActionDeclare'], actor: 'ActingCandidate', requires: ['Ready2'], effects: [{ DeclareAction: 'Card' }, { Hide: 1 }, 'Stay', { Aura: 1 }, 'Strange'], limit: 'PerCombat', target: { kind: 'Minion', filter: ['Yng'] }, terms: null }],
+    abilities: [{ windows: ['UnlockPhaseAny'], actor: 'Host', requires: [], effects: [{ PayB: 1 }, { PayB: 1 }], limit: 'PerTurn', target: null, terms: null }], riders: [{ hook: 'UnlockPhase', scope: 'Others', requires: [{ Clannish: 'Ven' }], effects: [{ Plus: 1 }] }] } };
+  const d = readCard(x), L = d.lines;
+  eq(L.map(l => l.on), ['play', 'play', 'holds', 'use', 'then'], 'a mode, what it leaves behind, an ability, a rider');
+  eq([L[0].at, L[0].act, L[0].st, L[0].dir, L[0].req, L[0].if, L[0].fx], [['dom'], 'bleed', 0, true, { clans: ['Ven'] }, [{ act: 'bleed' }], [{ do: 'bleed', n: 2 }]], 'a play line');
+  eq([L[1].st, L[1].goes, L[1].lim, L[1].aim, L[1]._more], [1, { to: 'play' }, { n: 1, per: 'combat' }, { kind: 'vampire', younger: true }, true], 'stealth added, a place, a limit, a target, an unknown word marks the line');
+  eq(d.miss, ['Effect.Strange'], 'and is counted'); eq([L[2].at, L[2].fx], [['DOM'], [{ do: 'strength', n: 1, to: 'bearer' }]], 'what holds has the level it came in at');
+  eq([L[3].who, L[3].when, L[3].whose, L[3].price], [{ is: 'bearer' }, 'unlock', 'any', { blood: 2 }], 'a use, its price summed'); eq([L[4].when, L[4].whose, L[4].if], ['unlock', 'others', [{ is: { who: 'bearer', a: { clans: ['Ven'] } } }]], 'a rider, whose phase, a condition on the bearer');
+  const y = readCard({ card: { id: 2, name: 'Beta', capacity: 5 }, def: { abilities: [], riders: [], printed: [{ stat: 'Str', n: 2, to: 'Itself', per: 'One', requires: [] }] } }); eq(y.lines, [{ on: 'holds', _p: 0, fx: [{ do: 'strength', n: 2, to: 'card' }] }], 'a vampire\'s printed number');
+  TABLES = was; console.log('cards/defs --self-test: ' + (n - f) + ' of ' + n + ' checks passed'); return f === 0;
+}
+module.exports = { readDefs, readCard, conds, KIND, WINDOW, ACTOR, LIMIT, HOOK, head, load, isWord, perOf, row };
+if (require.main === module){
+  const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; }, zero = opt('--zero', path.join(os.homedir(), 'zero-vtes'));
+  if (a.includes('--self-test')) process.exit(selfTest() ? 0 : 1);
+  else if (a.includes('--todo')) todo(zero, /^(who|fx|holds|rest)$/.test(opt('--todo', '')) ? opt('--todo') : null, +opt('--min', 1), a.includes('--text') ? +(opt('--text') || 1) || 1 : 0, +opt('--wave', 5));
+  else if (a.includes('--count')) count(zero, +opt('--wave', 5));
+  else if (a.includes('--schema')) schema(zero, +opt('--wave', 5));
+  else if (opt('--card')){ const { byId, doc } = readDefs(zero), k = normName(opt('--card')), d = [...byId.values()].find(x => normName(x.name) === k); if (!d){ console.error('no definition: ' + opt('--card')); process.exit(1); }
+    const V = require('../vtes.json').find(c => c.id === d.id); console.log((V ? V.card_text : '') + '\n'); if (a.includes('--raw')) console.log(JSON.stringify(doc.library.concat(doc.crypt).find(x => x.card.id === d.id).def) + '\n'); d.lines.forEach(l => console.log(JSON.stringify(l))); if (d.miss.length) console.log('no row for: ' + d.miss.join(', ')); }
+  else { console.error('usage: node cards/defs.js --card NAME [--raw] | --todo [who|fx|holds|rest] [--wave N] [--min N] [--text N] | --count [--wave N] | --schema [--wave N] | --self-test   [--zero DIR]'); process.exit(2); }
+}

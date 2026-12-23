@@ -1,0 +1,107 @@
+'use strict';
+/* cards/lines.js -- what every tool of the card file shares (planning/SPEC-A-cards.md): the check number of a text, the canonical form
+   of a line, the comparison of two readings field by field, and the check against planning/spec-a.schema.json. Pure: no file is read
+   but the schema, and only when schemaCheck() is asked for. */
+const fs = require('fs'), path = require('path');
+
+/* ---- the check number of a card's text (part A, 2.7 and 3.9): FNV-1a, 32 bits, over its UTF-8 bytes ---- */
+function hash(text){
+  let h = 0x811c9dc5; for (const b of Buffer.from(String(text == null ? '' : text), 'utf8')){ h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+
+/* ---- names ---- */
+function normName(s){   // zero-defs.js's, kept identical (its self-test compares them)
+  let t = String(s || '').replace(/™/g, '').replace(/\(TM\)/gi, '').normalize('NFKD').replace(/[̀-ͯ]/g, '');
+  const m = /^(.*), (The|An|A)$/.exec(t); if (m) t = m[2] + ' ' + m[1];
+  return t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/* ---- the canonical form ---------------------------------------------------------------------------------------------------------
+   Two witnesses may say one thing in two ways. canon() takes the ways that mean the same to one form, so that only a difference of
+   substance is left. What it does is listed here and nowhere else:
+   - `raw` is the text and no fact; an empty key, `false` for "not said", 0 stealth of an undirected ... stay as they are printed.
+   - filters: lists are sorted; `kind:'minion'` beside a key that only a vampire can have (clans, sects, titled, min, max, disc, path) is `vampire`;
+     `ready:true` is dropped in an aim (whoever may be chosen is ready unless the text says otherwise; torpor and `where` are kept).
+   - conditions: one object with many keys becomes many objects with one key; the list is sorted. */
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const VAMP = ['clans', 'notclans', 'sects', 'notsects', 'titled', 'titles', 'nottitles', 'min', 'max', 'path', 'younger', 'older'];
+function sortKeys(o){ if (Array.isArray(o)) return o.map(sortKeys); if (!isObj(o)) return o; const q = {}; Object.keys(o).sort().forEach(k => { if (o[k] !== undefined) q[k] = sortKeys(o[k]); }); return q; }
+const J = v => JSON.stringify(sortKeys(v));
+function canonFilter(f, o){
+  if (!isObj(f)) return f; const q = {};
+  for (const k of Object.keys(f)){ let v = f[k]; if (k === 'raw' || v === undefined || v === null || v === '') continue;
+    if (k === 'any' || k === 'none'){ v = [].concat(v).map(x => canonFilter(x, o)).filter(x => Object.keys(x).length); if (!v.length) continue; v.sort((a, b) => J(a) < J(b) ? -1 : 1); if (k === 'any' && v.length === 1){ Object.assign(q, v[0]); continue; } }
+    else if (k === 'on' && isObj(v)) v = canonFilter(v, o);
+    else if (Array.isArray(v)){ v = [...new Set(v.map(x => typeof x === 'string' ? x : x))]; if (v.every(x => typeof x === 'string')) v.sort(); if (!v.length) continue; }
+    q[k] = v; }
+  if ((q.kind === 'minion' || q.kind === undefined) && VAMP.some(k => q[k] !== undefined) && !q.any && q.kind !== 'ally') q.kind = 'vampire';
+  if (o && o.aim && q.ready === true) delete q.ready;
+  if (q.other === false) delete q.other;
+  return q;
+}
+function canonIf(list){ const out = []; [].concat(list || []).forEach(c => { if (!isObj(c)) return; Object.keys(c).forEach(k => { let v = c[k]; if (k === 'act' && Array.isArray(v)) v = v.length === 1 ? v[0] : v.slice().sort(); if (k === 'is' && isObj(v)) v = Object.assign({}, v, v.a ? { a: canonFilter(v.a) } : {}); out.push({ [k]: v }); }); });
+  const seen = new Set(); return out.filter(c => { const s = J(c); if (seen.has(s)) return false; seen.add(s); return true; }).sort((a, b) => J(a) < J(b) ? -1 : 1); }
+function canonFx(fx){ return [].concat(fx || []).map(e => { const q = Object.assign({}, e); if (isObj(q.to)) q.to = canonFilter(q.to); if (isObj(q.from)) q.from = canonFilter(q.from); if (q.if) q.if = canonIf(q.if); if (isObj(q.of)) q.of = canonFilter(q.of); return q; }); }
+function canon(line){
+  const l = {}; for (const k of Object.keys(line)){ const v = line[k]; if (v === undefined || v === null) continue; if (k === 'raw' || k[0] === '_') continue; l[k] = v; }
+  if (l.at && !l.at.length) delete l.at; if (l.at) l.at = l.at.slice().sort();
+  if (l.who){ l.who = canonFilter(l.who); if (!Object.keys(l.who).length) delete l.who; }
+  if (l.req){ l.req = canonFilter(l.req); if (!Object.keys(l.req).length) delete l.req; }
+  if (l.aim){ const { for: f, may, ...r } = l.aim; l.aim = canonFilter(r, { aim: true }); if (f) l.aim.for = true; if (may) l.aim.may = true; if (!Object.keys(l.aim).length) delete l.aim; }
+  if (l.if){ l.if = canonIf(l.if); if (!l.if.length) delete l.if; }
+  if (l.fx) l.fx = canonFx(l.fx);
+  if (l.or) l.or = l.or.map(x => ({ fx: canonFx(x.fx) }));
+  if (l.when && Array.isArray(l.when)) l.when = l.when.length === 1 ? l.when[0] : l.when.slice().sort();
+  if (l.there) l.there = l.there.map(sortKeys).sort((a, b) => J(a) < J(b) ? -1 : 1);
+  if (l.goes && l.goes.if) l.goes = Object.assign({}, l.goes, { if: canonIf(l.goes.if) });
+  return l;
+}
+
+/* ---- the fields a line is compared by, in the order the shared plan gives (part E, section 10) ---- */
+const FIELDS = ['at', 'any', 'who', 'req', 'there', 'price', 'aim', 'goes', 'later', 'act', 'dir', 'st', 'when', 'whose', 'early', 'if', 'lim'];
+const WORDS = ['stealth', 'intercept', 'bleed', 'strength', 'votes', 'hand', 'capacity', 'level', 'cost', 'blood', 'life', 'pool', 'counter', 'move', 'unlock', 'lock', 'wake', 'torpor', 'burn', 'control', 'rescue', 'put', 'draw', 'discard', 'show',
+  'fight', 'retarget', 'cannot', 'cancel', 'goesOn', 'attempt', 'pass', 'abstain', 'strike', 'ends', 'maneuver', 'press', 'strikes', 'prevent', 'damage', 'own'];
+function facts(line){   // { field: canonical JSON } ; an effect's facts under `fx:<word>`
+  const l = canon(line), o = {};
+  for (const k of FIELDS) if (l[k] !== undefined) o[k] = J(l[k]);
+  const all = [].concat(l.fx || [], ...(l.or || []).map(x => x.fx)); for (const e of all){ const k = 'fx:' + e.do, { do: _d, ...r } = e; (o[k] = o[k] || []).push(J(r)); }
+  for (const k of Object.keys(o)) if (Array.isArray(o[k])) o[k] = o[k].sort().join(' + ');
+  return o;
+}
+
+/* ---- two lists of lines set beside each other: the pairing that agrees most ---- */
+function score(a, b){
+  if (a.on !== b.on) return -100; let s = 0; const A = facts(a), B = facts(b);
+  const w = { at: 6, act: 5, price: 4, when: 4, whose: 3, who: 3, aim: 3, if: 1, lim: 1, st: 2, dir: 1 };
+  for (const k of new Set(Object.keys(A).concat(Object.keys(B)))){ const g = w[k] || (/^fx:/.test(k) ? 4 : 1); if (A[k] !== undefined && B[k] !== undefined) s += A[k] === B[k] ? g : /^fx:/.test(k) ? g / 2 : -g / 3; else s -= g / 6; }
+  return s;
+}
+function align(A, B){   // -> [[i|null, j|null]]: greedy over the best scores, then what is left alone
+  const S = []; A.forEach((a, i) => B.forEach((b, j) => { const s = score(a, b); if (s > -50) S.push([s, i, j]); })); S.sort((x, y) => y[0] - x[0] || x[1] - y[1] || x[2] - y[2]);
+  const ia = new Set(), jb = new Set(), out = []; for (const [s, i, j] of S){ if (ia.has(i) || jb.has(j) || s <= 0.5) continue; ia.add(i); jb.add(j); out.push([i, j]); }
+  A.forEach((_, i) => { if (!ia.has(i)) out.push([i, null]); }); B.forEach((_, j) => { if (!jb.has(j)) out.push([null, j]); });
+  return out.sort((x, y) => (x[0] === null ? 1e6 + x[1] : x[0]) - (y[0] === null ? 1e6 + y[1] : y[0]));
+}
+
+/* ---- the schema (planning/spec-a.schema.json), as far as it is used there: type, enum, const, oneOf, properties, required, items, $ref, pattern, minimum ---- */
+function schemaCheck(){
+  const S = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'planning', 'spec-a.schema.json'), 'utf8'));
+  const T = { object: isObj, array: Array.isArray, string: v => typeof v === 'string', boolean: v => typeof v === 'boolean', integer: v => Number.isInteger(v), number: v => typeof v === 'number', null: v => v === null };
+  const ref = r => r.split('/').slice(1).reduce((o, k) => o[k], S);
+  function chk(v, s, at, out){
+    if (s.$ref) return chk(v, ref(s.$ref), at, out);
+    if (s.oneOf){ const hits = s.oneOf.map(x => { const e = []; chk(v, x, at, e); return e; }); if (hits.filter(e => !e.length).length < 1) out.push(at + ': fits none of ' + s.oneOf.length + ' shapes (' + (hits.sort((a, b) => a.length - b.length)[0][0] || '') + ')'); return; }
+    if (s.const !== undefined && J(v) !== J(s.const)){ out.push(at + ': ' + J(v) + ' is not ' + J(s.const)); return; }
+    if (s.enum && !s.enum.some(x => x === v)){ out.push(at + ': ' + J(v) + ' is not in the list'); return; }
+    if (s.type){ const ok = [].concat(s.type).some(t => T[t](v)); if (!ok){ out.push(at + ': ' + J(v).slice(0, 60) + ' is no ' + [].concat(s.type).join('/')); return; } }
+    if (s.pattern && typeof v === 'string' && !new RegExp(s.pattern).test(v)) out.push(at + ': ' + v + ' does not match ' + s.pattern);
+    if (isObj(v)){ for (const r of s.required || []) if (v[r] === undefined) out.push(at + ': ' + r + ' is missing');
+      if (s.minProperties && Object.keys(v).length < s.minProperties) out.push(at + ': too few keys'); if (s.maxProperties && Object.keys(v).length > s.maxProperties) out.push(at + ': too many keys');
+      for (const k of Object.keys(v)){ const p = (s.properties || {})[k]; if (p) chk(v[k], p, at + '.' + k, out); else if (s.additionalProperties === false) out.push(at + '.' + k + ': no such key'); } }
+    if (Array.isArray(v)){ if (s.minItems && v.length < s.minItems) out.push(at + ': too few'); if (s.items) v.forEach((x, i) => chk(x, s.items, at + '[' + i + ']', out)); }
+  }
+  return card => { const out = []; chk(card, S, card && card.name || '?', out); return out; };
+}
+
+module.exports = { hash, normName, sortKeys, J, canon, canonFilter, canonIf, canonFx, facts, align, score, schemaCheck, FIELDS, WORDS, isObj };
