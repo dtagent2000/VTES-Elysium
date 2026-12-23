@@ -31,11 +31,28 @@ served-check 7/0, soak `--control` slog larm, inbäddningskontrollerna aktuella,
 varav testerna missade 19. Den hittade sex fel i själva släppet, alla rättade här. Det värsta: en sparad match som v2.6.195 redan hade hämtat tillbaka en gång bär handkort på sitt bräde, och de låg kvar med namnet
 upp. Det näst värsta: raden om dubbla kort kom igen vid varje omladdning, även när spelaren redan hade bränt det felaktiga, så den som lydde två gånger brände ett riktigt kort. Resten var ett kort som låg dubbelt på bordet utan att
 nämnas, en gammal lokal sparning där ett handkort ritades på en vampyr, en notis som ingen hann se och en trasig fil som kunde låsa sidan. Den andra spelade i tre riktiga webbläsare på tre sorters bord. Löftet höll i varje körning, och den
-fann fjorton äldre fel som också finns i v2.6.195. De som inte redan stod på listan är W36. Efter rättningarna: 60 ändringar, 58 fångade, två utan verkan.
+fann fjorton äldre fel som också finns i v2.6.195. De som inte redan stod på listan är W41. Efter rättningarna: 60 ändringar, 58 fångade, två utan verkan.
 
 **Osäkert.** En sida som öppnades före släppet fortsätter som förut tills den laddas om, så ett blandat bord kan fortfarande visa den sidans hand. En match som v2.6.195 redan har skadat går inte att laga helt: servern visar det sparade
 brädet för alla tills spelarens egen sida är tillbaka, och bordskorten vars platser handkorten tog är borta ur kopian. Firefox, Safari, en telefon och en hel match
 mellan människor är inte provade.
+
+## [SISTA LÄSNINGEN] (23 december 2026, bara dokument; klient v2.6.195, srv-2.6.56, bot v0.7.2 på `main`)
+
+Bothalvan släppte v0.7.2 (#130) och skrev klart sin del av den gemensamma planen (#128). Ägaren bad oss läsa båda en sista gång innan korten börjar.
+
+**#130 håller.** Fyra slarviga partier, det öppna bordet i en riktig webbläsare, Obedience, en omtvistad titel som betalas, ges upp och vinns tillbaka. Striderna som blev stående på
+panelen i deras bänk gick från 44 till 8. `main` är röd på båda halvorna, av två pappersskäl: vi har inte tagit in v0.7.2 (W19), och två fall i deras kontroll av sidornas storlek går i
+fel läge när klienten är nyare än den deras statussida nämner.
+
+**Det som inte höll låg mellan halvorna, och på vår sida.** Ett kort som ger allierade −1 intercept räknades av ingen när det spelades före blockförsöket: vi väger det när
+försöket öppnas, och botens minion får sitt namn en halv sekund senare. Spelades det under försöket räknades det en gång men låg kvar på räknaren till nästa minion. Båda halvornas tester var
+gröna. Det syntes först när en riktig bot blockerade i egen takt. Punkterna står i `BOARD.md`, W26 och W36 till W39.
+
+**#128 är besvarad** (planens 7.8): ja till orden, till en lista med domar och till ordningen. Vi bad om fyra saker: alla tre källorna på en fast version, ett stickprov även ur det som bara en källa
+säger, numret på de tryckta meningar en rad talar för, och en hjälpare som provar filen innan den andra vågen skrivs i den.
+
+**Osäkert.** (a) och (c) i W36 är prövade med två rader på en kopia, inte rättade. Bordet på nätet med bottar i en annan flik är fortfarande oprövat (X5).
 
 ## [EN LISTA] (22 december 2026, bara dokument; klient v2.6.195, srv-2.6.56)
 
