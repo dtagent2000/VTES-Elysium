@@ -29,8 +29,8 @@ for what playing it does. The counts are zero-vtes's, over its 2,372 library car
 
 **The entry of a line** is the shape we agreed on (plan, 7.2 (2)), with the kind of line and the action's own facts added:
 ```
-{ on, at, any, s, who, req, there, price, aim, goes, later,   the client half's fields (section 3)
-  act, st, dir, when, whose, if, early, lim, fx, or, rest }   the bot half's (section 2)
+{ on, at, any, s, who, req, there, price, aim, aim2, pick, goes, later,   the client half's fields (section 3)
+  act, st, dir, when, whose, if, early, lim, uses, times, xIs, terms, fx, or, rest }   the bot half's (section 2)
 ```
 On a `holds` line of a retainer `at` is the level the card was *employed* at, for good, whoever has it now. That is a fact of the card in play and
 not of its holder (KRCG's rulings [RTR 19941109], [ANK 20180612]), so the table has to remember the level a card came in at.
@@ -66,7 +66,7 @@ bleed is sent on. (Our bots had that wrong until this week.)
 
 | | keys |
 |---|---|
-| the action | `act: 'bleed'` · `dir` · `atMe` (at me or a card I control) · `at`: `'card'`, `'bearer'`, `'aim'`, `'chosen'` or filters: what it is directed at · `success`: `true` the action succeeded, `'bleed'` the bleed did, which takes an amount of 1 or more as well [rulebook:effect], `'hunt'` the hunt did · `bleed: { min }`: its amount · `blocked` · `blockedBy: 'self'` · `passed` (the referendum) · `played: 'a word or a card'` |
+| the action | `act: 'bleed'` · `dir` · `atMe` (at me or a card I control) · `at`: `'card'`, `'bearer'`, `'aim'`, `'chosen'` or filters: what it is directed at · `success`: `true` the action succeeded, `'bleed'` the bleed did, which takes an amount of 1 or more as well [rulebook:effect], `'hunt'` the hunt did · `bleed: { min }`: its amount · `blocked` · `blockedBy: 'self'` · `passed` (the referendum) · `inReferendum` (while one is held) · `played: 'a word or a card'` |
 | a Methuselah | `pool: { of: 'me' \| 'target' \| 'prey' …, min, max }` · `edge: 'me' \| 'others' \| 'nobody'` |
 | a minion | `is: { who: 'self' \| 'actor' \| 'blocker' \| 'foe' \| 'bearer' \| 'aim', a: filters }`, with the filters of `aim` (section 3) |
 | the combat | `range` · `round: 1 \| 'later'` · `inCombat` · `landed` (some of this strike's damage was inflicted) |
@@ -76,30 +76,37 @@ bleed is sent on. (Our bots had that wrong until this week.)
 ### 2.4 How often: `lim`
 `{ n, per: 'strike' | 'round' | 'combat' | 'action' | 'referendum' | 'turn' | 'unlock' | 'game', by: 'minion' | 'seat' | 'card', of: 'card' | 'line' | 'word' }`.
 "A vampire can gain blood from only one hunting ground each turn" is `{ n: 1, per: 'turn', by: 'minion', of: 'word' }`. The rulebook's own limits (one card
-of a name per minion and action, one bleed a turn) are not written.
+of a name per minion and action, one bleed a turn) are not written. **Without `by` it binds the whole table** ("Only one Loup can be played each turn"); "a vampire can play only one …" is `by: 'minion'`; `of: 'line'` where the text says "at a given
+Discipline", else `of: 'card'`.
+
+*Three keys more, since 23 December:* **`times`**, an amount: the whole line is done so many times, and what has a choice is chosen anew each time ("for each counter on this card, that Methuselah burns 1 pool or burns 1 blood from a vampire they
+control": Smiling Jack, `times: { per: 'counter' }`). **`uses: n`**: the effect comes at the n-th successful use (Pulled Fangs). **`xIs`**: what X is where it is no price, `{ count: filters, plus }` or the card's words.
 
 ### 2.5 What comes of it: `fx`
 A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, opt }`, and a few words have a key more (the schema has them all).
 - `n`: a number, negative too; `'X'` (the price's X); `'all'`; `{ per: 'counter', n: 1, max: 3 }`; `{ lost: 'foe' }`; `{ upTo: 3 }`, `{ from: 2, upTo: 5 }`, `{ upTo: 'any' }`: as much as the player likes within
-  bounds. `set: 0` instead of `n` puts it at that value, and `max` is a ceiling ("to a maximum of 3").
+  bounds, `{ upTo: -2 }` burns up to 2. X + 1 is two effects, `'X'` and 1; 2X is `{ n: 2, per: 'X' }`. `set: 0` instead of `n` puts it at that value, and `max` is a ceiling ("to a maximum of 3").
 - `to`: whom or what it reaches. `self` (the minion that plays or uses it), `bearer`, `card` (this card), `actor`, `blocker`,
   `foe` (the opposing minion), `aim` (what the line's `aim` named), `target` (the Methuselah the action is directed at), `me`, `prey`, `predator`,
   `owner`, `each`, or filters. For a card in play also `bearerSeat` and `whose` (section 4), `chosen` (what was chosen when the card was played, and the table remembers: Baleful Doll) and `player` (the minion that played it:
-  Bloodstone); `aim2` (3.6) and `diablerist`. When nothing is said it is `self`, **but not on a modifier or a reaction whose text names somebody**: there `to` has to be written, and the
+  Bloodstone); `aim2` (3.6), `diablerist`, and `caster`: the Methuselah whose card has just been played (Wash). When nothing is said it is `self`, **but not on a modifier or a reaction whose text names somebody**: there `to` has to be written, and the
   build stops without it. That is where a table books a card on the wrong minion most easily (the client half's 7.5).
-- `for`: how long. `strike`, `round`, `combat`, `action`, `turn`, `unlock` (until its controller's next unlock phase), `play` (as long as the card is in play), `game`. When
+- `for`: how long. `strike`, `round`, `combat`, `attempt` (to block), `action`, `referendum`, `nextAction` (until the end of the next one), `turn`, `nextTurn`, `unlock`, `master`, `discard` (until the next phase of that kind of whoever it is on, or controls it),
+  `play` (as long as the card is in play), `game`. When
   nothing is said, stealth, intercept and bleed last the action, strength the combat, votes the referendum, and everything else happens once.
 - `when`: only where it differs from the line's own moment.
 - `pay`: a price for this effect alone ("they can burn 1 blood to …"). `opt: true`: "can". `lim`: how often this effect alone.
 - `by`: who decides on it and pays for it, when that is not the one who uses the line ("the opposing minion's controller can discard two combat cards to cancel this card": `by: 'foe'`, with `opt` and `pay`).
 - `normal: true` on `cannot`: "does not unlock as normal", "cannot hunt as normal". It takes what the rulebook gives and nothing else: an effect may still unlock them [advanced:5.2.2].
-- On what moves cards: `paid: true`, "requirements and cost apply as normal" (without it neither is asked); `place`: `'top'`, `'bottom'` or `'shuffled'`; `random: true`. On `cancel` of an action `how`: `ended`, `failed` or `cancelled` (part B, 6.5).
+- On what moves cards: `paid: true`, "requirements and cost apply as normal" (`'cost'`: only the cost is paid; `'req'`: only the requirements are asked; without it neither); `with: { blood, life }`: what it comes with, `0` blood, `'full'`, `life: 'start'`;
+  `place`: `'top'`, `'bottom'` or `'shuffled'`; `down: true`: face down; `random: true`. On `draw` `keep: true`: without discarding down. On `show` `order: true`: and puts them back in any order. On `cancel` of an action `how`: `ended`, `failed` or `cancelled` (part B, 6.5).
   `max: 'start'`: not above its starting life.
 - `life: true` beside `blood`: "1 blood or life". Without it an ally neither loses nor gains anything, for it has no blood [LSJ 20040605]. `free: true` beside `cancel`: "and its cost is not paid". `aggr: false`: damage that is
   printed as not aggravated.
 - **An effect on the action lasts until the action ends**, also when it goes on after a block, and what a block gives comes again at a second block
   ([RTR 19941109], [LSJ 20010814-2]). The rulebook file keeps that, not the card.
-- `or: [ { fx }, { fx } ]` on the line: "+1 stealth or +1 bleed", "maneuver or press". The play event names which was taken.
+- `or: [ { fx }, { fx } ]` on the line: "+1 stealth or +1 bleed", "maneuver or press". The play event names which was taken. On a `then` line the one it falls on chooses, unless an effect says `by`.
+- A maneuver, a press, an additional strike and a strike are the player's to take or leave: `opt` is not written on them.
 
 ### 2.6 The words
 *Forty from the twelve starters' keys; nine more since the whole library was read (23 December), each of them on three cards or more.*
@@ -135,7 +142,9 @@ own. The last column says how many keys a word takes over, and the commonest of 
 | `wake` | wakes: may play reaction cards and attempt to block as though unlocked, until the action is over | 2: `wake`, `wakeAlly` |
 | `torpor` | goes to torpor | 2: `torpor`, `selfTorpor` |
 | `burn` | is burned | 9: `burnCardAction`, `burnBy`, `burnByRef`, `burnActor` … |
-| `control` | its controller changes | 5: `stealCardAction`, `stealBy`, `giveToPrey`, `hostageCap` … |
+| `control` | its controller changes. `of: 'edge'`: who has the Edge (`to: 'nobody'`: it is burned). `of: 'votes'`: the votes and ballots of `from` are what `to` says, and with `force: true` they have to be cast now | 5: `stealCardAction`, `stealBy`, `giveToPrey`, `hostageCap` … |
+| `diab` | commits diablerie on `to` | new: Amaranth |
+| `vp` | victory points | new: Life Boon, Gambit Accepted |
 | `rescue` | leaves torpor | 2: `rescueTorpor`, `rescue` |
 | `put` | a card or a minion goes somewhere: `of` what, `to` where | 7: `attach`, `fetchEquip`, `strikeAttach`, `employAnimal` … |
 | `draw` | draws from the library or the crypt | 3: `drawCrypt`, `drawCryptClan`, `handCycle` |
@@ -144,11 +153,11 @@ own. The last column says how many keys a word takes over, and the commonest of 
 | **The action** | | |
 | `fight` | a combat begins | 10: `rush`, `rushTo`, `quarry`, `rushGrant` … |
 | `retarget` | the bleed has a new target | 4: `bounce`, `bounceVs`, `bounceFrom`, `bounceTo` |
-| `cannot` | may not (`of`: block, react, unlock, act, vote, strike, dodge, end, prevent, maneuver, press, recruit, employ, replace, or `text`: a card loses its text) | 14: `blockBar`, `annTerms`, `noPreventDisc`, `nullOppWeapons` … |
-| `must` | has to (`of`: block, hunt, fight …); the twin of `cannot` | new: XTC-Laced Blood |
+| `cannot` | may not. `of` is one of a closed list: act, block, react, unlock, lock, vote, bloodhunt, strike, strikes (additional), dodge, end, prevent, maneuver, press, recruit, employ, equip, hunt, bleed, political, rush, rescue, diab, transfer, replace, target, contest, yield, burn, torpor, move (be moved or stolen), again (the same action or use this turn), gain blood, gain life, gain pool, gain title, gain edge, text (a card loses its text); or filters: cards it may not play, use or have. `via`: only by such cards ("cannot prevent with Fortitude"); `except`: except by such | 14: `blockBar`, `annTerms`, `noPreventDisc`, `nullOppWeapons` … |
+| `must` | has to, from the same list; the twin of `cannot` | new: XTC-Laced Blood |
 | `cancel` | is cancelled, or ends: `of` a card, an attempt to block, a referendum, the action, a combat | 11: `cancelBlock`, `helperCancel`, `obey`, `cancelBlockPay` … |
 | `goesOn` | the action continues after its block, or the combat has another round | 1: `continueBlocked` |
-| `attempt` | attempts to block | 1: `blockAny` |
+| `attempt` | attempts to block; `anyone: true`: whoever the action is directed at, whatever the order of the seats | 1: `blockAny` |
 | `pass` | the referendum passes by itself | 1: `autoPassRef` |
 | `abstain` | casts no votes | 1: `abstainVoter` |
 | **The combat** | | |
@@ -223,14 +232,14 @@ As your schema has it. Four notes.
 - **What makes another card dearer or cheaper is a `holds` line** (`do: 'cost'`), 138 of them on 135 cards. The table adds first and takes off afterwards [advanced:1.7.1 to 1.7.6]. `of` says what
   it reaches: `card` with filters (a type, a Discipline, "action cards"), `attempt`, `recruit`, `transfer`. `RULES.bill` does the sum.
 - *Since 23 December:* `{ blood: 1, life: 1 }` is "1 blood or life", whichever the minion has, and `{ blood: 1 }` alone no ally can pay. `ash` with `ashOf`: so many cards of one's own ash heap removed from the game. `discardOf` says
-  which cards may be discarded.
+  which cards may be discarded. **`from`**: who pays the blood or the life when it is not the one who uses the line, `'card'` (a retainer its own life) or filters ("1 blood from a ready Tremere you control"). `lockOf`, filters with `n`: other cards that are locked for it (an Aye on this Laibon).
 
 ### 3.5 Filters, one vocabulary for `aim`, `who`, `req`, `if` and `to`
 Yours, and these that we meet in the texts and your schema lacks:
 
 | key | says |
 |---|---|
-| `kind` | the schema's list; `imbued` among them. No `kind` beside `any` |
+| `kind` | the schema's list; `imbued` among them, and `library` or `crypt` for a library card or a crypt card of any type. No `kind` beside `any` |
 | `words`, `notwords` | lists: what is printed on it that is no kind (weapon, haven, gun; Black Hand, infernal, Seraph, slave, Red List) |
 | `where`, `torpor` | `where: 'uncontrolled'`: a slot in an uncontrolled region; `torpor: true` |
 | `side: 'beside'`, `n: 'all'` | the prey or the predator; every one of them |
@@ -240,10 +249,11 @@ Yours, and these that we meet in the texts and your schema lacks:
 | `sects`, `clans`, `breeds`, `notsects`, `notclans` | lists; `breeds` for allies (`zombie`, `wraith`, `werewolf`) |
 | `minBlood`, `maxBlood` | "who has any amount of blood", "with 0 or 1 blood" |
 | `path` | the Path it follows |
-| `same` | `clan` or `sect`: the same as the one who plays it |
+| `same` | `clan`, `sect`, `circle` or `path`, or a list of them: the same as the one who plays it |
+| `merged`, `circle` | of a vampire |
 | `on` | filters of what it lies on: "an equipment on a vampire controlled by your prey"; `'self'`: on the one who plays it ("a gun on this minion", Magazine) |
 | `unique`, `gehenna` | of a card |
-| `n` | how many, when it is not one |
+| `n` | how many, when it is not one: `2`, `'all'`, `'X'`, `{ upTo: 2 }`, `{ upTo: 'X' }` |
 | `any` | a list of filters: one or the other ("a Laibon or a vampire with Protean") |
 
 - `raw` is always there. A helper shows it, a reader of differences sees at once what was meant.
@@ -260,7 +270,12 @@ Yours, and these that we meet in the texts and your schema lacks:
 - **A card in an ash heap that an action takes out is named as the action is announced** [advanced:1.14.1]: an `aim` with `where: 'ash'`. What a search finds is not.
 - `aim2`: a second one that is chosen at the same moment (Blind Spot: a vampire you control, and a minion of your prey), and `to: 'aim2'` for what comes to it.
 - **`for: true` when it does its target good** ("Give another ready minion +1 intercept", a title, a second Discipline). A table lists one's own first then, and others' first when it harms. It cannot be
-  seen from `side`: a card that may go on any vampire says nothing of whose. We read it from the words (`helps`); it is a judgement of the text and not of the play, so it belongs in the file.
+  seen from `side`: a card that may go on any vampire says nothing of whose. *Since 23 December the generator works it out* from what the card does to the one it is aimed at (`cards/lines.js`, `helps`), the same for every card: all of it is to its
+  good; two readings had it wrong alike more often than anything else. Where no effect says, the words of the text do.
+- **`pick: { of, among }`**: what the player chooses that is no card and nobody: a Discipline, a clan, a circle, the name of a card, a number. `'picked'` stands for it wherever such a value stands (`{ do: 'level', of: 'picked' }`, `clans: ['picked']`); on a card
+  in play the table remembers it (Agent of Power, Trophy: Clan Respect).
+- What the terms of a referendum choose is its `aim` (and `aim2`: a location, and a Methuselah). `terms` holds the points and among whom they are allocated.
+- **A card that can be played with more than one of its Disciplines at once** has a whole line for every combination ("A line is whole", 3.1); a line without a Discipline it has only when it can be played without one [rulebook:disciplines].
 - `goes` is where the card is afterwards: `{ to: 'self' | 'actor' | 'foe' | 'aim' | 'play' | 'seat' | 'actorSeat' | 'uncontrolled' | 'gone', locked, even, if }`. No `goes`: it is used once and goes to the ash
   heap. `actorSeat`: on the side of whoever controls the acting minion. `gone`: out of the game, and with `even: true` also when the action or the referendum fails (Reinforcements). Our functions say
   `chosen` for `aim`, and `{ to: 'play', unc: true }` for `uncontrolled` (Web of Knives Recruit).
@@ -317,7 +332,7 @@ what a player can do now asks for every `use` line whose `when`, `who`, `if` and
 **`price`** has besides (3.4): `lock` (this card locks) and `lockSelf` (the minion that uses it locks), `burn` (this card is burned), `counter` (its own counters), `edge`, `discard` with `discardOf`, `mpa`, `dpa` and `transfers` (master phase
 actions, discard phase actions, transfers). A card that is a minion and locks or burns itself is `lock` or `burn`: it is this card.
 
-**`when` and `whose`:** "during your unlock phase" `unlock` · `mine`; "during each Methuselah's …" `any`; "during their unlock phase" on a card on a minion `bearer`. A use that is an action (`act`, `st`, `dir`) has no `when`. Where no moment is printed
+**`when` and `whose`:** "during your unlock phase" `unlock` · `mine` (always the card's controller, whoever uses the line; written out for "during your turn", which names no phase); "during each Methuselah's …" `any`; "during their unlock phase" on a card on a minion `bearer`. A use that is an action (`act`, `st`, `dir`) has no `when`. Where no moment is printed
 and none follows from the effect it is `any`: whenever the word is theirs.
 
 **`to`** is always written when it is not the one who uses the line, and always on a `then` line. New beside 2.5's: `bearerSeat`, who controls the minion it lies on, and `whose`, the Methuselah whose phase it is.

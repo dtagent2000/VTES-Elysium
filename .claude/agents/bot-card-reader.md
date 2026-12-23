@@ -30,11 +30,16 @@ planning/SPEC-A-cards.md, sections 2 to 4, and planning/spec-a.schema.json: read
   requirement is `ready` (NOT whoever is aimed at: an `aim` without `ready` takes a vampire in torpor too [rulebook:target]); `kind: "vampire"` beside a clan, a sect, a title, a capacity or a Discipline; stealth and intercept count when they are needed; an effect is on the one who plays it when `to` is missing; the rulebook's own limits (one card of a name for
   each minion and action, one bleed a turn, one limited bonus).
 - `price`: what is paid so that the line does something at all. What may be left out ("they can burn 1 blood to …") is `pay` on the effect it buys. What the card does to somebody as its effect is `fx`.
-- `aim`: whom or what the player chooses as the card is played or used, also an uncontrolled vampire, a card in an ash heap that an action takes out, the new target of a bounce; `aim2` a second one chosen at the same moment. Whom an effect
+- `aim`: whom or what the player chooses as the card is played or used, also an uncontrolled vampire, a card in an ash heap that an action takes out, the new target of a bounce; `aim2` a second one chosen at the same moment. What the terms of a referendum choose is its `aim`. What is chosen that is no card and nobody (a Discipline, a clan, a circle, a card's name) is `pick`, and
+  `"picked"` stands for it afterwards. `for` on an `aim` is worked out by the generator: leave it alone. Whom an effect
   reaches without a choice ("your prey", "a combat involving …"), or who is chosen only later, is the effect's `to` (or a condition). `may` only when the card has something else to do.
 - `if`: conditions; `{ "text": "…" }` in the card's words when no key says it. A condition on ONE effect stands on that effect. "If the bleed is successful" is `success: "bleed"`, "if this action is successful" `success: true`.
 - `when: "after"` is after resolution and after every combat of the action ("after combat ends"); `combatEnd` "at the end of combat". Beside both, `foe` and `fight` speak of the combat that has just ended.
 - `fx`: what comes of it. "As normal" on a ban is `normal: true` ("does not unlock as normal"); "requirements and cost apply as normal" is `paid: true`; "not to exceed starting life" `max: "start"`. What no word says is left out, and then the sentence's number stands in **`rest`**. A line without `rest` claims to be the whole of its sentences.
+  An `or` holds the choices of ONE printed option (one price, one moment); on a `then` line the one it falls on chooses. "For each counter …, burn 1 pool or 1 blood" is `times: {"per":"counter"}` beside the `or`. `opt` is not written on a maneuver, a press or a strike.
+- `cannot` and `must` take one of a closed list in `of` (SPEC-A 2.6), with `via` (only by such cards) and `except`; "does not lock for blocking" is `of:"lock", when:"blocked"`.
+- `lim`: "Only one X can be played each turn" names nobody and has no `by` (it binds the table); "a vampire can play only one …" is `by:"minion"`; `of:"line"` where the text says "at a given Discipline", else `of:"card"`.
+- After a strike has been declared and before it resolves is `strike`, never `prevent`. "During your turn" is `whose:"mine"`. `mine` is the card's controller, whoever uses the line.
 - `s`: the sentences the line speaks for. Every sentence stands in the `s` of some line, but for pure labels ("Unique location.", "Ghoul with 5 life. 4 strength, 0 bleed.", "Trifle.", a vampire's sect and title).
 
 ## What to do, card by card
@@ -44,7 +49,8 @@ planning/SPEC-A-cards.md, sections 2 to 4, and planning/spec-a.schema.json: read
    political; a bleed, a rush and a plain "action" 0).
 3. Settle every `?`: one of the values, or a third.
 4. Is a printed option, event or lasting effect without a line? Add the line. Is a sentence only half said? Put its number in `rest`.
-   What went wrong most often on the first 494 cards: two options of one level run together, or one said twice; "the opposing vampire" read as any minion (an ally is not meant); a number that counts always though it is printed for one case; who
+   What went wrong most often on the first 812 cards: one sentence booked twice (as counters and as blood; on the play and on the use); a condition or a limit made a line of its own; the price of one half on the whole line; a second named target lost or merged into the first; what is chosen written as a filter of `to`;
+   the acting minion taken for a chosen one; `theft` for blood or life (it is for cards); what a target BECOMES asked of it; two options of one level run together, or one said twice; "the opposing vampire" read as any minion (an ally is not meant); a number that counts always though it is printed for one case; who
    pays, and who decides; a limit that is not printed; a duration left out; what a card does later booked on its play as well; a choice read as something that happens by itself.
 5. When the text alone does not settle it: the rulings on the sheet, then the KRCG tools (ToolSearch `select:mcp__KRCG__vtes_rules_case,mcp__KRCG__vtes_rules_search,mcp__KRCG__vtes_rulings_archive`). Name the source in `why`. If it stays
    unsettled: `ask`.
