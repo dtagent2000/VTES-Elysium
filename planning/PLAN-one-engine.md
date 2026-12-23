@@ -123,7 +123,7 @@ ready when the other half has said that it could build from it without asking.
 
 ### 5.2 The joint pass over the library (a sketch)
 - **In waves, by how much a card is played.** The 308 cards of the V5 decks are the first wave: we know them best, so they show whether the
-  method holds. Then the 125, then on down the list, library and crypt.
+  method holds. Then the 125, then on down the list, library and crypt. (Part E, section 3, has them counted out, and proposes to stop after the third and look.)
 - **A card's way through:** the readings side by side; a difference is read against KRCG's text and the rulings by somebody who wrote none of the
   readings; the verdict goes into the list, the entry into the library, and a case onto a bench where it has been seen to fail.
 - **Independent review after every wave.** A fresh reader draws cards at random from those where all readings *agree*, and reads them against the
