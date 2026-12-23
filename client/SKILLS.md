@@ -59,6 +59,8 @@ there (695 tests, and the hand in the open). `test-loopback.js` runs real pages 
    the verb in `stgDo`. The numbers themselves are still the shared counters (`avr`, `cmb*`, §12 lines).
 2. **Read the rulebook first** (the KRCG connector: `vtes_rules_search`, then `vtes_rules_read`) and put the section id in the comment
    and in the test's name. Never from memory.
+   **Is it one of the rows (section 15, `RULES.ROWS`)?** Then the case comes first: a line in `rules-cases.json`, `{ row, what, args, answer, src }`, with the answer worked out from the source and not from the code. See it fail, change
+   the row, see it pass, and set the row's version in `ROWS`. A new clause needs its case, and a case has to be seen failing on a copy with that clause bent (`node test-rules.js <copy>`). The bots' suite runs the same file.
 3. **Edit `elysium-rules.js`, then `node embed-rules.js`.** Never the copy between `@@RULES-BEGIN@@` and `@@RULES-END@@`. Then
    `node test-rules.js`, and `node rules-audit.js <vtes.json>` when the reading of a card changed.
 4. **A new line in §12** goes into the grammar `G` (the first shape that matches wins: put the narrow one above the wide one), into
