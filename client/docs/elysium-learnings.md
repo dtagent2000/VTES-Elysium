@@ -1,8 +1,57 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.6.198 / server v2.6.58 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.6.201 / server v2.6.60 / bot v0.7.2 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**23 Dec 2026, later still (THE SHARED TABLE COMES BACK — v2.6.201):**
+- **A new field in a save is a new field in every file that is opened as a save.** `restoreGame` has seven callers, and one of them opens a file that anybody can have written. The Stage's own books hold ready-made lines, so the first version let a crafted file put markup into the page. Ask who else calls the reader before it
+  reads more.
+- **What runs in closures cannot be saved, and must not be saved around.** A bot's turn is a chain of functions that wait for each other. Freezing the bot in the middle of it gives a table that looks whole and stands still. Keep the last whole moment instead, and say in the log what is played again.
+- **Freeze what you do not know by its shape, not by its name.** Plain data goes as it is, what a new object brings along is written as a *place* in it, timers stay out: so a bot of a later version freezes too. The proof is not the round trip but two copies of one table that go on with the same chance, compared to the last field.
+  Four fields that were "not there" before and 0 after passed every round trip and were caught by that comparison.
+- **A check that can be skipped will be.** The strictest step of the proof was skipped without a word when the table was not at rest just then, and the check of the instrument took any exception for "found". Assert that the comparison took place.
+- **A mutant that survives is a missing test until the opposite is shown.** One line was removed as redundant because no test missed it. It was the line that keeps bots from playing twice when a person between them is ousted. Say in which game a line matters before you delete it.
+- **The safe meaning belongs to the bare call.** `leaveHotseat()` is called from many places just to make room, so it puts the table aside; only `{ gone:true }`, behind a question, ends it. The other way round, the next caller loses somebody's evening.
+- **Who opens a table has to set going again what was under way.** An `unpack` that feeds nothing also forgets the used card that was on its way to the ash heap.
+- **Tests that are quick play another game.** The LIVE worlds switched the bots' pace and the chat floor off, and with it the very field that broke: twelve tests were green while *Resume* threw a bot away at nearly every real table with two of them. One world at the settings a player has, long enough for turn twelve, before a freeze is believed.
+- **What one has no word for is left out and named, not thrown.** One unknown class in one field cost the bot its place at the table. And whatever is made anew begins its numbers above what lies there: two cards of one number are one picture.
+- **Say that something is kept after it has been kept.** The table was "put aside" by its name, and with a full storage nothing had been written. Whoever promises asks the writer first, and there is one writer to ask.
+- **A name is not a key.** Two players called the same shared one board, and nobody had tried it.
+
+**23 Dec 2026, later still (EVERY DOOR TRIED — v2.6.200 / srv-2.6.60):**
+- **A fuzz is worth what its judge knows and what its opening contains.** It had never loaded a match in which a hand was sealed, because its opening saved the match before anybody had sealed one: a server that hands somebody else's hand to whoever loads would have passed 200,000 messages. Plant faults you did not think of
+  yourself, and ask of each class of fault: does the situation it needs ever arise?
+- **A judge that asks the program for the rules is blind to the rule that falls out.** Who may pass a turn, chat or see a save stands in the fuzz in its own words now, not read from the server.
+- **Compare what comes back with what was there, and also what each page is told.** Disk against disk, a field that the snapshot never held was missing on both sides, and nobody noticed that a restart forgot the host's view of the table.
+- **Writing down what we believe finds what is not so.** The map for a reader from outside was to be a description. Two of its sentences could not be written: nobody behind the tunnel was counted, and one IPv6 line had as many addresses as it liked.
+- **"Try again" is an answer that a program does not understand.** An `err` in the middle of a rejoin tears an older page's seat down, and a bot does not ask twice. What cannot be done now is kept and answered in its turn; the page is only told how long.
+- **A number is data too.** Every word from outside was escaped, and thirty-three numbers were not, because they were numbers. `x|0` where it is put in; a gate that follows the string finds the next one.
+- **An excuse by line number is wrong after the next merge.** The gate's exceptions go by function and expression, and one that no longer matches anything is an error as well.
+- **Clean twice and compare.** `.trim().slice(0, 24)` can leave a blank at the end, and the second cleaning makes another name of it: the room stood in the list and could not be joined.
+- **`test()` does not wait.** An async function given to it passes on anything, on the old client too. It refuses one now. Run every new test against the version before.
+- **A document that is patched by hand has left its generator.** The Host Guide's generator said v1.8, the file was at 1.9, and half of it was no longer true. Its words are data now, and a test compares the two.
+- **What a stranger's program reads of the page is written for strangers.** `og:url` led every link to a room to the front page. A shared link says what Elysium is, and nothing of the room.
+- **Two packages that each teach a dialog the same thing merge without a conflict and act twice.** One Enter joined the table two times, and the second time read "That name is taken". After a merge, look for two handlers on one element.
+- **What happens at once in a test has a gap at a table.** A bot says *Block!* and opens its counter a second later, and a stealth card that was played in that second was counted by nobody. Play the gap: at 0, at 500 and at 1000 ms.
+- **What everybody has to see is kept inside what everybody's window shows**, not inside mine: the Edge's token went out to the rim of a wide window and was gone in a narrower one. And a table is tried in more than one shape: 1366 × 768 happens to be the table's own.
+- **The tests that touch a change are chosen by the one who made it.** The mend for a lost stealth let the stealth of a closed action into the next block. An old test under another name knew that fault by heart, and only the whole suite ran it. And the mend of the mend lost the point again in two ways that a second reader found. Look at a mend with the suspicion one had
+  for the fault.
+- **A recipe is tried by following it.** "Unpack the archive into the folder" was right, but for the folder that the archive has inside: 270 MB, and no picture on the evening without internet for which it was written.
+
+**23 Dec 2026, the last look (AN EVENING PLAYED THROUGH — v2.6.199 / srv-2.6.59):**
+- **A suite tries what its author thought of; an evening tries the rest.** 746 tests were green, and nobody had been ousted at an online table and stayed to watch. Play a match to its end, with somebody leaving, somebody out and a line that drops, before a stack is called finished.
+- **Play with the bots in the *other* player's window.** Every test at the Stage had them in its own. The question was read, and hushed as a bubble because the Stage has it, and the Stage had no button for it: two parts that each trusted the other, and a table that stood still for four minutes. When one part hides something because another shows it, ask the other whether it does.
+- **A state that everything depends on is shown where the eye is.** *Reconnecting* stood in a panel that is closed and in a dialog that is closed. And what cannot reach the table is refused, not done here alone: the page that goes on by itself is the one the others wait for.
+- **The order of a deploy is part of the release, and it is tried like code.** The note said *restart, then ask them to reload*; the runbook copied the page last. In between, a reload met the old page and its faults. The two files that belong together are now moved by one command.
+- **Between two copies and no clock, ask which one has seen more.** Cards are nearly always played, raised and burned in one direction; that is a clock too, and it needs no field from an older server.
+- **An empty list agrees with everything.** *Every card of the server's copy lies in this entry too* is true of no cards at all, and with nothing on the table last week's match was tonight's. The rule was mine, three hours old, with a test that pinned it. Ask each *every* what it says of none, and let somebody else read what was mended last.
+- **An HTTP server's socket is half open by default.** `end` is not `close`: whoever hangs up without a close frame was at the table for a minute more, until a ping had failed. A proxy can hang up like that; a browser that is closed does not, so nobody had seen it.
+- **What is computed from two messages is computed when the second one comes.** The loader's header was written with the match's turn and the lobby's seats, and the list of players that followed did not write it again.
+- **Look at a panel as every role that sees it.** The host's row of buttons left the names no width at all, and it had stood so since October at least: whoever looked at the panel in a picture was no host.
+- **A menu entry that is refused each time, or does something other than it says, is worse than none.** Of the six under *Host…* at a running online match, five did.
+- **An alarm of the interface that asks each time is not read; one that asks before the last way back closes is.** Undo of a whole combat, and closing the window that the bots live in, ask. Undo of a card does not.
+- **The pointer's way is part of the target.** From *Tokens ▸* to *Green +1* the straight line crosses *Send card ▸*; its list took the place at once and the press fell on another entry: fifteen of fifteen tries with a scripted mouse, at every speed, eleven of them on *To burned*. Nobody had reported it: it reads as one's own slip.
 
 **23 Dec 2026, after the releases (THE WATCHDOG SAYS HOW FAR):**
 - **A green light answers the question it was built for, and is read as the answer to another.** The watchdog asked *are these bytes ours?* and everybody read *is the site up to date?* It said OK while the site stood 25 days behind. Let the first line say what was found, with its age, and not only whether it is well.

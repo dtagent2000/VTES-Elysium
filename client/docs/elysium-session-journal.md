@@ -2,6 +2,83 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [DET DELADE BORDET KOMMER TILLBAKA] (23 december 2026, klient v2.6.201, srv-2.6.60 oförändrad, bot v0.7.2)
+
+W42 och scenens halva av W43. Ett bord på en skärm, med människor, bottar eller båda, sparas i webbläsaren som ett eget parti alltid har gjort, och *Resume* på startkortet tar tillbaka det helt: turen, bräden, högarna, scenen mitt i en handling, räknarna, loggen, ett *Hold on*, och bottarna med allt de visste.
+
+**Flera personer vid samma skärm** får först frågan vem som sätter sig, innan ett enda kort ligger på sidan, och handen kommer tillbaka täckt.
+
+**Bottarna fryses utan att klienten vet vad som finns i dem.** Allt som är vanliga data skrivs som det är, det en ny bot själv har med sig skrivs som en plats och hittas igen i den nya, och en timer lämnas utanför. En pågående tur lever däremot i funktioner som väntar på varandra och går inte att spara. Därför hålls det senaste hela ögonblicket i minnet, och en sida som dör mitt i en bots tur kommer tillbaka när turen började. Loggen säger det. En bot
+som inte går att väcka byts mot en ny med samma hand, högar, pool och bräde.
+
+**Att lämna** frågar numera om bordet ska läggas åt sidan eller vara slut. Den som bara slutar för kvällen ska inte tappa kvällen.
+
+**Gamla fel vid samma bord,** också på main, som visade sig när någon spelade hela kvällar och jämförde allt. Röster räknades två gånger om nästa spelare satte sig inom tre och en halv sekund: tre mot blev sex. Två spelare med samma namn delade på ett bräde; den andra får nu en siffra. Ett namnfält som lämnades tomt gjorde bottarna döva för den spelaren: de blockade aldrig och hörde inte *No block*. Och ett block som sades med ett mål efter sig (*Target: …*) kunde ingen bot läsa, så bordet stod still i minuter. Raden är nu `NAME blocks.` och inget mer. Står en bot ändå och väntar på någon vid skärmen säger scenen på vem, och ger en väg vidare efter åtta sekunder.
+
+**Scenen** följer också med i det egna partiet och i en plats vid ett nätbord. En sparfil som öppnas tar däremot ingen scen med sig: den kan vara skriven av vem som helst, och en del av det scenen vet är färdiga rader.
+
+**Granskningen.** En oberoende granskare stoppade släppet, med rätta. I den takt en spelare verkligen får kastade *Resume* ut bottar vid de flesta bord med två eller fler: frysningen saknade ett ord för en sorts minne som en bot skaffar först när den talar i lugn takt, och testernas snabba världar gjorde aldrig ett sådant. En utbytt bot gav två kort samma nummer. Och med full lagring lades ett bord "åt sidan" som inte var skrivet någonstans. Allt är lagat, två världar i verklig takt finns i sviten, och lagningarna är granskade igen: 76 öppningar av sparade bord och 276 omröstningar med 195 omladdningar mitt i, utan en enda skillnad. Den genomgången hittade ett gammalt fel, ett namnfält som lämnats tomt, och det är också lagat.
+
+**Grindar:** klient 888/0, loopback 91/0, dispatch 160/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: alla 56 nya klienttester är röda mot v2.6.200.
+
+**Osäkert.** En bots tur som pågick spelas om från början och kan gå annorlunda. *Undo* når inte tillbaka över omladdningen. En bot kan fortfarande vänta på ett ord som bordet inte längre frågar efter, 12 gånger på 1 754 turer med en vårdslös spelare: scenen ger en väg vidare, men orsakerna är inte jagade en och en. Firefox, Safari och en telefon som slänger sidan i bakgrunden är inte provade.
+
+## [VARJE DÖRR PROVAD] (23 december 2026, klient v2.6.200, srv-2.6.60, bot v0.7.2)
+
+Säkerhetsplanens punkter 2 till 4 (W29) och sju småpunkter (W30 till W35, W45), byggda i två paket och lagda ihop i ett släpp. Det är det första av sex som står på varandra: tavlans öppna W-punkter och ägarens åtta UI-frågor, byggda på rekommendationerna. Under dem ligger v2.6.199 från den andra klientchatten.
+
+**Varje verb provas i CI (W29).** `test-fuzz-verbs.js` spelar hela bord på serverns egen `handle()`, med varje verb som finns i koden och med något trasigt i, och en domare frågar efter varje meddelande: gick ett dolt kort, ett lösenord eller en adress till någon som inte ska ha det, försvann eller tillkom ett kort, ändrades något av ett meddelande som nekades? En andra halva kör en riktig server över riktiga uttag. Den hittade
+sexton fel i servern. De som märks vid ett bord: en värd som domaren flyttade till åskådarna tog rollen med sig, och ingen kunde starta eller spara; ett `board` utan bräde raderade platsens egen kopia; turen blev stående hos ingen när alla var ute och någon kom tillbaka; ett namn som klipptes vid ett blanksteg var ett annat namn andra gången, så rummet gick inte att komma in i från listan.
+
+**Det som kommer utifrån blir aldrig HTML.** `html-gate.js` följer varje sträng som slutar i sidan tillbaka till där den kom ifrån. På klienten som den var pekade den ut nära två hundra ställen. De flesta var tal som ingen sade var tal, men 33 fält i serverns meddelanden kunde bära ett skript in i sidan om man anslöt till en elak server, och en sparad match som någon annan skrivit likaså.
+
+**En flod av fel lösenord stoppar ingen.** Många gissningar på en gång fick alla bord att stå stilla i flera sekunder. Nu minns servern det rätta ordets snabba hash per rum, i minnet och ingen annanstans, så en gissning där kostar inget. Det som ändå kräver en långsam hash görs ett i taget med lika lång paus efter, och den som kommer emellan står i kö på servern och får svar när det är dags. Sidan säger det.
+
+**Kartan** (`docs/elysium-security-map.md`) är till för den som ska läsa koden utifrån (Q24). Att skriva den visade att två meningar av våra inte stämde: bakom tunneln räknades inga anslutningar alls per adress, och en IPv6-rad har 2^64 adresser. Båda är rättade; det första kräver `--trust-proxy` på servern.
+
+**De sju små.** Pekaren går igenom ett kort som visas mitt på bordet, och ett klick på det tar bort bilden och gör inget annat (W31). På det öppna bordet följer Edge-märket sin ägares glob, och försvinner när ingen har Edge (W32). Enter i ett fält trycker på dialogens knapp, och det som sägs om en spelare i Table-panelen står bredvid namnet och klipps aldrig (W45; att namnen fick plats bredvid värdens knappar kom med v2.6.199). En delad länk har en bild (W33). Bottarnas lekar blandas med sidans egen slump (W35). Host Guide är omskriven, med varje inställning för ett rum, och orden bor i generatorn (W34). Rundturen: varje kapitel börjar vid ett bord som orden stämmer på, den nämner bottar, sparade matcher och Help, och Esc gör där vad det gör vid vilket bord som helst (W30). Den frågar innan den tar ett bord som någon spelar vid.
+
+**Tre gamla fel** kom fram på vägen: stealth som spelades mellan en bots *Block!* och dess räknare, ungefär en sekund, räknades inte, och blocket lyckades; *Undo* kunde ge tillbaka en Edge som någon annan hade tagit; och en sida utan internet hittade ibland inte korttexterna som låg hos dess egen server.
+
+**Granskningen.** Tre som inte hade byggt något av det gick igenom det innan det gick ut. En försökte ha sönder servern: tomma lobbyer som någon lämnat efter sig kunde hindra andra från att öppna ett bord. En tog isär småpunkterna: ett klick på ett visat kort var också ett klick på kortet under, och Edge-märket blev kvar i varje fönster utom det som det hade provats i. En spelade hela partier i en webbläsare. Allt är lagat, och lagningarna lästes en gång till. Den andra genomläsningen hittade fyra fel i lagningarna, den tredje inga.
+
+**Grindar:** klient 832/0, loopback 91/0, dispatch 160/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och dess nio planterade fel, `html-gate` och dess 29 planterade slarv, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt, mot v2.6.199 / srv-2.6.59: 58 av de 63 nya klienttesterna och 27 av dispatch-testerna är röda.
+
+**Osäkert.** En delad länk är inte inklistrad i Discord sedan bilden kom till. Host Guide är sedd i LibreOffice, inte i Word. Safaris Enter är provat med en påhittad händelse. Ingen har provat med en riktig telefon.
+
+## [EN HEL KVÄLL] (23 december 2026, klient v2.6.199, srv-2.6.59, regelmotorn 1.2.1, bot v0.7.2)
+
+Arbetet med #123 till #125 var klart och mergat när två oberoende granskare gick igenom helheten: den ena tog driftsättningen så som den kommer att ske, från det webbplatsen har i dag, den andra spelade hela kvällar med riktiga sidor. Suiterna var gröna hela tiden. Det här är vad de hittade och vad som är rättat.
+
+**Bordet stod still (nytt sedan v2.6.194, alltså inte på webbplatsen).** En bot som bor i en annan spelares fönster frågar först om man blockerar, och sedan en gång till innan handlingen går igenom. Den andra frågan doldes som pratbubbla, eftersom Stage ställer den, men Stage hade ingen knapp för den. Boten väntade i fyra minuter. Nu
+finns knapparna, och de andra ser vem man väntar på.
+
+**Den som var utslagen såg inget mer.** Startkortet lade sig över bordet tills matchen var slut, och *Return to room* gjorde ingenting. Nu ser man bordet som en åskådare, också efter en omladdning. Felet är gammalt.
+
+**En bruten uppkoppling syntes inte.** Det stod i en panel och en dialog som båda är stängda från början, och under tiden gick det att svara, spela kort och handla för ingen. Nu står det under menyraden, och det som inte når bordet nekas med ett ord om varför. Vad de andra sade under tiden får man fortfarande inte veta (W43).
+
+**Ångra tog hela striden.** Det som väljs i en strid är inget eget steg, så ett tryck tog tillbaka handlingen med strid och allt, på allas skärmar, utan en fråga. Nu frågar den. Och en handling som har tagits tillbaka räknas inte längre som gjord hos de andra (*second bleed this turn*).
+
+**Bordet fick veta för mycket och för lite.** En leks namn, namnet på ett kort som tagits upp dolt, och ett trettiotal rader om den egna webbläsaren gick ut till alla; de stannar nu hos en själv. *You took the Edge* stod i allas logg; nu står det vem.
+
+**Värdens meny** hade sex val vid ett pågående bord på nätet, och fem av dem gjorde inte vad de sade. *Reset table* tog värdens egna kort för gott. Kvar är *Saved matches…* och *Close table…*.
+
+**Smått:** kort som spelas med dubbelklick på det öppna bordet lägger sig fritt från allas; en lista i en meny står kvar medan pekaren är på väg till den (på väg från *Tokens* till *Green +1* hamnade trycket fel femton gånger av femton, oftast på *To burned*); *New deal* finns i menyn vid ett eget bord; fönstret som bottarna bor i frågar innan
+det stängs, och den som kommer tillbaka får veta vilka bottar som är borta; en match med bottar som sparas säger att de inte kommer med; när värden lämnar får bordet veta vem som är värd; Enter i dialogen är knappen.
+
+**Rubriken efter en laddad match** (nytt sedan v2.6.197): den som laddade läste fel spelares namn, ibland *Your turn* i någon annans tur, därför att raden skrevs innan bordets egen lista över spelarna hade kommit. **Bordspanelen** visade värden inga namn alls på de andra: knapparna tog hela platsen, i varje bredd. Nu står de på en egen
+rad under namnet. **En blödning som någon tar med egna ord eller för hand**, för att deras Stage är av, har fått en rad bland prickarna (*They take it*); där fanns bara *no effect*. **Servern** märker genast en uppkoppling som tar slut utan ett avslut; förut kunde det ta en minut.
+
+**Driftsättningen.** Hoppet från v2.6.192 håller. Fel var ordningen i våra texter: servern först, sidan sedan, och *be bordet ladda om* däremellan möter den gamla sidan med dess fel. Driftsboken §1b flyttar nu sidan, bottarna och servern med ett kommando, tar en kopia först och säger hur man backar. START-HERE har en enda not för hela hoppet i
+stället för sju. Den som har lagt till bottar ska inte ladda om. Två smala fall i valet mellan webbläsarens och serverns kopia är också rättade: ett bord med högst tre kort i ett rum utan lösenord tappade handen vid första omladdningen, och en plats vars spelare var borta under bytet kunde få den äldre kopian.
+
+**En tredje granskare** läste det färdiga utkastet och hittade nio saker, alla rättade. Den värsta var ny och min egen: regeln som skulle känna igen ett bord med få kort godtog också ett tomt, och då kunde förra veckans match läggas över kvällens plats. Ett kort kunde spelas till hälften när uppkopplingen gick medan dess fråga stod öppen.
+Ingen fick läsa att en bot tog Edge. Och noten om driftsättningen kände bara till skadade sparningar på privata servrar, medan sidan som ligger ute i dag gör samma sak: en match som sparats sedan någon kommit tillbaka med F5 kan sakna vampyrer.
+
+**Grindar:** klientsviten 769/0 (v2.6.198 mot den nya sviten 741/28), `test-loopback.js` 88/0, servern 131/0, protokollet 6/0, reglerna 183/0, kanariefågeln 510/0, felrapporterna 66/0, vakten 42/0, uthållighetsprovets kontroll slog till, båda inbäddningarna, B1 byte för byte. 67 rader av den nya koden bröts en i taget, och alla märktes (två först när ett prov hade skärpts). I Chrome: den utslagnes bord, den brutna uppkopplingen, menyerna med en riktig mus, bordspanelen i tre bredder, en strid med ena uppkopplingen borta, en bot i den andra spelarens fönster och frågan innan det fönstret stängs. Driftsättningen från v2.6.192 en gång till på den här sidan: 150 oroliga bord med lösenord, varav 147 hela och tre där servern dog inom en sekund från ett drag; 200 lugna utan lösenord, hela utom i en annan webbläsare och efter en krasch, där ingen har handen, och för den som hade ett tomt bord och var borta i mer än två minuter; 100 med sidan före servern och 60 slumpade partier över omstarter, alla hela. Fyra slarviga spelare med riktiga lekar, tre partier om fem minuter och 68 turer: inget.
+
+**Osäkert.** Firefox, Safari, en telefon i handen och riktiga människor vid bordet är inte prövade. Kommandona i driftsboken är körda mot en låtsasserver, inte mot den riktiga, och hur tunneln avslutar en uppkoppling vars webbläsare är borta vet vi inte. Vad de andra säger medan ens egen uppkoppling är nere får man fortfarande inte veta (W43), och en bot kan inte ta plats igen i en match som pågår (W48).
+
 ## [VAKTEN SÄGER HUR LÅNGT EFTER] (23 december 2026, verktyg, arbetsflöden och driftsboken, inget släpp)
 
 #125, det som går att bygga (T1 och T6; W14, W16, W17). Resten är ägarens, vid kontona och servern (W18).
