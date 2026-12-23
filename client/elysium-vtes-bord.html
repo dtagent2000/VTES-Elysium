@@ -534,7 +534,7 @@ aside h2{
 #hints kbd{background:#221a10; border:1px solid #3a2f1d; border-radius:3px; padding:0 4px; font:10.5px "Spectral", Georgia, serif; color:var(--bone2)}
 /* ---------- The table ---------- */
 #board.l0mode{ position:absolute; inset:0; width:auto; height:auto; transform:none !important }
-#board.l0mode > :not(#empty):not(#toast){ display:none !important }
+#board.l0mode > :not(#empty){ display:none !important }
 #board.l0mode > #empty{ background:none }
 #tableArea:has(#board.l0mode) #l1zoomWrap{ display:none !important }
 #board{
@@ -968,7 +968,8 @@ body.invisit #edge{ display:none !important; }
 .phase{
   padding:4px 12px; border-radius:14px; border:1px solid rgba(176,141,79,.3);
   background:rgba(12,9,6,.55); font:600 10px "Cinzel", serif; letter-spacing:.18em;
-  color:#8d8268; cursor:pointer; text-transform:uppercase; transition:all .2s;
+  color:#8d8268; cursor:pointer; text-transform:uppercase; flex:0 0 auto;
+  transition:background-color .2s, border-color .2s, color .2s, box-shadow .2s, opacity .2s;   /* v2.7.7: the colours alone. The strip is measured in the moment it changes (phaseStripSee) */
 }
 .phase:hover{color:var(--bone)}
 .phase.on{background:var(--blood2); border-color:#8a3036; color:#f1e6cc}
@@ -977,6 +978,8 @@ body.invisit #edge{ display:none !important; }
 #phases.pcturn .phase.on{box-shadow:0 0 0 2px var(--pc), 0 0 12px var(--pc); border-color:var(--pc)}
 #phases.pcother .phase{pointer-events:none; cursor:default}
 #phases.pcother .phase.pass{opacity:.4}
+#phases.pcother.pcaway .phase.pass{opacity:1; pointer-events:auto; cursor:pointer}
+@media (min-width:1141px){ #phases.pcaway{flex:0 1 auto; min-width:0; padding:5px 0; margin:-5px 0; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none} #phases.pcaway::-webkit-scrollbar{display:none} }   /* a name makes the button longer: the strip gives way (as it does on a narrower screen, below), and the Menu button stays in the window */
 .phase .pcount{display:none; margin-left:7px; min-width:18px; height:18px; padding:0 4px;
   border-radius:9px; background:#221a10; border:1px solid var(--brass2); place-items:center;
   font:600 11px "Cinzel", serif; color:var(--bone); line-height:1; vertical-align:middle}
@@ -1003,14 +1006,17 @@ body.invisit #edge{ display:none !important; }
 body.netdown.stgband main{padding-top:var(--net-down,26px)}   /* the Stage and its row stand under it: stgPlaceAt */
 @media (max-width:560px){ #netDown{font-size:12px} }
 #toast{
-  position:absolute; left:50%; top:40%; transform:translate(-50%,-50%) scale(.92);
+  position:absolute; left:50%; top:40%; transform:translate(-50%,-50%) scale(.92); width:max-content; max-width:min(700px,92%);   /* v2.7.7: it had half the table's width, eleven lines on a phone */
   background:rgba(10,7,4,.88); border:1px solid var(--brass2); color:var(--bone);
   font:600 15px "Cinzel", serif; letter-spacing:.14em; padding:14px 28px; border-radius:8px;
-  opacity:0; pointer-events:none; transition:opacity .35s, transform .35s; z-index:600;
+  opacity:0; pointer-events:none; transition:opacity .35s, transform .35s; z-index:5700;   /* v2.7.7: over another player's table (#rview, 3500), where one is likely to look when Pass is refused; it was under it */
 }
 #toast.show{opacity:1; transform:translate(-50%,-50%) scale(1)}
-#turnFx.show ~ #toast{top:calc(50% + 96px); transform:translate(-50%,0) scale(.92)} #turnFx.show ~ #toast.show{transform:translate(-50%,0) scale(1)}   /* v2.7.3: under "Your turn!" and its line, not over them */
-@media (max-width:600px){ #board.l0mode > #toast{top:16%; width:max-content; max-width:88%; box-sizing:border-box} }   /* v2.6.201: on a phone it stands above the start card: it lay over the very Resume it speaks of */
+#tableArea:has(#turnFx.show) > #toast{top:calc(50% + 96px); transform:translate(-50%,0) scale(.92)} #tableArea:has(#turnFx.show) > #toast.show{transform:translate(-50%,0) scale(1)}   /* v2.7.3: under "Your turn!" and its line, not over them */
+@media (max-width:600px){ #tableArea:has(#board.l0mode) > #toast{top:16%} }   /* v2.6.201: on a phone it stands above the start card: it lay over the very Resume it speaks of */
+/* v2.7.7: a window is open: over it, at the top, where it hides least. It lay behind the window, and with it every refusal of the server in a lobby */
+body:has(#overlay.show) #tableArea > #toast{position:fixed; top:8px; width:max-content; max-width:min(680px,92vw); transform:translate(-50%,-10px); z-index:20002; background:#120c07; font:600 14px/1.4 "Spectral",Georgia,serif; letter-spacing:.02em; padding:9px 18px; box-shadow:0 8px 22px rgba(0,0,0,.7)}
+body:has(#overlay.show) #tableArea > #toast.show{transform:translate(-50%,0)}
 #empty{position:absolute; inset:0; display:none; place-items:center; z-index:80; overflow:auto;   /* v2.6.89: a tall welcome card scrolls instead of being cut */
   background:radial-gradient(130% 90% at 50% 36%, #28392f 0%, var(--felt) 46%, var(--felt2) 100%);
   box-shadow:inset 0 0 150px 35px rgba(0,0,0,.65)}
@@ -1296,6 +1302,7 @@ option{ background:#14100b; color:var(--bone); }   /* dark dropdown popups (deck
 .lobroll{font-size:12px; color:var(--bone2)}
 .lobroll b{color:var(--brass); font-variant-numeric:tabular-nums}
 .lobhint{margin-top:8px; color:var(--bone2); font-style:italic}
+.modal #lobbyNews{margin:0 0 10px; color:var(--brass)}
 .lobmod{display:flex; gap:4px; margin-left:8px; flex:none}
 .lobmbtn{width:24px; height:24px; display:grid; place-items:center; padding:0; cursor:pointer; background:#1d1610; border:1px solid #3a2f1d; border-radius:5px; color:var(--bone2); font-size:12px; line-height:1}
 .lobmbtn:hover{border-color:var(--brass); color:var(--brass)}
@@ -2522,8 +2529,6 @@ body.phone .mpfield input,body.phone .mpfield select{ min-height:44px; box-sizin
     <div id="holdBadge" hidden title="The bots are paused. Click to resume them."><span class="hbdot">⏸</span><span id="holdWho"></span><span class="hbgo">Resume</span></div>   <!-- v2.6.96 (Johan): a hold has no other visible state -- a forgotten “Hold on…” parks every bot with no timer and the sweep waits on them forever, so the table simply stops with nothing on screen to explain it -->
     <div id="cardFx"></div>
     <div id="turnFx"><div class="yt">Your turn!</div><div class="yth">(Click Unlock to start your turn)</div></div>
-    <div id="toast"></div>
-    <div id="netDown" role="status" hidden>No connection to the table &mdash; reconnecting&hellip; Nobody sees what you do until it is back.</div>
     <div id="ohStrip" hidden><div class="ohHead"><span>👁</span><span class="ohWho"></span><span class="ohN"></span><span class="ohX" title="Unpin">×</span></div><div class="ohCards"></div></div>   <!-- v2.6.166: the pinned open hand -->
     <div id="rview">
       <div id="rvHud">
@@ -2588,7 +2593,11 @@ body.phone .mpfield input,body.phone .mpfield select{ min-height:44px; box-sizin
           </div>
       </div>
     </div>
-  </div></div>
+  </div>
+    <!-- v2.7.7: beside the board, not in it. The start screen and the lobby hide what is in it, and a board that is dimmed or scaled is a layer of its own, under every window -->
+    <div id="toast"></div>
+    <div id="netDown" role="status" hidden>No connection to the table &mdash; reconnecting&hellip; Nobody sees what you do until it is back.</div>
+  </div>
 </main>
 
 <!-- VIEW alias: L2 / Normal "kolumnvy" : the Prey / Predator peek tabs. See the VIEW GLOSSARY in the script. -->
@@ -3228,6 +3237,7 @@ body.phone .mpfield input,body.phone .mpfield select{ min-height:44px; box-sizin
   <div class="modal" id="lobbyModal">
     <h3 id="lobbyTitle">Lobby</h3>
     <div class="mbody">
+      <p id="lobbyNews" class="note" hidden></p>
       <p class="note" id="lobAgain" style="margin:0 0 10px; color:var(--bone)" hidden></p>   <!-- v2.7.3 (Q11): this lobby comes after a game -->
       <p class="note" id="lobNote" style="margin-top:0">Everyone loads a deck and claims a seat. Roll to settle the seating order, then the host starts — the server shuffles and deals. Your seat order becomes the turn order.</p>
       <div id="lobbyPlayers" class="lobplayers"></div>
@@ -3970,7 +3980,7 @@ body.phone .mpfield input,body.phone .mpfield select{ min-height:44px; box-sizin
       <ul>
         <li>Up to <strong>6 seats</strong> per room, <strong>10 spectators</strong>, and <strong>50 rooms</strong> per server.</li>
         <li><strong>A dropped connection keeps the seat</strong> (marked offline). A player who loses Wi-Fi or closes the laptop drops back into their seat within seconds; even after closing the browser, joining the same room with the same name and password reclaims it — deck, board and hand restored.</li>
-        <li><strong>Hosting (★) passes on</strong> to the next player if the host leaves for good. <span class="menu">Menu → Leave seat</span> asks a host with company whether to leave alone or close the table for everyone.</li>
+        <li><strong>Hosting (★) passes on</strong> to another player when the host leaves, or has had no connection for five minutes (srv-2.7.5; the table is told after one). In the second case it is lent: whoever had it has it again when they are back. A game with a referee at it keeps its host, since a referee can do the same. <span class="menu">Menu → Leave seat</span> asks a host with company whether to leave alone or close the table for everyone.</li>
         <li><strong>Leaving mid-game opens the seat</strong> (srv-2.6.48): the deck and the board stay, nobody else changes seat, and the turn stays where it is (it moves on if it was the leaver's). The host can promote a spectator into the open seat, including the player who left: they join as a spectator under their name, and the host promotes them back. Older servers removed the seat and moved everyone after it up one place.</li>
         <li><strong>Rooms expire</strong> when everyone has been offline for 60 minutes; a room nobody ever sat in is cleaned up after 10 minutes, and a room with bots but no human online after 10 minutes as well (the bots live in the host's tab). While the server runs, a room otherwise lives as long as you want it to.</li>
         <li><strong>Persistence.</strong> The rooms — hidden piles, points, tokens, each player's own board and the encrypted hand blobs — are written to <code>elysium-rooms.json</code> moments after each change (srv-2.6.52: a quarter of a second after a draw, two seconds after a board), every minute, and on <kbd>Ctrl</kbd>+<kbd>C</kbd> or a service stop. Before srv-2.6.52 only the minute and the stop wrote it, so a power cut or a killed process lost up to a minute — a card drawn in it could be drawn again. A restarted server restores them — board style, referee password and the bots' tempo included (srv-2.6.43; older servers forgot those, and swept a restored table within ten minutes unless somebody rejoined it) — and the players reconnect into their seats; a restored table nobody returns to closes after an hour, like any idle table. The file is ignored if it is older than 24 hours.</li>
@@ -3984,7 +3994,8 @@ body.phone .mpfield input,body.phone .mpfield select{ min-height:44px; box-sizin
     <summary>Host tools <span class="sub">— the ★ in the room</span></summary>
     <div>
       <ul>
-        <li><span class="menu">Menu → Host…</span> holds, at one screen, New deal, Reset table, Randomize seating and Save/Load game to file; online, <span class="menu">Saved matches…</span> (and Randomize seating in the lobby) and <span class="menu">Close table…</span>, which disconnects everyone and removes the room.</li>
+        <li><span class="menu">Menu → Host…</span> holds, at one screen, New deal, Reset table, Randomize seating and Save/Load game to file; online, <span class="menu">Pass NAME's turn…</span>, <span class="menu">Saved matches…</span> (and Randomize seating in the lobby) and <span class="menu">Close table…</span>, which disconnects everyone and removes the room.</li>
+        <li><strong>The turn of a player who has no connection:</strong> the host's <span class="menu">Pass</span> button reads <em>Pass for NAME</em>. It asks first, and nobody is removed.</li>
         <li><strong>Another game with the same people</strong> (srv-2.7.3). When the game is over, everybody sees the results, and <span class="menu">Play again</span> there takes the room back to its lobby: the same seats, decks, bots and settings, and nothing of the last game. Change what you like, roll for new seats, and start. While a game is on, <span class="menu">Menu → Host… → Back to the lobby…</span> does the same after a question, and <span class="menu">End the game here…</span> calls the time, so that the results come at once; it can be taken back.</li>
         <li>Every player row in the lobby and in the Table panel carries a red <span class="menu">✕</span> for the host: remove someone from the table (confirmed first). Their seat opens; a spectator can be promoted into it. If they will not take the hint, change the room password.</li>
         <li>On a player's seat menu: set or step their pool, oust, un-oust, pass their turn, mute. The same tools reach a bot seat. An un-oust takes back the 1 VP its oust paid (srv-2.6.48); the 6 pool is moved by hand.</li>
@@ -3996,7 +4007,7 @@ body.phone .mpfield input,body.phone .mpfield select{ min-height:44px; box-sizin
   <details>
     <summary>Referees <span class="sub">— a judge with the host's tools, per table</span></summary>
     <div>
-      <p>A referee is a spectator with the host's tools, for <em>one</em> table. The host sets a <strong>referee password</strong> under <span class="menu">Create game → Game settings</span> when the room is created; the judge ticks <span class="menu">Join as referee</span> (Full mode) and types it. From then on the referee sees the whole table without a seat and has the host's menu: pausing and passing turns, adjusting the clock, setting pool, ousting, kicking, starting, saving and loading. Rooms with a referee password show ⚖ in the room list. No password set means no referee at that table.</p>
+      <p>A referee is a spectator with the host's tools, for <em>one</em> table. The host sets a <strong>referee password</strong> under <span class="menu">Create game → Game settings</span> when the room is created; the judge ticks <span class="menu">Join as referee</span> (Full mode) and types it. From then on the referee sees the whole table without a seat and has the host's menu: pausing and passing turns, adjusting the clock, setting pool, ousting, kicking, starting and saving. (A saved match is loaded by somebody who sat in it.) Rooms with a referee password show ⚖ in the room list. No password set means no referee at that table.</p>
       <p>This is different from the server's <em>referee key</em> (the guided launcher's second question), which is an operator credential for the server as a whole.</p>
     </div>
   </details>
@@ -4148,7 +4159,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.7.6';   // v2.7.6 (23 Dec 2026, THE PAGE ASKS THE RULES; pure client, srv-2.7.4 unchanged -- purge the client; no new verb or field; rules engine 1.5.0; bot v0.7.3 beside): what the rulebook says between the cards stands once, in the rules file, and the Stage asks it. A minion whose attempt to block has failed may try again, with the intercept it was given. What an attempt costs is asked for and paid, also when the price is printed on the acting minion or told while the attempt stands; it can be paid by hand, and block and price are one step back. What is printed on your own acting minion is told to a bot. A bleed is one sum, worked out anew when something it hangs on changes. A title is worth nothing at least, a vampire's votes may stand below nothing, and what a referendum takes from a group is counted. Two of your own who contest one title settle it between them. After an action that a card has ended nothing more is offered, after one that was blocked or failed it is. An action whose minion is gone, or whose target is, asks what becomes of it. A strike that cannot be dodged lands on the one who dodges. A new table forgets the old one
+const VERSION='2.7.7';   // v2.7.7 (23 Dec 2026, THE ROLE GOES ON; ships with srv-2.7.5 -- the page and the server in one go: runbook 1b; no new verb or field; bot v0.7.3 beside): when the host's connection is gone, the table no longer stands still. After five minutes the server makes another player the host, and whoever had the role has it again when they are back. The page tells the new host so, also when the host has left (until now it was a line in the log), and in a lobby the window itself says it, and says before that what everybody waits for. In the turn of a player who has no connection the host's Pass button reads *Pass for NAME*, and asks; every other player who presses P there reads why nothing happens and who can do something about it. The Host menu has the same entry, in anybody's turn. And what the page says in passing is seen when a window is open, the lobby's too, and while one looks at another player's table: it lay behind them, and with it every refusal of the server in a lobby. The red bar of v2.6.199, *No connection to the table*, was not there at all in a lobby, and lay under a window when the table's brightness had been changed.
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.5.0';
@@ -14279,10 +14290,13 @@ async function hostOustSeat(seat, who, undo){                       // host: ous
   if(inRoom()) mpSend({t:'hostOust', seat});
   else if(localTable) hostOustHot(seat);
 }
-async function hostPassSeat(seat, who){                             // host: advance the turn past a stuck/AFK seat (online only -- hotseat already controls every seat via the PRIORITY bar)
+async function hostPassSeat(seat, who, away){                       // host: advance the turn past a stuck/AFK seat (online only -- hotseat already controls every seat via the PRIORITY bar)
   if(mpOfflineRefuse('pass a turn')) return;                        // cli-2.6.165: it ran the hotseat force-pass on the online table
-  if(!(await uiConfirm('Pass the turn for '+who+'? Use this when a player is stuck or away — nobody is removed.'))) return;
-  if(!inRoom()){ hotForcePass(seat); return; }                       // v2.6.122: the hotseat twin -- resolves the sweep's await on that bot
+  const room=inRoom(), mine=()=>net.isHost || net.isRef, still=()=>!room || (inRoom() && mine() && (away ? (turnAway()||{}).seat===seat : (net.turnSeat|0)===seat)); still.pass=true;   // v2.7.7: the question can stand for a while. It goes when they are back, the turn has gone on, somebody else is the host or the table is no more
+  const y=await uiDialog({ kind:'confirm', title:'Confirm', still, message:away ? who+' has no connection. Pass the turn for them? Nobody is removed.' : 'Pass the turn for '+who+'? Use this when a player is stuck or away — nobody is removed.' });
+  if(!still()){ if(!mpOfflineRefuse('pass a turn') && inRoom()) toast('Not passed: '+((net.turnSeat|0)!==seat ? 'the turn has gone on.' : away && ((net.roster||[]).find(q=>q && q.seat===seat && !q.vacant)||{}).online ? who+' is back.' : !mine() ? 'you are not the host any more.' : 'the game has gone on.')); return; }
+  if(!y) return;
+  if(!room){ hotForcePass(seat); return; }                           // v2.6.122: the hotseat twin -- resolves the sweep's await on that bot
   mpSend({t:'hostPass', seat});
 }
 function hostOustHot(seat){                                   // hotseat: host ousts a stored seat -> mark out, predator bounty, zero their pool (their cards stay on the stored board)
@@ -15028,8 +15042,13 @@ function updatePhaseGlow(){
   if(tcol){ bar.style.setProperty('--pc', tcol.hex); bar.classList.add('pcturn'); }
   else { bar.style.removeProperty('--pc'); bar.classList.remove('pcturn'); }
   bar.classList.toggle('pcother', !!(tableView() && net.turnSeat && net.turnSeat!==mySeat()));   // read-only on others' turns (online + hotseat)
-  if((bar.scrollWidth|0)>(bar.clientWidth|0)+2){ const on=bar.querySelector('.phase.on'); if(on) bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2; }   // a narrow screen: the strip scrolls
+  const f=passFace(); bar.classList.toggle('pcaway', f.away); passBtn.textContent=f.text; passBtn.title=f.title; passAsked();   // v2.7.7
+  phaseStripSee();
 }
+function phaseStripSee(){                                             // a narrow screen: the strip scrolls to the phase, or to the button that is theirs to press. Also when the window has changed, or a tablet has been turned
+  const bar=$('#phases'), on=bar && (bar.classList.contains('pcaway') ? passBtn : bar.querySelector('.phase.on')); if(on && (bar.scrollWidth|0)>(bar.clientWidth|0)+2) bar.scrollLeft=on.offsetLeft-bar.offsetLeft-(bar.clientWidth-on.offsetWidth)/2;
+}
+window.addEventListener('resize', phaseStripSee);
 function setPhase(i, opts){
   const _restore=!!(opts && opts.restore);   // cli-2.6.164 (B-7): a hotseat hand-off RESTORES a seat's phase -- not a phase change. It re-baselined the table's Played tray (the reacting player saw the action vanish), reset the restored master bonus, and resolvePlayedActions() closed the counter the reacting player had opened and marked the action resolved
   if(i!==state.phase && !_restore){ qrPhasePlayed.clear(); snapshotPlayed(); renderAltIfOpen(); state.masterBonus=0; }   // new phase -> clear the strip, re-baseline the played-cards display, reset the temporary Trifle bonus
@@ -15124,6 +15143,20 @@ function gameOverFor(me){                                         // v2.6.175 (b
   const r=net.roster||[]; if(!me || r.length<2) return false;
   return r.every(q=>q.seat===me || !!q.out);
 }
+function turnOther(){                                                 // v2.7.7: whose turn it is, when it is somebody else, at an online table whose game goes on
+  const R=(net.roster||[]).filter(p=>p), ts=inRoom() && !net.lobby ? net.turnSeat|0 : 0, q=ts && ts!==mySeat() ? R.find(p=>p.seat===ts) : null; return q && !q.vacant && R.filter(p=>!p.out).length>1 ? q : null;
+}
+function turnAway(){ const q=turnOther(); return q && q.online===false ? q : null; }   // and they have no connection
+function passFor(){ return (net.isHost && !net.spect) || net.isRef ? turnAway() : null; }   // and this page may pass for them
+function passAsked(){ if(_dlgStill && _dlgStill.pass) dlgCheck(); }                         // a question that has been answered by what has happened leaves the screen
+function passFace(){                                                  // what the Pass button says
+  const q=passFor(), n=q ? q.name : ''; return q ? { away:true, text:'Pass for '+(n.length>14 ? n.slice(0,13)+'\u2026' : n), title:n+' has no connection. '+(net.isRef ? 'You are the referee' : 'You are the host')+', and can pass the turn for them.' } : { away:false, text:'Pass', title:'' };
+}
+function heldBy(ts){                                                  // for whoever presses Pass in that turn: why the table stands still, and who can do something about it
+  const q=(net.roster||[]).find(p=>p && p.seat===ts), n=(q||{}).name||('seat '+ts); if(!turnAway()) return 'It is not your turn \u2014 '+n+' holds it.';
+  const h=(net.roster||[]).find(p=>p && p.host && !p.vacant), r=(net.watcherList||[]).find(w=>w && w.ref); return 'It is '+n+'\u2019s turn, and '+n+' has no connection.'+(h && h.online!==false ? ' '+h.name+' is the host and can pass for them.' : r ? ' '+r.name+' is the referee and can pass for them.' : verAtLeast(net.srvV, HOST_GOES_ON_SRV_MIN) ? ' After five minutes somebody else is the host, and can pass for them.' : '');
+}
+const HOST_GOES_ON_SRV_MIN='2.7.5';
 function passBlockedWhy(){   // cli-2.6.164 (B-5): null = this screen may pass now; else the reason, for the toast
   if(_passBusy) return 'The bell is already ringing.';
   if(mpReconnecting()) return 'Reconnecting \u2014 pass once the connection is back.';   // cli-2.6.165 (C-15): it passed locally and the server never heard it
@@ -15132,7 +15165,7 @@ function passBlockedWhy(){   // cli-2.6.164 (B-5): null = this screen may pass n
     if(net._passPending && Date.now()-net._passPending<8000) return 'Your pass is on its way.';   // until the server's `turn` arrives (a held key sent several)
     const me=mySeat(), ts=net.turnSeat|0;
     if(gameOverFor(me)) return GAME_OVER_MSG;                     // v2.6.175: before the turn check -- the marker may rest on the last seat ousted
-    if(me && ts && ts!==me) return 'It is not your turn \u2014 '+(((net.roster||[]).find(q=>q.seat===ts)||{}).name||('seat '+ts))+' holds it.';
+    if(me && ts && ts!==me) return heldBy(ts);
     return null;
   }
   if(localTable && net.roster && net.roster.length>1){
@@ -15143,7 +15176,8 @@ function passBlockedWhy(){   // cli-2.6.164 (B-5): null = this screen may pass n
   return null;
 }
 async function pass(){
-  const _why=passBlockedWhy(); if(_why){ toast(_why); return; }   // cli-2.6.164 (B-5): online it logged 'Turn passed.' to the whole table and moved this screen's turn while the server refused; at a hotseat, P during a bot's turn passed for the bot and the sweep never ended
+  const _for=_passBusy ? null : passFor(); if(_for){ const id=++_passSeq; _passBusy=id; try{ await hostPassSeat(_for.seat, _for.name, true); } finally { if(_passBusy===id) _passBusy=0; } return; }   // v2.7.7: the table stands still, and this is the button one looks for
+  const _why=passBlockedWhy(); if(_why){ toast(_why, _why.length>70 ? 6000 : undefined); return; }   // cli-2.6.164 (B-5): online it logged 'Turn passed.' to the whole table and moved this screen's turn while the server refused; at a hotseat, P during a bot's turn passed for the bot and the sweep never ended
   const _id=++_passSeq; _passBusy=_id;
   try{ await passNow(); } finally { if(_passBusy===_id) _passBusy=0; stgKick(); }
 }
@@ -15195,6 +15229,7 @@ function toast(msg, ms){                                          // v2.6.64: op
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>t.classList.remove('show'), ms||2100);
 }
+function toastOff(msg){ const t=$('#toast'); if(t.textContent===youRead(PHN.on ? phTold(msg) : msg)) t.classList.remove('show'); }   // v2.7.7: what it says is no longer so
 
 /* ---------- A sombre church bell (Web Audio, no assets) ---------- */
 let actx=null;
@@ -16525,15 +16560,22 @@ function netDownSync(){                                             // v2.6.199:
   if(!mpReconnecting() || net.moved){ clearTimeout(_netDownT); _netDownT=null; if(_netDownOn){ netDownShow(false); if(net.status==='in') toast('Back at the table.'); } return; }
   if(!_netDownOn && !_netDownT) _netDownT=setTimeout(()=>{ _netDownT=null; if(mpReconnecting() && !net.moved) netDownShow(true); }, 1500);
 }
+function hostNow(on){                                                // v2.7.7: the role can come to somebody who has not asked for it: the host has left, or has had no connection for five minutes (srv-2.7.5)
+  const known=!!net.token && net.hostTok===net.token, news=on && !net.isHost && known; net.isHost=on; net.hostTok=net.token; if(!on || !known || !net.lobby) net.hostCame=false;   // a room's first list only says how things are: every seat has a token of its own
+  if(news && net.lobby) net.hostCame=true; else if(news) toast(resOver() && net.canAgain ? HOST_OVER : HOST_NOW, 9000); else if(!on) hostSaid();   // the lobby says it itself: it is still there when they look
+}
+function hostSaid(){ toastOff(HOST_NOW); toastOff(HOST_OVER); }
+const HOST_OVER='You are the host now, and can take this table back to its lobby for another game.';
+const HOST_NOW='You are the host now. You can pass the turn for a player who has no connection; the rest is under Menu \u25b8 Host\u2026';
 function updateRoomBar(){
   netDownSync();
   const bar=$('#roomBar'), chat=$('#chatRow');
   if(net.status==='off'){ bar.hidden=true; chat.hidden=!localTable; return; }   // v2.6.95: a hotseat has no room bar, but it DOES need the chat line -- the bots open by advertising "bleed N" / "vote N" / "@Name bleed N" and offline there was no input to type it into
   bar.hidden=false;
   chat.hidden = !(net.chat && (!net.spect || net.specChat));
-  bar.classList.toggle('re', net.status==='re');
+  bar.classList.toggle('re', net.status==='re'); if(net.status==='re') updatePhaseGlow();
   const me=rosterMe();
-  if(me) net.isHost=!!me.host;          // in a started game the roster is authoritative (the lobby sets it via renderLobby)
+  if(me) hostNow(!!me.host);            // in a started game the roster is authoritative (the lobby sets it via renderLobby)
   const hostBtn = ((net.isHost && !net.spect) || net.isRef) ? ' <span id="savesBtn" title="Save or load this match">💾 matches</span>' : '';
   bar.innerHTML='<span class="dot">⬤</span> '+esc(net.room||'')+netPlainChip()+' <span id="invBtn" title="Copy an invite to paste in Discord">📋 invite</span>'+(net.lobby?' <span id="lobbyBtn" title="Open the lobby">⬢ lobby</span>':'')+hostBtn+(net.watchers>0?' · 👁'+(net.watchers|0):'')+(net.status==='re'?' <span class="sysline">— reconnecting…</span>':'');
   renderStats();
@@ -16587,8 +16629,10 @@ function renderLobby(){
   const players=d.players||[], watchers=d.watchers||[];
   const me=players.find(p=>p.name===net.you);
   const meSpect=!me && watchers.some(w=>w.name===net.you);
-  net.isHost=!!(me&&me.host);
+  hostNow(!!(me&&me.host));
   $('#lobbyTitle').textContent='Lobby — '+(net.room||'');
+  { const h=players.find(p=>p.host), el=$('#lobbyNews'), t=_tutLobbyBackup ? '' : net.hostCame ? 'You are the host now.'+(players.some(p=>!p.online) ? ' Whoever is gone can be removed with \u2715 in their row.' : '')   // v2.7.7: at the top, where a phone shows it too
+      : net.isHost && players.some(p=>!p.online) ? 'Whoever is gone can be removed with \u2715 in their row.' : h && !h.online ? h.name+' is the host and has no connection.'+(verAtLeast(net.srvV, HOST_GOES_ON_SRV_MIN) && players.some(p=>p.online && !p.bot) ? ' After five minutes somebody else is the host.' : '') : ''; el.textContent=t; el.hidden=!t; }
   const mod=(name, opts)=>{
     if(!(net.isHost||net.isRef) || name===net.you) return '';   // v2.6.83
     let h='<span class="lobmod">';
@@ -26471,7 +26515,11 @@ function resPaint(){
   const M=resModel(), b=$('#resBody'); if(!M) return false; $('#resTitle').textContent=M.how==='bots' ? 'The game so far' : 'The game is over'; const h=resHtml(M); if(b._res!==h){ b._res=h; b.innerHTML=h; }
   const go=$('#resAgain'), host=!localTable && (net.isHost || net.isRef), boss=(net.roster||[]).find(p=>p && p.host), can=localTable ? !!_deal : host && net.canAgain; go.hidden=!can;
   go.textContent=localTable ? 'Play again, seats drawn anew' : 'Play again'; go.title=localTable ? 'The same players and decks, dealt at once. Who sits where, and who begins, is drawn by lot' : AGAIN_SAYS;
-  $('#resNote').textContent=localTable || can ? '' : host ? 'This server cannot take a table back to its lobby. For another game, create a new one.' : boss && net.canAgain ? boss.name+' can take this table back to its lobby for another game.' : ''; return true;
+  $('#resNote').textContent=localTable || can ? '' : host ? 'This server cannot take a table back to its lobby. For another game, create a new one.' : net.canAgain ? resWho(boss) : ''; return true;
+}
+function resWho(h){                                               // v2.7.7: who can take the table back, for everybody else: somebody who is there
+  const r=(net.watcherList||[]).find(w=>w && w.ref), can=' can take this table back to its lobby for another game.';
+  return h && h.online!==false ? h.name+can : r ? r.name+' is the referee and'+can : h && verAtLeast(net.srvV, HOST_GOES_ON_SRV_MIN) ? h.name+' is the host and has no connection. After five minutes somebody else is the host, and'+can : '';
 }
 function resOpen(){ hideMenu(); if(resPaint()) openOverlay('resModal'); }
 function resKey(O){ return (localTable ? 'here:'+O.R.map(p=>p.name).join('\n') : net.room+':'+(net.escrowSalt||''))+':'+O.how; }
@@ -26493,7 +26541,7 @@ function againItems(){                                            // the Host me
   return I.length ? I.concat('-') : I;
 }
 async function resTime(on){                                       // the host ends the game, as when the time is up; and takes it back
-  if(mpOfflineRefuse(on ? 'end the game' : 'go on with the game')) return; const hot=localTable, room=net.room, still=()=>localTable===hot && net.room===room && !net.lobby && !resOver();
+  if(mpOfflineRefuse(on ? 'end the game' : 'go on with the game')) return; const hot=localTable, room=net.room, still=()=>localTable===hot && net.room===room && !net.lobby && !resOver() && (hot || net.isHost || net.isRef); still.pass=true;   // v2.7.7: the role can go back meanwhile
   if(on && (!(await uiDialog({ kind:'confirm', still, title:'End the game here', okText:'End the game', message:'Everybody sees the results. Each player who is still in the game gets half a victory point, as when the time is up. You can go on with the game afterwards.' })) || !still())) return;
   if(!hot){ mpSend(on ? { t:'hostSetClock', plusMins:-600 } : { t:'hostSetClock', off:true }); return; } net.timeUp=on; log('<span class="sysline">'+(on ? 'The time is called: the game ends here.' : 'The game goes on.')+'</span>', true); stgKick();
 }
@@ -26508,12 +26556,12 @@ async function hotAgain(){                                        // the same pl
   const first=net.roster[0].name; log('<span class="sysline">Another game. The seats have been drawn anew: '+net.roster.map(p=>'<b>'+esc(p.name)+'</b>').join(', ')+'. '+esc(first)+(/^you$/i.test(first) ? ' begin.' : ' begins.')+'</span>', true); return true;
 }
 async function mpAgain(runs){                                     // online: the host asks the server (srv-2.7.3). A game that is under way is ended only by somebody who has said so. runs: the server says that it is
-  if(mpOfflineRefuse('take the table back to its lobby')) return false; const on=runs===true || !resOver(), room=net.room, still=()=>inRoom() && net.room===room && !net.lobby;
+  if(mpOfflineRefuse('take the table back to its lobby')) return false; const on=runs===true || !resOver(), room=net.room, still=()=>inRoom() && net.room===room && !net.lobby && (net.isHost || net.isRef); still.pass=true;
   if(on && (!(await uiDialog({ kind:'confirm', still, title:'Back to the lobby', okText:'End this game', message:'The game that is under way ends here, for everybody. The same people come back to the lobby with their seats and decks, and you start the next game when they are ready.' })) || !still())) return false;
   mpSend(on ? { t:'again', end:true } : { t:'again' }); return true;
 }
 function againLobby(m){                                           // the table I sit at, or watch, is a lobby again: what lies here belonged to the game that is over. Its log can be read until the next deal. m: this page has missed the lobby, and that is the `joined` into the next game
-  const own=m ? seatSaved() : null; if(['resModal','savesModal','browseModal','dialogModal'].indexOf(shownModal())>=0) closeOverlay(); if(m) toast('Another game has begun at this table while this page was away.', 6000); else if(shownModal()) toast('The table is back in its lobby for another game.'); hideMenu();
+  const own=m ? seatSaved() : null; if(['resModal','savesModal','browseModal','dialogModal'].indexOf(shownModal())>=0) closeOverlay(); if(m) toast('Another game has begun at this table while this page was away.', 6000); else if(shownModal()) toast('The table is back in its lobby for another game.'); hostSaid(); hideMenu();
   switchView(null,true); endYourTurn(); ohUnpin(); _ohInspect=null; net.openHandFrom={}; hotHoldBy.clear(); hotHoldSync(); avr=avrFresh(null); avrRender(); clearL4Globes(); net.turnNo=0; net.roundNo=1;
   net.sealed=null; if(feltForeign()) feltTake(null); else if(own && own.d.salt===m.escrowSalt){ tableKey=null; tableWas=null; saveDirty=false; } else feltGone();   // the entry can be the new game's already: another page of this browser has played the seat
   clearTable({keepLog:true}); net.deckUp=false; net.libN=net.cryptN=0; accReset(); if(m) tnAdopt(m.myPub); else enterL0();
@@ -26561,6 +26609,7 @@ $('#btnMenu').addEventListener('click',e=>{
       {label:'Load game from file', fn:()=>$('#gameFile').click()}
     ];
     _hostSub.unshift(...againItems());   // v2.7.3 (Q11)
+    { const q=turnOther(); if(q) _hostSub.unshift({label:'\u23ed Pass '+q.name+'\u2019s turn\u2026', noUndo:true, fn:()=>hostPassSeat(q.seat, q.name, q.online===false)}, '-'); }   // v2.7.7: it stood in that player's own menu alone
     if(inRoom()) _hostSub.push('-', {label:'Close table…', fn:async ()=>{   // v2.6.105: online only -- a hotseat has no room to close, leaveHotseat already ends it
       if(await uiConfirm('Close the table for everyone? Every player and spectator is disconnected and the room disappears from the list.','Close table')) mpCloseRoom();
     }});
@@ -29870,13 +29919,14 @@ function phClock(){ if(!net.matchEnd) return ''; const m=Math.max(0, Math.ceil((
 function phModel(){
   const me=stgMe(), turn=stgTurn(), mine=!!me && turn===me, ph=stgBandPhase(), many=(net.roster||[]).length>1, end=stgEnded(), v=phSeatOK(PHN.view) ? PHN.view : me||turn, out=!!me && !end && stgOut(me);
   return { me, view:v, veil:!!me && handHid(), bar:{ s:turn, mine, end:!!end, who:end ? 'Game over' : !many ? 'Turn '+state.turn : mine && out ? 'You are out' : mine ? 'Your turn' : stgName(turn)+'\u2019s turn', col:stgCol(turn)||'#b08d4f', ph, out:mine && out, note:(many ? 'Round '+(net.roundNo||1) : '')+(net.matchEnd ? ' \u00b7 '+phClock() : ''), left:mine && hx('on') && hx('counts') ? phaseCount(ph) : null, undo:!!undoTop(), news:!!PHN.news, line:net.status==='re' && !localTable },
-    chips:phRing().map(p=>Object.assign(phChip(p, me, turn), { can:p.seat!==v && !!(_ps || turn!==me) && [...phMarks()].some(k=>k.indexOf(p.seat+'|')===0) })), board:phBoardOf(v), idle:stg.html ? null : phIdle(me, turn, mine, ph, end), aim:!!state.picking,
+    chips:phRing().map(p=>Object.assign(phChip(p, me, turn), { can:p.seat!==v && !!(_ps || turn!==me) && [...phMarks()].some(k=>k.indexOf(p.seat+'|')===0) })), board:phBoardOf(v), idle:stg.html && !(passFor() && !phAsked()) ? null : phIdle(me, turn, mine, ph, end), aim:!!state.picking,
     out:out || !!end, hand:me ? { L:phHand(), n:state.zones.hand.length, max:handMax(), owed:(state.owed||[]).length, hold:!!state.replHold, pool:state.pool|0, by:targetersOf(me).get('pool')||[], lib:phLib('library'), name:stgMyName() } : null, mini:phMini() };
 }
 function phLib(z){ return pilesAway() ? (z==='crypt' ? net.cryptN : net.libN)|0 : (state.zones[z]||[]).length; }     // v2.7.4: the table's own word for it. A game of one's own that was laid while the page still calls a server has its piles here
 function phIdle(me, turn, mine, ph, end){                                         // the Stage has nothing to say, or its helpers are off (Tournament mode): then the table tells of itself in its own lines, and answers in the quick phrases. In my turn the way on, which on the big table is the phase bar's
   const last=phHelps() ? [] : curLines.slice(-2).map(phPlain).filter(Boolean), o=(line, b)=>({ line, b, last, say:!phHelps() && !net.spect && !end && (localTable || inRoom()) }); if(end) return o(end);
-  if(!mine || stgOut(me)) return o('<b>'+esc(stgCall(turn))+'</b> has the turn'+(ph>=0 && PHASES[ph] ? ': '+PHASES[ph].toLowerCase()+' phase' : '')+'.');
+  if(!mine || stgOut(me)){ const q=turnAway(); if(q) return o('<b>'+esc(q.name)+'</b> has the turn and no connection.', passFor() ? { do:'pass', label:passFace().text } : undefined);   // nothing goes on until somebody passes for them: the button lies where one looks for it
+    return o('<b>'+esc(stgCall(turn))+'</b> has the turn'+(ph>=0 && PHASES[ph] ? ': '+PHASES[ph].toLowerCase()+' phase' : '')+'.'); }
   return ph<0 ? o('Your turn.', { do:'phase', arg:0, label:'Begin the turn' }) : ph<4 ? o(PHASES[ph]+' phase.', { do:'phase', arg:ph+1, label:stgPhaseTo(ph+1) }) : o('Discard phase.', { do:'pass', label:'End the turn' });
 }
 function phHelps(){ return hx('on') && ['guide','resBlock','resVote','resCombat'].some(k=>hx(k)); }     // does this table use the Stage at all?
@@ -30216,11 +30266,11 @@ function phEdgeTo(s){                                                           
   if(inRoom()){ state.edge=false; updateEdge(); removeEdgeToken(); mpSend({ t:'edgePass', toSeat:s, fromName:net.you, pos }); } else edgeHandoffHotseat(s, pos); log('<b>'+esc(stgMyName())+'</b> passed <b>the Edge</b> to <b>'+esc(w)+'</b>.'); schedulePush(); phKick();
 }
 function phTurnSheet(){                                                           // the phases: whose, which one, and in my own turn the way to any of them
-  return { k:'turn', make:()=>{ const me=stgMe(), turn=stgTurn(), mine=!!me && turn===me && !net.spect && !stgOut(me), ph=stgBandPhase(), many=(net.roster||[]).length>1, help=hx('on') && hx('counts');
+  return { k:'turn', make:()=>{ const me=stgMe(), turn=stgTurn(), mine=!!me && turn===me && !net.spect && !stgOut(me), gone=!mine && turnAway(), theirs=passFor(), ph=stgBandPhase(), many=(net.roster||[]).length>1, help=hx('on') && hx('counts');
     const rows=PHASES.map((p,i)=>{ const n=mine && help && i && i!==2 ? phaseCount(i) : null; return { label:p, note:i===ph ? 'now' : '', val:n==null ? null : Math.max(0,n)+' left', own:true, dis:!mine, cls:i===ph ? 'now' : i<ph ? 'done' : i===ph+1 && mine ? 'next' : '', fn:()=>activatePhase(i) }; });
     const clock=net.matchEnd ? clockItems().map(x=>Object.assign(x, { own:true, stay:true })) : [];      // the host's and the referee's
     const adj=mine && help && phaseActKey(ph) ? [phStepper('acts', PHASES[ph]+' actions', ()=>Math.max(0, phaseCount(ph)), d=>adjustPhaseAct(ph, d|0))] : [];
-    return { title:many ? turnLabel() : 'Turn '+(state.turn||1), blocks:[phBlk('say', 'phNote', (mine ? 'Your turn. Go to the next phase, or to any.' : '<b>'+esc(stgCall(turn))+'</b> has the turn.')+(net.matchEnd ? ' '+esc(phClock())+'.' : '')), accHas() ? phRowsBlk('since', [{ label:'What has happened since your last turn', own:true, fn:()=>accToggle(true) }]) : null, phRowsBlk('ph', rows)].concat(adj, [phRowsBlk('end', [{ label:'End the turn', cls:mine ? 'pri' : '', dis:!mine && !(localTable && stgOut(me)), own:true, fn:()=>pass() }])], clock.length ? [phHead('hc', 'The clock'), phRowsBlk('clock', clock)] : []) }; } };
+    return { title:many ? turnLabel() : 'Turn '+(state.turn||1), blocks:[phBlk('say', 'phNote', (mine ? 'Your turn. Go to the next phase, or to any.' : theirs ? esc(passFace().title) : gone ? esc(heldBy(turn)) : '<b>'+esc(stgCall(turn))+'</b> has the turn.')+(net.matchEnd ? ' '+esc(phClock())+'.' : '')), accHas() ? phRowsBlk('since', [{ label:'What has happened since your last turn', own:true, fn:()=>accToggle(true) }]) : null, phRowsBlk('ph', rows)].concat(adj, [phRowsBlk('end', [{ label:theirs ? 'Pass for '+theirs.name : 'End the turn', cls:mine || theirs ? 'pri' : '', dis:!mine && !theirs && !(localTable && stgOut(me)), own:true, fn:()=>pass() }])], clock.length ? [phHead('hc', 'The clock'), phRowsBlk('clock', clock)] : []) }; } };
 }
 /* the table: everybody's numbers, the victory points, the host's tools -- the Table panel's own rows and verbs */
 function phTableSheet(at){
@@ -30262,7 +30312,7 @@ function phTold(m){                                                             
   const t=String(m==null ? '' : m); return /^(?:\ud83e\udd16 .+ (?:is playing\u2026|passes\.)|Turn: .+|Click a card in play to target it.*)$/.test(t) ? '' : t.replace(/, or press \u25b6\.$/, '.');
 }
 function phFoot(){                                                                // a message lies on the lower edge of the board, above the Stage: on the first row of cards it hid just what somebody new wants to press. Over a sheet or a question it goes to the top
-  const h=$('#ph .phSt'), A=$('#phAir'); if(!h || !A || !A.style) return; const r=h.getBoundingClientRect(), up=!!PHN.sheet || !!_ps || r.top<130, put=(k, v)=>A.style.setProperty(k, Math.round(v)+'px');
+  const h=$('#ph .phSt'), A=$('#phAir'); if(!h || !A || !A.style) return; const r=h.getBoundingClientRect(), up=!!PHN.sheet || !!_ps || !!shownModal() || r.top<130, put=(k, v)=>A.style.setProperty(k, Math.round(v)+'px');
   A.classList.toggle('up', up); put('--fb', Math.max(0, (window.innerHeight|0)-r.top+8)); put('--fx', r.left+r.width/2); put('--fw', Math.max(200, r.width-20));
 }
 function phUnsay(r){ clearTimeout(r.t); if(r.el && r.el.remove) r.el.remove(); PHN.says=PHN.says.filter(x=>x!==r); }
@@ -30346,7 +30396,7 @@ function phGoBack(){
 }
 /* ---- 13. a pile that is looked through, on a phone: a press shows the card, and what a double-click does with it on the big table is a row */
 function phOver(id){                                                              // another dialog has the screen. A sheet lies under it -- a question that a press in the sheet leads to must be seen --, but for the pile that is looked through: there the sheet is about a card in it
-  const T=$('#phTop'); if(T && T.classList) T.classList.toggle('over', id==='browseModal'); if(id!=='dialogModal' && PHN.on){ const t=$('#toast'); if(t) t.classList.remove('show'); } if(id==='browseModal') phBrowseNote(); if(id==='dialogModal' && phoneOn()){ const i=$('#dlgInput'); if(i) i.inputMode=/^\d+$/.test(i.value||'') ? 'numeric' : 'text'; }     // a question for a number brings up the number keys
+  const T=$('#phTop'); if(T && T.classList) T.classList.toggle('over', id==='browseModal'); if(id!=='dialogModal' && PHN.on){ const t=$('#toast'); if(t) t.classList.remove('show'); } else if(PHN.on) phFoot(); if(id==='browseModal') phBrowseNote(); if(id==='dialogModal' && phoneOn()){ const i=$('#dlgInput'); if(i) i.inputMode=/^\d+$/.test(i.value||'') ? 'numeric' : 'text'; }     // a question for a number brings up the number keys
 }
 function phBrowseNote(){ const n=$('#browseNote'); PHN.note=n ? n.textContent||'' : ''; if(!n || !phoneOn()) return; n.textContent=PHN.note.replace(/ ?Ctrl\+hover for card preview\./,' Press a card to read it.').replace(/double-click a card to set\/clear target/i,'press a card to read it or to aim at it').replace(/Double-click/g,'Press').replace(/double-click/g,'press'); }     // what it says of a double-click is a press here
 function phBrowseTap(e){
