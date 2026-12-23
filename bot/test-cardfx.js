@@ -36,7 +36,7 @@ const patRes = compile(cards, curated), pat = patRes.out, pmode = (name, at) => 
 /* 1) shape + volume sanity */
 ok(fx.fxv === 1, 'output carries fxv 1');
 ok(fx.counts.lib >= 2300 && fx.counts.crypt >= 1700, 'volume sane (lib ' + fx.counts.lib + ', crypt ' + fx.counts.crypt + ')');
-ok(fx.counts.libWithFx >= 1400, 'auto tier tags >= 1400 library cards (' + fx.counts.libWithFx + ')');
+ok(pat.counts.libWithFx >= 1400 && fx.counts.libWithFx >= 1250, 'the pattern reading tags >= 1400 library cards (' + pat.counts.libWithFx + '), the card file >= 1250 with nobody\'s guess (' + fx.counts.libWithFx + ')');
 ok(fx.counts.alias >= 1500, 'alias map populated (' + fx.counts.alias + ')');
 
 /* 2) level splitting — inferior vs superior modes */
