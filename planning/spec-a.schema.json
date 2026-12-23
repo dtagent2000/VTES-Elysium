@@ -7,9 +7,9 @@
  "words": {"type": "array", "items": {"type": "string"}, "description": "labels printed on the card: animal, zombie, ghoul, gun, melee, location, hunting ground, haven, frenzy, grapple, aim, ..."},
  "unique": {"type": "boolean"},
  "trifle": {"type": "boolean"},
- "outOfTurn": {"type": "boolean"},
+ "outOfTurn": {"type": "boolean"}, "burnOption": {"type": "boolean", "description": "the burn option icon: a Methuselah who controls no minion that meets the card's requirement may discard it in any unlock phase and replace it, one a phase [rulebook:advanced-rules-burn-option]"},
  "body": {"$ref": "#/$defs/body"},
- "lines": {"type": "array", "items": {"$ref": "#/$defs/line"}, "minItems": 1},
+ "lines": {"type": "array", "items": {"$ref": "#/$defs/line"}, "description": "empty: a vampire whose text says nothing a line would hold (a sect, a title)"},
  "ask": {"type": "array", "items": {"type": "string"}, "description": "facts two witnesses give differently and nobody has read yet, as \"line 2: when\": a reader asks the player instead of guessing"}
 },
 "$defs": {
@@ -267,7 +267,7 @@
   "terms": {"type": "object", "additionalProperties": false, "properties": {"points": {"type": "integer"}, "among": {"type": "string"}, "choose": {"$ref": "#/$defs/filters"}}},
   "fx": {"type": "array", "items": {"$ref": "#/$defs/effect"}},
   "or": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["fx"], "properties": {"fx": {"type": "array", "items": {"$ref": "#/$defs/effect"}, "minItems": 1}}}, "minItems": 2},
-  "rest": {"type": "array", "items": {"type": "string"}, "description": "sentences no word says, as printed"},
+  "rest": {"type": "array", "items": {"type": "integer", "minimum": 0}, "description": "those of its sentences that say more than the line does, as places like s: a helper shows them, nobody takes the line as the whole of them; empty: some of it is unsaid and nobody has said where"},
   "merged": {"const": true, "description": "only while the vampire is merged"}
  }}
 }}

@@ -147,7 +147,8 @@ A word is added when three cards need it, or when one card of the next wave does
 needs it adds it to the schema with an example, in a request of its own.
 
 ### 2.7 What nobody has said yet: `rest` and `ask`
-- `rest` holds the sentences no word fits, as printed. A helper shows them; a bot that has not been taught the card does not count on them.
+- `rest` holds the places (3.9, counted like `s`) of the line's sentences that say more than the line does. A helper shows them; a bot that has not been taught the card does not count on them. An empty
+  list: something is unsaid, and nobody has read which sentence it is. *(Places and no longer the sentences themselves, since 23 December: `s` has them already.)*
 - `ask` names the facts on which two witnesses differ and nobody has read yet (section 6): `"line 2: when"`. The value is **left out** of the line, so
   a reader that knows nothing of `ask` still sees no wrong value.
 - **`s` and `h` (3.9): yes, both.** Every printed sentence then stands in a line's `s` or in `rest`, and the build names one that stands in neither. Two things so that both halves count alike:
@@ -268,10 +269,35 @@ They take a text and not a card id, so a card that is printed tomorrow is read t
   no longer knows. The page falls back on its reader for that card alone, and the build names it instead of comparing it.
 
 ## 4. The card in play
-A card in play is its lines with `on: 'use'`, `'then'` and `'holds'`, and what the table remembers of it: the level it came in at, its counters, who
-bears it, whom it was aimed at, whose it is. A helper that wants to say what a player can do now asks for every `use` line whose `when`, `who`, `if` and
-`price` fit, on every card that player controls, and on every card that lets "minions" do something (`who.side: 'others'`): 1,456 lines over the
-library happen or are offered while a card lies on the table, and nothing at the table says them today.
+*Written out on 23 December, when both readers of the library learnt it: the client half's (`inPlay(text, types, name)` in the rules file, 1.3.0) and the table of zero-vtes's words (`bot/cards/`).*
+
+A card in play is its lines with `on: 'use'`, `'then'` and `'holds'`, and what the table remembers of it: the level it came in at, its counters, who bears it, whom it was aimed at, whose it is. A helper that wants to say
+what a player can do now asks for every `use` line whose `when`, `who`, `if` and `price` fit, on every card that player controls and on every card that lets others do something.
+
+- **`use`** is what somebody *may* do with it, **`then`** what happens by itself at a moment, **`holds`** what is true as long as it lies there. What a card lets its minion do ("gets 1 optional press each combat", "can strike:
+  1R damage") is a `use`; numbers, permissions to all and bans are `holds`; a damage that comes each round and "burn this card if …" are `then`. One sentence may hold several lines, and one line may need several sentences.
+- **What belongs to the play is no line in play**: where the card goes, its price, what it asks for, "A vampire can have only one …", a body ("Ghoul with 5 life. 4 strength, 0 bleed."), a vampire's sect and title.
+- **`at`** is left out when a line stands at every level the card has. When the level changes it, there is one whole line for each. A Discipline *inside* a sentence ("the bearer with Auspex [aus]") is a filter on who, and no level.
+
+**`who`** stands on every `use` line, with `is`:
+
+| `is` | means | printed |
+|---|---|---|
+| `you` | the card's controller; no minion is needed | "You can lock this card to …" · a hunting ground: *you* choose the vampire, it is the `aim` |
+| `card` | the card is a minion and does it itself | "This ally can …", a vampire's own text |
+| `bearer` | the minion it lies on | "The bearer can …", "This vampire can …" on a card that was put on somebody |
+| `minion` | another minion, with filters | "Minions can burn this card as a Ⓓ action" · `side: 'others'`: "controlled by other Methuselahs" · `other: true`: not the bearer, not the card |
+| `seat` | a Methuselah, with `side` | "Your prey can …" · `bearer`: "their controller can …" · without `side`: any |
+
+**`price`** has besides (3.4): `lock` (this card locks) and `lockSelf` (the minion that uses it locks), `burn` (this card is burned), `counter` (its own counters), `edge`, `discard` with `discardOf`, `mpa`, `dpa` and `transfers` (master phase
+actions, discard phase actions, transfers). A card that is a minion and locks or burns itself is `lock` or `burn`: it is this card.
+
+**`when` and `whose`:** "during your unlock phase" `unlock` · `mine`; "during each Methuselah's …" `any`; "during their unlock phase" on a card on a minion `bearer`. A use that is an action (`act`, `st`, `dir`) has no `when`. Where no moment is printed
+and none follows from the effect it is `any`: whenever the word is theirs.
+
+**`to`** is always written when it is not the one who uses the line, and always on a `then` line. New beside 2.5's: `bearerSeat`, who controls the minion it lies on, and `whose`, the Methuselah whose phase it is.
+
+**`merged: true`** on a line of a merged vampire's text: only while it is merged.
 
 ## 5. What the 27 examples showed
 They were chosen because they are hard, not because they are common: actions that go on, queued combats, tolls, a referendum's points, a combat card
@@ -299,10 +325,11 @@ that becomes a weapon.
 4. They differ and nobody has listed it: **the build stops** and prints the card's text, the values and the rulings that name the card.
 5. Only one witness speaks: the value is written, and the build's report counts it. That number has to fall from wave to wave, and these facts have a sample of their own (part E, section 5).
 
-**A verdict:** `{ card, line, field, said: { text, defs, hand }, is, why, by, on }`. `why` is the sentence of the card or the id of the ruling, never a witness's name. It was given on the values in `said`,
-and a witness may move later:
-- *It comes round to `is`:* the verdict is **fulfilled**. The build goes on, the report says so, and the verdict stays as the record of why. Otherwise every reading that is mended on its word would stop a build.
-- *It says a third thing:* the verdict is **void**, and the build stops until somebody has read the card again.
+**A verdict** *(on a line since 23 December, and no longer on a single fact: whoever reads a card reads the line whole)* is `{ card, was, is, why, by, on }`. `was` is the line as the witnesses made it, where a fact on which they
+differ stands as `{ "?": [every value, once] }`; `is` the line as it has to be, `null` when there is no such line; `was: null` a line that no witness had. `why` is the sentence of the card or the id of the ruling, never a
+witness's name: the sheet a reader gets does not say who said what. A witness may move later:
+- *Every fact of the line is what it was, or what the verdict says:* the verdict holds. When all of them have come round to it, it is **fulfilled**, and stays as the record of why.
+- *One says a third thing:* the verdict is **void**, and the build stops until somebody has read the card again.
 
 **Where they are kept** *(changed on 23 December, when the bot half took on the cards).* In one list, `bot/cards/verdicts.json`. The client half overrules a verdict with a sentence of the card
 or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
@@ -313,6 +340,8 @@ or a ruling, sent as a case, and neither half edits the other's files. One list 
   move with a lot, in that lot's request, never by themselves; the definitions' only with the first lot of a wave (part E, 5). The texts and the definitions are fetched as KRCG's files are today and are never committed.
 - **A text that KRCG has changed since the pin** no longer has its `h`. The build names the card, carries its entry over as it stands and compares nothing; the next lot reads it anew. So neither a release of the
   client half's nor a correction at KRCG turns a request red that has nothing to do with it.
+- **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `hand.js`, `readings.js` (the table of what they say), `build.js` (the generator), `read.js` (the sheets for a reader, and the
+  way of the answers into the list), `waves.json`.
 - **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
 - **`--check`** writes them again from the pins and compares, in CI. A run on the same inputs gives the same bytes.

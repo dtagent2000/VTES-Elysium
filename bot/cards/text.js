@@ -24,6 +24,7 @@ function filters(o){
     else if (k === 'wears') q.has = v.map(z => ({ named: z.name, n: z.n }));
     else if (k === 'imbued'){ if (v) q.kind = 'imbued'; }
     else if (k === 'nottitles' && v === true) q.titled = false;
+    else if (k === 'of' && typeof v === 'string') q.side = { me: 'mine', you: 'mine', prey: 'prey', predator: 'predator' }[v] || 'others';                 // whose it is, where the engine speaks of the acting minion
     else if (k === 'free') continue;                                                    // a mark of the engine's own (plan 7.8, 1)
     else if (k === 'any'){ if (v !== true) q.any = filters(v); }
     else if (k === 'on') q.on = v === 'self' ? 'self' : filters(v);

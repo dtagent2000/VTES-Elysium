@@ -19,7 +19,7 @@
    A word without a row is counted (`miss`), its line marked: an unknown word never becomes a silent fact.
 
    readDefs(zeroDir) -> { byId: Map(id -> { id, name, lines, miss }), commit }        node cards/defs.js --card NAME [--raw] | --todo who|fx|holds|rest [--wave N] [--min N] [--text N] | --count [--wave N] | --schema [--wave N] | --self-test   [--zero DIR] */
-const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const fs = require('fs'), path = require('path'), os = require('os');
 const { J, isObj, normName } = require('./lines.js');
 
 const isWord = o => typeof o === 'string' ? /^[A-Z]/.test(o) : isObj(o) && Object.keys(o).length === 1 && /^[A-Z]/.test(Object.keys(o)[0]);
@@ -143,7 +143,7 @@ function tidy(L){ const l = Object.assign({}, L); if (l.on === 'play'){ if (l.wh
 function fileOf(zero){ return path.join(zero, 'data', 'defs.json'); }
 function readDefs(zero){
   const doc = JSON.parse(fs.readFileSync(fileOf(zero), 'utf8')); if (doc.schema_version !== 1) throw new Error('cards/defs.js: data/defs.json has schema ' + doc.schema_version + ', this reader knows 1');
-  let commit = '?'; try { commit = cp.execFileSync('git', ['-C', zero, 'log', '-1', '--format=%h'], { encoding: 'utf8' }).trim(); } catch (e){ /* no checkout */ }
+  const pin = JSON.parse(fs.readFileSync(path.join(__dirname, 'pins.json'), 'utf8')).zero, sum = require('crypto').createHash('sha256').update(fs.readFileSync(fileOf(zero))).digest('hex'), commit = sum === pin.sha256 ? pin.commit.slice(0, 7) : 'another than the pin';
   const byId = new Map(); for (const x of doc.library.concat(doc.crypt)) byId.set(x.card.id, readCard(x)); return { byId, commit, doc };
 }
 
