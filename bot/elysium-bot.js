@@ -14349,7 +14349,7 @@ class Bot {
             this._combatArmed = true;
             this._grandBallBar(v);   // v0.6.217 (V5 wave 4): the Grand Ball's free Toreador -- every non-bleed action (the egress map: leave torpor, stock, rescue, strength, card actions, rushes, fetch, peek, pool damage)
             this._v5RushAnnounced(act);   // V5C: Hunting the Quarry's card is burned as the action is attempted
-            this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> enters combat with <b>' + esc(act.target.owner) + "</b>'s <b>" + esc(act.target.name) + '</b> (' + esc(by5) + ').', play: this._evAnn('rush', Object.assign(this._evCardOf(v, act), { tg: this._evTg(act.target) })) });   // L12.havenRush (v0.6.217: the granting card named -- Haven Uncovered, Saulot's Avenging Fist, Regent)
+            this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> enters combat with <b>' + esc(act.target.owner) + "</b>'s <b>" + esc(act.target.name) + '</b> (' + esc(by5) + ').', play: this._evAnn('rush', Object.assign(this._evCardOf(v, act), act.name && act.name !== v.name ? { card: by5 } : null, { tg: this._evTg(act.target) })) });   // L12.havenRush (v0.6.217: the granting card named -- Haven Uncovered, Saulot's Avenging Fist, Regent)
             this._maybeInvigorate(v);   // v0.6.213 (V5 wave 1): Invigorate -- combat is certain on a rush; same tick, no await before the block window
             const ansH = await this._askBlock('Trainbot: ' + v.name + ' enters combat with ' + act.target.name + ' (' + by5 + ', +' + (act.st | 0) + ' stealth). Block?');
             await sleep(150);
