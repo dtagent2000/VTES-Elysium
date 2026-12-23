@@ -29,7 +29,7 @@ origin/main` before a PR; CI runs it on the PR's added lines.
 
 **Deploy v2.7.0 + srv-2.7.0 (THE PLAY EVENT, 23 Dec):** with the deploy that waits below, or after it, the same way: **runbook §1b, in its order** (the page and the server in one go, restart). A page of 2.6 plays on with the new server and hears one line about the version; the new page beside an older server plays on too, without the event. Nothing is asked of the bots: v0.7.2 and v0.7.3 read the lines as before.
 
-**The deploy that waits (one, for everything since 27 November).** elysium.cards still has client v2.6.192, srv-2.6.54 and bot v0.6.244. All of v2.6.193 to v2.6.201, srv-2.6.55 to 60 and bot v0.7.2 go out together: **runbook §1b, in its order** (a copy of the data and the old files, page and bot files and server in one go, restart, purge the four bot files). Never the server alone: a table that reloads into the old page at a new server, or at the old one, shows hand cards to those who watch and loses vampires, which is the fault that v2.6.196 mends. What this one needs beside the steps there:
+**The deploy that waits (one, for everything since 27 November).** elysium.cards still has client v2.6.192, srv-2.6.54 and bot v0.6.244. All of v2.6.193 to v2.6.201, srv-2.6.55 to 60 and bot v0.7.3 go out together: **runbook §1b, in its order** (a copy of the data and the old files, page and bot files and server in one go, restart, purge the four bot files). Never the server alone: a table that reloads into the old page at a new server, or at the old one, shows hand cards to those who watch and loses vampires, which is the fault that v2.6.196 mends. What this one needs beside the steps there:
 
 - **Ask the tables that are running to reload and join again, after the restart.** Not whoever added bots: the bots play in that window (v2.6.199 asks before it closes, v2.6.192 does not). A watcher who reloads in the minute between page and restart cannot come back under their own name until it is done.
 - **The digest is a file of its own** (v1.6, runbook §9), with `--watch dtagent2000/VTES-Elysium` in its line. Until it is copied, the one on the box goes on posting what people wrote to the channel.
@@ -57,7 +57,7 @@ cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-
 node check-versions.js             # must end green: code, doc headers, AND the root == client/ + bot/ gate
 node test-rules.js                 # @R1@: the rulebook as code, the reader of the texts, the rows, the cards in play
 node test-core.js                  # 10/0: the relay that the server and the hotseat's bridge share
-node test-client-logic.js          # 923/0 (with the bundle beside)
+node test-client-logic.js          # 924/0 (with the bundle beside)
 node test-loopback.js              # 95/0: real pages on the real server, one process
 node test-fuzz-verbs.js            # every verb with broken values, and a judge (v2.6.200); --control
 node html-gate.js                  # what becomes HTML in the page (v2.6.200); --control
