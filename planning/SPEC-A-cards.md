@@ -336,7 +336,7 @@ The client starts at the other end: a helper that lacks something reads it from 
 | `puts().to: 'actorSeat'` | the same: on the side of whoever controls the acting minion | 3 |
 | `musters().gehenna: 'all'`, `'others'` | `{ gehenna: n }`, with `of: 'others'` where the card says so | 15 |
 
-   *23 December:* round 3 of the cards (part E, section 10) builds on the words under *the file says*, unless you give one of them another name before that.
+   *23 December:* the cards use the words under *the file says* from round 1 (part E, section 10), and round 3 writes them into the file. If one of them should have another name, please say so before that.
 
    On about twenty levels the text names a vampire in an uncontrolled region and `aim` says nothing (Govern the Unaligned [DOM], Enchant Kindred [PRE], Fourth Tradition). You do not ask for that slot
    yet (7.1 of the plan). In the file it should stand from the start, for a bot aims there every game.

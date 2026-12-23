@@ -4,7 +4,7 @@
 and 10 were written anew, and section 4 says now who reads and when a lot is closed. It builds on 5.2 of the plan and on what the first answer key showed (`bot/docs/reports/REPORT-answer-key-2026-12-22.md`).*
 
 **In short.** Waves, by how much a card is played. A card is through when both halves read it from one entry, its sentences have been seen to
-work on a bench, and what it can do is offered at the table. After each wave somebody who wrote none of it draws cards at random and reads
+work on a bench, what it can do is offered at the table, and the bots play it (section 4). After each wave somebody who wrote none of it draws cards at random and reads
 them, the tested positions are put again, and a person plays. The bars that say *go on*, *read more* or *stop* are set now, not then.
 
 ## 1. What the first answer key teaches this pass
@@ -52,8 +52,8 @@ wave 3 (78) need no effect that our cards do not use already. After that the ret
 **So we propose to stop after wave 3 and look** (section 6), and to let the machine read the tail. A fact on which the text and the definitions agree is written, one on which they differ is
 left out and asked about, and a card is read by hand on the day somebody brings it to a table. The owner decides that then, with the figures of three waves before him.
 
-A wave is taken in lots of 20 to 30 cards that share effects, so that a word is built once and all its cards are read with it fresh in mind. Until a card is through, the helper shows its text and
-the bot does not play it.
+A wave is taken in lots of 20 to 30 cards that share effects, so that a word is built once and all its cards are read with it fresh in mind. Until its lot is closed the bot does not play a
+card, and until the table offers it the helper shows its text.
 
 ## 4. A card's way through
 | | step | who | done when |
@@ -67,7 +67,7 @@ the bot does not play it.
 | 7 | **The bots play it**: what it is worth to them, by a series, never by the entry | bot | it is played in the series, and no deck is the worse for it |
 
 **A lot closes on steps 1 to 5**, and the next one may begin. **A card is through when 6 and 7 are done as well.** Each half does those in its own order and its own requests, no lot waits for them, and they are
-counted at the wave's stop (section 6). **In every lot, and not only after a wave, whoever mended a card does not tick it off**: somebody else plays it first, on the bench or at a table.
+counted at the wave's stop (section 5). **In every lot, and not only after a wave, whoever mended a card does not tick it off**: somebody else plays it first, on the bench or at a table.
 
 ## 5. The independent review after a wave
 Three looks, by somebody who did none of the work and is given none of our reports.
@@ -79,7 +79,7 @@ Three looks, by somebody who did none of the work and is given none of our repor
 3. **A reader of the seams.** One fresh reviewer for both halves' code of the wave, looking only at where they meet: the entry and its two readers, the event and
    its two writers, the line a person reads and what the bot took it for.
 
-**What is written down** after each wave is one page, `planning/WAVE-n.md`: the figures of section 6, each with its uncertainty, what was wrong and why, and
+**What is written down** after each wave is one page, `planning/WAVE-n.md`: how many of its cards are through (section 4), the figures of section 6, each with its uncertainty, what was wrong and why, and
 what is changed for the next wave.
 
 ## 6. The stop between two waves
@@ -109,7 +109,7 @@ begin while the answer is open.
 | each wave | **a match by the owner**, if he wants to | wherever he plays | whether it is a table he would sit down at again |
 | from wave 2 | matches people play with bots, once they have said yes | elysium.cards | who wins: the one figure neither half has |
 
-**The decks for wave 2.** The V5 decks do not hold its cards. Four or five tournament decks that people play much, built of cards that are through, become bot decks
+**The decks for wave 2.** The V5 decks do not hold its cards. Four or five tournament decks that people play much, built of cards whose lots are closed, become bot decks
 beside the eighteen: they test the wave, and they are what a player would like to practise against.
 
 ## 8. Who does what
