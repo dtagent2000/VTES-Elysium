@@ -15,7 +15,7 @@ echo.
 echo   Elysium server -- guided start
 echo   ------------------------------
 echo   A few questions, then the server starts with the right options.
-echo   Press Enter to skip any question (skipped = off, same as the plain launcher).
+echo   Press Enter to go without a password; answer the [Y/N] questions with Y or N.
 echo   Tip: avoid ^& ^| ^< ^> " and exclamation-mark characters in passwords here.
 echo   (exclamation marks are silently eaten by this script style -- the plain launcher has no such limit)
 echo.
@@ -31,7 +31,7 @@ if not "!SRVPASS!"=="" (
 )
 
 set "ADMPASS="
-set /p ADMPASS=  Admin password (tournament referees inherit all host powers): 
+set /p ADMPASS=  Admin password (Create game asks for it as the server referee key): 
 if not "!ADMPASS!"=="" (
   set ARGS=!ARGS! --admin-pass "!ADMPASS!"
   set SHOWN=!SHOWN! --admin-pass ***
