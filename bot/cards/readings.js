@@ -40,11 +40,13 @@ function level(l, w, card){
 }
 /* two values that say one thing in two ways: a condition in the card's own words (`text`) beside the same number under a condition in ours; an effect whose target one of the readers cannot
    name. The fuller one stands. -> the value both mean, or undefined */
+const under = (p, q) => Object.keys(p).every(k => J(p[k]) === J(q[k]));
+function fuller(A, B){ const left = B.slice(), out = []; let more = 0; for (const e of A){ let i = left.findIndex(f => J(f) === J(e)); if (i < 0){ i = left.findIndex(f => under(e, f) || under(f, e)); if (i < 0) return null; more++; } const f = left.splice(i, 1)[0]; out.push(under(e, f) ? f : e); } return more ? out : null; }      // the same effects, and one of the two says a word more of one (its range, its end, "optional"): the fuller stands, with one witness for that word
 function loose(field, x, y){
   if (x === y) return x; if (x === undefined || y === undefined) return undefined;
   if (field === 'there'){ const A = JSON.parse(x), B = JSON.parse(y), plain = L => J(L.map(e => isObj(e.one) && Object.keys(e.one).every(k => k === 'kind') ? Object.assign({}, e, { one: 'minion' }) : e).sort((p, q) => J(p) < J(q) ? -1 : 1)); return plain(A) === plain(B) ? x : undefined; }      // 'a vampire can have only one' beside 'a minion ...': the text's word, for the other reader has one word for both
   if (!/^fx:|^if$/.test(field)) return undefined;
-  const A = [].concat(JSON.parse(x)), B = [].concat(JSON.parse(y)); if (A.length !== B.length) return undefined; const bare = e => { const q = Object.assign({}, e); if (q.if && q.if.some(c => c.text)) q.if = '*'; return q; }, out = [], left = B.slice();
+  const A = [].concat(JSON.parse(x)), B = [].concat(JSON.parse(y)); if (A.length !== B.length) return undefined; if (field !== 'if'){ const f = fuller(A, B); if (f) return Object.assign([A.length === 1 && !Array.isArray(JSON.parse(x)) ? J(f[0]) : J(f)], { alone: true }); } const bare = e => { const q = Object.assign({}, e); if (q.if && q.if.some(c => c.text)) q.if = '*'; return q; }, out = [], left = B.slice();
   for (const e of A){ const i = left.findIndex(f => { const p = bare(e), q = bare(f); if (p.if === '*' && q.if) q.if = '*'; if (q.if === '*' && p.if) p.if = '*'; if (field === 'fx:retarget'){ delete p.to; delete q.to; } if (field === 'if' && (p.text || q.text)) return !!p.text && !!q.text; return J(p) === J(q); }); if (i < 0) return undefined; const f = left.splice(i, 1)[0]; out.push((e.if && e.if.some(c => c.text)) || (f.to && !e.to) || e.text ? f : e); }
   return out.length === 1 && !Array.isArray(JSON.parse(x)) ? J(out[0]) : J(out);
 }
@@ -61,9 +63,9 @@ function meet(x, y){   // -> [text's line, the definitions' line]
   return [a, b];
 }
 function rowsOf(card, W){   // W: { text: {lines, card}, defs: {...}, hand: {...} } -> rows
-  const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ const m = loose(field, v.text, v.defs); if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
+  const out = [], add = (on, i, field, v, say) => { const who = Object.keys(v).filter(w => say[w]); let alone = false; if (!who.length) return; if (say.text && say.defs && v.text !== v.defs){ let m = loose(field, v.text, v.defs); if (Array.isArray(m)){ alone = true; m = m[0]; } if (m !== undefined){ v = Object.assign({}, v, { text: m, defs: m }); if (v.hand !== undefined && loose(field, v.hand, m) === undefined && say.hand && /^fx:/.test(field)){ const n = JSON.parse(m); if (Array.isArray(n) && n.some(e => J(e) === v.hand)) v.hand = m; } } }
     const vals = new Set(who.map(w => v[w] === undefined ? 'null' : v[w])); if (vals.size === 1 && vals.has('null')) return;
-    out.push({ id: card.id, name: card.name, on, line: i, field, state: who.length === 1 ? 'one' : vals.size === 1 ? 'agree' : 'differ', ...Object.fromEntries(who.map(w => [w, v[w] === undefined ? null : JSON.parse(v[w])])) }); };
+    out.push({ id: card.id, name: card.name, on, line: i, field, state: who.length === 1 ? 'one' : vals.size === 1 ? alone ? 'one' : 'agree' : 'differ', ...Object.fromEntries(who.map(w => [w, v[w] === undefined ? null : JSON.parse(v[w])])) }); };
   if (W.text && W.defs && W.text.card && W.defs.card) for (const k of ['unique', 'trifle', 'outOfTurn', 'burnOption', 'body', 'words']) add('card', null, k, { text: W.text.card[k] === undefined ? undefined : J(W.text.card[k]), defs: W.defs.card[k] === undefined ? undefined : J(W.defs.card[k]), ...(W.hand && /unique|trifle|outOfTurn/.test(k) ? { hand: W.hand.flags[k] ? 'true' : undefined } : {}) }, { text: true, defs: true, hand: !!W.hand && !(k === 'unique' && !W.hand.flags.unique) });
   for (const on of ['play', 'use', 'then', 'holds']){
     const A = ((W.text && W.text.lines) || []).filter(l => l.on === on).map(l => level(l, 'text', card)), B = ((W.defs && W.defs.lines) || []).filter(l => l.on === on).map(l => level(l, 'defs', card)), C = on === 'play' && W.hand ? W.hand.lines : [];
