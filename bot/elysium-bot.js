@@ -8180,7 +8180,8 @@ class Bot {
       else { this._lastPickName = nm || null; this._pickStreak = 0; }
     }
     if(this._debugHand && this.o.debugWeights !== false) this._logWeight(q, ctx, out);   // v0.6.112 (R4): the same seam the trace harvester reads, rendered for a human at the table
-    this._emit('decide', { q, ctx, out, pool: this.pool, hand: this.hand.slice() });   // v0.6.70 (#2): NAMES, not size -- F-Q1's closer (the harvester's exposure union becomes complete; array-guarded readers since harvest v1.0.2). v0.6.1 (16 July, arena EVALUATE): ctx included so a trace can explain WHY a decision had the inputs it had (hasBounce/icp/amount...), not just what came out -- the first real arena runs needed exactly this to distinguish 'bounce never offered' from 'bounce declined'
+    const seen = {}; Object.keys(ctx || {}).forEach(k => { const x = ctx[k]; seen[k] = x && x.mo && x.name ? Object.assign({}, x, { mo: undefined }) : x; });   // without the mode that a picker hands to the event of its card: the card file has it, and a trace is compared byte for byte
+    this._emit('decide', { q, ctx: ctx && seen, out, pool: this.pool, hand: this.hand.slice() });   // v0.6.70 (#2): NAMES, not size -- F-Q1's closer (the harvester's exposure union becomes complete; array-guarded readers since harvest v1.0.2). v0.6.1 (16 July, arena EVALUATE): ctx included so a trace can explain WHY a decision had the inputs it had (hasBounce/icp/amount...), not just what came out -- the first real arena runs needed exactly this to distinguish 'bounce never offered' from 'bounce declined'
     return out;
   }
   /* v0.6.112 (R4, #3b): the decision weighting, for a human reading the log live.
