@@ -164,6 +164,15 @@
   "NOT RUN": 1
  },
  "seconds": 190,
+ "ci": {
+  "head": "36a3d8a",
+  "runs": [
+   "3021/0",
+   "3021/0",
+   "3021/0"
+  ],
+  "gates": "success"
+ },
  "egress": "31 findings in 8 passes (Opus 10, Fable 7, 4, 3, 2, 4, 1, 0), 31 fixed",
  "note": "the one FAIL is doc-budget on this entry's own pending lines, which this record fills; sim-240 has nothing to compare: of the bot's bytes only the version line differs from v0.7.3's"
 }
