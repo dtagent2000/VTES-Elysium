@@ -137,7 +137,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   readings now say otherwise about a card that was read, `--against text|defs` one reading against the cards that were (the measure
   of a changed pattern; the rules file's patterns are main's: a case that fails, as a handoff). To read cards: `node cards/read.js --sheet
   --out DIR [--only WAVE] [--what unread|open|moved|changed|sample]` writes lots for a reader who wrote none of the readings (`bot-card-reader`,
-  HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A wrong card is corrected with `--mend ANSWERS --by WHO --on DATE`, the
+  HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list (a sample's go to `--differ LOT ANSWERS`; `--again` overrides a refusal). A wrong card is corrected with `--mend ANSWERS --by WHO --on DATE`, the
   card's sentence or a ruling as the reason, and a new build. A new pin is a request of its own.
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
