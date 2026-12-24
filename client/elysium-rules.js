@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   elysium-rules.js v1.4.0 -- the rulebook as code
+   elysium-rules.js -- the rulebook as code (its version: VERSION, below)
    ------------------------------------------------------------
    One pure module (no DOM, no globals, no clock, no network) that knows VTES's turn structure and
    answers the questions a table keeps asking: who may block, who speaks next, how much stealth is
@@ -19,7 +19,7 @@
      node embed-rules.js            (and `node embed-rules.js --check` in CI)
    ============================================================ */
 const RULES=(function(){
-  const VERSION='1.5.0';
+  const VERSION='1.6.0';
   const int=v=>v|0, clamp=(v,lo,hi)=>Math.max(lo, Math.min(hi, v|0));
 
   /* ---------- 1. The turn ---------- */
