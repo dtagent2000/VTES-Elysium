@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   effects-pool.js v1.0.0 (23 Dec 2026, client v2.7.7) -- what every card of the pool does as it is played, and whether the page does it
+   effects-pool.js v1.0.0 (23 Dec 2026, client v2.7.8) -- what every card of the pool does as it is played, and whether the page does it
    ------------------------------------------------------------
    play-pool.js looks at the price of a played card and at the place where it ends up. This looks at what it DOES. The shared card file says it
    effect by effect (planning/SPEC-A-cards.md, 2.5 and 2.6: `fx` of a `play` line). Every such line is played once through the page's own
@@ -59,7 +59,7 @@ Object.keys(CARDS.cards).forEach(id => { const e = CARDS.cards[id], c = byId.get
 /* ---------- the table ---------- */
 const NAME = { 1: 'You', 2: 'Bea', 3: 'Cy', 4: 'Dan' }, SEATS = [1, 2, 3, 4], PREY = 2, PRED = 4;
 function World() {
-  const clock = makeClock(), A = loadClient(PAGE, { clock }), HB = A.hotBridge, W = { clock, A, S: A.STG, got: {}, asked: [], lines: 0 }; if (!A.USE || !A.PLAY) throw new Error('this page has no USE or PLAY block: it is older than v2.7.1');
+  const clock = makeClock(), A = loadClient(PAGE, { clock }), HB = A.hotBridge, W = { clock, A, S: A.STG, got: {}, asked: [], lines: 0 }; if (!A.USE || !A.PLAY) throw new Error('this page has no USE or PLAY block: it is older than v2.7.5');
   A.processCardData(POOL.concat(SYN), 'pool'); A.USE.take(CARDS); A.toast = () => {}; A.uiDialog = o => { if (o && o.kind === 'prompt') { (W.asked = W.asked || []).push({ q: String(o.title || '') + ' ' + String(o.message || ''), note: '', rows: [], num: {}, played: true }); return Promise.resolve('1'); } return Promise.resolve(true); };
   HB.reset(SEATS.map(s => ({ name: NAME[s], bot: s !== 1 }))); A.net.roster = SEATS.map(s => ({ seat: s, name: NAME[s], bot: s !== 1, vp: 0 })); A.net.you = NAME[1]; A.net.boards = {}; A.net.hot = { boards: { 1: '{}', 2: '{}', 3: '{}', 4: '{}' }, undo: {} }; A.localTable = true; A.conv.tournament = false; A.net.helperPolicy = null; A.conv.anim = 'off';
   SEATS.slice(1).forEach(s => { HB.seats[s] = { name: NAME[s], cb: { msg: j => W.hear(s, JSON.parse(j)) } }; });

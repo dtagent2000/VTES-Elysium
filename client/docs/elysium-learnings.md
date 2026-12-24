@@ -1,10 +1,10 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.7.2 / server v2.7.1 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.7 / server v2.7.5 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
-**23 Dec 2026, last of the day (WHAT A PLAYED CARD DOES — v2.7.7):**
+**24 Dec 2026 (WHAT A PLAYED CARD DOES — v2.7.8):**
 - **Measure before mending, and mend the measure too.** 3,870 effects of 2,390 cards, played one by one through the page's own door: 727 of them happened in silence, and nobody had known which. Near the end more than half of what was left on the list was the measure's own scene (a blocker who should have been somebody else, a condition it could not judge). A single card's trace settles it, never the figure.
 - **What hangs on the future is not false.** Conditions were judged as the card was played, and those about a block, a burned vampire or a range that nobody had set yet came out as *no*: the effect was dropped without a word. Only a condition about now may silence anything.
 - **The player was asked what the table knew.** *How much?* and *Is this so?* stood on the sheet for numbers that the card file counts and the board has. Every question on a sheet is worth one look: who could answer it instead?
@@ -12,13 +12,26 @@
 - **A comment at the end of an inserted piece eats the rest of a long line.** Four times in one day: the page loads, the syntax is right, and a whole feature is gone without an error. A comment that is put into a line by a script ends with a line break, and a scan looks for code behind `//`.
 - **"Another" has to be said of somebody.** *For each other ready Ventrue* counted the one who bled as well: the engine knew *not this card*, and had never been asked *not the one who plays it*.
 
-**23 Dec 2026, after it (THE PAGE ASKS THE RULES — v2.7.2):**
+**23 Dec 2026, evening (THE ROLE GOES ON — v2.7.7 / srv-2.7.5):**
+- **A right that only one player has needs an answer to *and when that one is gone?*** The host could pass for everybody but the host. Ask it of every verb that is gated by a role, when the verb is made.
+- **Lend a role, do not move it.** A connection that is gone comes back, as a rule, and with it the player who opened the room and has the password to give out. Who it was lent from is one field; working out afterwards who ought to have it is not possible.
+- **The button one presses when nothing happens is the place to say why.** Everybody at a table that stands still tries Pass. It was dead, by the style sheet, and P said whose turn it was, which they knew.
+- **A question can stand while the world moves on.** *Pass for Ann?* was answered after Ann had come back. What the answer rests on is looked at again when it comes, and better: the question leaves the screen when it is none any more (`still`).
+- **A test that puts its own function in the place of a toast proves that something was said, not that it was seen.** The lobby is a window over everything else. The word that made somebody the host stood behind it, and so did the log and every refusal of the server; and the red bar of the release before, made for *the line is down*, was not there at all. Look at the screen in every place where a message can come: `elementFromPoint` in the middle of it, in a lobby, with a window open, and with the settings that make a layer of the board (its brightness, its scale).
+- **What must always be seen does not belong in a part that can be hidden, dimmed or scaled.** A high `z-index` counts only inside the layer that it lies in. `filter`, `transform` and `will-change` make a layer, and `position:fixed` then counts from it and not from the window.
+- **`transition: all` animates sizes too.** The strip was measured in the moment the button grew, while its neighbours were still giving way, and it read that all was in sight. Name what is to be animated: the colours.
+- **A name in a button is as long as a name can be.** Measure the row at every width with the page's own fonts and the longest name. It fitted at 1366 and at 390 pixels, and between 1141 and 1255 the Menu button was gone.
+- **Lines do not only go, they flicker, and they fall silent.** Every rule that counts time without a line needs an answer to a line that is back for two seconds. And the server hears that a line is closed; that a computer has gone to sleep it notices more than a minute later, so what is to be counted is when it was last heard. A random walk with an independent model of the rule finds what the examples do not, but only the ways to go that the model knows: the first one had closed lines alone.
+- **Two branches can give one name two meanings, and git says nothing.** `hostLent` was a token in the one and a yes or no in the other. Both were written into one snapshot, line by line without a conflict, and the later line would have won. After a merge look for every name that both sides have made, and ask whether the two do one thing: they did (who has the role next), so there is one function now.
+- **A word that waits to be read outlives what it says.** *You are the host now* stood as a dialog over an open window, four deep, when the host had long been back, and took the keys from somebody who was writing. A passing word passes.
+
+**23 Dec 2026, after it (THE PAGE ASKS THE RULES — v2.7.6):**
 - **An answer belongs to its question.** *It goes on* was kept as "this attempt has been answered", and silenced whatever was told after it. Keep what was asked (the row's own words, the amount), not that something was.
 - **A reset that names its keys forgets the next one.** The actions are numbered from 1 at every table, and nearly forty things the Stage remembered outlived the table they belonged to: a price paid there was paid here. The reset clears everything but the paint, and its test writes every key the source has.
 - **What the Stage keeps is a fact, set after the step has begun.** Who had paid for a title hung on a step of Undo, and was gone after a reload. The step's memo holds the facts as they stood before it; `pushUndo` takes that memo, and a second one on the same table takes it again.
 - **A condition added for one scene costs another.** "No block is known, so this card has ended nothing" was right for the reviewer's card and wrong for one that is played at a rush. Run the old scenes on both pages and read the difference before the mend counts as done.
 
-**23 Dec 2026, last (WHAT LIES IN PLAY — v2.7.1 / srv-2.7.1):**
+**23 Dec 2026, last (WHAT LIES IN PLAY — v2.7.5 / srv-2.7.4):**
 - **The pool finds what throws, the table finds what nobody would press.** Every card in every moment, 578,000 offers, threw at nothing. Then one evening at a real table showed a hound that gave its intercept to another vampire's block, a contract whose
   combat was with nobody, and a card that a bot had burned for my action and the Stage called *no longer in play*. Each part had been right by itself. Do both, and the table last.
 - **A fake bot has the order of its author.** The real one moves its card first, sends its board, and writes its line a moment later. What the page makes of the time in between is only seen beside a real one.
@@ -33,6 +46,40 @@
 - **What is said for one action must not wait for the next.** *Vampires cannot block this action* was kept for the action that would follow, because bots may say it before they announce, and it was also counted for the one under way: the next action had it too.
 - **A `//` in the middle of a long line ends the line.** Three times a comment was put before code that stood on the same line. What was left was still a program, and the check of the syntax said yes. Comments go last, and a new case has to be seen failing first.
 - **A test with an `if` around its question passes without asking.** One did for an hour: the button it looked for was not there, and so nothing was compared. Let a test say what it saw, and fail when it saw nothing.
+
+**23 Dec 2026, later still (THE TABLE IN THE HAND — v2.7.4):**
+- **A second view must not be a second game.** The phone's view reads the state into plain data, draws it, and calls the functions the big table calls; its sheets are the menus' own rows. So a new menu entry is on the phone by itself, and nothing drifts. What the big table has as a *drag* has no menu row, and each of those had to be
+  found and given one: list the gestures, not the functions.
+- **A thing under a finger is not painted anew.** The press was lost whenever the view repainted between down and up. Everything that repaints asks `phTouched()` first, and a finger whose element has gone is let go by the window.
+- **Two quick presses on one button are one intention.** The red button's meaning changes under the finger: the second press ended the turn with transfers left, and Undo does not bring a turn back. The same goes for a scroll that begins on a − or a +.
+- **A phone is handed from person to person.** Every place that shows a hand was asked about the next reader, and three had been missed: the names of reaction cards in the Stage's own text, a large card left open, the first hand at the deal. Ask it of the text too, not only of the cards.
+- **Three layers and no more:** the view, the sheets, and what is told for a moment. A dialog that a sheet leads to had lain under the sheet.
+- **Reading a size makes the browser lay out the whole page**, the big table behind included. The sizes are kept until the window says that they have changed.
+- **Emulation is not a phone.** Everything here was tried with Chrome's touch events. How 84 px of card feel under a thumb, what the keyboard and an iPhone's own bars do, is not known until somebody holds one.
+- **Two clocks are not one.** An event's own time stands still while a phone sleeps, the clock on the wall does not; held against each other they made every press as much too old, and every new button deaf for as long. Reckon back from now, by the clock the time came from.
+- **A press on a label is two clicks**, one on the words and the browser's own on the box. A guard against the second press took the second one away, and with it every tick box and choice.
+
+**23 Dec 2026, later still (THE FIRST GAME — v2.7.3 / srv-2.7.3):**
+- **Count the presses.** From the start card to the first card in hand was thirteen presses, and each of them had a good reason. One press with what most people want, and *Change* beside it, took none of the choices away.
+- **What one game leaves behind is found by listing it, not by looking at the next one.** "Back to the lobby" had to clear a seat, a room, a page and a watcher's page, and a field that nobody thought of comes back in the next game: a clock that ran out in the lobby stayed "called", a laptop that slept through the lobby laid its old
+  table into the new game and drew the same cards twice. `GAME_OF_SEAT` is the list, and a test holds it against a seat that has never played. The salt says which game it is.
+- **A server believes in a dead line for a minute.** Cards that go out in that minute reach nobody, and the seat sat there without a hand, at a table where a new deal is refused. Whatever is sent once must be told again to whoever comes back, or be asked for.
+- **The same sentence is read by several readers.** "You takes the Edge" is what the bots parse, what a save holds and what the other pages get, so the line stays as it is, and the page that belongs to that player reads it in the second person (`youRead`). A line that means something to a program is changed where it is shown, not where
+  it is written.
+- **A new thing between two packages has no owner.** The account's button was styled for the Stage by one package and put into the Stage's row by the other, and stood there as a grey button of the browser's own, for everybody, every turn. Each package's notes said that there was nothing to do. Look at the joined page, not at the notes.
+- **A list with numbers in front is a ranking**, whatever the numbers were meant to be.
+- `Object.assign(x, { get y() {…} })` reads the getter once and copies the value: a stub built that way answered "no dialog" for ever. And `/ 10 min$/` is also true of *1 h 10 min*: anchor both ends of what a player reads.
+- **A proposed name has to be a name.** The first seat of *Play offline* was called *You*, and at a shared screen the log told whoever sat there of "your pool" when it was the other one's. The second person is for one reader who is known to be that one; everybody else is named.
+
+**23 Dec 2026, later still (THE TABLE CAN BE READ — v2.7.2):**
+- **What rises under the pointer must keep its place.** The hand closed up to a fan as it rose from the table's edge: of fourteen presses 0.3 s after pointing not one took the card that was pointed at, and eight took another. No test saw it, because every test pressed after the movement. Point, wait 0.1, 0.3 and 0.9 s, press, and
+  compare the card that is taken with the one that was meant.
+- **A default that changes is a change for everybody who never chose.** Who had settings from before is brought over once, told once, and has the way back beside the word. That word itself lay under another one ("Your turn!") for everybody it was meant for: look at a new note at the moment in which it appears, not alone.
+- **A light is the answer of the door it stands at.** What can be played now is not a second rule: the light asks the functions that the card's play asks. `playAny` is not "somebody fits", it asks whether the right kind of thing is in play. The card pool found that in five minutes, and no test had.
+- **A CSS variable on the board that changes with the zoom restyles every card on it** (6,700 elements a frame, 31 ms became 57). What scales with the camera is written on the few elements that need it, and the variable follows when the camera rests.
+- **An arrow is judged by where it begins and ends.** Counting the cards it crosses let it leave the felt, begin on the neighbour and end beside the card that is meant. Draw five hundred at random tables and ask four questions of each.
+- **A picture that belongs to one person must not be in the state.** One's own vampires are face up for oneself alone: `mineSeen` is asked where a card is drawn, and nothing of it is saved, sent or logged. Then nothing has to be taken out of what the others get.
+- **The view goes away with the line.** Half of the page asked "am I in a room?" to know whether there is a table to look at. When the line broke, the next thing that was laid out took everybody else off the table, on every version until now. Ask for what you mean: `tableView()` is not `inRoom()`.
 
 **23 Dec 2026 (THE PLAY EVENT — v2.7.0 / srv-2.7.0):**
 - **Say it where it is known.** The page knew who played what at whom, wrote a sentence, and everybody else guessed it back out of the sentence. The facts go out from the code that has them; the sentence is for people.

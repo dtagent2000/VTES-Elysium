@@ -35,6 +35,9 @@ const fs = require('fs'), path = require('path');
 const ESCAPERS = {                                                     // name -> what comes out: 'word' = escaped text, fit for text and for a quoted attribute; 'html' = tags of ours around escaped text, fit for text alone
   escapeHtml: 'word', esc: 'word', sanRemote: 'html', logClean: 'html'
 };
+const REWORDS = {                                                      // a function of ours that gives back the HTML it was given with words of its text changed: what goes in is what is looked at
+  youRead: 'it writes You, you, Your, your, Seat and its number, or a verb where a You stood, and no other character'
+};
 const EXCUSED = [                                                      // [function, expression, why]
   ['undoTo', 's.label', 'a line of our own log: log() keeps the line it was given, and what log() is given is looked at wherever it is called'],
   ['undoTo', 'x.html', 'the lines of the step that is taken back, as log() kept them: the same as s.label, one for each play'],
@@ -44,7 +47,16 @@ const EXCUSED = [                                                      // [funct
   ['helpStandalone', 'css', 'a block of this page itself (#helpCss): nothing writes to it'],
   ['helpStandalone', 'nav', 'a block of this page itself (#helpNavJs): nothing writes to it'],
   ['makeCard', 'this.src', 'the address this picture already has, with .jpg for .webp'],
-  ['addRCard', 'fEl.src', 'the address this picture already has, with .jpg for .webp']
+  ['addRCard', 'fEl.src', 'the address this picture already has, with .jpg for .webp'],
+  ['signIcon', '_sign.icon', 'this page\u2019s own icon (#favIcon), as it was when the page was loaded: nothing else writes to it'],
+  ['signIcon', 'h', 'the same icon, with our own dot in it'],
+  ['accHtml', 'I', 'accLines() writes these lines, and it escapes every name and card in them'],
+  ['attrSet', 'k', 'it writes an attribute only when it changes; the few that call it name the attribute in our own words'],
+  ['phList', 'a', 'the attributes of a piece of the phone\u2019s view: phChipItem(), phTile() and their like name them in our own words'],
+  ['phList', 'p[1]', 'a piece of the phone\u2019s view: phModel() makes every number a number, and what builds the pieces escapes every word (a test sends HTML in every field of the server\u2019s messages through it)'],
+  ['phPaint', 'V.mini', 'phView() escapes each of these lines'],
+  ['phWire', 'i.src', 'the address this picture already has, with .jpg for .webp'],
+  ['phBig', 'im.src', 'the address this picture already has, with .jpg for .webp']
 ];
 const TAGS = /<\/?[bi]>|<b class="clog" data-(?:cid|name)="[^"<>]*"(?: data-from-seat="\d{1,2}")?>|<span class="(?:sysline|rwho)">|<span style="opacity:\.68">|<\/span>/gi;   // all that an 'html' escaper may let through
 
@@ -243,6 +255,8 @@ function follow(src, root, notes){
 
   const trusted = id => !!id && id.type === 'Id' && own(ESCAPERS, id.name) && !!id.to && id.to.kind === 'function' && !id.to.W.length && id.to.fn === null;   // the page's own function of that name, not a local one that is only called so
 
+  const rewords = id => !!id && id.type === 'Id' && own(REWORDS, id.name) && !!id.to && id.to.kind === 'function' && !id.to.W.length && id.to.fn === null;
+
   /* what an expression stands for, and what stands at a path inside it ('*' = any entry) -> [{ k: 'node' | 'num' | 'param' | 'sum' | 'dom' | 'raw' }] */
   let deep = 0;
   function find(n, P, seen){ if(deep > 120 || P.length > 8 || seen.size > 1500) return RAW(n, 'too long to follow');   // the longest way on the page today: some 430 steps
@@ -291,7 +305,7 @@ function follow(src, root, notes){
   function given(v, args, seen){                                       // the argument that a parameter stands for in this call
     if(args.some(a => a.type === 'Spread')) return RAW(args.find(a => a.type === 'Spread'), 'a spread argument'); if(v.rest) return union(args.slice(v.b.k).map(a => find(a, v.P.slice(1), seen))); const a = args[v.b.k]; return a ? find(a, v.P, seen) : []; }
   function called(n, P, seen){
-    const f = n.f, L = n.L; if(f.type === 'Id'){ if(trusted(f)) return [{ k: 'node', n }]; if(!f.to){ if(NUMBERS.has(f.name)) return NUM; if(f.name === 'String') return L[0] ? find(L[0], P, seen) : NUM; if(f.name === 'encodeURIComponent') return [{ k: 'node', n }]; return RAW(n, 'a function from outside the script'); } }
+    const f = n.f, L = n.L; if(f.type === 'Id'){ if(trusted(f) || (rewords(f) && !P.length)) return [{ k: 'node', n }]; if(rewords(f)) return L[0] ? find(L[0], P, seen) : []; if(!f.to){ if(NUMBERS.has(f.name)) return NUM; if(f.name === 'String') return L[0] ? find(L[0], P, seen) : NUM; if(f.name === 'encodeURIComponent') return [{ k: 'node', n }]; return RAW(n, 'a function from outside the script'); } }
     const g = fnOf(f); if(g) return P.length ? through(g, null, L, P, seen) : [{ k: 'call', n, f: g }];
     if(f.type !== 'Mem' || f.x) return RAW(n, 'a function this gate cannot find');
     const m = f.p, o = f.o, full = dotted(f); if(builtin(o, 'Math') || full === 'Date.now' || full === 'performance.now' || full === 'Array.isArray' || builtin(o, 'Number')) return NUM;
@@ -367,7 +381,7 @@ function follow(src, root, notes){
       if(S.some(st => fits('word', st))){ const o = { bad: [], par: [] }, E = run(x, S, o, seen); if(!o.bad.length && !o.par.length) return E; } }
     return value(kind, n, S, out); }
   function text2(n, S, out, seen){                                     // calls that turn text into text
-    const f = n.f, L = n.L; if(trusted(f)) return escaped(n, S, out, seen); if(f.type === 'Id' && !f.to && f.name === 'encodeURIComponent') return value('word', n, S, out); if(f.type === 'Id' && !f.to && f.name === 'String') return L[0] ? run(L[0], S, out, seen) : S;
+    const f = n.f, L = n.L; if(trusted(f)) return escaped(n, S, out, seen); if(rewords(f)) return L[0] ? run(L[0], S, out, seen) : S; if(f.type === 'Id' && !f.to && f.name === 'encodeURIComponent') return value('word', n, S, out); if(f.type === 'Id' && !f.to && f.name === 'String') return L[0] ? run(L[0], S, out, seen) : S;
     if(f.type !== 'Mem' || f.x) return null; const m = f.p;
     if(m === 'join'){ let V = find(f.o, ['*'], new Set()); if(V.some(v => v.k === 'raw' || (v.k === 'param' && !(v.P.length === 1 && v.P[0] === '*' && around(v.b.of, n)) && v.P.length && !written(v.b)))) V = V.filter(v => v.k !== 'raw' && v.k !== 'param').concat(RAW(f.o, 'a list whose entries are ' + DATA)); return many(V, L[0] || { type: 'Str', v: ',', s: n.s, e: n.e, n: -1 }, n, S, out, seen); }
     if(m === 'repeat') return run(f.o, run(f.o, S, out, seen), out, seen); if(m === 'padStart' || m === 'padEnd') return L[1] ? run(L[1], run(f.o, S, out, seen), out, seen) : run(f.o, S, out, seen);
@@ -446,6 +460,7 @@ const PLANTS = [                                                       // slips 
   ['by way of a list', "$('#log').innerHTML=net.roster.map(p=>'<i>'+p.name+'</i>').join('');"],
   ['by way of an argument of log()', "log('<b>'+a.who+'</b> waits.');"],
   ['one arm of a choice', "$('#log').innerHTML=net.spect ? esc(net.you) : net.you;"],
+  ['by way of a function that only changes words', "$('#log').innerHTML=youRead(net.you);"],
   ['escaped, in an attribute without quotes', "$('#log').innerHTML='<i title='+esc(net.you)+'>x</i>';"],
   ['escaped, as an address', "$('#log').innerHTML='<a href=\"'+esc(net.addr)+'\">x</a>';"],
   ['an address that somebody else chose', "location.href=a.url;"],

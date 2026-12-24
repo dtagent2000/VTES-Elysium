@@ -2,7 +2,7 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
-## [KORTET GÖR DET DET SÄGER] (23 december 2026, klient v2.7.7, regelfilen 1.5.0)
+## [KORTET GÖR DET DET SÄGER] (23 december 2026, klient v2.7.8, regelfilen 1.5.0)
 
 Ett kort från handen betalades, lades på rätt plats och räknades, och resten av det som stod på det fick spelaren göra själv. Kortfilen säger rad för rad vad varje kort gör, så nu går den raden samma väg som ett kort i spel, minus det som sidan redan gjorde. En enda tabell avgör vems ett ord är, så att inget görs två gånger och inget faller mellan stolarna.
 
@@ -14,16 +14,49 @@ Frågorna blev färre. Vem kortet är till för, hur mycket det ger och om villk
 
 Kvar att göra: en egen handling som går vidare efter sitt block. Regelfilen, protokollet och bottarna kan det, men sidan har ingen väg dit, så Form of Mist och tjugo rader till säger det bara.
 
-## [SIDAN FRÅGAR RADERNA] (23 december 2026, klient v2.7.2, regelfilen 1.5.0)
+## [VÄRDSKAPET GÅR VIDARE] (23 december 2026, klient v2.7.7, srv-2.7.5, regelmotorn 1.5.0, bot v0.7.3)
+
+De avslutande svaren ligger i #123, #124 och #125, ett i varje tråd. Granskningarnas egna prov kördes oförändrade på `main` och ger nu de värden de väntade sig.
+
+Därefter Q27 på listan, som ägaren har sagt ja till. Bara värden kan passa eller slå ut åt en plats som har stannat, och var det värdens egen uppkoppling som var borta, i värdens egen tur, stod bordet stilla tills alla gav upp.
+
+**Servern** tittar var femte sekund. Efter en minut får bordet läsa att värden saknar uppkoppling och när någon annan tar över. Efter fem minuter går värdskapet till någon som är där: hellre en som är kvar i spelet än en som är utslagen, hellre en utslagen än en som värden har tystat, aldrig en bot.
+Det är ett lån. Den som hade det får tillbaka det i samma ögonblick som platsen, med sin flik eller med namn och lösenord, också efter en omstart av servern. Den som har det till låns och själv försvinner får inget tillbaka. I ett spel med en domare händer ingenting, för en domare kan samma sak.
+Den som är tillbaka i mindre än en halv minut har inte varit tillbaka. En dator som sover med locket stängt vaknar några sekunder då och då, och räknades varje sådan stund skulle värdskapet aldrig gå vidare. En sådan dator stänger heller ingenting: uppkopplingen tystnar, och servern märker det först efter 75 till 105 sekunder. Därför räknas allt från när den senast hördes av.
+
+**Sidan** säger till den som har blivit värd, också när värden har lämnat bordet; förut stod det bara på en rad i loggen. I lobbyn står det överst i lobbyns eget fönster, och dessförinnan vad alla väntar på. I turen för en spelare utan uppkoppling läser värden *Pass for NAMN* på knappen och får en fråga, som försvinner av sig själv om den inte längre gäller. Alla andra spelare får veta varför inget händer och vem som kan göra något åt det när de trycker P. Samma val ligger först under *Host…*, där det också gäller en spelare som har uppkoppling men inte svarar.
+
+**Det sidan säger i förbigående syns nu.** Meddelandena låg bakom varje öppet fönster, också lobbyns, och med dem varje nej från servern där. Vid ett strukturerat bord låg de dessutom bakom en annan spelares bord när man tittade på det. Det röda bandet från v2.6.199 (*No connection to the table*) syntes inte alls i en lobby. Båda låg i bordet, och bordet göms i lobbyn och är ett eget lager när ljusstyrkan är ändrad. Nu ligger de bredvid det, och överst.
+
+**Granskningen** gjordes av en oberoende granskare, i två omgångar. Först nio fynd: beskedet i lobbyn låg bakom fönstret; med en domare vid bordet lovade sidan något som aldrig kommer; ett långt namn på knappen trängde ut *Menu* mellan 1141 och 1255 pixlar; en uppkoppling som blinkar till behöll värdskapet för alltid; efter spelets slut gav knappen vinnaren en tur; en domare i en lobby låste den; "5 minutes" stod det också efter fyrtio; frågan stod kvar när den inte längre gällde; och en äldre sida miste lånet när ett sparat parti laddades. Sedan fem fynd i rättelserna: knappen tändes utanför sitt band vid 1150 till 1280 pixlar; en uppkoppling som tystnar räknades fel; rutan *You are the host now* blev kvar i flera exemplar och tog tangenterna från den som skrev; fyra ord stämde inte; och en plats som gavs till någon utan uppkoppling räknade trettio miljoner minuter. Allt är rättat.
+Slumpvandringarna hittade inget mer på den färdiga koden: servern mot en egen modell av regeln, också med uppkopplingar som tystnar, och bord med riktiga sidor, gamla och nya blandade. Enradsfel lades in, ett i taget, och alla upptäcktes, två av dem först efter ett nytt test.
+
+**Ihop med det som kom emellan.** Medan det här byggdes gick mer in på `main`, och numret blev nästa lediga: v2.7.7 och srv-2.7.5.
+
+- *v2.6.200 och v2.6.201 (#142).* srv-2.6.60 hade just lärt sig att lämna värdskapet vidare när ingen plats har det. Nu är det en funktion (`hostHeir`) som säger vem som står näst på tur, när ingen plats har det och när en värd lämnar bordet, och den börjar med samma personer som den nya regeln. Båda grenarna hade dessutom gett ett fält samma namn och olika innebörd (`hostLent`), och git lade dem bredvid varandra utan ett ord. Granskaren läste serverns del en gång till efteråt och hittade ett litet hål: en bot som har öppnat rummet och lånat ut värdskapet fick tillbaka det bara till låns. Det är lagat.
+- *Bot v0.7.3 (#138) och v2.7.0 (#139)* rör inget av detta. Koden möttes bara på versionsraden.
+- *v2.7.2 till v2.7.4 (#143)* möts på riktigt. Telefonen lånar meddelandet till sin egen vy och lägger tillbaka det där det låg, och det ligger inte längre i bordet. Raden ovanför handen säger *NAMN has the turn and no connection.*, och den som är värd har *Pass for NAMN* bredvid, där tummen är. Turens blad har samma knapp och samma förklaring. Och ett rum kan gå tillbaka till sin lobby medan värdskapet är utlånat.
+
+Granskaren tittade en femte gång, på mötet med #143, och hittade sju saker. Den allvarligaste: om en ny värd tog bort den gamla värdens bottar och började nästa spel, satte bottarna sig där som nya spelare när den gamla värdens dator vaknade. Servern släpper inte in dem längre. På telefonen låg beskedet över knapparna i ett öppet fönster, och *Pass for NAMN* saknades medan en handling stod kvar. Resultatsidan pekade på en värd som inte var där. Allt är rättat, och granskarens egna scener är körda igen.
+
+**Grindar:** klienten 1260/0 (v2.7.6 mot samma svit 1252/8), `test-loopback.js` 118/0 (113/5), servern 191/0 (srv-2.7.4 mot samma svit 175/16), kärnan 10/0, protokollet 6/0, reglerna 1255/0, kanariefågeln 580/0, felrapporterna 73/0, den serverade sidan 55/0, fuzzen och `html-gate` med sina kontroller, kartans tabeller, soak `--control` löste ut, hjälpsidorna, kärnan och regelmotorn i fas, B1 byte för byte. Av 136 enradsfel upptäcktes alla.
+
+**Osäkert.** En värd vars sida är öppen men som själv har gått därifrån håller fortfarande kvar värdskapet (Q28). Tystnar en uppkoppling utan att stängas vet servern bara på en halv minut när det hände. Firefox, Safari, en riktig telefon och riktiga människor är inte prövade, och de fem minuterna är körda med en klocka som provet styr, i Chrome med tolv sekunder, och en gång på riktigt.
+
+## [SIDAN FRÅGAR RADERNA] (23 december 2026, klient v2.7.6, regelfilen 1.5.0)
 
 Regelbokens rader stod i regelfilen sedan förmiddagen, och sidan hade kvar sina egna svar. Nu frågar den raderna, och det som sidan hade fel rättades på köpet. En minion vars block misslyckades får försöka igen, med den intercept den redan hade fått. Det som står tryckt på den som handlar, på ett kort på den eller på någon bredvid kostar och spärrar som det ska, och sägs till bottarna i den rad de läser. Ett pris som kommer
 mitt i ett försök betalas, eller så ger man upp det. En bleed är en summa som räknas om varje gång något den hänger på ändras, och som får stå under noll på vägen. Två egna vampyrer som strider om en titel: den som blir kvar betalar ännu en gång. En titel är aldrig värd mindre än inget, men en vampyrs röster kan stå under noll. Inget får spelas efter en handling som ett kort har avslutat, men väl efter en som blockerades. Ett slag som inte
 går att undvika träffar den som undviker. Det regelansvarige har avgjort sedan 2023 blev 44 fall, och sju av raderna sade något annat i någon del. Det svåraste var inte reglerna utan minnet: en rad kan bara svara på det sidan har sett. Vem som har vaknat, vad som har betalats och vad varje del av en bleed hänger på sparas nu där det händer; vem som ägde en lånad minion sparas ännu inte, och därför är rad 14 kvar.
 
-En oberoende granskning hittade tolv saker och inget läckage, och nästan alla handlade om minnet igen. "It goes on" svarade på mer än det som frågades, och ett nytt bord mindes det gamla bordets svar, eftersom handlingarna numreras från 1 igen. Nu är svaret knutet till frågan, återställningen glömmer allt utan att räkna upp det, och ett block som kostar
+En oberoende granskning hittade tolv saker och inget läckage, och nästan alla handlade om minnet igen. *It goes on* svarade på mer än det som frågades, och ett nytt bord mindes det gamla bordets svar, eftersom handlingarna numreras från 1 igen. Nu är svaret knutet till frågan, återställningen glömmer allt utan att räkna upp det, och ett block som kostar
 något är ett steg i Ångra med sitt pris. Eat the Rich och fyra justicarkort räknas, liksom ett slag som inte går att undvika när det är en person som spelar det. Var och en av granskarens böjda kopior som överlevde testerna fälls nu av ett.
 
-## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.1, server srv-2.7.1, regelfilen 1.4.0)
+Tre granskningar till, den sista på det som hade lagats. *Kan inte undvikas den här rundan* och *det här slaget* är två saker. Frågan efter ett block som misslyckades sade om det fanns ett kort i den täckta handen som kunde väcka någon; nu är den densamma vad handen än har. Och kontot över vad som har hänt sedan min senaste tur sade att min vampyr hade bränts fast handlingen var utan verkan, för boten säger det först när handlingen är över.
+
+**Grindar:** klientsviten 1253/0 (v2.7.5 mot de 38 nya 5/33; de fem håller det som redan var rätt), loopbackbordet 113/0, regelfilen 1255/0, resten som i v2.7.5. Vid bordet: en slumpspelare med fyra lekar, på båda borden och i telefonens mått, utan fel på sidan.
+
+## [DET SOM LIGGER I SPEL] (23 december 2026, klient v2.7.5, server srv-2.7.4, regelfilen 1.4.0)
 
 Den delade planens fil över korten når bordet: W21, W22, W23 och vår halva av W40. Regelfilens tre nya avsnitt (läsaren av kort i spel, regelbokens rader och kortfilen) ligger i samma släpp.
 
@@ -58,19 +91,88 @@ något annat fås medan ett block kräver det, inte annars.
 Slagen på Scenen jämförs med kortfilen, och det som valdes är det som slås. Vad kort i spel gör med skada (hindrar, ökar, sätter ett tak) räknas in innan någon frågas. Bottarnas byggare fann tre till: *högst två Split the Veil i varje upplåsningsfas* binder alla kort med det namnet och inte vart och ett för sig, två Legacy of Pander ger en röst och inte två, och *medan det här kortet är upplåst* kunde inte frågas om ett kort som inte är en minion.
 
 **Tre granskningar till.** Den andra och tredje tog lagningarna, den fjärde tog det som ingen hade spelat: en granskare för motorn och en för sidan. De fann mycket som inget prov såg, och allt är rättat med prov som är röda på koden före. Några av dem säger något om hur man läser kort:
-- Ett kort är det som står i en egen mening överst på det. *Frenzy cards cannot be played on this vampire* gör inget frenzykort, och ett kort som nämner en master card är ingen. Förut räckte det att ordet fanns, så Talbot kunde betala med Open War och Aleister Crowley skyddade sig mot 26 kort för mycket.
+- Ett kort är det som står i en egen mening överst på det. *Frenzy cards cannot be played on this vampire* gör inget frenzykort, och ett kort som nämner en master card är ingen. Förut räckte det att ordet fanns, så Talbot kunde betala med Open War och Aleister Crowley skyddade sig mot 20 kort för mycket.
 - En rad med ett val är flera användningar i en: +1 stealth eller +1 intercept är till för den som behöver någon av dem. Förut fällde det ena valet det andra, och Sylvie Helgon fick aldrig använda sin förmåga.
 - Äldre och yngre sägs om vampyren vars text det är, eller den kortet ligger på. En jämngammal är varken eller.
 - Det som ligger på ett annat kort är ur spel: utrustningen på Black Market Cache gör ingenting där, och ett kort med framsidan ned är ingen Aye och inget vapen.
 - Smiling Jack räknas en räknare i taget. En tom vampyr kan inte betala, så frågan om hur många som tas i blod går aldrig högre än blodet räcker till.
 - Ångra tar tillbaka röster som ett kort har gett, både på räknaren och i raden till de andra, och det kort jag kastade för en lyckad handling är jag skyldig igen.
 
+En femte granskare spelade om alla 25 och fann fyra småsaker till. En av dem var en regel: Molotov Cocktail börjar med *Ranged strike*, och hade slutat vara ett strike card. En sjätte läste ihopläggningen: ingenting av de två sidorna hade fallit bort. Theft of Vitae säger *Strike, ranged*, och var inget strike card heller. Medan linjen är nere räknas mina egna högar efter serverns senaste ord. Och vid en delad skärm frågades om ett kort ur handen innan den hade tagits upp; nu nämns inget av den förrän den som sitter där ber om det.
+
+Bottarnas byggare körde samma regelfil med sina egna kort och fann fyra till: ett tomt library räknades som tomt fast det hade kort i sig, *minions du styr gör +1 skada* gällde ingen när kortet låg för sig, ett kort på ett vapen hittade inte motståndaren, och *en location som kräver en klan* passade ingen. Två som läser samma fil finner det som en inte ser.
+
 **Ihopläggningen med v2.6.200 och v2.6.201.** HTML-grinden, som är ny där, fann 81 ställen i den här utgåvan där ett tal eller ett ord ur kortfilen sattes in som det var; nu är vart och ett ett tal eller städat. Och bordet som sparas på en skärm bar med sig hela kortfilen så fort något väntade under Scenen, för den tabell som händelsen lästes mot pekar på den. Nu sparas tabellen med en plats i stället för en kopia, och det som väntar, både en rad och ett löfte, finns kvar efter en omladdning; det har ett eget prov.
 
-**Siffror.** Verktyget `playtest/inplay-pool.js` lägger varje kort på bordet i varje ögonblick: 448 882 erbjudanden, inget kastade. Av kortfilens 4 553 rader för kort i spel svarar sidan på 2 703 själv, säger 497 med kortets ord och lämnar dem åt spelarens händer, frågar om 224 och visar inte 1 129 (mest förbud och kostnader, som textläsaren tar så långt den kan). I de 18 V5-lekarna: 387 rader, 303 / 26 / 8 / 50. Verktyget hittade också ett fel som ingen svit hade: ett pris som beror på räknarna på kortet räknades som gratis.
+**Ihopläggningen med v2.7.2 till v2.7.4.** De tre släppen kom till main först, och det här bytte nummer från v2.7.1 till v2.7.5. Sjutton filer hade ändrats av båda, tretton ställen i sidan. Det mesta passade av sig självt, för telefonens ark är menyernas egna rader: ett kort i spel har sina användningar där också, med skälet när det inte går. Märket på ett kort som går att använda fattades på telefonens rutor och står där nu. Ljuset i handen frågar om när kortfilen har kommit eller en användning har ändrat något.
 
-**Grindar:** klientsviten 811/0 (v2.7.0 mot de 31 nya 0/31), loopbackbordet 91/0, regelfilen 1 124/0, kärnan 10/0, servern 134/0 (srv-2.7.0 132/2), protokollet 6/0, kanariefågeln 570/0, felmottagningen 64/0, vakten 42/0, hotseatkörningen med sin kontroll, inbäddningarna, B1 byte för byte, allt i en klon som den CI har. 105 böjningar av de nyaste reglerna, sidan och servern, en i taget, var och en röd i något prov.
-Bottarnas egna grindar i en kopia: hotseat 12/0, kanariefågel 284/2, samma två som har varit röda sedan v2.6.194. Vid bordet: 29 kort för hand och en slumpspelare med åtta lekar på båda borden, utan fel på sidan. Inte gjort: en oberoende granskning, Firefox, Safari, en telefon, ett parti mellan människor.
+**Siffror.** Verktyget `playtest/inplay-pool.js` lägger varje kort på bordet i varje ögonblick: 448 882 erbjudanden, inget kastade. Av kortfilens 4 553 rader för kort i spel svarar sidan på 2 706 själv, säger 497 med kortets ord och lämnar dem åt spelarens händer, frågar om 225 och visar inte 1 125 (mest förbud och kostnader, som textläsaren tar så långt den kan). I de 18 V5-lekarna: 401 rader, 307 / 26 / 10 / 58. Verktyget hittade också ett fel som ingen svit hade: ett pris som beror på räknarna på kortet räknades som gratis.
+
+**Grindar:** klientsviten 1215/0 (v2.7.4 mot de 80 nya 0/80), loopbackbordet 113/0, regelfilen 1170/0, kärnan 10/0, servern 175/0 (srv-2.7.3 mot den 173/2), protokollet 6/0, kanariefågeln 580/0, felmottagningen 73/0, vakten 55/0, fuzzen över alla verb, HTML-grinden (265 ställen, 18 undantag) och hotseatkörningen, var och en med sin kontroll, inbäddningarna, B1 byte för byte, allt i en klon som den CI har. 105 böjningar av de nyaste reglerna, sidan och servern, en i taget, var och en röd i något prov.
+Bottarnas egna grindar i en kopia: hotseat 12/0, kanariefågel 284/2, samma två som har varit röda sedan v2.6.194. Vid bordet: 29 kort för hand, en slumpspelare med åtta lekar på båda borden, och en i telefonens mått, utan fel på sidan. Inte gjort: Firefox, Safari, en telefon i någons hand, ett parti mellan människor.
+
+## [BORDET I HANDEN] (23 december 2026, klient v2.7.4, srv-2.7.3 oförändrad, bot v0.7.3)
+
+Ägarens fråga Q14, byggd på rekommendationen, och den största av dem. På en telefon var korten mindre än 20 punkter breda, och det mesta av bordet krävde att man drog.
+
+**En spelares bräde i taget.** Överst en rad med turen, faserna, Undo, loggen och menyn. Under den alla spelare, från mitt byte runt till min jägare, med pool i stora siffror. Sedan det valda brädet med kort som går att läsa, scenen som ett kort med sina svar, och handen. Vyn följer partiet av sig själv, men aldrig medan ett finger ligger på den eller ett kort är öppet.
+
+**Ett tryck på ett kort öppnar ett ark** med kortets text och allt man kan göra med det. Raderna är det stora bordets egna menyer, så det som läggs till där finns här av sig självt. Det som är ett drag på det stora bordet är en rad: flytta, lägg på ett kort, lägg på någon annans bräde.
+
+**Det stora bordet finns kvar bakom**, i samma mått som en liten dator har, så det som skickas till de andra är detsamma. En telefon och en dator sitter vid samma bord.
+
+**Startsidan, dialogerna, lobbyn och Deck Lab** ryms i 360 punkters bredd. En surfplatta och en dator har bordet som det var.
+
+**Sammanslagningen.** Det här släppet och de två under det byggdes och granskades på v2.6.201 och hette då v2.6.202 till 204. Under tiden kom det som spelas som fakta (v2.7.0) till main, med bot v0.7.3 inbäddad, så de tre lades ovanpå och fick nya nummer. Nio ställen i klienten och sex i servern hade ändrats av båda. En mening om `busy` som hade fallit bort ur protokollet vid den förra sammanslagningen är tillbaka (§8).
+
+**Granskningen.** Någon som inte hade byggt vyn gick igenom den i riktiga telefoners mått. Från den sjätte minionen såg alla andra en hög i stället för kort. Ett dubbeltryck kunde avsluta turen. En rullning som började på en räknare ändrade den. Vid en delad telefon sade scenen namn på kort i den täckta handen. En skärmläsare läste upp kod. Och 53 av 67 rader som han hade sönder för hand märktes inte av testerna. Allt är lagat och granskat igen på den hopslagna koden: 6 095 slarviga tryck mot bottar och 1 531 steg online utan att ett kort försvann, blev två eller visades för fel person. Den genomgången hittade tre till, också lagade: texten vid en kryssruta var död under ett parti, en knapp var döv lika länge som telefonen hade sovit, och ett öppnat handkort gick att läsa när en delad telefons skärm slocknade.
+
+**Grindar:** klient 1135/0, loopback 113/0, dispatch 174/0, kärnan 10/0, reglerna 190/0, canary 572/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: av de 73 nya klienttesterna är 70 röda mot v2.7.3, och sedan faller körningen på den gamla sidan.
+
+**Osäkert.** **Ingen riktig telefon har sett den.** Allt är provat i Chrome med en telefons mått och beröring, så ett riktigt finger, Safari på en iPhone, tangentbordet som kommer upp och en sida som telefonen slänger i bakgrunden är öppna frågor. Rundturen har inget eget kapitel för vyn. Det telefonen utelämnar står i en lista i koden.
+
+## [DET FÖRSTA PARTIET] (23 december 2026, klient v2.7.3, srv-2.7.3, bot v0.7.2)
+
+Ägarens frågor Q9, Q10, Q11, Q13 och Q15, byggda på rekommendationerna: vägen in, den som tittar bort, och slutet på ett parti.
+
+**Ett tryck delar ut ett parti mot bottar** från startkortet, också i Lite. Det var tretton tryck som kortast. Vad det delar ut står under knappen, och *Change* öppnar lek, antal och hur bra de är. Första kvällen blir det Malkavian mot två bottar på nybörjarnivå: en enkel plan, ett byte och en jägare, och motståndare som lämnar plats för misstag.
+
+**Play offline** föreslår alla hjälpare på. Förut föreslog den turneringsläge, och då såg en ny spelare ingen scen.
+
+**Fliken säger till** när bordet väntar på mig och en annan flik ligger framför. Notis och ljud finns i Settings för den som vill. När min tur börjar står det i högst fem rader vad som har hänt sedan sist.
+
+**När partiet är slut** kommer resultatet på varje sida: vem som vann, om det är en *game win*, poäng, pool och vem som slog ut vem. *Play again* delar om direkt vid en skärm, med lottade platser. På nätet går rummet tillbaka till sin lobby med samma folk, lekar, bottar och inställningar, i stället för att alla ska in i ett nytt rum. Det är serverns nya verb `again`. Rummet får ett nytt salt, så att ingen
+sidas kopia av det gamla bordet kan tas för det nya.
+
+**Finish (Q13):** fält, listor, rutor och reglage har ett utseende i alla dialoger, och ingen etikett är mindre än 11 px.
+
+**Gammalt och smått på vägen.** En nedhållen Enter tryckte samma knapp om och om igen, och på *Join room* med fel lösenord blev det tio minuters spärr på ett enda tryck. En matchlängd som servern inte tar sägs nu, i stället för att matchen tyst blir utan klocka. *New deal* frågar överallt där det går att välja.
+
+**Granskningen.** Samma två som släppet under. De hittade att det gamla partiets bottar handlade vidare i det nya, att en gäst vars lina dött i tysthet satt vid det nya bordet med sin gamla hand, att en tom plats inte var någons byte, och att den som tittade på fick höra en annan runda än spelarna. Allt är lagat och provat igen: 40 kvällar med bottar i värdens sida, 48 med människor och 200 återkomster, dödat vid tolv olika ögonblick runt omstarten, utan en fel hand eller ett dubbelt kort. Den andra genomgången hittade att loggen sade "du" till fel person vid en delad skärm. Nu säger den ett namn där.
+
+**Grindar:** (på v2.6.201, innan v2.7.0 låg under) klient 1026/0, loopback 109/0, dispatch 171/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: 70 av de 71 nya klienttesterna är röda mot v2.7.2, och 9 av dispatch-testerna mot srv-2.7.2.
+
+**Osäkert.** Notiser och ljud är provade med ersättare, inte i en webbläsare som fått tillstånd. En bot i en egen process kan fortfarande göra ett drag eller två av det gamla partiet efter *Play again*; en lapp till bottprojektet säger vad som behövs. En flik som dödas inom en halv sekund från given får en ny hand, och bordet får veta det. Ingen utom vi har spelat det.
+
+## [BORDET GÅR ATT LÄSA] (23 december 2026, klient v2.7.2, srv-2.7.2, bot v0.7.2)
+
+Ägarens frågor Q8 och Q12, byggda på rekommendationerna. Det började med tio första blickar på bordet med en ny spelares ögon: vems tur är det, vem är mitt byte, vad kan jag spela, vems kort är det där?
+
+**Scenen har en egen rad** under menyraden. Filten börjar nedanför den i varje vy, så scenen ligger inte på någon, och ingenting flyttar sig när den kommer och går. Hemvyn på det öppna bordet är gjord för det som är fritt mellan raden och handen, så korten är större än förut.
+
+**Handen ligger alltid framme**, vid bordskanten, och det som går att spela just nu har en ljus kant. Ljuset är kortdörrens eget svar, inte en ny regel: samma funktioner som frågar när kortet spelas. De egna okontrollerade vampyrerna är uppvända för mig ensam, mörkare och med ett överkorsat öga.
+
+**Skyltar.** Varje minion har namn och blod av kapacitet. *PREY* och *PREDATOR* står i ord vid globerna, och vems tur det är. En pil går från den som handlar till målet. En fras står bredvid den som säger den, i stället för i stora bokstäver mitt på bordet.
+
+**Den som hade inställningar sedan förut** flyttas över en gång och får veta det en gång, med vägen tillbaka bredvid.
+
+**Vid en delad skärm** är nästa spelares hand täckt redan från given, och den öppnas inte av en pekare som har legat kvar där sedan förra turen. **När linan är nere** ligger de andra kvar på bordet och högarna i sina rutor, och ingen kan dela ut en ny hand från högar som inte finns där; förut tog det brädet med sig. Värden kan slå ut en plats som har blivit tom, och ändra dess pool.
+
+**Granskningen.** En som läste och körde koden och en som spelade hela partier som ny stoppade släppet, med rätta. Den första hittade en hand som låg öppen ett ögonblick när stolen bytte ägare vid en delad skärm, och en sida som räknade om sitt utseende vid varje rörelse med pekaren. Den andra hittade en hand som flydde från pekaren, blod som skymdes av en låst granne, och en notis som låg under *YOUR TURN!*. Allt är lagat och granskat igen på den hopslagna koden. Den andra genomgången hittade att nästa spelares hand fortfarande kunde öppnas av en pekare som aldrig lämnat den (gammalt, det finns på main också) och att ingen kunde ändra poolen på en plats som blivit tom. Båda är lagade.
+
+**Grindar:** (på v2.6.201, innan v2.7.0 låg under) klient 955/0, loopback 94/0, dispatch 162/0, canary 510/0, protokollets lint, endpoint 73/0, served check 55/0, soak med sin snubbeltråd, B1 byte för byte, fuzzen och `html-gate` med sina kontroller, kartans tabeller, båda hjälpsidorna och skanningen för ett publikt repo. Destruktivt: 68 av de 69 nya klienttesterna är röda mot v2.6.201, och 3 av dispatch-testerna mot srv-2.6.60.
+
+**Osäkert.** Firefox, Safari och en svag dator är inte provade. I en hög där vampyrerna ligger tätare än ungefär 44 punkter kan en skylt skäras av: 5 av 438 gick att läsa som ett annat tal, mot 3 av 287 förut. När scenen har många svar kan dess rad fortfarande växa över de övre platserna.
 
 ## [DET SOM SPELAS SÄGS SOM FAKTA] (23 december 2026, klient v2.7.0, server srv-2.7.0)
 
@@ -217,7 +319,7 @@ kopiera över en okänd fil, alltså det enda beviset. Allt är rättat och har 
 
 ## [DET SOM STÅR DÄR ÄR SÅ] (23 december 2026, klient v2.6.198, srv-2.6.58, bot v0.7.2)
 
-#124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett var redan stängt (S4), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
+#124 höll sidans löften mot koden. Tre fynd var riktiga (S1–S3), ett står öppet med flit tills en rapport har setts komma fram och en vecka har varit tyst (S4, Q21), och ett väntar på ägarens titt i serverns journal (S5, W12). Byggt på rekommendationerna för Q6 och Q7: ägaren fick dem upplästa i förväg och har inte sagt något annat.
 
 **En rapport som går av sig själv nämner ingen (W9, Q6).** Inställningen och meddelandet efter en krasch sade *anonymous*, och med rapporten gick de tio senaste raderna ur loggen, fulla av namn. Nu byts varje namn som sidan har mött: en spelares mot platsen, någon annans mot *Somebody*, rummets och en
 sparad match mot just det. Ett namn räknas bara när det är ett eget ord, det längsta först, och raden klipps efter bytet. En adress slutar där frågetecknet eller # börjar, eftersom en länk till ett rum kan bära både namn och rum. Texten säger vart rapporten går, och att den inte har några namn.

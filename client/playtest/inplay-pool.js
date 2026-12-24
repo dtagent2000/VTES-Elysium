@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   inplay-pool.js v1.0.0 (23 Dec 2026, client v2.7.1) -- every card of the pool on the table, in every moment a game has
+   inplay-pool.js v1.0.0 (23 Dec 2026, client v2.7.5) -- every card of the pool on the table, in every moment a game has
    ------------------------------------------------------------
    What a card in play lets somebody do is read from the shared card file, or out of its text (elysium-rules.js, section 16). This lays
    every card down, on my side and on the other's, alone or on a minion, at each of its levels, and asks in every phase, every step of an
