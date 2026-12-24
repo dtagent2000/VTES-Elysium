@@ -1,4 +1,4 @@
-# Handoff to main — the bots read the card file (23 Dec 2026, branch `bot-file`, not released)
+# Handoff to main — the bots read the card file (23 and 24 Dec 2026, bot v0.7.5)
 
 The bots' library is made from the shared card file now, and what a card in play gives, forbids, owes and offers is asked of your `RULES.inplay` on the
 same lines. Nothing here has to be built before it ships: a line you do not read is a line in the log, as today. What the release needs is in §3.
@@ -26,7 +26,7 @@ Both are the shape you know (`CARD — <who> cannot block this action.`), said b
 ## 3. What a release needs from the page
 - The bundle grows by the card file (`elysium-cards.js`): the page sets it as `ELYSIUM_CARDS`, or passes `o.cards`. Without it, or without a rules file that has the section on cards in
   play, the bots do without: they play their entries by hand and leave the rest of the file's cards in the hand.
-- `bot/elysium-rules.js` is a copy of your rules file at `cards-in-use` 61b3863 (client v2.7.1). The bots ask it `ready, uses, needs, doUse, befalls, carries, judge, fits` and give it `W.a`, `W.fight`,
+- `bot/elysium-rules.js` is a copy of your rules file 1.5.0 (client v2.7.7). The bots ask it `ready, uses, needs, doUse, befalls, carries, judge, fits` and give it `W.a`, `W.fight`,
   `W.used`; they do not give it `W.past` yet, so whatever hangs on what happened earlier (`did`) is no to them.
 
 ## 4. Seen in your rules file while we read with it
