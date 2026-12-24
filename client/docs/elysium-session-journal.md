@@ -24,6 +24,8 @@ En lång körning i en riktig webbläsare hittade det som inget test hade: en ha
 
 Sent på kvällen kom det sista som fattades: sidan hade läst kortfilen för egen räkning och aldrig lämnat den vidare till de botar den själv skapar. Nu får varje bot den, vid ett gemensamt bord, i ett rum, när en ny tar över en plats och när ett sparat bord öppnas, och sidan väntar högst två sekunder på en fil som är på väg. Med en bot som gör sin egen del gick Condemn the Sins of the Father, Edge Vitiation, Brick Laying och Consignment to Duat rätt i webbläsaren, en gång var, och Ångra tog tillbaka allt. På vägen dit syntes att en handling mot flera av en och samma motståndares vampyrer hade utlysts mot ingen alls.
 
+Sist mättes hela kortpoolen om, och nu räknas ett kort som sagt bara när orden står på scenen. Då föll fjorton rader ut: orden från ett kort som spelas i någon annans tur, som Direct Intervention, sparades men syntes inte förrän nästa handling. Det är lagat. Siffrorna efteråt: 2562 verkningar gjorda, 1210 sagda, 18 frågade, 4 tysta, 0 fel och 100 som mätningen inte kan ställa upp.
+
 ## [VÄRDSKAPET GÅR VIDARE] (23 december 2026, klient v2.7.7, srv-2.7.5, regelmotorn 1.5.0, bot v0.7.3)
 
 De avslutande svaren ligger i #123, #124 och #125, ett i varje tråd. Granskningarnas egna prov kördes oförändrade på `main` och ger nu de värden de väntade sig.
