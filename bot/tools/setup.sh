@@ -4,7 +4,7 @@
 #   1. KRCG's v5 card dump -> bot/vtes.json (krcg-v5.js; the dump files are ignored). A vtes.json younger than a day is kept;
 #      --refresh fetches anew.
 #   2. zero-vtes (Lionel Panhaleux's engine, MIT; a development-time reference, spec-card-sweep §5) cloned OUTSIDE the repository
-#      and checked out at ZERO_PIN below, so two sessions read the same definitions. A round that moves the pin says so in its PR.
+#      and checked out at the commit in cards/pins.json, so two sessions read the same definitions. A round that moves the pin says so in its PR.
 #      --zero DIR (default ~/zero-vtes); --zero-ref REF reads another commit for this session only.
 #   3. --twda: KRCG's v5 TWDA -> bot/twda.json (only twd-profile.py / twd-archetypes.py read it).
 #   4. node, python3, cores and memory (the suite wants a 6 GB heap; CI runs it, D-139).
@@ -12,7 +12,8 @@
 # Usage: bash bot/tools/setup.sh [--refresh] [--twda] [--zero DIR] [--zero-ref REF]
 set -u
 B=$(cd "$(dirname "$0")/.." && pwd); R=$(cd "$B/.." && pwd)
-ZERO_PIN=f45ca17   # zero-vtes's commit the sweep reads (18 Dec 2026, protocol 3.14: every non-banned card defined, exported as data/defs.json, which zero-defs.js reads; f9f227f of 26 Nov before it)
+ZERO_PIN=$(sed -n 's/.*"commit": "\([0-9a-f]\{7\}\)[0-9a-f]*".*/\1/p' "$B/cards/pins.json")   # zero-vtes's commit, in one place for the sweep and the card file (18 Dec 2026, protocol 3.14: every non-banned card defined, exported as data/defs.json)
+[ -n "$ZERO_PIN" ] || { echo "setup.sh: no commit in bot/cards/pins.json" >&2; exit 2; }
 ZERO_URL=https://github.com/lionel-panhaleux/zero-vtes
 KRCG=https://static.krcg.org/data/v5
 refresh=0; twda=0; zdir="$HOME/zero-vtes"; zref="$ZERO_PIN"; fail=0

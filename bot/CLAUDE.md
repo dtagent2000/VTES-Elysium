@@ -24,11 +24,11 @@ one out (D-145); `tools/test-doc-budget.sh` proves it still catches each failure
 
 ## The one rule (ownership)
 `bot/` never edits `client/` or the client/server files at the root. The copies of `elysium-server.js`, `ELYSIUM-PROTOCOL.md`,
-`elysium-vtes-bord.html` and `elysium-hotseat-bots-plan.md` inside `bot/` are READ-ONLY release copies: replace them by copying a
+`elysium-vtes-bord.html`, `elysium-rules.js` and `elysium-hotseat-bots-plan.md` inside `bot/` are READ-ONLY release copies: replace them by copying a
 release in, never patch. A need on main's side is a handoff (`docs/handoffs/HANDOFF-to-main-<date>-<version>.md`); main ships the
 contract first and the bot consumes it next round, or the bot ships first when the change is backward compatible. Never both
 halves in one PR. A bot release = bump `BOT_VERSION` (the line carries the version only; the note goes to the CHANGELOG), copy the
-bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-twd-profile.json/.js`, `elysium-twd-archetypes.json/.js`,
+bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-cards.json/.js`, `elysium-twd-profile.json/.js`, `elysium-twd-archetypes.json/.js`,
 `START-HERE-BOTS.html`) to the repository root. Never edit the root in place.
 
 ## Gates (the one complete list; HARNESS and the root CLAUDE.md point here; STATUS has the last known green numbers)

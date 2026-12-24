@@ -103,7 +103,7 @@ const FXC_VERSION = '1.15.0';   // 22 Dec 2026 (bot v0.7.2): `city` on a prince,
 // const FXC_VERSION_1130 = '1.13.0';   // 27 Nov 2026 (C1b, SWEEP-REGISTER 10.25 and the agreeing rows' sample): `stealthOpt` -- a modifier's 'or' option, '+1 bleed (limited), or +1 stealth and +1 bleed (limited)' (and the reverse order: Virtuosa [mel]), the stealth optional on the mode (5 entries); `payBlood` on a line that sells its value ('Burn 1 blood to get +1 stealth.', 'This vampire burns 1 blood to get +1 intercept.': 9 entries); `unique` from a sentence of the header line ('+1 stealth action. Unique.': 45 entries the line-start reading missed); `notActorDisc` -- 'Not usable if the acting minion has Celerity [cel]' on the modes of its line, the token's case its level (Rooftop Shadow, The Mole [cel]). Every other entry compiles byte for byte as in v1.12.0
 // const FXC_VERSION_1120 = '1.12.0';   // 27 Nov 2026 (C1, the V5 sweep's first family: stealth, intercept, bleed against zero-vtes's definitions): a GRANTED action's stealth is not the card's own (GRANTED_STEALTH below)
 // const FXC_VERSION_1114 = '1.11.4';   // 20 Nov 2026 (the pilot's review, pass 3): 'As above, but for NR + X ranged damage' is strike N, the printed floor (Eldritch Glimmer [THA] 4R), as the compiler reads every 'N + X'
-/* v1.12.0 (C1, spec-card-sweep §11.8; the cross-check gen-cross-check.js): an action a card lets a minion take LATER is not the stealth
+/* v1.12.0 (C1, spec-card-sweep §11.8; its cross-check, retired in v0.7.4): an action a card lets a minion take LATER is not the stealth
    of the card's own play -- "Vampires can call a referendum to burn this card as a +1 stealth political action" (Archon and twenty
    political cards), "The attached vampire can enter combat with a vampire as a +1 stealth Ⓓ action" (Alastor), "Any minion may burn this
    card as a +1 stealth Ⓓ action" (Aversion [VAL]). The generic matcher read the number as the card's stealth, and the action rename
@@ -1286,9 +1286,9 @@ function cryptEntry(c){
      `drop` (only a merge reads them). The egress review of 20 Nov added the near miss, the added mode's `fx` and the last two.
    - THE COST RULE is unchanged and lives in the overlay below: the compiled numeric cost unless the layer names `cost` (an
      explicit cost wins, `"cost": {}` insists a card is free); an X leaves the merge and is reported.
-   - `src` stays 'hand' (five readers say curated by it: the bot, test-cardfx.js, gen-deck-coverage.js, gen-review-sheet.js,
+   - `src` stays 'hand' (four readers say curated by it: the bot, test-cardfx.js, gen-deck-coverage.js,
      cardfx-sharing.js), and the compiler writes `merged: true` and `handKeys` beside it: the sorted fx keys the layer sets (a mode's
-     `fx`, `ref.fx`), which the sharing register and the review sheet read as the hand's. The bot reads neither.
+     `fx`, `ref.fx`), which the sharing register reads as the hand's. The bot reads neither.
    Returns { e (without src, cost), changes (the report's words), errors, handKeys }. */
 const MERGE_OWN = ['src', 'merged', 'handKeys'];   // the compiler's to write on a merged entry
 const isPlainObj = v => !!v && typeof v === 'object' && !Array.isArray(v);

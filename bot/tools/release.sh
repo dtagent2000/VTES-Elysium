@@ -19,7 +19,7 @@ old=$(grep -oE "BOT_VERSION = '[0-9]+\.[0-9]+\.[0-9]+'" "$B/elysium-bot.js" | gr
 above=$(printf '%s\n%s\n' "$old" "$new" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
 [ "$above" = "$new" ] || { echo "release.sh: $new is below BOT_VERSION $old" >&2; exit 2; }
 [ "$new" = "$old" ] && echo "note  BOT_VERSION is already $new: resuming (the strings are checked, the bundle copied again)"
-BUNDLE="elysium-bot.js elysium-cardfx.json elysium-cardfx.js elysium-twd-profile.json elysium-twd-profile.js elysium-twd-archetypes.json elysium-twd-archetypes.js START-HERE-BOTS.html"
+BUNDLE="elysium-bot.js elysium-cardfx.json elysium-cardfx.js elysium-cards.json elysium-cards.js elysium-twd-profile.json elysium-twd-profile.js elysium-twd-archetypes.json elysium-twd-archetypes.js START-HERE-BOTS.html"
 fail=0
 # 1-2. the version strings (a plain substitution of the one line each; anything else stays as it is)
 sed -i "s/^const BOT_VERSION = '$old';/const BOT_VERSION = '$new';/" "$B/elysium-bot.js"
@@ -35,7 +35,7 @@ grep -q "\*\*Bot v$new\*\*" "$B/docs/STATUS.md" && echo "ok    STATUS: **Bot v$n
 for f in $BUNDLE; do
   cp "$B/$f" "$R/$f" && cmp -s "$B/$f" "$R/$f" || { echo "FAIL  root $f"; fail=1; }
 done
-[ "$fail" = 0 ] && echo "ok    the bundle copied to the root (8 files, byte copies)"
+[ "$fail" = 0 ] && echo "ok    the bundle copied to the root (10 files, byte copies)"
 # 4. main's gate, read-only
 if [ -f "$R/client/check-versions.js" ]; then
   cv=$(cd "$R/client" && node check-versions.js 2>&1); rc=$?
