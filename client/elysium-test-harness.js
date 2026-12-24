@@ -143,7 +143,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   const expose = `
 ;return {
   EV: (typeof evS!=='undefined'?{ S:evS, id:evId, at:evAt, facts:evFacts, fits:evFits, plays:EV_PLAYS, newest:(typeof evNewest!=='undefined'?evNewest:undefined) }:undefined), stgBill: (typeof stgBill!=='undefined'?stgBill:undefined), stgDeedBill: (typeof stgDeedBill!=='undefined'?stgDeedBill:undefined),   // v2.7.0: the play event
-  CORE: (typeof CORE!=='undefined'?CORE:undefined), PLAY_READS: (typeof PLAY_READS!=='undefined'?PLAY_READS:undefined), hotSays: (typeof hotSays!=='undefined'?hotSays:undefined),   // v2.7.0: the relay that the server and the bridge share
+  CORE: (typeof CORE!=='undefined'?CORE:undefined), PLAY_READS: (typeof PLAY_READS!=='undefined'?PLAY_READS:undefined), playReads: (typeof playReads!=='undefined'?playReads:undefined), useReady: (typeof useReady!=='undefined'?useReady:undefined), useF: (typeof _useF!=='undefined'?_useF:undefined), evDoes: (typeof evDoes!=='undefined'?evDoes:undefined), hotSays: (typeof hotSays!=='undefined'?hotSays:undefined),   // v2.7.0: the relay that the server and the bridge share
   RULES: (typeof RULES!=='undefined'?RULES:undefined),   // v2.6.193: the rules engine the client carries
   TBL: (typeof stgBandWanted!=='undefined'?{ get st(){ return tbl; }, placeAt:stgPlaceAt, view:tableView, band:stgBandWanted, bandHtml:stgBandHtml, bandSays:stgBandSays, homeBox:l4HomeBox, homeSlot:l4HomeSlot, free:l4FreeBottom, midLow:l4MidLow, men:L4_MEN, right:l4RightHalf,
          plate:plateSays, plateHtml, plateName, plateTrim, plateOn, plateCut:(typeof plateCut!=='undefined'?plateCut:undefined), plateSize, plateBox, mine:plateMine, frame:setCenterFrameA,

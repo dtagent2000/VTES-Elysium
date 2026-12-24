@@ -7497,6 +7497,15 @@ const RULES=(function(){
       const q=askOf(P.W, P.me, P.u, Object.assign({ yes:{} }, pick)), L=P.which ? [] : P.E.filter(e=>e.do===w && e.n===n && arr(e.if).length); if(P.l.act) q.acts=q.by; if(!L.length) return null; const T=L.map(e=>allOf(P.W, e.if, q, null).is); return T.every(z=>z===T[0]) && typeof T[0]==='boolean' ? T[0] : null;
     }
     const paySimple=y=>Object.keys(y).every(k=>/^(?:blood|life|pool)$/.test(k) && typeof y[k]==='number');
+    /* What a card does at the board of a bot that reads step 7 of the play event (planning/SPEC-C-play.md, section 8) is shared out. Blood, life, plain counters, locks, torpor and burning come by `ctrl`, pool that it loses by the line; these the bot does itself, from the event: pool it gains, cards it discards,
+       draws or shows, a counter with a name, a card that changes hands or leaves for the uncontrolled region or the game. A closed list: what is in neither half is told to the player. W.selves: the seats that do so */
+    const lossOf=n=>typeof n==='number' ? n<0 : !!n && typeof n==='object' && (n.n<0 || n.times<0), OWN_PART=e=>e.do==='pool' ? !lossOf(e.n) : e.do==='move' ? e.of==='pool' && e.to!=='me' : e.do==='counter' ? !!e.of && e.of!=='counter' : e.do==='put' ? e.to==='uncontrolled' || e.to==='game' : /^(?:discard|draw|show|control)$/.test(e.do);
+    function playSeats(P, pick, i){                                                                // whose boards the effect with this number is at; null: at somebody whom nobody has named
+      const e=P.E[i], p=Object.assign({ yes:{} }, pick), W=P.W, q=askOf(W, P.me, P.u, p), S=[]; if(P.l.act) q.acts=q.by; let open=false; const add=s=>{ if(s && S.indexOf(s)<0) S.push(s); }, k=e.do==='control' || e.do==='put' ? 'of' : e.do==='show' ? 'from' : 'to', f=e[k]!==undefined ? e[k] : e.to!==undefined ? e.to : e.of;
+      if(f==='others') seatsOf(W).forEach(s=>{ if(s!==P.me) add(s); }); else if(f==='aim' && p.aims) p.aims.forEach(t=>add(t.seat)); else if(typeof f==='string'){ const r=refOf(W, f, q); if(!r) open=true; else if(r.all) seatsOf(W).forEach(add); else add(r.seat); } else if(f && typeof f==='object'){ const L=(p.to||{})[k+i]; if(L) L.forEach(t=>add(t.seat)); else { const A=rowsOf(W, f, q, null); if(A.where || !A.ok.length || (f.n!=='all' && A.ok.length>1)) open=true; else A.ok.forEach(r=>add(r.seat)); } } else open=true;
+      return open || !S.length ? null : S;
+    }
+    function playTheirs(P, pick, i){ const L=arr(P.W.selves), e=P.E[i]; if(!L.length || !e || !OWN_PART(e) || e.pay || (e.opt && !((pick||{}).yes||{})['fx'+i])) return false; const S=playSeats(P, pick, i); return !!S && S.every(s=>L.indexOf(s)>=0); }
     function playDo(P, pick){
       const p=Object.assign({ yes:{} }, pick), W=P.W, l=P.u.l, q=askOf(W, P.me, P.u, p), out={ pay:[], ops:[], nums:[], later:[], left:[], given:[], missed:[] }, O=playOwes(P, p), E=l.fx.slice(), now={}; if(l.act){ q.acts=q.by; if(p.passed!==undefined) q.passed=p.passed; }
       if(O){ const d=doUse(W, P.me, O, p); out.pay=d.pay.concat(d.cost); out.price=out.pay.length ? priceGist({ price:O.price }) : ''; out.owed=d.left.length>0; }
@@ -7509,14 +7518,14 @@ const RULES=(function(){
         else if(no || gone(W, e, p.come) || later1(e) || (holdsOn(e) && allOf(W, e.if, q, null).is!==true) || (e.do==='discard' && l.fx.some((z, k)=>k<i && z.do==='put' && z.to==='hand'))){ now[i]='blind'; E[i]=ROAD; } });
       const r=doAll(W, Object.assign({}, l, { fx:E }), q, p.start ? Object.assign({}, p, { come:['announce', 'action', 'attempt'] }) : p, out, P.u.txt); out.later=out.later.filter(z=>{ const i=l.fx.indexOf(z.e); if(!z.hit && STEPS.indexOf(z.when)>=0 && z.when!=='combatEnd'){ now[i]='blind'; return false; } now[i]='later'; z.s=words(z.e); z.txt=told(z.s)||P.u.txt; return true; });                       // what comes in a step of a combat and is nothing to be offered there is said, as the combat begins or at once
       out.given.forEach(g=>{ g.txt=told(g.s)||P.u.txt; });
-      const miss=out.missed.concat(Object.keys(now).filter(i=>now[i]==='blind').map(Number)), say=[]; sayOf(W, P.l, P.E, P.S, (e, i)=>miss.indexOf(i)<0, q, P.as, p.come, say, true); out.say=inOrder(say); if(out.owed && !out.say.some(z=>z.at==='now')) out.say.unshift({ at:'now', txt:P.u.txt, ifs:[] }); out.asks=r.ask; return out;
+      const miss=out.missed.concat(Object.keys(now).filter(i=>now[i]==='blind').map(Number)).filter(i=>!playTheirs(P, p, i)), say=[]; sayOf(W, P.l, P.E, P.S, (e, i)=>miss.indexOf(i)<0, q, P.as, p.come, say, true); out.say=inOrder(say); if(out.owed && !out.say.some(z=>z.at==='now')) out.say.unshift({ at:'now', txt:P.u.txt, ifs:[] }); out.asks=r.ask; return out;
     }
     function bars(W, c, o){
       const P=played(W, c, o), out=[]; if(!P) return null; P.L.forEach(l=>arr(l.fx).forEach(e=>{ if(e.do!=='cannot' || !/^(?:round|combat|strike)$/.test(e.for||'')) return; const of=typeof e.of==='string' ? e.of : e.of && e.of.kind==='equipment' && !e.of.words ? 'equipment' : ''; if(!/^(?:strike|press|maneuver|strikes|dodge|end|equipment)$/.test(of)) return;
         const i=arr(l.s).find(z=>P.S[z] && TELLS.cannot.test(P.S[z])); out.push({ of, but:e.but||null, next:!!e.next, press:e.press||null, to:e.to==='each' || e.to==='foe' ? e.to : 'self', till:e.for, ifs:arr(e.if), txt:i===undefined ? arr(l.s).map(z=>P.S[z]).filter(Boolean).map(plain).join(' ') : plain(P.S[i]) }); })); return out;
     }
     const here=(V, c)=>c && !c.half && cardAt(V, c.seat, c.id)||c;
-    return { cards, linesOf, becomes, knows, inHand, ready, beyond:(W, c, o)=>beyond(ready(W), c, o), play:(W, c, o)=>play(ready(W), c, o), playNeeds, playWay, playLacks, playWhom, together, playDo, playSay, playCount, playSum, playSo, playAims:(W, c, o)=>playAims(ready(W), c, o), playFit:(W, c, o, t)=>playFit(ready(W), c, o, t), playLate, bars, judge:(W, L, o)=>{ const V=ready(W); return allOf(V, L, doer(V, o), null); }, standing:(W, c)=>{ const V=ready(W); return standing(V, here(V, c)); }, uses:(W, me, o)=>uses(ready(W), me, o), needs:(W, me, u, p)=>needs(ready(W), me, u, p), doUse:(W, me, u, p)=>doUse(ready(W), me, u, p), befalls:(W, ev)=>befalls(ready(W), ev), carries:(W, s, c)=>{ const V=ready(W); return carries(V, s, here(V, c)); }, seatHas:(W, s)=>seatHas(ready(W), s), hurt:(W, o)=>hurt(ready(W), o), shield:(W, o)=>shield(ready(W), o),
+    return { playTheirs, cards, linesOf, becomes, knows, inHand, ready, beyond:(W, c, o)=>beyond(ready(W), c, o), play:(W, c, o)=>play(ready(W), c, o), playNeeds, playWay, playLacks, playWhom, together, playDo, playSay, playCount, playSum, playSo, playAims:(W, c, o)=>playAims(ready(W), c, o), playFit:(W, c, o, t)=>playFit(ready(W), c, o, t), playLate, bars, judge:(W, L, o)=>{ const V=ready(W); return allOf(V, L, doer(V, o), null); }, standing:(W, c)=>{ const V=ready(W); return standing(V, here(V, c)); }, uses:(W, me, o)=>uses(ready(W), me, o), needs:(W, me, u, p)=>needs(ready(W), me, u, p), doUse:(W, me, u, p)=>doUse(ready(W), me, u, p), befalls:(W, ev)=>befalls(ready(W), ev), carries:(W, s, c)=>{ const V=ready(W); return carries(V, s, here(V, c)); }, seatHas:(W, s)=>seatHas(ready(W), s), hurt:(W, o)=>hurt(ready(W), o), shield:(W, o)=>shield(ready(W), o),
       gist, gistOf, fxOf, blow, sameBlow, fits:(W, f, t, q)=>{ const V=ready(W); return fits(V, f, t && t.c ? Object.assign({}, t, { c:here(V, t.c) }) : t, q); }, wantOf, condOf:(W, x, q)=>condOf(ready(W), x, q), keyOf, wordsOf, wordsOn, rel, FILE_V };
   })();
 
@@ -7627,7 +7636,7 @@ const CORE=(function(){
   return { VERSION, VERBS, relay, cleanPlay, cleanAs, cleanStep, cleanId, cleanCard, sanHtml };
 })();
 /*@@CORE-END@@*/
-const PLAY_READS=6;   // the last step of the play event (planning/SPEC-C-play.md, section 8) that this page reads: it says so as it joins (`play`), and the roster tells the table
+const PLAY_READS=7;   // the last step of the play event (planning/SPEC-C-play.md, section 8) that this page reads: it says so as it joins (`play`), and the roster tells the table. Step 7 is a promise as well, and takes what playReads() asks for
 /* ---------- Touch capability & UI mode (v2.5.39 · T0) ----------
    Two distinct gates, never conflated: body.touchui / touchUI() drives PRESENTATION
    (bigger targets, extra menu rows - consumed from T2 on); e.pointerType==='touch'
@@ -9944,8 +9953,14 @@ async function useFetch(){                                                      
   if(_useF.lib || _useF.none || _useF.on || Date.now()<_useF.next || _useF.at>USE_AGAIN.length) return; _useF.on=true; _useF.at++; let doc=null;
   try{ if(location.protocol==='file:'){ await new Promise(res=>{ const s=document.createElement('script'); s.src='elysium-cards.js'; s.onload=res; s.onerror=res; document.head.appendChild(s); }); doc=typeof ELYSIUM_CARDS!=='undefined' ? ELYSIUM_CARDS : null; }
     else { const r=await fetch('elysium-cards.json').catch(()=>null); doc=r && r.ok ? await r.json().catch(()=>null) : null; } }catch(_e){ dbg('useFetch', _e); }
-  _useF.on=false; if(doc){ useTake(doc); useMarks(); } else { _useF.why='it is not beside the page'; const ms=USE_AGAIN[_useF.at-1]; if(ms){ _useF.next=Date.now()+ms; setTimeout(useMarks, ms+50); } }
+  _useF.on=false; if(doc){ useTake(doc); useMarks(); } else { _useF.why='it is not beside the page'; const ms=USE_AGAIN[_useF.at-1]; if(ms){ _useF.next=Date.now()+ms; setTimeout(useMarks, ms+50); } } { const L=_useF.wait||[]; _useF.wait=[]; L.forEach(f=>f()); }
 }
+/* What this page says of itself as it joins a table (`play`, PROTOCOL section 12.3). 7 is a promise: what the card file says of its player's cards is done at every board. That takes the file and the helpers that do it; without them it is 6. It can be said only once, with the join, so a join waits a moment for a
+   file that is on its way (openMP asks for it). At one screen the bots are told again when it changes. P: the helper rules of a table that is being made */
+const USE_WAIT_MS=4000;
+function playReads(P){ const was=net.helperPolicy; if(P!==undefined) net.helperPolicy=P; try{ return _useF.lib && hx('on') && hx('modeChoice') && hx('auto') ? PLAY_READS : PLAY_READS-1; } finally { net.helperPolicy=was; } }
+function useReady(f){ if(!_useF.on){ f(); return; } let done=false; const go=()=>{ if(done) return; done=true; f(); }; (_useF.wait=_useF.wait||[]).push(go); setTimeout(go, USE_WAIT_MS); }
+function playReadsTold(){ if(!localTable || inRoom()) return; const n=playReads(); if(hotBridge._reads===n) return; hotBridge._reads=n; hotBridge.pushRoster(); }
 function useStays(k){                                                                // does this card stay where it was put, at the level it was played? A line that is used once has no `goes` (planning/SPEC-A-cards.md, 3.6). Where nobody has said at which level (a bot's, one laid there by hand), one that can stay does
   const L=_useF.lib, i=L && k ? stgInfo(k) : null; if(!i) return false; const told=!!(k.sup || k._modeTxt || ((k.as||{}).at||[]).length), at=told ? useLevel(k) : [], q=k.name+'|'+(told ? at.join() : '?'), M=_useF.stays||(_useF.stays=Object.create(null)); if(M[q]!==undefined) return M[q]; const e=L.find(String(i.text||''), k.name), same=l=>!told || !(l.at||[]).length || (l.any ? l.at.some(d=>at.indexOf(d)>=0) : l.at.join('+')===at.join('+')); return M[q]=!!e && e.lines.some(l=>l.on==='play' && same(l) && !!l.goes && l.goes.to!=='gone');
 }
@@ -10093,7 +10108,7 @@ function useDuePress(name, e){ const ph=stgTurn()===stgMe() ? state.phase : RULE
 
 /* ---- the quiet mark ---- */
 function useMarks(){ clearTimeout(_useT); _useT=setTimeout(()=>{ _useT=null; try{ useMarkNow(); }catch(e){ dbg('useMarks', e); } }, 90); }
-function useMarkNow(){                                                                  // a small dot on each card of mine that can be used now; none when nothing can
+function useMarkNow(){ try{ playReadsTold(); }catch(e){ dbg('playReadsTold', e); }                                                                  // a small dot on each card of mine that can be used now; none when nothing can
   try{ useWatch(); }catch(e){ dbg('useWatch', e); }
   const on={}, me=stgMe(); if(useOn() && me && cardInfo && state.cards.size) useFetch(); if(useOn() && hx('guide') && me && cardInfo && state.cards.size){ useAll().forEach(u=>{ if(u.ok===true && !u.idle && u.seat===me && !useVain(u)) (on[u.cid]=on[u.cid]||[]).push(u); }); }
   let n=0; state.cards.forEach(c=>{ const el=c.el, L=on[c.id]; if(!el || !el.classList) return; const had=!!c._use; if(!L){ if(had){ n++; c._use=''; el.classList.remove('usenow'); const m=el.querySelector('.usem'); if(m && m.remove) m.remove(); } return; }
@@ -10238,7 +10253,7 @@ function useDo(u, p, x, D){                                                     
 function useWith(R, f){ const v=R.told ? undefined : R.ev; R.told=true; if(v) evWith(v, f); else f(); }                                              // the first line that f writes carries the use's event
 function useEvent(u, p, D){                                                                  // the use as facts (planning/SPEC-C-play.md, section 4): the minion that uses it, the card, its line in the card file, whom it was for, what was paid
   if(!evTold()) return undefined; const b=useWhoBy(u, p), k=stgCard(u.seat, u.cid), t=useAimOf(u, p), c={ b:0, p:0, c:0 }; D.pay.concat(D.cost).forEach(o=>{ if(o.op==='blood' || o.op==='life') c.b-=o.n; else if(o.op==='pool') c.p-=o.n; else if(o.op==='conviction') c.c-=o.n; });
-  return { id:evId(), on:evOn(), p:'use', by:b ? evWho(b) : undefined, card:k && !(b && b.id===k.id) ? evWho(k) : undefined, m:u.m!==null && u.m<=9 ? u.m : undefined, o:p.o, tg:(p.aims||[]).length>1 ? [].concat(...p.aims.slice(0, 4).map(x=>evAt(x)||[])) : t ? evAt(t) : undefined, x:typeof p.x==='number' ? p.x : undefined, cost:c.b || c.p || c.c ? { b:c.b||undefined, p:c.p||undefined, c:c.c||undefined } : undefined };
+  return { id:evId(), on:evOn(), p:'use', by:b ? evWho(b) : undefined, card:k && !(b && b.id===k.id) ? evWho(k) : undefined, m:u.m!==null && u.m<=9 ? u.m : undefined, o:p.o, tg:evTgs(evPicks(Object.assign({}, p, (p.aims||[]).length ? null : { aim:t }))), x:evChoice(p.o, p).x, cost:c.b || c.p || c.c ? { b:c.b||undefined, p:c.p||undefined, c:c.c||undefined } : undefined };
 }
 function useVerb(u, p, D, x, named){                                                                 // 'locks CARD', 'burns CARD', 'burns 1 blood (CARD)', 'uses CARD', and what else it costs in brackets. A minion that uses its own words 'locks' -- but in a line about the one it helps it is named, as the bots read it: 'VAMP locks CARD: +1 stealth.' [PROTOCOL section 12]
   const pr=u.price||{}, k=stgCard(u.seat, u.cid), src=k && u.seat===stgMe() ? cardRef(k) : '<b>'+esc(u.name)+'</b>', S=(o)=>D.pay.filter(z=>z.op===o).reduce((n, z)=>n-(z.n|0), 0), P=[], many=(n, w)=>(n|0)+' '+w+(n===1 ? '' : 's'), self=D.pay.some(o=>o.op==='lock' && o.cid!==u.cid);
@@ -10263,19 +10278,19 @@ function useOp(o, R, u, x){                                                     
     case 'unlock': if(!k.locked) return; if(mine) setLocked(k, false); else far('unlock'); say(who()+' unlocks'); return;
     case 'blood': case 'life': { let d=n; if(o.max==='start' && n>0 && !stgIsVamp(k)){ const top=(k.born||{}).life || stgLifeOf(k.name, k.as && (k.as.at||[]).length ? { at:k.as.at } : null); if(top) d=Math.max(0, Math.min(n, top-(k.blood|0))); else if(n>=99){ R.left=true; return; } }                                         // 'not to exceed starting life'
       if(d && mine){ d=stgBloodBy(k, d, '', true); if(!stgIsVamp(k) && !(k.blood|0) && n<0 && isMinion(k)) stgFalls(k); } else if(d) far(d<0 ? 'blood-' : 'blood+', Math.abs(d)); say(d ? who()+(d<0 ? ' burns ' : ' gains ')+Math.abs(d)+' '+life() : n<0 ? who()+' has no '+life()+' to burn' : 'no room for more '+life()+' on '+who()); return; }
-    case 'pool': if(mine){ const d=usePool(n); say(who()+(d<0 ? ' burns ' : ' gains ')+Math.abs(d)+' pool'); } else if(n<0) R.owe.push({ seat:o.seat, n:-n }); else { say(who()+' gains '+n+' pool'); R.left=true; } return;
-    case 'counter': { if(o.of && o.of!=='counter'){ if(!mine || o.set!==undefined){ R.left=true; say(many(Math.abs(n), esc(o.of)+' counter')+(n<0 ? ' off ' : ' on ')+who()); return; } const w=String(o.of); for(let i=0; i<Math.abs(n); i++){ if(n>0) k.counters.push(w); else { const j=k.counters.indexOf(w); if(j>=0) k.counters.splice(j, 1); } } renderCounters(k); say(many(Math.abs(n), esc(w)+' counter')+(n<0 ? ' off ' : ' on ')+who()); return; }
+    case 'pool': if(mine){ const d=usePool(n); say(who()+(d<0 ? ' burns ' : ' gains ')+Math.abs(d)+' pool'); } else if(n<0) R.owe.push({ seat:o.seat, n:-n }); else { say(who()+' gains '+n+' pool'); if(!evDoes(o.seat)) R.left=true; } return;
+    case 'counter': { if(o.of && o.of!=='counter'){ if(!mine || o.set!==undefined){ if(mine || o.set!==undefined || !evDoes(o.seat)) R.left=true; say(many(Math.abs(n), esc(o.of)+' counter')+(n<0 ? ' off ' : ' on ')+who()); return; } const w=String(o.of); for(let i=0; i<Math.abs(n); i++){ if(n>0) k.counters.push(w); else { const j=k.counters.indexOf(w); if(j>=0) k.counters.splice(j, 1); } } renderCounters(k); say(many(Math.abs(n), esc(w)+' counter')+(n<0 ? ' off ' : ' on ')+who()); return; }
       const d=o.set!==undefined ? o.set-stgCtrs(k) : n; if(!d) return; if(!mine){ far(d<0 ? 'green-' : 'green+', Math.abs(d)); say((d<0 ? '\u2212' : '+')+many(Math.abs(d), 'counter')+' on '+who()); return; } const left=useCtr(k, d); say((d<0 ? '\u2212' : '+')+many(Math.abs(d), 'counter')+(k.id===u.cid ? '' : ' on '+who())+' (now '+left+')'); return; }
     case 'move': useMove(o, R, say); return;
     case 'burn': { const nm=who(), min=isMinionPub(k) && !k.host, his=useWhose(k); if(mine){ if(min) stgBurn(k, false, true); else { if(his) log('<b>'+esc(k.name)+'</b> goes to <b>'+esc(his)+'</b>\u2019s ash heap.', true); move(k, 'ash'); } } else if(k.owner && k.owner===(net.you||'') && !min){ if(net.hot && !inRoom()) takeBackHot(o.seat, k.id, 'ash'); else recallOnline(o.seat, k.id, 'ash'); } else far('burn'); say(nm+' is burned'); return; }
-    case 'gone': { const nm=who(); if(!mine || useWhose(k)){ R.left=true; return; } const K=(k.attached||[]).map(id=>state.cards.get(id)).filter(Boolean); if(!move(k, 'burned')) return; K.forEach(x=>move(x, x.kind==='crypt' ? 'burned' : 'ash')); say(nm+' leaves the game'); return; }                       // this client keeps the cards that are out of the game in the pile of burned ones (as stgSweep)
+    case 'gone': { const nm=who(); if(!mine && evDoes(o.seat)){ say(nm+' leaves the game'); return; } if(!mine || useWhose(k)){ R.left=true; return; } const K=(k.attached||[]).map(id=>state.cards.get(id)).filter(Boolean); if(!move(k, 'burned')) return; K.forEach(x=>move(x, x.kind==='crypt' ? 'burned' : 'ash')); say(nm+' leaves the game'); return; }                       // this client keeps the cards that are out of the game in the pile of burned ones (as stgSweep)
     case 'sect': { if(!mine){ R.left=true; return; } if(!isMinionPub(k) || (k.zone!=='ready' && k.zone!=='torpor')) return; if(stgSect(k)!==o.sect){ k.counters=(k.counters||[]).filter(z=>!SECT_MARK.test(String(z))).concat([o.sect]); renderCounters(k); } say(who()+' becomes '+esc(o.sect)); return; }
     case 'torpor': { const nm=who(); if(mine) move(k, 'torpor'); else far('torpor'); say(nm+' goes to torpor'); return; } case 'rescue': { const nm=who(); if(mine) stgReady(k); else far('untorpor'); say(nm+' leaves torpor'); return; }
     case 'wake': { const a=stgAct(); if(mine && a){ const w=stg.woke=stg.woke && stg.woke.n===a.n ? stg.woke : { n:a.n, m:{} }; w.m[me+':'+k.id]=1; } else if(!mine) R.left=true; say(who()+' wakes'); return; } case 'attempt': if(!mine) say(who()+' attempts to block'); else R.after.push(()=>{ const a=stgAct(); if(a && a.step==='block') stgBlock(k); }); return;
-    case 'control': { const t=stgName(o.to); if(mine && o.to!==me && (net.hot || inRoom())) R.after.push(()=>giveCard(k, o.to, null, .5, .5, null)); else R.left=true; say('<b>'+esc(t)+'</b> takes control of '+who()); return; }
-    case 'draw': { if(!mine){ R.left=true; say(who()+' draws '+many(n, 'card')); return; } const cr=o.from==='crypt', left=cr ? (netGame() ? net.cryptN|0 : state.zones.crypt.length) : replLeft(), d=Math.max(0, Math.min(n, left)), w=cr ? 'crypt card' : 'card';                                           // as many as there are [LSJ 20060620]
+    case 'control': { const t=stgName(o.to); if(mine && o.to!==me && (net.hot || inRoom())) R.after.push(()=>giveCard(k, o.to, null, .5, .5, null)); else if(mine || !evDoes(o.seat)) R.left=true; say('<b>'+esc(t)+'</b> takes control of '+who()); return; }
+    case 'draw': { if(!mine){ if(!evDoes(o.seat)) R.left=true; say(who()+' draws '+many(n, 'card')); return; } const cr=o.from==='crypt', left=cr ? (netGame() ? net.cryptN|0 : state.zones.crypt.length) : replLeft(), d=Math.max(0, Math.min(n, left)), w=cr ? 'crypt card' : 'card';                                           // as many as there are [LSJ 20060620]
       for(let i=0; i<d; i++){ if(!cr) drawCard('use'); else if(netGame()) mpSend({ t:'drawCrypt' }); else { const c=state.cards.get(state.zones.crypt.at(-1)); if(c){ move(c, 'uncontrolled'); state.cryptDrawHistory.push(c.id); } } } say(who()+' draws '+(d ? many(d, w) : 'no '+w)+(d<n ? ': the '+(cr ? 'crypt' : 'library')+' is empty' : '')); return; }
-    case 'discard': if(!mine){ R.left=true; say(who()+' discards '+many(n, 'card')); return; } { const L=(x.discard||[]).splice(0, n||1); L.forEach(c=>move(c, 'ash')); if(L.length) say(who()+' discards '+L.map(c=>'<b>'+esc(c.name)+'</b>').join(' and ')); else if(!state.zones.hand.length) say(who()+' has no card to discard'); else R.left=true; } return;
+    case 'discard': if(!mine){ if(!evDoes(o.seat)) R.left=true; say(who()+' discards '+many(n, 'card')); return; } { const L=(x.discard||[]).splice(0, n||1); L.forEach(c=>move(c, 'ash')); if(L.length) say(who()+' discards '+L.map(c=>'<b>'+esc(c.name)+'</b>').join(' and ')); else if(!state.zones.hand.length) say(who()+' has no card to discard'); else R.left=true; } return;
     case 'mill': { if(!mine){ R.left=true; return; } const d=Math.min(n, replLeft()); if(netGame()){ if(d) mpSend({ t:'pileTop', action:'discard', n:d }); } else for(let i=0; i<d; i++){ const c=state.cards.get(state.zones.library.at(-1)); if(!c) break; move(c, 'ash'); (R.turned=R.turned||[]).push(c.name); log('Discarded the top card of the library: <b>'+esc(c.name)+'</b>.'); } return; }                                      // the top of the library, for everybody to see
     case 'edge': if(state.edge){ state.edge=false; updateEdge(); removeEdgeToken(); } return; case 'phase': if(mine && hx('on')){ state.phaseUsed[o.what]=(state.phaseUsed[o.what]|0)+n; renderPhaseCounts(); } else if(!mine) R.left=true; say(who()+(n<0 ? ' has ' : ' has \u2212')+many(Math.abs(n), o.what==='influence' ? 'transfer' : esc(o.what)+' phase action')+(n<0 ? ' more' : '')); return;
     case 'become': if(mine){ if(!useBirth(k, null, true)) R.left=true; } else R.left=true; R.told=R.told||mine; return;
@@ -10288,7 +10303,7 @@ function useOp(o, R, u, x){                                                     
 function useMove(o, R, say){                                                                        // blood, life, pool or counters from one place to another, as far as they go
   const me=stgMe(), at=t=>t.cid ? stgCard(t.seat, t.cid) : null, F=at(o.from), T=at(o.to), min=k=>k && isMinionPub(k) && !k.host, have=!o.from.cid ? stgPool(o.from.seat) : min(F) || o.of!=='counter' ? F.blood|0 : stgCtrs(F), n=o.n==='all' ? have : Math.min(o.n|0, have); if(!n || (o.from.seat!==me && o.to.seat!==me)){ R.left=true; return; }
   if(o.from.seat!==me && !F && o.of==='pool') R.owe.push({ seat:o.from.seat, n }); else if(o.from.seat!==me){ if(!F || !useFar(o.from.seat, F, min(F) || o.of!=='counter' ? 'blood-' : 'green-', n, R)) R.left=true; } else if(!F) usePool(-n); else if(min(F)) stgBloodBy(F, -n, '', true); else if(o.of==='counter') useCtr(F, -n); else { F.blood=Math.max(0, (F.blood|0)-n); renderCounters(F); }
-  if(o.to.seat!==me){ if(!T || !useFar(o.to.seat, T, min(T) || o.of!=='counter' ? 'blood+' : 'green+', n, R)) R.left=true; } else if(!T) usePool(n); else if(min(T) || T.zone==='uncontrolled') stgBloodBy(T, n, '', true); else if(o.of==='counter') useCtr(T, n); else { T.blood=(T.blood|0)+n; renderCounters(T); }
+  if(o.to.seat!==me && !T && o.of==='pool'){ if(!evDoes(o.to.seat)) R.left=true; } else if(o.to.seat!==me){ if(!T || !useFar(o.to.seat, T, min(T) || o.of!=='counter' ? 'blood+' : 'green+', n, R)) R.left=true; } else if(!T) usePool(n); else if(min(T) || T.zone==='uncontrolled') stgBloodBy(T, n, '', true); else if(o.of==='counter') useCtr(T, n); else { T.blood=(T.blood|0)+n; renderCounters(T); }
   const side=(t, k)=>k ? useRef(t.seat, k) : t.seat===me ? 'the pool' : '<b>'+esc(stgName(t.seat))+'</b>\u2019s pool'; say(n+' '+(o.of==='counter' ? (n===1 ? 'counter' : 'counters') : esc(o.of))+' from '+side(o.from, F)+' to '+side(o.to, T));
 }
 function useEnds(u){                                                                                // the combat ends, by a card and not by a strike: the bots' own line for it
@@ -10515,7 +10530,7 @@ function useClaimRows(){                                                        
 function useClaimDo(verb, id){ const c=(stg.claims||[]).find(x=>x.id===id); if(!c) return; stg.claims=stg.claims.filter(x=>x!==c); if(verb==='falls') usePayBill(c.seat, c.z, null); stgKick(); }
 /* my side of it: the line, and what an Undo has to ask back */
 function useOwe(u, z, R){                                                                                      // z: { seat, n }. A bot that knows the card burns it on this line; one that does not is seen to a moment later
-  const html='<b>'+esc(u.name)+'</b>: <b>'+esc(stgName(z.seat))+'</b> burns '+(z.n|0)+' pool.', o={ seat:z.seat, n:z.n, card:u.name, html, p0:stgPool(z.seat), at:Date.now(), off:false }; if(R) useWith(R, ()=>log(html)); else log(html); undoMore('owe', o); if(stgT().bot[z.seat] && stgPub(z.seat)) setTimeout(()=>{ try{ useSeePaid(o); }catch(e){ dbg('useSeePaid', e); } }, USE_PAY_MS);
+  const html='<b>'+esc(u.name)+'</b>: <b>'+esc(stgName(z.seat))+'</b> burns '+(z.n|0)+' pool.', o={ seat:z.seat, n:z.n, card:u.name, html, p0:z.p0===undefined ? stgPool(z.seat) : z.p0, at:Date.now(), off:false }; if(R) useWith(R, ()=>log(html)); else log(html); undoMore('owe', o); if(stgT().bot[z.seat] && stgPub(z.seat)) setTimeout(()=>{ try{ useSeePaid(o); }catch(e){ dbg('useSeePaid', e); } }, USE_PAY_MS);
 }
 const USE_PAY_MS=2000, USE_BOT_MS=4000;                                                                          // so long a bot has to answer such a line, and to do by itself what falls on it, before the page sees to it or says so
 function useSetPool(s, n){ if(net.hot && !inRoom()){ hostSetPoolHot(s, n); return true; } if(inRoom() && (net.isHost || net.isRef)){ mpSend({ t:'hostSetPool', seat:s, val:n }); return true; } return false; }      // the host's own way to put a seat's pool right
@@ -10526,7 +10541,7 @@ function useSeePaid(o){
 }
 function useUnowe(L, e){                                                                                         // Undo has taken the use back: every line of it that asked somebody for pool is taken back by its own words, for the payer's page goes by them; the first of them the Undo has said already. A bot reads no such line
   const E=(e.ev||[]).filter(x=>x.p!=='term').map(x=>x.html), said=(E.length>1 ? E : [e.label]).map(bleedInPlain); L.forEach(o=>{ o.off=true; const i=o.told ? -1 : said.indexOf(bleedInPlain(o.html)); if(i>=0) said.splice(i, 1); else if(!o.told) log('<b>Undo.</b> ('+o.html+')');
-    if(!stgT().bot[o.seat]) return; const p=stgPool(o.seat); if(!(o.paid || usePaid(o, p))) return; if(!useSetPool(o.seat, p+Math.min(o.n, o.p0))) log('Undo does not give <b>'+esc(stgName(o.seat))+'</b> back the '+(o.n|0)+' pool it has burned for <b>'+esc(o.card)+'</b>: the host can set its pool.', true); });
+    if(!stgT().bot[o.seat] || !stgPub(o.seat)) return; const p=stgPool(o.seat); if(!(o.paid || usePaid(o, p))) return; if(!useSetPool(o.seat, p+Math.min(o.n, o.p0))) log('Undo does not give <b>'+esc(stgName(o.seat))+'</b> back the '+(o.n|0)+' pool it has burned for <b>'+esc(o.card)+'</b>: the host can set its pool.', true); });
 }
 function useAimAt(n, s, id){ const M=stg.tgAt||(stg.tgAt={}); M[n]={ s, id }; Object.keys(M).forEach(k=>{ if(+k<n-60) delete M[k]; }); }                       // which card on whose board an action is at, for the one whose card it is: from its event (evAfter), or, at one screen, from the page that announced it (stgAimed)
 function useHeard(seat, txt){                                                                                   // every line of the table, mine too: 'CARD: NAME burns 1 pool.', and the same taken back
@@ -10611,7 +10626,7 @@ function playAgain(q, a, only){
   const F=playFace(q.name), me=stgMe(), W0=useTable(true), mine=W0.last && W0.last.seat===me && W0.last.name===q.name, W=mine ? Object.assign({}, W0, { last:q.last ? Object.assign({ thing:useThing(q.last.name, useAt(q.last.lvl)) }, q.last) : null }) : W0; if(!F || !_useF.lib) return null;                                 // the card that it answers is the one that was the last before it: 'That Methuselah gets ..' is not said of its own player
   const bar=(e, l, i)=>only && only.indexOf(i)<0 ? true : (q.road||[])[i];
   const b=a||W.a, A=b && q.att && b.n===q.att.n && !b.att && !b.blocker && !(b.fight && b.fight.via==='block') ? Object.assign({}, b, { blocker:q.att.x }) : b;                  // the one who attempted to block when it was played is 'the blocking minion' of the card
-  return RULES.inplay.play(A!==W.a ? Object.assign({}, W, { a:A }) : W, { id:q.cid, name:q.name, types:F.types, text:F.text, clans:F.clans||[], disciplines:F.disciplines||[] }, { me, as:q.p, at:q.at, m:q.m, o:q.o===undefined ? undefined : q.o, by:q.who ? { seat:me, cid:q.who } : null, aim:q.tg, paid:q.paid, road:bar });
+  return RULES.inplay.play(Object.assign({}, W, { a:A, selves:stgT().live.filter(evDoes) }), { id:q.cid, name:q.name, types:F.types, text:F.text, clans:F.clans||[], disciplines:F.disciplines||[] }, { me, as:q.p, at:q.at, m:q.m, o:q.o===undefined ? undefined : q.o, by:q.who ? { seat:me, cid:q.who } : null, aim:q.tg, paid:q.paid, road:bar });
 }
 function playRead(c, F, D, m){                                                                // which line of the card file this play is, and what of it the road does; null: the file has none for it, and the reader of the texts goes on as before
   if(!_useF.lib || !F || !D || !D.p || D.special || D.plain || D.two || !playHelp()) return null; const x=playView(F, D), says=(e, l)=>(PLAY_ROAD[e.do] && PLAY_ROAD[e.do](e, Object.assign({ l }, x)))||false, who=D.who && isMinion(D.who) ? D.who : null, q={ cid:c.id||null, name:F.name, p:D.p, at:((D.md && D.md.at)||[]).slice(), who:who ? who.id : null, tg:playAt(D.tg), pick:{ x:D.x==null ? undefined : D.x, aim:playAt(D.tg), yes:{} }, paid:{ lockSelf:!!x.md.lock, fixed:!!x.M.pays }, last:(L=>L ? { seat:L.seat, name:L.name, at:L.at, cid:L.cid||null, who:L.who||null, tg:L.tg||null, lvl:L.lvl||null } : null)(useTable().last) }, a0=stgAct();         // paid: of what the price asks beside the printed cost, what the road takes by itself (stgPayText, 'Lock this vampire to ..')
@@ -10648,7 +10663,7 @@ function playPut(q, P, p, D, a){                                                
     D.pay.forEach(o=>useOp(o, R, u, x)); const unpaid=R.left; R.left=false; if(unpaid) D.say=[{ at:'now', txt:u.txt, ifs:[] }].concat(D.say);                              // 'Remove 7 cards in your ash heap from the game to ..': the player's own hands
     D.ops.forEach(o=>{ if(!PLAY_OPS.test(o.op) && !(o.op==='cancel' && o.of==='attempt')){ miss.push(o.fx); return; } if((o.op==='pool' && voted) || (o.op==='control' && !!a && a.kind==='theft' && a.by===me)) return; R.left=false; useOp(o, R, u, x); if(R.left) miss.push(o.fx); });       // voted: the terms name the pool, and every seat does its own part of them
     D.nums.forEach(N=>{ if(N.k==='damage' && (N.if||[]).length){ miss.push(N.fx); return; } if(useSpecial(N, u, p, R)) return; const t=useNumSays(N); if(useNum(N, u)){ if(t) R.said.push(esc(t)); } else miss.push(N.fx); });
-    const deed=a && q.p==='action' ? stgDeed(a) : null; R.owe.forEach(z=>playOwe(u, z, deed)); if(D.price && !unpaid && !R.said.length) R.said.push('the price is paid'); if(R.said.length){ log('<b>'+esc(u.name)+'</b>'+(D.price && !unpaid ? ' ('+esc(D.price)+')' : '')+': '+R.said.join('; ')+'.'); stgNote(R.said.map(z=>bleedInPlain(z)).join('; '), true); }
+    const deed=a && q.p==='action' ? stgDeed(a) : null; if(deed && a.out==='success') undoNote('over', String(a.n)); R.owe.forEach(z=>playOwe(u, z, deed)); if(D.price && !unpaid && !R.said.length) R.said.push('the price is paid'); if(R.said.length){ log('<b>'+esc(u.name)+'</b>'+(D.price && !unpaid ? ' ('+esc(D.price)+')' : '')+': '+R.said.join('; ')+'.'); stgNote(R.said.map(z=>bleedInPlain(z)).join('; '), true); }
     D.given.forEach(g=>{ playGive(q, g, a); const f=g.l.on==='holds' ? (g.l.fx[0]||{}).to : null; if(f && typeof f==='object' && f.side!=='mine') D.say=D.say.concat([{ at:'now', txt:g.txt, ifs:[] }]); }); const words=D.say.concat(miss.length ? RULES.inplay.playSay(P, p, miss) : []); playTell(q, P, p, D.later, words, a); playToldWords(deed, words.map(z=>z.txt).join(' ')); if(R.back.length) undoNote('far', R.back); R.after.forEach(f=>f());
   } finally { _undoHold--; _useW=null; } layout(); schedulePush(); scheduleSave(); stgKick();
 }
@@ -10689,16 +10704,21 @@ function playTold(msg, w){                                                      
 }
 function playOwe(u, z, d){                                                                 // pool that my action takes from somebody else: the line that every payer goes by, for as much of it as that seat does not burn by itself
   const t=d && d.told && d.told[z.seat], k=t ? Math.min(t.n, z.n|0) : 0; if(k>0){ t.n-=k; const o={ seat:z.seat, n:k, card:u.name, told:t.all, p0:t.p0, at:t.at, off:false }; undoMore('owe', o); setTimeout(()=>{ try{ useSeePaid(o); }catch(e){ dbg('useSeePaid', e); } }, USE_PAY_MS); }
-  if((z.n|0)>k) useOwe(u, { seat:z.seat, n:(z.n|0)-k }, null); stgNote(stgName(z.seat)+' burns '+(z.n|0)+' pool', true);
+  if((z.n|0)>k) useOwe(u, { seat:z.seat, n:(z.n|0)-k, p0:k>0 ? Math.min(stgPool(z.seat), t.p0-k) : undefined }, null); stgNote(stgName(z.seat)+' burns '+(z.n|0)+' pool', true);      // p0: what it was told it may not have burned yet
 }
 function playToldWords(d, txt){ if(d && d.told && /\bpool\b/i.test(txt)) Object.keys(d.told).forEach(k=>{ d.told[k].n=0; }); }              // some of it is the players' to do, and speaks of pool: what was told stands
 function playToldOver(a){                                                                  // the action has resolved, with every question answered, and took less than a seat was told: it has burned that as well, and gets it back
   const d=a.by===stgMe() && a.out==='success' ? stgDeed(a) : null; if(d && !(d.open>0)) Object.keys(d.told||{}).forEach(k=>{ const s=+k, t=d.told[k], n=t.n; if(!(n>0)) return; t.n=0; setTimeout(()=>{ const T=stgT(); if(!T.bot[s] || T.live.indexOf(s)<0 || !useBotSaid(s, 'I take '+t.all, t.at)) return;
     if(!useSetPool(s, stgPool(s)+n)) log('<b>'+esc(stgName(s))+'</b> has burned '+n+' pool too much for <b>'+esc(d.name)+'</b>: the host can set its pool.', true); }, USE_PAY_MS); });
 }
+function playAhead(i){                                                                     // 'It resolves' says what was chosen (evLate), so what my action asks as it succeeds is asked before the word goes out, and the doing finds the answers. null: there is nothing to ask. A question that is closed stays closed: the card's words stand under the Stage
+  const a=stgAct(), me=stgMe(), d=SAY[i|0]==='It resolves' && a && a.by===me && stgAuto() ? stgDeed(a) : null, q=d && d.play; if(!q || q.ahead) return null; const n=RULES.step(stgS(), me, { k:'say', p:'It resolves' }, stgT()).act, K=n && n.step==='over' && a.step!=='over' && n.out==='success' && !n.dud ? USE_CAME : null; if(!K) return null;
+  const p=Object.assign({}, q.pick, { come:K, yes:Object.assign({}, q.pick.yes) }); if(a.ref) p.passed=RULES.carried(n); const P=playAgain(q, a); if(!P || !(P.choice || RULES.inplay.playNeeds(P, Object.assign({}, p)))) return null;
+  return playWants(q, a, p).catch(e=>{ dbg('playAhead', e); return false; }).then(ok=>{ const b=stgAct(); if(stgMe()!==me || !b || b.n!==a.n) return false; q.ahead={ ok:!!ok, p }; return true; });
+}
 function playRun(q, a, K, only){                                                           // its moment has come: K, the words for it. The questions first, when it has any; what is not answered stays in words. false: there is nothing of it here
-  const p=Object.assign({}, q.pick, { come:K, only, yes:Object.assign({}, q.pick.yes) }); if(a && a.ref) p.passed=RULES.carried(a); const P=playAgain(q, a, only); if(!P) return false;
-  const go=()=>{ const Q=playAgain(q, a, only); if(Q && Q.choice){ useLeft(q.name, Q.u.txt); playToldWords(a && q.p==='action' ? stgDeed(a) : null, Q.u.txt); } else if(Q) playPut(q, Q, p, RULES.inplay.playDo(Q, p), a); }, D=RULES.inplay.playDo(P, p); if(!P.choice && !RULES.inplay.playNeeds(P, Object.assign({}, p)) && !D.pay.concat(D.ops).some(o=>o.op==='discard' && o.seat===stgMe())){ go(); return true; }
+  const p=Object.assign({}, q.pick, { come:K, only, yes:Object.assign({}, q.pick.yes) }); if(a && a.ref) p.passed=RULES.carried(a); const P=playAgain(q, a, only), ahead=!!q.ahead && K===USE_CAME; if(!P) return false; if(ahead) ['to','x','k','aim2','discards','locks','payer'].forEach(z=>{ if(q.ahead.p[z]!==undefined) p[z]=q.ahead.p[z]; }); if(ahead) Object.assign(p.yes, q.ahead.p.yes);
+  const go=()=>{ const Q=playAgain(q, a, only); if(Q && Q.choice){ useLeft(q.name, Q.u.txt); playToldWords(a && q.p==='action' ? stgDeed(a) : null, Q.u.txt); } else if(Q) playPut(q, Q, p, RULES.inplay.playDo(Q, p), a); }, D=RULES.inplay.playDo(P, p); if(ahead){ go(); return true; } if(!P.choice && !RULES.inplay.playNeeds(P, Object.assign({}, p)) && !D.pay.concat(D.ops).some(o=>o.op==='discard' && o.seat===stgMe())){ go(); return true; }
   const top=undoTop(), me=stgMe(), d=a && q.p==='action' ? stgDeed(a) : null; if(d) d.open=(d.open|0)+1; playWants(q, a, p).then(()=>{ if(stgMe()!==me) return; const same=undoTop()===top; if(same) _undoHold++; try{ go(); } finally { if(same) _undoHold--; } }).catch(e=>dbg('playRun', e)).then(()=>{ if(d){ d.open--; playToldOver(a); } }); return true;                                             // answered later, and still one step back with what the action did
 }
 /* what a played card goes on giving for a while: a line of its own on a card that lies nowhere (`given`, RULES.inplay). The Stage offers it in its step, or counts it, as it does with a card in play. { id, seat, name, l, s, till, n: the action, fight: it was played in the combat itself, rd, turn, host, aim } */
@@ -16049,7 +16069,7 @@ function mpConnect(addr, then, secHint){
   const sec = location.protocol==='https:' || /^(https|wss):\/\//i.test(_raw) || secHint===true;
   addr=cleanAddr(_raw, sec);
   if(!addr){ mpStatus('Enter a server address.'); return; }
-  if(net.ws && net.addr===addr && net.ws.readyState===1){ then(); return; }
+  if(net.ws && net.addr===addr && net.ws.readyState===1){ useReady(then); return; }
   try{ if(net.ws){ const old=net.ws; net.ws=null; old.close(); } }catch(err){}
   // A secure TARGET (https page, or a pasted https/wss link, or a remembered sec flag)
   // MUST use wss:// — browsers block plain ws:// from an https page as mixed content,
@@ -16060,7 +16080,7 @@ function mpConnect(addr, then, secHint){
   catch(err){ mpStatus('Invalid address.'); return; }
   net.ws=ws; net.addr=addr; net.sec=sec;
   mpStatus('Connecting to '+addr+'…');
-  ws.onopen=()=>{ if(net.ws===ws) then(); };
+  ws.onopen=()=>{ if(net.ws===ws) useReady(()=>{ if(net.ws===ws) then(); }); };
   ws.onmessage=e=>{ if(net.ws===ws){ net.lastMsgAt=Date.now(); try{ mpOnMsg(e.data); }catch(err){ dbg('mpOnMsg', err); try{ onClientError('mpOnMsg: '+(err&&err.message||err), 'mpOnMsg', 0, 0, err&&err.stack); }catch(_e){} } } };   // B-63: lastMsgAt feeds dump.env.ws.lastMsgAgoMs
   ws.onerror=()=>{};
   // Auto-reconnect. If a socket we still own drops mid-game (a tunnel hiccup, a laptop
@@ -16105,7 +16125,7 @@ async function seatMoved(){
 }
 function mpRejoin(){
   if(net.spect && net.hasPass && !net.pass){ MP_HANDLERS.err({ msg:'This page has not been given the room\u2019s password, so it cannot come back by itself. Join again to go on watching.' }); return; }   // v2.6.197: moved to the watchers by the host after a way back with the seat's token. It was a wrong password, and counted as one
-  net._sentTok=net.spect ? '' : net.token||''; mpSend(Object.assign({ t:'join', room:net.room, v:VERSION, play:PLAY_READS||undefined, srvPass:(net.srvPass && net.srvPassAt===net.addr) ? net.srvPass : undefined },
+  net._sentTok=net.spect ? '' : net.token||''; mpSend(Object.assign({ t:'join', room:net.room, v:VERSION, play:playReads(), srvPass:(net.srvPass && net.srvPassAt===net.addr) ? net.srvPass : undefined },
   net.spect ? { spect:true, name:net.you, pass:net.pass||undefined, refPass:net.isRef && net.refPass || undefined } : { token:net.token })); }   // v2.6.197: a watcher has no seat and no token: they come back as they came in (a dropped line or a restart of the server threw every spectator out of a room with a password). cli-2.6.165 (C-14): on a server with --server-pass the rejoin carried no password -- the server refused it (a strike against the address) and MP_HANDLERS.err gave the session up: the player left the table and had to join again by hand
 function mpWatching(){ return inRoom() && !!net.spect && !net.lobby; }   // v2.6.148: a spectator at a table whose game is running
 function mpAtTable(){ return (inRoom() || mpReconnecting()) && !net.lobby; }   // v2.6.199: anybody at an online table whose game is running: in a seat, ousted or watching, and while the line is down
@@ -16147,7 +16167,7 @@ function mpCreate(){
     chat:$('#mpChat').checked, specChat:$('#mpSpecChat').checked, tournLock:true,   // v2.6.116 (Johan): always on -- the checkbox left the dialog; the wire key and the server are untouched
     refPass:$('#mpRefRoom').value||undefined,   // v2.6.83: this table's referee password (srv-2.6.35)
     helperPolicy: helperPolicyFor(net._createHelpers),   // v2.6.51: the Helpers choice rides the create message, so the room is BORN with the right policy instead of being corrected 200 ms after joining
-    srvPass:mpSrvPassNow(), v:VERSION, play:PLAY_READS||undefined});   // v2.6.80: 'Hide my name' (anon) parked -> kodarkivering.md
+    srvPass:mpSrvPassNow(), v:VERSION, play:playReads(helperPolicyFor(net._createHelpers))});   // v2.6.80: 'Hide my name' (anon) parked -> kodarkivering.md
   });
 }
 function mpJoin(){
@@ -16163,7 +16183,7 @@ function mpJoin(){
     const _ref=net.refPass=$('#mpRef').checked ? ($('#mpRefPass').value||'') : '';   // v2.6.83: Join as referee = the ROOM's referee password on the join itself (srv-2.6.35), spectator always
     if($('#mpRef').checked && !_ref){ toast('Enter the referee password'); const p=$('#mpRefPass'); if(p&&p.focus) p.focus(); return; }   // v2.6.82: never a silent downgrade to plain spectator
     mpSend({t:'join', room, pass:$('#mpPass').value,
-    name:$('#mpName').value.trim(), token:tok, v:VERSION, play:PLAY_READS||undefined,
+    name:$('#mpName').value.trim(), token:tok, v:VERSION, play:playReads(),
     srvPass:mpSrvPassNow(),
     spect:(_ref?true:$('#mpSpect').checked)||undefined, refPass:_ref||undefined});   // v2.6.80/83: a referee is spectator only; the key rides the join
   }, (st && st.addr===addr && st.sec)||undefined);
@@ -17079,6 +17099,7 @@ function netBotLobbySync(players, N){
 let _spectFor='';                                  // the room the tick for watching was set for
 $('#mpRoom').addEventListener('input', ()=>{ if(_spectFor && $('#mpRoom').value!==_spectFor){ _spectFor=''; $('#mpSpect').checked=false; } });
 function openMP(flavor){                           // v2.6.74: flavor 'create' | 'join' selects the Lite half of the dialog; Full ignores it (one dialog, exactly as before)
+  useFetch();                                                                       // v2.7.8: what the page says of itself as it joins hangs on the card file (playReads)
   const st=mpStored();
   const _lite=uiLite(), _fl=(flavor==='join'?'join':'create');   // v2.6.80: both modes use the two halves; '' (the old combined dialog) is gone
   mpSetFlavor(_fl);
@@ -19597,7 +19618,7 @@ const hotBridge = {
   botcfg: null,              // v2.6.139: the server's room.botcfg (srv-2.6.43) -- the table's bot tempo {tempo, waitSecs, who}; a bot that joins later gets it right after `joined`
   players(){ return (this._cfg || []).map((p, i) => ({ name: p.name, seat: i + 1, bot: !!p.bot, play: this.stepOf(i + 1) })); },
   reset(cfg){ this.seats = {}; this._cfg = cfg || []; this.onPass = null; this.tally = null; this._out = {}; this._vp = {}; this._outAt = {}; this._zeroAt = {}; this._actAt = 0; this._pub = {}; this._own = {}; this._step = {}; this.botcfg = null; this._q = []; },   // v2.6.177: + the delivery queue (a table torn down delivers nothing more)
-  stepOf(seat){ return (this.isBot(seat) ? this._step[seat] : typeof PLAY_READS !== 'undefined' ? PLAY_READS : 0) || undefined; },   // v2.7.0: srv stepOf -- a bot said it as it joined; the people here read what this page reads
+  stepOf(seat){ return (this.isBot(seat) ? this._step[seat] : typeof playReads !== 'undefined' ? playReads() : 0) || undefined; },   // v2.7.0: srv stepOf -- a bot said it as it joined; the people here read what this page reads
   room(){                    // v2.7.0: the table as the core reads it (planning/SPEC-D-relay.md, section 2). A bot whose line is down is away; the people at this screen never are
     return { started: true, turnSeat: (net.turnSeat | 0) || null, players: (this._cfg || []).map((p, i) => ({ name: p.name, out: !!this._out[i + 1], off: !!p.bot && !this.seats[i + 1], pub: this._pub[i + 1], own: this._own[i + 1] })) };
   },
@@ -20759,6 +20780,14 @@ function evNewest(){                                                            
 function evLast(f){ const L=evS().seen.filter(f); return L.length ? L[L.length-1] : null; }
 
 /* out */
+/* What was chosen for a card, for a reader that does its own share of it (section 8, step 7): the way (`o`), the X or the number up to which something could be chosen, and of a 'may' 1 or 0 (`x`), and everybody it is for (`tg`), the one the line names first */
+function evPicks(p){ const L=[], add=t=>{ if(t && t.seat && !L.some(z=>z.seat===t.seat && (z.cid||null)===(t.cid||null))) L.push({ seat:t.seat, cid:t.cid||null }); }; ((p.aims||[]).length ? p.aims : [p.aim]).concat(p.aim2||[]).forEach(add); Object.keys(p.to||{}).sort().forEach(k=>[].concat(p.to[k]||[]).forEach(add)); return L; }
+function evChoice(o, p){ const Y=Object.keys((p||{}).yes||{}).filter(k=>/^fx\d+$/.test(k)), x=p && typeof p.x==='number' ? p.x : Y.length ? (Y.some(k=>p.yes[k]) ? 1 : 0) : undefined; return { o:typeof o==='number' && o<=9 ? o : undefined, x, tg:p ? evPicks(p) : [] }; }
+function evTgs(L){ const T=[].concat(...(L||[]).map(t=>evAt(t)||[])).slice(0, 4); return T.length ? T : undefined; }
+function evLine(F, lv, m){                                                              // the number of its line in the shared card file, when two of its lines are played at that level: no level tells them apart
+  const e=_useF.lib && typeof m==='number' && m<=9 ? _useF.lib.find(String(F.text||''), F.name) : null, k=L=>[].concat(L||[]).slice().sort().join('+'); return e && e.lines.filter(l=>l.on==='play' && k(l.at)===k(lv)).length>1 ? m : undefined;
+}
+function evDoes(s){ const r=x=>(net.roster||[]).find(q=>q && q.seat===x)||{}, b=r(s); return !!b.bot && (b.play|0)>=7 && evTold() && (inRoom() ? r(stgMe()).play|0 : playReads())>=7; }            // a bot that does its own share of what my card does at its board: it says so, and so do I
 function evWith(v, f){ const w=_evNext; _evNext=v; try{ f(); } finally { _evNext=w; } }                          // the next line that f writes carries it
 function evOut(v, html, top){                                                       // what goes out with this line of mine: its own event, or one that has waited for a line. A function is asked after the Stage has read the line
   if(!evTold()) return undefined; try{ if(typeof v==='function') v=v(); if(!v && top) v=evDue(); }catch(e){ v=null; dbg('evOut', e); } if(!v) return undefined;
@@ -20772,7 +20801,7 @@ function evCome(w){                                                             
 }
 function evAct(c){                                                                   // my announcement. The line has just been read, so the engine knows what it makes of it: the kind, whom it is at, its stealth. The same action, announced again, keeps its id
   const a=stgAct(), X=evS(), N=X.next; if(!a || a.by!==stgMe() || !c || (a.cid ? a.cid!==c.id : a.name!==c.name)) return; const id=X.act[a.n]||(N && N.turn===replTurn() && (!N.who || N.who===c.id) ? N.id : evId()), d=stgDeed(a), s0=d && d.ability && (d.src ? stgCard(d.srcAt||stgMe(), d.src) : [...state.cards.values()].find(x=>x!==c && x.name===d.name && (x.zone==='ready' || x.zone==='torpor'))), k=s0 && s0!==c ? s0 : null;
-  X.next=null; X.due=X.due.filter(x=>x.by!==stgMe()); X.act[a.n]=id; return { id, p:'act', kind:a.kind, by:evWho(c), card:k ? evWho(k) : undefined, m:d && d.ability && d.m!==null && d.m!==undefined && d.m<=9 ? d.m : undefined, tg:evAim(a, d), n:a.kind==='bleed' ? a.amt : undefined, st:stgStealth0(a) };
+  X.next=null; X.due=X.due.filter(x=>x.by!==stgMe()); X.act[a.n]=id; return { id, p:'act', kind:a.kind, by:evWho(c), card:k ? evWho(k) : undefined, m:d && d.ability && d.m!==null && d.m!==undefined && d.m<=9 ? d.m : undefined, tg:evAim(a, d), o:d && d.use ? evChoice(d.use.p.o, d.use.p).o : undefined, x:d && d.use ? evChoice(d.use.p.o, d.use.p).x : undefined, n:a.kind==='bleed' ? a.amt : undefined, st:stgStealth0(a) };
 }
 function evAim(a, d){                                                                // whom the action is at, with the id where the table knows it
   const me=stgMe(), s=a.tg[0]||(a.obj ? me : 0), r=net.rtarget; if(!s) return undefined; if(!a.obj) return [{ k:'seat', seat:s }];
@@ -20783,8 +20812,8 @@ function evPlay(c, D, F, tg){                                                   
   if(D.two) v.tg=(evAt({ seat:me, cid:D.two.lock.id })||[]).concat(evAt({ seat:me, cid:D.two.free.id })||[]);                                                   // a pair: who is locked, then who acts unblocked
   if(D.special) v.kind='bring'; if(act){ X.next={ id:evId(), who:who && who.id, turn:replTurn() }; v.on=X.next.id; } else if(D.p==='master' || D.p==='event') v.on=A ? X.act[A.n] : undefined; else v.on=evOn();
   if((D.md && D.md.reflex) || M.cancel){ const j=evNewest(); if(j){ v.re=j.id; v.tg=[{ k:'play', cid:j.id }]; } }                                                  // it cancels a card as that is played: the newest one. If that one has no event, nothing is named
-  if(who) v.by=evWho(who); v.card={ cid:c.id, name:c.name }; if(lv.length) v.at=lv.slice(0,3); if(D.md && D.md.i!==undefined && RULES.modes(F.text, F.types).filter(x=>(x.at||[]).join()===lv.join()).length>1) v.m=D.md.i; if(D.does && typeof D.does.o==='number' && D.does.o<=9) v.o=D.does.o; if(typeof D.x==='number') v.x=D.x;
-  if(!v.tg && tg && !(who && tg.cid===who.id && tg.seat===me)) v.tg=evAt(tg); if(!act) v.cost=evBill(F, D, c, who, md);
+  if(who) v.by=evWho(who); v.card={ cid:c.id, name:c.name }; if(lv.length) v.at=lv.slice(0,3); if(D.md && D.md.i!==undefined && RULES.modes(F.text, F.types).filter(x=>(x.at||[]).join()===lv.join()).length>1) v.m=D.md.i; { const m=D.does ? evLine(F, lv, D.does.m) : undefined; if(m!==undefined) v.m=m; } if(D.does){ const C=evChoice(D.does.o, D.does.pick); v.o=C.o; v.x=C.x; } if(typeof D.x==='number') v.x=D.x;
+  if(!v.tg && tg && !(who && tg.cid===who.id && tg.seat===me)) v.tg=evAt(tg); if(D.does && !v.re){ const L=evPicks(D.does.pick).filter(t=>!(who && t.cid===who.id && t.seat===me)), has=t=>(v.tg||[]).some(z=>z.seat===t.seat && (z.cid||null)===(t.cid||null)); const M=L.filter(t=>!has(t)); if(M.length) v.tg=(v.tg||[]).concat(evTgs(M)||[]).slice(0, 4); } if(D.does) D.does.said=evChoice(D.does.o, D.does.pick); if(!act) v.cost=evBill(F, D, c, who, md);
   if(D.p==='modifier'){ v.n=md.bl||md.votes||undefined; const s=(md.st && !(md.stOpt && !(A && A.step==='attempt' && avr.mode==='block' && (avr.b|0)>=(avr.a|0))) ? md.st : 0)+(M.minus|0); v.st=s||undefined; }
   else if(D.p==='reaction'){ v.n=md.ic||(md.red ? -md.red : md.zero==='bl' && A ? -(A.amt|0) : 0)||undefined; if(md.zero==='st' && avr.mode==='block') v.st=-(avr.a|0)||undefined; } else if(D.p==='combat') v.rd=Math.max(1, avr.rd|0); return v;                                            // n on a reaction: the intercept it gives, or, below 0, what it takes off the bleed; st, below 0, what it takes from the action's stealth
 }
@@ -20824,7 +20853,10 @@ function evAsIn(v){ return (v && CORE.cleanAs({ players:Array.from({ length:8 },
 function evGiven(c, cid){ const v=c && c._ev; if(!v) return undefined; delete c._ev; if(v.card && cid) v.card.cid=String(cid); return v; }                               // a card of mine that goes onto somebody else's board: its line comes when it lies there, under the id it has there
 function evAs(v){ if(!v) return undefined; const t=(v.tg||[]).filter(x=>x.k!=='play'), o={}; ['at','m','o','x'].forEach(k=>{ if(v[k]!==undefined) o[k]=v[k]; }); if(t.length) o.tg=t; return Object.keys(o).length ? o : undefined; }      // how a card on the table was played: it stays with the card (`as` in the board and in a give)
 function evEnd(a, how, k){                                                             // what became of my action, once, in one of the eight words of SPEC-B 6.5 -- and once more when a card ends an action whose block has been told already, before the block is resolved (Obedience) [RTR 20180719]
-  const X=evS(), key='o'+a.n, t=X.told[key]; if(!X.act[a.n] || (t && !(t==='blocked' && /^(?:ended|cancelled|failed)$/.test(how)))) return undefined; X.told[key]=how; return { id:evId(), on:X.act[a.n], p:'over', how, cost:k ? { b:k.b|0, p:k.p|0, c:k.c||undefined } : undefined };
+  const X=evS(), key='o'+a.n, t=X.told[key]; if(!X.act[a.n] || (t && !(t==='blocked' && /^(?:ended|cancelled|failed)$/.test(how)))) return undefined; X.told[key]=how; const id=X.told['id'+a.n]=evId(); return Object.assign({ id, on:X.act[a.n], p:'over', how, cost:k ? { b:k.b|0, p:k.p|0, c:k.c||undefined } : undefined }, how==='resolved' ? evLate(a) : null);
+}
+function evLate(a){                                                                    // what my card had not said yet when it was played: an action's choices are made as it succeeds
+  const q=(stgDeed(a)||{}).play; if(!q) return null; const C=evChoice(q.o, q.ahead ? q.ahead.p : q.pick), S=q.said||{ tg:[] }, T=C.tg.filter(t=>!(S.tg||[]).some(z=>z.seat===t.seat && (z.cid||null)===(t.cid||null)) && !(t.cid===q.who && t.seat===stgMe())); return { o:C.o!==S.o ? C.o : undefined, x:C.x!==S.x ? C.x : undefined, tg:evTgs(T) };
 }
 function evHow(a, k){ return a.never ? 'never' : a.out==='blocked' ? 'blocked' : a.out==='success' ? a.dud||(k && !k.full ? 'short' : 'resolved') : a.card && a.why===a.card ? 'cancelled' : 'ended'; }
 function evClose(a){                                                                    // my action is over: it goes out with the line that says so, or with the first one I write after that. The price is the one that is paid now
@@ -20848,7 +20880,7 @@ function evSay(i){                                                              
 }
 function evBack(s){                                                                     // Undo: one event for each play of the step, the last one first. What a card asked of the others (its terms) goes with the card
   const X=evS(), me=stgMe(), L=evTold() ? (s.ev||[]).filter(x=>x.p!=='term').reverse() : []; X.due=X.due.filter(x=>x.by!==me); L.forEach(x=>{ if(x.p==='act') Object.keys(X.act).forEach(n=>{ if(X.act[n]===x.id) X.told['o'+n]=1; }); X.seen=X.seen.filter(y=>!(y.id===x.id && y.seat===me)); });
-  return L.map(x=>({ html:x.html, play:()=>({ id:evId(), on:x.on, re:x.id, p:'undo' }) }));
+  const R=L.map(x=>({ html:x.html, play:()=>({ id:evId(), on:x.on, re:x.id, p:'undo' }) })), n=(s.j||{}).over, o=n && evTold() ? X.told['id'+n] : null; if(o) R.unshift({ html:R.length ? 'It resolves' : s.label, play:()=>({ id:evId(), on:X.act[n], re:o, p:'undo' }) }); return R;       // the step in which my action succeeded: who has done a share of it from its `over` hears that too
 }
 
 /* in */
@@ -26432,6 +26464,7 @@ function showSay(i, who, seat){
 }
 function saySend(i, play){                                                              // play: what the phrase says as facts (a No, and what it answers), v2.7.0
   if(net.spect){ toast('Spectators can only chat'); return; }
+  if(play===undefined){ const w=playAhead(i); if(w){ w.then(go=>{ if(go) saySend(i); }); return; } }
   if(mpOfflineRefuse('say it')) return;                                              // v2.6.199: it was said here and on my own Stage alone, and the two sides then waited for each other
   if(play===undefined) try{ play=evSay(i); }catch(_e){ dbg('evSay', _e); }
   if(inRoom()) mpSend({t:'say', i, play});
