@@ -20,6 +20,9 @@
 - **Told is what the player sees.** The measure counted what the page had in mind; now it counts what stands on the Stage.
 - **A filter that skips a word it does not know lets everybody through.** *Each of the other Methuselahs* took in all of them, for the word that leaves somebody out was read for minions and not for Methuselahs. Nine cards had it, two of them in play since v2.7.5.
 - **A commit behind a semicolon is a commit without a test.** The run was red and the push went out all the same. The commit hangs on the result, or it is not made.
+- **A value that stands for *nobody yet* is a value.** The card door says `{ all: true }` for a target that nobody has named. The question behind it looked for an empty place to put its answer into, found this one taken, and the answer was lost: the action was announced at nobody, and the bot that should have blocked never knew that it was meant. The test had two Methuselahs in it, and they go by another way.
+- **What is handed to a bot comes back in its memory.** The bots got the card file, and the next saved table carried it along, some hundred and ninety thousand characters for each bot, until the file had a place by name there. Whoever gives something large to something that is saved looks at the save.
+- **A gate that takes two seconds is run with every step.** The one for HTML stood red through six commits, because only the tests were run between them.
 - **A measure that shares the fault agrees with it.** *This vampire does not gain any blood from the hunt* gave one blood more, and the measure expected one more as well: both had read a missing number as 1.
 
 **23 Dec 2026, evening (THE ROLE GOES ON — v2.7.7 / srv-2.7.5):**
