@@ -659,7 +659,7 @@ test('v2.7.0 what a page writes beside its lines goes over a real server to the 
   A.saySend(A.SAY.indexOf('It resolves')); await T.run(500); const o = plays(bob).pop(); eq(JSON.stringify([o.p, o.how, o.on, o.cost]), JSON.stringify(['over', 'resolved', L[2].id, { b: 1, p: 0 }])); eq([v.blood, bob.A.STG.act()].join(), '3,'); await T.run(3000); T.quiet('no hidden name');
   const ids = () => ann.sent.filter(m => m.play).map(m => m.play.id), n0 = ids().length; ann.reload(); await ann.join(); await ann.say(true); await T.run(3000); known(ann); ann.A.selectOnly(ann.card(v.name)); ann.A.log('A line.', false, false, { play: { id: ann.A.EV.id(), p: 'use' } }); await T.run(300); const last = plays(bob).pop(); eq(last.p, 'use'); assert(L.concat(o).every(e => e.id !== last.id), 'the count goes on after a reload: ' + last.id); assert(n0 >= 4); T.quiet();
 });
-test('v2.7.8 which step a page says hangs on the card file, and it is said with the join: who comes back with the file says 7, and the whole table hears it', async () => {
+test('v2.7.9 which step a page says hangs on the card file, and it is said with the join: who comes back with the file says 7, and the whole table hears it', async () => {
   const { T, ann, bob } = await dealt({ board: 'structured' }), steps = p => p.A.net.roster.map(q => q.play).join(); eq([steps(ann), steps(bob)].join(' / '), '6,6 / 6,6'); bob.A.useF.lib = { n: 1, find: () => null }; eq(bob.A.playReads(), 7); await T.run(2000); eq(steps(ann), '6,6', 'nothing but a join can say it');
   bob.ws.down(); await T.run(20000); eq(bob.A.net.status, 'in', 'he is back'); eq([steps(ann), steps(bob)].join(' / '), '6,7 / 6,7');
 });

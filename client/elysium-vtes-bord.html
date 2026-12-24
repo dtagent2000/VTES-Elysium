@@ -10578,7 +10578,7 @@ function useMet(a){                                                             
 }
 /* ===== /USING A CARD IN PLAY ===== */
 
-/* ===== WHAT A PLAYED CARD DOES (v2.7.8) =====
+/* ===== WHAT A PLAYED CARD DOES (v2.7.9) =====
    The card file has a `play` line for each level of a card of the hand. That line goes the way of a use (RULES.inplay.play, playNeeds, playDo): plain operations on my board and by the table's own ways on the others', numbers on the counters, what waits for a later
    moment, what the card goes on giving for a while, and the sentences that stay the player's. The road of a play has always seen to a part of it by itself (stgPlayed, stgMore, stgFightCard, stgAnnounce, stgOutcome): the price, the place, the numbers of the level.
    PLAY_ROAD says which effects those are, word by word. It is the one place where it is decided whose an effect is, so that nothing is done twice and nothing is passed over: a new word of the road is entered here. playtest/effects-pool.js holds every line of the file
@@ -17361,7 +17361,7 @@ function netBotLobbySync(players, N){
 let _spectFor='';                                  // the room the tick for watching was set for
 $('#mpRoom').addEventListener('input', ()=>{ if(_spectFor && $('#mpRoom').value!==_spectFor){ _spectFor=''; $('#mpSpect').checked=false; } });
 function openMP(flavor){                           // v2.6.74: flavor 'create' | 'join' selects the Lite half of the dialog; Full ignores it (one dialog, exactly as before)
-  useFetch();                                                                       // v2.7.8: what the page says of itself as it joins hangs on the card file (playReads)
+  useFetch();                                                                       // v2.7.9: what the page says of itself as it joins hangs on the card file (playReads)
   const st=mpStored();
   const _lite=uiLite(), _fl=(flavor==='join'?'join':'create');   // v2.6.80: both modes use the two halves; '' (the old combined dialog) is gone
   mpSetFlavor(_fl);
@@ -18436,7 +18436,7 @@ async function netBotAdd(nm, deckKey, persona){
     await useDocCome(); deckKey=hotBotDeckKey(deckKey);
     const b=new ElysiumBot.Bot({ name:nm, room:net.room, pass:net.pass||'', transport:netBotDial(),
       reconnect:true, reconnectMax:9999,                          // v2.7.8: a bot gave up after five tries, some 16 s, and its seat stood still for good though the host was back. An injected transport owns its lifecycle (bot v0.6.94); online we WANT a tunnel blink to re-seat it by token, exactly like a human
-      cardfxData:fx, cards:_useF.doc, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:persona||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,      // cards, v2.7.8: the shared card file, as this page has read it
+      cardfxData:fx, cards:_useF.doc, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:persona||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,      // cards, v2.7.9: the shared card file, as this page has read it
       twdProfile:twd, twdArchetypes:ark,                          // v2.6.139: the knowledge layer -- one object each per page load, shared by every bot (the bot parses nothing itself in a browser)
       debug:botDebugOn(),                                         // v2.6.108: read at ADD time -- the bot arms on the deal (openHand is started-gated), so toggling later takes effect at the next deal
       log:function(){ try{ console.log('[netbot '+nm+']', Array.prototype.join.call(arguments,' ')); }catch(_e){} } });
@@ -18728,7 +18728,7 @@ function hotStir(){ hotNews++; hotStirAt=Date.now(); if(!hotLookT && localTable 
 function hotBotNew(seat, pl, res, dial){                            // pl: { name, botDeckKey, botP, debug }, a seat of the offline window. The one way a bot is made at this table, the first time and when it comes back
   const deckKey=pl.botDeckKey, { fx, twd, ark }=res;
   return new ElysiumBot.Bot({ name:pl.name, room:'hotseat', pass:'', transport:dial||hotBridge.dialFor(seat, pl.name),
-    cardfxData:fx, cards:_useF.doc, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:pl.botP||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,      // cards, v2.7.8: see the online twin
+    cardfxData:fx, cards:_useF.doc, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:pl.botP||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,      // cards, v2.7.9: see the online twin
     twdProfile:twd, twdArchetypes:ark,                              // v2.6.139: see the online twin
     debug:!!pl.debug,                                                // v2.6.108: see the online twin
     onEvent:hotStir,                                                // v2.6.201: whatever a bot is told makes the kept table an old one
@@ -21825,7 +21825,7 @@ function stgAnnounce(c, who, md, lvl, D, U){                                    
   else if(md && md.diablerie && t && t.cid && stgCard(t.seat, t.cid, t.name)){ stgAim(t.seat, stgCard(t.seat, t.cid, t.name)); minionAct(who, 'commits diablerie!', 'commits diablerie', true, t.seat===me); }   // a card that is itself a diablerie, a hunt or the way out of torpor is announced as what it is: everybody knows what follows, the bots too
   else if(md && md.hunt && !dir) minionAct(who, 'hunts.', 'hunts', true, true);                                                               // [advanced:3.7.2.2]
   else if(md && md.leaves && who.zone==='torpor') minionAct(who, 'attempts to leave torpor.', 'leaves torpor', true, true);
-  else if(dir && playSteals(D, t)) minionAct(who, 'takes an action to steal '+useRef(t.seat, null)+'\u0027s <b>'+esc(stgCard(t.seat, t.cid).name)+'</b>.', 'acts to steal');                                 // v2.7.8: whoever has it hands it over, a bot too
+  else if(dir && playSteals(D, t)) minionAct(who, 'takes an action to steal '+useRef(t.seat, null)+'\u0027s <b>'+esc(stgCard(t.seat, t.cid).name)+'</b>.', 'acts to steal');                                 // v2.7.9: whoever has it hands it over, a bot too
   else if(dir) minionAct(who, 'takes a card action.', 'acts');                                                                              // directed: at the one who controls what it names [advanced:3.1.5]
   else minionAct(who, 'takes an undirected action.', 'acts', true, true);
   { const a=stgAct(); if(a && a.by===me){ if(stg.deed) stg.deed.n=a.n; stgTermSay(playFace(c.name), md, t, who); const n=((D.does||{}).pick||{}).clan; if(n) log('<b>'+esc(c.name)+'</b>: the chosen clan is <b>'+esc(n)+'</b>.'); if(D.way) playWaySays(c, D.way); } }                              // 'Minions must burn 1 blood to attempt to block this action.', on the action card itself
@@ -22683,7 +22683,7 @@ function stgModelNow(){
   const a=stgS().act, T=stgT(), me=stgMe(); if(!hx('on') || !(state.cards.size || tableView() || (net.spect && inRoom()))) return null;   // a spectator has no cards of their own, and sees it from every view
   if(a && a.step!=='over'){ if(stgWanted(a)) return stgActView(a, T, me); }
   const Q=net.spect ? null : stgBotAsks(['pool','poolN']), K=Q && stgPoolAsk(Q), N=net.spect ? null : K ? { ph:'Question', line:K.q, B:K.B } : stgNext(a, me), G=N||stgGuide(), /* a bot's question waits for its answer after the action too, and may hold the next turn: it stands here until it has one */ O=!N && !(G && G.c) && stg.over && a && a.step==='over' && stg.over.n===a.n && Date.now()-stg.over.at<STG_OVER_MS;   // what just happened stands for a few seconds, until the player goes on
-  if(a && a.step==='over') stg.hand={}; const aft=N ? [] : stgCanBtns(stgBehind(a, me), null, stgOwnIn(a, me)).concat(a && a.step==='over' && !stgLate(a) && !stgShut(a) ? useBtns('after') : []); if(!O && !G && !aft.length){ const h=stgLeftHtml(); return h ? { slim:true, cls:'guide', sa:me, sb:0, html:h } : null; }      // what may still be played on it stays on offer for as long as its window is open; what a card does by itself waits for its press (v2.7.5), and so do the words of a card that I have played out of turn, with no action under way (v2.7.8)
+  if(a && a.step==='over') stg.hand={}; const aft=N ? [] : stgCanBtns(stgBehind(a, me), null, stgOwnIn(a, me)).concat(a && a.step==='over' && !stgLate(a) && !stgShut(a) ? useBtns('after') : []); if(!O && !G && !aft.length){ const h=stgLeftHtml(); return h ? { slim:true, cls:'guide', sa:me, sb:0, html:h } : null; }      // what may still be played on it stays on offer for as long as its window is open; what a card does by itself waits for its press (v2.7.5), and so do the words of a card that I have played out of turn, with no action under way (v2.7.9)
   const N0=O ? (stg.notes||[]).filter(x=>x.seat===me) : [], notes=N0.map(x=>esc(x.txt)).filter(Boolean).join(' \u00b7 '), und=O && !stgOut(me) && N0.some(x=>x.undo) && !!(stg.over.e||{})[me] && stg.over.e[me]===undoTop();   // what was done for the player in the chair
   if(aft.length && !G) return { slim:true, cls:'over', sa:a.by, sb:a.tg[0]||0, html:'<div class="stgRow"><span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+'</span>'+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+aft.map(stgBtn).join('')+'</div>'+stgLeftHtml() }; if(aft.length) G.B=aft.concat(G.B);
   return { slim:true, cls:O ? 'over' : 'guide', sa:O ? a.by : me, sb:O ? a.tg[0]||0 : 0, html:'<div class="stgRow">'+(G ? '<span class="stgPh">'+esc(G.ph)+'</span><span class="stgSep"></span>' : '')+(O ? '<span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+(G && /^(?:Ousted|Game over)$/.test(G.ph) ? '<span class="stgCap">'+G.line+'</span>' : '')+'</span>' : (G.c ? stgPort(me, G.c, G.c.name) : '')+'<span class="stgLine">'+G.line+stgRemHtml(G.R)+'</span>')+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+(G ? G.B.map(stgBtn).join('') : '')+'</div>'+stgLeftHtml() };

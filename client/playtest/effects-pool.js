@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 /* ============================================================
-   effects-pool.js v1.0.0 (23 Dec 2026, client v2.7.8) -- what every card of the pool does as it is played, and whether the page does it
+   effects-pool.js v1.0.0 (23 Dec 2026, client v2.7.9) -- what every card of the pool does as it is played, and whether the page does it
    ------------------------------------------------------------
    play-pool.js looks at the price of a played card and at the place where it ends up. This looks at what it DOES. The shared card file says it
    effect by effect (planning/SPEC-A-cards.md, 2.5 and 2.6: `fx` of a `play` line). Every such line is played once through the page's own
