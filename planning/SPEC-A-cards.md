@@ -422,13 +422,13 @@ that becomes a weapon.
 facts that only one of them had, 224 were (20 %). Two readings that agree can be trusted and sampled; one alone has to be read.
 
 **So an entry is one of two things** *(changed on 23 December: the plan spoke of a verdict for each fact)*:
-- **A card that has been read.** Somebody who wrote none of the readings has held every line of it against KRCG's text, the rulings and the rulebook. It stands in `bot/cards/settled.json` as he left it: `{ h, by, on, raw, lines, why, ask }`, with the sentence of the
+- **A card that has been read.** Somebody who wrote none of the readings has held every line of it against KRCG's text, the rulings and the rulebook. It stands in `bot/cards/settled.json` as he left it: `{ h, by, on, raw, head, lines, why, ask }`, its head too (what is unique, a burn option ..), with the sentence of the
   card or the id of the ruling (`why`) for each line he changed, and never a witness's name: the sheet does not tell him who said what. No witness changes it any more. When both have moved since and now agree on something else, the
   generator names the fact (`--moved`), and somebody looks again.
-- **A card that nobody has read.** Where the witnesses that speak agree, or only one speaks, the value is written; where they differ, the fact is left out and the card's `ask` names it. The generator's report counts these cards by wave, and the facts on them
-  that have one witness.
+- **A card that nobody has read** is not in the file (since 24 December: a card that is printed next comes in when somebody has read it, and until then a page asks its own reader). What the witnesses say of it stands on the sheet for its reader: the value where they agree or only one speaks, and both where they differ. The generator's report
+  counts these cards by wave.
 
-**Since the evening of 23 December every card is of the first kind**, and the second kind is what a card printed next will be until somebody has read it. How far the list can be trusted was measured three times:
+**Since the evening of 23 December every card is of the first kind.** How far the list can be trusted was measured three times:
 
 | what | cards | a fault of fact on |
 |---|---|---|
@@ -441,17 +441,17 @@ the post as its reason, and the rules that reach many cards stand in the section
 
 So about one card in fifty still says something small that is wrong. Whoever meets one at the table corrects it for good (`cards/read.js --mend`, with the sentence or the ruling), and the two faults that came most often are rules of the mechanical check since.
 
-**When KRCG corrects a text**, the entry stays to the letter as the file has it (`e` in the list, a number over the reading and the entry made of it, holds both; a slip in either is still seen), under the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone. The generator, its check and the lint name the card, and nothing turns red for it; `cards/read.js --sheet --what changed` shows it for the next reading. A card that KRCG adds is named in the same way until somebody has read it, and one whose name, types or cost KRCG changes (`k` in the list, a number over those) until the file is built again.
+**When KRCG corrects a text**, the entry stays to the letter as the file has it (`e` in the list, a number over the reading and the entry made of it, holds both; a slip in either is still seen), under the `h` of the text it was read from: a page that finds another text under the card falls back on its own reader for that card alone. The generator, its check and the lint name the card, and nothing turns red for it; `cards/read.js --sheet --what changed` shows it for the next reading. A card that KRCG adds is named in the same way until somebody has read it, and one of which KRCG says something else beside the text (its name, types, costs, Disciplines, clans, path, title, capacity, burn option: `k` in the list, a number over those) until the file is built again. More than 200 such cards at once are a failure: that is no correction, and the check would look at too little.
 
 **Where it is kept:** in one list, the bot half's. The client half overrules an entry with a sentence of the card or a ruling, sent as a case, and neither half edits the other's files. One list and not two, because two can contradict each other.
 
 ## 7. The generator
-- **Reads:** `bot/cards/settled.json` for the cards that have been read, and for the others, *all of it at pins*, KRCG's texts, the reader of them (`elysium-rules.js`, as the copy that the bots carry; part B, section 5) and zero-vtes's `defs.json` at a commit. The
-  pins stand in `bot/cards/pins.json` and move with a lot, in that lot's request, never by themselves. The texts and the definitions are fetched as KRCG's files are today and are never committed. When every card has been read, the file hangs on nothing but
+- **Reads:** `bot/cards/settled.json` for the cards that have been read, and for a card nobody has read yet, *all of it at pins*, KRCG's texts, the reader of them (`elysium-rules.js`, as the copy that the bots carry; part B, section 5) and zero-vtes's `defs.json` at a commit. The
+  pins stand in `bot/cards/pins.json` and move with a lot, in that lot's request, never by themselves (but for `read`, the number of cards that have been read, which the build raises). The texts and the definitions are fetched as KRCG's files are today and are never committed. When every card has been read, the file hangs on nothing but
   the list, and the witnesses only read what is printed next.
 - **Its tools** *(23 December)*: `bot/cards/text.js`, `defs.js` with its word tables, `readings.js` (the table of what they say), `build.js` (the generator; `--against` holds one witness against the cards that
   have been read, field by field: that is how a reader's patterns are measured and mended), `read.js` (the sheets for a reader, and the way of the answers into the list), `waves.json`.
-- **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, and a report beside the build: the differences, the facts with one witness, the
+- **Writes:** `elysium-cards.json` and `elysium-cards.js`, in the bots' bundle, the two numbers `k` and `e` of each card into the list, and a report beside the build: the differences, the facts with one witness, the
   sentences in `rest`, those that stand in no line at all, the cards without a line.
 - **`--check`** writes them again from the pins and compares, in CI, and holds the examples of this spec to the file (`--examples` writes them). A run on the same inputs gives the same bytes; what KRCG has corrected, added or taken away since is named and no failure (section 6). `read` in `pins.json` is how many cards have been read: fewer in the list is a failure.
 - **`cards/lint.js`** holds what is printed against the lines, by some twenty rules that know neither the readings nor the reader: "(limited)", Ⓓ, a stealth, a number, "only one … each combat", a cost, an effect on somebody the line does not name. Its marks that somebody looked at and found right

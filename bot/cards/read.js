@@ -42,7 +42,7 @@ function sheets(o){
   const loose = x => hasAlt(x.raw.head) || x.raw.lines.some(l => l.solo || lone(l).length || hasAlt(l.line)) || b.sum.forgotten.some(f => f[0] === x.c.card.id);
   if (what === 'unread' || what === 'open') list = list.filter(x => !x.s); if (what === 'open') list = list.filter(loose); if (what === 'moved') list = list.filter(x => x.s && moved.has(x.c.card.id)); if (what === 'changed') list = list.filter(x => x.s && x.s.h !== hash(x.c.card.text)); if (what === 'sample') list = list.filter(x => x.s);
   if (what === 'sample'){ const r = rng(o.seed || 1); list = list.map(x => [r(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]); } else list.sort((x, y) => x.c.wave - y.c.wave || x.c.card.id - y.c.card.id); if (o.max) list = list.slice(0, o.max);
-  for (const x of list) if (x.s && /sample|moved/.test(what)) x.raw = Object.assign({}, x.raw, { head: Object.assign({}, x.raw.head, x.s.head || {}), lines: what === 'moved' ? movedLines(x.s, moved.get(x.c.card.id)) : asRaw(x.s.lines) });
+  for (const x of list) if (x.s && /sample|moved/.test(what)) x.raw = Object.assign({}, x.raw, { head: x.s.head || {}, lines: what === 'moved' ? movedLines(x.s, moved.get(x.c.card.id)) : asRaw(x.s.lines) });
   const parts = list.map(x => ({ x, md: show(x.c.card, V.get(x.c.card.id), x.raw, x.c.wave) })), all = parts.reduce((s, p) => s + p.md.length, 0), K = o.lots || 1, lots = Array.from({ length: K }, () => []); let at = 0, sum = 0; for (const p of parts){ if (at < K - 1 && sum >= all * (at + 1) / K) at++; lots[at].push(p); sum += p.md.length; }
   fs.mkdirSync(o.out, { recursive: true }); lots.forEach((lot, i) => { const n = String(i + 1).padStart(2, '0'); fs.writeFileSync(path.join(o.out, 'lot-' + n + '.md'), lot.map(p => p.md).join('\n')); fs.writeFileSync(path.join(o.out, 'lot-' + n + '.json'), JSON.stringify(Object.fromEntries(lot.map(p => [p.x.c.card.id, { name: p.x.c.card.name, h: hash(p.x.c.card.text), raw: B.rawMark(b.raws.get(p.x.c.card.id)), head: p.x.raw.head, lines: p.x.raw.lines.map(l => l.line) }])))); });
   return { cards: list.length, chars: all, lots: lots.map(l => l.length) };
@@ -54,7 +54,7 @@ function take(lot, answers, by, on){
   const fits = (a, l) => { const e = chk({ name: 'x', t: ['master'], lines: [l] }); if (e.length) say(a, 'does not fit the format: ' + e.slice(0, 3).join(' | ')); return !e.length; };
   for (const a of answers){ const c = lot[a.card], w = W[a.card]; if (!c){ say(a, 'is not on this sheet'); continue; } if (a.ok){ ok.add(String(a.card)); continue; } if (a.ask){ asks.push(a); per.set(a.card + '#' + a.n, 'ask'); (w.ask = w.ask || []).push(a); if (!('set' in a) && !('is' in a)) continue; }
     if (!a.why){ say(a, 'has no why'); continue; }
-    if (a.head){ const is = Object.assign({}, c.head); for (const k of Object.keys(a.head)) if (a.head[k] === null) delete is[k]; else is[k] = a.head[k]; if (hasAlt(is)){ say(a, 'the head still holds a difference'); continue; } w.head = Object.fromEntries(Object.keys(a.head).map(k => [k, a.head[k]])); w.headWhy = a.why; changed++; continue; }
+    if (a.head){ const is = Object.assign({}, c.head); for (const k of Object.keys(a.head)) if (a.head[k] === null) delete is[k]; else is[k] = a.head[k]; if (hasAlt(is)){ say(a, 'the head still holds a difference'); continue; } w.head = is; w.headWhy = a.why; changed++; continue; }
     if (a.add){ const l = B.ordered(a.add); if (fits(a, l)){ w.add.push({ l, why: a.why }); changed++; } continue; }
     const was = c.lines[a.n]; if (!was){ say(a, 'no such line on the sheet'); continue; } if (per.has(a.card + '#' + a.n) && per.get(a.card + '#' + a.n) !== 'ask'){ say(a, 'two answers for one line'); continue; } per.set(a.card + '#' + a.n, 'done');
     if ('is' in a && a.is === null){ w.lines[a.n].l = null; w.gone.push(a.why); changed++; continue; }
@@ -65,7 +65,8 @@ function take(lot, answers, by, on){
     if (hasAlt(c.head) && !w.head && !(w.ask || []).length){ bad.push(id + ' ' + c.name + ': the head holds a difference without an answer'); w.bad = true; } if (w.bad) continue;
     const L2 = w.lines.filter(x => x.l).concat(w.add).map((x, i) => [x, x.l.on === 'play' ? 0 : 1, x.l.s && x.l.s.length ? x.l.s[0] : 1e3, i]).sort((p, q) => p[1] - q[1] || (p[1] ? p[2] - q[2] : 0) || p[3] - q[3]).map(p => p[0]), why = {}; L2.forEach((x, i) => { if (x.why) why[i] = x.why; }); if (w.headWhy) why.head = w.headWhy; if (w.gone.length) why.gone = w.gone.join(' · ');
     for (const a of w.ask || []){ const x = w.lines[a.n], i = L2.indexOf(x); open.push((x && x.l ? (x.l.on + ' ' + (x.l.at || []).join('+')).trim() + ': ' : '') + a.ask); if (i >= 0) why[i] = (why[i] ? why[i] + ' · ' : '') + 'open: ' + a.ask; }
-    cards[id] = Object.assign({ h: c.h, by, on, raw: c.raw }, w.head ? { head: w.head } : {}, { lines: L2.map(x => B.ordered(x.l)) }, Object.keys(why).length ? { why } : {}, open.length ? { ask: open } : {}); }
+    const head = w.head || Object.fromEntries(Object.entries(c.head || {}).filter(([, v]) => !hasAlt(v)));      // the whole head as it stood on the sheet and was let pass, with what the reader changed
+    cards[id] = Object.assign({ h: c.h, by, on, raw: c.raw }, Object.keys(head).length ? { head } : {}, { lines: L2.map(x => B.ordered(x.l)) }, Object.keys(why).length ? { why } : {}, open.length ? { ask: open } : {}); }
   return { cards, bad, asks, read: ok.size, changed };
 }
 /* corrections to cards that have been read -> the new entries */
@@ -73,7 +74,7 @@ function mend(S, answers, by, on, mark){
   const ids = [...new Set(answers.map(a => String(a.card)))], bad = ids.filter(id => !S[id]).map(id => id + ': nobody has read it'), lot = Object.fromEntries(ids.filter(id => S[id]).map(id => [id, { name: id, h: S[id].h, raw: mark ? mark(id) : S[id].raw, head: S[id].head || {}, lines: S[id].lines }]));
   const t = take(lot, answers.filter(a => S[a.card]).concat(Object.keys(lot).map(card => ({ card, ok: true }))), by, on), cards = {};
   for (const id of Object.keys(t.cards)){ const o = S[id], n = t.cards[id], why = Object.assign({}, n.why), was = o.why || {}; if (n.lines.length === o.lines.length) for (const k of Object.keys(was)) if (why[k] === undefined && (isNaN(k) || J(n.lines[k]) === J(o.lines[k]))) why[k] = was[k];
-    const e = Object.assign({ h: o.h, by: o.by, on: o.on, mended: [by, on], raw: n.raw }, o.head || n.head ? { head: Object.assign({}, o.head, n.head) } : {}, { lines: n.lines }, Object.keys(why).length ? { why } : {}, n.ask || (o.ask && !answers.some(a => String(a.card) === id && a.asked)) ? { ask: n.ask || o.ask } : {}); cards[id] = e; }
+    const e = Object.assign({ h: o.h, by: o.by, on: o.on, mended: [by, on], raw: n.raw }, n.head ? { head: n.head } : {}, { lines: n.lines }, Object.keys(why).length ? { why } : {}, n.ask || (o.ask && !answers.some(a => String(a.card) === id && a.asked)) ? { ask: n.ask || o.ask } : {}); cards[id] = e; }
   return { cards, bad: bad.concat(t.bad), changed: t.changed };
 }
 function selfTest(){

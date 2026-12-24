@@ -5,8 +5,10 @@
 const fs = require('fs'), path = require('path');
 
 /* ---- the check number of a card's text (part A, 2.7 and 3.9): FNV-1a, 32 bits, over its UTF-8 bytes ---- */
-/* what an entry takes from KRCG beside the card's text: its name, its types and its printed costs, in one number (`k` in cards/settled.json) */
-const printed = c => hash(JSON.stringify([c.printed_name || c.name, c.types, c.blood_cost, c.pool_cost, c.conviction_cost].map(x => x === undefined ? null : x)));
+/* what KRCG says of a card beside its text and its rulings, in one number (`k` in cards/settled.json): an entry, or what the lint holds it against, hangs on some of it. An empty field is no field */
+const MANY = 200;      // so many cards that KRCG has changed since they were read are passed by with their names; more are no corrections any more, and the check and the lint would look at too little
+const PRINTED = ['types', 'blood_cost', 'pool_cost', 'conviction_cost', 'disciplines', 'clans', 'path', 'title', 'capacity', 'burn_option'];
+const printed = c => hash(JSON.stringify([c.printed_name || c.name].concat(PRINTED.map(k => c[k] === undefined || c[k] === '' || c[k] === false || (Array.isArray(c[k]) && !c[k].length) ? null : c[k]))));
 function hash(text){
   let h = 0x811c9dc5; for (const b of Buffer.from(String(text == null ? '' : text), 'utf8')){ h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
   return ('0000000' + h.toString(16)).slice(-8);
@@ -271,4 +273,4 @@ function schemaCheck(){
   return card => { const out = []; chk(card, S, card && card.name || '?', out); return out; };
 }
 
-module.exports = { hash, printed, normName, sortKeys, J, tidy, ruled, given, once, directed, whoseAim, inWords, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
+module.exports = { hash, printed, MANY, normName, sortKeys, J, tidy, ruled, given, once, directed, whoseAim, inWords, canon, canonFilter, canonIf, canonFx, facts, align, score, helps, schemaCheck, FIELDS, WORDS, isObj };
