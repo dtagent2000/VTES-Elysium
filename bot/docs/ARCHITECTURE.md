@@ -29,7 +29,7 @@ trace       emit(kind, data) → the arena's / sim's match-NNNN.jsonl (manifest,
 The three rules that keep the layers apart: tactics READ the plan and never recompute it; every read about an opponent goes
 through `this.opp[seat]` (public evidence only); a decision knob gates decisions only (CLAUDE.md, binding rules).
 
-## Binding rules by area (moved from CLAUDE.md, D-142; they bind a change in their area)
+## Binding rules by area (D-142: they bind a change there)
 ### Lines and speech
 - **The tier rule.** [D-64, L-55] `note()` for events (log tier, no bubble), `chat()` ONLY for questions and instructions to a human
   (D-137: the same question to a bot without the human's tail; one speaker at a time where `_floorOn`), `say()` for the quick phrases (the `SAY` table: Hold on, No block, Block! …). Before adding a `chat(...)`, ask whether an fx clone or a frozen log line already carries the
@@ -52,11 +52,11 @@ through `this.opp[seat]` (public evidence only); a decision knob gates decisions
 - **Lines are the contract, fields the accelerator (main).** [D-27, D-94, L-57] Every combat decision taken from a tally field has a line
   fallback (range from `maneuvers to` / `sets range to`, press from `presses to`, strikes from the strike lines, damage from
   `takes N (…)`); prefer a HUMAN's field when it disagrees with the last line; never require the field.
-- **The play event** (the block `EVC`; PROTOCOL §12.3; the plan's part C). A person's play is read from `play` beside its line, once, and believed over
-  it: one record an action (`_evA`); a card's effect out of the library; a No for what it names (`_evNo`); a reader of ours gets the facts
-  (`_evHear`). What it changes is kept (`_evMarks`) for an Undo or a cancel. Without the field the line is read, for good. Of a bot's event: the
-  ids, whose votes. Every play of ours has its event, made from what the bot does, not out of its sentence: a card's in `_emitPlay`
-  (`_evNow`: its line goes first), an end's in `_evEnd`; one without a line rides on the next (`_evLater`). The bench: `test-play-event.js`.
+- **The play event** (block `EVC`; PROTOCOL §12.3; planning's part C, §8). A person's play is read from `play` beside its line, once, and believed
+  over it: one record an action (`_evA`), a No for what it names, the facts to a reader of ours (`_evHear`). What their card does at our board is
+  done once: where both say 7 by their page's `ctrl` and pay lines and, for the rest, `_evPart`; else by us. What it changes is kept
+  (`_evMarks`) for an Undo or a cancel. Without the field the line is read. Of a bot's event: the ids, whose votes. Every play of ours has its
+  event (`_emitPlay`, `_evEnd`); one without a line rides on the next.
 ### Combat
 - **The combat handshake rule.** [R-28, R-29; L-34, L-35, L-55] Every combat EVENT the opposing bot must know (a maneuver, a press, Immortal Grapple,
   Carrion Crows, my strike, my taken line) is a frozen LINE on the log tier (`note()`), and `_parseCombatNarration` reads it from
