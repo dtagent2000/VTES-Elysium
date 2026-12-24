@@ -1,13 +1,14 @@
-# BOARD — the open asks (23 Dec 2026, v0.7.4). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (24 Dec 2026, v0.7.5). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
-- **The bots read the card file** (`cards/`, `elysium-cards.json`): a kind of line at a time, first what lies in play; what today's readers do right stays
-  right (their rows and the V5 series before and after: that stands in for the old file written out of the new, part A §8). *Done when* the last key of
-  the old library that the file says is gone, and the old file with it.
+- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 242 that it could play only in part, 1,749 uses in tournament decks since 2015; first The Erciyes Fragments, Ossian, The Uncoiling, Fear
+  of Mekhet. And some 220 lines of vampires that have to happen and do not. *Done when* each is carried out, or ruled to stay in the hand.
+- **What has no model**: the prisci's shared block, counters by name and owner, blood hunts, one action directed at several Methuselahs. *Done when* each has one, or its reason.
+- **The old library's hand entries** (297 cards, 90 vampires): the finders and planners read them beside the file; 1,366 of their facts it says too. *Done when* the last key that the file says is gone, and the old file with it.
 - **What the file says in words**: 405 lines on 322 cards (`rest` 204, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
   word, or is ruled to stay a question to the player.
 - **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8). About half the card's
