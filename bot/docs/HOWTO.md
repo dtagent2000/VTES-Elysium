@@ -130,14 +130,15 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   cardfx-sharing.js` reports on the compiled library (compile first); `test-cardfx.js` is the gate; its header lists what it does
   not guard.
 - **The card file** (`cards/`; planning/SPEC-A-cards.md, sections 6 and 7) — `elysium-cards.json` / `.js` is MADE, never edited: `node
-  cards/build.js`. A card that has been read stands in `cards/settled.json` as its reader left it, with his reasons; any other is made of
+  cards/build.js`. It holds the cards that have been read, as their reader left them in `cards/settled.json`, with his reasons
+  (the build adds two check numbers to each, `k` and `e`, and raises `read` in `cards/pins.json`). Any other card is not in the file; its sheet is made of
   two readings (`cards/text.js`: the rules file's functions on KRCG's text; `cards/defs.js` with the tables beside it: zero-vtes's
-  exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE the repository that `tools/setup.sh` makes). `--card NAME` prints one card, `--check` is the gate (the same bytes; CI), `--moved` what both
+  exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE the repository that `tools/setup.sh` makes). `--card NAME` prints one card, `--check` is the gate (the same bytes; CI; what KRCG alone has changed is named and no failure), `--moved` what both
   readings now say otherwise about a card that was read, `--against text|defs` one reading against the cards that were (the measure
   of a changed pattern; the rules file's patterns are main's: a case that fails, as a handoff). To read cards: `node cards/read.js --sheet
-  --out DIR [--only WAVE] [--what unread|open|moved|sample]` writes lots for a reader who wrote none of the readings (`bot-card-reader`,
-  HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A wrong card is corrected the same way, with the
-  card's sentence or a ruling as the reason. A new pin is a request of its own.
+  --out DIR [--only WAVE] [--what unread|open|moved|changed|sample]` writes lots for a reader who wrote none of the readings (`bot-card-reader`,
+  HARNESS), `--take LOT ANSWERS --by WHO --on DATE` puts the answers into the list. A wrong card is corrected with `--mend ANSWERS --by WHO --on DATE`, the
+  card's sentence or a ruling as the reason, and a new build. A new pin is a request of its own.
 - **The library from the card file** — `node cardfx-compile.js` (`cardfx-file.js --card NAME | --left`), then the card gates.
   `node gen-line-count.js [--crypt]`: which lines the bots act on.
 - **Does a change help?** — `python3 tools/coin-bench.py run DIR --variants FILE --factors a,b,c`: every bot of every match has each change
