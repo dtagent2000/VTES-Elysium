@@ -32,7 +32,7 @@ until then.
 | `{event}` | the play event (part C): a person's play comes as facts and not as a sentence | 40, then 11 |
 | `{relay}` | the relay's table of messages (part D) | 1 |
 | `{rule n}` | row n of the shared rulebook (part B) | 8 |
-| `{bot}` | our own code: waits for nobody | 14, then 13 |
+| `{bot}` | our own code: waits for nobody | 14, then 13, then 14 |
 | `{choice}` | a judgement: a design to the owner, a prediction, a measure (D-87) | 19 |
 | `{owner}` | the owner's word (O-15) | 1 |
 | `{test}` | a test, a gate or a trace | 7 |
@@ -129,6 +129,9 @@ is a handoff first. Bot-to-bot gaps are marked.
   a bounce, a vote card and the price, and an action whose card is cancelled while its block question is open. Not a combat card; not what ends or cancels something else (Obedience, Change of Target,
   Delaying Tactics, an abstain), nor what comes after an action or a referendum; nor the cancelled block of another *bot's* minion. The bot says so (`refuse`, `too-late`, and in the chat). An Undo puts
   back what the play had changed, not what the bot has done on the strength of it. [the event's review, 23 Dec] · human · the bot waits for a word before it goes on, as at its masters (`_asPlayed`). {bot}
+- **4.38 What a person's card does at a bot's board later than it is played, or for a while** — beside a page that says step 7 (client v2.7.8) the bot does its part as the card counts (`_evPart`), and no later moment: a
+  random discard each round (Fear of the Void Below [DAI]); a lock and a stun counter when the combat is over (Kiss of Cathari). A hand that is open for a turn or a combat is shown once; a card that is taken for a while the bot
+  asks back in words; a bid (Malkavian Time Auction) is the table's to say. [24 Dec, all 483 lines with a part for the bot tried] · human · marks at the round, at the combat's end and at the turn's, as the bot's own riders have. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).

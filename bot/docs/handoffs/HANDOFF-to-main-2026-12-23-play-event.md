@@ -1,9 +1,37 @@
-# Handoff to main — the bots read and write the play event (23 Dec 2026)
+# Handoff to main — the bots read and write the play event (23 Dec 2026; section 1 on 24 Dec, beside client v2.7.8)
 
-Answers `client/docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md` and `planning/SPEC-C-play.md`. A bot says `play: 6` in `create` and in every `join`. Nothing here has to be read before it
-ships: without the field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (28 of 40 entries whole, seven in part); the bench is `bot/test-play-event.js`.
+Answers `client/docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md` and `planning/SPEC-C-play.md`. In `create` and in every `join` a bot says `play: 7` when it has the card file, else 6. Without the
+field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (28 of 40 entries whole, seven in part); the bench is `bot/test-play-event.js`.
 
 ## 1. What a bot does with a person's play now
+**Who carries out what a person's card says at a bot's board.** From client v2.7.8 your page does it, and each thing is done once. "Your player" is somebody at the table who is told, or who sees it, and puts it right.
+
+| what the card does there | a page that says 6 or less | a page that says 7, and a bot that does |
+|---|---|---|
+| pool it takes by an action of the card file | the bot, at *It resolves*; nobody is asked | your line `CARD: NAME burns N pool.` |
+| pool, by a card that no file has, or a number that only its player knows | the bot asks, and burns what it was told | the same; your line asks for what is left of it |
+| blood, life, a lock, torpor, burning: by an action the bots' library knows, a master that locks (Misdirection) | the bot | your `ctrl` |
+| ... by any other card of the file | your player | your `ctrl` |
+| what a card in play does as it is used, or by the action it gives (`m`; client v2.7.5) | your `ctrl` and your line; the rest your player | the same; the rest is the bot's |
+| a card that is taken (Graverobbing, Entrancement), a stun, a puppet's string | the bot | the bot |
+| pool it gains; cards it discards, draws or shows; a counter with a name; the Edge; a card that changes hands, or leaves for the uncontrolled region, the crypt or the game; cards off the top of its library or crypt | your player | the bot, from the event |
+| the pool of a referendum | every bot its own, by the terms | the same |
+| what else a referendum does; what it leaves to the bot's Methuselah to choose | your player | your `ctrl` for the first two lists of section 8, else the bot; the choice is the bot's |
+| a rescue of its vampire, a diablerie | your `ctrl` | your `ctrl` |
+| a card of its own whose text lets a minion burn or steal it | the bot, by the line | the same |
+| Privileged Position | the bot; your line where the `use` has `m` | your line |
+| what counts later (Carrion Crows each round, Immortal Grapple, One With the Land, a toll and every other term, votes, Haven Uncovered, Priority Contract, Fame, a nightmare counter), Mirror Walk, Change of Target | the bot, in its own accounts | the same |
+| what a card in play does at its moment (`then` in the file) | the bot | the same |
+
+*When*: an action's part at the `over` that says `resolved`, and with it what a modifier or a reaction has waiting for the end; any other card's a beat after it is played, for somebody may cancel it. A bleed is successful at the amount that is left of it, and
+at whoever is bled in the end.
+*Undo*: each takes back its own. The bot reads `Undo. (CARD: NAME burns N pool.)` only from a player who is not the host; at one screen and from the host you set its pool. What was with your player it asks for, what has been seen, drawn, discarded or shuffled it cannot take back, and says so.
+*Nobody is asked* about a referendum, nor about an action whose line is in the file. An action at several Methuselahs is answered by each of them, whichever place it has in `tg`.
+
+**What this asks of the page:** hand every bot the card file before it joins (one that gets it later goes on at 6: your roster says 6 of it); see to it that `RULES.inplay.playTheirs` and our `EV_OWN` stay the same list (section 12 of the plan says where they
+differ); do not try to put a counter with a name on a bot's card by `ctrl`, for it has no word for the name.
+
+**And what is as it was:**
 - An action is one record from its card's line to its `over`. A directed card is a question at the bot it is aimed at, asked by what the card does; the block counter opens with `st`; nothing is asked twice.
 - A card counts for what it does: Mirror Walk, Change of Target, Haven Uncovered, Priority Contract, a steal, Yawp Court, a nightmare counter, One With the Land, Carrion Crows, a term by its minion's id, a Sudden
   Reversal at our master (`re`).
@@ -23,8 +51,7 @@ ships: without the field both halves go on as before. What it closed for us is i
   vampire that a cloak covers is answered the same way.
 - A bounce card at our bleed without your `act` at the new seat: the bot asks to whom, and resolves nothing meanwhile.
 - With no card in hand a person is still asked for a maneuver when their minion has one: in its own text, on a card in play, or from the card it acts or blocks with.
-- Read already from your v2.7.5: `theft`, by its line and at the copy that `tg` names; an `act` that names the card in play it comes from. Not carried out yet: a `use` at a card of ours, and `born`.
-  Our bench passes beside the page and the contract of v2.7.6 as beside v2.7.0's.
+- Read already from your v2.7.5: `theft`, by its line and at the copy that `tg` names; an `act` that names the card in play it comes from. Not read yet: `born`.
 
 ## 2. What we write, where it is more or other than the spec's words
 | what | how |
