@@ -16,7 +16,9 @@ Ett prov bar numret på ett utslag och påstod motsatsen. Den som inte kan anvä
 
 Ett fel till kom fram när det som var kvar vägdes. En allierad som spelar On the Qui Vive låser inte upp i sin nästa upplåsningsfas. Sidan sade det när kortet spelades, och en runda senare låste den upp den allierade ändå. Nu skrivs det på kortet, där alla ser det, och fasen läser det och tar bort det.
 
-Kvar: kort som spelas ur en hög under ett annat kort eller ur askhögen, priset för en press och för att läka, som sägs men inte tas, och det som ett spelat kort hindrar en stund, som sägs med kortets egna ord. Sju rader i kortfilen tar betalt för en räddning av den egna vampyren, fast utslaget säger att en sådan handling inte är riktad mot honom.
+Kvar: kort som spelas ur en hög under ett annat kort eller ur askhögen, priset för en press och för att läka, som sägs men inte tas, och det som ett spelat kort hindrar en stund, som sägs med kortets egna ord. Sju rader i kortfilen tog betalt för en räddning av den egna vampyren, fast utslaget säger att en sådan handling inte är riktad mot honom; det är rättat i botens nästa kortfil.
+
+Till sist möttes de två halvorna, det som kort i spel hindrar och det som ett spelat kort gör, ovanpå linjen som inte tappar något (v2.7.8). Tre saker fick de göra upp om. Det som ett kort säger om någon annans minion gör den sida som har minionen, för ingen kan skriva på en annans bord: raden säger att den inte låser upp, och sidan som hör det om sin egen skriver det på kortet. En sida som kommer tillbaka får omgången berättad för sig en gång till, och då får inget betalas igen, så villkoren och slaget som redan är passerade räknas som betalda. Och ett kort på handen är ett Gehenna-kort när dess text säger det.
 
 ## [KORTET GÖR DET DET SÄGER] (23 och 24 december 2026, klient v2.7.9, regelfilen 1.6.0)
 
