@@ -29,8 +29,8 @@ at whoever is bled in the end.
 *Undo*: each takes back its own. The bot reads `Undo. (CARD: NAME burns N pool.)` only from a player who is not the host; at one screen and from the host you set its pool. What was with your player it asks for, what has been seen, drawn, discarded or shuffled it cannot take back, and says so.
 *Nobody is asked* about a referendum, nor about an action whose line is in the file. An action at several Methuselahs is answered by each of them, whichever place it has in `tg`.
 
-**What this asks of the page:** hand every bot the card file before it joins (one that gets it later goes on at 6: your roster says 6 of it); see to it that `RULES.inplay.playTheirs` and our `EV_OWN` stay the same list (section 12 of the plan says where they
-differ); do not try to put a counter with a name on a bot's card by `ctrl`, for it has no word for the name.
+**What this asks of the page:** to hand every bot the card file before it joins, as v2.7.8 does (one that gets it later goes on at 6: your roster says 6 of it); to see to it that `RULES.inplay.playTheirs` and our `EV_OWN` stay the same list (section 12 of the plan says where they
+differ); and to put no counter with a name on a bot's card by `ctrl`, for that has no word for the name.
 
 **And what is as it was:**
 - An action is one record from its card's line to its `over`. A directed card is a question at the bot it is aimed at, asked by what the card does; the block counter opens with `st`; nothing is asked twice.

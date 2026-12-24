@@ -157,7 +157,7 @@ in full pays what it can and has no effect (`short`) [LSJ 20090224] [ANK 2021012
    *An Undo:* each takes back what it has done. What went by `ctrl` the page asks back by `ctrl`. A pool line it takes back in its own words, `Undo. (CARD: NAME burns N pool.)`: at one screen, and
    where its player is the host, it sets the bot's pool as well, and the bot leaves that line alone; from any other player a bot that says 7 has its pool back on that line. The bot takes back its share on the `undo` that names the play, or the `over`.
 
-   The promise takes the card file and the page's helpers. A page without them says 6 (beside a server that does not have the file, or with the bookkeeping switched off).
+   The promise takes the card file and the page's helpers. A page without them says 6 (beside a server that does not have the file, or with the bookkeeping switched off). A bot needs the file too: the page that makes it hands it over (option `cards`) before the bot sits down.
 
 Each step ships with the client's suite holding one play of each kind against its line, and with the canary's examples doubled: the line, and the field beside it. The
 bots read a step when it is on `main`; until then nothing changes for them.
