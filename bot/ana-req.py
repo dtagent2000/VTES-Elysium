@@ -79,6 +79,7 @@ def audit_rows(rows, lib, crypt, out):
         elif t in ('play', 'through', 'blocked') and d.get('card') and d.get('vamp'):
             e = lib.get(d['card']); who = bare(d['vamp'])
             if t != 'play' and not (e and action_card(e, d)): continue
+            if t == 'play' and str(d.get('window') or '').endswith('-ip'): continue   # a use of a card in play: its requirement was for playing it
             if not e and bare(d['card']) in crypt: continue   # a vampire's own text, used as a card is: nobody else could
             if not e: out['unknown'][d['card']] += 1; continue
             if who not in crypt: out['other'] += 1; continue
@@ -119,7 +120,8 @@ def self_test():
          (run(A('Edict', 'Bo', 'political')), 0, 'called by a titled vampire of the sect'), (run(A('Edict', 'Ann', 'political')), 1, 'planted: called by another'), (run(A('Raid', 'Ann')), 1, 'planted: an action card without the discipline'),
          (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action'),
          (run(P('Wing', 'Cy')), 0, 'Flight has no levels'), (run(P('Wing', 'Ann')), 1, 'planted: no Flight'), (run(P('Shut', 'Ann')), 1, 'planted: a level that the library closes'), (run(P('Watch', 'Cy')), 0, 'the trait'), (run(P('Watch', 'Ann')), 1, 'planted: not the trait'), (run(P('Own', 'Bo')), 0, 'its level asks a prince'), (run(P('Own', 'Cy')), 1, 'planted: the level asks a prince'),
-         (run(A('Bowl', 'Ann', 'equip')), 0, "'the bearer with Auspex gets': no requirement"), (run(A('Doll', 'Ann', 'equip')), 1, 'planted: an equipment that asks a discipline')]
+         (run(A('Bowl', 'Ann', 'equip')), 0, "'the bearer with Auspex gets': no requirement"), (run(A('Doll', 'Ann', 'equip')), 1, 'planted: an equipment that asks a discipline'),
+         (run(('play', {'card': 'Domain', 'vamp': 'Ann', 'window': 'stealth-ip'})), 0, 'a use of a card in play is no play of it (Camarilla Conclave)'), (run(('play', {'card': 'Domain', 'vamp': 'Ann', 'window': 'mod-votes'})), 1, 'planted: the same card from the hand')]
     bad = [m for g, w, m in T if g != w]
     print('ana-req --self-test: %d of %d checks passed%s' % (len(T) - len(bad), len(T), ''.join('\n  FAIL ' + m for m in bad))); return 1 if bad else 0
 

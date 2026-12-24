@@ -26,7 +26,8 @@ def audit(S):   # one series directory -> its counts (C2: importable, ana-gates.
                 a=prev[-1]; diff=r['data']['n']-(a['data']['final'] if 'final' in a['data'] else a['data'].get('n',0))   # v0.6.203: 'through' is emitted at the resolution and carries `final` (what lands); older traces compare the announced n
                 mods=[p for p in plays if p['bot']==a['bot'] and a['t']-3000<=p['t']<=r['t']]
                 red=[p for p in plays if p['bot']==r['bot'] and p['data'].get('window')=='react-reduce' and a['t']-8000<=p['t']<=r['t']]   # v0.6.200: the target's own reduction (Protected District / Telepathic Misdirection class) -- honoured since R1, so a smaller hit is the rule working
-                R['1 bleed: equal' if diff==0 else ('1 bleed: more, actor modifiers' if diff>0 and mods else ('1 bleed: MORE, UNEXPLAINED' if diff>0 else ('1 bleed: less, target reduced' if red else '1 bleed: LESS, UNEXPLAINED')))]+=1
+                cap=[p for p in rows if p['bot']==r['bot'] and p['type']=='ip' and p['data'].get('what')=='ceiling' and p['data'].get('n')==r['data']['n'] and a['t']-8000<=p['t']<=r['t']]   # a card limits the pool that I burn to a bleed (Protected Resources): the bleed is what it was
+                R['1 bleed: equal' if diff==0 else ('1 bleed: more, actor modifiers' if diff>0 and mods else ('1 bleed: MORE, UNEXPLAINED' if diff>0 else ('1 bleed: less, target reduced' if red else '1 bleed: less, a ceiling on the pool' if cap else '1 bleed: LESS, UNEXPLAINED')))]+=1
         seats=len({r['bot'] for r in rows if r['type']=='manifest'}); oust_t={}   # C2 (11 Nov 2026): the game ends at the oust that leaves one Methuselah
         for r in rows:
             if r['type']=='ousted' and r['bot'] not in oust_t: oust_t[r['bot']]=r['t']
