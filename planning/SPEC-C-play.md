@@ -282,3 +282,16 @@ Each of these is the smallest change that keeps what the section meant. The bot 
 18. **How far the relay knows a hidden card**: by its `cid`, on the board of the `seat` that a target names, on every board when it names none, on the sender's own for `by` and `card`. A `by` or a `card` without a `cid` is looked up by its name, on
     the sender's own copy of their board, unless another card of that name lies there in the open. A target's name goes with its `cid` or not at all: were it compared with somebody else's hidden cards, the answer would tell the sender whether the
     guess was right. A card that lies on no board yet nobody but its player can know. That is why a play face down has no field at all (section 2), and it is the writer's to see to.
+
+## 12. Step 7 from the bots' side (24 December, the bot half: bot v0.7.5)
+Who does what, play by play, at a page of 6 and at one of 7, is in `bot/docs/handoffs/HANDOFF-to-main-2026-12-23-play-event.md`, section 1. What it adds to section 8:
+
+1. **A bot says 7 when it has the card file as it sits down, else 6**, and goes by what the roster says of it. A file that comes later gives it no part that its player has been told to do.
+2. **The third list is in both halves**: `RULES.inplay.playTheirs` and the bot's `EV_OWN`. A change in one is a change in the other. Today ours has three things more, for no `ctrl` says them either: cards that go off the top
+   of the bot's library or crypt to its ash heap; its uncontrolled cards that go back to its crypt; and a card of its own, in play, in torpor or in its ash heap, that the file `put`s on the player's side. Yours has one more, `control` with
+   `of: 'votes'` (Kindred Coercion): a bot hands over no votes, so that is still for your player to read.
+3. **What a passed referendum leaves to the bot's Methuselah** she chooses, says in a line, and pays or burns herself (Auto-da-fé, Kindred Segregation, Might of the Camarilla, Reinforcements).
+   **What a card leaves to its player and no event says** the bot asks for where nobody else can do it: a minion of its own that your player may take for the corruption counters on it (Corruption, Venenation). A *Yes* in the chat or by the phrase, and it hands the minion over.
+4. **A target list ends at four.** For a card that takes a fixed number and more (Trochomancy: thirteen or seven cards of an ash heap; Shroud of Decay [OBL]: seven) the bot takes those that are named, chooses the rest as its player would, and says which.
+5. **What hangs on something that the bot cannot see** it says in the chat, and does nothing. So it does with an Undo of what cannot come back: a hand that was shown, cards that were drawn, discarded or shuffled away. A card of its own that is with somebody else it asks for.
+6. **Not done by anybody yet**: a hand that is open for a turn or a combat is shown once; a card that is taken for a while is asked back in words; a minion of the bot's that a *modifier* lets its player choose after the action is named by no event (Weigh the Heart [AUS][SER]); Kiss of Cathari, Fear of the Void Below [DAI] and Malkavian Time Auction are the player's to say.
