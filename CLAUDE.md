@@ -12,10 +12,10 @@ Two sister projects, one repository. Conversation in Swedish; code and docs in E
 ## The one rule
 **Each half consumes the other's releases and never edits the other's files.**
 - `bot/` never touches `client/` or the client/server files at the root. The copies of `elysium-server.js`,
-  `ELYSIUM-PROTOCOL.md`, `elysium-vtes-bord.html` and `elysium-hotseat-bots-plan.md` inside `bot/` are READ-ONLY
-  release copies kept beside the bot because the arena spawns the server, the canary pins the client's grammar and
-  the hotseat gate drives the real `hotBridge`. Refresh them by copying a release in — never patch them.
-- `client/` never touches `bot/`. It consumes the bot bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`,
+  `ELYSIUM-PROTOCOL.md`, `elysium-vtes-bord.html`, `elysium-rules.js` and `elysium-hotseat-bots-plan.md` inside `bot/` are READ-ONLY
+  release copies kept beside the bot because the arena spawns the server, the canary pins the client's grammar, the card file's
+  generator reads the texts with the rules file and the hotseat gate drives the real `hotBridge`. Refresh them by copying a release in — never patch them.
+- `client/` never touches `bot/`. It consumes the bot bundle (`elysium-bot.js`, `elysium-cardfx.json/.js`, `elysium-cards.json/.js`,
   `elysium-twd-profile.json/.js`, `elysium-twd-archetypes.json/.js`, `START-HERE-BOTS.html`) as a release.
 - A change that needs both sides: the contract (protocol / server / client) ships first, the bot consumes it in the
   next round — or the bot ships first when the change is backward compatible. Never both sides in one round.
@@ -50,7 +50,7 @@ Third-party data is never committed or hosted here; each session fetches it from
   https://static.krcg.org/data/v5/expansions.json && node krcg-v5.js` (all three ignored). The client reads the same dump at
   run time.
 - zero-vtes (Lionel Panhaleux's engine, MIT) is a development-time reference for card readings (spec-card-sweep §5):
-  cloned OUTSIDE the repository for `bot/gen-review-sheet.js` (HOWTO). Its engine is never used at run time, and neither its code
+  cloned OUTSIDE the repository for `bot/cards/` (HOWTO, "The card file"). Its engine is never used at run time, and neither its code
   nor its raw export is in git. Facts generated from its exported definitions may ship in our own card file, with its MIT notice
   and a credit (`planning/PLAN-one-engine.md`, sections 4.2 and 8).
 - The TWDA (VEKN's Tournament Winning Deck Archive) is an input to `bot/twd-profile.py` / `bot/twd-archetypes.py` only,

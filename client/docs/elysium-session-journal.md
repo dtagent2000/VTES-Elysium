@@ -2,7 +2,7 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
-## [KORTET GÖR DET DET SÄGER] (23 och 24 december 2026, klient v2.7.8, regelfilen 1.5.0)
+## [KORTET GÖR DET DET SÄGER] (23 och 24 december 2026, klient v2.7.9, regelfilen 1.6.0)
 
 Ett kort från handen betalades, lades på rätt plats och räknades, och resten av det som stod på det fick spelaren göra själv. Kortfilen säger rad för rad vad varje kort gör, så nu går den raden samma väg som ett kort i spel, minus det som sidan redan gjorde. En enda tabell avgör vems ett ord är, så att inget görs två gånger och inget faller mellan stolarna.
 
@@ -25,6 +25,28 @@ En lång körning i en riktig webbläsare hittade det som inget test hade: en ha
 Sent på kvällen kom det sista som fattades: sidan hade läst kortfilen för egen räkning och aldrig lämnat den vidare till de botar den själv skapar. Nu får varje bot den, vid ett gemensamt bord, i ett rum, när en ny tar över en plats och när ett sparat bord öppnas, och sidan väntar högst två sekunder på en fil som är på väg. Med en bot som gör sin egen del gick Condemn the Sins of the Father, Edge Vitiation, Brick Laying och Consignment to Duat rätt i webbläsaren, en gång var, och Ångra tog tillbaka allt. På vägen dit syntes att en handling mot flera av en och samma motståndares vampyrer hade utlysts mot ingen alls.
 
 Sist mättes hela kortpoolen om, och nu räknas ett kort som sagt bara när orden står på scenen. Då föll fjorton rader ut: orden från ett kort som spelas i någon annans tur, som Direct Intervention, sparades men syntes inte förrän nästa handling. Det är lagat. Siffrorna efteråt: 2562 verkningar gjorda, 1210 sagda, 18 frågade, 4 tysta, 0 fel och 100 som mätningen inte kan ställa upp.
+
+## [INGET FALLER EMELLAN] (24 december 2026, klient v2.7.8, srv-2.7.6, bot v0.7.3)
+
+W43 (nätets halva), W44, W46 och W47: vad som händer när linjen bryts, sidan laddas om, fliken dödas eller servern dör mitt i ett parti.
+
+**Mätt först, på main.** Riktiga sidor mot den riktiga servern, och ett brott vid vart tredje meddelande i fyra scener: 368 av 570 partier slutade fel. Ett kort som drogs försvann, ett kort som gavs bort låg på två bräden, Edge fick två ägare, poolen för en utslagen spelare kom aldrig.
+
+**En regel i stället för många lagningar.** Allt som går mellan en plats och resten av bordet är en händelse med ett nummer. Servern behåller den tills platsens egen kopia säger att den är med. Kopian plus de senare händelserna är platsen, vilken sida den än öppnas på. Det sidan ber om har också ett nummer och tas en gång, även om den frågar igen för att svaret försvann.
+
+**Skrivet först, sagt sedan.** Servern skriver varje begäran i en journal innan någon får svar, så en server som dödas har inte glömt något den har sagt.
+
+**Scenen är tillbaka** efter en omladdning, i en annan webbläsare och på en annan enhet, på det steg där de andra är, och ingen betalar två gånger. Det turen har använt (överföringar, masterhandlingen, kast) är som det var.
+
+**En linje som dött utan ett ord märks** efter 12 till 18 sekunder om man gjort något, annars efter knappt en minut, och tre sekunder efter att nätet eller fliken är tillbaka.
+
+**Gamla sidor och bottar** talar som förut med den nya servern, och en ny sida talar som förut med en gammal server.
+
+**Granskningen.** Två granskare som inte byggt något av det, en i taget. Den första spelade runt 1 900 slumpade partier med avbrott och fann 17 fel, fyra att laga före släpp. Alla var borta i den andra titten, med samma skript och frön. Den andra granskade fogen mot v2.7.5 till v2.7.7 och sade nej en gång till: efter F5 krävdes en betald kostnad igen, en värds beslut från en död linje stängde bordet minuter senare, en handling från ett kort i spel tappade sin effekt efter en krasch, och ett betalt blockförsök kostade igen. Lagat, och provat med skripten som visade felen. Slumpade partier i det läge den såg: 6 av 210 fel, alla sex en server som dödats med full disk, vilket är dokumenterat. Med v2.7.7 går 25 av 40 fel.
+
+**Grindar:** client 1266/0 med bot v0.7.4 och kortfilen bredvid (v2.7.7 mot den 1256/10), `test-loopback.js` 188/0, även med två brott per parti (v2.7.7 / srv-2.7.5 mot den 114/74), core 10/0, rules 1256/0, dispatch 214/0 (srv-2.7.5 mot den 190/24), protocol 8/0, canary 580/0, endpoint 73/0, served-check 55/0, fuzzen och `html-gate` med sina kontroller, säkerhetskartans tabeller, soak `--control`, inbäddningarna, B1 byte för byte, namnskanningen. Uppgraderingen från det som ligger ute och vägen tillbaka är spelade mitt i ett parti.
+
+**Osäkert.** Full disk och dödad server på samma gång ger bordet som det var vid senaste skrivningen. En bot hör inte vad som sades medan dess linje var död. En sida som dör i samma ögonblick som man trycker kan tappa trycket. Inte provat: Firefox, Safari, en riktig telefon, riktiga nät, ett parti mellan människor. På tavlan: W75 till W80.
 
 ## [VÄRDSKAPET GÅR VIDARE] (23 december 2026, klient v2.7.7, srv-2.7.5, regelmotorn 1.5.0, bot v0.7.3)
 

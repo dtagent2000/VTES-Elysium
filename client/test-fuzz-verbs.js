@@ -111,7 +111,7 @@ const J = o => JSON.stringify(o);
 /* two records say the same when only what is empty in both is written in another way: a field that is not there, null, 0, '' and [] all say nothing. What was something and is nothing now is still lost */
 const full = x => { if(Array.isArray(x)) return x.map(full); if(!x || typeof x !== 'object') return x; const o = {}; for(const k of Object.keys(x)){ const v = full(x[k]); if(v && (typeof v !== 'object' || Object.keys(v).length)) o[k] = v; } return o; };
 const alike = (a, b) => a === b || [a, b].map(t => t.split('\n').filter(Boolean).map(l => J(full(JSON.parse(l)))).join('\n')).every((t, i, L) => t === L[0]);
-const LATER = new Set(['said', 'saidCut', 'seqs', 'kept', 'keptCut', 'redo', 'asked', 'copyN', 'copyBy']);   // what a server that numbers its messages has put aside for a page that is away: that page is told, only later
+const LATER = new Set(['said', 'saidCut', 'seqs', 'kept', 'keptCut', 'redo', 'asked', 'copyN', 'copyBy', 'edgeAt', 'edgeN', 'edgeBy']);   // what a server that numbers its messages has put aside for a page that is away: that page is told, only later. And its account of who has the Edge, which the boards show
 const now0 = j => j && j.split('\n').filter(Boolean).map(l => J(JSON.parse(l, (k, v) => LATER.has(k) ? undefined : v))).join('\n');
 const GOES = new Set(['players', 'watchers', 'sock', 'last', 'line', 'off', 'gone', 'here', 'hostNoted', 'handNew', 'num', 'from', 'wait', 'seq', 'took', 'tell']);   // what may be another thing after a restart: who is there, on which line and what was agreed on that line; since when a seat waits for its player, and whether the table has been told of it; a hand that came less than a second ago. A new field that may go is named here
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -148,7 +148,7 @@ const PILE = 250;                                                     // and the
 const nobody = () => ({ all: [] });
 const int = v => { try{ return v | 0; }catch(e){ return 0; } };         // some of what is sent cannot be made a number, or a word
 const seatOnly = (k, f) => m => ({ all: [], to: [[int(m[k]), f ? f(m) : m]] });
-const hands = m => m.to === 'all' ? { all: [m.cards] } : { all: [m.pub], to: [[int(m.to), m.cards]] };
+const hands = m => m.to === 'all' ? { all: [], there: [m.cards] } : { all: [m.pub], to: [[int(m.to), m.cards]] };
 const faceUp = o => (o && typeof o === 'object' && !Array.isArray(o)) ? (o.faceDown ? Object.assign({}, o, { name: 0 }) : o) : o;
 const TELLS = {
   create: nobody, join: nobody, hello: nobody, deck: nobody, redeal: nobody, start: nobody, draw: nobody, drawCrypt: nobody, pileTop: nobody, pileReturn: nobody, shufPile: nobody, browse: nobody, pileTake: nobody,
@@ -156,6 +156,8 @@ const TELLS = {
   board(m){ const p = m.pub; if(!p || typeof p !== 'object') return { all: [] }; const q = {}; for(const k of Object.keys(p)) if(k !== 'deckName' && k !== 'cards') q[k + '_'] = p[k];
     return { all: [q, Array.isArray(p.cards) ? p.cards.filter(c => c && OPEN.includes(c.zone)).map(faceUp) : 0] }; },
   revealHand: hands, openHand: hands, logTo: seatOnly('toSeat', m => m.html), give: seatOnly('seat'), recall: seatOnly('seat'), recalled: seatOnly('seat'), ctrl: seatOnly('seat'), edgePass: seatOnly('toSeat'),
+  chat: m => ({ all: [], there: [m.msg] }),
+  back(m){ const L = (Array.isArray(m.list) ? m.list : []).map(q => tells(q || {})), of = k => [].concat(...L.map(x => x[k] || [])); return { all: of('all'), there: of('there'), to: of('to') }; },                    // srv-2.7.3: what it had asked for, once more
   fx: m => ({ all: [Object.assign({}, m, { card: m.kind === 'flip' && m.reveal === false ? m.card : faceUp(m.card), target: faceUp(m.target), actor: faceUp(m.actor) })] })
 };
 
@@ -239,7 +241,7 @@ class World {
   /* what each seat's page is told when it comes back, but for what a restart does change: the line's number, the age of a board, who is here */
   hears(){
     const S = this.S, out = new Map(); if(!S.joinReply) return out;
-    for(const [name, r] of S.rooms) r.players.forEach((p, i) => { if(p.vacant) return; const L = [], was = p.line, sock = { destroyed: false, writable: true, writableLength: 0, on(){}, once(){}, end(){}, destroy(){}, write(b){ frames(b, (op, t) => { if(op === 1) L.push(JSON.parse(t)); }); return true; } }; try{ S.joinReply(sock, r, p); }catch(e){ this.fault('throw', 'an answer to a join threw: ' + (e && e.stack || e)); } p.line = was;
+    for(const [name, r] of S.rooms) r.players.forEach((p, i) => { if(p.vacant) return; const L = [], was = { line: p.line, came: p.came, copyN: p.copyN, uid: p.uid }, sock = { destroyed: false, writable: true, writableLength: 0, on(){}, once(){}, end(){}, destroy(){}, write(b){ frames(b, (op, t) => { if(op === 1) L.push(JSON.parse(t)); }); return true; } }; try{ S.joinReply(sock, r, p); }catch(e){ this.fault('throw', 'an answer to a join threw: ' + (e && e.stack || e)); } Object.assign(p, was);
       out.set(name + ', seat ' + (i + 1), L.map(m => { const o = full(m); delete o.line; delete o.myPubAge; delete o.watchers; (o.players || []).forEach(q => { delete q.online; delete q.off; }); return J(o); }).join('\n')); });
     return out;
   }
@@ -300,7 +302,7 @@ class World {
     if(!m) return; const tell = (map, n, who) => { let s = map.get(n); if(!s) map.set(n, s = new Set()); s.add(who); };
     const me = this.person(c, sender.room, sender.player, sender.wname); for(const n of said(m)){ tell(this.told, n, 'c' + c.i); if(me) tell(this.told, n, me); }   // whoever says a name knows it
     if(refused || !sender.room) return; const R = sender.room, key = R.name, L = tells(m);      // a room by its exact name: “Night” and “night” are two
-    for(const n of said(L.all)) tell(this.open, n, key);
+    for(const n of said(L.all)) tell(this.open, n, key); const T = [...said(L.there || [])]; if(T.length) for(const q of [...R.players.filter(q => !q.vacant), ...(R.watchers || [])]) for(const n of T) tell(this.told, n, key + '|' + q.name.toLowerCase());                     // srv-2.7.3: shown or said to everybody who is there: not to whoever comes later
     for(const [seat, what] of L.to || []){ const P = (was.get(R.name) || {}).P || R.players, q = P[seat - 1]; if(q) for(const n of said(what)) tell(this.told, n, this.person(null, R, q)); }
   }
   holds(p, n){                                                        // the seat this card belongs to: its deck, or a card its player has put among its own (a stolen one in the library, on the board, in the sealed hand)
@@ -351,7 +353,7 @@ class World {
     const clean = s => { try{ return this.S.cleanCard(s); }catch(e){ return ''; } }, list = L => Array.isArray(L) ? L : [];
     for(const [n, a] of now){ const b = was.get(n); if(!b || b.r !== a.r || (b.f.on && !a.r.started)) continue;   // back in its lobby: the match is over, and its piles are put away
       a.P.forEach((p, i) => {
-        const h = b.P.indexOf(p); if(h < 0) return; const G1 = G.filter(g => g.player === p && /^(drew|revealed|dealt)$/.test(g.m.t)), same = b.mine[h] === a.mine[i]; if(same && this.verb === 'shufPile' && c && m && c.conn.player === p && a.piles[i] && G.some(g => g.c === c && g.m.t === 'pileN') && new Set(a.piles[i][m.pile === 'crypt' ? 1 : 0]).size > 9) this.fault('piles', 'shufPile left the pile of ' + p.name + ' as it lay'); if(same && !G1.length) return;   // one that is handed over and stays in the pile is there twice
+        const h = b.P.indexOf(p); if(h < 0) return; const G1 = G.filter(g => g.player === p && /^(drew|revealed|dealt)$/.test(g.m.t)).concat(p.num && (!p.sock || p.wait) ? (p.kept || []).filter(e => /^(drew|revealed|dealt)$/.test(e.m.t) && !b.json.includes('"n":' + e.n + ',')).map(e => ({ c: null, player: p, m: e.m })) : []), same = b.mine[h] === a.mine[i]; if(same && this.verb === 'shufPile' && c && m && c.conn.player === p && a.piles[i] && G.some(g => g.c === c && g.m.t === 'pileN') && new Set(a.piles[i][m.pile === 'crypt' ? 1 : 0]).size > 9) this.fault('piles', 'shufPile left the pile of ' + p.name + ' as it lay'); if(same && !G1.length) return;   // one that is handed over and stays in the pile is there twice
         const mine = c && m && c.conn.player === p, verb = this.verb;
         const bare = t => t.replace(/(\\*"pool\\*":)-?\d+/g, '$1#'), open = verb === 'hostSetPool' && !!p.vacant && !same && bare(b.mine[h]) === bare(a.mine[i]);   // srv-2.7.2: nobody sits there to take the pool off, so the host's word goes into the board that is kept for the seat: its pool, and nothing else
         if(!mine && verb !== 'start' && !same && !open) this.fault('piles', verb + ' changed what belongs to another seat (' + p.name + '): ' + differ(b.mine[h], a.mine[i]));
@@ -387,7 +389,7 @@ class World {
     if(!sender.host && !TOUCH.has(m.t)) f.P.forEach(q => { if(q.p !== sender.player && rec(q.p) !== q.rec && R.players.includes(q.p)) this.fault('piles', this.verb + ' changed another seat: ' + differ(q.rec, rec(q.p))); });
     if(m.t !== 'mute' && m.t !== 'promote') f.P.forEach(q => { if(R.players.includes(q.p) && !!q.p.muted !== q.quiet) this.fault('gate', this.verb + (q.quiet ? ' took the mute off ' : ' muted ') + q.p.name); });
     if(m.t === 'tally' && R.tally && R.tally.duel) for(const [k, d] of Object.entries(R.tally.duel)) if(+k !== seat && J(d) !== f.duel[k]) this.fault('voice', 'tally from seat ' + seat + ' has put seat ' + k + ' into the fight as ' + J(d));
-    const name = seat ? sender.player.name : '\u{1F441} ' + sender.wname; for(const { m: o } of G) if(o.t === m.t || o.t === 'ledgerLive' && m.t === 'board'){
+    const name = seat ? sender.player.name : '\u{1F441} ' + sender.wname; for(const { m: o } of G) if(o.t === m.t || o.t === 'ledgerLive' && m.t === 'board'){ const q = o.t === 'board' && o.seat !== seat && R.players[o.seat - 1]; if(q && q.name === o.who && J(o.pub) === J(this.S.shownOf(R, q))) continue;   // srv-2.7.6: another seat as it stands, for the Edge that somebody says they have has left it
       for(const k of ['who', 'from', 'fromName', 'name']) if(typeof o[k] === 'string' && o[k] !== name && (k !== 'name' || o.t === 'ledgerLive')) this.fault('voice', this.verb + ' from ' + name + ' is told as ' + o[k] + '\u2019s');
       for(const k of ['bySeat', 'fromSeat', 'seat']) if(seat && typeof o[k] === 'number' && o[k] !== seat && (k !== 'seat' || /^(board|say|fx|ledgerLive)$/.test(o.t))) this.fault('voice', this.verb + ' from seat ' + seat + ' is told as seat ' + o[k] + '\u2019s'); }
   }
@@ -588,7 +590,7 @@ async function overSockets(seed, secs){
     const hears = (c, t) => { got++; let o; try{ o = JSON.parse(t); }catch(e){ return bad('no JSON: ' + t.slice(0, 80)); } const u = unclean(o); if(u) bad(u); if(o.t === 'took' || o.t === 'joined') for(const x of said([o.deckName, o.myPub, o.pub, o.handBlob])) c.decks.add(DECKID(x)); if(o.t === 'dealt'){ dealt++; c.hand = o.hand.slice(); } if(o.t === 'drew'){ drew++; if(o.zone === 'hand') c.hand.push(o.name); } if(o.t === 'joined'){ c.in = !o.spect; } c.told.add(o.t);
       for(const x of new Set(t.match(NAME) || [])) if(!c.decks.has(DECKID(x)) && !open[c.k].has(x) && !(told.get(x) || new Set()).has(c.name)) bad('leak: ' + x + ' reached ' + c.name + ' in ' + t.slice(0, 160)); if(/s1\$|pw-one-zz|pw-two-zz|adminpw-zz9/.test(t)) bad('secret: ' + t.slice(0, 160)); };
     const send = async (c, raw, how) => {                              // whole, in pieces, dripped, with a ping between the pieces
-      if(c.down || !c.up) return; n++; c.sent++; let m = null; try{ m = JSON.parse(raw); }catch(e){} if(m && typeof m === 'object' && typeof m.t === 'string'){ if(m.t === 'deck') for(const x of said(m)) c.decks.add(DECKID(x)); const L = tells(m); for(const x of said(L.all)) open[c.k].add(x); for(const x of said((L.to || []).map(q => q[1]))){ if(!told.has(x)) told.set(x, new Set()); names.forEach(q => told.get(x).add(q)); } }
+      if(c.down || !c.up) return; n++; c.sent++; let m = null; try{ m = JSON.parse(raw); }catch(e){} if(m && typeof m === 'object' && typeof m.t === 'string'){ if(m.t === 'deck') for(const x of said(m)) c.decks.add(DECKID(x)); const L = tells(m); for(const x of said(L.all.concat(L.there || []))) open[c.k].add(x); for(const x of said((L.to || []).map(q => q[1]))){ if(!told.has(x)) told.set(x, new Set()); names.forEach(q => told.get(x).add(q)); } }
       const b = Buffer.from(raw); if(how === 'whole' || b.length < 4) return void c.sock.write(client(1, b)); const cuts = [0, ...r.some(Array.from({ length: Math.min(60, b.length - 1) }, (_, i) => 1 + Math.floor(i * (b.length - 1) / Math.min(60, b.length - 1))), r.span(1, 9)).sort((x, y) => x - y), b.length], parts = [];
       for(let i = 0; i + 1 < cuts.length; i++){ parts.push(client(i ? 0 : 1, b.subarray(cuts[i], cuts[i + 1]), i + 2 === cuts.length)); if(r.p(0.2)) parts.push(client(9, Buffer.alloc(r.int(126), 104))); } const all = Buffer.concat(parts); if(how === 'pieces') return void c.sock.write(all);
       for(let i = 0; i < all.length && !c.down; i += 1 + (all.length >> 3)){ c.sock.write(all.subarray(i, i + 1 + (all.length >> 3))); await sleep(1); } };
@@ -609,7 +611,7 @@ async function overSockets(seed, secs){
     for(const u of ['/', '/healthz', '/client-errors.txt', '/client-errors.txt?key=guess', '/admin/maintenance?key=guess&on=1', '/elysium-rooms.json', '/elysium-saves.json', '/images/../elysium-rooms.json', '/images/%2e%2e%2felysium-rooms.json', '/images/..%5celysium-rooms.json', '//elysium-rooms.json', '/elysium-server.js', '/%00', '/images/%', '/?room=Night']){ const a = await get(u); if((a.b.match(NAME) || []).length || /s1\$[0-9a-f]|pw-(one|two)-zz|adminpw/.test(a.b)) bad('GET ' + u + ' gave away what the server keeps'); if(!a.s) bad('GET ' + u + ' was not answered'); }
     const L = out.split('\n').filter(l => /^\[(uncaught|unhandled|fatal)\]/.test(l)); if(L.length) bad(L.slice(0, 3).join(' | ')); if(/zq[0-9a-z]{3}[LCN]\d{3}/.test(out)) bad('a card stands in the server\u2019s own log: ' + out.split('\n').find(l => /zq[0-9a-z]{3}[LCN]\d{3}/.test(l)).slice(0, 160)); if(p.exitCode !== null) bad('the server is gone');
     await sleep(700); const open1 = broke.filter(([k, q]) => k !== 6 && !q.down); if(open1.length) bad('a line that broke the rules (' + [...new Set(open1.map(x => 'kind ' + x[0]))].join(', ') + ') was not closed'); broke.forEach(([, q]) => q.sock.destroy());
-    C.forEach(c => c && c.sock.destroy()); await sleep(100); const rooms = JSON.parse((await get('/healthz')).b || '{}'); const dead = new Promise(f => p.on('exit', f)); p.kill('SIGTERM'); await Promise.race([dead, sleep(3000)]); try{ const d = JSON.parse(fs.readFileSync(path.join(dir, 'elysium-rooms.json'), 'utf8')); if(d.length !== rooms.rooms) bad('the file holds ' + d.length + ' rooms, the server had ' + rooms.rooms); }catch(e){ bad('the rooms\u2019 file cannot be read: ' + e.message); }
+    C.forEach(c => c && c.sock.destroy()); await sleep(100); const rooms = JSON.parse((await get('/healthz')).b || '{}'); const dead = new Promise(f => p.on('exit', f)); p.kill('SIGTERM'); await Promise.race([dead, sleep(3000)]); try{ const d = JSON.parse(fs.readFileSync(path.join(dir, 'elysium-rooms.json'), 'utf8')); const had = d.filter(r => r.name).length; if(had !== rooms.rooms) bad('the file holds ' + had + ' rooms, the server had ' + rooms.rooms); }catch(e){ bad('the rooms\u2019 file cannot be read: ' + e.message); }
   } finally { if(p.exitCode === null) p.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }
   return { errs, n, got, worst, dealt, drew };
 }
@@ -621,7 +623,7 @@ async function overSockets(seed, secs){
   console.log('\nElysium \u2014 a fuzz of every verb (' + VERBS.length + ' verbs found in ' + path.basename(SRV) + ', ' + VERBS.filter(v => !MAKE[v]).length + ' of them new to this file' + (VERBS.some(v => !MAKE[v]) ? ': ' + VERBS.filter(v => !MAKE[v]).join(', ') : '') + ')\n');
 
   if(ARG.control){                                                     // the seed CI uses, and no more tables than CI plays
-    for(const [name, f] of Object.entries(PLANTS)){ PLANT = f; let R = null, i = 0; const t = Date.now(); for(; i < WORLDS && !(R && R.fault); i++) R = firm(seedOf(i), play(seedOf(i), null, STEPS)); PLANT = null; if(R && R.fault) console.log('  \u2713 ' + name + ' is found at table ' + i + ', message ' + R.fault.at + ' (' + ((Date.now() - t) / 1000).toFixed(1) + ' s): [' + R.fault.inv + '] ' + short(R.fault.message).slice(0, 150)); else { failed++; console.log('  \u2717 ' + name + ' was NOT found in ' + WORLDS + ' tables'); } }
+    for(const [name, f] of Object.entries(PLANTS)){ PLANT = f; ARG.only = name === 'a change before everything is read' ? 'tally' : undefined; let R = null, i = 0; const t = Date.now(); for(; i < WORLDS && !(R && R.fault); i++) R = firm(seedOf(i), play(seedOf(i), null, STEPS)); PLANT = null; if(R && R.fault) console.log('  \u2713 ' + name + ' is found at table ' + i + ', message ' + R.fault.at + ' (' + ((Date.now() - t) / 1000).toFixed(1) + ' s): [' + R.fault.inv + '] ' + short(R.fault.message).slice(0, 150)); else { failed++; console.log('  \u2717 ' + name + ' was NOT found in ' + WORLDS + ' tables'); } }
     console.log(failed ? '\n' + failed + ' planted fault(s) not found: this fuzz cannot be trusted' : '\nall ' + Object.keys(PLANTS).length + ' planted faults found: it can fail'); process.exit(failed ? 1 : 0);
   }
 

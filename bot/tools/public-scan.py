@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""public-scan.py -- the public repository's name and quote scan (RULINGS D-141, D-142; HARNESS "Review until clean"). v1.1.1
+"""public-scan.py -- the public repository's name and quote scan (RULINGS D-141, D-142; HARNESS "Review until clean"). v1.2.0
 
 The repository is public: it carries no chat quotes and no names of private persons. The scan finds both without naming anyone
 itself. Three rules, each hit printed as its place and its kind only, never the words, so the output can go into a PR body:
@@ -17,8 +17,8 @@ keep the words out of a reader's sight and out of a text search; they are not a 
 reverses an unsalted hash of a name), and git history keeps the old text by the owner's choice.
 
 Scanned: the files the bot owns -- bot/ (but the read-only copies of main's release and the third-party data), .claude/, the
-bot's workflow and the root CLAUDE.md (shared: each side edits its own lines) -- and with --diff the messages of the range's
-commits. Not scanned: main's files (client/, the root's client, server, guides and README).
+bot's workflow, the root CLAUDE.md and the pages under planning/ (shared: each side edits its own lines) -- and with --diff the
+messages of the range's commits. Not scanned: main's files (client/, the root's client, server, guides and README).
 Usage: python3 bot/tools/public-scan.py [--diff REF | --diff A..B | --tree] [--self-test]
   --diff REF   the lines the working tree adds against REF (staged, unstaged and untracked files too) and the messages of
                REF..HEAD; the default is origin/main
@@ -52,7 +52,7 @@ SINGLE = re.compile(r"(?:^|(?<=[\s(\[=,:{+]))['\u2018\u2019](?=[^\s'])([^'\u2018
 # a single-marked pair on one line: it opens after a space, a bracket or an operator and closes before one (an apostrophe is not)
 WORD = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]+")
 PART = re.compile(r"[A-ZÀ-ÖØ-Þ]?[a-zß-öø-ÿ]+|[A-ZÀ-ÖØ-Þ]+(?![a-zß-öø-ÿ])")
-READ_ONLY = {'bot/elysium-server.js', 'bot/ELYSIUM-PROTOCOL.md', 'bot/elysium-vtes-bord.html', 'bot/elysium-hotseat-bots-plan.md',
+READ_ONLY = {'bot/elysium-server.js', 'bot/elysium-rules.js', 'bot/ELYSIUM-PROTOCOL.md', 'bot/elysium-vtes-bord.html', 'bot/elysium-hotseat-bots-plan.md',
              'bot/test-bot-canary.js'}   # main's release copies (ARCHITECTURE "Shared with main")
 THIRD_PARTY = re.compile(r'^bot/(vtes|vtes-v5|expansions|twda|twda-vdb)\.json$')
 WAITING = set()   # files whose hits may wait for a cleanup of their own; empty since the bundle's cleanup release (v0.6.242)
@@ -64,7 +64,7 @@ SWEDISH_OK = re.compile(r'^bot/(docs/coverage/deck-coverage-.*\.md|docs/specs/ca
 def owned(path):
     if path in READ_ONLY or THIRD_PARTY.match(path):
         return False
-    return path.startswith('bot/') or path.startswith('.claude/') or path in ('.github/workflows/bot-gates.yml', 'CLAUDE.md')
+    return path.startswith(('bot/', '.claude/', 'planning/')) or path in ('.github/workflows/bot-gates.yml', 'CLAUDE.md')
 
 
 def sha(s):
@@ -227,8 +227,8 @@ def self_test():
     check(sl("the owner's ruling, the bots' readers and it's the 'go' word: Prevent X+1 damage") == [], 'apostrophes are not marks')
     check(sl("a label 'R" + chr(0xc4) + "TTELSE: kort utan effekt' in single marks") == ['quote (4 words)'], 'a Swedish label in single marks')
     check(scan_lines(['vi ska nog spela det'], True, NM, PR) == [], 'a Swedish tool page: names only')
-    check(owned('bot/docs/RULINGS.md') and owned('.claude/agents/x.md') and owned('CLAUDE.md') and not owned('client/CLAUDE.md'),
-          'owned paths')
+    check(owned('bot/docs/RULINGS.md') and owned('.claude/agents/x.md') and owned('CLAUDE.md') and owned('planning/SPEC-A-cards.md') and not owned('client/CLAUDE.md'),
+          'owned paths, the shared pages among them')
     check(not owned('bot/elysium-vtes-bord.html') and not owned('bot/test-bot-canary.js') and not owned('bot/vtes.json'),
           'main\'s copies and the data are not scanned')
     check(sl(('deck-coverage-x-' + nm.lower() + '-y.md').replace('-', ' ')) == ['name'], 'a name in a path')
