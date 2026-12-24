@@ -1297,6 +1297,7 @@ class Bot {
      LATEST pub. Bursts collapse to one wire push, causal order holds (a chat
      sent after push() still arrives after the board — no reordering).      */
   push(){ this._ipEp = (this._ipEp | 0) + 1;   // the board as told: _ipLate reads the table anew
+    (this.board || []).forEach(h => { if(h && h.attached && h.attached.length) h.attached.forEach(id => { const c = this.board.find(x => x && x.id === id), on = c && c.host && this.board.find(x => x && x.id === c.host); if(c && c.zone !== 'ash' && c.zone !== 'burned' && !(on && (on.attached || []).includes(id))) c.host = h.id; }); });   // what lies on a minion says so on its own card, too: the others read it there (a Bowl of Convergence had no bearer on a person's page)
     if(this._pushQ) return;            // one already queued — it will carry the freshest pub
     this._pushQ = true;
     this.send({ __board: true });
@@ -12403,6 +12404,8 @@ class Bot {
         return this._onBlockAttempt(m.who);
       }
       if(a.reactionsOnly && phrase === 'Yes'){ const hpY = (this.players || []).find(q => q && q.name === m.who); if(!(hpY && hpY.bot)){ a.pausedBy.add(m.who); if(a.timer){ clearTimeout(a.timer); a.timer = null; a.deadline = null; } } return; }   // v0.6.144 (the project owner): 'Yes' to 'Any reaction?' on a bleed total = I am reacting, wait for me (the Hold on... semantics)
+      if(phrase === 'No block' && a.reactionsOnly && !a.contested && this._isHumanName(m.who) && this._actingVamp && this._actingVamp.blockStepSeat && m.who === this.seatName(this._actingVamp.blockStepSeat)){   // v0.7.5 (the test match): a person whom a bounce has made the target declines to block, and that is no more than it says: a Deflection of theirs is played 'after blocks are declined', as at a direct bleed
+        const av = this._actingVamp; av.blockStepSeat = null; a.pausedBy.delete(m.who); this.chat('Trainbot: ' + this._spoken(av.v.name) + ' \u2014 bleed total ' + (av.n | 0) + ' on ' + m.who + '. Any reaction before it resolves?' + this._waitTail(this._askPlan(a), 'resolves')); this._restartAskTimer(); return; }
       if(phrase === 'No block' || phrase === 'No reaction' || phrase === 'Pass' || phrase === 'No'){   // v0.6.144: 'No' answers a reactions-only question at once. v0.6.245 (4.25): and a block question -- its prompt names it ('say "block" or "no"'), and the typed 'no' already answered it (_chatDecline); a human's 'No' waited out the clock at the C1b playtest
         this._lastDecline = { who: m.who, phrase, at: Date.now() };   // 'No block' declines the BLOCK only -- the custom is then to hear the bleed total; 'No reaction' / 'Pass' decline everything
         a.pausedBy.delete(m.who);
