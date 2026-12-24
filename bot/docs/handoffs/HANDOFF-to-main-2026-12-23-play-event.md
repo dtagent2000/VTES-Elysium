@@ -22,7 +22,7 @@ field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-R
 | a card of its own whose text lets a minion burn or steal it | the bot, by the line | the same |
 | Privileged Position | the bot; your line where the `use` has `m` | your line |
 | what counts later (Carrion Crows each round, Immortal Grapple, One With the Land, a toll and every other term, votes, Haven Uncovered, Priority Contract, Fame, a nightmare counter), Mirror Walk, Change of Target | the bot, in its own accounts | the same |
-| what a card in play does at its moment (`then` in the file) | the bot | the same |
+| what a card in play does by itself at its moment (`then` in the file) | the bot. Where your player presses for it first (a `use` with the `m` of that line) it is your `ctrl` and your line, and the bot does not do it again for 30 seconds in that turn | the same; what is the bot's own of such a line comes with the press |
 
 *When*: an action's part at the `over` that says `resolved`, and with it what a modifier or a reaction has waiting for the end; any other card's a beat after it is played, for somebody may cancel it. A bleed is successful at the amount that is left of it, and
 at whoever is bled in the end.
