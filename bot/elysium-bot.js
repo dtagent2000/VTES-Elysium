@@ -14810,7 +14810,7 @@ class Bot {
       const availInf = this._phaseAvail('influence');
       const nPlayers = Math.max(1, (this.players || []).length);
       const tableTurn = (this.ownTurns - 1) * nPlayers + this.seat;
-      this.inf = (tableTurn <= 4) ? Math.min(availInf, tableTurn) : availInf;
+      this.inf = Math.max(0, availInf - Math.max(0, 4 - tableTurn));      // 1, 2 and 3 transfers instead of 4 on the first three turns of the game [rulebook:4-influence-phase]; what a card adds comes on top of that (Information Highway on the third turn: 5)
       const noInf = this._ipMoreInf < 0; if(this._ipMoreInf){ this.inf = Math.max(0, this.inf + this._ipMoreInf); this.note('Trainbot: ' + (noInf ? 'no' : '+' + this._ipMoreInf) + ' transfers.'); this._ipMoreInf = 0; }      // The Capuchin; none at all: Leandro
       this.phaseUsed.influence = this.inf;
       await this._considerLockIncome('influence');   // v0.6.205 (R4, found while curating F23's masters): Arcane Library's lock ('during your influence phase') had never fired in play -- only the unit test 19l-13 called this with 'influence'; Wasserschloss Anif's payout rides the same call. Before the transfers: the blood it adds lowers what they must pay
