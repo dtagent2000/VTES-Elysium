@@ -10287,7 +10287,7 @@ function useOp(o, R, u, x){                                                     
 }
 function useMove(o, R, say){                                                                        // blood, life, pool or counters from one place to another, as far as they go
   const me=stgMe(), at=t=>t.cid ? stgCard(t.seat, t.cid) : null, F=at(o.from), T=at(o.to), min=k=>k && isMinionPub(k) && !k.host, have=!o.from.cid ? stgPool(o.from.seat) : min(F) || o.of!=='counter' ? F.blood|0 : stgCtrs(F), n=o.n==='all' ? have : Math.min(o.n|0, have); if(!n || (o.from.seat!==me && o.to.seat!==me)){ R.left=true; return; }
-  if(o.from.seat!==me){ if(!F || !useFar(o.from.seat, F, min(F) || o.of!=='counter' ? 'blood-' : 'green-', n, R)) R.left=true; } else if(!F) usePool(-n); else if(min(F)) stgBloodBy(F, -n, '', true); else if(o.of==='counter') useCtr(F, -n); else { F.blood=Math.max(0, (F.blood|0)-n); renderCounters(F); }
+  if(o.from.seat!==me && !F && o.of==='pool') R.owe.push({ seat:o.from.seat, n }); else if(o.from.seat!==me){ if(!F || !useFar(o.from.seat, F, min(F) || o.of!=='counter' ? 'blood-' : 'green-', n, R)) R.left=true; } else if(!F) usePool(-n); else if(min(F)) stgBloodBy(F, -n, '', true); else if(o.of==='counter') useCtr(F, -n); else { F.blood=Math.max(0, (F.blood|0)-n); renderCounters(F); }
   if(o.to.seat!==me){ if(!T || !useFar(o.to.seat, T, min(T) || o.of!=='counter' ? 'blood+' : 'green+', n, R)) R.left=true; } else if(!T) usePool(n); else if(min(T) || T.zone==='uncontrolled') stgBloodBy(T, n, '', true); else if(o.of==='counter') useCtr(T, n); else { T.blood=(T.blood|0)+n; renderCounters(T); }
   const side=(t, k)=>k ? useRef(t.seat, k) : t.seat===me ? 'the pool' : '<b>'+esc(stgName(t.seat))+'</b>\u2019s pool'; say(n+' '+(o.of==='counter' ? (n===1 ? 'counter' : 'counters') : esc(o.of))+' from '+side(o.from, F)+' to '+side(o.to, T));
 }
@@ -10397,7 +10397,7 @@ function useHow(a){                                                             
   if(a.never) return 'never'; if(a.out!=='ended') return a.out==='success' ? a.dud||'resolved' : a.out; const w=a.why||'', F=w && w!==a.card && stgIsCard(w) ? playFace(w) : null; return /^(?:failed|cancelled)$/.test(w) ? w : /^(?:phase|turn)$/.test(w) ? 'unsaid' : F && /\bthe action (?:fails|is unsuccessful)\b/i.test(String(F.text||'')) ? 'failed' : stgOffHow(a);
 }
 function useAfter(a){                                                                                      // the action is over
-  const me=stgMe(), rest=(stg.dues||[]).filter(x=>x.n===a.n && x.seat===me && !x.txt && !/^(?:resolve|after|counted|blocked|polling|terms)$/.test(x.when)); const o=RULES.outcome(a, useHow(a)), end=!o || o.after; if(end) useCome(a, 'after'); usePromised(a, a.out==='success' ? USE_CAME : end ? ['after'].concat(a.out==='blocked' ? ['blocked'] : []) : []); rest.forEach(x=>useLeft(x.u.name, x.u.txt)); stg.dues=(stg.dues||[]).filter(x=>x.n!==a.n || x.seat!==me || x.txt); playGivenOver('action');
+  const me=stgMe(), rest=(stg.dues||[]).filter(x=>x.n===a.n && x.seat===me && !x.txt && !/^(?:resolve|after|counted|blocked|polling|terms)$/.test(x.when)); const o=RULES.outcome(a, useHow(a)), end=!o || o.after; if(end) useCome(a, 'after'); usePromised(a, a.out==='success' ? USE_CAME : end ? ['after'].concat(a.out==='blocked' ? ['blocked'] : []) : []); rest.forEach(x=>useLeft(x.u.name, x.u.txt)); stg.dues=(stg.dues||[]).filter(x=>x.n!==a.n || x.seat!==me || x.txt); playGivenOver('action'); playToldOver(a);
 }
 
 /* ---- a library card that has become a minion (W23): 'It becomes a 1-capacity (non-unique) Camarilla vampire of the same clan as the acting vampire.' ----
@@ -10463,8 +10463,8 @@ function useDone(a, c, d){                                                      
   const hand=[], w=d.use, me=stgMe(), auto=stgAuto(), R={ said:[], owe:[], after:[], back:[], left:false, told:false }, T=stgT(); if(!w) return; const u=w.u, W=Object.assign({}, useTable(true), { a }), D=RULES.inplay.doUse(W, me, u, Object.assign({}, w.p, { come:USE_CAME })), gone=o=>(o.seat!==me && a.kind==='theft') || (a.kind==='political' && !o.pay && (o.op==='pool' || (o.op==='burn' && /^burn .+?'s /.test((a.ref||{}).txt||''))));      // the card's own Methuselah burns it, or hands it over; what the terms name every seat does for itself
   pushUndo(); _undoHold++; try{ w.cost.concat(D.ops).forEach(o=>{ if(gone(o) || (a.kind==='rush' && o.op==='fight')) return; if(auto && o.op==='discard' && o.pay && o.seat===me) hand.push(o); else if(auto) useOp(o, R, u, { discard:[] }); else R.left=true; }); if(a.kind==='theft' && !T.bot[a.tg[0]]) R.left=false;
     if(auto) D.nums.filter(N=>!(useWithIt(N) && a.kind==='bleed')).forEach(N=>{ if(useSpecial(N, u, w.p, R)) return; const t=useNumSays(N); if(t) R.said.push(esc(t)); if(!useNum(N, u)) R.left=true; }); if(D.later.some(z=>!/^(?:blocked|polling|terms)$/.test(z.when) && RULES.inplay.judge(W, z.e.if, { me, by:c ? { seat:me, cid:c.id } : null, aim:w.p.aim||null }).is!==false)) R.left=true;
-    R.owe.forEach(z=>useOwe(u, z, null)); if(R.said.length){ log((c ? cardRefCap(c)+' uses ' : '')+'<b>'+esc(u.name)+'</b>: '+R.said.join('; ')+'.'); stgNote(R.said.map(x=>bleedInPlain(x)).join('; '), true); }
-    if(D.left.length || R.left) useLeft(u.name, D.left.length ? D.left.join(' ') : u.txt); if(R.back.length) undoNote('far', R.back); R.after.forEach(f=>f()); } finally { _undoHold--; _useW=null; } hand.forEach(o=>useDiscardNow(u, o, c).catch(e=>dbg('useDiscardNow', e)));
+    R.owe.forEach(z=>playOwe(u, z, d)); if(R.said.length){ log((c ? cardRefCap(c)+' uses ' : '')+'<b>'+esc(u.name)+'</b>: '+R.said.join('; ')+'.'); stgNote(R.said.map(x=>bleedInPlain(x)).join('; '), true); }
+    if(D.left.length || R.left){ const words=D.left.length ? D.left.join(' ') : u.txt; useLeft(u.name, words); playToldWords(d, words); } if(R.back.length) undoNote('far', R.back); R.after.forEach(f=>f()); } finally { _undoHold--; _useW=null; } hand.forEach(o=>useDiscardNow(u, o, c).catch(e=>dbg('useDiscardNow', e)));
 }
 function useBooked(a, c, key){ const d=stgDeed(a); if(d && d.use && !stg.done[key+'short'] && stgOnce(key+'use')) useDone(a, c, d); if(d && d.play && !stg.done[key+'short']){ const go=a.step!=='over'; if(stgOnce(key+'play')) playRun(d.play, a, go ? ['resolve'] : USE_CAME); } }     // of a rush what it does comes before the combat, and what is said of 'after' waits for the end of it (playTell)
 function useTaken(a){                                                                                          // somebody's minion has burned or stolen a card of mine, by an action nobody blocked: it goes
@@ -10519,13 +10519,14 @@ function useOwe(u, z, R){                                                       
 }
 const USE_PAY_MS=2000, USE_BOT_MS=4000;                                                                          // so long a bot has to answer such a line, and to do by itself what falls on it, before the page sees to it or says so
 function useSetPool(s, n){ if(net.hot && !inRoom()){ hostSetPoolHot(s, n); return true; } if(inRoom() && (net.isHost || net.isRef)){ mpSend({ t:'hostSetPool', seat:s, val:n }); return true; } return false; }      // the host's own way to put a seat's pool right
+function usePaid(o, p){ return o.told ? p<=Math.max(0, o.p0-o.n) || useBotSaid(o.seat, 'I take '+o.told, o.at) : p===Math.max(0, o.p0-o.n) || useBotSaid(o.seat, o.card, o.at-300); }                       // told: the number it was given at its question, which it burns by itself and says so
 function useSeePaid(o){
-  const T=stgT(), p=stgPool(o.seat), who=stgName(o.seat); if(o.off || o.paid || !(localTable || inRoom()) || !T.bot[o.seat] || T.live.indexOf(o.seat)<0) return; if(p===Math.max(0, o.p0-o.n) || useBotSaid(o.seat, o.card, o.at-300)){ o.paid=true; return; }
+  const T=stgT(), p=stgPool(o.seat), who=stgName(o.seat); if(o.off || o.paid || !(localTable || inRoom()) || !T.bot[o.seat] || T.live.indexOf(o.seat)<0) return; if(usePaid(o, p)){ o.paid=true; return; }
   if(useSetPool(o.seat, Math.max(0, p-o.n))){ o.paid=true; stgNote(who+' does not know '+o.card+': its pool has been set for it'); } else log('<b>'+esc(who)+'</b> has not burned the '+(o.n|0)+' pool for <b>'+esc(o.card)+'</b>: it may not know that card. The host can set its pool.', true);
 }
 function useUnowe(L, e){                                                                                         // Undo has taken the use back: every line of it that asked somebody for pool is taken back by its own words, for the payer's page goes by them; the first of them the Undo has said already. A bot reads no such line
-  const E=(e.ev||[]).filter(x=>x.p!=='term').map(x=>x.html), said=(E.length>1 ? E : [e.label]).map(bleedInPlain); L.forEach(o=>{ o.off=true; const i=said.indexOf(bleedInPlain(o.html)); if(i>=0) said.splice(i, 1); else log('<b>Undo.</b> ('+o.html+')');
-    if(!stgT().bot[o.seat]) return; const p=stgPool(o.seat); if(!(o.paid || p===Math.max(0, o.p0-o.n) || useBotSaid(o.seat, o.card, o.at-300))) return; if(!useSetPool(o.seat, p+Math.min(o.n, o.p0))) log('Undo does not give <b>'+esc(stgName(o.seat))+'</b> back the '+(o.n|0)+' pool it has burned for <b>'+esc(o.card)+'</b>: the host can set its pool.', true); });
+  const E=(e.ev||[]).filter(x=>x.p!=='term').map(x=>x.html), said=(E.length>1 ? E : [e.label]).map(bleedInPlain); L.forEach(o=>{ o.off=true; const i=o.told ? -1 : said.indexOf(bleedInPlain(o.html)); if(i>=0) said.splice(i, 1); else if(!o.told) log('<b>Undo.</b> ('+o.html+')');
+    if(!stgT().bot[o.seat]) return; const p=stgPool(o.seat); if(!(o.paid || usePaid(o, p))) return; if(!useSetPool(o.seat, p+Math.min(o.n, o.p0))) log('Undo does not give <b>'+esc(stgName(o.seat))+'</b> back the '+(o.n|0)+' pool it has burned for <b>'+esc(o.card)+'</b>: the host can set its pool.', true); });
 }
 function useAimAt(n, s, id){ const M=stg.tgAt||(stg.tgAt={}); M[n]={ s, id }; Object.keys(M).forEach(k=>{ if(+k<n-60) delete M[k]; }); }                       // which card on whose board an action is at, for the one whose card it is: from its event (evAfter), or, at one screen, from the page that announced it (stgAimed)
 function useHeard(seat, txt){                                                                                   // every line of the table, mine too: 'CARD: NAME burns 1 pool.', and the same taken back
@@ -10647,8 +10648,8 @@ function playPut(q, P, p, D, a){                                                
     D.pay.forEach(o=>useOp(o, R, u, x)); const unpaid=R.left; R.left=false; if(unpaid) D.say=[{ at:'now', txt:u.txt, ifs:[] }].concat(D.say);                              // 'Remove 7 cards in your ash heap from the game to ..': the player's own hands
     D.ops.forEach(o=>{ if(!PLAY_OPS.test(o.op) && !(o.op==='cancel' && o.of==='attempt')){ miss.push(o.fx); return; } if((o.op==='pool' && voted) || (o.op==='control' && !!a && a.kind==='theft' && a.by===me)) return; R.left=false; useOp(o, R, u, x); if(R.left) miss.push(o.fx); });       // voted: the terms name the pool, and every seat does its own part of them
     D.nums.forEach(N=>{ if(N.k==='damage' && (N.if||[]).length){ miss.push(N.fx); return; } if(useSpecial(N, u, p, R)) return; const t=useNumSays(N); if(useNum(N, u)){ if(t) R.said.push(esc(t)); } else miss.push(N.fx); });
-    R.owe.forEach(z=>useOwe(u, z, null)); if(D.price && !unpaid && !R.said.length) R.said.push('the price is paid'); if(R.said.length){ log('<b>'+esc(u.name)+'</b>'+(D.price && !unpaid ? ' ('+esc(D.price)+')' : '')+': '+R.said.join('; ')+'.'); stgNote(R.said.map(z=>bleedInPlain(z)).join('; '), true); }
-    D.given.forEach(g=>{ playGive(q, g, a); const f=g.l.on==='holds' ? (g.l.fx[0]||{}).to : null; if(f && typeof f==='object' && f.side!=='mine') D.say=D.say.concat([{ at:'now', txt:g.txt, ifs:[] }]); }); playTell(q, P, p, D.later, D.say.concat(miss.length ? RULES.inplay.playSay(P, p, miss) : []), a); if(R.back.length) undoNote('far', R.back); R.after.forEach(f=>f());
+    const deed=a && q.p==='action' ? stgDeed(a) : null; R.owe.forEach(z=>playOwe(u, z, deed)); if(D.price && !unpaid && !R.said.length) R.said.push('the price is paid'); if(R.said.length){ log('<b>'+esc(u.name)+'</b>'+(D.price && !unpaid ? ' ('+esc(D.price)+')' : '')+': '+R.said.join('; ')+'.'); stgNote(R.said.map(z=>bleedInPlain(z)).join('; '), true); }
+    D.given.forEach(g=>{ playGive(q, g, a); const f=g.l.on==='holds' ? (g.l.fx[0]||{}).to : null; if(f && typeof f==='object' && f.side!=='mine') D.say=D.say.concat([{ at:'now', txt:g.txt, ifs:[] }]); }); const words=D.say.concat(miss.length ? RULES.inplay.playSay(P, p, miss) : []); playTell(q, P, p, D.later, words, a); playToldWords(deed, words.map(z=>z.txt).join(' ')); if(R.back.length) undoNote('far', R.back); R.after.forEach(f=>f());
   } finally { _undoHold--; _useW=null; } layout(); schedulePush(); scheduleSave(); stgKick();
 }
 function playTell(q, P, p, later, say, a){                                                 // what waits for its moment, and what is the player's own to do: under the Stage, now or when it comes
@@ -10664,10 +10665,41 @@ function playDoes(c, F, D){                                                     
 function playTerms(q, a){                                                                  // the pool that a referendum moves is named in its terms, for every seat reads those and does its own part (PROTOCOL section 12). Only what needs no choice: that is made on the Stage
   if(stg.terms && stg.terms.n===a.n) return; const P=playAgain(q, a), p=Object.assign({}, q.pick, { come:USE_CAME, passed:true }), d={}; if(!P || P.choice || RULES.inplay.playNeeds(P, Object.assign({}, p))) return; RULES.inplay.playDo(P, p).ops.forEach(o=>{ if(o.op==='pool' && o.n) d[o.seat]=(d[o.seat]|0)+o.n; }); if(Object.keys(d).length) stg.terms={ n:a.n, d };
 }
+/* ---- what my action costs a bot ----
+   A bot that does not know a card asks 'Will this action cause me to lose pool?' and, after a Yes, 'How much?'. It weighs a block by the answer, and burns that number by itself when it hears 'It resolves'. Where the card goes by the card file the page answers as soon as it is asked, in the words of the
+   buttons, and there is nothing to press on the Stage. What a seat has been told (`told` on the deed, whether the page has said it, a button or a line in the chat) is burned by that seat, so it goes into no line of mine: only what is left of it does, and what was too much is given back. Where the
+   number hangs on what nobody has said yet, the question stands on the Stage as before */
+function playCosts(a, s){                                                                  // the pool that my action takes from that Methuselah when it succeeds, by the card file and the table as they are now; null: nobody can tell yet, or no line of the file is behind it
+  if(!a || !stgAuto()) return null; if(a.ref) return 0;                                                                                                                          // of a referendum every seat pays its terms as it passes, and a bot that has been told a number here would pay it on top of them, passed or not
+  const d=useOn() ? stgDeed(a) : null, me=stgMe(), come={ come:USE_CAME, passed:true }; let D=null, n=0; if(!d || !(d.play || d.use)) return null;
+  if(d.play){ const P=playAgain(d.play, a), p=Object.assign({}, d.play.pick, come); if(!P || P.choice || RULES.inplay.playNeeds(P, Object.assign({}, p))) return null; D=RULES.inplay.playDo(P, p); } else D=RULES.inplay.doUse(Object.assign({}, useTable(true), { a }), me, d.use.u, Object.assign({}, d.use.p, come));
+  if([].concat(D.say||[], (D.later||[]).filter(z=>!/^(?:blocked|polling|terms)$/.test(z.when))).map(z=>z.txt).concat(D.left||[]).some(t=>/\bpool\b/i.test(t))) return null;                                    // some of it stays in words, and they speak of pool
+  for(const o of D.ops){ if(o.op==='pool' && o.seat===s) n-=o.n|0; else if(o.op==='move' && o.of==='pool' && !o.from.cid && o.from.seat===s){ if(typeof o.n!=='number') return null; n+=o.n; } } return Math.max(0, n);
+}
+const ASK_WORDS_MS=1200, ASK_STILL_MS=3000;                                                // so long the page waits for the words of a question that a bot of this tab already has in mind, and so long an answer of mine may take before the question comes to the Stage after all
+function playTells(b){ const o=/^pool/.test(b.what||'') ? (stg.asked||{})[b.seat] : null; return !!o && o.what===b.what && (b.what==='pool' ? o.n!==null : o.n>0) && (!o.said || Date.now()-o.said<ASK_STILL_MS); }            // does the page answer this question?
+function playAnswers(){                                                                    // the bots that ask me what my action costs them. What I say is heard by all who ask at that moment, so it is the least of their numbers, and No where one of them loses nothing: what that leaves out comes on the line
+  const a=stgAct(), z=a||stgS().act, me=stgMyName(), now=Date.now(), L=!z || net.spect || z.by!==stgMe() ? [] : stgBots().filter(b=>/^pool/.test(b.what) && b.names.indexOf(me)>=0), K=stg.asked||{}, M={}, d=z && stgDeed(z); if(!L.length){ if(stg.asked) stg.asked=null; return; }
+  L.forEach(b=>{ const o=K[b.seat]; M[b.seat]=o && o.what===b.what && o.a===z.n ? o : { what:b.what, a:z.n, at:now, n:a ? playCosts(a, b.seat) : d && (d.play || d.use) ? 0 : null, said:0 }; }); stg.asked=M; const mute=!net.chat || net.muted;                                                            // over already: then nothing hangs on the answer any more
+  const words=b=>!b.bot || (stg.askW||{})[b.seat]===b.what || now-M[b.seat].at>=ASK_WORDS_MS, go=(w, f)=>{ const B=L.filter(b=>b.what===w), N=B.map(b=>M[b.seat].n); if(!B.length || !B.every(b=>playTells(b) && !M[b.seat].said)) return; if(!B.every(words)){ setTimeout(stgKick, ASK_WORDS_MS+30); return; }
+    B.forEach(b=>{ M[b.seat].said=now; if(stg.askW) delete stg.askW[b.seat]; }); setTimeout(stgKick, ASK_STILL_MS+30); f(Math.min(...N)); }; go('poolN', n=>stgChat(String(n))); go('pool', n=>stgSpeak(n && !mute ? 'Yes' : 'No'));
+}
+function playTold(msg, w){                                                                 // a number that I say to the bots that ask me how much (w: 'pool', it goes with the Yes that I say now): each of them burns that much by itself
+  const m=/(\d+)/.exec(msg), a=stgAct(), d=a && stgDeed(a), me=stgMyName(); if(!m || !d) return; stgBots().forEach(b=>{ if(b.what!==(w||'poolN') || b.names.indexOf(me)<0) return; const n=Math.max(1, Math.min(99, +m[1])); (d.told=d.told||{})[b.seat]={ n, all:n, p0:stgPool(b.seat), at:Date.now() }; });
+}
+function playOwe(u, z, d){                                                                 // pool that my action takes from somebody else: the line that every payer goes by, for as much of it as that seat does not burn by itself
+  const t=d && d.told && d.told[z.seat], k=t ? Math.min(t.n, z.n|0) : 0; if(k>0){ t.n-=k; const o={ seat:z.seat, n:k, card:u.name, told:t.all, p0:t.p0, at:t.at, off:false }; undoMore('owe', o); setTimeout(()=>{ try{ useSeePaid(o); }catch(e){ dbg('useSeePaid', e); } }, USE_PAY_MS); }
+  if((z.n|0)>k) useOwe(u, { seat:z.seat, n:(z.n|0)-k }, null); stgNote(stgName(z.seat)+' burns '+(z.n|0)+' pool', true);
+}
+function playToldWords(d, txt){ if(d && d.told && /\bpool\b/i.test(txt)) Object.keys(d.told).forEach(k=>{ d.told[k].n=0; }); }              // some of it is the players' to do, and speaks of pool: what was told stands
+function playToldOver(a){                                                                  // the action has resolved, with every question answered, and took less than a seat was told: it has burned that as well, and gets it back
+  const d=a.by===stgMe() && a.out==='success' ? stgDeed(a) : null; if(d && !(d.open>0)) Object.keys(d.told||{}).forEach(k=>{ const s=+k, t=d.told[k], n=t.n; if(!(n>0)) return; t.n=0; setTimeout(()=>{ const T=stgT(); if(!T.bot[s] || T.live.indexOf(s)<0 || !useBotSaid(s, 'I take '+t.all, t.at)) return;
+    if(!useSetPool(s, stgPool(s)+n)) log('<b>'+esc(stgName(s))+'</b> has burned '+n+' pool too much for <b>'+esc(d.name)+'</b>: the host can set its pool.', true); }, USE_PAY_MS); });
+}
 function playRun(q, a, K, only){                                                           // its moment has come: K, the words for it. The questions first, when it has any; what is not answered stays in words. false: there is nothing of it here
   const p=Object.assign({}, q.pick, { come:K, only, yes:Object.assign({}, q.pick.yes) }); if(a && a.ref) p.passed=RULES.carried(a); const P=playAgain(q, a, only); if(!P) return false;
-  const go=()=>{ const Q=playAgain(q, a, only); if(Q) playPut(q, Q, p, RULES.inplay.playDo(Q, p), a); }, D=RULES.inplay.playDo(P, p); if(!P.choice && !RULES.inplay.playNeeds(P, Object.assign({}, p)) && !D.pay.concat(D.ops).some(o=>o.op==='discard' && o.seat===stgMe())){ go(); return true; }
-  const top=undoTop(), me=stgMe(); playWants(q, a, p).then(()=>{ if(stgMe()!==me) return; const same=undoTop()===top; if(same) _undoHold++; try{ go(); } finally { if(same) _undoHold--; } }).catch(e=>dbg('playRun', e)); return true;                                             // answered later, and still one step back with what the action did
+  const go=()=>{ const Q=playAgain(q, a, only); if(Q && Q.choice){ useLeft(q.name, Q.u.txt); playToldWords(a && q.p==='action' ? stgDeed(a) : null, Q.u.txt); } else if(Q) playPut(q, Q, p, RULES.inplay.playDo(Q, p), a); }, D=RULES.inplay.playDo(P, p); if(!P.choice && !RULES.inplay.playNeeds(P, Object.assign({}, p)) && !D.pay.concat(D.ops).some(o=>o.op==='discard' && o.seat===stgMe())){ go(); return true; }
+  const top=undoTop(), me=stgMe(), d=a && q.p==='action' ? stgDeed(a) : null; if(d) d.open=(d.open|0)+1; playWants(q, a, p).then(()=>{ if(stgMe()!==me) return; const same=undoTop()===top; if(same) _undoHold++; try{ go(); } finally { if(same) _undoHold--; } }).catch(e=>dbg('playRun', e)).then(()=>{ if(d){ d.open--; playToldOver(a); } }); return true;                                             // answered later, and still one step back with what the action did
 }
 /* what a played card goes on giving for a while: a line of its own on a card that lies nowhere (`given`, RULES.inplay). The Stage offers it in its step, or counts it, as it does with a card in play. { id, seat, name, l, s, till, n: the action, fight: it was played in the combat itself, rd, turn, host, aim } */
 function playGive(q, g, a){
@@ -17155,7 +17187,7 @@ function chatSendLine(v){                                     // v2.6.142: the E
   if(!net.chat || (net.spect && !net.specChat)) return;
   if(net.muted){ toast('You are muted by the host. 🔇'); return; }
   if(!v) return;
-  const _msg=v.slice(0,300), _who=net.you||state.playerName||'You', _seat=(typeof mySeat==='function')?mySeat():0;
+  const _msg=v.slice(0,300), _who=net.you||state.playerName||'You', _seat=(typeof mySeat==='function')?mySeat():0; playTold(_msg);
   if(inRoom() || mpReconnecting()){ mpSend({t:'chat', msg:_msg}); chatBubble(_who, _seat, _msg); }   // v2.6.50 (R1 port): sender-side bubble too -- BOTH endpoints per the v2.6.17 sender-only lesson. cli-2.6.165 (C-15): while reconnecting the line waits in the outbox (it vanished)
   else if(localTable){                                        // v2.6.95: offline the bots ARE the table -- speak straight onto the bus (this is the channel their own intro instructs the human to use)
     hotSays({ t:'chat', msg:_msg }, _seat);
@@ -21497,7 +21529,7 @@ function stgAsksIt(who, msg){                                                   
   if(net.spect || !hx('on') || !hx('resCombat')) return false; const T=stgT(), s=RULES.seatNamed(T, who), a=stgAct(), me=stgMe(); if(!s || !T.bot[s] || !a) return false;
   if(a.by===s && a.tg[0] && /Any reaction(?: before it resolves)?\?/.test(String(msg||''))){ stg.still={ n:a.n, on:true }; if(a.tg[0]===me && !stgLocalBot(s)){ stg.rq=stg.rq||{}; stg.rq[s]={ name:who, seat:s, step:'', what:'block', ph:-1, x:false, names:[stgMyName()], n:a.n }; } stgKick(); return false; }   // a new window of the same action: a modifier came after the blocks. v2.6.199: a bot that runs in another player's tab has no status() here, so its words are kept as its question: my Stage had read them and had no button, and the bot waits without a clock
   const h=STG_ASKS.find(x=>x[0].test(String(msg||''))); if(!h) return false; const q={ name:who, seat:s, step:'', what:h[1], ph:h[2], x:!!h[3], names:[stgMyName()], n:a.n }; if(!stgAskedOf(q, a, me)) return false;
-  if(!stgLocalBot(s)){ stg.rq=stg.rq||{}; stg.rq[s]=q; } stgKick(); return true;
+  if(!stgLocalBot(s)){ stg.rq=stg.rq||{}; stg.rq[s]=q; } if(/^pool/.test(h[1])) (stg.askW=stg.askW||{})[s]=h[1]; stgKick(); return true;
 }
 function stgPace(){                                                               // a bot of this tab in an exchange with me: its questions stand on the Stage, so its next words need not wait for a chat bubble to be read (o.chatPaceMs, the bot's own option; put back when the exchange is over)
   const a=stgAct(), me=stgMe(), T=stgT(); botPanelSeats().forEach(r=>{ const o=r.bot && r.bot.o; if(!o || typeof o!=='object') return; if(o.askHumansTotal===undefined || o._stgTotal){ o._stgTotal=1; o.askHumansTotal=!net.spect && hx('on') && hx('resBlock'); }   /* v2.6.194: 'No block' declines the block only. Its bleed is put to me once more before it resolves -- the bot's own option, off by default because a table without the Stage would wait out a clock there */
@@ -21511,7 +21543,7 @@ function stgBots(){                                                             
     return { name:st.name, seat:RULES.seatNamed(stgT(), st.name), step:st.step, what, names, ph:i, x:!!X && X[1]==='x', bot:r.bot }; }).filter(x=>x.what && x.names.length));
 }
 function stgLocalBot(s){ const n=stgName(s); return botPanelSeats().some(r=>botPanelRead(r.bot).name===n); }   // is this seat's bot running in this tab? Then its status() says when it waits for me
-function stgBotAsks(what){ const me=stgMyName(); return stgBots().find(b=>b.names.indexOf(me)>=0 && (!what || b.what===what || (Array.isArray(what) && what.indexOf(b.what)>=0)))||null; }
+function stgBotAsks(what){ const me=stgMyName(); return stgBots().find(b=>b.names.indexOf(me)>=0 && !playTells(b) && (!what || b.what===what || (Array.isArray(what) && what.indexOf(b.what)>=0)))||null; }
 
 function stgBleedIn(){                                                            // the bleed under way as the engine knows it, in the shape the bot ring and the reaction menus read (bleedOnLocal). Between people 'It resolves' is the actor's word, not the end: the target may still react
   stgTurnChange(); const a=stgAct(), T=stgT(); return a && a.kind==='bleed' && a.step!=='fight' && a.tg[0] && a.name && T.name[a.tg[0]] ? { actor:T.name[a.by], vamp:a.name, n:a.amt|0, target:T.name[a.tg[0]], turn:net.turnSeat|0 } : null;
@@ -21634,7 +21666,7 @@ async function stgDo(verb, arg, e){
     case 'bounceTo': if(+arg) bleedBounce(T.name[+arg]); stg.bounce=null; stgKick(); return;
     case 'bounce': { const L=T.live.filter(s=>s!==me && a && s!==a.by); if(L.length===1){ bleedBounce(T.name[L[0]]); return; } showMenu(L.map(s=>({ label:'Bounce to '+T.name[s], noUndo:true, fn:()=>bleedBounce(T.name[s]) })), e.clientX, e.clientY); return; }
     case 'poolNo': stgSpeak('No'); return;
-    case 'poolYes': stgSpeak('Yes'); setTimeout(()=>stgChat(String(arg)), 500); return;
+    case 'poolYes': playTold(String(arg), 'pool'); stgSpeak('Yes'); setTimeout(()=>stgChat(String(arg)), 500); return;
     case 'poolN': stgChat(String(arg)); return;
     case 'toVote': stg.toVote=a ? a.n : 0; stgKick(); return;                       // 'It resolves' is not said here: at this table it closes the action, and the bots forget its referendum
     case 'termsWho': await stgPollWho(a); return;
@@ -22327,7 +22359,7 @@ function stgModelNow(){
 }
 function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } accLook(); signLook(); resLook(); }); }
 function stgRender(){
-  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
+  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); playAnswers(); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
   const busy=document.body && (document.body.classList.contains('idle')), m=busy ? null : stgModel(); stgBandPaint();
   document.body.classList.toggle('stgon', !!m); { const k=stgTurn()+':'+replTurn(); if(stg.deckK!==k){ stg.deckK=k; renderPlayed(); } }   // a new turn empties the tray
   if(!m){ if(!el.hidden) el.hidden=true; stg.html=''; stg.born=null; if(tbl.placeK) stgBandFree(); if(playedIsOpen() || stg.low){ stg.low=playedIsOpen(); placePlayed(); } stgMark(); useMarks(); handSoon(); arrowSee(); return; }
