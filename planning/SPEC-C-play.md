@@ -154,7 +154,8 @@ in full pays what it can and has no effect (`short`) [LSJ 20090224] [ANK 2021012
    where the line says *up to*, or 1 and 0 for a *may* that was taken or declined; `tg`, everybody it is for, the one the line names first. What is chosen only as an action succeeds stands on its `over`, in the same four keys but `m`: the page asks
    before it says *It resolves*. What neither event says nobody has chosen, and the bot leaves it alone.
 
-   *An Undo:* each takes back what it has done. The page does it by `ctrl` and by the line `Undo. (CARD: NAME burns N pool.)`, on which a bot that says 7 has its pool back; the bot takes back its share on the `undo` that names the play, or the `over`.
+   *An Undo:* each takes back what it has done. What went by `ctrl` the page asks back by `ctrl`. A pool line it takes back in its own words, `Undo. (CARD: NAME burns N pool.)`: at one screen, and
+   where its player is the host, it sets the bot's pool as well, and the bot leaves that line alone; from any other player a bot that says 7 has its pool back on that line. The bot takes back its share on the `undo` that names the play, or the `over`.
 
    The promise takes the card file and the page's helpers. A page without them says 6 (beside a server that does not have the file, or with the bookkeeping switched off).
 

@@ -13575,6 +13575,13 @@ testA('v2.7.8 what is stolen comes to the minion that steals, from an ally as we
   eq(await go('Done Leech', { name: 'Ugo Use', blood: 3 }), 'blood- s2c0 # 3 # '); eq(await go('Done Leech', { name: 'Use Page', lib: 1, blood: 2 }), 'blood- s2c0 # 3 # '); eq(await go('Done Leech', { name: 'Use Page', lib: 1, blood: 1 }), 'blood- s2c0,burn s2c0 # 3 # ', 'its last life'); eq(await go('Done Leech', { name: 'Ugo Use', blood: 0 }), ' # 2 # ', 'nothing to steal');
   eq(await go('Done Brick', { name: 'Ugo Use', blood: 3 }), 'lock s2c0,blood- s2c0,blood- s2c0 # 2 # '); eq(await go('Done Brick', { name: 'Ugo Use', blood: 1 }), 'lock s2c0,blood- s2c0,torpor s2c0 # 2 # ', 'more than it has'); eq(await go('Done Brick', { name: 'Ugo Use', blood: 3 }, { seats: [['You'], ['Bea']] }), ' # 2 # said', 'a person');
 });
+testA('v2.7.8 a rescue and a diablerie of a bot\'s vampire are done there once, and Undo reaches them: the rescued one lies in torpor again, and of the burned one the log says that it stays burned', async () => {
+  const go = async (verb, press) => { const t = doneTable(), { A } = t, v = t.put('Una Use', 'crypt', 'ready', 3); t.board(2, [{ name: 'Ugo Use', blood: 3, zone: 'torpor' }]); A.setRTarget({ seat: 2, cid: 's2c0', who: 'B2', name: 'Ugo Use' }, true); A.minionAct(v, verb, 'acts'); await t.tick(20); await t.lets(); await t.press(press); await t.tick(20); const n = t.sent(2); A.undo(); await t.tick(20); const r = [n, t.sent(2).slice(n.length + 1), t.lines().some(x => /Ugo Use of B2 has been burned already/.test(x)) ? 'said' : ''].join(' # '); t.end(); return r; };
+  eq(await go('attempts to rescue a vampire from torpor.', 'Rescue'), 'untorpor s2c0 # torpor s2c0 # '); eq(await go('commits diablerie!', 'Diablerise'), 'burn s2c0 #  # said');
+});
+testA('v2.7.8 what a card has promised for a block is done at the bot\'s blocker when the block comes, once, and Undo asks it back once', async () => {
+  const t = doneTable(), { A } = t, v = t.put('Una Use', 'crypt', 'ready', 3); t.board(2, [{ name: 'Ugo Use', blood: 3 }]); await t.bleeds(v); t.bot(2, '<b class="clog" data-cid="s2c0">Ugo Use</b> attempts to block.'); await t.play('Done Snare', v); t.S.feed(2, { k: 'verdict', ok: true }); await t.tick(30); eq(t.sent(2), 'blood- s2c0', 'the block has come: ' + t.lines().slice(-3).join(' | ')); await t.tick(30); eq(t.sent(2), 'blood- s2c0', 'once'); A.undo(); await t.tick(20); eq(t.sent(2), 'blood- s2c0,blood+ s2c0'); t.end();
+});
 
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was
