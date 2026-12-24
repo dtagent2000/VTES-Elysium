@@ -9274,7 +9274,7 @@ class Bot {
        the client's pace it reached the table between the actor's announce and its question ("Block? (21s -> no)" 0.2 s after it). It
        now waits for that question, and is dropped once my answer has gone out. Against a human it is said at once, as before; paceMs 0
        (the arena) is unchanged. */
-    if(this.o.paceMs && ((this.players || []).find(q => q && q.name === p.who) || {}).bot) p._thinkQ = true; else this.say('Hold on\u2026');
+    if(this.o.paceMs && ((this.players || []).find(q => q && q.name === p.who) || {}).bot) p._thinkQ = true; else if(!(this._lastSay && this._lastSay.i === 0 && Date.now() - this._lastSay.at < 1500)) this.say('Hold on\u2026');   // once: a modifier's two lines open the window twice
     const a5 = this.tally && this.tally.mode === 'block' ? this.tally.a | 0 : p.st0 | 0, stealthA = p._tollA == null ? a5 : Math.max(a5, p._tollA);   // v0.7.3 (register 8.11): below 0 it stands as it is (R-38). _tollA: the card whose toll my attempt was resigned for raises the counter a moment later (_atTollNow)
     const cpD = this._critPool(), actorP = (this.players || []).find(q => q.name === p.who) || {};
     const sbRead = actorSeat ? ((this.oppAxes(actorSeat).axes || []).includes('stealth-bleed') || this.oppStealth(actorSeat) >= 1) : false;   // 'this predator is a stealth bleeder': what the table model has seen (clan / disciplines / a TWD baseline are the later, better reads -- the project owner)
@@ -12044,7 +12044,7 @@ class Bot {
   }
 
   /* ---------- the say channel (SAY broadcast; string-checked) ------------- */
-  say(phrase, tag, play){ const i = sayIdx(phrase); if(i >= 0){ const o = { t: 'say', i }, ev = play || (this.started ? this._evSay(phrase) || this._evTakeRide() : undefined); if(ev) o.play = ev; if(tag) (this._sayTags = this._sayTags || new WeakMap()).set(o, tag); this.send(o);   /* v0.7.0: tag = the contest this word answers (_passStale) */ this._lastChatAt = Date.now(); if(i !== 0 && this._refHeard) this._refSpoke = true; } }   // v0.6.108: say creates a timing footprint — the client's say-bubble is 3 s, so _pace's chatHold must gate on it the same way it gates on chat()
+  say(phrase, tag, play){ const i = sayIdx(phrase); if(i >= 0){ this._lastSay = { i, at: Date.now() }; const o = { t: 'say', i }, ev = play || (this.started ? this._evSay(phrase) || this._evTakeRide() : undefined); if(ev) o.play = ev; if(tag) (this._sayTags = this._sayTags || new WeakMap()).set(o, tag); this.send(o);   /* v0.7.0: tag = the contest this word answers (_passStale) */ this._lastChatAt = Date.now(); if(i !== 0 && this._refHeard) this._refSpoke = true; } }   // v0.6.108: say creates a timing footprint — the client's say-bubble is 3 s, so _pace's chatHold must gate on it the same way it gates on chat()
   _seatOfName(name){ const p=(this.players||[]).find(q=>q && q.name===name); return p ? (p.seat|0) : 0; }   // R3: roster lookup, 0 when unknown
   _takeEdge(){                       // v0.6.200 (play-test 14 Oct, point 20): the Edge is unique -- the server tells every other seat (edgeTake, bySeat = mine) and their clients clear their own; until now a bot only published edge:true and the human's client kept its Edge lit
     if(this.edge) return;
@@ -16191,10 +16191,10 @@ const V5C = {
     const h = this.fxLookup(card), m = h && h.kind === 'lib' && (h.e.modes || []).find(x => x.fx && x.fx.burnNamed); if(!m) return; const nm = FX_NORM(m.fx.burnNamed);
     for(const st of [this.preySeat(), this.predSeat()]){ if(!st || st === this.seat || !this.live(st)) continue;
       const L = this._seatCards(st), c = L.filter(x => x && x.kind === 'lib' && x.zone === 'ready' && !x.faceDown && FX_NORM(x.name || '') === nm).sort((a, b) => { const bl = x => { const on = L.find(y => y && y.kind === 'crypt' && ((y.attached || []).includes(x.id) || y.id === x.host)); return on ? on.blood | 0 : 0; }; return bl(b) - bl(a); })[0];
-      if(c){ this._v5UseBurn(card, st, c.name); return; } } },
-  _v5UseBurn(card, st, name){        // the line the owner's bot reads (V5_LOCBURN); a human is asked
+      if(c){ this._v5UseBurn(card, st, c.name, L.find(y => y && y.kind === 'crypt' && ((y.attached || []).includes(c.id) || y.id === c.host))); return; } } },
+  _v5UseBurn(card, st, name, on){    // the line the owner's bot reads (V5_LOCBURN); a human is asked (on: the minion it lies on, for they may have two)
     this.send({ t: 'log', html: '<b>' + esc(this.o.name) + '</b> uses <b>' + esc(card) + '</b>: <b>' + esc(this.seatName(st)) + "</b>'s <b>" + esc(name) + '</b> is burned.' }); this._emit('v5-use-burn', { card, burns: name, owner: this.seatName(st) });
-    if(this._isHumanName(this.seatName(st))) this.chat(this.seatName(st) + ': ' + card + ' burns your ' + name + '.'); },
+    if(this._isHumanName(this.seatName(st))) this.chat(this.seatName(st) + ': ' + card + ' burns your ' + name + (on && on.name ? ' on ' + this._spoken(on.name) : '') + '.'); },
   _v5HavenHosts(owner){              // my ready vampires that carry another seat's Haven Uncovered (every observer notes the line)
     const S = this._havenSeen || {}; return this.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && S[c.name] && S[c.name].bySeat === owner && FX_NORM(S[c.name].card || 'Haven Uncovered') === FX_NORM('Haven Uncovered')).map(c => c.name); },
   _v5GiveBurn(card, prey){           // Anarch Troublemaker: '... either lock up to two vampires they control or burn an equipment on one of their minions' -- a weapon, armour or intercept worth more than the locks
@@ -17932,6 +17932,7 @@ const EVC = {
     if(v.p === 'modifier' && theirs){
       if(f.blockedLockEnd && p && p.who === who) p.riderLock = { vamp: (A.by && A.by.name) || by, card: nm, at: (v.at || []).join('+') };   // Mirror Walk [THA]: my successful block ends the action before it is resolved, and no combat of mine begins (register 4.20)
       if(f.endAction && A.by && A.by.name) this._onCot(who, A.by.name);   // Change of Target: whose action it ends stands in the event, whatever the line names (4.7)
+      if(f.bleedNullify && p && p.who === who && p.kind === 'bleed') this._evHear(who, ((A.by && A.by.name) || by || who) + ' plays Spying Mission [OBF] \u2014 the bleed is unsuccessful and burns no pool.');   // of their own bleed, as a bot says it (L12.spyNull): it resolves, and takes nothing
       if(p && p.who === who && p.kind === 'bleed' && (v.n | 0) > 0) p.addDue = { n: v.n | 0, at: Date.now() };
       if(p && p.who === who && p.kind === 'bleed' && (v.n | 0) > 0) (p.evAdds = p.evAdds || []).push({ card: nm, n: v.n | 0, max: mo && mo.req && mo.req.targetPoolMax !== undefined ? mo.req.targetPoolMax | 0 : null, id: v.id }); return false; }
     if(v.p === 'reaction' && this._evMine(v.on) && f.noStrikeFirstRound && by) this._onNoStrikeR1(by, nm);   // One With the Land [PRO] at my action (4.10)
