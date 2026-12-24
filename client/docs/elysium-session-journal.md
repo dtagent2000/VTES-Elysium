@@ -16,6 +16,12 @@ Sist lades två sidor bredvid varandra. Samma pool kördes på sidan före och p
 
 Kvar att göra: en egen handling som går vidare efter sitt block. Regelfilen, protokollet och bottarna kan det, men sidan har ingen väg dit, så Form of Mist och tjugo rader till säger det bara.
 
+**Samma kväll, andra halvan: en gång, inte två.** Så fort sidan gjorde det kortet säger visade det sig att en bot gjorde det också. Clio’s Kiss kostade två pool i stället för en: boten hade frågat vad handlingen kostade, fått svaret, betalat det, och sedan betalat igen på sidans egen rad. Vid folkomröstningar hade det varit så länge; det som boten fick veta drogs ovanpå villkoren, även när omröstningen föll.
+
+Boten och sidan byggdes om samtidigt efter en regel som skrevs ned först. Varje verkan har en väg. Blod, liv, lås och torpor går som förut genom kontrollmeddelandet, förlorad pool genom betalningsraden, och resten gör boten själv ur händelsen. Listan är stängd, och det som inte står i någon av delarna sägs till spelaren. Därför säger händelsen nu mer: vilken rad på kortet, vilket av två sätt, hur mycket och för vilka. Det som väljs först när handlingen lyckas frågas innan ordet sägs, så att ordet kan bära valet.
+
+En lång körning i en riktig webbläsare hittade det som inget test hade: en handling mot flera Methuselah där den andra boten aldrig fick frågan och bordet stod still, och ett filter som släppte igenom alla när det skulle lämna några utanför. Den hittade också sådant som inte var fel, för skriptet tryckte bort kortets ord innan det läste dem. Två egna fel följde med på vägen, en dubbel debitering och en röd körning som ändå skickades upp; båda är lagade och står i lärdomarna.
+
 ## [VÄRDSKAPET GÅR VIDARE] (23 december 2026, klient v2.7.7, srv-2.7.5, regelmotorn 1.5.0, bot v0.7.3)
 
 De avslutande svaren ligger i #123, #124 och #125, ett i varje tråd. Granskningarnas egna prov kördes oförändrade på `main` och ger nu de värden de väntade sig.
