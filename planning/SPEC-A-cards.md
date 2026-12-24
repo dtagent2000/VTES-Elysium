@@ -126,7 +126,7 @@ own. The last column says how many keys a word takes over, and the commonest of 
 | **The action** | | |
 | `fight` | a combat begins | 10: `rush`, `rushTo`, `quarry`, `rushGrant` … |
 | `retarget` | the bleed has a new target | 4: `bounce`, `bounceVs`, `bounceFrom`, `bounceTo` |
-| `cannot` | may not (`of`: block, react, unlock, act, vote, strike, dodge, end, prevent, maneuver, press, recruit, employ) | 14: `blockBar`, `annTerms`, `noPreventDisc`, `nullOppWeapons` … |
+| `cannot` | may not (`of`: block, react, unlock, act, vote, strike, dodge, end, prevent, maneuver, press, recruit, employ). `to` is the one who may not; of `target` and of a `rescue` whose `to` is a filter it is the one that is aimed at or rescued ("Vampires with any hostage counters cannot be moved to the ready region"). `how` of a ban on a kind of card: `play`, `use` or `have`; whoever cannot use equipment may still equip with it [LSJ 20100321] | 14: `blockBar`, `annTerms`, `noPreventDisc`, `nullOppWeapons` … |
 | `cancel` | is cancelled, or ends: `of` a card, an attempt to block, a referendum, the action, a combat | 11: `cancelBlock`, `helperCancel`, `obey`, `cancelBlockPay` … |
 | `goesOn` | the action continues after its block, or the combat has another round | 1: `continueBlocked` |
 | `attempt` | attempts to block | 1: `blockAny` |

@@ -2,6 +2,20 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [VAD BORDET FÖRBJUDER] (24 december 2026, klient v2.7.9, regelfilen 1.7.0)
+
+Kort i spel gör inte bara saker, de hindrar också. En vampyr kan inte agera, inte blockera, inte ha utrustning; en handling kostar ett blod mer; någon får spela kort som om hen hade en annan disciplin; en annan måste jaga först. Kortfilen har 762 sådana effekter på rader som gäller så länge kortet ligger där, och sidan läste dem fortfarande ur korttexten, på ett fyrtiotal ställen och med var sin läsare. De flesta såg den inte alls.
+
+Regelfilen fick sex frågor över bordet: vad hindrar den här från det där, vad kostar det, som vem får kortet spelas, vad måste någon göra, vilka discipliner och vilken kapacitet har vampyren, och vad blir av ett slag. Varje svar bär kortets namn, dess ord och det som ingen vid bordet kan se. Ett svep går igenom filen rad för rad och ställer varje effekt på ett bord där den gäller och på ett där den inte gör det. Av de 762 svarar ingen fel, och 25 frågar där de kan gälla.
+
+Sedan frågar sidan på vart och ett av de fyrtio ställena, och ett kort har en läsare: filen när den har läst hela kortet, annars texten, aldrig båda. Inget förbjuds. Skälet står bredvid med kortets namn, och det går att göra ändå. Det som hänger på vem kortet riktas mot sägs när det är känt, innan något har betalats. Ett pris tas när reglerna tar det: en handlings när den lyckas, ett blockförsöks när det görs, ett slags när det väljs.
+
+Sist lades sidan med filen bredvid sidan utan, med 992 kort i fem lägen. Skillnaderna bedömdes en och en mot text och utslag. De flesta var filens vinst, men några var mina fel. Jaktknappen stod kvar hos den som inte kan jaga på vanligt vis; nu gör den kortets egen jakt. Ett kort som gör det dyrt att låsa upp en viss vampyr tog betalt av alla. En bots Puppet Master höll inte vampyren låst, för boten säger inte på vilken nivå den spelade kortet, och sidan gissade på den första. Och en allierad som anföll med sin egen förmåga försvann från bordet medan den gjorde det, så att Ossians förbud aldrig gällde i just den strid det är skrivet för. Det felet hade legat där sedan korten i spel kom till.
+
+Ett prov bar numret på ett utslag och påstod motsatsen. Den som inte kan använda vapen får ändå ha dem och utrusta sig med dem, säger utslaget, och provet krävde att det inte gick. Det var skrivet ur minnet, och koden höll med. Numret på ett utslag är ingen läsning av det.
+
+Kvar: kort som spelas ur en hög under ett annat kort eller ur askhögen, priset för en press och för att läka, som sägs men inte tas, och det som ett spelat kort hindrar en stund, som sägs med kortets egna ord. Sju rader i kortfilen tar betalt för en räddning av den egna vampyren, fast utslaget säger att en sådan handling inte är riktad mot honom.
+
 ## [KORTET GÖR DET DET SÄGER] (23 och 24 december 2026, klient v2.7.8, regelfilen 1.5.0)
 
 Ett kort från handen betalades, lades på rätt plats och räknades, och resten av det som stod på det fick spelaren göra själv. Kortfilen säger rad för rad vad varje kort gör, så nu går den raden samma väg som ett kort i spel, minus det som sidan redan gjorde. En enda tabell avgör vems ett ord är, så att inget görs två gånger och inget faller mellan stolarna.

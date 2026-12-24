@@ -98,7 +98,7 @@ referendum is cancelled.
 - Where the sources do not settle it, the answer is `null` with the code `unsettled`, and the question goes to the owner.
 
 ### 6.4 The rows, seen from here
-**All of them are in the file: rules 1.5.0, section 15, with 708 cases in `client/rules-cases.json`** (23 December; `RULES.ROWS` names them, and the version in which each last changed). **Since client v2.7.6 our page asks them** (the list under the table).
+**All of them are in the file: rules 1.5.0, section 15, with 708 cases in `client/rules-cases.json`** (23 December; `RULES.ROWS` names them, and the version in which each last changed). Rules 1.7.0 (723 cases): rows 1 and 3 take beside a minion's `text` what the card file says of it: `held`, the bans and the prices that reach it as `{ name, ask, cost, n, life, mill, react }`, and `read`, the part of its text that the file has not read (absent: all of it). A caller that gives neither gets the answers of before. **Since client v2.7.6 our page asks them** (the list under the table).
 Each row's comment says what it reads and rests on. What this table adds is what a caller has to know, and where the sources say something else than one of us, or both of us, did.
 
 | row | what it gives | what the sources settle that a copy had otherwise |
