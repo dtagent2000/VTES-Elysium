@@ -133,7 +133,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   cards/build.js`. It holds the cards that have been read, as their reader left them in `cards/settled.json`, with his reasons
   (the build adds two check numbers to each, `k` and `e`, and raises `read` in `cards/pins.json`). Any other card is not in the file; its sheet is made of
   two readings (`cards/text.js`: the rules file's functions on KRCG's text; `cards/defs.js` with the tables beside it: zero-vtes's
-  exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE the repository that `tools/setup.sh` makes). `--card NAME` prints one card, `--check` is the gate (the same bytes; CI; what KRCG alone has changed is named and no failure), `--moved` what both
+  exported definitions at the pin in `cards/pins.json`, from the clone OUTSIDE the repository that `tools/setup.sh` makes). `--card NAME` prints one card, `--check` is the gate (the same bytes; CI; what KRCG alone has changed is named, and is a failure only on more than 200 cards), `--moved` what both
   readings now say otherwise about a card that was read, `--against text|defs` one reading against the cards that were (the measure
   of a changed pattern; the rules file's patterns are main's: a case that fails, as a handoff). To read cards: `node cards/read.js --sheet
   --out DIR [--only WAVE] [--what unread|open|moved|changed|sample]` writes lots for a reader who wrote none of the readings (`bot-card-reader`,
