@@ -15,6 +15,7 @@ field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-R
 | what a card in play does as it is used, or by the action it gives (`m`; client v2.7.5) | your `ctrl` and your line; the rest your player | the same; the rest is the bot's |
 | a card that is taken (Graverobbing, Entrancement), a stun, a puppet's string | the bot | the bot |
 | pool it gains; cards it discards, draws or shows; a counter with a name; the Edge; a card that changes hands, or leaves for the uncontrolled region, the crypt or the game; cards off the top of its library or crypt | your player | the bot, from the event |
+| a minion of the bot's that your player may take for the counters on it (Corruption: as many as its capacity) | your player, who had no way to | the bot asks (*Yes* / *No*), burns the counters and hands it over |
 | the pool of a referendum | every bot its own, by the terms | the same |
 | what else a referendum does; what it leaves to the bot's Methuselah to choose | your player | your `ctrl` for the first two lists of section 8, else the bot; the choice is the bot's |
 | a rescue of its vampire, a diablerie | your `ctrl` | your `ctrl` |
