@@ -3455,7 +3455,8 @@ const RULES=(function(){
     }
     function playWhom(P, pick, k, any){                                                                // whom the line itself names (`aim`, `aim2`), for a play in which nobody has been named: the rows of the table, as needs() has them. null: it names nobody, or a card of a hand, a library or a heap, which no table shows
       const f=P.l[k||'aim'], p=Object.assign({ yes:{} }, pick), q=f && askOf(P.W, P.me, P.u, p); if(!f || (f.left && !any && k!=='aim2')) return null; if(P.l.act) q.acts=q.by; const A=rowsOf(P.W, f, q, null, k==='aim2' ? false : duels(P.l), P.l); if(A.where) return null; const Q=manyOf(P.W, P.l, f, q, p.x);
-      return { k:k||'aim', rows:A.ok, rest:A.no, n:Q ? Q.max : 1, min:Q ? Q.min : 1, raw:f.raw||(any || k==='aim2' ? arr(f.left).join(', ') : ''), may:!!f.may, for:!!f.for, hidden:f.where==='uncontrolled', alike:arr(f.alike) };
+      const all=f.n==='all', clans=all && (P.l.pick||{}).of==='clan' && arr(f.clans).indexOf('picked')>=0 ? [...new Set([].concat(...A.ok.map(r=>arr(((r.c||{}).m||{}).clans))))].sort() : undefined;      // 'all younger vampires of the chosen clan': what is asked is which clan, of those that are there; the rest is no question
+      return { k:k||'aim', clans, rows:A.ok, rest:A.no, n:all ? 'all' : Q ? Q.max : 1, min:Q ? Q.min : 1, raw:f.raw||(any || k==='aim2' ? arr(f.left).join(', ') : ''), may:!!f.may, for:!!f.for, hidden:f.where==='uncontrolled', alike:arr(f.alike) };
     }
     /* 'Two ready Laibon who belong to the same clan and are controlled by the same Methuselah': may this row join the first one? A word that nobody can see here is no hindrance */
     const together=(first, r, alike)=>arr(alike).every(w=>w==='seat' ? first.seat===r.seat : w==='name' ? first.name===r.name : w==='clan' && first.c && r.c && first.c.m && r.c.m ? arr(first.c.m.clans).some(z=>arr(r.c.m.clans).indexOf(z)>=0) : true);
