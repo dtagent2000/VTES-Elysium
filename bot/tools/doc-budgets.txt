@@ -6,9 +6,9 @@ total      187000  D-147
 bootstrap   50000
 bot/CLAUDE.md             13900
 bot/docs/STATUS.md         4400
-bot/docs/BOARD.md         16500
-bot/docs/RULINGS.md       71600
+bot/docs/BOARD.md         15900
+bot/docs/RULINGS.md       72000
 bot/docs/LESSONS.md       19000
-bot/docs/ARCHITECTURE.md  26000
+bot/docs/ARCHITECTURE.md  26200
 bot/docs/HARNESS.md       14800
 bot/docs/HOWTO.md         25000

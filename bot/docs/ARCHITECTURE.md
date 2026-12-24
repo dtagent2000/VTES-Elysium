@@ -177,7 +177,8 @@ releases beside it: "Shared with main" below.
 | `ELYSIUM-PROTOCOL.md` (§12: the frozen bot lines) | main | `client/` | read-only copy |
 | `elysium-hotseat-bots-plan.md` | main | `client/docs/` | read-only copy |
 | `test-bot-canary.js` (pins §12 against the client) | main | `client/` | an identical copy, refreshed with the others |
-| The bot bundle (`elysium-bot.js`, cardfx, the TWD files, `START-HERE-BOTS.html`) | bot | `bot/` → copied to the root | the source |
+| The bot bundle (`elysium-bot.js`, cardfx, the card file, the TWD files, `START-HERE-BOTS.html`) | bot | `bot/` → copied to the root | the source |
+| `elysium-rules.js` (the rulebook as code; the card file's generator reads the texts with it) | main | `client/` | read-only copy |
 | Root `CLAUDE.md` | shared: each side edits its own lines | the root | — |
 
 ## The three environments

@@ -27,7 +27,7 @@ independent reviewers who ran what had only been read found four faults more. Tw
 |---|---|---|---|
 | 1 | Parts A to E say what is to be built, and each half could build from the other's | both | done on 23 December (plan, 7.8) |
 | 2 | The answer key's wrong positions are right | bot | done in v0.7.1 |
-| 3 | The generator writes the bots' old file out of the new one, equal on the 308 cards and 186 vampires (A, 8) | bot | round 3 of section 10 |
+| 3 | The generator writes the bots' old file out of the new one, equal on the 308 cards and 186 vampires (A, 8) | bot | dropped on 23 December: the whole library was read, and each reader that moves over is held against the old answers instead (A, 8) |
 | 4 | `oust`, and rows 4 to 7 of part B, are in the rules file and taken by the server, the hotseat and the bots | client, then bot | before wave 2 |
 | 5 | The event carries action cards (part C) | client | before wave 2 |
 
@@ -156,7 +156,7 @@ Each round is a chat, a request and a page of figures. The predictions are writt
 
 **Round 3. The file.**
 - *What:* the generator, the schema and the check that writes the file again and compares. CI fetches KRCG's texts already; zero-vtes's definitions are fetched the same way, at the pin.
-- *Done when* the bots' old file comes out of the new one, equal key by key on those cards, and thirty cards have gone to the client half: drawn with a seed from the lines where something had to be translated, for
+- *Done when* the bots' old file comes out of the new one, equal key by key on those cards *(dropped on 23 December: A, 8)*, and thirty cards have gone to the client half: drawn with a seed from the lines where something had to be translated, for
   the rest it can hold against its functions by machine.
 - *We need by then*, from the client half, `sentences(text)` in the rules file, as it has promised (part A, 3.9). We have asked it to put the function for `h` beside it (part A, 2.7), and write that one
   ourselves if it would rather not.

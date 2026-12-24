@@ -158,7 +158,7 @@ The journal shows the boot banner and any `[abuse]`/`[room]` lines. (Plain `jour
 
 ## 5. When something is wrong — the panic ladder
 
-1. **`sudo systemctl restart elysium`** — fixes most things; rooms are flushed and restored.
+1. **`sudo systemctl restart elysium`** — fixes most things; rooms are flushed and restored. srv-2.7.6: a server that crashed or was killed has lost nothing either (each request is written to `elysium-journal-<n>.jsonl` before anybody is told); only a machine that loses its *power* loses the last seconds, for the lines are handed to the operating system and not forced onto the disk.
 2. **`sudo reboot`** — fixes more things; *everything* (firewall, Tailscale, tunnel, Elysium) starts by itself. Wait ~30 s, then check /healthz.
 3. Still down? Check https://www.cloudflarestatus.com and Hetzner's status page — it might not be you. Otherwise: Hetzner console as the way in, and bring the problem to Claude with the last `journalctl` lines.
 
