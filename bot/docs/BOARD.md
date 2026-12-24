@@ -29,8 +29,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
   request, our copy deleted with it.
 - **What is left of the play event** (`{event}`, ten entries): the strike with its `pair`, a No that the page says for a silent seat, a price that
   somebody else pays. *Done when* main's event has them and the entries their cases.
-- **Client v2.7.5**: a person's `use` at a card of ours (War Ghoul burns a location) and `born` on a card (a vampire that a card made). *Done when*
-  each has its case.
+- **Client v2.7.5**: `born` on a card (a vampire that a card made). *Done when* it has its case.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
 - **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that

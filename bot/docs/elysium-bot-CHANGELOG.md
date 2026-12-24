@@ -16,10 +16,10 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 
 - **v0.7.5, the bots read the card file, and the play event (24 Dec 2026, bot v0.7.5; PR #NNN)** — D-151, D-154, D-155; the shared plan's part A, rounds 4 to 6, and part C, W27; the register's entries under it
   (31 `{card}`, 28 `{event}` whole and seven in part), 4.4, 6.1 and 11.24.
-  *The card file*: the library is made from it, and what lies in play is carried out from its lines: 2,390 cards of the library and 949 vampires, a line at a time, with their limits, requirements, prices and what falls
+  *The card file*: the library is made from it, and what lies in play is carried out from its lines: 1,796 of the library's 2,390 cards and 949 vampires, a line at a time, with their limits, requirements, prices and what falls
   due. A card is played whole or kept in hand (242 are). Rules mended: allies that were no minions, Creeping Sabotage's clan, strikes that burn or send to torpor, limits that all copies share. `ana-gates.py` 1.4.1; new gate: `test-lines.js`.
   *The play event*: with client v2.7.0 a person's play comes as facts beside its line. An action is one record, a No answers what it names, a forbidden block is refused with the reason; a card that is cancelled and a play that
-  is taken back are undone. Every play of ours carries its event, and a card in play says how it was played (`as`). Without the field everything is as it was. New gate: `test-play-event.js`.
+  is taken back are undone. What a person's card does to a bot happens once: at a page that says step 7 (client v2.7.8) by the page or by the bot, each its share; no bot asks for pool that the card file knows. Every play of ours carries its event, and a card in play says how it was played (`as`). Without the field everything is as it was. New gate: `test-play-event.js`.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-v0.7.5-2026-12-24.md`, `handoffs/HANDOFF-to-main-2026-12-23-play-event.md`.
