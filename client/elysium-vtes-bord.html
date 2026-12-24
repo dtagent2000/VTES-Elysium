@@ -10746,7 +10746,12 @@ function playAhead(i){                                                          
 function playRun(q, a, K, only){                                                           // its moment has come: K, the words for it. The questions first, when it has any; what is not answered stays in words. false: there is nothing of it here
   const p=Object.assign({}, q.pick, { come:K, only, yes:Object.assign({}, q.pick.yes) }); if(a && a.ref) p.passed=RULES.carried(a); const P=playAgain(q, a, only), ahead=!!q.ahead && K===USE_CAME; if(!P) return false; if(ahead) ['to','x','k','aim2','discards','locks','payer'].forEach(z=>{ if(q.ahead.p[z]!==undefined) p[z]=q.ahead.p[z]; }); if(ahead) Object.assign(p.yes, q.ahead.p.yes);
   const go=()=>{ const Q=playAgain(q, a, only); if(Q && Q.choice){ useLeft(q.name, Q.u.txt); playToldWords(a && q.p==='action' ? stgDeed(a) : null, Q.u.txt); } else if(Q) playPut(q, Q, p, RULES.inplay.playDo(Q, p), a); }, D=RULES.inplay.playDo(P, p); if(ahead){ go(); return true; } if(!P.choice && !RULES.inplay.playNeeds(P, Object.assign({}, p)) && !D.pay.concat(D.ops).some(o=>o.op==='discard' && o.seat===stgMe())){ go(); return true; }
-  const top=undoTop(), me=stgMe(), d=a && q.p==='action' ? stgDeed(a) : null; if(d) d.open=(d.open|0)+1; playWants(q, a, p).then(()=>{ if(stgMe()!==me) return; const same=undoTop()===top; if(same) _undoHold++; try{ go(); } finally { if(same) _undoHold--; } }).catch(e=>dbg('playRun', e)).then(()=>{ if(d){ d.open--; playToldOver(a); } }); return true;                                             // answered later, and still one step back with what the action did
+  const top=undoTop(), me=stgMe(), d=a && q.p==='action' ? stgDeed(a) : null; if(d) d.open=(d.open|0)+1; const O={ q, K, only, n:a ? a.n : 0, seat:me }; _asks.add(O); stg.opens=(stg.opens||[]).concat([O]); playWants(q, a, p).then(()=>{ if(stgMe()!==me) return; const same=undoTop()===top; if(same) _undoHold++; try{ go(); } finally { if(same) _undoHold--; } }).catch(e=>dbg('playRun', e)).then(()=>{ stg.opens=(stg.opens||[]).filter(x=>x!==O); if(d){ d.open--; playToldOver(a); } }); return true;                                             // answered later, and still one step back with what the action did
+}
+const _asks=new WeakSet();                                                                    // the questions that this page has put to its player
+function playOpens(){                                                                      // a question that stood on the screen when the page was loaded again: its moment has come and gone, and nobody would ask it any more. It is put once more
+  const me=stgMe(), L=(stg.opens||[]).filter(o=>!_asks.has(o) && o.seat===me); if(!L.length || !_useF.lib || wireBusy()) return; stg.opens=stg.opens.filter(o=>L.indexOf(o)<0); const a=stgS().act; if(stg.deed) stg.deed.open=0;
+  L.forEach(o=>{ if(!o.n || (a && a.n===o.n)){ playRun(o.q, o.n ? a : null, o.K, o.only); return; } const Q=playAgain(o.q, a, o.only); if(Q) useLeft(o.q.name, Q.u.txt); });      // the table has gone on: then in the card's words
 }
 /* what a played card goes on giving for a while: a line of its own on a card that lies nowhere (`given`, RULES.inplay). The Stage offers it in its step, or counts it, as it does with a card in play. { id, seat, name, l, s, till, n: the action, fight: it was played in the combat itself, rd, turn, host, aim } */
 function playGive(q, g, a){
@@ -16242,19 +16247,26 @@ function stgRetold(){                                                          /
 }
 /* What the Stage's books hold of cards on my own table: those that are used up and go when what they were played in is over (u), and what my action under way
    was taken with (d). The lines name a card, not which one it is, so it goes with the board, for the seat alone (pubUse), and with the entry (wireMark). */
+/* What of the Stage's books goes with the board, in a shape that the server keeps (v2.7.9). What a player has answered with Yes or No goes by the words of the question, and no name of a field has room for those: it is a list there, and a table again here (back).
+   aims: whom a use could have been for, every minion with its reason, is worked out anew where it is asked */
+function wayYes(p, back){ return !p || !p.yes ? p : Object.assign({}, p, { yes:!back ? Object.entries(p.yes) : Array.isArray(p.yes) ? Object.fromEntries(p.yes.filter(x=>Array.isArray(x) && typeof x[0]==='string')) : {} }); }
+function wayUse(u){ return u && u.aims ? Object.assign({}, u, { aims:undefined }) : u; }
+function wayPlay(q, back){ return q && q.pick ? Object.assign({}, q, { pick:wayYes(q.pick, back), ahead:q.ahead ? Object.assign({}, q.ahead, { p:wayYes(q.ahead.p, back) }) : undefined }) : q; }
+function wayDue(x, back){ return Object.assign({}, x, { play:wayPlay(x.play, back), u:wayUse(x.u), p:wayYes(x.p, back) }); }
+function wayDeed(d, back){ return d ? Object.assign({}, d, { play:wayPlay(d.play, back), use:d.use ? Object.assign({}, d.use, { u:wayUse(d.use.u), p:wayYes(d.use.p, back) }) : undefined }) : d; }
 function stgWay(){
   const me=stgMe(), d=stg.deed && !stg.deed.over ? stg.deed : undefined, u=(stg.used||[]).concat(...(stg.going||[])).filter(x=>x && x.seat===me && state.cards.has(x.id)).slice(-20).map(x=>x.to==='gone' ? [x.id, 1] : [x.id]);
   const a=stgAct(), p=stg.paid && a && a.att && a.att.by===me && stg.paid.n===a.n && stg.paid.t===a.tries && stg.paid.cid===a.att.cid ? stg.paid : undefined, T=replTurn(), n=(state.uses||[]).some(x=>x.turn===T) ? (stgS().n|0)||undefined : undefined, few=L=>L.length ? L.slice(-8) : undefined, N=stgS().n|0;
-  const w=few((stg.dues||[]).filter(x=>a && x.n===a.n && x.seat===me).map(x=>Object.assign({}, x, { n:undefined, seat:undefined, u:x.u && x.u.aims ? Object.assign({}, x.u, { aims:undefined }) : x.u }))), g=few((stg.given||[]).filter(z=>z.seat===me && !z.off).map(z=>Object.assign({}, z, { n:N-(z.n|0), seat:undefined }))), b=few((stg.bills||[]).filter(x=>x.me===me && !x.off && x.turn===T).map(x=>({ s:x.seat, z:x.z, t:T, paid:x.paid, at:x.at })));      // v2.7.9: w: what my cards have promised for a moment of this action. g: what they give for a while (n: so many actions ago). b: what I have paid for a card of somebody else's, for an Undo gives it back
-  return u.length || d || p || n || w || g || b ? { u:u.length ? u : undefined, d:d && d.use && d.use.u && d.use.u.aims ? Object.assign({}, d, { use:Object.assign({}, d.use, { u:Object.assign({}, d.use.u, { aims:undefined }) }) }) : d, p, n, w, g, b } : undefined;      // aims: whom it could have been for, every minion with its reason, is worked out anew where it is asked. p: what my block attempt has cost already. n: how many actions this Stage had counted
+  const w=few((stg.dues||[]).filter(x=>a && x.n===a.n && x.seat===me).map(x=>Object.assign(wayDue(x), { n:undefined, seat:undefined }))), g=few((stg.given||[]).filter(z=>z.seat===me && !z.off).map(z=>Object.assign({}, z, { n:N-(z.n|0), seat:undefined }))), b=few((stg.bills||[]).filter(x=>x.me===me && !x.off && x.turn===T).map(x=>({ s:x.seat, z:x.z, t:T, paid:x.paid, at:x.at })));      // v2.7.9: w: what my cards have promised for a moment of this action. g: what they give for a while (n: so many actions ago). b: what I have paid for a card of somebody else's, for an Undo gives it back. o: what a card of mine is asking me
+  const o=few((stg.opens||[]).filter(x=>x.seat===me && x.n===(stgS().act||{}).n).map(x=>({ q:wayPlay(x.q), K:x.K, only:x.only }))); return u.length || d || p || n || w || g || b || o ? { u:u.length ? u : undefined, d:wayDeed(d), p, n, w, g, b, o } : undefined;      // p: what my block attempt has cost already. n: how many actions this Stage had counted
 }
 function stgWayBack(w){
   if(!w || typeof w!=='object') return; const me=stgMe(), d=w.d, has=id=>typeof id==='string' && state.cards.has(id);
   stg.used=(Array.isArray(w.u) ? w.u : []).filter(x=>Array.isArray(x) && has(x[0])).map(x=>({ seat:me, id:x[0], to:x[1] ? 'gone' : 'ash' }));
   if(w.p && typeof w.p==='object') stg.paid=Object.assign({ past:[] }, w.p, { n:0, t:0 }); if(w.n>0){ useActs((stgS().n|0)-(w.n|0)); stg.wayN=true; }      // the actions are numbered from the turn's first one when they are told, and 'once each action' goes by the number
-  if(d && typeof d==='object' && typeof d.name==='string' && (d.ability || has(d.cid))) stg.deed=Object.assign({}, d, { n:0 });   // n: when the action has been told (stgRetellMark)
-  const L=x=>(Array.isArray(x) ? x : []).filter(y=>y && typeof y==='object'), N=stgS().n|0; stg.dues=L(w.w).filter(x=>typeof x.when==='string').map(x=>Object.assign({}, x, { n:0, seat:me })); stg.given=L(w.g).filter(z=>z.l && Array.isArray(z.l.fx)).map(z=>Object.assign({}, z, { n:N-(z.n|0), seat:me })); _useW=null;
-  stg.bills=L(w.b).filter(x=>x.z && typeof x.z.card==='string' && x.t===replTurn()).map(x=>({ seat:x.s|0, me, z:{ card:x.z.card, who:String(x.z.who||''), n:x.z.n|0 }, at:+x.at||0, turn:x.t, x:null, k:null, paid:x.paid|0, off:false }));
+  if(d && typeof d==='object' && typeof d.name==='string' && (d.ability || has(d.cid))) stg.deed=Object.assign({}, wayDeed(d, true), { n:0 });   // n: when the action has been told (stgRetellMark)
+  const L=x=>(Array.isArray(x) ? x : []).filter(y=>y && typeof y==='object'), N=stgS().n|0; stg.dues=L(w.w).filter(x=>typeof x.when==='string').map(x=>Object.assign(wayDue(x, true), { n:0, seat:me })); stg.given=L(w.g).filter(z=>z.l && Array.isArray(z.l.fx)).map(z=>Object.assign({}, z, { n:N-(z.n|0), seat:me })); _useW=null;
+  stg.bills=L(w.b).filter(x=>x.z && typeof x.z.card==='string' && x.t===replTurn()).map(x=>({ seat:x.s|0, me, z:{ card:x.z.card, who:String(x.z.who||''), n:x.z.n|0 }, at:+x.at||0, turn:x.t, x:null, k:null, paid:x.paid|0, off:false })); stg.opens=L(w.o).filter(x=>x.q && typeof x.q.name==='string' && Array.isArray(x.K)).map(x=>({ q:wayPlay(x.q, true), K:x.K, only:Array.isArray(x.only) ? x.only : undefined, n:(stgS().act||{}).n|0, seat:me }));
 }
 const MP_QUEUE_VERBS=new Set(['chat']);   // cli-2.6.165 (C-15): speech keeps its meaning when it lands a few seconds late; a move does not (it is refused while reconnecting, see mpOfflineRefuse)
 function mpSend(o){
@@ -16332,6 +16344,7 @@ function mpConnect(addr, then, secHint){
   const sec = location.protocol==='https:' || /^(https|wss):\/\//i.test(_raw) || secHint===true;
   addr=cleanAddr(_raw, sec);
   if(!addr){ mpStatus('Enter a server address.'); return; }
+  useFetch();                                                                      // v2.7.9: also a page that comes back by itself: what it says of itself as it joins hangs on the card file, and so does what it does with the first thing it is told
   if(net.ws && net.addr===addr && net.ws.readyState===1){ useReady(then); return; }
   try{ if(net.ws){ const old=net.ws; net.ws=null; old.close(); } }catch(err){}
   // A secure TARGET (https page, or a pasted https/wss link, or a remembered sec flag)
@@ -22707,7 +22720,7 @@ function stgModelNow(){
 }
 function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } accLook(); signLook(); resLook(); }); }
 function stgRender(){
-  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); playAnswers(); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
+  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); playAnswers(); playOpens(); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
   const busy=document.body && (document.body.classList.contains('idle')), m=busy ? null : stgModel(); stgBandPaint();
   document.body.classList.toggle('stgon', !!m); { const k=stgTurn()+':'+replTurn(); if(stg.deckK!==k){ stg.deckK=k; renderPlayed(); } }   // a new turn empties the tray
   if(!m){ if(!el.hidden) el.hidden=true; stg.html=''; stg.born=null; if(tbl.placeK) stgBandFree(); if(playedIsOpen() || stg.low){ stg.low=playedIsOpen(); placePlayed(); } stgMark(); useMarks(); handSoon(); arrowSee(); return; }
