@@ -28,8 +28,8 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   helpers and for us. Made by `cards/build.js` from `cards/settled.json`, where each of the 4,212 cards stands as somebody left it who had read it against
   the text and the rulings, twice; one card in fifty still says something small that is wrong. New gates: the same bytes again, and what is printed against
   the lines (`cards/lint.js`); a card KRCG corrects or adds later is named and turns nothing red. Nothing of ours reads the file at the table yet. Gone: the sweep's review sheet and cross-check, which it replaces.
-  *Gates:* (pending)
-  *Egress:* (pending)
+  *Gates:* `tools/gates.sh` on `cards-readings` `df080c6` (24 Dec; bytes `7010303a` / `81555dd3` / cardfx `c86b6fa8`): PASS 21 · FAIL 1 · SKIPPED 0 · NOT RUN 1 (doc-budget FAIL; sim-240 NOT RUN the bot or cardfx changed: a behaviour change needs --sim). CI's suite 3021/0 ×3, `bot-gates` success on `36a3d8a`. the one FAIL is doc-budget on this entry's own pending lines, which this record fills; sim-240 has nothing to compare: of the bot's bytes only the version line differs from v0.7.3's
+  *Egress:* 31 findings in 8 passes (Opus 10, Fable 7, 4, 3, 2, 4, 1, 0), 31 fixed
   *Report:* `reports/REPORT-card-file-2026-12-23.md`.
 - **v0.7.3, whose word comes first (23 Dec 2026, bot v0.7.3; PR #138)** — R-50; the register's 1.6, 8.11, 11.20, 11.21, 12.11, a part of 11.19.
   A blocked Childe got no combat while its namesake lay in torpor; some sixty places now ask which of two is meant. A steal takes what is there.

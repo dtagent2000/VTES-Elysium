@@ -1,55 +1,58 @@
 {
  "schema": 1,
  "tool": "tools/gates.sh",
- "date": "2026-12-23",
- "branch": "bot-v0.7.3",
- "head": "60b7931",
+ "date": "2026-12-24",
+ "branch": "cards-readings",
+ "head": "df080c6",
  "dirty": false,
  "base": "origin/main",
- "merge_base": "5a5333c",
- "flags": [
-  "sim",
-  "smokes"
- ],
+ "merge_base": "e01c417",
+ "flags": [],
  "changed": {
-  "all": 24,
-  "bot": 21
+  "all": 58,
+  "bot": 46
  },
  "bytes": {
-  "elysium-bot.js": "55086894",
-  "test-bot-logic.js": "a19f7dd4",
+  "elysium-bot.js": "7010303a",
+  "test-bot-logic.js": "81555dd3",
   "elysium-cardfx.json": "c86b6fa8"
  },
  "gates": [
   {
    "gate": "check",
    "result": "PASS",
-   "count": "40 of 40 scripts parse",
+   "count": "50 of 50 scripts parse",
    "seconds": 1
   },
   {
    "gate": "lint",
    "result": "PASS",
    "count": "lint: clean",
-   "seconds": 7
+   "seconds": 6
   },
   {
    "gate": "canary",
    "result": "PASS",
    "count": "287/0",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "canary-root",
    "result": "PASS",
-   "count": "510/0",
-   "seconds": 1
+   "count": "580/0",
+   "seconds": 0
   },
   {
    "gate": "cardfx",
    "result": "PASS",
    "count": "535/0",
-   "seconds": 4
+   "seconds": 3
+  },
+  {
+   "gate": "cards",
+   "result": "PASS",
+   "count": "13/0",
+   "seconds": 15
   },
   {
    "gate": "precon",
@@ -64,27 +67,9 @@
    "seconds": 0
   },
   {
-   "gate": "sheet-self",
-   "result": "PASS",
-   "count": "23/0",
-   "seconds": 1
-  },
-  {
-   "gate": "cross-self",
-   "result": "PASS",
-   "count": "19/0",
-   "seconds": 0
-  },
-  {
-   "gate": "zero-self",
-   "result": "PASS",
-   "count": "7/0",
-   "seconds": 0
-  },
-  {
    "gate": "table-self",
    "result": "PASS",
-   "count": "abstract table 1.2.0: 6/0 (251 ms)",
+   "count": "abstract table 1.2.0: 6/0 (200 ms)",
    "seconds": 0
   },
   {
@@ -97,19 +82,19 @@
    "gate": "bench",
    "result": "PASS",
    "count": "821 kept rows, 226 with a scenario, 292 scenarios, 292 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0",
-   "seconds": 5
+   "seconds": 4
   },
   {
    "gate": "v5-cards",
    "result": "PASS",
    "count": "V5 card bench: 665/665 (300 cards)",
-   "seconds": 29
+   "seconds": 18
   },
   {
    "gate": "ana-gates-self",
    "result": "PASS",
    "count": "47/0",
-   "seconds": 1
+   "seconds": 0
   },
   {
    "gate": "ana-req-self",
@@ -121,7 +106,7 @@
    "gate": "ana-hindsight-self",
    "result": "PASS",
    "count": "ana-hindsight self-test: ok",
-   "seconds": 1
+   "seconds": 0
   },
   {
    "gate": "coin-self",
@@ -133,7 +118,7 @@
    "gate": "hb1",
    "result": "PASS",
    "count": "11/0 (0 skip)",
-   "seconds": 2
+   "seconds": 1
   },
   {
    "gate": "hotseat",
@@ -143,9 +128,9 @@
   },
   {
    "gate": "doc-budget",
-   "result": "PASS",
-   "count": "bootstrap 36200 / 50000 · standing pages 186496 / 187000",
-   "seconds": 1
+   "result": "FAIL",
+   "count": "doc-budget: FAIL",
+   "seconds": 0
   },
   {
    "gate": "public-scan-self",
@@ -163,30 +148,24 @@
    "gate": "public-scan",
    "result": "PASS",
    "count": "0 hits in 0 files",
-   "seconds": 0
+   "seconds": 3
   },
   {
    "gate": "sim-240",
-   "result": "PASS",
-   "count": "240 matches: DIVERGED 2, SAME-PLAY 238 · 0.7.2 -> 0.7.3, with the version put back: 240 matches: DIVERGED 2, IDENTICAL 8, SAME-PLAY 230 · ana-gates PASS (9 of 9) · bytes 55086894 a19f7dd4 c86b6fa8",
-   "seconds": 1093
-  },
-  {
-   "gate": "v5-smokes",
-   "result": "PASS",
-   "count": "14 of 14 smokes PASS",
-   "seconds": 744
+   "result": "NOT RUN",
+   "count": "the bot or cardfx changed: a behaviour change needs --sim",
+   "seconds": "-"
   }
  ],
  "totals": {
-  "PASS": 26,
-  "FAIL": 0,
+  "PASS": 21,
+  "FAIL": 1,
   "SKIPPED": 0,
-  "NOT RUN": 0
+  "NOT RUN": 1
  },
- "seconds": 2029,
+ "seconds": 190,
  "ci": {
-  "head": "60b7931",
+  "head": "36a3d8a",
   "runs": [
    "3021/0",
    "3021/0",
@@ -194,5 +173,6 @@
   ],
   "gates": "success"
  },
- "egress": "15 findings in 4 passes (Opus 11, Fable 3, 1, 0), 15 fixed"
+ "egress": "31 findings in 8 passes (Opus 10, Fable 7, 4, 3, 2, 4, 1, 0), 31 fixed",
+ "note": "the one FAIL is doc-budget on this entry's own pending lines, which this record fills; sim-240 has nothing to compare: of the bot's bytes only the version line differs from v0.7.3's"
 }
