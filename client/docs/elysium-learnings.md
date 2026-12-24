@@ -11,6 +11,9 @@
 - **An action card has three moments, and each effect belongs to one.** The optional press of the combat it leads to was given when that combat was over, because everything waited for the success.
 - **A comment at the end of an inserted piece eats the rest of a long line.** Four times in one day: the page loads, the syntax is right, and a whole feature is gone without an error. A comment that is put into a line by a script ends with a line break, and a scan looks for code behind `//`.
 - **"Another" has to be said of somebody.** *For each other ready Ventrue* counted the one who bled as well: the engine knew *not this card*, and had never been asked *not the one who plays it*.
+- **Ask when the rules ask.** Whom a referendum is about was asked as the card was announced, because every other card asks there. By the rules it is chosen with the terms, when nobody has blocked: the player was asked twice, and the announcement told the table whom it would be.
+- **Hold what two pages ask, and what they announce, against each other.** No test had a question too many or an action at the wrong Methuselah. Two runs over the pool, one on the page before and one on this, and a list of the differences found a dozen of them in an evening, three of them mine: a bleed that also does a vampire of one's own good had become an action at oneself, and all seats were asked to block it.
+- **A measure that shares the fault agrees with it.** *This vampire does not gain any blood from the hunt* gave one blood more, and the measure expected one more as well: both had read a missing number as 1.
 
 **23 Dec 2026, evening (THE ROLE GOES ON — v2.7.7 / srv-2.7.5):**
 - **A right that only one player has needs an answer to *and when that one is gone?*** The host could pass for everybody but the host. Ask it of every verb that is gated by a role, when the verb is made.
