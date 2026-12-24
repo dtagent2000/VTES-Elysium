@@ -48,6 +48,14 @@ Sist mättes hela kortpoolen om, och nu räknas ett kort som sagt bara när orde
 
 Det avbrutna partiet hittade också något som inget helt parti hade visat: bara den som skapat bordet sade att sidan gör kortens bokföring, och bara tills den laddades om. Alla andra sade nej, eftersom sidan såg efter i spelarens egna inställningar, där turneringsläget är på från början, i stället för i rummets. Då gjorde botarna aldrig sin egen del av deras kort. Och ett hål i själva v2.7.8 lagades: en sida som laddats om och tappade linjen en gång till innan den hunnit få veta något fick höra sina egna rader som om de vore nya.
 
+**Två granskningar, natten till den 25 december.** En läste korten och en läste koden och flödena, var för sig, och tillsammans hittade de tretton fel som inget prov hade sagt något om. Ett pris som står i kortets text betalades inte när handlingen lyckades. Poolen som en omröstning flyttat stod kvar som något att göra en gång till. Ett kort mot den som blockerar kunde spelas innan boten hade sagt vem det var, och då var det bortkastat. Av en mening där halva var gjord sades hela, så den som följde den fick en blod för mycket. Och en gåva som skulle gälla till nästa upplåsning vaknade till liv igen i de andras turer.
+
+Varje fel lagades som en klass och inte som ett kort. Måttet fick lära sig att se dem: på sidan som granskarna läste hittade det 177 rader av samma slag, från ett pris som ingen betalar till en rad som säger att något har hänt fast det lämnades till någons hand. Raden säger nu vad som är gjort och ber om resten.
+
+Den som skulle prova en av vakterna hittade ett fel till på köpet. Ett kort som låser varje olåst vampyr numrerade dem efter ordningen, och när sidan dog efter den första var listan en annan: den andra vampyren fick den förstas nummer och servern hoppade över den. Nu heter en begäran efter verkan, mål och vilket ögonblick i handlingen det är, och samma namn gäller när sidan gör det vid spelarens eget tryck som när dess nästa liv hör om det.
+
+Osäkert: en bot hör inte att en av dess vampyrer inte får rösta, för den räknar efter sina egna rader. Rösterna får spelarna då räkna av själva.
+
 ## [INGET FALLER EMELLAN] (24 december 2026, klient v2.7.8, srv-2.7.6, bot v0.7.3)
 
 W43 (nätets halva), W44, W46 och W47: vad som händer när linjen bryts, sidan laddas om, fliken dödas eller servern dör mitt i ett parti.

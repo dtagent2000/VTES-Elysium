@@ -5307,7 +5307,8 @@ const RULES=(function(){
     [/^(.+?) (?:recruits|employs|brings) (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?(?: into play)? \([^()]*: not an action, cannot be blocked\)\.$/, m=>({ k:'play', name:m[1], card:m[2], lvl:m[3]||null, txt:'not an action' })],
     [/^(.+?) plays ([^\u2014]+?) \u2014 on (.+?), chosen: (.+)\.$/, m=>({ k:'play', name:m[1], card:m[2], lvl:null, tref:m[3], chosen:m[4] })],   // ... and the one of mine that alone may attack with it (Priority Contract)
     // what the action asks
-    [/^(.+?) \u2014 (.+?)['\u2019]s (.+?) cannot (block|play reaction cards|cast votes or ballots) this (action|turn)\.$/, m=>m[5]==='turn' && m[4].charAt(0)!=='c' ? null : ({ k:'term', t:m[4]==='block' ? 'noBlock' : m[4].charAt(0)==='c' ? 'noVote' : 'noReact', card:m[1], to:m[2], obj:m[3], turn:m[5]==='turn' || undefined })],
+    [/^(.+?) \u2014 (.+?)['\u2019]s (.+?) cannot (block|play reaction cards) this action\.$/, m=>({ k:'term', t:m[4]==='block' ? 'noBlock' : 'noReact', card:m[1], to:m[2], obj:m[3] })],
+    [/^(.+?) \u2014 (.+?)['\u2019]s (.+?) cannot cast votes or ballots this (action|turn)\.$/, m=>({ k:'term', t:'noVote', card:m[1], to:m[2], obj:m[3], turn:m[4]==='turn' })],
     [/^(.+?): (.+?) abstains \((\d+) votes? (for|against) cancelled\)\.$/, m=>({ k:'unvote', name:m[1], obj:m[2], n:+m[3], side:m[4] })],                                // the page of the one who may not vote any more takes back what that vampire had cast
     [/^(.+?) \u2014 (minions|allies|vampires(?: with capacity \d+ or less)?)(?: without ([A-Z][a-z]+))? burn (\d+) blood( or life)? to attempt to block this action\.$/, m=>({ k:'term', t:'toll', card:m[1], who:m[2], no:m[3]||null, n:+m[4], life:!!m[5] })],
     [/^(.+?) \u2014 (minions|vampires|allies|[A-Z][a-z]+s|titled vampires|vampires with capacity \d+ or less|minions without [\w ]+?) get [\u2212-](\d+) intercept this action\.$/, m=>({ k:'term', t:'malus', card:m[1], who:m[2], n:+m[3] })],
@@ -10230,8 +10231,8 @@ function playReadsIn(room, addr){                                               
 }
 let _readsT=null;
 function playReadsTold(){                                                                                   // what this page does of a card has changed at a table: the helpers of the room or its player's own, or the card file has come late. The bots there share out what a card does by the step, so it is said again. In a room that goes with a join only, and one of a page that sits there changes nothing: so its line is closed and opened, in a quiet moment
-  const n=playReads(); if(localTable && !inRoom()){ if(hotBridge._reads===n) return; hotBridge._reads=n; hotBridge.pushRoster(); return; }
-  clearTimeout(_readsT); _readsT=null; if(!inRoom() || net.status!=='in' || net.spect || !net.num || !evTold() || !(net.saidStep>0) || net.saidStep===n) return; if(wireBusy() || net.pend.length || _undoHold || !net.ws || net.ws.readyState!==1 || Date.now()-(net.saidAt0||0)<USE_LATE_MS){ _readsT=setTimeout(()=>{ try{ playReadsTold(); }catch(e){ dbg('playReadsTold', e); } }, 1000); return; }
+  if(localTable && !inRoom()){ const n=playReads(); if(hotBridge._reads===n) return; hotBridge._reads=n; hotBridge.pushRoster(); return; }
+  clearTimeout(_readsT); _readsT=null; if(!inRoom()) return; const n=playReadsIn(net.room, net.addr); if( net.status!=='in' || net.spect || !net.num || !evTold() || !(net.saidStep>0) || net.saidStep===n) return; if(wireBusy() || net.pend.length || _undoHold || !net.ws || net.ws.readyState!==1 || Date.now()-(net.saidAt0||0)<USE_LATE_MS){ _readsT=setTimeout(()=>{ try{ playReadsTold(); }catch(e){ dbg('playReadsTold', e); } }, 1000); return; }
   wireDrop(false); if(net.status==='re' && net.addr){ clearTimeout(net.retry); net.retryN=0; mpConnect(net.addr, mpRejoin, net.sec); }
 }
 function playReadsSay(n){ net.saidStep=n; net.saidAt0=Date.now(); return n; }                                // with every join: the step that goes out
