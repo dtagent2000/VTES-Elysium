@@ -26,6 +26,10 @@ Sent på kvällen kom det sista som fattades: sidan hade läst kortfilen för eg
 
 Sist mättes hela kortpoolen om, och nu räknas ett kort som sagt bara när orden står på scenen. Då föll fjorton rader ut: orden från ett kort som spelas i någon annans tur, som Direct Intervention, sparades men syntes inte förrän nästa handling. Det är lagat. Siffrorna efteråt: 2562 verkningar gjorda, 1210 sagda, 18 frågade, 4 tysta, 0 fel och 100 som mätningen inte kan ställa upp.
 
+**Ihop med v2.7.8, samma natt.** Nu hör en sida som kommer tillbaka allt den missade en gång till, och då får det som den gör av sig själv inte göras en gång till. Tre partier med en låtsasbot vid bordet spelades hela och sedan avbrutna vid varje slags meddelande, med omladdning, död flik och en annan webbläsare. Den som betalar för någon annans kort betalar en gång och får tillbaka en gång, det som ett kort har lovat står kvar i en ny webbläsare, och en bot som frågar vad en handling kostar får ett svar och inte två.
+
+Det avbrutna partiet hittade också något som inget helt parti hade visat: bara den som skapat bordet sade att sidan gör kortens bokföring, och bara tills den laddades om. Alla andra sade nej, eftersom sidan såg efter i spelarens egna inställningar, där turneringsläget är på från början, i stället för i rummets. Då gjorde botarna aldrig sin egen del av deras kort. Och ett hål i själva v2.7.8 lagades: en sida som laddats om och tappade linjen en gång till innan den hunnit få veta något fick höra sina egna rader som om de vore nya.
+
 ## [INGET FALLER EMELLAN] (24 december 2026, klient v2.7.8, srv-2.7.6, bot v0.7.3)
 
 W43 (nätets halva), W44, W46 och W47: vad som händer när linjen bryts, sidan laddas om, fliken dödas eller servern dör mitt i ett parti.
