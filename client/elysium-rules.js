@@ -1157,7 +1157,8 @@ const RULES=(function(){
     [/^(.+?) (?:recruits|employs|brings) (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?(?: into play)? \([^()]*: not an action, cannot be blocked\)\.$/, m=>({ k:'play', name:m[1], card:m[2], lvl:m[3]||null, txt:'not an action' })],
     [/^(.+?) plays ([^\u2014]+?) \u2014 on (.+?), chosen: (.+)\.$/, m=>({ k:'play', name:m[1], card:m[2], lvl:null, tref:m[3], chosen:m[4] })],   // ... and the one of mine that alone may attack with it (Priority Contract)
     // what the action asks
-    [/^(.+?) \u2014 (.+?)['\u2019]s (.+?) cannot (block|play reaction cards|cast votes or ballots) this (action|turn)\.$/, m=>m[5]==='turn' && m[4].charAt(0)!=='c' ? null : ({ k:'term', t:m[4]==='block' ? 'noBlock' : m[4].charAt(0)==='c' ? 'noVote' : 'noReact', card:m[1], to:m[2], obj:m[3], turn:m[5]==='turn' || undefined })],
+    [/^(.+?) \u2014 (.+?)['\u2019]s (.+?) cannot (block|play reaction cards) this action\.$/, m=>({ k:'term', t:m[4]==='block' ? 'noBlock' : 'noReact', card:m[1], to:m[2], obj:m[3] })],
+    [/^(.+?) \u2014 (.+?)['\u2019]s (.+?) cannot cast votes or ballots this (action|turn)\.$/, m=>({ k:'term', t:'noVote', card:m[1], to:m[2], obj:m[3], turn:m[4]==='turn' })],
     [/^(.+?): (.+?) abstains \((\d+) votes? (for|against) cancelled\)\.$/, m=>({ k:'unvote', name:m[1], obj:m[2], n:+m[3], side:m[4] })],                                // the page of the one who may not vote any more takes back what that vampire had cast
     [/^(.+?) \u2014 (minions|allies|vampires(?: with capacity \d+ or less)?)(?: without ([A-Z][a-z]+))? burn (\d+) blood( or life)? to attempt to block this action\.$/, m=>({ k:'term', t:'toll', card:m[1], who:m[2], no:m[3]||null, n:+m[4], life:!!m[5] })],
     [/^(.+?) \u2014 (minions|vampires|allies|[A-Z][a-z]+s|titled vampires|vampires with capacity \d+ or less|minions without [\w ]+?) get [\u2212-](\d+) intercept this action\.$/, m=>({ k:'term', t:'malus', card:m[1], who:m[2], n:+m[3] })],

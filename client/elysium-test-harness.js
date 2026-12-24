@@ -441,6 +441,7 @@ function loadClient(htmlPath, opts) {   // v2.6.74: opts.storage = {key:value} s
   hx: (typeof hx!=='undefined'?hx:undefined),
   chatBubbleWanted: (typeof chatBubbleWanted!=='undefined'?chatBubbleWanted:undefined),           // v2.6.113: the local chat-bubble view filter
   dfxCancel: (typeof dfxCancel!=='undefined'?dfxCancel:undefined),                                // v2.6.115: the one path that stops a running Reaction window
+  applyHelper: ()=>applyHelper(),
   setHelperAllOn: (v)=>{ if(typeof helperAllOn!=='undefined') helperAllOn = !!v; },   // v2.6.51: session-only hotseat flag; a setter (not the raw binding) so a test can prove it never reaches the persisted helper object
   CW: (typeof CW!=='undefined'?CW:undefined), CH: (typeof CH!=='undefined'?CH:undefined),
   get hotBots(){ return (typeof hotBots!=='undefined')?hotBots:undefined; },                       // v2.6.108: the two registries the panel reads
