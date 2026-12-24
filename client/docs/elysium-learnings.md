@@ -1,8 +1,19 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.7.7 / server v2.7.5 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.8 / server v2.7.6 / bot v0.7.3 tested beside the suite, last updated 23 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**24 Dec 2026, later still (NOTHING FALLS BETWEEN — v2.7.8 / srv-2.7.6):**
+- **Measure the breakage before the repair, with the real parts.** A break at every third message of four scenes ended 368 of 570 games wrong on main. Eight rows of a table had each been a report of its own, and each had been mended by itself before; one rule closed them all.
+- **An instrument with holes finds faults that are not there.** The first cuts lost one message and let the next ones on the same line through. TCP has no holes: a lost message takes everything after it with it. Three "faults" were the instrument's own.
+- **State and event are two things.** A board may come twice, and the newest is enough. A card that was given, a pool that was paid, a word that was said must come once. Decide for every message which it is, write it down where a gate reads it, and the new message cannot forget the question.
+- **Write first, then speak.** A server that answers and is killed before it has saved has told the table something that it does not know any more.
+- **An empty hand and a hand that was not found look alike.** A second tab that had found no hand left an empty record, and the first one believed it.
+- **Two copies of one page can have heard and asked for the same.** Only a card had been locked between them. Without a number for the copies themselves the older one won, by its clock.
+- **What is told again must not be booked again.** The Stage of a page that comes back is fed the turn's lines by the same door as always, and every step that pays something asks whether it is being told (`_telling`).
+- **A second `function x` further down wins without a word**, in a file of 25,000 lines. Count every new name after every patch.
+- **A mutant that survives** was five times a missing assertion and twice a guard behind another guard. Random cut points miss a half-second: what must happen in it needs a test of its own.
 
 **23 Dec 2026, evening (THE ROLE GOES ON — v2.7.7 / srv-2.7.5):**
 - **A right that only one player has needs an answer to *and when that one is gone?*** The host could pass for everybody but the host. Ask it of every verb that is gated by a role, when the verb is made.

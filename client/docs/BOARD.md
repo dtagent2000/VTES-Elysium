@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5, most of W28 and W53 since v2.7.6, Q27 since v2.7.7). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5, most of W28 and W53 since v2.7.6, Q27 since v2.7.7, W43, W44, W46 and W47 since v2.7.8). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -48,10 +48,6 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 
 | | |
 |---|---|
-| W43 | **An action under way on the Stage does not come back with its seat**, now as before. The player who acts reads *Select one minion* again, and the one who was asked to block is asked nothing more: they finish it in words and by hand (the other player's ⋯, *The action ends here* or *Next step*). The cards and their marks are there. The same when only a line blinks while the other side answers: since v2.6.199 what one does oneself without a line is refused and not lost, but what the others said meanwhile is not told, and then both can wait for each other (*No blocks* or the ⋯ ends it). A combat does come back: the shared counters name both sides (v2.6.197, `stgFightAgain`). Since v2.6.201 what the Stage knows goes into the save (`stgPack`), and comes back for a game of one's own and a table on one screen; at an online table the page has to be told the lines it missed as well |
-| W44 | **What the turn has used** (transfers, the master action) is only in the browser's own copy, so after a crash, in another browser and after a loaded match it is there in full again. It belongs in the published board |
-| W46 | **A line that falls silent without closing** (a proxy that stops passing anything on) is not noticed by the page. More than three minutes later it still says nothing, while the table has long read that its player is gone, and what they do meanwhile reaches nobody. The page would have to hear from the server now and then |
-| W47 | A card that is given while the giver's line drops, or their page is reloaded, before the server has answered lies on both boards, and nobody is told. The window is one round trip |
 | W48 | **Bots do not come back into a running match.** They play in the window of the player who added them; when that is closed or loaded again they are gone, and the host passes for them by hand. Since v2.6.199 the browser asks before such a window closes, and who comes back reads which bots are gone. To seat them again takes both halves: a seat whose hand is sealed with the room's word, and a bot that can take up a board it has not seen from the start. At one screen v2.6.201 writes down a bot's whole mind and wakes it again (`icePack`, `botThaw`), which is one way to the second |
 | W49 | **Somebody else's card burns to the wrong ash heap.** A card that another player has put on one's vampire, sent *To ash heap* by the vampire's player, lies in that player's ash heap (its owner's own *Burn to my ash* does it right). It takes a message to the owner, as a card given has |
 
@@ -119,6 +115,12 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W72 | The host's three buttons beside a guest in the lobby are 24 × 24 px and 4 px apart, too close for a thumb, and two of them (*to the watchers*, *mute*) act without asking |
 | W73 | Two lines that bot v0.7.3 writes when it acts and our table does not write when a person does: `NAME resigns the attempt to block (one block attempt at a time).`, when a bot's attempt is not taken up because another one stands, and `NAME resigns the attempt to block (no answer).`, when the person goes on over a prey that has said nothing: a bot that may block next is never asked (its handoff of 23 December, §1) |
 | W74 | Before the game has begun nobody at a table can say a word or read one: the log and the line to write in lie behind the lobby's window. (Who is there, gone or muted stands in its own list, and what the page says in passing lies over it since v2.7.7.) A line to write in, and the last few words, in the lobby |
+| W75 | A server that is killed while its disk is full comes back as it was at the last write; the tables are told while it lasts, and only a free disk cures it |
+| W76 | A bot does not hear what was said while its line was dead, so now and then a table waits for a bot that never heard the bleed; the host passes for it. The bot has to number its messages: `client/docs/handoffs/REPLY-to-bot-2026-12-23-numbered-messages.md` |
+| W77 | After a reload the red *Resume* on the start card leads to this browser's copy of the seat and not to the table; a line there says where to go |
+| W78 | A line that stalls for some seconds and goes on without having been found dead brings its words late and without a mark, so a *No block* out of it can answer the next action; and two players who act in the very moment in which a turn passes can have different Stages until the next action |
+| W79 | After a crash, or in another browser: a payment for somebody's card in play that its owner then undoes is not given back by itself, and a row that nobody had pressed yet is gone |
+| W80 | Until the red strip comes (15 to 19 s after a line has died without a word) nothing says that a press has not got through |
 
 ## 4. To try: nobody has
 
@@ -132,7 +134,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | X4 | A real mouse and touchpad: Shift + scroll in Chrome on Windows, the right button's events on Windows, a trackpad and Ctrl-click on macOS (with Ctrl as the key, a pinch over a card moves blood) |
 | X5 | An online table with bots and the bot ring. The bot half wants the log if a strike that is pressed before a bot in another tab has opened its round is lost there |
 | X6 | The tutorial from its first chapter to its last, by a person: a script has walked every step at 1366 × 768 (v2.6.200) |
-| X7 | A saved match taken up again by people, each at their own device: a reload in the middle of a turn, a second browser, a line that drops. So far scripts in Chrome and the loopback table |
+| X7 | A saved match taken up again by people, each at their own device: a reload in the middle of a turn, a second browser, a line that drops. So far scripts in Chrome and the loopback table, since v2.7.8 with the line cut at every message and the server killed in between |
 
 ## 5. Between the halves
 - **Asked of the bot half:** `handoffs/REPLY-to-bot-2026-12-22-read-the-card.md`, §2, §3 and §7; seven of the ten points were mended in v0.7.2. Hard Case and a person's directed card action that

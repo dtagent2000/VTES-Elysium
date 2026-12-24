@@ -117,13 +117,40 @@ function indirect(fn, call, keys){ const src = Function.prototype.toString.call(
   const srvKeys = km ? [...km[1].matchAll(/'(\w+)'/g)].map(x => x[1]) : [];
   const cliKeys = kc ? [...kc[1].matchAll(/(\w+):/g)].map(x => x[1]) : [];
   if (S.GAME_HANDLERS && S.GAME_HANDLERS.tally) indirect(S.GAME_HANDLERS.tally, 'tallyCombat', srvKeys).forEach(k => codeF_c2s.get('tally').add(k));
-  if (API.MP_HANDLERS && API.MP_HANDLERS.tally) indirect(API.MP_HANDLERS.tally, 'tallyCombatMerge', cliKeys).forEach(k => codeF_s2c.get('tally').add(k));
+  /* v2.7.8 / srv-2.7.6: a handler that hands the whole message on -- helper(m), copyIs(p, m) -- reads what the helper reads. The helper is found in the
+     SOURCE by the name the handler calls, one level down, and only where its own parameter is called m too. */
+  const helper = (src, name) => { const m = new RegExp('^(?:async )?function ' + name + '\\(([^)]*)\\)\\{(.*)$', 'm').exec(src); if (!m || !/\bm\b/.test(m[1])) return ''; const line = m[2]; return /\}\s*(?:\/[\/*].*)?$/.test(line) ? line : src.slice(m.index, src.indexOf('\n}', m.index)); };
+  const follow = (map, handlers, src, names) => names.forEach(n => map.forEach((set, verb) => { if (new RegExp('\\b' + n + '\\((?:\\w+, ?)*m[,)]').test(Function.prototype.toString.call(handlers[verb]))) { const b = helper(src, n); if (!b) throw new Error('helper not found in the source: ' + n); [...b.matchAll(/\bm\.(\w+)\b/g)].forEach(x => { if (x[1] !== 't') set.add(x[1]); }); if (n === 'avrOf' && /\btallyCombatMerge\(m[,)]/.test(b)) cliKeys.forEach(k => set.add(k)); } }));
+  if (S.GAME_HANDLERS) follow(codeF_c2s, S.GAME_HANDLERS, srvSrc, ['copyIs', 'tallyAdds']);
+  /* srv-2.7.6: what goes to one seat goes to the one who was meant: that name is read by the relay itself (relayCore, earOf), for a verb whose row in the core answers one seat */
+  { const src = f => Function.prototype.toString.call(f); if (S.CORE && /\bm\.toName\b/.test(src(S.relayCore))) Object.keys(S.CORE.VERBS).forEach(v => { if (S.GAME_HANDLERS[v] === S.relayCore && /\bto\(n,/.test(src(S.CORE.VERBS[v]))) codeF_c2s.get(v).add('toName'); }); }
+  if (API.MP_HANDLERS) follow(codeF_s2c, API.MP_HANDLERS, cliSrc, ['avrOf', 'giveFor', 'wireSaid', 'wireGone', 'turnTold']);
+  /* ...and what says that a page has a place is read before its handler (wirePlace), and while the page chooses its copy (seatBack's wireNewer, handKept) */
+  const early = { joined: ['num', 'heard', 'myPubBy'], took: ['num', 'heard', 'myPubBy'], demoted: ['num', 'heard'] }, reads = ['wirePlace', 'wireNewer', 'handKept'].map(n => helper(cliSrc, n)).join('\n');
+  Object.keys(early).forEach(v => early[v].forEach(f => { if (new RegExp('\\bm\\.' + f + '\\b').test(reads) && codeF_s2c.has(v)) codeF_s2c.get(v).add(f); }));
 }
 const docF_c2s  = docFieldTables(md, /^## 7\./m, /^## 8\./m, 'c2s');
 const docF_s2c  = docFieldTables(md, /^## 8\./m, /^## 9\./m, 's2c');
 
 check('section-7 field lists === what each live GAME_HANDLER reads', () => checkFields(codeF_c2s, docF_c2s, 'c2s'));
 check('section-8 field lists === what each live MP_HANDLER reads',   () => checkFields(codeF_s2c, docF_s2c, 's2c'));
+
+/* v2.7.8 / srv-2.7.6: how does each message survive a line that breaks? Section 2.1 says one word for each, and the words that the code acts by are the
+   code's own: an event is what the server numbers and keeps (EVENTS), a numbered request what the client numbers and sends again (WIRE_Q). A message without a
+   word, with two, or with another word than the code's, fails here -- so whoever adds a message has to answer the question. */
+function survives(tag){
+  const m = md.match(new RegExp('<!-- protocol-lint:survives-' + tag + ' -->([\\s\\S]*?)<!-- /protocol-lint:survives-' + tag + ' -->')), W = new Map(); if (!m) throw new Error('marker block missing in doc: protocol-lint:survives-' + tag);
+  for (const line of m[1].split('\n')) { const w = line.match(/^- \*\*([a-z ]+)\*\*[^:]*:(.*)$/); if (w) [...w[2].matchAll(/`(\w+)`/g)].forEach(x => { if (W.has(x[1])) throw new Error(x[1] + ' has two words: ' + W.get(x[1]) + ' and ' + w[1]); W.set(x[1], w[1]); }); }
+  return W;
+}
+function oneWord(tag, code, words, acts, sets){
+  const W = survives(tag), errs = [], none = diff(code, new Set(W.keys())), old = diff(new Set(W.keys()), code), odd = [...W].filter(x => !words.includes(x[1])).map(x => x[0] + ' (' + x[1] + ')');
+  if (none.length) errs.push('no word for: ' + none.join(', ')); if (old.length) errs.push('a word for what the code no longer has: ' + old.join(', ')); if (odd.length) errs.push('a word nobody knows: ' + odd.join(', '));
+  if (!sets) errs.push('the code does not say which are "' + acts + '"'); else { const say = new Set([...W].filter(x => x[1] === acts).map(x => x[0])), a = diff(sets, say), b = diff(say, sets); if (a.length) errs.push('"' + acts + '" in the code, not in the doc: ' + a.join(', ')); if (b.length) errs.push('"' + acts + '" in the doc, not in the code: ' + b.join(', ')); }
+  if (errs.length) throw new Error(errs.join('\n       '));
+}
+check('every server message has one word for how it survives a break, and "event" is what the server keeps', () => oneWord('s2c', code_s2c, ['event', 'state', 'asked again', 'not needed'], 'event', S.EVENTS));
+check('every seated verb has one, and "numbered" is what the client sends again', () => oneWord('c2s', code_c2s, ['numbered', 'state', 'asked again', 'not needed'], 'numbered', API.WIRE_Q));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed' + (fail ? '' : ' - the spec matches the code'));
 process.exit(fail ? 1 : 0);
