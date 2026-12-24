@@ -81,7 +81,7 @@ A list in printed order. An effect is `{ do: word, n, to, for, when, if, pay, op
   `foe` (the opposing minion), `aim` (what the line's `aim` named), `target` (the Methuselah the action is directed at), `me`, `prey`, `predator`,
   `owner`, `each`, or filters. When nothing is said it is `self`, **but not on a modifier or a reaction whose text names somebody**: there `to` has to be written, and the
   build stops without it. That is where a table books a card on the wrong minion most easily (the client half's 7.5).
-- `for`: how long. `strike`, `round`, `combat`, `action`, `turn`, `unlock` (until its controller's next unlock phase), `play` (as long as the card is in play), `game`. When
+- `for`: how long. `strike`, `round`, `combat`, `action`, `turn`, `unlock` (until its controller's next unlock phase; of `cannot` `unlock` through it: *does not unlock as normal during their next unlock phase*), `play` (as long as the card is in play), `game`. When
   nothing is said, stealth, intercept and bleed last the action, strength the combat, votes the referendum, and everything else happens once.
 - `when`: only where it differs from the line's own moment.
 - `pay`: a price for this effect alone ("they can burn 1 blood to …"). `opt: true`: "can".

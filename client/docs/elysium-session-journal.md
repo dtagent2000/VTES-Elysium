@@ -14,6 +14,8 @@ Sist lades sidan med filen bredvid sidan utan, med 992 kort i fem lägen. Skilln
 
 Ett prov bar numret på ett utslag och påstod motsatsen. Den som inte kan använda vapen får ändå ha dem och utrusta sig med dem, säger utslaget, och provet krävde att det inte gick. Det var skrivet ur minnet, och koden höll med. Numret på ett utslag är ingen läsning av det.
 
+Ett fel till kom fram när det som var kvar vägdes. En allierad som spelar On the Qui Vive låser inte upp i sin nästa upplåsningsfas. Sidan sade det när kortet spelades, och en runda senare låste den upp den allierade ändå. Nu skrivs det på kortet, där alla ser det, och fasen läser det och tar bort det.
+
 Kvar: kort som spelas ur en hög under ett annat kort eller ur askhögen, priset för en press och för att läka, som sägs men inte tas, och det som ett spelat kort hindrar en stund, som sägs med kortets egna ord. Sju rader i kortfilen tar betalt för en räddning av den egna vampyren, fast utslaget säger att en sådan handling inte är riktad mot honom.
 
 ## [KORTET GÖR DET DET SÄGER] (23 och 24 december 2026, klient v2.7.8, regelfilen 1.5.0)
