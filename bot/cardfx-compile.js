@@ -1416,7 +1416,7 @@ function mergeModes(compiled, layerModes, changes, errors, name, addHk){
 }
 
 /* ---------------- compile ---------------- */
-function compile(cards, curated, file, checked){      // file: elysium-cards.json, parsed (v1.16.0); absent: every entry by the patterns, as before. checked: cardfx-fidelity.json's names -- somebody has held every clause of the card against the bot's play, so nothing the layer could not say keeps it closed
+function compile(cards, curated, file, checked){      // file: elysium-cards.json, parsed (v1.16.0); absent: every entry by the patterns, as before. checked: cardfx-fidelity.json's names -- where one says what the bot's code `carries` of its card, that clause keeps it closed no more
   const crypt = {}, lib = {}, facts = file && file.v === 1 && file.cards ? file.cards : null, fileLeft = [], fileOld = [];
   /* aliases: gather every variant → all canonical candidates, then resolve
      deterministically. Collisions are real in the data (77 keys): base vs
@@ -1598,8 +1598,8 @@ function compile(cards, curated, file, checked){      // file: elysium-cards.jso
   /* v1.16.0: every entry carries its card's KRCG id: the bot looks its lines up in the card file by it (a name can have two vampires) */
   if(facts) cards.forEach(c => { const rec = normalizeCard(c).rec, id = rec.id; if(id === undefined || id === null) return; const e = rec._crypt ? crypt[rec.name] : lib[rec.name]; if(e) e.id = id; });
   if(facts) Object.keys(lib).forEach(n => { const c = lib[n].id === undefined && alias[n.toLowerCase()]; if(c && lib[c]) lib[n].id = lib[c].id; });      // the printed variant's copy (Pentex(TM) Subversion)
-  /* v1.16.0: `no` closes a mode of which something is unsaid; what a hand entry says of a card, or a card read clause by clause, is whole */
-  if(facts) Object.entries(lib).forEach(([n, e]) => { const own = curated && curated.lib[n] && (curated.lib[n].modes || []).some(m => m.no); if(!own && (e.src === 'hand' || (checked && checked[n]))) (e.modes || []).forEach(mo => { delete mo.no; }); });   // a `no` of the hand's own stays: a level it closes (Open Dossier)
+  /* v1.16.0: `no` closes a mode of which something is unsaid; what a hand entry says of a card is whole, and so is a card whose clause the bot's own code carries: cardfx-fidelity.json says which (`carries`) */
+  if(facts) Object.entries(lib).forEach(([n, e]) => { const own = curated && curated.lib[n] && (curated.lib[n].modes || []).some(m => m.no); if(!own && (e.src === 'hand' || (checked && (checked[n] || {}).carries))) (e.modes || []).forEach(mo => { delete mo.no; }); });   // a `no` of the hand's own stays: a level it closes (Open Dossier)
   const libModesN = Object.values(lib).filter(e => e.modes && e.modes.length).length;
   const libPersistentN = Object.values(lib).filter(e => e.persistent).length;   // v1.4.0
   const libLockN = Object.values(lib).filter(e => (e.modes || []).some(m => m.lock)).length;   // v1.4.0 -- entries with >=1 lock-tagged mode

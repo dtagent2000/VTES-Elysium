@@ -7,6 +7,11 @@ const P = pv({ minCap: 6 }), P2 = pv({ minCap: 5, notName: [P] }), all = (...x) 
 const one = (mine, prey, o) => Object.assign({ acting: 1, seats: [seat('Hanna', 20, [], mine, (o || {}).me), prey || seat('Viktor', 20, [], [V(P2, 4, { locked: true })], (o || {}).prey), IDLE] }, (o || {}).spec || {});
 const blocksWith = who => seat('Viktor', 2, [], [V(who, 4)]), blocks = blocksWith(P2), file = o => Object.assign({ file: true }, o || {}), F = (name, what, spec, want, o) => add(name, what, spec, want, file(o));
 
+/* ---- a card whose lines are not all carried out stays in the hand, however much its player would like it on the table ---- */
+{ const want = n => bots => { loves(n)(bots); bots[0]._ipStayWorth = () => 1; }, hand = (n, v) => ({ acting: 1, seats: [seat('Hanna', 20, [n], [V(v, 5)]), seat('Viktor', 20, [], [V(P2, 2, { locked: true })]), IDLE], setup: want(n) }), bh = crypt(e => e.clan === 'Banu Haqim' && e.cap >= 5 && !e.fx);
+  F('Improvised Flamethrower', 'stays in the hand: nobody carries out what happens to its bearer at long range', hand('Improvised Flamethrower', P), [], { not: [[1, /equips Improvised Flamethrower/]] });
+  F('Web of Knives Recruit', 'stays in the hand: nobody burns its training counters', hand('Web of Knives Recruit', bh), [], { not: [[1, /plays Web of Knives Recruit/]] });
+  F("Fueled by Heart's Blood", 'stays in the hand: nobody burns its counters', hand("Fueled by Heart's Blood", P), [], { not: [[1, /plays Fueled by Heart's Blood/]] }); }
 /* ---- numbers that hold ---- */
 { const a = full('Adonai'), s = full('Allanyan Serata'), i = full('Anatole, Prophet of Gehenna');
   F('Adonai', '+1 bleed', one([V(a, 4)]), [[1, new RegExp('^' + q(a) + ' bleeds for 2\\.$')]]);

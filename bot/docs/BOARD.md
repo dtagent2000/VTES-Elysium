@@ -7,12 +7,14 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
 - **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 242 that it could play only in part, 1,749 uses in tournament decks since 2015; first The Erciyes Fragments, Ossian, The Uncoiling, Fear
   of Mekhet. And some 220 lines of vampires that have to happen and do not. *Done when* each is carried out, or ruled to stay in the hand.
+- **Nobody can save a bot**: with no pool left it is out before anybody could play Life Boon (61 decks since 2015). *Done when* it waits for it.
+- **An age on an event** (Torpid Blood #2): the rules file knows it from 1.7.0 on. *Done when* our copy is that one.
 - **What has no model**: the prisci's shared block, counters by name and owner, blood hunts, one action directed at several Methuselahs. *Done when* each has one, or its reason.
 - **The old library's hand entries** (297 cards, 90 vampires): the finders and planners read them beside the file; 1,366 of their facts it says too. *Done when* the last key that the file says is gone, and the old file with it.
 - **What the file says in words**: 405 lines on 322 cards (`rest` 204, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
-  word, or is ruled to stay a question to the player.
-- **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8). About half the card's
-  own line prepares; what the table does with it is a row's. *Done when* each is a row's case, on both sides.
+  word, or its ruling.
+- **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8).
+  *Done when* each is a row's case, on both sides.
 - **C's riders** (the sweep's, `specs/spec-card-sweep-2026-11-18.md` §11.10): the title family, the ledger's grade column, Hunting the Quarry. *Done when* each is
   built, or gone with the old library.
 

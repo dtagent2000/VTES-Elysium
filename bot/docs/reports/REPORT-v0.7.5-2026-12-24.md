@@ -5,12 +5,12 @@ beside its line (part C; D-151, written up in `handoffs/HANDOFF-to-main-2026-12-
 
 ## What the bots read from the file
 `cardfx-file.js` turns the file's lines into the library the bots already have (`elysium-cardfx.json`), and one block of the bot (`IP`, in `elysium-bot.js`) carries out what lies in play.
-`gen-line-count.js` counts the lines that somebody acts on; `test-lines.js` proves the count on random tables: each such line is seen to act (3,189 lines, none wrong; the eight that no table shows are listed with
-their reason in `tests/lines-unseen.json`).
+`gen-line-count.js` counts the lines that somebody acts on; `test-lines.js` plays those that are carried out word for word (3,188) on random tables, and each is seen to act, at nobody it may not be for. Three stand in the count
+that nobody can come to, a level that asks for Maleficia (`tests/lines-unseen.json`). The other 2,129 are an older entry's or a finder's, and have the cases of the suites and the bench.
 
 | lines acted on, of all | play | use | then | holds | cards: all of their lines, some, none |
 |---|---|---|---|---|---|
-| library | 2,175 / 3,626 | 774 / 1,206 | 346 / 563 | 760 / 921 | 1,081, 715, 594 (v0.7.3 knew 1,557 of the 2,390, many of them in part) |
+| library | 2,174 / 3,626 | 774 / 1,206 | 346 / 563 | 759 / 921 | 1,081, 715, 594 (v0.7.3 knew 1,557 of the 2,390, many of them in part) |
 | crypt | – | 405 / 769 | 79 / 170 | 782 / 926 | 745, 204, 315 of the 1,264 whose text says more than a clan or a title (v0.7.3 knew 90) |
 
 ## Two rules it keeps
