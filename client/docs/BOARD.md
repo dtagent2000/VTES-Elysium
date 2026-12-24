@@ -1,6 +1,6 @@
 # BOARD — what is open in the client half
 
-*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5, most of W28 and W53 since v2.7.6). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
+*One list since 22 December 2026 (client v2.6.195; W1 is done since v2.6.196, W2 to W8, W15, W20 and W41 since v2.6.197, W9, W10, W11 and W13 since v2.6.198, W14, W16 and W17 since 23 December, W45 and what the look at the finished work found in v2.6.199, W29 to W35 since v2.6.200, W42 since v2.6.201, W19, W26, W27 and W36 to W39 since v2.7.0, Q8 to Q15 since v2.7.2 to 2.7.4, W21 to W23 since v2.7.5, most of W28 and W53 since v2.7.6, Q27 since v2.7.7). A point is added here and nowhere else, and its line is deleted when it is done; the journal tells how.
 Its number is its name and is never used again. Every line was held against the code of v2.6.195 when the list was made; what only a browser, a phone or the
 box can answer says so. The bot half keeps its own: the work in `bot/docs/BOARD.md`, its questions to the owner in the O-lines of `bot/docs/RULINGS.md`.*
 
@@ -39,7 +39,7 @@ A recommendation stands beside each, so a yes is enough. None of it is built.
 | Q24 | Who reads the code from outside (security plan 3)? | The packet for it is there since v2.6.200: `elysium-security-map.md`. Somebody who has built none of it, for an evening |
 | Q25 | The README's list of what the licence does not cover | To be read through once |
 | Q26 | After a reload at an online table the start card offers *Resume*, which opens this browser's copy by itself, and the way back is *Join game* and *Join room*. One button there, *Back to your table*? | Yes, small: the tab knows the server, the room, the name and the seat, and since v2.6.197 the seat comes back without a question |
-| Q27 | A host whose line is gone for good (no *Leave*): when it is that seat's turn, nobody at the table can pass or oust for it. Shall the role go to the next player after a while? | Yes, after five minutes without a line. The server hands it on already when a host leaves, and says to whom since srv-2.6.59; and a host who comes back by name and password has it again |
+| Q28 | A host whose page is open and whose player has gone: in that turn nobody else can pass or oust. A lost connection is taken care of since v2.7.7, this is not. A word of all the others? | Not before somebody has met it. A computer that falls asleep loses its connection, and then the role goes on |
 
 ## 3. The work
 
@@ -118,6 +118,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W71 | Two bots added in the lobby within a second: the second one gets no seat |
 | W72 | The host's three buttons beside a guest in the lobby are 24 × 24 px and 4 px apart, too close for a thumb, and two of them (*to the watchers*, *mute*) act without asking |
 | W73 | Two lines that bot v0.7.3 writes when it acts and our table does not write when a person does: `NAME resigns the attempt to block (one block attempt at a time).`, when a bot's attempt is not taken up because another one stands, and `NAME resigns the attempt to block (no answer).`, when the person goes on over a prey that has said nothing: a bot that may block next is never asked (its handoff of 23 December, §1) |
+| W74 | Before the game has begun nobody at a table can say a word or read one: the log and the line to write in lie behind the lobby's window. (Who is there, gone or muted stands in its own list, and what the page says in passing lies over it since v2.7.7.) A line to write in, and the last few words, in the lobby |
 
 ## 4. To try: nobody has
 
