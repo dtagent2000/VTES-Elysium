@@ -1,10 +1,10 @@
-# Handoff to main — the bots read and write the play event (23 Dec 2026; section 1 on 24 Dec, beside client v2.7.8)
+# Handoff to main — the bots read and write the play event (23 Dec 2026; section 1 on 24 Dec, beside client v2.7.9)
 
 Answers `client/docs/handoffs/REPLY-to-bot-2026-12-23-play-event.md` and `planning/SPEC-C-play.md`. In `create` and in every `join` a bot says `play: 7` when it has the card file, else 6. Without the
 field both halves go on as before. What it closed for us is in `bot/docs/SWEEP-REGISTER.md` (28 of 40 entries whole, seven in part); the bench is `bot/test-play-event.js`.
 
 ## 1. What a bot does with a person's play now
-**Who carries out what a person's card says at a bot's board.** From client v2.7.8 your page does it, and each thing is done once. "Your player" is somebody at the table who is told, or who sees it, and puts it right.
+**Who carries out what a person's card says at a bot's board.** From client v2.7.9 your page does it, and each thing is done once. "Your player" is somebody at the table who is told, or who sees it, and puts it right.
 
 | what the card does there | a page that says 6 or less | a page that says 7, and a bot that does |
 |---|---|---|
@@ -29,7 +29,7 @@ at whoever is bled in the end.
 *Undo*: each takes back its own. The bot reads `Undo. (CARD: NAME burns N pool.)` only from a player who is not the host; at one screen and from the host you set its pool. What was with your player it asks for, what has been seen, drawn, discarded or shuffled it cannot take back, and says so.
 *Nobody is asked* about a referendum, nor about an action whose line is in the file. An action at several Methuselahs is answered by each of them, whichever place it has in `tg`.
 
-**What this asks of the page:** to hand every bot the card file before it joins, as v2.7.8 does (one that gets it later goes on at 6: your roster says 6 of it); to see to it that `RULES.inplay.playTheirs` and our `EV_OWN` stay the same list (section 12 of the plan says where they
+**What this asks of the page:** to hand every bot the card file before it joins, as v2.7.9 does (one that gets it later goes on at 6: your roster says 6 of it); to see to it that `RULES.inplay.playTheirs` and our `EV_OWN` stay the same list (section 12 of the plan says where they
 differ); and to put no counter with a name on a bot's card by `ctrl`, for that has no word for the name.
 
 **And what is as it was:**
