@@ -12,6 +12,7 @@
 - **"Cannot" names a deed or an outcome** [advanced:1.1.3]. Whoever cannot gain blood still hunts, and the blood goes to the bank; whoever cannot use additional strikes may not even play the card for its dodge. A ban that is shown at the wrong one of the two is a wrong ban.
 - **Every price has its moment.** An action's at its resolution, a strike's as it is declared, an attempt's as it is made, a rescue's in one sum with what the rules ask. What is asked too early cannot be answered, so it is said on the sheet as something it *may hang on*, and asked again when the target is known, before anything is paid.
 - **What is told today is not minded tomorrow.** *If this minion is an ally, they do not unlock as normal during their next unlock phase*, the Stage said as an ally played On the Qui Vive, and a turn later the page unlocked it. What the page does by itself has to find the word where it does it: on the card, for every screen and every save.
+- **Time it on a full table.** Each question makes sure that the table is still the one it knows, and the Stage, which is painted four times a second beside bots, asked a hundred of them: with 125 cards on five boards it took twice as long as before. Under `useHold` it looks once, and is as quick as it was.
 - **A measure that reuses a page measures the page before.** The first comparison of the combats had 443 differences: the table of the last card's fight was still there. A new page now and then, and none of them were left.
 
 **24 Dec 2026 (WHAT A PLAYED CARD DOES — v2.7.8):**
