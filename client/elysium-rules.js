@@ -2585,12 +2585,18 @@ const RULES=(function(){
     const sgn=n=>typeof n==='number' && n<0 ? '\u2212'+(-n) : '+'+n, many=(n, w)=>n+' '+w+(n===1 ? '' : 's');
 
     /* ---- the file ---- */
+    /* 'moved to the uncontrolled region (breaking any temporary control effects); any cards and counters on the chosen vampire stay with them but are out of play ..': that is what such a move is anywhere [advanced:1.12]. The file leaves it to words (`rest`), but nothing of it is left for the player to do. (The Capuchin: 'and you get +3 transfers' is more than the move) */
+    const asideOf=e=>e.do==='put' && e.to==='uncontrolled' && !e.from && typeof e.of==='string', ASIDES=/\buncontrolled region\b|\bout of play as long as the vampire remains uncontrolled\b/, WHOLE=new WeakMap();
+    function asideWhole(e, text){
+      if(!e.lines.some(l=>own(l, 'rest') && arr(l.fx).some(asideOf))) return e; let z=WHOLE.get(e); if(z) return z; const S=sentences(text).map(plain);
+      z=Object.assign({}, e, { lines:e.lines.map(l=>{ if(!own(l, 'rest') || !arr(l.fx).some(asideOf)) return l; const r=arr(l.rest).filter(i=>!ASIDES.test(S[i]||'') || /\band you\b/.test(S[i]||'')); return r.length ? Object.assign({}, l, { rest:r }) : without(l, 'rest'); }) }); WHOLE.set(e, z); return z;
+    }
     function cards(doc){
       const no=why=>({ ok:false, why, v:doc ? doc.v : undefined, n:0, made:null, find:()=>null, seen:new Map() }); if(!doc || typeof doc!=='object') return no('there is no card file');
       if(doc.v!==FILE_V) return no('the card file is of make '+doc.v+', and this reader knows make '+FILE_V); const by=new Map(); let n=0;
       Object.keys(doc.cards||{}).forEach(k=>{ const e=doc.cards[k]; if(!e || !e.h || !Array.isArray(e.lines)) return; n++; const L=by.get(e.h); if(L) L.push(e); else by.set(e.h, [e]); });
       return { ok:true, why:'', v:doc.v, n, made:doc.made||null, seen:new Map(),
-        find:(text, name)=>{ const L=by.get(hash(text)); return !L ? null : L.length<2 ? L[0] : L.find(e=>e.name===name)||L[0]; } };   // by its text, whatever the table calls it: twenty hunting grounds have one text, and the same lines
+        find:(text, name)=>{ const L=by.get(hash(text)); return !L ? null : asideWhole(L.length<2 ? L[0] : L.find(e=>e.name===name)||L[0], text); } };   // by its text, whatever the table calls it: twenty hunting grounds have one text, and the same lines
     }
     const NOFILE=cards(null);
     /* ---- a word this reader does not know ----
@@ -2724,7 +2730,7 @@ const RULES=(function(){
     }
     function standing(W, c){
       const h=hostOf(W, c), out=why=>({ L:[], why:[why], R:null }); if(c.faceDown) return out('lies face down'); if(c.mute) return out('has lost its text'); if(c.contested) return out('is contested, and out of play'); if(h && (h.contested || h.faceDown)) return out('lies on a card that is out of play');
-      if(!onTable(c.zone) && !(c.zone==='uncontrolled' && !/Vampire|Imbued/.test(arr(c.types).join()))) return out('is not in play');
+      if(c.aside || (!onTable(c.zone) && !(c.zone==='uncontrolled' && !/Vampire|Imbued/.test(arr(c.types).join())))) return out('is not in play');
       const R=linesOf(W.lib, c), G=arr(R.came), at=arr(c.at).length || G.length!==1 || !G[0] ? arr(c.at) : G[0].split('+'), k=at.join('+'), L=[], had=[]; R.L.forEach(x=>{ const l=x.l, A=arr(l.at); if(l.merged && !c.merged) return;
         if(!A.length || (l.any ? A.some(d=>at.indexOf(d)>=0) : A.join('+')===k)) L.push(x.per ? costing(W, c, x) : x); else if(at.length || (G.length && G.indexOf('')<0 && G.indexOf(A.join('+'))<0)) return;
         else if(G.length>1 && !l.any && G.every(g=>R.L.some(y=>arr(y.l.at).join('+')===g && alikeAt(x.l, y.l)))){ if(!had.some(y=>alikeAt(x.l, y))){ had.push(x.l); L.push(x); } } else L.push(Object.assign({}, x, { open:Object.assign({}, x.open, { at:true }) })); }); return { L:c.idle ? L.filter(x=>x.l.on!=='holds' || against(x.l)) : L, why:[], R };   // nobody knows the level it came in at: then every line of a level is a question
@@ -3391,6 +3397,7 @@ const RULES=(function(){
       if(e.do==='turn') return !!out.ops.push({ op:'turn', seat:q.me, from:e.from, drawn:e.drawn, stays:e.stays, its:e.its });
       if(W.it && OVER.has(e) && (e.do==='draw' || (e.do==='put' && e.of==='it'))){ const to=e.do==='draw' ? (e.from==='crypt' ? 'uncontrolled' : 'hand') : e.to===e.from ? e.place||'top' : e.to; return /^(?:uncontrolled|hand|top|bottom|shuffled|game|ash)$/.test(to) && !e.opt && !!out.ops.push({ op:'it', seat:q.me, cid:W.it.id, to }); }      // where it goes, now that it has been seen
       if(spares(e)) return !!q.spare && !!q.by && !!out.ops.push({ op:'spare', seat:q.me, cid:q.by.id });                                                              // the damage of the same line falls away (doAll)
+      if(asideOf(e) && !extra(e, set('do of to down when if raw opt')).length){ const L=e.of==='aim' && p.aims ? p.aims.map(at).filter(Boolean) : [refOf(W, e.of, q)]; return L.length>0 && L.every(t=>!!t && !!t.c && !!t.c.m && !!(t.c.m.vampire || t.c.m.imbued)) && !(out.missed && L.every(t=>arr(W.selves).indexOf(t.seat)>=0)) && L.every(t=>out.ops.push({ op:'aside', seat:t.seat, cid:t.c.id })); }        // 'moved to the uncontrolled region': with all cards and counters on it, which are out of play there [advanced:1.12]
       if(!out.missed && lastsOn(e)){ const G=lastOf(W, e, q, p, T(e.to, 'to')); if(!G) return false; G.forEach(g=>out.nums.push({ do:e.do, k:'lasts', n:g.l.fx[0].n, to:g.on ? [{ seat:q.me, cid:g.on }] : [{ seat:q.me, cid:null }], keep:g })); return true; }
       if(oddFx(e).length) return false; const to=T(e.to, 'to'), own1=!!e.n && typeof e.n==='object' && typeof e.n.per==='object' && /"one"/.test(JSON.stringify(e.n.per)); if(own1 && to && to.length>1) return to.map(t=>doOne(W, Object.assign({}, e, { to:{} }), i, q, Object.assign({}, p, { to:Object.assign({}, p.to, { ['to'+i]:[{ seat:t.seat, cid:t.c ? t.c.id : null }] }) }), out, miss)).every(Boolean);
       if(own1 && to && to.length===1) q=Object.assign({}, q, { one:to[0] }); const n0=amount(W, e.n, q.they===undefined && to && to.length===1 && to[0].seat && !to[0].c ? Object.assign({}, q, { they:to[0].seat }) : q, p.x), n=q.rep!==undefined && typeof n0==='number' ? n0*(e.lim && typeof e.lim.n==='number' ? Math.min(q.rep, e.lim.n) : q.rep) : n0, put=(op, o)=>{ if(o.n!==0) out.ops.push(Object.assign({ op }, o)); return true; }, each=f=>{ if(!to) return false; to.forEach(f); return true; };
