@@ -128,6 +128,10 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W85 | **Damage by its kind, or by what dealt it.** What hangs on the damage of one weapon or of one kind is asked, or said in the card's words (Dagger, Elie Sansaricq, Smallpox Griet, Violet Tremain, Improvised Flamethrower, the count of Masochism): the lines give the sum, and whose strike it was |
 | W86 | **What one page knows and a reload loses at an online table** (v2.7.12): a combat that is queued, what was chosen for the next announcement, a bot's closing that is kept back. The note that the server keeps has no room for another name (SKILLS, *Let a played card do something*, 12); the saved table of one screen has them all |
 | W87 | **A card whose aim nobody meets** is offered like any other, at the end of a round too, and is played for nothing. `playShut` does not look for candidates: a filter that it reads too narrowly would forbid what the rules allow |
+| W88 | **Strix [STR]**: *the bleed burns no pool* stands in words at the Stage, and the page burns the pool all the same. Spying Mission's line (*is unsuccessful and burns no pool*) is read; this one is not |
+| W89 | **The Peace of Khetamon called by Aabbt Kindred** cannot name a bot's vampire in torpor (*there is none*): `useShield` takes the choice of a referendum's terms for a directed action |
+| W90 | **Eagle's Sight [AUS]** is not offered when a bot bleeds somebody else: the page asks a card for its moment only where its player may answer the action, and this one makes that so |
+| W91 | **What a rival's combat card does to the strength of my minion** (Drawing Out the Beast, Blight, Disease, Song of Serenity) is not on the hands of my combatant: a bot counts it for its own, the page of a person does not. The damage of such a card is taken since v2.7.12 (`hurtNow`); a point that is added to a strike as it is resolved (Twisting the Knife) and one that hangs on what a strike has done (Necrosis, Dagon's Call) are still their player's to say |
 
 ## 4. To try: nobody has
 
