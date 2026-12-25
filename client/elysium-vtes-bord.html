@@ -11933,20 +11933,29 @@ function applyUndoEntry(s){   // handle the non-snapshot undo steps (draw sentin
   }
   return false;
 }
+function undoStuck(s){                                                 // why the last step is not to be taken back, or '' (v2.7.12). In a combat: its counters have moved on from there (a bot resolves the strikes a moment after mine), and a card would come back whose effect stays; or it was played before the combat, in somebody else's action
+  const a=stgAct(), j=(s||{}).j, m=(s||{}).m, X=a && a.step==='fight' && avr.mode==='combat' ? stgFightSide(a, stgMe()) : null; if(!s || s.s===undefined) return '';
+  if(a && a.by!==stgMe() && (a.step==='fight' || a.step==='vote') && undoEarlier(s, a)) return 'Undo does not reach behind '+(a.step==='fight' ? 'the block: the combat has begun.' : 'the vote.'); if(!X || !X.me || !j) return ''; const on='The combat has gone on from there: nothing of it can be taken back. What is wrong is put right by hand.';
+  if(j.wound) return stgT().bot[X[X.me==='a' ? 'b' : 'a'].seat] || (_cmbDone.split('|').pop()||'')!==j.wound ? on : ''; if(!j.avr || !m || !m.avr) return '';
+  const moved=AVR_CMB_KEYS.concat(['a','b','ph']).filter(k=>m.avr[k]!==j.avr[k]); return moved.length && (avr.rd!==j.avr.rd || avr.ph!==j.avr.ph || moved.some(k=>avr[k]!==j.avr[k])) ? on : '';
+}
+function undoLive(s){ const a=stgAct(); return !!(a && a.step==='fight' && avr.mode==='combat' && s.m && s.m.n===a.n); }
+function undoEarlier(s, a){ const b=stg.began, i=b && b.n===a.n && b.top ? undoStack.indexOf(b.top) : -1; return i>=0 && undoStack.indexOf(s)<=i; }      // was this step made before the combat, or the vote, that is under way?
 function undoWhole(){                                                 // v2.6.199: would this press take back a whole action that the others are in the middle of? -> its step
-  const s=undoTop(), a=stgAct(); return s && s.j && a && a.by===stgMe() && s.j.act===a.n && (a.step==='fight' || a.step==='vote') && stgT().live.length>1 ? s : null;
+  const s=undoTop(), a=stgAct(); return s && a && a.by===stgMe() && (a.step==='fight' || a.step==='vote') && ((s.j && s.j.act===a.n) || undoEarlier(s, a)) && stgT().live.length>1 ? s : null;      // v2.7.12: or a step that lies before the combat or the vote, the price of the action among them: it would go back alone, and the combat stand
 }
 function undo(sure){
   { const s=undoTop(); if(s && s.j && (stgAct() || s.j.edge) && mpOfflineRefuse('undo that')) return; }   // v2.6.199: a step that has told the table something has to tell it that it is taken back
-  const whole=undoWhole(); if(whole && sure!==whole){ uiConfirm('This takes back the whole action, and the '+(stgAct().step==='fight' ? 'combat' : 'vote')+' in it, for everybody at the table. Take it back?', 'Undo').then(y=>{ if(y && undoWhole()===whole) undo(whole); }); return; }   // v2.6.199: what was chosen in between is no step of its own, so one press ended the fight on every screen
+  { const no=undoStuck(undoTop()); if(no){ toast(no, 5200); return; } }
+  const whole=undoWhole(), top=whole ? stgAct().n : 0; if(whole && sure!==whole){ uiConfirm('This takes back the whole action, and the '+(stgAct().step==='fight' ? 'combat' : 'vote')+' in it, for everybody at the table. Take it back?', 'Undo').then(y=>{ if(y && undoWhole()===whole) undo(whole); }); return; }   // v2.6.199: what was chosen in between is no step of its own, so one press ended the fight on every screen
   if(undoWaits()){ toast('A card is still on its way: Undo again when it is there.'); return; }
   logSettle(); const due=_replT ? state.replN|0 : -1, had=state.zones.hand.length; replCancel(); playSheetClose();   // v2.6.194: a replacement that is not drawn yet is not drawn for a card that comes back
   try{ for(let drawn=false;;){
     if(!undoTop()){ log('Nothing to undo.', true); updateUndoBtn(); if(drawn) replSoon(); return; } const s=undoStack.pop();
     if(s.auto){ if(!applyUndoEntry(s)) restoreSnap(s.s); else if(undoStack[undoStack.length-1]===s) return; drawn=true; continue; }   // a card drawn by itself goes back, and the play it replaced with it: one press
-    if(s.s!==undefined && !s.gives && !s.j && !s.auto && s.s===snapshot()) continue;   // skip no-op states
+    if(s.s!==undefined && !s.gives && (!s.j || (s.j.move && !undoLive(s))) && !s.auto && s.s===snapshot()) continue;   // skip no-op states, and the moves of a combat that is over
     if(applyUndoEntry(s)){ if(drawn) replSoon(); return; }  // draw / take-back reverse themselves
-    if(s.gives && undoGiven(s)) return; undoTo(s, drawn); if(s.gives && net.hot) hotReRender(); return;
+    if(s.gives && undoGiven(s)) return; undoTo(s, drawn); if(s.gives && net.hot) hotReRender(); if(top && !(s.j && s.j.act===top) && undoTop()) continue; return;      // the whole action: down to its announcement
   } } finally { if(due>=0 && !_replT && !undoWaits() && state.zones.hand.length<=had){ state.replN=due; replSoon(); } }   // ... and it still is when none did
 }
 function undoWaits(){               // a card is on its way to another board, or back from one for an Undo: its step is not whole before the answer is here. Whoever has the card gets four seconds to hand it back, from when the server has the question (wireAcked)
@@ -21344,7 +21353,7 @@ function cmbLogTaken(st){   // my own combatant only -- every client logs its ow
   if(!inc){ if(st.ce) _cmbDone=(_cmbDone+'|'+key).slice(-200); return; }   // nothing came in -- nothing to report. v2.6.134: after a combat-ends strike the round's damage is HANDLED -- a later write (a bot striking anyway, stepping ph back to 4 -> 5) must not produce a line
   _cmbDone=(_cmbDone+'|'+key).slice(-200);
   log(CMB_LINE.taken(cardRefCap(c), v.net|0, v.burn|0, v.left|0, v.wounded, v.burned));
-  try{ stgWound(c, v); }catch(_e){ dbg('stgWound', _e); }   // v2.6.193: ...and the board follows the line
+  const u=undoTop(); try{ stgWound(c, v); }catch(_e){ dbg('stgWound', _e); } if(undoTop()!==u) undoNote('wound', key);   // v2.6.193: ...and the board follows the line. wound: Undo of it leads back to the damage step, where people are among themselves
 }
 function cmbSend(f){ if(net.spect || (!mpUp() && !hotBotsSeated())) return; const m=Object.assign({ t:'tally', mode:'combat' }, f); if(mpUp()) mpSend(m); else hotTallySend(m); }   // PARTIAL: srv-2.6.39 / hotBridge keep every field this write does not carry
 function cmbSet(f){ if(avr.mode!=='combat' || !f) return; const prev=Object.assign({}, avr); Object.assign(avr, f); avrRender(); cmbWatch(prev, avr, false); cmbSend(f); }
@@ -21362,7 +21371,11 @@ async function cmbAskN(title, def){ const v=await cmbAsk(title, 'How much?', def
 function cmbNums(title, fn){   // v2.6.134 (Johan): the Bleed pattern -- 1 2 3 4 and N...
   return [1,2,3,4].map(n=>({ label:String(n), noUndo:true, fn:()=>fn(n) })).concat([{ label:'N\u2026', noUndo:true, fn:async()=>{ const n=await cmbAskN(title); if(n!=null) fn(n); } }]);
 }
+/* v2.7.12: a strike, a maneuver, a press, what is prevented by hand: each is a step back of its own, with the counters it has moved. It was none, and Undo right after a strike took back the card that had been played before it, with that card's strength in the strike that stood. Inside a play they belong to the card's step */
+let _cmbIn=0;
+function cmbStepped(f){ const go=()=>{ _cmbIn++; try{ return f(); } finally { _cmbIn--; } }; return _undoHold ? go() : undoGroup(()=>{ pushUndo(); try{ return go(); } finally { undoNote('avr', Object.assign({}, avr)); undoNote('move', '1'); } }); }
 function cmbStrike(kind, c, x, said){   // v2.6.134: no prompts -- the amount comes from the menu. said: its line has gone out already (stgStrikeLost)
+  if(!_cmbIn) return cmbStepped(()=>cmbStrike(kind, c, x, said));
   c=c||cmbMyCard(); if(!c) return;
   x=Math.max(0, Math.min(99, x==null ? 1 : (x|0)));
   const N=cardRefCap(c); let line, lab, dmg=0, ends=false, dodge=false, ranged=false;
@@ -21387,6 +21400,7 @@ function cmbStrike(kind, c, x, said){   // v2.6.134: no prompts -- the amount co
   cmbSet(f);
 }
 function cmbExtra(c){
+  if(!_cmbIn) return cmbStepped(()=>cmbExtra(c));
   if(stgXLater(c)) return;   // v2.6.193
   c=c||cmbMyCard(); if(!c) return;
   const side=cmbEnsure(c);
@@ -21395,6 +21409,7 @@ function cmbExtra(c){
   const f={}; f['x'+side]=Math.min(9,(avr['x'+side]|0)+1); if((avr.ph|0)<3) f.ph=3; cmbSet(f);
 }
 function cmbEnv(c, x){   // v2.6.135: damage this side inflicts on the opposing minion EVERY round (Carrion Crows-class) -- not a strike, cannot be dodged, lasts the whole combat. 0 clears it
+  if(!_cmbIn) return cmbStepped(()=>cmbEnv(c, x));
   c=c||cmbMyCard(); if(!c) return;
   x=Math.max(0, Math.min(99, x|0));
   const side=cmbEnsure(c);
@@ -21407,6 +21422,7 @@ function cmbTotals(){ const t={ a:0, b:0 }; _cmbHist.forEach(h=>{ t.a+=h.da; t.b
 function cmbPairsLeft(){ return Math.max(avr.xa|0, avr.xb|0) >= (avr.sp|0); }
 function cmbNextPair(){ if(avr.mode==='combat' && cmbPairsLeft()) cmbSet({ sp:Math.min(9,(avr.sp|0)+1), sa:'', sb:'' }); }
 function cmbManeuver(c, to){
+  if(!_cmbIn) return cmbStepped(()=>cmbManeuver(c, to));
   c=c||cmbMyCard(); if(!c) return;
   const side=cmbEnsure(c), on=avr.mode==='combat';
   if(on && avr.rl) return;                               // the range is set for this round -- no maneuver can change it
@@ -21415,12 +21431,14 @@ function cmbManeuver(c, to){
   if(side && on){ const f={ rng:to }; if((avr.ph|0)<1) f.ph=1; cmbSet(f); }
 }
 function cmbSetRange(to, next, c){
+  if(!_cmbIn) return cmbStepped(()=>cmbSetRange(to, next, c));
   c=c||cmbMyCard(); if(!c) return;
   const side=cmbEnsure(c);
   log(CMB_LINE.setr(cardRefCap(c), to, !!next));
   if(side && avr.mode==='combat') cmbSet(next ? { nx:to } : { rng:to, rl:1 });
 }
 function cmbPrevent(c, k){
+  if(!_cmbIn) return cmbStepped(()=>cmbPrevent(c, k));
   c=c||cmbMyCard(); if(!c) return;
   k=Math.max(1, Math.min(99, k==null ? 1 : (k|0)));
   const side=cmbEnsure(c);
@@ -21429,6 +21447,7 @@ function cmbPrevent(c, k){
   const f={}; f['p'+side]=Math.min(99,(avr['p'+side]|0)+k); if((avr.ph|0)<4) f.ph=4; cmbSet(f);
 }
 function cmbPress(c, dir){
+  if(!_cmbIn) return cmbStepped(()=>cmbPress(c, dir));
   c=c||cmbMyCard(); if(!c) return;
   const side=cmbEnsure(c), on=avr.mode==='combat';
   dir = dir || ((on && avr.pr==='continue') ? 'end' : 'continue');   // a press cancels the opponent's last press
@@ -22000,7 +22019,7 @@ function stgReset(){                                                            
    is ready-made lines.
    Not kept: what is painted, what lasts no longer than a message, and Undo. The small clocks: the outcome line and the window after an action run on for what is
    left of them; what presses a button by itself after a wait ('Any blocks?', a Pass for a bot, 'to the strikes') begins its wait again. */
-const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need soft wrote ib lone bv far going asking books'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
+const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need began soft wrote ib lone bv far going asking books'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
 function stgPack(){
   try{
     const o={}, ids={}, at=new Map([[ids, [null,'c']]]), marks={}; useTables().forEach(W=>{ if(W.lib) at.set(W.lib, [null,'lib']); ['U','By','known','held'].forEach(k=>{ if(W[k]) at.set(W[k], [null,'gone']); }); }); state.cards.forEach(c=>{ ids[c.id]=c; at.set(c, [ids, c.id]); const m={}; STG_MARKS.forEach(k=>{ if(c[k]!==undefined && c[k]!==null && c[k]!=='') m[k]=c[k]; }); if(Object.keys(m).length) marks[c.id]=m; });
@@ -22136,8 +22155,9 @@ function stgTakeBack(e, back){                                                  
   if(j.blk===a.n+':'+a.tries && a.step==='attempt' && a.att && a.att.by===me){ log('withdraws the block.'); avrShut(); return; }   // the card made its minion attempt to block: that attempt is withdrawn, as the Stage's menu does it
   if((j.a || j.b) && j.try===stgTry()) ['a','b'].forEach(k=>{ if(j[k]) avrAdjust(k, -j[k]); }); if(less && a.step==='attempt' && avr.mode==='block') avrAdjust('a', -less);   // less: stealth from before the counter opened. The seed had put it there, and no step knew
   if((j.va || j.vb) && a.ref && !a.ref.done && avr.mode==='vote') ['a','b'].forEach(k=>{ const d=j['v'+k]|0, v0=avr[k]|0; if(d){ avrAdjust(k, -d); stgWrote(k, v0); } if(j.cast){ stg.cast=j.cast.was; j.toll=null; } });                       // votes that a use of a card had cast: the line that takes them back stands beside it
+  if(j.wound && a.step==='fight' && avr.mode==='combat'){ _cmbDone=_cmbDone.split('|').filter(k=>k!==j.wound).join('|'); stg.fp=stg.fmax=stg.sticky=null; if((avr.ph|0)>4) cmbSet({ ph:4 }); return; }      // the damage lies open again
   const gone=j.avr && (j.avr.ce|0) && !((m.avr||{}).ce|0) && a.fight ? [a.fight.a, a.fight.b].find(x=>x && x.seat!==me && stgT().bot[x.seat]) : null; if(gone) log('<b>'+esc(stgName(gone.seat))+'</b> has left the combat: it stays over, whatever has been taken back.');            // a bot goes on as soon as it hears that a combat has ended, and no line calls it back
-  if(!gone && j.avr && m.avr && avr.mode==='combat' && avr.rd===j.avr.rd && avr.ph===j.avr.ph){ const f={}; AVR_CMB_KEYS.concat(['a','b','ph']).forEach(k=>{ if(m.avr[k]!==j.avr[k] && avr[k]===j.avr[k]) f[k]=m.avr[k]; }); if(Object.keys(f).length){ Object.assign(avr, f); avrRender(); cmbSend(f); if('ce' in f && !f.ce) log('The combat goes on.'); }
+  if(!gone && j.avr && m.avr && avr.mode==='combat' && avr.rd===j.avr.rd && avr.ph===j.avr.ph){ const f={}; AVR_CMB_KEYS.concat(['a','b','ph']).forEach(k=>{ if(m.avr[k]!==j.avr[k] && avr[k]===j.avr[k]) f[k]=m.avr[k]; }); if(Object.keys(f).length){ stg.fp=stg.fmax=stg.sticky=null; Object.assign(avr, f); avrRender(); cmbSend(f); if('ce' in f && !f.ce) log('The combat goes on.'); }
     if(stg.struck && ['sa','sb'].some(k=>k in f && !f[k] && stgFightSide(a, me).me===k[1])){ delete stg.struck[me]; stg.hit=null; } if(j.unpaid && ['sa','sb','ce'].some(k=>k in f)){ delete stg.done[j.unpaid]; j.toll=null; } }   // the counters it moved go back, unless the combat has gone on; and a strike that is taken back has not been chosen
 }
 /* ---- a card that is cancelled as it is played (v2.7.11): 'Cancel a master card as it is played by another Methuselah, and its cost is not paid.' ----
@@ -22334,7 +22354,7 @@ function stgAfter(was, a, by, f, T){
   if(f.k==='play' && by!==a.by && a.step==='fight' && !stgBegun(a) && (M=>M.ends && M.blocked==='before')(stgMoment(f))){ if(by===me){ stgOnce('a'+a.n+':'+me+':lock'+a.tries); const fr=!!stgMoment(f).frees; setTimeout(()=>{ const n=stgAct(); if(n && n.n===a.n && n.step==='fight') log(cardRefCap({ name:f.name })+' plays <b>'+esc(f.card)+'</b>'+(f.lvl ? ' ['+esc(String(f.lvl).replace(/\]\[/g,'+').replace(/[\[\]]/g,''))+']' : '')+': the action of <b>'+esc(a.name||'the acting minion')+'</b> ends'+(fr ? ' and they unlock' : '')+'; no combat.', false, false, { play:()=>evCut(f.card, stgCard(me, f.cid, f.name), 'action', fr) }); }, 0); }      // 'Lock this vampire and end the action', played by the one who blocks: no combat, and the blocker does not lock for the block. Every screen reads it from the card's text; a bot reads no texts, and gets the line its own kind writes for it [PROTOCOL section 12]
     if(!T.bot[a.by]) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; stgFeed(a.by, { k:'void' }); if(by===stgMe() && avr.mode) avrClear(); }, 0); }
   if(f.k==='play' && by!==a.by && a.step==='fight' && !stgBegun(a) && stgMoment(f).noFight){ if(!T.bot[a.by]) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; stgFeed(by, { k:'cut', name:f.name, card:f.card }); if(by===stgMe()) evWait('cut', null, { card:f.card, who:{ seat:by, cid:f.cid||null, name:f.name||null } }); if(avr.mode && (mine || by===stgMe())) avrClear(); }, 0); else if(by===me && stgCounts(a.by)) setTimeout(()=>{ const n=stgAct(); if(!n || n.n!==a.n || n.step!=='fight') return; log(cardRefCap({ name:f.name })+' plays <b>'+esc(f.card)+'</b>: the combat is cancelled.', false, false, { play:()=>evCut(f.card, stgCard(me, f.cid, f.name), 'combat') }); stgFeed(me, { k:'cut', name:f.name, card:f.card }); if(avr.mode) avrClear(); }, 0); else if(by===me) stg.left={ seat:me, card:f.card, txt:T.name[a.by]+' does not know this card and begins the combat. Choose \u2018Combat ends\u2019 as your strike.', o:null, n:a.n }; }      // 'Cancel the resulting combat.': the block stands and locks the blocker, and nobody fights [ANK 20190708]
-  const ends=!opened && a.step==='over' && was.step!=='over' && a.pre && !a.loose && !_undoHold, word=ends && (mine || (by===me && a.pre.step==='fight')) && stgMayResume(a); if(ends) stgPrior(a); undoGroup(()=>{ if(word) pushUndo(); stgBooks(was, a, f, T); stgEndNote(was, a, word); }); stgLater({ was, a, f });      // a combat is ended by either side
+  const ends=!opened && a.step==='over' && was.step!=='over' && a.pre && !a.loose && !_undoHold, word=ends && (mine || (by===me && a.pre.step==='fight')) && stgMayResume(a); if(ends) stgPrior(a); undoGroup(()=>{ if(word) pushUndo(); stgBooks(was, a, f, T); stgEndNote(was, a, word); }); if((a.step==='fight' || a.step==='vote') && (opened || was.step!==a.step) && !(stg.began && stg.began.n===a.n && was.step==='over')) stg.began={ n:a.n, top:undoTop() }; stgLater({ was, a, f });      // a combat is ended by either side. began: what lies before the combat, or the vote (undoStuck, undoWhole)
 }
 function stgUndodged(f, any){                                                      // 'This strike cannot be dodged' (1: the strike of this pair), 'this vampire's strikes may not be dodged this round' (2: every strike of the round), or 0: says the card so at the level it was played at? Without a level, only when every one of them does -- any: at one of them, for a line that has said so already
   const t=stgInfoText(f.card), NO=' (?:cannot|may not) be dodged\\b', of=at=>{ const x=RULES.said(t, at).join('\n'); return new RegExp('\\bstrikes'+NO, 'i').test(x) ? 2 : new RegExp('\\bstrike'+NO, 'i').test(x) ? 1 : 0; }, L=f.lvl ? [f.lvl.split('][')] : stgRead('levels', t); if(!/\b(?:cannot|may not) be dodged\b/i.test(t)) return 0; return L.length ? Math[any ? 'max' : 'min'](...L.map(of)) : of(null);
@@ -23243,6 +23263,7 @@ function stgBlow(s, H){ const long=avr.mode==='combat' && avr.rng==='long', n=(s
 function stgHit(c, s, H){ const n=stgBlow(s, H), agg=!!(s.agg || (s.hand && H.agg) || (!s.hand && (useBlow(c, s)||{}).aggr)), h=n ? useHits(c, s, n, agg) : null; return h ? { n:h.n+h.agg, agg:h.agg>0, why:h.why } : { n, agg, why:[] }; }                                            // ... and with what cards in play make of it: 'Elihu inflicts 2 additional damage with melee weapon strikes'
 function stgStrike(c, s){                                                         // a strike as its card prints it
   if(!s) return; if(s.ask){ cmbAskN('The damage of this strike', 0).then(v=>{ if(v!=null) stgStrike(c, Object.assign({}, s, { ask:false, n:(s.n|0)+v })); }); return; }   // 'Strike: X damage': the table knows X
+  if(!_cmbIn) return cmbStepped(()=>stgStrike(c, s));
   const toll=useBlowToll(c, s), dear=useSum(toll)>0 && stgAuto() && !stg.done[stgStrikeKey()];                                 // paid as it is declared [LSJ 20090703], and an Undo of it takes the strike back as well
   if(dear){ undoGroup(()=>{ const n=Math.min(useSum(toll), c.blood|0), of=esc(toll.map(z=>z.name).join(', ')); stgOnce(stgStrikeKey()); stgBloodBy(c, -n, 'the strike, '+of); undoNote('unpaid', stgStrikeKey()); undoNote('toll', [{ cid:c.id, n, by:toll.map(z=>z.name).join(', ') }]); if(!stgIsVamp(c) && !(c.blood|0)) stgFalls(c); }); }
   if(c && c.zone!=='ready'){ useEnds({ name:dear ? toll[0].name : c.name }); undoNote('avr', Object.assign({}, avr)); return; }      // its last life went for it: the combat ends before any strike resolves [LSJ 20090703]
@@ -23328,7 +23349,7 @@ function stgFightDo(verb, arg, e){
     case 'fWMan': { const w=stgWeapons(c).find(x=>x.key===arg), m=stgMods(); if(!w || avr.rl) return; (m.mvd=m.mvd||{})[w.key]=1; stgDue(a, w.k.name, w.s, w); cmbManeuver(c, w.s.man===true ? undefined : w.s.man); return; }   // '2R damage, with 1 optional maneuver each combat.'
     case 'fDue': { const d=stgDueNow(a); stg.due=null; if(d){ stgShot(d.w); stgStrike(c, d.s); } return; }
     case 'fOther': showMenu(cmbStrikeItems(c).map(it=>it.sub ? Object.assign({}, it, { sub:it.sub.map(s=>Object.assign({}, s, { fn:()=>{ s.fn(); stgStruck(); } })) }) : Object.assign({}, it, { fn:()=>{ it.fn(); stgStruck(); } })), e.clientX, e.clientY); return;
-    case 'fNone': cmbSet({ ['s'+X.me]:'No strike' }); stgSpeak('Pass'); stgStruck(); return;
+    case 'fNone': cmbStepped(()=>cmbSet({ ['s'+X.me]:'No strike' })); stgSpeak('Pass'); stgStruck(); return;
     case 'fPair': if(cmbPairsLeft()) cmbSet({ sp:Math.min(9,(avr.sp|0)+1), sa:'', sb:'', ph:3 }); return;                    // [rulebook:advanced-rules-additional-strikes]: the next pair, at the same range; what the round has dealt so far stands
     case 'fExtra': cmbExtra(c); return;
     case 'fPrevent': showMenu(cmbNums('Prevent damage', n=>cmbPrevent(c, n)), e.clientX, e.clientY); return;
