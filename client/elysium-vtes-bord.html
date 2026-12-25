@@ -11446,11 +11446,11 @@ function playGivenOver(what, a, block){                                         
    The list goes with the board (stgWay), so a page that dies between the event and the deed does the deed once: what the copy has not got done, the page that comes back does. */
 const HIS_BEAT_MS=1400, HIS_ASK_MS=20000, HIS_KEEP=10, HIS_PARTS=/^(?:modifier|reaction|combat|master|event|use)$/, HIS_OPS=/^(?:lock|unlock|stay|blood|life|pool|counter|burn|gone|torpor|rescue|control|draw|discard|mill|edge|sect|wake|hurt|move|phase)$/;
 function evMinds(s){                                                                         // a person's page that sees to what my card does at its board. At one screen it is this page, for that player as they sit down
-  const b=(net.roster||[]).find(q=>q && q.seat===s); if(!b || s===stgMe() || b.bot || b.out || b.vacant) return false; return stgHere(s) ? playReads()>=8 : seatReads(s)>=8 && evTold() && seatReads(stgMe())>=8;
+  const b=(net.roster||[]).find(q=>q && q.seat===s); if(!b || s===stgMe() || b.bot) return false; return stgHere(s) ? playReads()>=8 : seatReads(s)>=8 && evTold() && seatReads(stgMe())>=8;
 }
-function hisWrites(s){ const p=(net.roster||[]).find(q=>q && q.seat===s); return !!p && !stgHere(s) && seatReads(s)>=(p.bot ? 7 : 8) && playReads()>=8; }        // a page of 7 tells its player to do it by hand at my board: two would do it
+function hisWrites(s){ const p=(net.roster||[]).find(q=>q && q.seat===s); return !!p && seatReads(s)>=(p.bot ? 7 : 8); }        // a page of 7 tells its player to do it by hand at my board: two would do it
 function hisBot(s){ return !!stgT().bot[s]; }
-function hisOn(){ return !!stgMe() && !net.spect && stgAuto() && useOn() && playHelp(); }
+function hisOn(){ return !!stgMe() && playReads()>=8; }
 function hisQ(seat, v){                                                                      // the play, as the event says it
   const c=v.card||{}, by=v.by ? stgCard(seat, v.by.cid, v.by.name) : null, a=stgS().act, B=a && (a.att||a.blocker||(a.failed||[]).slice(-1)[0]); return { seat, name:String(c.name||''), cid:c.cid||null, use:undefined, p:v.p==='act' ? 'action' : v.p, at:(v.at||[]).slice(),
     m:v.m, o:v.o, x:v.x, foe:a && a.step==='fight' ? [stgFightSide(a, seat)].map(X=>X.me ? { seat:X[X.me==='a' ? 'b' : 'a'].seat, cid:X[X.me==='a' ? 'b' : 'a'].cid } : undefined)[0] : undefined, who:(by||{}).id||(v.by||{}).cid||null, tg:(v.tg||[]).filter(t=>t && t.k!=='play' && t.seat).map(t=>({ seat:t.seat, cid:t.cid||null, name:t.name||undefined })), att:B ? { n:a.n, x:{ by:B.by, cid:B.cid||null, name:B.name||null } } : undefined, since:a && !/^act/.test(v.p) ? (a.failed||[]).length : undefined };
@@ -11483,7 +11483,7 @@ function hisUse(seat, v, tx){                                                   
 const HIS_STUN=x=>x.q.p==='action' && RULES.stuns(x.F.text, x.q.at.length ? x.q.at : null), HIS_REF=(x, re)=>!!x.a && !!x.a.ref && re.test(String(x.a.ref.txt||''));
 const HIS_ROAD={
   strike:e=>!e.for && e.kind==='burn' && (e.of==='aim' || e.of==='foe') && !e.n ? 'say' : true,                                                                                   // the counters show a strike, its damage and what it steals
-  damage:(e, x)=>(typeof e.n!=='number' && typeof e.n!=='object') || (!!x.a && x.a.step==='fight' && (!!e.env || e.for==='combat')),                                                                                                   // what kind of damage the strikes do, and that of each round: on the counters too
+  damage:(e, x)=>(typeof e.n!=='number' && typeof e.n!=='object') || (!!x.a && x.a.step==='fight' && ((!!e.env && e.to==='foe') || e.for==='combat')),                                                                                                   // what kind of damage the strikes do, and that of each round: on the counters too
   lock:(e, x)=>(HIS_STUN(x) || (!!x.a && !!x.a.first && e.to==='aim')) && 'there',                                                                                                // stunned: stgOutcome, and the line; 'enter combat with and lock a vampire': stgBooks
   counter:(e, x)=>e.of==='stun' && HIS_STUN(x) ? 'there' : e.to==='card' && !x.q.use,
   burn:(e, x)=>((e.to==='actor' && !!(RULES.moment(x.F.text, stgModeOf(x.F.name, x.q.at.join('')))||{}).slays) || (!!x.a && x.a.kind==='theft' && e.to==='aim') || HIS_REF(x, /(?:^|; )burn (?:the location )?.+?'s /)) && 'there',      // the bots' own line (stgBooks); useTaken; useVoted
