@@ -1085,7 +1085,7 @@ class Bot {
            board push that did not touch the hand off the wire. */
         this._syncOpenHand();
       }
-      if(obj.t === 'tally' && this._tallyEcho) (this._tallyAway = this._tallyAway || []).push({ o: obj, at: Date.now() });
+      if(obj.t === 'tally') (this._tallyAway = this._tallyAway || []).push({ o: obj, at: Date.now() });
       this._draining = true; try { this.ws.send(obj); } finally { this._draining = false; }
       this._lastSendAt = Date.now(); this._lastSentT = obj && obj.t;
       if(obj && obj.t === 'chat'){ this._lastChatAt = this._lastSendAt; this._lastChatWireAt = this._lastSendAt; }   // the bubble starts when the wire carries it -- _pace's chat-hold and _chatSettleMs read _lastChatAt; v0.6.207: the drain's beat reads _lastChatWireAt (the last CHAT on the wire, never a say's queue stamp)
@@ -8234,8 +8234,8 @@ class Bot {
     const prev = (this.tally && this.tally.mode === mode) ? this.tally : { a: 0, b: 0, ph: 0, rd: 1 };
     this.tally = mode ? Object.assign({}, prev, extra || {}, { mode }) : null;
   }
-  _tallyMine(m){                     // two screens write one counter: another seat's line on the block's may have been written before mine got there, and then it brings my old number back (a Second Tradition's +2 was called off against a person's +1 stealth). What is mine on it -- my blocker's intercept, my own action's stealth -- is what I gave last: it waits in my queue, or is on its way until my own line comes back (online; a hotseat sends no echo, and there it has arrived when it is sent). An older line of mine that comes back after I have written a newer one is no other: a block that held was called off by my own first number
-    const away = this._tallyAway = (this._tallyAway || []).filter(x => Date.now() - x.at < 2000); if(m && m.who === this.o.name){ this._tallyEcho = true; away.shift(); }
+  _tallyMine(m){                     // two screens write one counter: another seat's line on the block's may have been written before mine got there, and then it brings my old number back (a Second Tradition's +2 was called off against a person's +1 stealth). What is mine on it -- my blocker's intercept, my own action's stealth -- is what I gave last: it waits in my queue, or is on its way until my own line comes back (2 s at most; the server and a table at one screen both send it to me, too). An older line of mine that comes back after I have written a newer one is no other: a block that held was called off by my own first number
+    const away = this._tallyAway = (this._tallyAway || []).filter(x => Date.now() - x.at < 2000); if(m && m.who === this.o.name) away.shift();
     const p = this.pending, k = !m || m.mode !== 'block' ? null : p && p.contested && p.blockerVamp ? 'b' : this._actingVamp && this._ask ? 'a' : null; if(!k) return m;
     const L = away.map(x => x.o).concat(this._sq).filter(o => o && o.t === 'tally' && o.mode === 'block' && o[k] !== undefined), n = L.length ? L[L.length - 1][k] | 0 : m[k] | 0; return n === (m[k] | 0) ? m : Object.assign({}, m, { [k]: n });
   }

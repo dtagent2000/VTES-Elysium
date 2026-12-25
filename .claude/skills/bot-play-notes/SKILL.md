@@ -147,8 +147,8 @@ later game contradicts a note, change it and say so; never delete it silently.
   votes, no wait after a block, The Rack before a bleed.
 - **A rush deck beats the bots' defence.**
   - Seen: one vampire that rushes every turn, with Tension in the Ranks and Fame in play, took three bots in nine rounds: 17 fights,
-    and most of the pool went by those two cards and not by bleeds [D3]. The bots rescued into Tension at 3 and 5 pool, and never
-    locked the Garibaldi-Meucci Museum that would have ended the fights (register 13.25, 13.26).
+    and most of the pool went by those two cards and not by bleeds [D3]. The bots rescued into Tension at 3 and 5 pool, and did
+    not lock the Garibaldi-Meucci Museum that would have ended the fights of an Anarch by Anarch Convert (register 13.25, 13.26).
   - Reasoned: a bot reads a fight as damage to a vampire. Beside such cards it is also a bill, and what would end the fight is
     worth that much more.
 - **Good bot play to keep when tuning.**
