@@ -1616,7 +1616,7 @@ async function connectWithRetry(client, tries = 30){
     /* 19m) OFFLINE units -- v1.4.2 (14 July): CARD_HANDLERS['ashur-tablets'] +
        decide('ashur-retrieve'). The mandatory threshold (the owner confirmed:
        immediate, not optional), the own-copy removal to 'burned', the +3
-       pool, and the scored ash-heap retrieval + pileBulk shuffle-back. */
+       pool, and the scored ash-heap retrieval + the shuffle of the others into the library. */
     {
       const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', log: () => {} });
       u.board = [
@@ -1641,7 +1641,7 @@ async function connectWithRetry(client, tries = 30){
       await CARD_HANDLERS['ashur-tablets'](u);
       ok(u.board.filter(c => c.name === 'Ashur Tablets').every(c => c.zone === 'burned' && c.locked === false) && u.pool === 5,
          "at the threshold (3 copies, one previously locked): ALL removed to 'burned' (not ash -- removed from the game, unlocked in the process), +3 pool (2\u21925)");
-      ok(!sent.some(m => m.t === 'pileBulk'), 'empty ash heap: no pileBulk call attempted -- nothing to retrieve or shuffle back');
+      ok(!sent.some(m => m.t === 'pileReturn' || m.t === 'pileBulk'), 'empty ash heap: nothing goes into the library -- nothing to retrieve or shuffle back');
     }
     {
       const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', log: () => {} });
@@ -1662,9 +1662,9 @@ async function connectWithRetry(client, tries = 30){
       await CARD_HANDLERS['ashur-tablets'](u);
       ok(u.hand.includes('Best Pick') && !u.board.some(c => c.id === 'e2'),
          'the highest-scored ash-heap card (the lone Master, "Best Pick") moves to hand and leaves the board entirely');
-      const bulk = sent.find(m => m.t === 'pileBulk');
-      ok(!!bulk && bulk.shuffle === true && bulk.lib.sort().join(',') === 'Filler One,Filler Two'.split(',').sort().join(','),
-         'the OTHER two chosen ash-heap cards are bulk-returned to the library with shuffle:true via the EXISTING pileBulk verb (untested by the bot before this card)');
+      const back = sent.filter(m => m.t === 'pileReturn' && m.kind === 'lib' && m.pos === 'shuffle').map(m => m.name).sort().join(',');
+      ok(back === 'Filler One,Filler Two' && !sent.some(m => m.t === 'pileBulk'),
+         'the OTHER two chosen ash-heap cards are shuffled into the library, and the crypt is left as it lies (pileBulk with shuffle would shuffle both piles)');
       ok(!u.board.some(c => c.id === 'e1' || c.id === 'e3'), 'both shuffled-back cards left the board (no longer sitting in the ash heap)');
     }
     {
@@ -1696,7 +1696,7 @@ async function connectWithRetry(client, tries = 30){
       await u._checkAshurTableWide();
       ok(u.board.every(c => c.zone === 'burned'),
          "another seat already showing 3 burned (crossed on THEIR side) -- my own 2 ready copies are swept as collateral, on the very FIRST check (no false 'already knew about it' suppression needed for the common fresh-game case)");
-      ok(!sent.some(m => m.t === 'pileBulk'), 'collateral loss gets NO ash-heap dig -- pileBulk never called');
+      ok(!sent.some(m => m.t === 'pileBulk' || (m.t === 'pileReturn' && m.pos === 'shuffle')), 'collateral loss gets NO ash-heap dig -- nothing is shuffled into the library');
     }
     {
       const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'U', log: () => {} });
@@ -2014,8 +2014,7 @@ async function connectWithRetry(client, tries = 30){
        text, already enforced by the EXISTING played-name exclusion in
        _bestMasterFor, nothing new needed for it); a third in hand this turn
        should trigger the full mandatory sequence the instant it's played --
-       including the bot's FIRST-EVER use of pileBulk (drawCrypt had a proven
-       precedent; this verb didn't). */
+       including the shuffle of the ash heap's cards into the library. */
     {
       const h14 = mkClient('Jonna'); await connectWithRetry(h14);
       const R14 = 'v14c' + Date.now().toString(36).slice(-6);
@@ -2141,8 +2140,8 @@ async function connectWithRetry(client, tries = 30){
          granted itself the Ashur Tablets benefit -- it must not have. */
       ok(!bSent.some(m => m.t === 'log' && /removes 3 copies.*to gain 3 pool/.test(m.html || '')),
          "BotB never announces ITS OWN \"removes 3 copies...to gain 3 pool\" -- that log line is iTriggered-only, and BotB never triggered anything itself");
-      ok(!bSent.some(m => m.t === 'pileBulk'),
-         'BotB never calls pileBulk either -- no ash-heap dig, because a collateral loss never reaches that branch of _ashurResolve');
+      ok(!bSent.some(m => m.t === 'pileBulk' || (m.t === 'pileReturn' && m.pos === 'shuffle')),
+         'BotB shuffles nothing into its library either -- no ash-heap dig, because a collateral loss never reaches that branch of _ashurResolve');
     }
 
     /* 27) OFFLINE units — steg 2 (15 July, cardfx-persistent-lock-design-
