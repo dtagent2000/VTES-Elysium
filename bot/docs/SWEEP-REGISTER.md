@@ -326,6 +326,14 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   one transfer went on a Wider View's swap and three lapsed, where four burn it for 2 pool. Same root as O-52. {bot}
 - **13.20 The last pool's own defence** — at 4 pool, with three vampires of its predator's about to unlock, a bot bled with all four of its own (3, 1, 1, 1) and kept
   nobody at home; at 1 to 3 pool the keep-home price does not rise fast enough. Measure on tables where a bot stands at 5 pool or less. {bot}
+- **13.21 A rush at a vampire that must not lose is weighed like any other** — the second test match of 25 Dec: a bot let two rushes in one turn through at its Prince (1 blood,
+  then 0, a Fame of mine on him) at stealth 0 with an 8-capacity vampire unlocked and full: torpor, 3 pool, then diablerie by its own predator. The react window's sum has neither
+  the target's blood nor what lies on it (`T5/rush as prey`, 0.45); 13.16 is the same gap on the rusher's side. {bot}
+- **13.22 A block accepted with the way out in hand** — the same match: a vampire at 0 blood that had to hunt was blocked 1 to 1, and the bot stopped there ("outstacked") with a
+  stealth card in its hand and Pass Through Shadow on the vampire (burn: +1 stealth), which the count of what it can still add leaves out; any fight at 0 blood is torpor, so
+  stopping cost the vampire. The Coven stood unlocked beside it, 2 blood before the hunt would have saved it, too, and went to another in the discard phase. {bot}
+- **13.23 Nobody votes in a blood hunt** — the same match, a person's diablerie: the prey held back 2 votes ("nothing in it for me") on the vampire of its predator that had just eaten its
+  Prince, and three more bots said nothing either. BOARD, "Blood-hunt voting". {bot}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

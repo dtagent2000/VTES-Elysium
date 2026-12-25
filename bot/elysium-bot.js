@@ -7219,6 +7219,10 @@ class Bot {
     this._emit('combat-phase', { step: 4, when: 'damage', acting: this._combatIActing(), answer: res, ms: Date.now() - t0 });
     return _xo ? 'extra' : res;
   }
+  async _dodgeDamage(myVamp, stale){   // a round in which I dodged: what still reaches their minion is my additional strike and my crows, and a person may prevent that as in any other round. Nothing of the kind, no step
+    if(!(((this._xr && this._xr.dealtX) | 0) || (this._carrionCrows && (this._carrionCrows.n | 0)))) return;
+    let d = await this._phaseDamage(); for(let g = 0; d === 'extra' && g < 4 && !stale(); g++){ await this._xPairs(myVamp); if(stale()) return; d = await this._phaseDamage(); }
+  }
   _phaseNudge(who, txt, kind){                         // called from _onChat / _onLog / the tally handler with the human's activity
     const pw = this._phaseWait; if(!pw || !who || who !== pw.who) return;
     if(kind === 'tally'){ if((txt | 0) > pw.step) pw.resolve('ph'); return; }
@@ -10997,7 +11001,8 @@ class Bot {
         if(this._phasesOn() || this._combatNoteToBot()) this.note('Trainbot combat \u2014 ' + line2); else this.chat('Trainbot combat \u2014 ' + line2 + this._combatTell(' Tell me if your side differs.'));   // v0.6.204 (lever c)
         this.push(); this._v5DodgeBurn(myVamp, dodge.name);   // V5C: Voracious Vermin [ANI], as below
         if(this._xAfterNeed(myVamp)) await this._xAfterLine(myVamp);   // v0.6.213: the additional strikes
-        return;
+        if(!stale()) await this._dodgeDamage(myVamp, stale);
+        return stale() ? gone() : undefined;
       }
       this._v5DodgeBurn(myVamp, dodge.name);   // V5C: Voracious Vermin [ANI]
       if(this._xBeforeNeed(myVamp)) await this._xBeforeLine(myVamp);   // v0.6.213: the acting bot's additional strike goes before its round line
@@ -11005,7 +11010,8 @@ class Bot {
       { const ln = 'Trainbot combat \u2014 ' + myVamp.name + ' dodges: no damage dealt or taken this round.'; if(this._phasesOn() || this._combatNoteToBot()) this.note(ln); else this.chat(ln + this._combatTell(' Tell me if your side differs.')); }   // v0.6.204 (lever c)
       this.push();
       if(this._xAfterNeed(myVamp)) await this._xAfterLine(myVamp);   // v0.6.213: the additional strikes (Arms of Ahriman [OBL]'s own among them)
-      return;
+      if(!stale()) await this._dodgeDamage(myVamp, stale);
+      return stale() ? gone() : undefined;
     }
     if(dodge) this.o.log('combat-strike (' + myVamp.name + '): ' + dd.why);   // a dodge was available but the decision chose to strike -- log the why either way
     if(theirDodge) this.o.log('combat-strike (' + myVamp.name + '): their dodge came first -- ' + (pick.kind === 'strike' && pick.strike && pick.strike.undodge ? pick.strike.name + ' cannot be dodged' : 'my strike cannot reach, no card spent'));

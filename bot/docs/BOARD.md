@@ -34,7 +34,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **Client v2.7.5**: `born` on a card (a vampire that a card made). *Done when* it has its case.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
-- **The bots' judgement, by the last series and a match** (register 13.10, 13.14, 13.15, 13.18–13.20): they expect three times the bleed that
+- **The bots' judgement, by the last series and a match** (register 13.10, 13.14, 13.15, 13.18–13.23): they expect three times the bleed that
   gets through, one block in thirteen is another body's than was weighed, no bot blocks a recruit or burns the Edge for a vote. *Done when* each has a paired measure.
 - **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
   the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
