@@ -493,7 +493,7 @@ const CARD_WORTH = {
   openhand: (bot, card, owner) => { const pr = bot.nextLive(owner); return { flows: (pr && pr !== owner) ? { [pr]: { d: -0.2 } } : {} }; },   // the prey's hand lies open
   gate: (bot, card, owner) => { const pr = bot.nextLive(owner), ash = pr ? bot._seatCards(pr).filter(c => c && c.kind === 'lib' && c.zone === 'ash').length : 0, n = Math.max(1, bot._v5CntN(card)); return { flows: (pr && pr !== owner) ? { [pr]: { d: ash > 2 * n ? -0.15 * n : -0.8 * n, g: -0.4 } } : {} }; },   // the owner's prey: its ash heap first, then its pool
   pit: (bot, card, owner) => ({ flows: { [owner]: { d: 0.2 * Math.max(1, bot._v5CntN(card)) } } }),   // a threat that grows by a Hecata's action
-  jack: (bot, card, owner) => { const j = { seat: owner, card, n: Array.isArray(card.counters) ? card.counters.length : (card.counters | 0) }, f = {};
+  jack: (bot, card, owner) => { const j = { seat: owner, card, n: bot._v5CntN(card) }, f = {};
     bot._w5Live().forEach(st => { f[st] = st === owner ? { d: -1 } : { d: -bot._jackC1(st, j), g: -1 }; }); return { flows: f }; },   // the owner moves 1 a round; every other seat pays the growing counter
   'anarch-revolt': (bot, card, owner) => { const f = {}; bot._w5Live().forEach(st => { if(!bot._w5HasReadyAnarch(st)) f[st] = { d: -1 }; }); return { flows: f }; },   // 1 pool a round from each seat without a ready Anarch
   tension: (bot, card, owner) => { const f = {}; bot._w5Live().forEach(st => { f[st] = { d: -bot._w5LossRate(st) }; }); return { flows: f }; },   // 1 pool for each ready minion a seat loses
@@ -515,7 +515,7 @@ const CARD_WORTH = {
      never a dead card for it). Claude's priors (2/3, 0.6, 7, 6), registered at the build in §12.10. */
   won: (bot, card, owner) => {
     const prey = bot.nextLive(owner), rv = bot._seatCards(owner).filter(c => c && c.kind === 'crypt' && c.zone === 'ready' && bot._isRavnos(c));
-    const movers = Math.max(1, bot._w5Live().length - 1), life = (Array.isArray(card.counters) && card.counters.length ? card.counters.length : 10) / movers;
+    const movers = Math.max(1, bot._w5Live().length - 1), life = (bot._v5CntN(card) || 10) / movers;
     const left = Math.max(2, W5_GAME_ROUNDS - bot._w5Rounds()), f = {};
     if(prey && prey !== owner) f[prey] = { d: -(rv.length * (2 / 3) * 0.6) };
     f[owner] = { d: -bot._w5HuntRate(owner) };
@@ -5531,7 +5531,7 @@ class Bot {
     }
     let jackOwed = 0;                // the VICTIM side: self-serve, correctly timed (it IS my unlock), pub-relayed counters
     Object.entries(this.table || {}).forEach(([sk, t]) => { const sn = parseInt(sk, 10); if(!t || !t.pub || sn === this.seat) return;   // v0.6.104 (#8): pubs live in this.table (the _onBoard store) -- players[] is the roster and never carries them; the old read made every opponent's Jack free
-      (t.pub.cards || []).forEach(c => { if(c && c.kind !== 'crypt' && c.zone === 'ready' && c.name === 'Smiling Jack, The Anarch') jackOwed += ((c.counters || []).length); }); });
+      (t.pub.cards || []).forEach(c => { if(c && c.kind !== 'crypt' && c.zone === 'ready' && c.name === 'Smiling Jack, The Anarch') jackOwed += this._v5CntN(c); }); });
     if(jackOwed > 0){
       const aggrJ = (this.persona && typeof this.persona.aggression === 'number') ? this.persona.aggression : 1.0;   // v0.6.104 (#10): the EFFECTIVE knobs (object personas, arena overrides) -- PERSONAS[this.o.persona] was undefined for anything but a named string
       const jackFloor = Math.round(4 * aggrJ);   // v0.6.71 (#8): aggression-scaled on the persona table's REAL 0.8-1.2 multiplier scale -- novice 3 / grinder 4 (the old flat behavior exactly) / shark 5: vampires-as-tools pay pool late, the reckless pay easily
@@ -5674,7 +5674,7 @@ class Bot {
   _jackAt(){                         // v0.6.224 (D-114): another live seat's Smiling Jack in play -- { seat, card, n } with its counters from the pub (public), or null
     for(const k in (this.table || {})){ const st = +k; if(st === this.seat || !this.live(st)) continue;
       const c = ((((this.table[k] || {}).pub) || {}).cards || []).find(x => x && x.kind === 'lib' && x.zone === 'ready' && !x.faceDown && !this._outOfPlay(x) && this._isJackName(x.name));
-      if(c) return { seat: st, card: c, n: Array.isArray(c.counters) ? c.counters.length : (c.counters | 0) }; }
+      if(c) return { seat: st, card: c, n: this._v5CntN(c) }; }
     return null;
   }
   _jackFc(st, myFc){                 // the table model's expected pool damage a round at seat st: its predator's forecast (mine, the plan's, when I am that predator)
@@ -5728,7 +5728,7 @@ class Bot {
   _myJackWorth(card, myFc){          // D-114 spec §5: my Jack's worth to me when another seat acts to burn it -- what it takes from my prey over min(her runway, its life) (offW-weighed; since D-115 her runway pays the growing counter, so at most her pool) less my own counter payments over its whole life (the two horizons differ: RULINGS O-41); the plan's read when it has one (_planJack)
     if(this.o.cardWorth){ const w = this._cardWorth(card, this.seat); return w ? Math.max(0, w.worth) : 0; }   // v0.6.230 (D-119, O-41's answer): the engine -- every flow over one horizon, the life ending with the game
     const rd = this.plan && this.plan.reads && this.plan.reads.jackOwn; if(myFc === undefined && rd && rd.cardId === card.id) return rd.worth;
-    const j = { seat: this.seat, card, n: Array.isArray(card.counters) ? card.counters.length : (card.counters | 0) };
+    const j = { seat: this.seat, card, n: this._v5CntN(card) };
     const prey = this.preySeat(); if(!prey || prey === this.seat) return 0;
     return Math.max(0, this._planOffW() * this._jackPriceAt(prey, j, null, myFc).price - this._jackPriceAt(this.seat, j, null, myFc).price);
   }
@@ -15488,8 +15488,8 @@ const V5C = {
   _v5Table(name, n, o){              // a card of mine is put in play, with n counters
     const c = Object.assign({ id: this.gid(), name, kind: 'lib', zone: 'ready', faceDown: false, x: 64, y: 92, locked: false }, o || {}); if(n > 0) c.counters = this._v5Cnts(n); this.board.push(c); return c; },
   _v5Cnts(n){ return Array.from({ length: Math.min(12, n | 0) }, () => 'counter'); },
-  _v5CntN(c){ return c ? (Array.isArray(c.counters) ? c.counters.length : (c.counters | 0)) : 0; },
-  _v5AddCnt(c, d){ c.counters = this._v5Cnts(Math.max(0, this._v5CntN(c) + d)); return this._v5CntN(c); },
+  _v5CntN(c){ return c ? (Array.isArray(c.counters) ? c.counters.length : (c.counters | 0)) + (c.kind === 'crypt' ? 0 : Math.max(0, c.green | 0)) : 0; },      // a card of a person's: their page keeps a counter without a name of its own as a number (`green`), and so does whoever puts one on a card of mine by hand
+  _v5AddCnt(c, d){ const n = Math.max(0, this._v5CntN(c) + d); if(c.green && c.kind !== 'crypt') c.green = 0; c.counters = this._v5Cnts(n); return this._v5CntN(c); },
   /* the target's side */
   _onCaLine(who, t){                 // a directed card action: a window if it is at me or a card of mine (true when the line was one)
     const m = t.match(V5_DACT); if(!m) return false; if(who === this.o.name || this.out) return true; const me = this.seatName(this.seat);
