@@ -2030,7 +2030,7 @@ class Bot {
     return null;
   }
   _revTell(html, all){                // while somebody picks a card of the hand that they alone see: what is in it, and what is not, is told to them and not to the table (`all`: the words for everybody where nobody knows who picks)
-    const s = this._revPick && this._revPick.seat; if(s) this.send({ t: 'logTo', toSeat: s, html: 'Trainbot: ' + html }); else this.note('Trainbot: ' + all);
+    const s = this._revPick && this._revPick.seat; if(s) this.send({ t: 'logTo', toSeat: s, html }); else this.note('Trainbot: ' + all);
   }
   _revDiscard(nm){                   // R3: Revelations [aus] resolved at me -- the card the actor chose goes to the ash heap and I draw (the actor never sees the replacement, LSJ 20100119). v0.6.205 (R4, F21): one body for a bot actor's logTo, a human actor's Target pick and a typed 'discard CARD'
     const rp = this._revPick, why = (rp && rp.card) || 'Revelations'; if(rp && rp.only && !rp.only.includes(nm)) return this._revTell('<b>' + esc(nm) + '</b> is none that <b>' + esc(why) + '</b> can take: ' + rp.only.map(n => '<b>' + esc(n) + '</b>').join(', ') + '.', 'That card is none that ' + why + ' can take.');   // the pick stands
