@@ -7226,6 +7226,7 @@ class Bot {
     if(kind === 'chat' && /^(no|nope|pass|nothing|none|no reaction|no maneuvers?|no press(es)?|done|go( on| ahead)?|ok(ay)?|continue|next|nothing here|not? this time|it resolves|carry on|resume)\b[.!]*$/i.test(t)) return pw.resolve('pass');   // v0.6.198: a TYPED "it resolves" answers the step as the quick phrase does (main 12 Oct: the release answers the step)
     if(/(prevents \d+ damage|takes \d+ \(loses)/i.test(t)){ if(pw.step === 4) return pw.resolve('line'); return; }   // v0.6.200 (play-test 14 Oct, point 9): the damage step's lines answer the DAMAGE step only. The human's client writes its taken line when the table steps past Damage resolution -- after my ph 5, i.e. once 'Any presses?' was already open -- and it ended that step as an answer within 1-4 s, in 4 of 5 Turn-based combats. Elsewhere it is a report: it neither answers nor restarts a clock
     if(this._evCur && this._evCur.p === 'combat') return pw.arm();   // a card played in the step does not end it: the Pass that follows is still this step's (register 4.23)
+    if(/(plays immortal grapple|plays carrion crows|inflicts)/i.test(t) && this._evSays(this._seatOfName(who)) > 0) return pw.arm();   // v0.7.5: a page that tells its plays has told this one, and the line behind it ('inflicts 1 damage ... each round') says what the card does: the step is theirs until they pass
     if(/(strikes|maneuvers to|presses to|sets range to|plays immortal grapple|plays carrion crows|inflicts|additional strike)/i.test(t)) return pw.resolve('line');
     pw.arm();                                          // any other activity from the human: the clock restarts
   }
@@ -10468,6 +10469,7 @@ class Bot {
     if(m.cost && m.cost.blood) myVamp.blood = Math.max(0, (myVamp.blood | 0) - m.cost.blood);
     if(!m.fromGrant) this.fxClone({ name: m.name, kind: 'lib' }, 'maneuvers to ' + dir, { actor: myVamp });   // v0.6.214: no second clone of Guard Dogs (the table model counts every clone as a card shown)
     this.note('Trainbot combat — ' + myVamp.name + ' maneuvers to ' + dir + ' (' + m.name + ').');   // v0.6.156: the frozen phrase the opposing bot's _parseCombatNarration reads (silent since v0.6.114)
+    if(this._phaseOppPlayer()) this._cWrite({ rng: dir });   // v0.7.5: at once, for a person's page reads the range off the counter: told at the end of the step only, their counter-maneuver was one to the range that already was
     this.push();
     if(m.fromEquip && !m.fromGrant){ this._rnd.gunCommitted = m.name; this._v5GunBind(myVamp, m); }   // v0.6.174: a gun's maneuver commits the bearer to that gun's (non-hand) strike this round [TOM 19951217]
     if(m.commit){ const f = m.mo.fx; this._xr.commit = { vamp: myVamp.name, name: m.name, mo: m.mo, hand: !!(f.handStrike || typeof f.handBonus === 'number') }; this._rnd.commit = m.name; }
@@ -10485,6 +10487,17 @@ class Bot {
       if(!m){ this._hsMiss('maneuver'); return; }
       if(m.none) return;
       if(m.range === 'close' || m.range === 'long') this._range = m.range;
+    }
+  }
+  _rangeField(myVamp){ const tf = this._cTally(), opp = this._phaseOppPlayer(); if(tf && opp && tf.who === opp && (tf.rng === 'close' || tf.rng === 'long') && tf.rng !== this._range && this._cField('rng') !== undefined){ this.o.log('range (' + myVamp.name + '): the tally says ' + tf.rng + ' (' + opp + '\u2019s correction) -- the field wins'); this._range = tf.rng; } }
+  async _rangeWith(myVamp, mv, again){   // v0.7.5: a maneuver of a person's, and mine against it, until one of us lets the range stand [rulebook: determine range]. again: they acted first and have answered, so what I have just played is put to them
+    const ct = this._combatTok;
+    for(let k = 0; k < 6; k++){
+      if(again){ await this._phaseStep(1, 'reply', true); if(ct !== this._combatTok) return; } again = true;
+      const m = await this._awaitOppManeuver(Math.min(200, (this.o.askSecs || 2) * 1000)); if(ct !== this._combatTok || !m || m.none) return;
+      this._range = m.range === 'close' || m.range === 'long' ? m.range : this._range === 'long' ? 'close' : 'long';
+      const c = this._counterPick(myVamp, mv); if(!c) return;
+      await this._combatGate(true); if(ct !== this._combatTok) return; this._counterPlay(myVamp, c, this._range === 'long' ? 'close' : 'long', mv);
     }
   }
   _awaitPreOrManeuver(ms){           // the first of two lines -- a counter-maneuver or the before-strikes answer -- from the event log, else whichever comes first. { kind, v } or null on the safety net
@@ -10753,7 +10766,9 @@ class Bot {
         else if(!oppM.none && (oppM.range === 'close' || oppM.range === 'long')) this._range = oppM.range;
       }
       if(!continued && this._cotHit(myVamp)) return { oppEnded: true, cot: true };   // v0.6.217: Change of Target before any line of mine (the step's question to a human, a table with no handshake)
-      const wentLong = hs && this._range === 'long';
+      const person = !hs && this._phasesOn(), theirs1 = person && !this._combatIActing();   // v0.7.5: beside a person as beside a bot -- the acting minion maneuvers first, and I decide knowing the range it left (register 5.4)
+      if(theirs1){ oppM = await this._awaitOppManeuver(Math.min(200, (this.o.askSecs || 2) * 1000)); if(stale()) return gone(); if(oppM && !oppM.none) this._range = oppM.range === 'close' ? 'close' : 'long'; }
+      const wentLong = (hs || theirs1) && this._range === 'long';
       const noStrR = !continued && !!this._owlCombat;   // v0.6.233: One With the Land's first round has no strikes -- a maneuver changes nothing (the next round starts at close)
       const counter = (wentLong && !noStrR) ? this._counterPick(myVamp, mv) : null;   // v0.6.214 (V5 wave 2): the acting bot went long -- my answer can take it back to close (chase)
       if(counter){ await this._combatGate(true); if(stale()) return gone(); this._counterPlay(myVamp, counter, 'close', mv); }
@@ -10794,13 +10809,17 @@ class Bot {
           else if(!oppM.none && (oppM.range === 'close' || oppM.range === 'long')) this._range = oppM.range;   // a maneuver moves the range to where it says
           if(oppM && !oppM.none){ await this._counters(myVamp, mv); if(stale()) return gone(); }   // v0.6.214 (V5 wave 2): their maneuver can be answered -- while I want the range elsewhere and hold another maneuver
         }
+      } else if(person){
+        if(myManeuvers) this._range = counter ? 'close' : 'long';
+        if(!theirs1 || myManeuvers){ await this._rangeWith(myVamp, mv, theirs1); if(stale()) return gone(); }
+        this._rangeField(myVamp);
       } else {
         oppM = await this._awaitOppManeuver(Math.min(200, (this.o.askSecs || 2) * 1000)); if(stale()) return gone();
         if(oppM && oppM.none) oppM = null;                             // v0.6.202: a newer bot's 'does not maneuver.' is no maneuver
         const oppManeuvers = oppM ? 1 : 0;
         if(oppM && oppM.range === 'close' && !myManeuvers) this._range = 'close';   // v0.6.164: a human's 'maneuvers to close.' at close is no flip (direction, not parity)
         else if((myManeuvers + oppManeuvers) % 2 === 1) this._range = 'long';
-        { const tf = this._cTally(), opp = this._phaseOppPlayer(); if(tf && opp && tf.who === opp && (tf.rng === 'close' || tf.rng === 'long') && tf.rng !== this._range && this._cField('rng') !== undefined){ this.o.log('range (' + myVamp.name + '): the tally says ' + tf.rng + ' (' + opp + '\u2019s correction) -- the field wins'); this._range = tf.rng; } }   // main's spec §5: when a field disagrees with the last line, prefer the field. v0.6.202 (point 17b): only the HUMAN I fight corrects my range -- any human's counter write used to (a bystander's auto-join wrote the default 'close' and a bot struck with hands at long)
+        this._rangeField(myVamp);   // main's spec §5: when a field disagrees with the last line, prefer the field. v0.6.202 (point 17b): only the HUMAN I fight corrects my range -- any human's counter write used to (a bystander's auto-join wrote the default 'close' and a bot struck with hands at long)
       }
     }
     this._rnd.range = this._range; this._v5AfterRange(myVamp);   // V5C: what strikes beside my strike at this range (Dread Mastiff)
@@ -15437,7 +15456,8 @@ const V5C = {
       this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: 0, card: act.name, kind: 'ca', op: act.op, target: act.target ? this._caTargetTxt(act) : null });
       const stays = fromHand && op.stays && op.stays(act); if(fromHand && !stays) this._toAsh(act.name);
       this.say('It resolves');
-      if(act.dir && this._isHumanName(act.target.owner) && op.human) this.chat(act.target.owner + ': ' + act.name + lvl + ' \u2014 ' + op.human(act) + '.');
+      if(act.dir && this._isHumanName(act.target.owner)){ const t = op.human ? op.human(act) : '', n = op.pays ? op.pays(act) | 0 : 0; if(t) this.chat(act.target.owner + ': ' + act.name + lvl + ' \u2014 ' + t + '.');
+        if(n > 0) this.send({ t: 'log', html: '<b>' + esc(act.name) + '</b>: <b>' + esc(act.target.owner) + '</b> burns ' + n + ' pool.' }); }   // V5_PAY, v0.7.5: the line that a person's page pays on (3 pool of a Shroud of Decay stood in a chat line, and nobody took them)
       if(op.done) await op.done(this, v, act);
       this.push(); if(!act.dir) this._maybeWarsawRefresh(v); else this._maybePerfectionist(v);
     }
@@ -16708,7 +16728,7 @@ const V5_CA = {
     find: (b, v, x) => { const n = x.f.n | 0 || 1; return [{ st: 0, seat: b.preySeat(), w: 1 }].concat(b.predSeat() !== b.preySeat() ? [{ seat: b.predSeat(), w: b._v5Hurt(b.predSeat()) }] : []).filter(t => t.seat && t.seat !== b.seat && b._seatPool(t.seat) > 0)
       .map(t => ({ val: +(n * (t.w + 0.7) * b._v5PThrough(0, t.seat) / Math.max(0.35, b._v5PThrough(0, b.preySeat())) - 0.05).toFixed(2), off: t.seat === b.preySeat(), dir: true, target: { seat: t.seat, owner: b.seatName(t.seat) }, n, say: 'steals ' + n + ' pool' })); },
     done: (b, v, act) => { const p0 = b.pool | 0; b.pool = p0 + (act.n | 0); b._w5Pool(p0, 'v5'); b.note('Trainbot: steals ' + act.n + ' pool from ' + act.target.owner + ' (' + b.pool + ').'); },
-    comply: (b, ca) => { b._v5Pay(ca.f.n | 0 || 1, ca.card); }, human: act => 'burn ' + act.n + ' pool (I gain it)', worth: (b, c, ca) => 1.6 * (ca.f.n | 0 || 1)
+    comply: (b, ca) => { b._v5Pay(ca.f.n | 0 || 1, ca.card); }, pays: act => act.n, worth: (b, c, ca) => 1.6 * (ca.f.n | 0 || 1)
   },
   stun: {                            // 'Stun an unlocked vampire': locked with a stun counter; it does not unlock as normal in its next unlock phase
     still: (b, c) => c.zone === 'ready' && !c.locked, asks: 'an unlocked vampire',
@@ -16754,7 +16774,7 @@ const V5_CA = {
     still: (b, c) => c.zone === 'ready', asks: 'in play',
     find: (b, v, x) => b._v5Foes(c => c.kind === 'lib' && c.zone === 'ready' && b._v5IsLoc(c.name)).map(t => ({ val: +(((x.f.pool | 0) || 0) * b._v5Hurt(t.seat) + (0.5 + Math.max(0, Math.min(3, b._v5LocWorth(t.c, t.seat)))) * b._v5Hurt(t.seat)).toFixed(2), off: t.seat === b.preySeat(), dir: true, target: { seat: t.seat, owner: t.owner, name: t.c.name, id: t.c.id }, say: 'burns it' + (x.f.pool ? ' and ' + x.f.pool + ' pool' : '') })),
     comply: (b, ca) => { const c = b._caCard(ca); if(c){ b._v5Burn(c, ca.card); b.send({ t: 'log', html: '<b>' + esc(b.o.name) + '</b> burns <b>' + esc(ca.name) + '</b> (' + esc(ca.vamp) + '\u2019s action).' }); } if(ca.f.pool) b._v5Pay(ca.f.pool, ca.card); },
-    human: act => 'burn ' + act.target.name + (act.f.pool ? ' and ' + act.f.pool + ' pool' : ''), worth: (b, c, ca) => (ca.f.pool | 0) + 0.5 + (c ? Math.max(0, Math.min(3, b._v5LocWorth(c, b.seat))) : 0)
+    human: act => 'burn ' + act.target.name, pays: act => act.f.pool, worth: (b, c, ca) => (ca.f.pool | 0) + 0.5 + (c ? Math.max(0, Math.min(3, b._v5LocWorth(c, b.seat))) : 0)
   },
   removeBurnAlly: {                  // Heartrender: 'can remove itself from the game to burn a non-wraith non-zombie ally or retainer as a +1 stealth (D) action'
     still: (b, c) => c.zone === 'ready', asks: 'in play',
@@ -16795,9 +16815,9 @@ const V5_CA = {
     // the player who plays it chooses the cards [LSJ 20090710]: the seven the prey would miss most, an ash heap is open to all
     pick: (b, st, n) => { const L = b._seatCards(st).filter(c => c && !c.gone && (c.zone === 'ash' || c.zone === 'burned')); return L.length < n ? null : L.map(c => ({ c, w: c.kind === 'lib' ? b._v5Keep(c.name) : 0 })).sort((p, q) => q.w - p.w).slice(0, n).map(o => o.c.name); },
     find: (b, v, x) => { const st = b.preySeat(), L = st && st !== b.seat ? V5_CA.ashPool.pick(b, st, x.f.n | 0) : null; if(!L) return []; return [{ val: +((x.f.pool | 0) * b._v5Hurt(st) + 0.2).toFixed(2), off: true, dir: true, cards: L, target: { seat: st, owner: b.seatName(st), name: null }, say: 'removes ' + x.f.n + ' cards of the ash heap from the game, burns ' + x.f.pool + ' pool' }]; },
-    done: (b, v, act) => { (V5_CA.ashPool.pick(b, act.target.seat, act.f.n | 0) || act.cards || []).forEach(n => b._v5AshRemove({ seat: act.target.seat, owner: act.target.owner, name: n }, act.name)); },
+    done: (b, v, act) => { if(!b._isHumanName(act.target.owner)) (V5_CA.ashPool.pick(b, act.target.seat, act.f.n | 0) || act.cards || []).forEach(n => b._v5AshRemove({ seat: act.target.seat, owner: act.target.owner, name: n }, act.name)); },
     comply: (b, ca) => { b._v5Pay(ca.f.pool | 0, ca.card); if((b.pool | 0) <= 0) b._oust(false); },
-    human: act => 'remove from the game, out of your ash heap, ' + act.cards.join(', ') + ', and burn ' + act.f.pool + ' pool', worth: (b, c, ca) => ca.f.pool | 0
+    human: act => 'remove from the game, out of your ash heap, ' + act.cards.join(', '), pays: act => act.f.pool, worth: (b, c, ca) => ca.f.pool | 0
   },
   born: {                            // Childe of the Revolution: a new 1-capacity vampire
     find: (b, v, x) => [{ val: +(0.95 + 0.3 * Math.min(3, b._v5Rounds()) - (b.board.filter(c => c && c.kind === 'crypt' && c.zone === 'ready').length >= 5 ? 0.4 : 0)).toFixed(2), say: 'a new 1-capacity Anarch vampire of their clan' }],
