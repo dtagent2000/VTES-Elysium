@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* test-v5-cards.js v1.1.0 (22 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
+/* test-v5-cards.js v1.2.0 (25 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
    docs/specs/spec-v5-complete-2026-12-22.md) played by the bots' real code on the abstract table, and what the table then shows.
 
    test-card-scenarios.js proves a NUMBER from the exactness record; this bench proves a card's own SENTENCE: the state that calls for
@@ -11,7 +11,8 @@
    forbidden line has the shape of one that is. --without plays each case once more with its card taken out of every hand, library and board, or a
    vampire's own text taken off it: a case that is still green proves nothing about the card, unless it says that nothing happens (a list to
    read, no failure). A case in which a bot waits out a safety net, or another bot's answer, fails whatever else it shows: two bots that do not hear each
-   other; so does one that leaves the shared counter open. --key runs
+   other; so does one that leaves the shared counter open, or whose books do not agree (an `invariant flag`: a pool or a strike that two sides count
+   differently; `flag: true` where the case plants one). --key runs
    the positions of zero-vtes's tests alone (tests/answer-key.json: each test's class).
 
    Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--newgame] [--without] [--key] [--bot FILE]   (exit 1 on a failure)                              */
@@ -78,7 +79,7 @@ async function main(){
     if(!mine(c)) continue;
     let r = null, why = null, bots = null, told = null;
     try {
-      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { const nm = named(bots && bots[st - 1], m); if(nm && !told) told = 'seat ' + st + "'s console names " + nm + ', a card in its hand: ' + m; if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { const nm = named(bots && bots[st - 1], m); if(nm && !told) told = 'seat ' + st + "'s console names " + nm + ', a card in its hand: ' + m; if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot')) || (/^invariant flag/.test(m) && !c.flag && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
       if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
