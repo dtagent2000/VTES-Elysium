@@ -331,6 +331,20 @@ test('a bounce: the new target may block, the declines of the old one no longer 
   eq([st.act.by, st.act.tg, st.act.amt, st.act.bounced, who(st,T5)], [1,[3],3,1,'block:3']);
   st = play(T5, [[3, say('No reaction')],[1, say('It resolves')]], st); eq([st.act.out, st.act.tg], ['success',[3]]);
 });
+test('[rulebook:impulse] whoever had no reaction to a bleed is asked anew after each card of the acting side, and after a "Hold on" of their own: "It resolves" does not go over their head', () => {
+  const add = [[1,'Nana plays Bonding [dom].'],[1,'Nana adds +1 bleed (= 2).']], st0 = play(T5, [[1,'Nana bleeds for 1.'],[2, say('Pass')]]);
+  eq(play(T5, [[1, say('It resolves')]], st0).act.out, 'success', 'nothing came after their Pass');
+  let st = play(T5, add.concat([[1, say('It resolves')]]), st0); eq([st.act.step, st.act.amt, who(st,T5)], ['react', 2, 'react:2']);
+  eq([play(T5, [[2, say('Pass')]], st).act.out, play(T5, [[2, R.hear('I take 2. Pool: 9.')]], st).act.out, play(T5, [[2, R.hear('I take 2 of them')]], st).act.step], ['success', 'success', 'react'], 'a Pass ends it, and so does whoever says that they take it');
+  st = play(T5, [[2,'Bob bounces the bleed to Clara.'],[2,"Nana bleeds for 2. Target: Clara's pool."]], st); eq([st.act.step, st.act.tg, st.act.out, who(st,T5)], ['block', [3], null, 'block:3'], 'the bounce comes before anything has succeeded');
+  eq(play(T5, add.concat([[2, say('Pass')],[1, say('It resolves')]]), st0).act.out, 'success', 'they have answered the new number already');
+  eq(play(T5, [[2, say('Hold on\u2026')],[1, say('It resolves')]], st0).act.step, 'react'); eq(play(T5, [[1,'Nana adds +0 bleed (= 1).'],[1, say('It resolves')]], st0).act.out, 'success', 'the same number said again is no card');
+});
+test('[LSJ 19980105] [LSJ 20110502] a bleed that its own side makes unsuccessful as it is about to land: it burns no pool, nobody can answer any more, and the action succeeds when its player says so', () => {
+  const st = play(T5, [[1,'Nana bleeds for 2.'],[2, say('No block')],[1,'Nana plays Spying Mission [OBF] \u2014 the bleed is unsuccessful and burns no pool.']]); eq([st.act.step, st.act.amt, st.act.out, who(st,T5)], ['open', 0, null, 'word:1']);
+  const end = play(T5, [[1, say('It resolves')]], st).act; eq([end.step, end.out, end.why, end.amt], ['over', 'success', 'Spying Mission', 0]);
+  const M = (x, p) => R.amiss(R.moment(x, R.modes(x)[0]), { p, me:p==='modifier' ? 1 : 2, T:T5, plays:[], a:st.act }).all; eq([M('+1 bleed.', 'modifier'), M('Reduce a bleed against you by 2.', 'reaction')], Array(2).fill('the bleed is about to resolve, and nothing is played before that'));
+});
 test('a bleed aimed at a named Methuselah, and a directed action whose target is a card', () => {
   eq(play(T5, [[1,"Nana bleeds for 1. Target: David's pool."]]).act.tg, [4]);
   const st = play(T5, [[1,"Nana takes an action to burn Clara's Smiling Jack, The Anarch."]]); eq([st.act.kind, st.act.dir, st.act.tg, st.act.obj, who(st,T5)], ['theft',true,[3],'Smiling Jack, The Anarch','block:3']);
