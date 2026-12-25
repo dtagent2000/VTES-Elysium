@@ -59,10 +59,10 @@ The card bench takes such a disagreement of two sides' books for a failure from 
 - **Garibaldi-Meucci Museum in defence**: it was asked for, but a vampire that had become an Anarch was not seen as one, and the strength printed on it (Matasuntha: +2) was not in the estimate.
 - A person's Drawing Out the Beast gives the bot's vampire its strength and, in the press step, its damage.
 
-## Beside a person's page (client v2.7.11, `onward`)
+## Beside a person's page (client v2.7.11, whose copies came in with the round)
 Read now: unpreventable damage by card and level; who may not vote, who does not unlock as normal; a referendum that passes by itself; cards that may not be played again (Dark Influences, Determine, Shape Mastery); Perfect Clarity;
-Crocodile's Tongue at my blocker; Sense the Sin [DAI]. A person's Golconda is bought off for 2 pool where the vampire is worth more. My cancel of a person's master names the play. All benches are green on that release's rules file (1.8.0) as well, but for one line of theirs that takes the level of a cancel into the card's name (handoff, 4). The rest
-is in the register: 4.41–4.43, 10.30, 12.12. New lines: `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
+Crocodile's Tongue at my blocker; Sense the Sin [DAI]. A person's Golconda is bought off for 2 pool where the vampire is worth more. My cancel of a person's master names the play. Its reply's twelve points: nine are answered and Sense the Sin of the tenth (handoff); the rest
+is in the register: 4.41–4.43, 10.30, 12.12. Its rules file (1.8.0) takes the level of a cancel into the card's name (handoff, 4); it changes no line of the card file. New lines: `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
 
 ## What stays in the hand, and why
 - **A kind that is not one of this round's**: a referendum whose terms are points, a choice or a card that stays (Revolutionary Council 108, Disputed Territory 64, Eat the Rich 64, Rumors of Gehenna 51), and the uses.
