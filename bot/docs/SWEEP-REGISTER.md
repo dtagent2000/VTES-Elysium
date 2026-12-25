@@ -126,7 +126,7 @@ is a handoff first. Bot-to-bot gaps are marked.
   Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
   the wire first: a card that lies face down has no name (the shared plan, part B, row 16). {rule 16}
 - **4.37 A card of a bot's that a person cancels once it is carried out** — the event takes back a term, stealth, a bleed and its place under the limit, an intercept card, a wake, an unlock, a reduction,
-  a bounce, a vote card and the price, and an action whose card is cancelled while its block question is open; in a fight a strike, an aim, a Grapple, a pump, what lasts and what is played as the round ends. Not a maneuver, a press or a prevention; not what ends or cancels something else (Obedience, Change of Target,
+  a bounce, a vote card and the price, and an action whose card is cancelled while its block question is open; in a fight a strike, an aim, a Grapple, a range that a card sets, a pump, what lasts, damage before range and what is played as the round ends; what a toll took. Damage before range, a set range and a toll wait a beat for a cancel: a later one gives the blood back, not what the fight did meanwhile. Not a maneuver, a press or a prevention; not what ends or cancels something else (Obedience, Change of Target,
   Delaying Tactics, an abstain), nor what comes after an action or a referendum; nor the cancelled block of another *bot's* minion. The bot says so (`refuse`, `too-late`, and in the chat). An Undo puts
   back what the play had changed, not what the bot has done on the strength of it. [the event's review, 23 Dec] · human · the bot waits for a word before it goes on, as at its masters (`_asPlayed`). {bot}
 - **4.38 What a person's card does at a bot's board later than it is played, or for a while** — beside a page that says step 7 (client v2.7.9) the bot does its part as the card counts (`_evPart`), and
@@ -140,6 +140,8 @@ is a handoff first. Bot-to-bot gaps are marked.
   [client v2.7.11, 25 Dec] · human · a loss for one named minion is no term yet. {event}
 - **4.43 A person's Dark Influences that lies in play** — "The next card played that would cancel another Methuselah's minion card as it is played is canceled": a bot plays its cancel into it, and the person's page says that it is
   cancelled. What the card forbids for the turn is kept (`_shuts`). [the round, 25 Dec] · human · weighed before a cancel is played. {bot}
+- **4.45 A modifier played as the action is announced is met by no bot's cancel** — its term is told before the announce, when no action is known yet (Iron Heart [POT][PRE] at Seduction or Unleashing the Bestial Soul).
+  [the first review pass, 25 Dec] · latent (no deck holds Iron Heart) · the cancel weighed once the announce is heard. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -288,6 +290,8 @@ Who may answer an action or a card, and in which window; a line read after its w
   question a strike answers (part C §9.3, §9.4). {event}
 - **12.12 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
   chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
+- **12.13 Cards between damage before range and its resolution** — both minions may play any number of cards and effects before the damage of Outside the Hourglass [TEM] is resolved, another one of the same included [ANK 20170930]; a bot's minion that is
+  hit takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).

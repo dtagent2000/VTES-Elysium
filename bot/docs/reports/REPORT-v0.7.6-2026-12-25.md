@@ -13,13 +13,13 @@ A line that is taken is right in every state of the table, or it stays in the ha
 | **What is put somewhere** (piles, a second target, uncontrolled vampires) | 20 | 415 | Golconda 177, Fortschritt Library 58, Tend the Flock 39, Sudario Refraction 37 |
 | **At a block**: the attempt fails, the action ends or goes on, what is asked of the blocker | 29 | 872 | Memory Rift [pre] 74, Sense the Sin [DAI] 72, Trochomancy 52, Power of One [obt] 46, The Kiss of Ra 41, Psychomachia 40 |
 | **In a referendum**: before the votes, beside them, instead of them | 7 | 193 | Poison Pill 54, Confusion of the Eye [OBF] 30, Cryptic Rider 28, Closed Session 24, Telepathic Vote Counting 20 |
-| **What a combat card gives for the round or the combat; strikes** | 36 | 636 | Terror Frenzy 51, Flesh of Marble 50, Breath of the Dragon 45, Drawing Out the Beast 44, Skin of Steel [FOR] 36 |
+| **What a combat card gives for the round or the combat; strikes** | 38 | 640 | Terror Frenzy 51, Flesh of Marble 50, Breath of the Dragon 45, Drawing Out the Beast 44, Skin of Steel [FOR] 36 |
 | **What a card forbids to whoever answers** | 8 | 142 | Guardian Vigil [for] 26, Blind Spot 24, Crocodile's Tongue 24, Perfect Clarity 12 |
 | **What comes with a card as it enters play; a card that goes on** | 7 | 194 | Fear of Mekhet 63, Leather Jacket 40, Helicopter 33, Cooler 32 |
 
 | lines acted on, of all (uses left) | v0.7.5 | v0.7.6 |
 |---|---|---|
-| play | 2,174 of 3,626 (9,155 of 95,279) | 2,327 (4,860) |
+| play | 2,174 of 3,626 (9,155 of 95,279) | 2,329 (4,856) |
 | use, library / crypt | 774 of 1,206 (4,884) / 405 of 769 | 780 (4,791) / 414 |
 | then, library | 346 of 563 (1,677) | 348 (1,581) |
 | cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,171, 690, 530 |
@@ -30,7 +30,7 @@ The count takes a play line for a finder's when any way to play the card at that
 ## What was wrong, and is mended (each with a case that was red)
 - **A ban of a card in play was never asked in a fight** where it speaks of cards or equipment (Ferox, Blessing of Chaos, Count Germaine), nor where it hangs on the block (Spiritual Protector); "strike cards cost 1 more" (Djeneba) was never paid.
 - **An action card's cost was kept when the card was cancelled** (Rewind Time [tem]); a cancelled master that is paid for was not; a woken blocker was unlocked by Change of Target.
-- **A bot's own votes stood as the polls opened**, so nobody at a page could play Poison Pill or Confusion of the Eye. With a person at the table a bot's referendum waits up to 3 s first (`beforeVotesMs`; a Hold freezes it).
+- **A bot's own votes stood as the polls opened**, so nobody at a page could play Poison Pill or Confusion of the Eye. With a person at the table a bot's referendum waits up to 3 s first (`beforeVotesMs`; a Hold freezes it), and no other bot votes before the caller has cast.
 - **A person's Vox Domini** gave the caller its card and its vampire back.
 - **A master of the card file at somebody else's minion** was paid for and did nothing there: the other bot never heard of its part (From a Sinking Ship).
 - **Baseball Bat** left out that the minion unlocks at the end of the turn.
@@ -50,6 +50,14 @@ heaviest (Direct Intervention ×12, votes, fights): some 300 matches, no crash, 
 - Vox Domini's pool was paid without a word; a price that a card in play changes was booked twice; a person's cancel of Torn Signpost was refused as too late.
 - Direct Intervention was played 72 times in 32 matches of those decks: at the bleed card or its modifier, a bounce that sends a bleed on, a referendum.
 The card bench takes such a disagreement of two sides' books for a failure from now on.
+
+## What the first review pass found (16 things, all mended, each with a case that was red)
+- **At a block**: a ban on reactions or blocks held from the announce alone, or not to the end of the action; after a block that did not end the action the wrong Methuselah was asked, or the blocker tried again.
+- **In a fight**: Drawing Out the Beast followed its player into the next combat; damage outside the strikes (Outside the Hourglass) sent a vampire to torpor on one side only; a combat that Telepathic Tracking or Psyche! goes on with still paid what
+  comes "after combat" [RTR 20020501] [ANK 20250613], and a person's was fought by nobody; "cannot use additional strikes" (Blight, Rigor Mortis) is kept; a range that a card sets goes with the card when that is cancelled.
+- **In a referendum**: "Holding for ..." was heard as a vote, and another bot voted under a Hold. "It resolves" from a person now closes a bot's polls once the other bots have voted; between bots, and at pace 0, at once as before.
+- **A toll at an attempt that stands** (Tenebrous Form [OBT], Where the Veil Thins [OBL]) was paid, or the attempt resigned, before the card could be cancelled, and a cancel gave nothing back; a bot with Direct Intervention resigned without weighing it.
+- **The card bench checks each case's books** (`tests/books.js`): who is down fights on, damage announced and never booked, a barred minion that blocks, two ranges in one round. On the bytes that the review read it sees seven of the sixteen.
 
 ## What the last match beside v0.7.5 showed (register 11.28–11.30, 4.40, 4.44, 13.25)
 - **Three moments of a fight that a person did not have**: damage is prevented one card at a time until they stop [rulebook: damage resolution]; every round has its end, also one that another follows and one that a vampire has
