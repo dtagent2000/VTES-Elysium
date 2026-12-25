@@ -552,7 +552,7 @@ const SAY = ['Hold on\u2026', 'No block', 'Block!', 'No reaction', 'It resolves'
 /* The marks of one game (L-95): a fresh bot has none of these fields, so a new deal at the same table drops them all. Without it a second game began with what
    I had seen of a hand, a debt for a card fetched from the last library, 6 pool already collected from a prey of that name, Fame, Pentex Subversion. A new
    per-game field goes in here, or into the session's list in test-v5-cards.js (--newgame: what a second game still carries). */
-const GAME_MARKS = ['_afterLine', '_pubSum', '_invEnvR', '_invDodgeR', '_mastAt', '_spot', '_foeNo', '_shuts', '_lsN', '_rndDmg0', '_v5Unprev', '_cxSent', '_cxNow', '_cxHad', '_cxPool', '_cxRnd', '_cxStr', '_cxG', '_cxVoid', '_cxPast', '_noTry', '_lasts', '_lsOwn', '_evP', '_evA', '_evOnMe', '_evDid', '_evBuy', '_evOwn', '_evBills', '_evOrd', '_evDue', '_evRide', '_evVotes', '_evFightId', '_evFightNext', '_evFightMine', '_evOpen', '_evAhead', '_evLast', '_actAgainUsed', '_ootTrifle', '_v5EndsOwed', '_v5EndsTok', '_plays', '_plGame', '_plAv', '_plN', '_ipDone', '_ipFalls', '_ipFell', '_ipPast', '_ipFellAt', '_ipBlk', '_ipFought', '_ipSeen', '_ipSeenN', '_ipMoreInf', '_ipTook', '_refMine', '_xDraw', '_drawing', '_ipEvTurn', '_ipForm', '_ipLast', '_ipLk', '_ipNone', '_ipPh', '_ipT', '_ipUN', '_ipUsed', 'handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
+const GAME_MARKS = ['_setRangeBy', '_afterLine', '_pubSum', '_invEnvR', '_invDodgeR', '_mastAt', '_spot', '_foeNo', '_shuts', '_lsN', '_rndDmg0', '_v5Unprev', '_cxSent', '_cxNow', '_cxHad', '_cxPool', '_cxRnd', '_cxStr', '_cxG', '_cxVoid', '_cxPast', '_noTry', '_lasts', '_lsOwn', '_evP', '_evA', '_evOnMe', '_evDid', '_evBuy', '_evOwn', '_evBills', '_evOrd', '_evDue', '_evRide', '_evVotes', '_evFightId', '_evFightNext', '_evFightMine', '_evOpen', '_evAhead', '_evLast', '_actAgainUsed', '_ootTrifle', '_v5EndsOwed', '_v5EndsTok', '_plays', '_plGame', '_plAv', '_plN', '_ipDone', '_ipFalls', '_ipFell', '_ipPast', '_ipFellAt', '_ipBlk', '_ipFought', '_ipSeen', '_ipSeenN', '_ipMoreInf', '_ipTook', '_refMine', '_xDraw', '_drawing', '_ipEvTurn', '_ipForm', '_ipLast', '_ipLk', '_ipNone', '_ipPh', '_ipT', '_ipUN', '_ipUsed', 'handIntel', 'plan', '_tallyEp', '_cShut', '_titleDue', '_titleOut', '_titleOf_k', '_invPrevR', '_invNullR', '_famedMine', '_famedSeen', '_pentexVamp', '_pentexWatch', '_openHandActive', '_openHandAud', '_openHandSig', '_myRevAus',
   '_ashurSeenBurned', '_perfUsed', '_hgPaid', '_hgFed', '_turnActs', '_predPressure', '_predPressureLast', '_v5Quarry', '_v5QuarryUsed', '_v5Puppets', '_v5Age',
   '_v5Recruited', '_v5OwnUsed', '_v5BaseUsed', '_v5NoRef', '_v5Veil', '_v5TarotId', '_v5TarotDebt', '_v5MistNo', '_v5MistPl', '_v5Banked', '_v5Decl', '_fetchDebt', '_cryptDebt', '_rider', '_mute', '_pilled',
   '_bountyFrom', '_arkSaid', '_arkQ', '_bleedLedger', '_bleedAnn', '_off', '_unblockedStreak', '_oppLastAct', '_lastPickName', '_pickStreak', '_refActor', '_refVotes', '_lastAct',
@@ -3218,7 +3218,7 @@ class Bot {
     if(h.e.unique && this._uniqueInPlay(h.name)) return 0; if(!this._ipMay(h.name, vamp)) return 0;
     if(this._attachedEquips(vamp).some(c => c.name === h.name || (h.e.vehicle && ((this.fxLookup(c.name) || {}).e || {}).vehicle)) || !this._ipFree(h.name, vamp)) return 0;   /* V5C (8.7): 'A minion can have only one vehicle', one haven .. */   // one-per-minion (Kevlar/vehicle wording) -- conservative for all equipment
     if(!ignoreReq && vamp && this._equipDisc(h.e) && !h.e.req.disc.some(x => ((this._discOf(vamp) || {}).all || []).includes(String(x).toLowerCase()))) return 0;   // Tinglestripe, Baleful Doll: the Discipline is what it takes to equip it
-    if(!ignoreReq && !this._entryReqOk(h.e, vamp)) return 0;   // v0.6.213 (V5 wave 1): 'this Salubri' -- Sword of the Archangel requires Salubri. v0.6.236: ignoreReq -- Biothaumaturgic Experiment [tha] employs 'ignoring requirements'
+    if(!ignoreReq && (!this._entryReqOk(h.e, vamp) || (vamp && !this._titleOk(h, vamp)))) return 0;   // v0.7.6: ... and its title (Chalice of Kinship). v0.6.213 (V5 wave 1): 'this Salubri' -- Sword of the Archangel requires Salubri. v0.6.236: ignoreReq -- Biothaumaturgic Experiment [tha] employs 'ignoring requirements'
     let t = 4; const can = mo => this._modeUsableBy(mo, vamp) || !!(ignoreReq && vamp && mo.at && mo.at === String(mo.at).toLowerCase());   // R-47: the basic version
     (h.e.modes || []).forEach(mo => { const f = mo.fx || {};
       if(typeof f.intercept === 'number' && can(mo)) t = Math.min(t, 1);
@@ -9915,7 +9915,7 @@ class Bot {
     this._cbNext = null; this._v5Str = null; this._v5AimOn = null; this._v5PumpEarly = null;   // V5C: what a card of the last action left for its combat, a strike no combat took
     this._oppEndedCombat = false; this._oppStrike = null; this._oppTaken = null; this._oppPress = undefined; this._oppManeuver = undefined; this._oppGrapple = undefined; this._oppCarrionCrows = null;
     this._combatArmed = false; this._combatOppName = null; this._learnedOpp = null;   // v0.6.105: the previous combat's opponent name must not outrank the next action's blocker in _expectedOppVamp
-    this._forceCloseNextRound = false; this._nextRange = null;   // v0.6.202 (found by R2's second arena smoke): 'close next round' never reaches another combat -- a superior Immortal Grapple in a combat's LAST round left both bots' next combats without a maneuver step
+    this._forceCloseNextRound = false; this._nextRange = null; this._setRangeNow = null;   // v0.6.202 (found by R2's second arena smoke): 'close next round' never reaches another combat -- a superior Immortal Grapple in a combat's LAST round left both bots' next combats without a maneuver step
     this._owl = null;   // v0.6.233 (V5 wave 6a): One With the Land's rider belongs to the action whose block played it -- the next announce or block commit drops a rider no combat took
     this._ceBanRec = null; this._ntg = null;   // v0.6.236 (the Banu Haqim pilot): the same for a rush card's ban on my combat-ends strikes and Night Terrors' strike: combat ends
   }
@@ -10514,10 +10514,11 @@ class Bot {
     try { const r = this._strikePick(vamp, false); return (r.out | 0) + (r.aggr && (r.out | 0) > 0 && this._aggrWorth() ? 1.5 : 0); }   // aggravated damage is worth more than its number against a vampire
     finally { this._range = sR; this._myPump = sP; if(x){ x.stealGrant = sG; x.aggrHands = sA; } }
   }
+  _rangeWord(){ const r = this._setRangeNow, by = this._setRangeBy, v = this._combatMyVamp; if(r && by && this._combatOppName && by !== this._combatOppName && !(v && by === v.name)) this._setRangeNow = null; return this._setRangeNow; }      // 'X sets range to long.' is this fight's only when X is in it: a seat that waits for a fight of its own hears another's (random decks: Brick by Brick, minutes later, at another vampire)
   _rangeFixedPeek(){                 // the range this round's maneuver step will not change, read before the step runs (nothing consumed): a superior Immortal Grapple's close next round, a 'sets range to X' line, a human's locked range on the tally -- else null. The range step's own order
     if(this._forceCloseNextRound) return 'close';
     if(this._nextRange) return this._nextRange;
-    if(this._setRangeNow) return this._setRangeNow;
+    if(this._rangeWord()) return this._setRangeNow;
     const tl = this._cTally(); if(tl && this._phaseOppPlayer() && (this._cField('rl') | 0) === 1 && (tl.rng === 'close' || tl.rng === 'long')) return tl.rng;
     return null;
   }
@@ -10873,7 +10874,7 @@ class Bot {
     this._range = 'close';
     let lockedRange = null;   // v0.6.164: a range SET for this round -- 'sets range to X next round.' from last round, 'sets range to X.' this round, or the tally's rl=1 (the maneuver step is skipped; no maneuver may change it)
     if(this._nextRange){ lockedRange = this._nextRange; this._nextRange = null; }
-    if(!lockedRange && this._setRangeNow){ lockedRange = this._setRangeNow; }
+    if(!lockedRange && this._rangeWord()){ lockedRange = this._setRangeNow; }
     this._setRangeNow = null;
     { const tl = this._cTally(); if(!lockedRange && tl && this._phaseOppPlayer() && (this._cField('rl') | 0) === 1 && (tl.rng === 'close' || tl.rng === 'long')) lockedRange = tl.rng; }   // v0.6.202 (point 17b): the tally's range fields are a HUMAN opponent's -- a bystander's counter never locks a fight between bots
     if(lockedRange){ this._range = lockedRange; this.o.log('range (' + myVamp.name + '): set to ' + lockedRange + ' for this round -- no maneuvers'); }
@@ -10899,7 +10900,7 @@ class Bot {
       const person = !hs && this._phasesOn(), theirs1 = person && !this._combatIActing();   // v0.7.5: beside a person as beside a bot -- the acting minion maneuvers first, and I decide knowing the range it left (register 5.4)
       if(theirs1){ oppM = await this._awaitOppManeuver(Math.min(200, (this.o.askSecs || 2) * 1000)); if(stale()) return gone(); if(oppM && !oppM.none) this._range = oppM.range === 'close' ? 'close' : 'long'; }
       const wentLong = (hs || theirs1) && this._range === 'long';
-      const noStrR = !!this._setRangeNow || !continued && !!this._owlCombat;   /* a range that a card has set while I waited: no maneuver changes it (Brick by Brick [VIS]) */   // v0.6.233: One With the Land's first round has no strikes -- a maneuver changes nothing (the next round starts at close)
+      const noStrR = !!this._rangeWord() || !continued && !!this._owlCombat;   /* a range that a card has set while I waited: no maneuver changes it (Brick by Brick [VIS]) */   // v0.6.233: One With the Land's first round has no strikes -- a maneuver changes nothing (the next round starts at close)
       const counter = (wentLong && !noStrR) ? this._counterPick(myVamp, mv) : null;   // v0.6.214 (V5 wave 2): the acting bot went long -- my answer can take it back to close (chase)
       if(counter){ await this._combatGate(true); if(stale()) return gone(); this._counterPlay(myVamp, counter, 'close', mv); }
       const maneuver = (wentLong || noStrR) ? null : this._bestManeuverFor(myVamp) || this._ipLongStrike(myVamp);   // v0.6.202: the range is already long (their maneuver) -- my maneuver to long would change nothing (v0.6.214: a counter to close is the line above)
@@ -10952,7 +10953,7 @@ class Bot {
         this._rangeField(myVamp);   // main's spec §5: when a field disagrees with the last line, prefer the field. v0.6.202 (point 17b): only the HUMAN I fight corrects my range -- any human's counter write used to (a bystander's auto-join wrote the default 'close' and a bot struck with hands at long)
       }
     }
-    if(this._setRangeNow){ this._range = this._setRangeNow; this._setRangeNow = null; }   // set for this round while the step went on
+    if(this._rangeWord()){ this._range = this._setRangeNow; this._setRangeNow = null; }   // set for this round while the step went on
     this._rnd.range = this._range; this._v5AfterRange(myVamp);   // V5C: what strikes beside my strike at this range (Dread Mastiff)
     this._cWrite({ rng: this._range });   // v0.6.164: my view of this round's range on the shared tally
     /* v0.6.28 (the project owner's combat GO, Immortal Grapple -- the strike-type restriction
@@ -13269,7 +13270,7 @@ class Bot {
     const sm = this._inCombat && this._combatMyVamp ? txt.match(/^(?:\S+ combat \u2014 )?(.+?) strikes with (.+?): steals (\d+) blood/) : null;
     if(sm && this._stashAccept(sm[1])) this._stolenFromMe(parseInt(sm[3], 10), sm[1], sm[2]);   // v0.6.196: parked until my strike resolves
     const sr = txt.match(/^(?:\S+ combat \u2014 )?(.+?) sets range to (close|long)( next round)?\./);   // v0.6.164: main's frozen lines (client v2.6.132) -- 'this round' skips the maneuver step, 'next round' carries (Immortal Grapple POT, Lam Into-class)
-    if(sr && this._stashAccept(sr[1])){ if(sr[3]){ if(!(this._cb && this._cb.noNext === this._curRound)) this._nextRange = sr[2]; } else { this._setRangeNow = sr[2]; if(this._inCombat && typeof this._maneuverWaiter === 'function'){ const w = this._maneuverWaiter; this._maneuverWaiter = null; try { w({ none: true, fixed: sr[2] }); } catch(e){} } } this.o.log('combat: ' + sr[1] + ' sets range to ' + sr[2] + (sr[3] ? ' next round' : '')); }
+    if(sr && this._stashAccept(sr[1])){ if(sr[3]){ if(!(this._cb && this._cb.noNext === this._curRound)) this._nextRange = sr[2]; } else { this._setRangeNow = sr[2]; this._setRangeBy = sr[1]; if(this._inCombat && typeof this._maneuverWaiter === 'function'){ const w = this._maneuverWaiter; this._maneuverWaiter = null; try { w({ none: true, fixed: sr[2] }); } catch(e){} } } this.o.log('combat: ' + sr[1] + ' sets range to ' + sr[2] + (sr[3] ? ' next round' : '')); }
     const xs = txt.match(/^(?:\S+ combat \u2014 )?(.+?) gets (an|\d+) additional strikes? ?(?:\((.+?)\))?\./);   // v0.6.164: main's CMB_LINE.extra
     if(xs && this._stashAccept(xs[1])) this._xDeclared(xs[1], xs[2] === 'an' ? 1 : (parseInt(xs[2], 10) || 1));   // v0.6.213 (V5 wave 1): resolved after the first pair (_xPairs); v0.6.169 only kept the strike out of the next round
     const xn = txt.match(/^(?:\S+ combat \u2014 )?(.+?) does not take an additional strike\.$/);   // v0.6.213: the answer to my declaration (bot grammar)
@@ -17398,7 +17399,7 @@ const LAST = {
     const rg = c.L.some(z => z.now && z.now.do === 'range') ? this._lsRange(v, c.o).to : null;      // 'This vampire sets the range for this round.'
     const { h, m, o, L } = c, f = o.card, own = this.seatName(o.seat), human = this._isHumanName(own), lv = m.at ? ' [' + m.at.split('+').join('][') + ']' : '', say = L.map(z => this._lsSay(z)).filter(Boolean).join(', '), it = '<b>' + esc(own) + "</b>'s <b>" + esc(f.name) + '</b>', till = L.some(z => z.till === 'combat') ? 'this combat' : L.some(z => z.till) ? 'this round' : 'before range';      // the moment stands in front: with the Methuselah's name there a page takes the line for something else
     this.hand.splice(this.hand.indexOf(c.n), 1); this._drawOwed = (this._drawOwed || 0) + 1; if(c.c) this._v5Drain(v, c.c); this._toAsh(h.name); const self = L.every(z => z.marble || (z.now && z.now.do !== 'damage')), txt = rg ? 'the range of this round is ' + rg : till + ', ' + (self ? '' : it + ' ') + say; this.fxClone({ name: h.name, kind: 'lib' }, stripTags(txt), { actor: v });
-    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b>' + esc(lv) + ': ' + txt + '.', play: this._evNow(h.name, 'lasts', v.name, false, { at: m.at || undefined, m: m.fx.lasts, tg: this._evAt(o.seat, f) }) }); this._emitPlay(h.name, 'lasts', v.name, false); if(rg){ this._setRangeNow = rg; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> sets range to ' + rg + '.' }); } const got = this._lsAdd({ r: c.r, l: c.l, m: m.fx.lasts, L, seat: this.seat, cid: v.id }), gain = L.filter(z => z.now && z.now.do === 'blood').reduce((n, z) => n + z.now.n, 0), b0 = v.blood | 0; if(gain) v.blood = Math.min(this._capOf(v) || 99, b0 + gain); (this._lsOwn = this._lsOwn || []).push({ v, name: h.name, blood: c.c | 0, gain: (v.blood | 0) - b0, rg, got });
+    this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> plays <b>' + esc(h.name) + '</b>' + esc(lv) + ': ' + txt + '.', play: this._evNow(h.name, 'lasts', v.name, false, { at: m.at || undefined, m: m.fx.lasts, tg: this._evAt(o.seat, f) }) }); this._emitPlay(h.name, 'lasts', v.name, false); if(rg){ this._setRangeNow = rg; this._setRangeBy = v.name; this.send({ t: 'log', html: '<b>' + esc(v.name) + '</b> sets range to ' + rg + '.' }); } const got = this._lsAdd({ r: c.r, l: c.l, m: m.fx.lasts, L, seat: this.seat, cid: v.id }), gain = L.filter(z => z.now && z.now.do === 'blood').reduce((n, z) => n + z.now.n, 0), b0 = v.blood | 0; if(gain) v.blood = Math.min(this._capOf(v) || 99, b0 + gain); (this._lsOwn = this._lsOwn || []).push({ v, name: h.name, blood: c.c | 0, gain: (v.blood | 0) - b0, rg, got });
     { const x = this._evOwn && this._evOwn.get(this._evLast); if(x) x.back = () => { if(rg) return false; this._lsOwn = (this._lsOwn || []).filter(z => z.got !== got); this._lasts = (this._lasts || []).filter(y => !got.includes(y)); v.blood = Math.max(0, (v.blood | 0) - ((v.blood | 0) > b0 ? gain : 0)); this._ipEp = (this._ipEp | 0) + 1; return true; }; }
     if(human && !self) this.chat(own + ': ' + h.name + ' — ' + till + ', ' + f.name + ' ' + say + '.'); this._emit('lasts', { vamp: v.name, card: h.name, at: m.at || null, w: +c.w.toFixed(2) }); this.push(); },
   _lsSay(z){                   // one effect in words that follow the name of the one it falls on
