@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* test-card-scenarios.js v1.1.1 (22 Dec 2026: a Path card's scenario takes a follower; v1.1.0 27 Nov 2026, C1b: a mode's price (fx.payBlood) is part of what the card costs; the plusIf conditions bot
+/* test-card-scenarios.js v1.2.0 (23 Dec 2026: a level that the card file closes (`no`) and one whose condition no window meets (`if`) have no scenario; v1.1.1 22 Dec 2026: a Path card's scenario takes a follower; v1.1.0 27 Nov 2026, C1b: a mode's price (fx.payBlood) is part of what the card costs; the plusIf conditions bot
    v0.6.244 reads (the actor's title and sect, the action's form) are read against the scenario's actor and its bleed; a stealth mode's own
    bleed is said in the add line once the blocks are declined (10.17); the 'or' option's bleed alone is a B window (10.25); v1.0.0 27 Nov
    2026) -- THE SCENARIO BENCH: the card chain's dynamic link, card by card through the bot's real
@@ -40,7 +40,7 @@
    Needs elysium-bot.js, elysium-cardfx.json, cardfx-exact.json, the read-only client copy and the abstract table beside it.         */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
 const fs = require('fs'), path = require('path');
-const BENCH_VERSION = '1.1.1';
+const BENCH_VERSION = '1.2.0';
 const here = f => path.join(__dirname, f);
 const KEPT = new Set(['agree', 'graded', 'corrected', 'explained']);
 const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -53,6 +53,8 @@ function modesAt(e, lvl){
   return ms.filter(mo => mo.at === lvl);
 }
 const num = v => typeof v === 'number' && isFinite(v);
+/* every window of the bench is one bleed at the prey: of the conditions a level can carry, these hold in it */
+const metHere = c => !!c && Object.keys(c).length === 1 && ([].concat(c.act || []).includes('bleed') || c.atMe === true || c.dir === true);
 function windowFor(fam, e, mo){
   const t = e.t || [], f = mo.fx;
   if(e.req && e.req.unmodelled) return { none: 'the entry is unmodelled' };
@@ -86,6 +88,7 @@ function vampireFor(e, mo){
   const others = [...new Set((e.modes || []).filter(m2 => m2 !== mo && m2.at).flatMap(m2 => String(m2.at).toLowerCase().split('+')))].filter(x => !own.has(x));
   if(others.length) want.without = others;   // the mode alone: a vampire with another mode's discipline would play that mode when it is worth more (Skullduggery's [pre] beside its [obf])
   const cost = costOf(e, mo);
+  if(r.words) want.words = r.words;
   if(cost) want.minCap = cost + 2;
   if(mo.at) want.disc = mo.at;
   else if(r.disc && r.disc.length && !(e.t || []).some(t => t === 'equip' || t === 'retainer' || t === 'ally')) want.disc = String(r.disc[0]).toLowerCase();
@@ -146,9 +149,10 @@ function scenarioFor(card, e, mo, win, crypt){
     const N = mo.fx.bleed + plusIfFor(mo, 'bleed', V, crypt);
     return { what: 'B: +' + N + ' bleed', spec: { acting: 1, seats: [me, { name: 'Viktor', pool: preyPool, hand: [], ready: [{ name: blocker, blood: 4, locked: true }] }, IDLE] },
       check: r => { const re = new RegExp('^' + esc(V) + ' plays ' + esc(card) + ':(?: burns the Edge for)? \\+(\\d+) bleed\\.$'), l = T.linesOf(r, 1, re)[0], m = l && l.txt.match(re);
-        const add = T.linesOf(r, 1, new RegExp('^' + esc(V) + ' adds \\+' + N + ' bleed \\(= ' + (1 + N) + '\\)\\.$'))[0], blood = l ? T.bloodAt(r, 1, V, l) : null, paid = blood === bloodFor(e, crypt, V, mo) - cost;
+        const ann = T.linesOf(r, 1, new RegExp('^' + esc(V) + ' bleeds for (\\d+)\\.$'))[0], T0 = (ann ? +ann.txt.match(/for (\d+)\.$/)[1] : 1) + N;   // v1.2.0: the bleed as announced (a printed +1 bleed of the vampire's own is a line of the card file now) plus the card's
+        const add = T.linesOf(r, 1, new RegExp('^' + esc(V) + ' adds \\+' + N + ' bleed \\(= ' + T0 + '\\)\\.$'))[0], blood = l ? T.bloodAt(r, 1, V, l) : null, paid = blood === bloodFor(e, crypt, V, mo) - cost;
         const ok = !!m && +m[1] === N && !!add && paid && !r.seats[0].hand.includes(card);
-        return { ok, got: m ? l.txt + (add ? '' : ' (no "adds +' + N + ' bleed (= ' + (1 + N) + ')" line)') + (paid ? '' : ' (blood ' + blood + ', cost ' + cost + ')') : 'not played: ' + T.linesOf(r, 1).map(x => x.txt).filter(x => /bleed/.test(x)).slice(-3).join(' | ') }; } };
+        return { ok, got: m ? l.txt + (add ? '' : ' (no "adds +' + N + ' bleed (= ' + T0 + ')" line)') + (paid ? '' : ' (blood ' + blood + ', cost ' + cost + ')') : 'not played: ' + T.linesOf(r, 1).map(x => x.txt).filter(x => /bleed/.test(x)).slice(-3).join(' | ') }; } };
   }
   if(win.w === 'A'){
     const M = 1 + (num(mo.fx.bleed) ? mo.fx.bleed : 0), S = actStealthOf(e, mo);
@@ -180,6 +184,8 @@ async function runBench(ex, fx, opts){
     const id = gapAt(gaps, row), runs = [];
     for(const mo of modesAt(e, row.lvl)){
       const win = windowFor(row.fam, e, mo); if(!win) continue;
+      const shut = mo.no ? 'a closed level (the entry says why: no)' : (mo.if || []).some(c => !metHere(c)) ? 'a condition that no window of the bench meets' : null;   // the card file's levels: one that says a thing no bot can do is never played, one with a condition is played where it holds
+      if(shut){ res.noWindow[shut] = (res.noWindow[shut] || 0) + 1; continue; }
       if(win.none){ res.noWindow[win.none] = (res.noWindow[win.none] || 0) + 1; continue; }
       const sc = scenarioFor(row.card, e, mo, win, crypt);
       if(sc.none){ res.noWindow[sc.none.replace(/ for \{.*$/, '')] = (res.noWindow[sc.none.replace(/ for \{.*$/, '')] || 0) + 1; continue; }

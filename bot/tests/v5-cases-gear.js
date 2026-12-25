@@ -1,6 +1,6 @@
 'use strict';
 /* The V5 card bench: equipment, a vampire made by a card, Saulot's Healing Touch, Monkey Wrench (group 6). */
-const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, loves, esc, crypt } = require('../test-v5-cards.js');
+const { T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, loves, esc, crypt, mute } = require('../test-v5-cards.js');
 const lib = (name, blood, o) => Object.assign({ name, blood }, o || {});
 const has = (e, d) => d === d.toUpperCase() ? (e.disc.sup || []).includes(d.toLowerCase()) : (e.disc.all || []).includes(d);
 const plain = e => !(e.fx && Object.keys(e.fx).length);
@@ -19,9 +19,9 @@ add('Heart of Nizchetus', 'draws 3 and puts the 3 worst on the bottom', { acting
 { const s = crypt(e => e.clan === 'Salubri' && plain(e) && e.cap >= 4);
   add("Saulot's Healing Touch", 'a rescue costs 2 less and gives 1 blood', { acting: 1, seats: [seat('Hanna', 30, [], [{ name: s, blood: 3 }, { name: D, blood: 0, torpor: true }], { board: [{ name: "Saulot's Healing Touch", on: s }] }), seat('Viktor', 20, [], []), IDLE] }, [[1, /attempts to rescue their own vampire from torpor/]], { check: r => (card1(r, 1, D) || {}).zone === 'ready' && bloodOf(r, 1, D) === 1 && bloodOf(r, 1, s) === 3 || 'zone ' + (card1(r, 1, D) || {}).zone + ' blood ' + bloodOf(r, 1, D) + ' ' + bloodOf(r, 1, s) });
   add("Saulot's Healing Touch", 'adds 1 blood to another ready minion', { acting: 1, seats: [seat('Hanna', 30, [], [{ name: s, blood: 4 }, { name: D, blood: 1, locked: true }], { board: [{ name: "Saulot's Healing Touch", on: s }] }), seat('Viktor', 20, [], []), IDLE], setup: loves("Saulot's Healing Touch") }, [[1, /uses Saulot's Healing Touch — undirected: adds 1 blood to/]]); }
-{ const b = crypt(e => /Baron/i.test(e.title || '') && e.clan === 'Tzimisce' && plain(e)), a = crypt(e => e.sect === 'Anarch' && plain(e) && e.cap >= 5);
+{ const b = crypt(e => /Baron/i.test(e.title || '') && e.clan === 'Tzimisce' && plain(e)), a = crypt(e => e.sect === 'Anarch' && plain(e) && mute(e) && e.cap >= 5);
   add('Childe of the Revolution', 'is a 1-capacity vampire that hunts this turn', { acting: 1, seats: [seat('Hanna', 30, ['Childe of the Revolution'], [{ name: b, blood: 5 }]), seat('Viktor', 20, [], []), IDLE] }, [[1, /plays Childe of the Revolution — undirected: a new 1-capacity Anarch vampire of their clan\.$/], [1, /^Childe of the Revolution hunts\.$/]], { check: r => { const c = on(r, 1, 'Childe of the Revolution').find(x => x.kind === 'crypt'); return c && c.zone === 'ready' && c.blood === 1 && c.locked && bloodOf(r, 1, b) === 4 || JSON.stringify(on(r, 1, 'Childe of the Revolution')); } });
-  add('Childe of the Revolution', 'needs a baron', { acting: 1, seats: [seat('Hanna', 30, ['Childe of the Revolution'], [{ name: crypt(e => e.clan === 'Tzimisce' && !e.title && plain(e) && e.cap >= 5), blood: 5 }]), seat('Viktor', 20, [], []), IDLE] }, [], { not: [[1, /Childe of the Revolution/]] });
+  add('Childe of the Revolution', 'needs a baron', { acting: 1, seats: [seat('Hanna', 30, ['Childe of the Revolution'], [{ name: crypt(e => e.clan === 'Tzimisce' && !e.title && plain(e) && e.cap >= 5), blood: 5 }]), seat('Viktor', 20, [], []), IDLE] }, [], { not: [[1, /(?:plays|uses|puts) Childe of the Revolution/]] });
   add('Monkey Wrench', 'X blood for +X bleed: what takes the prey out', { acting: 1, seats: [seat('Hanna', 30, ['Monkey Wrench'], [{ name: a, blood: 5 }]), seat('Viktor', 4, [], []), IDLE] }, [[1, /adds \+3 bleed \(= 4\)\.$/]], { check: r => bloodOf(r, 1, a) === 2 || 'blood ' + bloodOf(r, 1, a) });
   add('Monkey Wrench', 'needs an Anarch', { acting: 1, seats: [seat('Hanna', 30, ['Monkey Wrench'], [{ name: pv({ sect: 'Camarilla', minCap: 5 }), blood: 5 }]), seat('Viktor', 4, [], []), IDLE] }, [], { not: [[1, /adds \+[1-9]/]] }); }
 { const A = pv({ disc: 'AUS', minCap: 6, without: ['dom', 'obf'] }), x = pv({ disc: 'dom', exact: true, minCap: 4, without: ['obf', 'aus', 'pot', 'cel'] });

@@ -139,7 +139,7 @@
    ],
    "why": "The VIC effect is sold for 1 blood and our entry gives it free; it is also the strike-card shape (handStrike) for what is a modifier of the round, as the Claws of the Dead note already corrected.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 7.9"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 7.9"
   },
   {
    "batch": "c1b-extra-cost",
@@ -188,7 +188,7 @@
    ],
    "why": "The bleed reduction at [aus] is sold for 1 blood and our entry gives it free, indistinguishable from the free [myt] line.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 7.9"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 7.9"
   },
   {
    "batch": "c1b-extra-cost",
@@ -255,7 +255,7 @@
    ],
    "why": "The DAI effect is sold for 1 blood and ours gives a free, offensive effect the text never gives; the bot would play this as an aggravated strike.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 2.1"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 2.1"
   },
   {
    "batch": "c1b-extra-cost",
@@ -287,7 +287,7 @@
    ],
    "why": "The unlock at [aus] is sold for 1 blood and our entry gives it free; the stealth is the action's own and unconditional.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 7.9"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 7.9"
   },
   {
    "batch": "c1b-extra-cost",
@@ -336,7 +336,7 @@
    ],
    "why": "The unlock at [ani] is sold for 1 blood and our entry reads it as free.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 7.9"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 7.9"
   },
   {
    "batch": "c1b-extra-cost",
@@ -517,7 +517,7 @@
    ],
    "why": "Our dir:true poolGain:2 reads the granted political referendum as a directed action of the card itself; the text gives pool only to the calling vampire's controller on a passed referendum, once each turn, by a Sabbat vampire.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 9.12"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 9.12"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -815,7 +815,7 @@
    "rulings": [],
    "why": "Pool cost 1 and unique are right but the ability that is the card's whole point is read as an effect-less directed action.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 9.12"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 9.12"
   },
   {
    "batch": "c1b-fidelity-1",
@@ -1286,7 +1286,7 @@
    ],
    "why": "Our entry does not model the granted action (deliberate by rule), but it also carries a bloodAdd 1 that is the granted action's value read as if the card gave it. The text prints no (D) on the action, so by KRCG's text it is undirected; the witness treats it as directed at the target's controller, which the text does not print.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 9.12"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 9.12"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1317,7 +1317,7 @@
    "rulings": [],
    "why": "The flag holds in the sense that we do not model it (deliberate under C1). The granted action: any minion (not only the host or its controller) may burn this card in play, as an undirected +1 stealth action with no cost; effect: burn the card. Register it. A correct note: it only exists once the card is on the opposing minion.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.19"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 10.19"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1331,7 +1331,7 @@
    "rulings": [],
    "why": "The entry deliberately drops the persistence and the rider (documented as amber); the card is read as a one-shot, which misreads where the card ends up and loses an ongoing 1 blood per turn. Fidelity pass: not exact.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.4"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 10.4"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1428,7 +1428,7 @@
    ],
    "why": "Holds in the sense we do not model it. The granted actions: (1) any Hecata vampire you control with capacity 4 or more may add 1 counter to this card as a +1 stealth action (undirected, requires Hecata); (2) any vampire (any controller) may burn this card as a directed action (stealth 0).",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.19"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 10.19"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1638,7 +1638,7 @@
    "rulings": [],
    "why": "Holds in the sense we do not model it. The granted action: any minion you control locks the location to attempt, as a directed +1 stealth action, to move 1 counter from an investment card (any) to your pool.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.19"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 10.19"
   },
   {
    "batch": "c1b-fidelity-2",
@@ -1669,7 +1669,7 @@
    ],
    "why": "Holds in the sense we do not model it. The granted action: any vampire may call a referendum (a +1 stealth political action costing 1 pool, paid when the action resolves) whose success burns this card.",
    "needsReader": true,
-   "lead": "registered: SWEEP-REGISTER 10.19"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 10.19"
   },
   {
    "batch": "c1b-fidelity-2",

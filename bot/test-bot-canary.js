@@ -284,7 +284,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     ok(!!m && m[1] === 'Toreador Grand Ball' && m[2] === 'minions', 'bot L12.blockBar reads the Grand Ball\'s bar (minions)'); }
   { const m = 'Combat ends — Saulot’s Guiding Wisdom.'.match(L12.combatEnds || /$^/);
     ok(!!m && m[1] === 'Saulot’s Guiding Wisdom', 'bot L12.combatEnds reads a combat ended before range'); }
-  ok(CLIENT.includes("cardRefCap(a)+' plays '+cardRef(c)+_mt+'.'"), 'client source still names the selected vampire (the anchor) in its card-play line (the fragment a human\'s Change of Target rides on)');
+  ok(CLIENT.includes("return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();"), 'client source names the minion that plays a card in its card-play line (the fragment a human\'s Change of Target rides on; one place since v2.6.194)');
 
   const { Bot, sayIdx } = require('./elysium-bot.js');
   const B = s => '<b>' + s + '</b>', CL = (id, s) => '<b class="clog" data-cid="' + id + '">' + s + '</b>';
@@ -490,6 +490,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   rd('asPlayed', 'Ann is playing Fame — on Bot\'s Sully.', ['Ann', 'Fame', 'Bot', 'Sully'], 'a master as it is played on a vampire');
   rd('srCancel', 'Ann plays Sudden Reversal — cancels Bot\'s Blood Doll (its cost is not paid).', ['Ann', 'Bot', 'Blood Doll'], 'the canceller, the owner and the master');
   rd('srLate', 'Ann\'s Sudden Reversal comes too late for Bot\'s Blood Doll.', ['Ann', 'Bot', 'Blood Doll'], 'whose cancel came too late, and for which master');
+  rd('srCancel', 'Ann plays Wash — cancels Bot\'s Blood Doll (its cost is not paid).', ['Ann', 'Bot', 'Blood Doll'], 'the same line of another card that cancels a master');
+  rd('srLate', 'Ann\'s Wash comes too late for Bot\'s Blood Doll.', ['Ann', 'Bot', 'Blood Doll'], 'and its answer');
   rd('groveCancel', 'Ann locks Meditative Grove — Deep Song is cancelled (its cost is still paid).', ['Ann', 'Deep Song'], 'the Grove\'s Methuselah and the cancelled card');
   rd('polSuccess', 'Gilbert\'s political action succeeds — the referendum follows.', ['Gilbert'], 'the acting vampire of a successful political action');
   rd('yawp', 'Ann locks Yawp Court — Lisa enters combat with Bot\'s Gilbert.', ['Ann', 'Lisa', 'Bot', 'Gilbert'], 'the Court\'s owner, its Sabbat vampire and the acting vampire');
@@ -535,8 +537,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(sec12.includes('the bridge delivers after the sender\'s code has returned, as the server does') && sec12.includes('a microtask') && sec12.includes('one hop at a time'), 'section 12.2 documents the queued bridge (v2.6.177): after the send returns, a microtask, one hop at a time');
   ok(sec12.includes('since v2.6.177, a drag') && sec12.includes('`VAMP plays CARD.` / `CARD was played.`'), 'section 12 documents the card-play line and that a drag writes it (v2.6.177)');
   ok(CLIENT.includes('this._q.push({ seat, r, txt: JSON.stringify(msg) }); this._arm(); },') && CLIENT.includes('else Promise.resolve().then(() => B.drain());'), 'client source: the bridge queues a message at the send and delivers it in a drain after the sender\'s code (v2.6.177)');
-  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){')), pf = CLIENT.slice(CLIENT.indexOf('async function playFromHand(c,faceDown){'), CLIENT.indexOf('async function playOnActive(c,faceDown){'));
-  ok(dc.includes('log(playLineHtml(c, a));') && dc.includes('await modeChooseGate(c, false)') && pf.includes('log(playLineHtml(c, a));'), 'client source: a drag and the menu\'s Play write one play line, the level asked on both (v2.6.177)');
+  const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){'));
+  ok(dc.includes("await playCard(c, { on:target, x:X, y:Y })") && dc.includes("await playCard(c, { x:X, y:Y })") && CLIENT.includes("function playFromHand(c, faceDown){ return playCard(c, { faceDown:!!faceDown }); }") && CLIENT.split('playLineHtml(c, who)').length === 2, 'client source: a drag and the menu\'s Play go the same way (playCard) and write one play line (v2.6.177, v2.6.194)');
 }
 
 /* ---- 11) v0.7.0 (RULINGS D-150): the lines the bots' card engine reads from each other, one example of each as a bot wrote it in
@@ -592,6 +594,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['TERM_reactCost', "Consign to Oblivion — reaction cards cost +1 blood or life this action and are not replaced until it ends."],
    ['TERM_nextCost', "Unleashing the Bestial Soul — the next reaction card this action costs +1 blood or life."],
    ['TERM_capMax', "Rexton \"Savage\" Abernathy (G6) — vampires with capacity 3 or less cannot block this action."],
+   ['TERM_titled', "Propaganda — titled vampires cannot block this action."],
+   ['TERM_alliesBut', "Force of Personality — non-zombie allies cannot block this action."],
    ['TERM_mill', "Parijat, the Dark Oracle (G6) — minions burn the top card of their library to attempt to block this action."],
    ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."]];
   const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }); u.send = () => {}; u.chat = () => {}; u.push = () => {};
