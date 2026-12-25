@@ -8595,7 +8595,7 @@ async function connectWithRetry(client, tries = 30){
     { const { u } = mkT({ tempo: { tempo: 'adaptive', waitSecs: 1 } }); u._inCombat = true; u._combatOppName = 'Lisa'; u._cSide = 'b'; u.opp[1].handN = 0;
       const r0 = await u._phaseStep(0, 'ask', false); const p5 = u._phaseStep(5, 'ask', false); await sleep(5); u._onChat('Jonna', 'No'); const r5 = await p5;
       ok(r0 === 'skip' && !u.chats.includes('Anything before range?') && u.chats.includes('Any presses?') && r5 === 'pass', '128f an empty hand skips "anything before ..." but the press is still asked (a decision, not a capability)');
-      const p3 = u._phaseStep(3, 'ask', false); await sleep(5); u._onLog('Jonna', 'Lisa strikes with hands for 1.'); ok((await p3) === 'line' && u.chats.includes('What is your strike?'), '128f ...the strike is always asked');
+      const p3 = u._phaseStep(3, 'ask', false); await sleep(5); u._onLog('Jonna', 'Lisa strikes with hands for 1.'); ok((await p3) === 'line' && u.chats.includes('What is your strike?'), '128f ...the strike is always asked'); u._oppStrike = null;      /* taken up: a strike that is still to come would answer the steps before it (199c) */
       ok((await u._phaseStep(1, 'ask', false)) === 'skip', '128f ...maneuvers skipped with an empty hand and no gun on the minion');
       u._combatOpp = () => ({ seat: 1, rec: { equip: ['.44 Magnum'] }, o: {} }); const p1 = u._phaseStep(1, 'ask', false); await sleep(5); u._onChat('Jonna', 'No'); ok((await p1) === 'pass', '128f ...asked when a gun on the minion could give the maneuver');
       ok(u.rows.filter(r => r.ty === 'wait' && r.d.end === 'skip').length === 2, '128f every skip leaves a wait row');
