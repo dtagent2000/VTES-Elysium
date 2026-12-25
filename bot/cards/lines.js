@@ -232,10 +232,11 @@ function does(e, ref){   // 1 good for `ref`, -1 bad, 0 nothing that tells
   if (e.do === 'is' && isObj(e.a)) return e.a.titled === false ? -1 : e.a.titled || e.a.titles ? 1 : 0; return 0;
 }
 const acts = x => (x.if || []).some && (x.if || []).some(c => isObj(c) && isObj(c.is) && c.is.who === 'bearer' && isObj(c.is.a) && c.is.a.acting === true);
+const turned = x => (x.if || []).some && (x.if || []).some(c => isObj(c) && isObj(c.is) && c.is.who === 'card' && isObj(c.is.a) && !!c.is.a.kind);      // the card has become something else, on somebody else (Shell Break: a retainer with whoever brought it): no word on the one it was put on
 function helps(lines, l, k){
   const all = x => [].concat(x.fx || [], ...(Array.isArray(x.or) ? x.or.map(o => o.fx || []) : [])).filter(e => !e['?']); let good = 0, bad = 0; const see = v => { if (v > 0) good++; else if (v < 0) bad++; };
-  all(l).forEach(e => see(does(e, k))); if (k === 'aim' && l.goes && l.goes.to === 'aim') for (const x of lines) if (x.on !== 'play' && (!x.at || !l.at || J(x.at) === J(l.at))){ const E = all(x), rid = E.length && E.every(e => e.do === 'burn' && e.to === 'card'); if (x.on === 'use' && x.who && x.who.is === 'bearer'){ if (rid && (x.act || x.price)) bad++; else if (!rid) good++; }
-    if (acts(x) && E.some(e => e.do === 'intercept' && e.to !== 'bearer' && sign(e.n) > 0)) bad++; E.forEach(e => see(does(e, 'bearer'))); }   // what the bearer may pay to be rid of is no gift, nor what helps those who block him (Soul Painting)
+  all(l).forEach(e => see(does(e, k))); if (k === 'aim' && l.goes && l.goes.to === 'aim') for (const x of lines) if (x.on !== 'play' && !turned(x) && (!x.at || !l.at || J(x.at) === J(l.at))){ const E = all(x), rid = E.some(e => e.do === 'burn' && e.to === 'card') && E.every(e => e.do === 'burn' && e.to === 'card' || e.do === 'unlock' && !e.to); if (x.on === 'use' && x.who && x.who.is === 'bearer'){ if (rid && (x.act || x.price)) bad++; else if (!rid) good++; }
+    if (acts(x) && E.some(e => e.do === 'intercept' && e.to !== 'bearer' && sign(e.n) > 0)) bad++; E.forEach(e => see(does(e, 'bearer'))); }   // what the bearer may pay to be rid of is no gift, not either when the action it costs unlocks him again (Burden the Mind), nor what helps those who block him (Soul Painting)
   return bad ? false : good ? true : undefined;
 }
 /* ---- two lists of lines set beside each other: the pairing that agrees most ---- */

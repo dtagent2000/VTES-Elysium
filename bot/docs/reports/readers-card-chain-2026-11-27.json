@@ -96,7 +96,7 @@
    "needsReader": false,
    "rulings": [],
    "why": "The only Ⓓ on the card is on the burn action of the attached card; the action that puts it on this vampire is undirected, so dir is wrong. dir is not read by the bot yet (design doc), so no live harm today.",
-   "lead": "registered: SWEEP-REGISTER 9.12"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 9.12"
   },
   {
    "batch": "c1-side-notes",
@@ -112,7 +112,7 @@
     "r-25HF4XFD"
    ],
    "why": "The Ⓓ in the text belongs to the burn action, not to the put-on action. The ruling also lets a [DEM] vampire play the [dem] mode, which the entry does not model either.",
-   "lead": "registered: SWEEP-REGISTER 9.12"
+   "lead": "corrected: by the card file (23 Dec 2026); it was SWEEP-REGISTER 9.12"
   },
   {
    "batch": "c1-side-notes",

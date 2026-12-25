@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-gates.py v1.4.0 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
+# ana-gates.py v1.4.1 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
 #   spec-cleanup-2026-10-20.md T10). The release gate on the 240-match client design (CLAUDE.md "Gates"): run it on the new bytes'
 #   sim directory beside `ana-sim-diff.py OLD NEW`. It imports the audits -- ana-block.py, ana-ledger.py, ana-inv.py, ana-windows.py,
 #   ana-combat2.py, each one's audit(S) -- so every count has one source. What fails:
@@ -32,6 +32,7 @@
 #   --self-test: a clean synthetic series PASSes every gate; each planted fault turns its own line FAIL (the game's end included).
 #   v1.4.0 (23 Dec 2026, bot v0.7.3): the ninth gate, `fought`, and STOLE > VICTIM LOST is a fault like its opposite (Theft of Vitae at an
 #   ally with 1 life was the lead's last cause). A block that nobody fought hid in the handshake's rounding: one combat in 4,000.
+#   v1.4.1 (24 Dec 2026): `ledger` knows a ceiling on the pool a bleed burns (Protected Resources), `needs` a use of a card in play.
 #   v1.3.0 (22 Dec 2026, bot v0.7.2): the eighth gate, `heard`. In 36 games of the V5 decks v0.7.1 left 48 questions unanswered, 46 of them
 #   the recruit of an ally that needs no Discipline: no bot could block it, and no other gate said a word.
 #   v1.2.0 (22 Dec 2026, bot v0.7.0, RULINGS D-150): the seventh gate, `needs`.
@@ -41,7 +42,7 @@
 #   weapon and I took 0, Blood Rage / Blood Fury / Bollix / Soul Burn) and the ledger's information line counts it, with no bump then.
 import collections, glob, importlib.util, json, os, re, shutil, sys, tempfile
 
-VERSION = '1.4.0'
+VERSION = '1.4.1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def _load(name):
@@ -52,7 +53,7 @@ def _load(name):
 BLOCK, LEDGER, INV, WINDOWS, COMBAT = (_load(n) for n in ('ana-block', 'ana-ledger', 'ana-inv', 'ana-windows', 'ana-combat2'))
 
 BLOCK_COUNTS = {'actions', 'blocked', 'attempted but through', 'blocked with no intercept card'}
-LEDGER_COUNTS = {'1 bleed: equal', '1 bleed: more, actor modifiers', '1 bleed: less, target reduced', '1 bleed: through, reduced to nothing',
+LEDGER_COUNTS = {'1 bleed: equal', '1 bleed: more, actor modifiers', '1 bleed: less, target reduced', '1 bleed: less, a ceiling on the pool', '1 bleed: through, reduced to nothing',
                  '1 bleed: through after game ended', '2 names: right', '3 combat: dealt==taken', '3 combat: taken<dealt', '3 combat: taken<dealt, weapon nulled',
                  '3 combat: taken>dealt', '4 steal: stole', '4 steal: stolenFromMe', '4 steal pairs: equal', '5 creep: placed',
                  '5 creep: victim burns'}   # the dealt / taken differences: prevent, Crows, a combat that ends (the ledger's header)
@@ -205,7 +206,8 @@ def _match(k, plant=None, sim=True):
     def bleed(t, n): row(t, 'B1', 'through', {'vamp': 'X', 'n': n, 'final': n, 'card': None})
     for i, b in enumerate(('B1', 'B2', 'B3')): row(0, b, 'manifest', {'deck': 'malkavian', 'seat': i + 1, **({'knobs': {'paceMs': 3100}} if plant == 'chain' else {})})
     bleed(1000, 2)
-    row(1500, 'B2', 'took-bleed', {'n': {'more': 3, 'less': 1}.get(plant, 2)})
+    if plant in ('ceiling', 'ceilingelse'): row(1450, 'B2' if plant == 'ceiling' else 'B1', 'ip', {'card': 'Protected Resources', 'what': 'ceiling', 'n': 1, 'of': 2})   # v1.4.1
+    row(1500, 'B2', 'took-bleed', {'n': {'more': 3, 'less': 1, 'ceiling': 1, 'ceilingelse': 1}.get(plant, 2)})
     if plant == 'stealth': row(900, 'B1', 'play', {'window': 'stealth', 'card': 'Lost in Crowds', 'vamp': 'X'})
     if plant in ('unpaired', 'vanished'): bleed(2000, 1)
     if plant == 'vanished': row(2500, 'B2', 'block-made', {'vamp': 'Y'})
@@ -266,7 +268,7 @@ def _series(d, plant, sim, n=N_SELF):
 
 def self_test():
     S, A = True, False
-    cases = [(None, S, set()), ('stealth', S, {'block'}), ('more', S, {'ledger'}), ('less', S, {'ledger'}), ('noactor', S, {'ledger'}),
+    cases = [(None, S, set()), ('stealth', S, {'block'}), ('more', S, {'ledger'}), ('less', S, {'ledger'}), ('ceiling', S, set()), ('ceilingelse', S, {'ledger'}), ('noactor', S, {'ledger'}),
              ('unpaired', S, {'ledger'}), ('vanished', S, {'ledger'}), ('between', S, {'ledger'}), ('turncap', S, {'ledger'}),
              ('names', S, {'ledger'}), ('range', S, {'ledger'}), ('victimlost', S, {'ledger'}), ('stray', S, {'handshake'}),
              ('zeroPool', S, {'zeroPool'}), ('zpdisagree', S, {'zeroPool'}), ('stuck', S, {'matches'}), ('noresult', S, {'matches'}),

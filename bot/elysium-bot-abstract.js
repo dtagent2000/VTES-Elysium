@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* elysium-bot-abstract.js v1.2.0 (22 Dec 2026: a spec's `bots` and `tailMs`, a second game of the same bots; v1.1.0 the same day: a seat's `board`, `unc` and `lib`, a spec's `setup` and `turns` -- the V5 card bench's states; v1.0.0 27 Nov 2026) -- THE ABSTRACT TABLE, layer 1: a table state built directly, the bots' real code answers.
+/* elysium-bot-abstract.js v1.3.0 (23 Dec 2026: `noText` knows the card file; v1.2.0 22 Dec 2026: a spec's `bots` and `tailMs`, a second game of the same bots; v1.1.0 the same day: a seat's `board`, `unc` and `lib`, a spec's `setup` and `turns` -- the V5 card bench's states; v1.0.0 27 Nov 2026) -- THE ABSTRACT TABLE, layer 1: a table state built directly, the bots' real code answers.
 
    One table, in layers (RULINGS D-147, the owner's idea: the abstract table as a steerable test source for many more games). This file
    is its first layer: it builds a state (each seat's vampires, hand and pool) and plays ONE window on it -- the acting seat's turn -- with
@@ -39,7 +39,7 @@
    with another bot file, e.g. a mutant for the destructive proof)
 */
 const path = require('path'), fs = require('fs');
-const ABSTRACT_VERSION = '1.2.0';
+const ABSTRACT_VERSION = '1.3.0';
 const SIM = require(path.join(__dirname, 'elysium-bot-sim.js'));
 let CLOCK = null;
 function install(){ if(!CLOCK) CLOCK = SIM.installClock(SIM.EPOCH); return CLOCK; }
@@ -50,6 +50,10 @@ let BOT = null, LIFT = null, FXDATA = null;
 function useBot(file){ if(BOT) throw new Error('abstract table: the bot is already loaded'); BOT_PATH = path.resolve(file); }   // another bot file (a mutant for a destructive proof, a previous release): before the first window
 function bot(){ if(!BOT) BOT = require(BOT_PATH); return BOT; }
 function lift(){ if(!LIFT) LIFT = HS.liftBridge(path.join(__dirname, 'elysium-vtes-bord.html')); return LIFT; }
+let CARDS = null;
+function cardFile(){ if(!CARDS){ try { CARDS = JSON.parse(fs.readFileSync(path.join(__dirname, 'elysium-cards.json'), 'utf8')); } catch(e){ CARDS = { cards: {} }; } } return CARDS; }   // the card file the bots read (v1.3.0): a vampire with a line in it has a text
+const wordsOf = id => { const c = id !== undefined && cardFile().cards[id]; return ((c && c.words) || []).map(x => String(x).toLowerCase()); };
+const hasLines = id => { const c = id !== undefined && cardFile().cards[id]; return !!(c && (c.lines.length || (c.words || []).some(x => !/^(?:black hand|seraph|flight|red list)$/i.test(x)))); };
 function fxData(){ if(!FXDATA) FXDATA = JSON.parse(fs.readFileSync(path.join(__dirname, 'elysium-cardfx.json'), 'utf8')); return FXDATA; }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const strip = h => String(h == null ? '' : h).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -58,11 +62,12 @@ const SAY = () => bot().SAY || [];
 /* A vampire for a seat: the crypt entries of cardfx, filtered by what a card asks. want = { disc: 'obf' (inferior or better) | 'OBF'
    (superior), exact: true (the level and no higher: a mode at inferior is tested on a vampire without the superior), clan (or a list:
    any of them), sect, titled, titles: [the printed titles, any of them], minCap, without: [disciplines it must not have], noText (no crypt text the bot
-   reads), notName: [names] }. The first match in name order (a stable pick); null when none fits. */
+   reads: by hand, or in the card file), notName: [names] }. The first match in name order (a stable pick); null when none fits. */
 function pickVampire(want){
   const cr = fxData().crypt || {}, w = want || {}, not = new Set(w.notName || []);
   const lvls = String(w.disc || '').split('+').filter(Boolean);
   const names = Object.keys(cr).sort();
+  if(w.noText === true){ const bare = pickVampire(Object.assign({}, w, { noText: 'bare' })); if(bare) return bare; }   // v1.3.0: one with no line at all before one whose text nobody reads by hand
   for(const n of names){
     const e = cr[n]; if(!e || not.has(n)) continue;
     const d = e.disc || { all: [], sup: [] };
@@ -72,13 +77,14 @@ function pickVampire(want){
     if(w.without && w.without.some(x => (d.all || []).includes(String(x).toLowerCase()))) continue;   // none of these disciplines at any level
     if(w.clan && ![].concat(w.clan).some(c => String(e.clan || '').split('/').includes(c))) continue;   // a clan, or any of a list
     if(w.sect && e.sect !== w.sect) continue;
+    if(w.words && !w.words.every(x => wordsOf(e.id).includes(String(x).toLowerCase()))) continue;   // a trait the card file has on it ('Black Hand')
     if(w.path && e.path !== w.path) continue;   // v1.1.0: a follower of this Path
     if(w.maxCap && !((e.cap | 0) <= w.maxCap)) continue;
     if(w.titled === true && !e.title) continue;
     if(w.titles && !w.titles.some(t => { const a = String(e.title || '').toLowerCase(), b = String(t).toLowerCase(); return !!a && (a === b || (b === 'inner circle member' && a === 'inner circle')); })) continue;
     if(w.titled === false && e.title) continue;
     if(w.minCap && !((e.cap | 0) >= w.minCap)) continue;
-    if(w.noText && e.fx && Object.keys(e.fx).length) continue;   // a vampire whose own text the bot reads (crypt fx) would add to the counts
+    if(w.noText && ((e.fx && Object.keys(e.fx).length) || (w.noText === 'bare' && hasLines(e.id)))) continue;   // a vampire whose own text the bot reads (crypt fx) would add to the counts
     return n;
   }
   return null;
@@ -225,7 +231,7 @@ async function selfTest(){
   return fail;
 }
 
-module.exports = { bot, fxData, runWindow, pickVampire, linesOf, tallyOf, bloodAt, install, useBot, strip, SELF, selfTest, ABSTRACT_VERSION };
+module.exports = { bot, fxData, cardFile, hasLines, runWindow, pickVampire, linesOf, tallyOf, bloodAt, install, useBot, strip, SELF, selfTest, ABSTRACT_VERSION };
 if(require.main === module){
   const a = process.argv.slice(2), bi = a.indexOf('--bot');
   if(bi >= 0 && a[bi + 1]) useBot(a[bi + 1]);

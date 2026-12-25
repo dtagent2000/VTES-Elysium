@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* gen-reader-gate.js v1.2.0 (22 Dec 2026, the answer key: TWO_LEVELS -- a word that a mode's own fx and a structure inside it both use has a reader on each level); v1.1.0 (27 Nov 2026, C1b: the readers bot v0.6.244 adds -- a bleed card's header and its discipline lines, a stealth
+/* gen-reader-gate.js v1.2.1 (23 Dec 2026: an action's own stealth on a condition has a caller); v1.2.0 (22 Dec 2026, the answer key: TWO_LEVELS -- a word that a mode's own fx and a structure inside it both use has a reader on each level); v1.1.0 (27 Nov 2026, C1b: the readers bot v0.6.244 adds -- a bleed card's header and its discipline lines, a stealth
    mode's own bleed, the 'or' option's bleed alone, a price (payBlood: read only by a reader that pays it), the plusIf conditions on the
    action and its actor, a retainer's conditional intercept; v1.0.0 27 Nov 2026) -- THE READER GATE: the card chain's static link from the card data to the code (RULINGS D-147).
 
@@ -33,7 +33,7 @@
                                                              condition, a type with no reader) each caught
    Needs elysium-bot.js, elysium-cardfx.json, cardfx-exact.json, cross-check-pairing.json and gen-deck-coverage.js beside it.     */
 const fs = require('fs'), path = require('path');
-const GATE_VERSION = '1.2.0';
+const GATE_VERSION = '1.2.1';
 const here = f => path.join(__dirname, f);
 const COV = require(here('gen-deck-coverage.js'));
 const SRC = fs.readFileSync(here('elysium-bot.js'), 'utf8');
@@ -71,7 +71,9 @@ const READERS = {
     { fn: '_bestFetchFor', reads: ['actStealth', 'fetchEquip'], take: (e, mo) => !!mo.fx.fetchEquip, why: 'the fetch action' },
     { fn: '_bestCreepFor', reads: ['actStealth'], take: (e, mo) => mo.fx.preyBurnPerCopy !== undefined, why: 'Creeping Sabotage\'s action' },
     { fn: '_bestPoolDmgActionFor', reads: ['poolDmg', '_cardActStealth'], take: (e, mo) => has(e, 'action') && !mo.at && (e.modes || []).some(m2 => m2 && m2.fx && m2.fx.poolDmg > 0),
-      why: 'a pool-damage action card: the announce books its header (v1.1.0, 9.13)' }],
+      why: 'a pool-damage action card: the announce books its header (v1.1.0, 9.13)' },
+    { fn: '_ipHandActs', reads: ['st'], take: (e, mo) => has(e, 'action') && e.src === 'file' && Object.keys(mo.fx).every(k => k === 'actStealth'),
+      why: 'an action that no finder plays: its line of the card file as it stands, stealth and all, or held' }],
   intercept: [
     { fn: '_bestInterceptFor', reads: ['intercept', 'payBlood'], take: (e, mo) => has(e, 'react', 'mod') && typeof mo.fx.intercept === 'number' && mo.when !== 'lockedBlock',
       why: 'a hand reaction or modifier (type-filtered to react / mod), its price paid with the card' },
@@ -99,8 +101,9 @@ const READERS = {
 /* plusIf: _plusIf(mo, key, vamp) is asked for these keys by these methods only (its callers, mirrored); the conditions it reads. */
 const PLUSIF_CALLERS = { bleed: { fns: ['_bestBleedModifierFor'], take: (e, mo) => has(e, 'mod') && !mo.fx.bleedAct && (mo.fx.stealth === undefined || !!mo.fx.stealthOpt) },
                          intercept: { fns: ['_bestInterceptFor', '_interceptStack', '_equipIntercept'], take: (e, mo) => (has(e, 'react', 'mod') && mo.when !== 'lockedBlock') || has(e, 'equip', 'retainer') },   // v1.1.0: + borne equipment and retainers (Corpse Balloon [VIC])
+                         actStealth: { fns: ['_cardActStealth'], take: (e, mo) => has(e, 'action') },   // v1.2.1: an action whose own stealth hangs on who takes it (Baltimore Purge: a Ravnos)
                          stealth: { fns: ['_modeStealth'], take: (e, mo) => has(e, 'mod') } };   // v1.1.0: a hand stealth modifier's (High Aye, Mirror's Visage [CHI])
-const PLUSIF_READ = ['selfClan', 'selfTitled', 'actorTitled', 'actorSect', 'actDirected', 'actUndirected'];   // v1.1.0: the bot's PLUSIF_CONDS (its source check below)
+const PLUSIF_READ = ['selfClan', 'selfTitled', 'actorTitled', 'actorSect', 'actDirected', 'actUndirected', 'actorCounter'];   // v1.1.0: the bot's PLUSIF_CONDS (its source check below)
 
 /* v1.2.0: a word on two levels of the data. Dust Up [ani]'s fx.undodge ('This strike cannot be dodged') had no reader for a day: the word was
    read, but only at fx.ab.undodge (Aggressive Corpse). Each such word of a card a deck of ours holds names its two reads here, literally: a new
@@ -166,7 +169,7 @@ function judgeRow(e, famKeys, lvl, ctx){
   const R = ctx.readers || READERS, C = ctx.callers || PLUSIF_CALLERS;
   const played = playedBy(e, R);
   const vals = [];
-  for(const mo of modesAt(e, lvl)){
+  for(const mo of modesAt(e, lvl)){ if(mo.no) continue;   // a closed level (`no`: why the translation of the card file keeps it from the bots) is played by nobody: nothing of it is half done
     for(const k of famKeys){
       if(mo.fx[k] === undefined) continue;
       const rs = R[k];

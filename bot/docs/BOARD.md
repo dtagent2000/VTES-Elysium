@@ -1,38 +1,39 @@
-# BOARD — the open asks (23 Dec 2026, v0.7.4). A line is deleted when done; found work is added as a line (a card
+# BOARD — the open asks (24 Dec 2026, v0.7.5). A line is deleted when done; found work is added as a line (a card
 problem the sweep finds: an entry in `SWEEP-REGISTER.md`, D-135).
 
 Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. The owner orders the board; a round takes one line
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
-- **The bots read the card file** (`cards/`, `elysium-cards.json`): a kind of line at a time, first what lies in play; what today's readers do right stays
-  right (their rows and the V5 series before and after: that stands in for the old file written out of the new, part A §8). *Done when* the last key of
-  the old library that the file says is gone, and the old file with it.
-- **What the file says in words**: 405 lines on 322 cards (`rest` 204, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
-  word, or is ruled to stay a question to the player.
-- **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8). About half the card's
-  own line prepares; what the table does with it is a row's. *Done when* each is a row's case, on both sides.
+- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 242 that it could play only in part, 1,749 uses in tournament decks since 2015. And some
+  220 lines of vampires that have to happen and do not. *Done when* each is carried out, or ruled to stay.
+- **Nobody can save a bot**: with no pool left it is out before anybody could play Life Boon (61 decks). *Done when* it waits for it.
+- **What has no model**: the prisci's shared block, counters by name and owner, blood hunts, one action directed at several Methuselahs. *Done when* each has one, or its reason.
+- **The old library's hand entries** (297 cards, 90 vampires): the finders and planners read them beside the file. *Done when* the last key that the file says is gone, and the old file with it.
+- **What the file says in words**: 404 lines on 321 cards, 55 cards with a sentence in no line. *Done when* each has its word, or its ruling.
+- **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8).
+  *Done when* each is a row's case, on both sides.
 - **C's riders** (the sweep's, `specs/spec-card-sweep-2026-11-18.md` §11.10): the title family, the ledger's grade column, Hunting the Quarry. *Done when* each is
   built, or gone with the old library.
 
 ## With the next bot release (main's replies of 23 Dec, `client/docs/handoffs/REPLY-to-bot-2026-12-23-*.md`, and one of ours)
 - **A bot that is put out stays out** (*the seat*, §2): an `err` with the `code` `kicked` or `moved` is no dropped line, yet a bot of its own process
   dials again, five times. *Done when* a case holds it.
-- **A reduction between a modifier's two lines** (register 11.24): the one fault that v0.7.3's series left. *Done when* its case is green.
 - **Four points for `bot-gates.yml`** (*the gates*): a run started by hand answers for the pull request's own, the scan reads the last commit's
   message only, a changed base starts no run, the shared folder. *Done when* each is mended or ruled out.
 
 ## When main has shipped (its `client/docs/BOARD.md`; the register's braces)
 - **W39**, the two lines of an action that comes to nothing (handoff of 23 Dec): `uCa` and `caAt` named in `L12` once its canary has their examples; with
   **W19**, the rest of v0.7.0–v0.7.3 on its side, those handoffs to history.
-- **W28** and the rows after it (`{rule n}`): the parity test first (part B §5: `oust`, the seats, the titles' votes and `damage` are there and
-  equal), then a row a request, our copy deleted with it.
-- **W27**, the play event (D-151; `{event}`): one record per action (11.15, 11.17), our lines with their events, the readers of a person's cards. A
-  person's intercept term moves to our side of the counter in the same release as on theirs.
+- **W28** and the rows after it (`{rule n}`): `test-rules-parity.js` holds five; next `oust`, the seats, the titles' votes, `damage`; then a row a
+  request, our copy deleted with it.
+- **What is left of the play event** (`{event}`, ten entries): the strike with its `pair`, a No that the page says for a silent seat, a price that
+  somebody else pays. *Done when* main's event has them and the entries their cases.
+- **Client v2.7.5**: `born` on a card (a vampire that a card made). *Done when* it has its case.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
-- **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that
-  gets through, one block in thirteen is made by another body than the one that was weighed, and no bot blocks a recruit. *Done when* each has its prediction and a paired measure.
+- **The bots' judgement, by the last series and a match** (register 13.10, 13.14, 13.15, 13.18–13.24): they expect three times the bleed that
+  gets through, one block in thirteen is another body's than was weighed, no bot blocks a recruit or burns the Edge for a vote. *Done when* each has a paired measure.
 - **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
   the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
   each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-51.

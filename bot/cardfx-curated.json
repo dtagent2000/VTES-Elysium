@@ -441,11 +441,6 @@
    "t": [
     "action"
    ],
-   "req": {
-    "clan": [
-     "Follower of Set"
-    ]
-   },
    "costEdge": true,
    "dir": true,
    "modes": [
@@ -460,7 +455,7 @@
      "fx": {}
     }
    ],
-   "note": "v1.5.0 (17 July, fas B/C sweep): DELIBERATELY INERT curation -- a live-misplay guard, not a playbook. The auto tier gave this [ser D] poolDmg:2 / [SER D] poolDmg:3 with no costEdge: _bestPoolDmgActionFor would have played it WITHOUT the Edge (it is the cost: 'Burn the Edge to burn 2 pool from your prey') and, worse, ignored the rider 'Minions you control cannot bleed until the end of the turn' -- a self-restriction the engine cannot yet represent, so the bot would bleed right after in the same turn: a rules violation. costEdge:true (v1.5.0 auto also derives it now) + EMPTY mode fx = the card is never picked. Re-arm poolDmg here only when a bleed-lockout mechanism exists (backlog)."
+   "note": "v1.5.0 (17 July, fas B/C sweep): DELIBERATELY INERT curation -- a live-misplay guard, not a playbook. The auto tier gave this [ser D] poolDmg:2 / [SER D] poolDmg:3 with no costEdge: _bestPoolDmgActionFor would have played it WITHOUT the Edge (it is the cost: 'Burn the Edge to burn 2 pool from your prey') and, worse, ignored the rider 'Minions you control cannot bleed until the end of the turn' -- a self-restriction the engine cannot yet represent, so the bot would bleed right after in the same turn: a rules violation. costEdge:true (v1.5.0 auto also derives it now) + EMPTY mode fx = the card is never picked. Re-arm poolDmg here only when a bleed-lockout mechanism exists (backlog). 23 Dec 2026 (compiler v1.16.0, held against the card file): no clan is printed on it, in its text or in KRCG's record ('[ser] (D) Burn the Edge to burn 2 pool from your prey. ...'); the Discipline is inherited."
   },
   "Stunt Cycle": {
    "t": [
@@ -469,7 +464,8 @@
    "req": {
     "disc": [
      "pot"
-    ]
+    ],
+    "rangeLong": true
    },
    "modes": [
     {
@@ -489,7 +485,7 @@
      }
     }
    ],
-   "note": "Restlist aftermath (18 July): the auto tier double-failed here -- a PHANTOM [cel] mode born from the mid-text bracket in \"If the OPPOSING minion has Celerity [cel] ...\" (an opponent clause, tagged as ours, prevent:all on a scanned combat key), and the [POT] text \"4R damage\" missed the strike pattern so it inherited strike:3. Curated to the printed values; the phantom-at class (47 modes, born from discipline-name-plus-bracket prose) is documented in cardfx-v153-restlist-verification.md with the line-start splitter as the M2 candidate fix."
+   "note": "Restlist aftermath (18 July): the auto tier double-failed here -- a PHANTOM [cel] mode born from the mid-text bracket in \"If the OPPOSING minion has Celerity [cel] ...\" (an opponent clause, tagged as ours, prevent:all on a scanned combat key), and the [POT] text \"4R damage\" missed the strike pattern so it inherited strike:3. Curated to the printed values; the phantom-at class (47 modes, born from discipline-name-plus-bracket prose) is documented in cardfx-v153-restlist-verification.md with the line-start splitter as the M2 candidate fix. 23 Dec 2026 (compiler v1.16.0, held against the card file): req.rangeLong, 'Only usable at long range.' -- the requirement was on the pattern entry this one replaced."
   },
   "Soak": {
    "t": [
@@ -504,17 +500,19 @@
     {
      "at": "for",
      "fx": {
-      "prevent": 2
+      "prevent": 2,
+      "preventNonAggr": true
      }
     },
     {
      "at": "FOR",
      "fx": {
-      "prevent": 4
+      "prevent": 4,
+      "preventNonAggr": true
      }
     }
    ],
-   "note": "Grinder onboarding (18 July): the Wall of Filth pattern -- \"Prevent 2 NON-aggravated damage\" breaks the prevent regex on the middle word AND ghost-tags aggr via the direction-blind /aggravated/ match. Curated to the printed values; the non-aggravated restriction is unmodeled (auto-tolerant: the value is right in the common case, marginally generous against aggravated strikes)."
+   "note": "Grinder onboarding (18 July): the Wall of Filth pattern -- \"Prevent 2 NON-aggravated damage\" breaks the prevent regex on the middle word AND ghost-tags aggr via the direction-blind /aggravated/ match. Curated to the printed values; the non-aggravated restriction is unmodeled (auto-tolerant: the value is right in the common case, marginally generous against aggravated strikes). 23 Dec 2026 (compiler v1.16.0, held against the card file): preventNonAggr, 'Prevent 2 non-aggravated damage' / 'Prevent 4 non-aggravated damage' -- it stopped aggravated damage too."
   },
   "Hidden Strength": {
    "t": [
@@ -690,11 +688,14 @@
      "phase": "influence",
      "fx": {
       "bloodAdd": 1,
-      "bloodAddTo": "unc"
+      "bloodAddTo": "unc",
+      "bloodAddClan": [
+       "Tremere"
+      ]
      }
     }
    ],
-   "note": "The cheapest-win pick (19 July), predicted back at Dreams of the Sphinxs own delivery -- _considerLockIncome already reads this exact shape (lock+phase+bloodAdd+bloodAddTo:unc), so only phase/bloodAddTo needed curating (auto tier already had req.clan+bloodAdd:1 right). The ONE new wrinkle: unlike Dreams of the Sphinxs own bloodAdd (any uncontrolled vampire), this card requires the TARGET to also be the matching clan (Tremere) -- _considerLockIncome needed a clan-aware target filter added, since its existing scan had no clan check at all (Dreams of the Sphinx never needed one)."
+   "note": "The cheapest-win pick (19 July), predicted back at Dreams of the Sphinxs own delivery -- _considerLockIncome already reads this exact shape (lock+phase+bloodAdd+bloodAddTo:unc), so only phase/bloodAddTo needed curating (auto tier already had req.clan+bloodAdd:1 right). The ONE new wrinkle: unlike Dreams of the Sphinxs own bloodAdd (any uncontrolled vampire), this card requires the TARGET to also be the matching clan (Tremere) -- _considerLockIncome needed a clan-aware target filter added, since its existing scan had no clan check at all (Dreams of the Sphinx never needed one). 23 Dec 2026 (compiler v1.16.0, held against the card file): bloodAddClan, 'to add 1 blood to a Tremere in your uncontrolled region' -- the finder had the clan from the card's requirement."
   },
   "Academic Hunting Ground": {
    "t": [
@@ -1206,14 +1207,20 @@
      "at": "AUS",
      "fx": {
       "openHandPrey": true,
-      "persistent": true,
+      "persistent": true
+     }
+    },
+    {
+     "at": "AUS",
+     "dir": true,
+     "fx": {
       "burnCardAction": true,
       "burnBy": "any"
      }
     }
    ],
    "worth": "openhand",
-   "note": "R3 (24 July), and V5 library (22 Dec 2026, D-150). '+1 stealth action. [aus] (D) Look at your prey's hand and discard one card of your choice from it. [AUS] Put this card in play. Your prey plays with an open hand. Any minion can burn this card as a (D) action.' [AUS] carries no (D): prey and predator are both asked (the sweep register, 11.1). -- Before: R3 (24 July, elysium-bot-revelations-plan.md section 5). Header: +1 stealth action (actStealth, hybrid rule). [aus] (D): look at your prey's hand, discard one of your choice -- PRIVATE to the actor (revealHand to actor's seat), prey-locked, the ACTOR picks (bot: _pickForcedDiscard, the project owner's ladder v2); ruling LSJ 20100119: the actor does NOT see the replacement draw (handIntel models it as +1 unknown slot). [AUS]: put this card in play, prey plays with an OPEN hand (openHand grant to all, granter re-sends on change), burnable by any minion as a (D) action; NO (D) on this mode -- undirected, the open Block? model (the stock-branch shape). dir:'prey' is rules-locked targeting for both modes."
+   "note": "R3 (24 July), and V5 library (22 Dec 2026, D-150). '+1 stealth action. [aus] (D) Look at your prey's hand and discard one card of your choice from it. [AUS] Put this card in play. Your prey plays with an open hand. Any minion can burn this card as a (D) action.' [AUS] carries no (D): prey and predator are both asked (the sweep register, 11.1). -- Before: R3 (24 July, elysium-bot-revelations-plan.md section 5). Header: +1 stealth action (actStealth, hybrid rule). [aus] (D): look at your prey's hand, discard one of your choice -- PRIVATE to the actor (revealHand to actor's seat), prey-locked, the ACTOR picks (bot: _pickForcedDiscard, the project owner's ladder v2); ruling LSJ 20100119: the actor does NOT see the replacement draw (handIntel models it as +1 unknown slot). [AUS]: put this card in play, prey plays with an OPEN hand (openHand grant to all, granter re-sends on change), burnable by any minion as a (D) action; NO (D) on this mode -- undirected, the open Block? model (the stock-branch shape). dir:'prey' is rules-locked targeting for both modes. 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a mode of its own, a directed action (dir): 'Any minion can burn this card as a (D) action.'"
   },
   "Misdirection": {
    "t": [
@@ -1245,14 +1252,20 @@
     {
      "at": null,
      "fx": {
-      "noBlockMinion": true,
+      "noBlockMinion": true
+     }
+    },
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
       "burnCardAction": true,
       "burnBy": "other"
      }
     }
    ],
    "worth": "pentex",
-   "note": "M2 (25 July), and V5 library (22 Dec 2026, D-150). 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' burnBy other: another minion of mine frees the one it is on. -- Before: M2 (25 July, elysium-bot-tremere-plan.md). 5th-ed text: 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' Block-denial ONLY (the minion still acts). Consumer: the master loop's noBlockMinion branch -- target via _bestNeutralizeTarget WITHOUT needUnlocked (persistent effect: capacity+dom/aus rule, unlocked is just the 0.5 tiebreak). Unique guard (_uniqueInPlay) HOLDs when a copy is visible anywhere. Target-side: standing cannot-block compliance (the blocker picker skips the named vampire) + a leave-play watcher; the burn action is table-handled (bot-initiated burn = a v1.5 candidate). The noBlockMinion key serves the whole 14-card put-on cannot-block family."
+   "note": "M2 (25 July), and V5 library (22 Dec 2026, D-150). 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' burnBy other: another minion of mine frees the one it is on. -- Before: M2 (25 July, elysium-bot-tremere-plan.md). 5th-ed text: 'Unique. Put this card on a ready minion. This minion cannot block. Other minions can burn this card as a (D) action.' Block-denial ONLY (the minion still acts). Consumer: the master loop's noBlockMinion branch -- target via _bestNeutralizeTarget WITHOUT needUnlocked (persistent effect: capacity+dom/aus rule, unlocked is just the 0.5 tiebreak). Unique guard (_uniqueInPlay) HOLDs when a copy is visible anywhere. Target-side: standing cannot-block compliance (the blocker picker skips the named vampire) + a leave-play watcher; the burn action is table-handled (bot-initiated burn = a v1.5 candidate). The noBlockMinion key serves the whole 14-card put-on cannot-block family. 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a mode of its own, a directed action (dir): 'Other minions can burn this card as a (D) action.'"
   },
   "Magic of the Smith": {
    "t": [
@@ -1390,14 +1403,20 @@
      "at": null,
      "fx": {
       "actStealth": 1,
-      "preyBurnPerCopy": 1,
+      "preyBurnPerCopy": 1
+     }
+    },
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
       "burnCardAction": true,
       "burnBy": "any"
      }
     }
    ],
    "worth": "creeping",
-   "note": "N3 (25 July), and V5 library (22 Dec 2026, D-150). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' burnCardAction, worth: what a round of it takes from the owner's prey. -- Before: N3 (25 July). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' The STOCK/undirected template tables it persistent; at MY unlock the engine counts my ready copies and sends the frozen L12.creep line -- the NAMED prey complies (pool -= X). Burn-as-(D) = table-handled (the Pentex precedent)."
+   "note": "N3 (25 July), and V5 library (22 Dec 2026, D-150). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' burnCardAction, worth: what a round of it takes from the owner's prey. -- Before: N3 (25 July). '+1 stealth action. X is the number of copies of this card you control. Put this card in play. During your unlock phase, your prey burns 1 pool. Minions can burn this card as a (D) action.' The STOCK/undirected template tables it persistent; at MY unlock the engine counts my ready copies and sends the frozen L12.creep line -- the NAMED prey complies (pool -= X). Burn-as-(D) = table-handled (the Pentex precedent). 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a mode of its own, a directed action (dir): 'Minions can burn this card as a (D) action.'"
   },
   "Smiling Jack, The Anarch": {
    "t": [
@@ -1860,12 +1879,7 @@
      "phase": "master",
      "fx": {
       "bankIn": 1,
-      "bankClan": "Tremere",
-      "burnCardAction": true,
-      "burnBy": "any",
-      "burnStealthClan": {
-       "Malkavian": 1
-      }
+      "bankClan": "Tremere"
      }
     },
     {
@@ -1876,10 +1890,21 @@
       "bankOut": "unc",
       "bankClan": "Tremere"
      }
+    },
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
+      "burnCardAction": true,
+      "burnBy": "any",
+      "burnStealthClan": {
+       "Malkavian": 1
+      }
+     }
     }
    ],
    "worth": "bank",
-   "note": "R4 (16 Oct 2026), and V5 library (22 Dec 2026, D-150). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' -- Before: R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' The auto tier wrote a (D) stealth mode -- tabled for nothing. Now the bank: bankIn -- in my master phase one ready Tremere that can spare it (the Blood Doll rule, decide('income-drain'): its last blood, its reserve for the cards in hand, its hunt bar) moves 1 blood onto the card, only while a Tremere waits in my uncontrolled region; bankOut -- in my influence phase the card locks and every counter moves to the uncontrolled Tremere nearest to rising (_considerLockIncome('influence')). Not built: the burn action (any minion; nobody burns an opponent's location today)."
+   "note": "R4 (16 Oct 2026), and V5 library (22 Dec 2026, D-150). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' -- Before: R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Unique location. During your master phase, a Tremere you control can move 1 blood from themselves to this card. Lock during your influence phase to move all counters on this card to a Tremere in your uncontrolled region. Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.' The auto tier wrote a (D) stealth mode -- tabled for nothing. Now the bank: bankIn -- in my master phase one ready Tremere that can spare it (the Blood Doll rule, decide('income-drain'): its last blood, its reserve for the cards in hand, its hunt bar) moves 1 blood onto the card, only while a Tremere waits in my uncontrolled region; bankOut -- in my influence phase the card locks and every counter moves to the uncontrolled Tremere nearest to rising (_considerLockIncome('influence')). Not built: the burn action (any minion; nobody burns an opponent's location today). 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a mode of its own, a directed action (dir): 'Any minion can burn this card as a (D) action; Malkavians get +1 stealth during that action.'"
   },
   "Haven Uncovered": {
    "t": [
@@ -1890,7 +1915,13 @@
     {
      "at": null,
      "fx": {
-      "rushGrant": 1,
+      "rushGrant": 1
+     }
+    },
+    {
+     "at": null,
+     "dir": true,
+     "fx": {
       "burnCardAction": true,
       "burnBy": "host",
       "burnStealth": 1
@@ -1898,7 +1929,7 @@
     }
    ],
    "worth": "haven",
-   "note": "R4 (16 Oct 2026; the owner's decision 5: only on a vampire a rusher of mine would rush this turn), and V5 library (22 Dec 2026, D-150). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' burnBy host, burnStealth 1. -- Before: R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' The auto tier wrote fx.stealth and the bot tabled it on its OWN board (the play-test's F23). The project owner, 16 Oct (decision 5): held until the bot can rush through it, then put on an opponent's vampire. rushGrant = the +1 stealth of the granted rush: the master loop plays it only on the vampire my rush chooser would rush this turn (tabled on my board, the frozen line names owner and host -- Fame's placement), every observer records it, and _bestRushFor offers 'enter combat with the host' for each Haven on the table (no card from hand, the Haven stays, the host is not locked, the rusher is the acting minion). Not built: the host burning it as its own action."
+   "note": "R4 (16 Oct 2026; the owner's decision 5: only on a vampire a rusher of mine would rush this turn), and V5 library (22 Dec 2026, D-150). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' burnBy host, burnStealth 1. -- Before: R4 (16 Oct 2026, the play-test review's F23: the six masters of the V5 decks the auto tier had certified FULL while four did nothing). 'Put this card on a ready vampire. Minions can enter combat with this vampire as a +1 stealth (D) action. This vampire can burn this card as a +1 stealth (D) action.' The auto tier wrote fx.stealth and the bot tabled it on its OWN board (the play-test's F23). The project owner, 16 Oct (decision 5): held until the bot can rush through it, then put on an opponent's vampire. rushGrant = the +1 stealth of the granted rush: the master loop plays it only on the vampire my rush chooser would rush this turn (tabled on my board, the frozen line names owner and host -- Fame's placement), every observer records it, and _bestRushFor offers 'enter combat with the host' for each Haven on the table (no card from hand, the Haven stays, the host is not locked, the rusher is the acting minion). Not built: the host burning it as its own action. 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a mode of its own, a directed action (dir): 'This vampire can burn this card as a +1 stealth (D) action.'"
   },
   "Villein": {
    "t": [
@@ -2542,11 +2573,6 @@
    "modes": [
     {
      "at": null,
-     "drop": true
-    },
-    {
-     "at": null,
-     "add": true,
      "fx": {
       "rushGrant": 1,
       "rushBy": "chosen",
@@ -2555,7 +2581,7 @@
      }
     }
    ],
-   "note": "The Banu Haqim pilot (20 Nov 2026, spec-sweep-pilot §3.1 item 6; one of spec-card-sweep §4's six misreads; a merge, §4.4). KRCG: 'Unique contract. Trifle. Choose a ready Banu Haqim you control and put this card on a minion controlled by your prey. The chosen Banu Haqim can enter combat with the attached minion as a +1 stealth (D) action. If the attached minion is about to leave the ready region, you can burn this card to gain 3 pool.' The compiled mode (a directed +1 stealth gaining 3 pool: no play path reads it, and it gave the pool at play) is dropped; the added mode: rushGrant 1 (the granted rush's +1 stealth, Haven Uncovered's key), rushBy 'chosen' (only the chosen Banu Haqim may rush through it), hostOf 'prey' (a minion of my prey), poolOnHostLeave 3 (burn it for 3 pool when its host is about to leave the ready region). The clan requirement (Banu Haqim), unique, trifle and persistent stay the compiler's. Rulings: it can be burned for the pool when the host leaves because its controller is ousted [ANK 20180129-2]; the trifle's master phase action is gained even if it contests [RBK contested-cards]; the granted action counts as an action requiring a Banu Haqim [LSJ 20080604]. Register: rushGrant / rushBy / hostOf shared (the contracts), poolOnHostLeave unique."
+   "note": "The Banu Haqim pilot (20 Nov 2026, spec-sweep-pilot §3.1 item 6; one of spec-card-sweep §4's six misreads; a merge, §4.4). KRCG: 'Unique contract. Trifle. Choose a ready Banu Haqim you control and put this card on a minion controlled by your prey. The chosen Banu Haqim can enter combat with the attached minion as a +1 stealth (D) action. If the attached minion is about to leave the ready region, you can burn this card to gain 3 pool.' The mode: rushGrant 1 (the granted rush's +1 stealth, Haven Uncovered's key), rushBy 'chosen' (only the chosen Banu Haqim may rush through it), hostOf 'prey' (a minion of my prey), poolOnHostLeave 3 (burn it for 3 pool when its host is about to leave the ready region). The clan requirement (Banu Haqim), unique, trifle and persistent stay the compiler's. Rulings: it can be burned for the pool when the host leaves because its controller is ousted [ANK 20180129-2]; the trifle's master phase action is gained even if it contests [RBK contested-cards]; the granted action counts as an action requiring a Banu Haqim [LSJ 20080604]. Register: rushGrant / rushBy / hostOf shared (the contracts), poolOnHostLeave unique."
   },
   "Night Terrors": {
    "merge": true,
@@ -4030,391 +4056,6 @@
    ],
    "note": "V5 library (22 Dec 2026, D-150). 'Zombie with 2 life. 1 strength, 1 bleed. [obl] This ally can burn 1 life to prevent 1 damage to another copy of this ally you control in combat. This ally cannot have or use equipment. [OBL] As above, and during a bleed action, this ally can burn 1 life from another copy of this ally you control to get +1 bleed.' `ab` = the ally's own abilities (the engine's allies as minions); `body` is the compiler's."
   },
-  "Baltimore Purge": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "actStealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "selfClan": "Ravnos"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the action is at +1 stealth only if this vampire is Ravnos."
-  },
-  "Bloodwork": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "actStealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the Methuselah being bled controls a ready Sabbat vampire"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth holds only if the Methuselah bled controls a ready Sabbat vampire."
-  },
-  "Divine Sign": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "nec",
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 2
-       },
-       "if": {
-        "unread": "against the chosen minion only"
-       }
-      }
-     }
-    },
-    {
-     "at": "NEC",
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 2
-       },
-       "if": {
-        "unread": "against the chosen minion only"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +2 intercept holds only against the minion the action chose."
-  },
-  "Lock": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "actStealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the action is undirected: the card goes on a minion of your own"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth holds only when the action is undirected (a minion of your own)."
-  },
-  "No Secrets From the Magaji": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "when blocking a vampire"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only when blocking a vampire."
-  },
-  "Nosferatu Performance Art": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "actStealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the acting Nosferatu has a capacity above 5"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the action is at +1 stealth only for a Nosferatu of capacity above 5."
-  },
-  "Rampage": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "pot",
-     "fx": {
-      "actStealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the location burned is one you control"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [pot]: the +1 stealth holds only against a location you control."
-  },
-  "Songs of the Distant Vitae": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "QUI",
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "against the controller of a vampire who hunted successfully since your last turn"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [QUI]: the +1 bleed holds only against the controller of a vampire who hunted since your last turn."
-  },
-  "Bear-Baiting": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 2
-       },
-       "if": {
-        "unread": "the top crypt card is not younger than the blocker's, against the blocker's controller"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +2 bleed holds only when the crypt comparison puts the card on the acting anarch, against the blocker's controller."
-  },
-  "High Aye": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "actUndirected": true
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): +1 stealth, +2 when the action is undirected (plusIf actUndirected; C1 kept it unread)."
-  },
-  "Ministry": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "actorSect": "Sabbat"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): +2 intercept, +3 against a Sabbat acting vampire (plusIf actorSect; C1 kept it unread)."
-  },
-  "Mirror's Visage": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "CHI",
-     "fx": {
-      "stealth": 1,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "actUndirected": true
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): [CHI]: +1 stealth on a directed action, +2 on an undirected one (plusIf actUndirected; C1 kept it unread)."
-  },
-  "Sense the Sin": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "dai",
-     "fx": {
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "the acting minion has a corruption counter"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [dai]: +1 intercept, +2 against an acting minion with a corruption counter."
-  },
-  "Anarch Manifesto, An": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "an anarch bearer, on actions that require an anarch"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth holds only on actions that require an anarch."
-  },
-  "Asanbonsam Ghoul": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "against directed actions"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only against directed actions."
-  },
-  "Canopic Jar": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "ser",
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "against the minion chosen when equipped"
-       }
-      }
-     }
-    },
-    {
-     "at": "SER",
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "against the minion chosen when equipped"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only against the minion chosen when it was equipped."
-  },
-  "Carlton Van Wyk": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "against vampires"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only against vampires."
-  },
-  "Communal Haven: Temple": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "your Sabbat vampires, against actions directed at your Sabbat vampires"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only against actions directed at your own Sabbat vampires."
-  },
   "Corpse Balloon": {
    "merge": true,
    "modes": [
@@ -4434,523 +4075,6 @@
     }
    ],
    "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): [VIC]: the employer's +1 intercept holds only during directed actions (plusIf actDirected; C1 kept it unread)."
-  },
-  "Giuseppe, Gravedigger": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "on actions that require Necromancy"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth holds only on actions that require Necromancy."
-  },
-  "Guinea-Bissau Carnival": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": "X"
-       },
-       "if": {
-        "unread": "a Laibon on a hunt action; X is that Laibon's Aye"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +X stealth holds only for a Laibon hunting, X its Aye."
-  },
-  "Hexaped": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1,
-        "stealth": 1
-       },
-       "if": {
-        "unread": "the recruiter, bleeding a Methuselah who holds the link counter"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 bleed and +1 stealth go to its recruiter, bleeding the Methuselah who holds the link counter."
-  },
-  "Illuminate": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "when blocking a monster"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only when blocking a monster."
-  },
-  "Marijava Ghoul": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "on actions that require Presence"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth holds only on actions that require Presence."
-  },
-  "Mithraic Cultist": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "during actions directed at Mithras or a card or member of his cult"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only against actions directed at Mithras or his cult."
-  },
-  "Pallid": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "played out of turn against a vampire with no Aye, or a zombie ally"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept is its out-of-turn use against a vampire with no Aye or a zombie; the -1 stealth it puts on a Laibon is not modelled."
-  },
-  "Phased Motion Detector": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "obt",
-     "drop": true
-    },
-    {
-     "add": true,
-     "at": null,
-     "fx": {
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "once per action, when an action modifier requiring Chimerstry, Obfuscate or Obtenebration is played"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept is no [obt] level: it holds once per action, when such an action modifier is played."
-  },
-  "Priestess of Sekhmet": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "against a prey who controls a ready Camarilla vampire"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 bleed holds only against a prey who controls a ready Camarilla vampire."
-  },
-  "Samuel Haight": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "on his own bleed action, once per action, by burning 1 life"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): his printed bleed is 0; the +1 is a once-per-action bonus he pays with 1 life on his own bleed."
-  },
-  "Special Report": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "paid with 1 pool, once per action"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept costs 1 pool, once per action."
-  },
-  "Sunset Strip, Hollywood": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "lock it: every vampire, on hunt actions, until your next unlock phase"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): locked, it gives every vampire +1 stealth on hunt actions only."
-  },
-  "The Ancestor's Talisman": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "during actions that require Dominate or Presence"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept holds only during actions that require Dominate or Presence."
-  },
-  "The Unmasking": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "allies only, against vampires"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept goes to allies only, against vampires."
-  },
-  "Tremere Convocation": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "a Tremere, on actions that require Thaumaturgy"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth holds only for a Tremere on actions that require Thaumaturgy; [THA] adds none."
-  },
-  "Watchtower: The Wolves Feed": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "Black Hand vampires"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth goes to Black Hand vampires only."
-  },
-  "Achilles' Heel": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "Blood Brothers of the chosen circle, against the host's controller, while the host is in torpor"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 bleed holds only for the chosen circle's Blood Brothers against the torpid host's controller."
-  },
-  "Unlicensed Taxicab": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "actStealth": 2,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "the bearer, on hunt, recruit and employ actions"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the equip action is at 2 stealth in all (an equip's +1, R-14, and the card's additional +1); the bearer's +1 holds only on hunt, recruit and employ actions."
-  },
-  "Charnas the Imp": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the target minion is controlled by another Methuselah"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth is the employ action's own, only when the target minion is another Methuselah's."
-  },
-  "Ilomba": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the target minion is controlled by another Methuselah"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth is the employ action's own, only when the target minion is another Methuselah's."
-  },
-  "Swarm": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the target minion is controlled by another Methuselah"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth is the employ action's own, only when the target minion is another Methuselah's."
-  },
-  "Bloodstone": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "actStealth": 1
-       },
-       "if": {
-        "unread": "the minion it is put on is controlled by another Methuselah"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth is the equip action's own, only on another Methuselah's minion; the +2 intercept (against its bearer) is not modelled."
-  },
-  "Charigger, The Axe": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": "X",
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "on hunt actions"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the bleed bonus is one per soul counter (X); the +1 stealth holds only on hunt actions."
-  },
-  "Inevitability of the Void": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "AUS+NEC",
-     "fx": {
-      "bleed": "X"
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [AUS][NEC]: +1 bleed for every 10 cards in the target's ash heap (X)."
-  },
-  "Unleash the Hounds": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "VIS",
-     "fx": {
-      "bleed": "X"
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [VIS]: +1 bleed for each ready vampire of the enslaving clan you control (X)."
-  },
-  "Blessings of the Loa": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": "X"
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the bleed bonus is a count of the prey's torpid vampires (X), for a Samedi of capacity 4 or more."
-  },
-  "Cãoera": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": "X"
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the bleed bonus is one per life above 2 (X)."
   },
   "Under Siege": {
    "t": [
@@ -4997,210 +4121,6 @@
    ],
    "note": "V5 library (22 Dec 2026, D-150). 'Unique. The bearer gets -2 stealth during bleed actions. This vampire can bleed as a (D) action that costs 1 blood; this action gets +3 bleed if the target Methuselah controls no ready unlocked minions.' gear = what the equipment does, worth = the price's name (V5_GEAR)."
   },
-  "Shell Break": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 bleed and +1 intercept belong to the wraith retainer that comes later, not to this action."
-  },
-  "Soul Painting": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "aus",
-     "drop": true
-    },
-    {
-     "at": "AUS+PRE",
-     "fx": {
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept goes to the minions blocking the bearer, a cost to the bearer; the card needs Auspex and Presence together."
-  },
-  "The Portrait": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 bleed belongs to the follow-up bleed a revealed crypt card of cost 7 to 10 allows, not to this action."
-  },
-  "Dogged Pursuit": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "ANI",
-     "fx": {
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [ANI]: the +1 intercept is a later burn by the minion carrying the card, not this reaction's."
-  },
-  "Pulled Fangs": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth belongs to the two actions that burn it (granted), not to this card."
-  },
-  "Sins of the Cauchemar": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "AUS",
-     "fx": {
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [AUS]: the +1 intercept lasts against the bearer's bleeds on you; it is not this reaction's."
-  },
-  "Taking the Skin: Minion": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "abo",
-     "fx": {
-      "bleed": null,
-      "stealth": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 bleed and +1 stealth are lasting bonuses on the bearer's bleeds, not this play's (not modelled)."
-  },
-  "Unholy Penance": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "PRE",
-     "fx": {
-      "bleed": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [PRE]: the +1 bleed is against the controller of the minion carrying the card, after combat (not modelled)."
-  },
-  "Dream World": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "PRE",
-     "fx": {
-      "bleed": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [PRE]: the +1 bleed lasts for your minions this turn, not this action's (not modelled)."
-  },
-  "Psychic Veil": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "obf",
-     "fx": {
-      "actStealth": null
-     }
-    },
-    {
-     "at": "OBF",
-     "fx": {
-      "actStealth": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the card prints no stealth for this action; the turn-long +1 on your later actions is not modelled."
-  },
-  "Guard Duty": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 intercept belongs to the granted block, paid and conditional (not modelled)."
-  },
-  "Marked Territory": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +2 intercept belongs to its later burn, against actions directed at you (not modelled)."
-  },
-  "Defender of the Haven": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +2 intercept is the slave Gargoyle's lasting bonus against directed actions (not modelled)."
-  },
-  "Strained Vitae Supply": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the card takes away the hunt's +1 stealth; it gives none (not modelled)."
-  },
-  "Hidden Pathways": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "obf",
-     "fx": {
-      "actStealth": null
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [obf] prints no stealth for this action; [OBF] is a +1 stealth action."
-  },
-  "Scarlet Lore": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "MYT",
-     "fx": {
-      "actStealth": 2
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [MYT]: +1 stealth action with an additional +1: 2."
-  },
   "Blithe Acceptance": {
    "merge": true,
    "modes": [
@@ -5224,27 +4144,6 @@
     }
    ],
    "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): the +1 stealth is the bearer's after the card is put on it, not this action's."
-  },
-  "Speak with Spirits": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "SPI",
-     "drop": true
-    },
-    {
-     "at": "SPI",
-     "add": true,
-     "use": "react",
-     "when": "lockedBlock",
-     "fx": {
-      "unlock": true,
-      "interceptPaid": 1,
-      "interceptPaidBlood": 1
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): [SPI]: \"Only usable by a locked vampire. This vampire unlocks and attempts to block. Once this action, this vampire can burn 1 blood to get +1 intercept.\" -- the locked-block route (when lockedBlock, as Eyes of the Wild), its paid +1 once per action."
   },
   "The Rumor Mill, Tabloid Newspaper": {
    "merge": true,
@@ -5278,90 +4177,6 @@
     }
    ],
    "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): two uses: +1 intercept to a minion a directed action targets, or a dodge in combat."
-  },
-  "Psalm of the Damned": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "pre",
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "paid with 1 pool"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): [pre]: the +1 bleed costs 1 pool."
-  },
-  "Pentex™ Loves You!": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 1
-       },
-       "if": {
-        "unread": "the chosen Sabbat vampire pays 1 blood, once during the action"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1 (27 Nov 2026, the V5 sweep's first family against zero-vtes: stealth, intercept, bleed): locked, it lets the chosen Sabbat vampire buy +1 bleed for 1 blood, once during the action."
-  },
-  "Polaris Coach": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "stealth": null,
-      "plusIf": {
-       "add": {
-        "stealth": 1
-       },
-       "if": {
-        "unread": "the bearer burns a counter from the Coach (a blood moved from it at each unlock phase), while acting"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +1 stealth is bought with a counter of the Coach's, not free."
-  },
-  "Changeling Skin Mask": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "OBF",
-     "drop": true
-    },
-    {
-     "at": null,
-     "add": true,
-     "fx": {
-      "plusIf": {
-       "add": {
-        "intercept": 2
-       },
-       "if": {
-        "unread": "the bearer burns the mask, for the current action"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +2 intercept is a one-shot bought by burning the mask, at no level; the superior Obfuscate the mask gives its bearer is not modelled."
   },
   "Gifts From Hereafter": {
    "t": [
@@ -5405,46 +4220,6 @@
     }
    ],
    "note": "V5 library (22 Dec 2026, D-150). 'Only usable by a ready unlocked vampire other than the acting wraith or zombie ally. [dom] or [obl] The acting ally gets +1 bleed (limited). [DOM] or [OBL] As above, and after action resolution, this vampire can burn 1 blood to unlock the acting ally.' Played by another vampire of mine on a wraith's or zombie's bleed (allyPump), never by the acting minion."
-  },
-  "Revelation of Desire": {
-   "merge": true,
-   "modes": [
-    {
-     "at": "SER",
-     "fx": {
-      "bleed": null,
-      "plusIf": {
-       "add": {
-        "bleed": 3
-       },
-       "if": {
-        "unread": "burn 1 of your corruption counters from a minion controlled by the target Methuselah"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): [SER]: the +3 bleed is bought with a corruption counter, not free."
-  },
-  "WMRH Talk Radio": {
-   "merge": true,
-   "modes": [
-    {
-     "at": null,
-     "fx": {
-      "intercept": null,
-      "plusIf": {
-       "add": {
-        "intercept": 1
-       },
-       "if": {
-        "unread": "lock it; burn 1 pool after resolution if that minion does not block the action"
-       }
-      }
-     }
-    }
-   ],
-   "note": "C1b (27 Nov 2026, the family's second pass, the agreeing rows' sample and the fidelity pass of the 13 other V5 decks): the +1 intercept costs 1 pool when that minion does not block."
   },
   "Heart of the City": {
    "t": [
@@ -6118,7 +4893,7 @@
      "fx": {
       "ab": {
        "burnReduce": 3,
-       "worth": 1.0,
+       "worth": 1,
        "keep": 1.2
       }
      }
@@ -6428,6 +5203,7 @@
     },
     {
      "at": null,
+     "dir": true,
      "fx": {
       "burnCardAction": true,
       "burnBy": "vampire",
@@ -6435,7 +5211,7 @@
      }
     }
    ],
-   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Requires an Anarch. Unique. Put this card in play with 1 counter. During your unlock phase, add 1 counter to this card. During each other Methuselah's unlock phase, that Methuselah burns X pool and/or cards at random from their hand, where X is the number of counters on this card. Vampires can burn this card as a (D) action that costs 1 pool.' Each seat bills itself (D-120)."
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Requires an Anarch. Unique. Put this card in play with 1 counter. During your unlock phase, add 1 counter to this card. During each other Methuselah's unlock phase, that Methuselah burns X pool and/or cards at random from their hand, where X is the number of counters on this card. Vampires can burn this card as a (D) action that costs 1 pool.' Each seat bills itself (D-120). 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a directed action (dir): 'Vampires can burn this card as a (D) action that costs 1 pool.'"
   },
   "Augury of Doom": {
    "t": [
@@ -6511,13 +5287,14 @@
     },
     {
      "at": null,
+     "dir": true,
      "fx": {
       "burnCardAction": true,
       "burnBy": "vampire"
      }
     }
    ],
-   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 1 counter. Hecata you control can add 1 counter to this card as a +1 stealth action. During your unlock phase, you can burn this card to move a vampire controlled by your predator or prey with capacity less than X to their owner's uncontrolled region, where X is the number of counters on this card. Vampires can burn this card as a (D) action.'"
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 1 counter. Hecata you control can add 1 counter to this card as a +1 stealth action. During your unlock phase, you can burn this card to move a vampire controlled by your predator or prey with capacity less than X to their owner's uncontrolled region, where X is the number of counters on this card. Vampires can burn this card as a (D) action.' 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a directed action (dir): 'Vampires can burn this card as a (D) action.'"
   },
   "The Gate of Acheron": {
    "t": [
@@ -6554,13 +5331,14 @@
     },
     {
      "at": null,
+     "dir": true,
      "fx": {
       "burnCardAction": true,
       "burnBy": "vampire"
      }
     }
    ],
-   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 1 counter. During your unlock phase, add 1 counter to this card. During your prey's unlock phase, for each counter on this card, they burn 1 pool or remove a library card at random in their ash heap from the game. Hecata you control with capacity 4 or more can add 1 counter to this card as a +1 stealth action. Vampires can burn this card as a (D) action.'"
+   "note": "V5 library (22 Dec 2026, D-150). '+1 stealth action. Unique. Put this card in play with 1 counter. During your unlock phase, add 1 counter to this card. During your prey's unlock phase, for each counter on this card, they burn 1 pool or remove a library card at random in their ash heap from the game. Hecata you control with capacity 4 or more can add 1 counter to this card as a +1 stealth action. Vampires can burn this card as a (D) action.' 23 Dec 2026 (compiler v1.16.0, held against the card file): the burn is a directed action (dir): 'Vampires can burn this card as a (D) action.'"
   },
   "Mind Numb": {
    "t": [
@@ -7275,6 +6053,7 @@
      }
     }
    ],
+   "oncePerVampire": true,
    "note": "V5 library (22 Dec 2026, D-150). '(D) Enter combat with a vampire; at the end of that combat, if the opposing vampire is not ready, you can put this card on this acting vampire. This vampire gets +1 bleed. A vampire can have only one Pillars Fall.'"
   },
   "Break the Bonds": {
@@ -8071,6 +6850,8 @@
     {
      "at": "OBF",
      "fx": {
+      "maneuver": true,
+      "maneuverTo": "close",
       "maneuverAgain": {
        "pay": 1,
        "to": "close"
@@ -8080,6 +6861,8 @@
     {
      "at": "THA",
      "fx": {
+      "maneuver": true,
+      "maneuverTo": "close",
       "maneuverAgain": {
        "pay": 1,
        "to": "close"
@@ -8087,7 +6870,7 @@
      }
     }
    ],
-   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obf] or [tha] Maneuver, only usable to get to close range. [OBF] or [THA] As above, and once this round, this vampire can burn 1 blood to get 1 additional maneuver, only usable to get to close range.'"
+   "note": "V5 library, the text audit (22 Dec 2026, D-150). '[obf] or [tha] Maneuver, only usable to get to close range. [OBF] or [THA] As above, and once this round, this vampire can burn 1 blood to get 1 additional maneuver, only usable to get to close range.' 23 Dec 2026 (compiler v1.16.0, held against the card file): 'As above' is said here too: the card file holds the superior's maneuver open."
   },
   "Cloak the Gathering": {
    "t": [
@@ -8255,6 +7038,7 @@
      }
     }
    ],
+   "oncePerVampire": true,
    "note": "V5 library, the text audit (22 Dec 2026, D-150). '[for] or [pre] +1 bleed (limited). [FOR] or [PRE] As above, and if the bleed is successful (for 1 or more), you can put this card on this vampire after action resolution. This vampire can burn this card during a bleed action they perform to have a block attempt fail ... A vampire can have only one Fever Pitch.' ifBled.keepCancel (_v5AfterBleed, _v5KeptCancel)."
   },
   "Instinctive Reaction": {
@@ -8579,20 +7363,6 @@
    ],
    "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Animal with 1 life. [ani] The employer gets +1 intercept. [ANI] As above, but Raven Spy has 2 life.'"
   },
-  "Lost in Crowds": {
-   "merge": true,
-   "notWith": [
-    "Into Thin Air"
-   ],
-   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Lost in Crowds and Into Thin Air cannot both be played during the same action.' notWith (_v5NotWith)."
-  },
-  "Into Thin Air": {
-   "merge": true,
-   "notWith": [
-    "Lost in Crowds"
-   ],
-   "note": "V5 library, the text audit (22 Dec 2026, D-150). 'Into Thin Air and <Lost in Crowds> cannot both be played on the same action.' notWith (_v5NotWith)."
-  },
   "Galaric's Legacy": {
    "merge": true,
    "makesAnarch": true,
@@ -8612,6 +7382,17 @@
    "merge": true,
    "makesAnarch": true,
    "note": "V5 library, the text audit (22 Dec 2026, D-150). Makes a vampire Anarch: Powerbase: Los Angeles counts its discard."
+  },
+  "Open Dossier": {
+   "merge": true,
+   "modes": [
+    {
+     "at": null,
+     "no": "req a contract on the acting minion",
+     "fx": {}
+    }
+   ],
+   "note": "Rules: 'Only usable by a vampire who has been chosen for a contract on the acting minion' is in no line of the card file (23 Dec 2026), and the bots play no contracts: closed until the file says it."
   }
  },
  "crypt": {

@@ -423,6 +423,79 @@ Current yield (12 July 2026): **2364 lib entries, 1461 with fx (62 %) · 1785 cr
 sit near the top of pattern coverage; Masters and Politicals are the long tail where
 prose dominates (economy engines, referendum bodies) and curation earns its keep.
 
+### 5b. The library from the card file (compiler v1.16.0, 23 December 2026)
+`cardfx-file.js` writes every library entry that nobody wrote by hand out of the shared card file (`elysium-cards.json`,
+`planning/SPEC-A-cards.md`); the pattern reading above is what is left when the file is missing. An entry carries `src: 'hand'` or
+`'file'`. The hand entries are laid over what it makes, as they were over the patterns, and the two are held against each other key by
+key (`node cardfx-file.js --compare`, a check of `test-cardfx.js`): where both speak no fact differs, and what stands in the entry alone is what a finder of ours
+reads and the file has no key for.
+
+**What it keeps.** A fact the file is not sure of (`ask`), a sentence it has no words for (`rest`), a condition in the card's own words
+and an effect with a key that no row asks about are never taken as known, and never dropped in silence either. The mode is written, so
+that a reader of what somebody else plays still sees its numbers, and it says why no finder of ours may play it.
+
+| Mark on a mode | What it says |
+|---|---|
+| `no: '<why>'` | closed to our own play (`_modeUsableBy`); `--report` counts them. A hand layer may write one too |
+| `if: [ … ]` | conditions in the file's form that no finder has a word for: judged on the table when the card is weighed (`_ipIfOk`, `RULES.inplay.judge`); what it cannot tell is no |
+| `l` | on a card in play: the number of the line (or numbers) this mode says. The reader of cards in play leaves those lines alone |
+| `stays` | the card does not go to the ash heap: `true` on its player (Under My Skin), `'play'` on the table (Loup) |
+| `req.beforeRange`, `req.words` | played before range is determined; a trait the minion needs ("Requires an infernal vampire", flight) |
+| `unlimited` | this level does not count against the limit of its card (Power of One [pot]) |
+| `pressOpt: 'round'`, `pressDir` | a press that comes with a strike, a dodge or a maneuver, and which way it may go; `press: true` is a card of the press step, or the press of a prevention |
+
+Other keys it brought: `bleedMax`, `actTerms`, `annTerms` (`titled`, `allies`, `alliesBut`), `blockGrant.noLock`, `ifBlockedGrant.ce`,
+`wakeOwed` (a wake with a price for who does not block), `before: { op: 'conceal' }` (a weapon put on before range), `fightAgain` (a second
+combat is queued), `rushTo: 'weak'` (Harass), and of an ally `ab.etbAsh`, `ab.etbBurn`, `ab.haste`, `ab.strLife`; `strikeFx` from a strike that
+burns or sends to torpor (Coma, Entombment), `votesX` (votes for blood: Awe), `cancelMaster: 'beside'` with `cancelMasterMpa` (Wash: a master of the
+predator's or the prey's, whose action comes back), and of a referendum `ref.fx.titleCard` with `titleOf` (who may take the title it gives),
+`burnByRef` with `burnRefBy` (a card in play that a referendum burns, and who may call it); `ifBled` with `unlock` (Illegalism [cel]), `pool`, `blood` and `draw`
+(Social Charm, Legal Manipulations [PRE]); `icpVs` with `one` and `pay` (an effect with a price of its own inside the line: Into Thin Air), `strengthGrant`,
+`rushNot` (whom a rush may not be aimed at), `strikeFx.first` (first strike: Donnybrook), `plusIf.if.actorCounter`, `preventNonAggr`, `annTerms` with `pick` (whom the terms are said of); of a strike: combat ends, once
+the combat is over, `afterEnds.dmg` (Riposte) and `continueBlocked` for any card whose blocked action goes on: `except` the kinds of action it leaves out
+(Shadow Body [OBT]: a bleed, a referendum), `many` where the card has no limit for each action.
+Direction: `dir: 'aim'` in the file hangs on whose the target is; we aim what does its target good at our own, anything else at theirs. On a line of a
+card in play without a target of its own it hangs on who controls the card: burning somebody else's is directed at them [LSJ 19990812].
+
+**What it need not keep** is taken out in one place for both readers (`ipNorm`): what a strike does to the opponent falls with a dodge (`dodged: false`:
+our riders wait for the hit), and the part of a price that the text asks for (`price.fixed`) is one that nothing here makes cheaper.
+**What may be left out** is a rule and no list. A part that nobody here carries out closes its mode (`no`), unless it is the player's to leave: the text says
+'can' or 'may' there (`opt`), or it is a maneuver, a press or an additional strike of one's own. A card is played as it is written or not at all.
+**How often, and what has to be so** (`lim`, `there`) is asked in one place for a card of any kind (`_ipMay`): a limit of one level binds that level, one of the card
+all of them; a minion, a Methuselah or everybody has it, for an action, a combat, a turn or the game; a card that was canceled has been played [ANK 20190104].
+
+### 5c. The cards on the table (the block `IP` of `elysium-bot.js`)
+What a card in play gives, forbids, owes and offers is asked of `RULES.inplay` (`elysium-rules.js`, a read-only copy of the client half's),
+which the helpers people use ask as well: there is no second reader of `use` / `then` / `holds`. The bot lays its boards out as that
+section wants a table (`_ipTab`), with the card's lines from the file (`ipRecord`). Left out are the lines of a card with an entry by hand, those a mode
+has taken (`l`), those with `rest` or `ask`, and those with words or keys nobody here knows: nothing is counted twice, nothing is guessed.
+
+| Asked where | What |
+|---|---|
+| `_ipN`, `_ipNot`, `_ipCardNo`, `_ipAs`, `_ipLevels` | what holds: a number, a ban (on doing something, on cards and equipment, with its exception), a sect or trait, a level |
+| `_ipCostOf`, `_ipPoolPaid`, `_ipOnTax`, `_ipFee`, `_ipRescue` | prices: of a card whoever plays it, of a master on a minion, of an action, of a rescue. `n` is the change and `pay` its unit |
+| `_ipDue(moment)` | what falls due: each phase, the end of the turn, an action that is blocked (`blocked`), has succeeded (`resolve`) or is over (`after`), a referendum, a card or minion that goes (`leave`), an oust, a state of the table (`any`). Another Methuselah's action is followed to its end (`_ipSee`, `_ipTheirsOver`). Each bot does what falls on itself; blood that moves between two is done by halves |
+| `_ipArmor`, `_ipBite`, `_ipBleedMax` | what holds of damage and of a bleed: an immunity, less of each strike, what the other side takes in every round, a ceiling |
+| `_ipLeaves`, `_ipComeback`, `_ipRehome` | what a card's going makes of it: back into the library, on to the uncontrolled region, on to a minion of its new controller |
+| `_ipTallied`, `_ipYields`, `_ipDoubles`, `_ipMuted` | who has voted how, once tallied; a title that must be yielded, votes that are doubled, a retainer that has lost its abilities |
+| `_ipShielded` | who cannot be the target of an action (Secure Haven), or of one card; asked by every finder that aims |
+| `_ipUses` … `_ipPhaseUses`, `_ipStealthUses`, `_ipInterceptUses`, `_ipBleedUse`, `_ipVoteUses`, `_ipGrant`, `_ipStrike` | what may be used, weighed by the finder of that moment |
+| `_ipActUses`, `_ipActs`, `_ipBurnCands`, `_ipRushFor` | the actions a card in play offers; the target's bot reads the same line of the file and complies |
+| `_ipHandLines`, `_ipHandPlan`, `_ipAfterCards`, `_ipEvent` | a card of the hand that no finder plays and whose lines say all it does: an action, a master, an event, a modifier for the time after an action. An X that is paid is weighed at each size; an unlock at the end of the turn is noted (`_ipDueOwn`), an effect at any other moment keeps the line closed (`ipComes`) |
+| `ipKnow`, `ipOdd`, `ipMute`, `ipLeft` | what this file answers itself, the words nobody here knows, the conditions and measures nobody can answer, and why a line in play is carried out by nobody |
+
+**A card that stays in play is played whole.** Each `then` and `holds` line of it has to be somebody's here (`ipLeft`; `ipIdle` names the few that ask nothing of
+anybody); with one that is nobody's the card is kept in the hand (`no` of its play lines, `ipRecord`). `use` lines are their player's to leave.
+
+**The count is proven.** `node test-lines.js` sees every line that `gen-line-count.js` counts word for word act on tables made for it, with the other half of an action
+at another Methuselah; one that never does stands in `tests/lines-unseen.json` with its reason. What it cannot see is whether a moment is raised in a game, and
+whether a number is asked where it is paid: each moment and each kind of price has its case in the bench (`tests/v5-cases-whole.js`).
+
+What a card is worth where it will lie is a prior a line (`_ipLineWorth`, `_ipStayWorth`). A choice whose worth nobody has thought about is not taken:
+`node cardfx-file.js --left` and `--report` name what is closed and why, and `node gen-line-count.js` counts the whole file line by line off the
+same tables (`LINES`): acted on by hand, by a finder, word for word, only put in play, or left alone with the reason. A word nobody here knows is a line
+left alone, never one taken as so: whoever adds a place for a line adds its word to `IP_PLACE`.
+
 ## 6. Honest limits (read before trusting a tag)
 
 - **Conditions are ignored.** "If the bleed is successful, …" tags the effect
