@@ -11940,7 +11940,7 @@ function undoStuck(s){                                                 // why th
   const moved=AVR_CMB_KEYS.concat(['a','b','ph']).filter(k=>m.avr[k]!==j.avr[k]); return moved.length && (avr.rd!==j.avr.rd || avr.ph!==j.avr.ph || moved.some(k=>avr[k]!==j.avr[k])) ? on : '';
 }
 function undoLive(s){ const a=stgAct(); return !!(a && a.step==='fight' && avr.mode==='combat' && s.m && s.m.n===a.n); }
-function undoEarlier(s, a){ const b=stg.began, i=b && b.n===a.n && b.top ? undoStack.indexOf(b.top) : -1; return i>=0 && undoStack.indexOf(s)<=i; }      // was this step made before the combat, or the vote, that is under way?
+function undoEarlier(s, a){ const b=stg.began, i=b && b.n===a.n && b.top ? undoStack.indexOf(b.top) : -1; return i>=0 && undoStack.indexOf(s)<=i && !(s.j||{}).owes; }   // owes: a card of the hand that was its price: taken back it is owed again, so that step goes alone      // was this step made before the combat, or the vote, that is under way?
 function undoWhole(){                                                 // v2.6.199: would this press take back a whole action that the others are in the middle of? -> its step
   const s=undoTop(), a=stgAct(); return s && a && a.by===stgMe() && (a.step==='fight' || a.step==='vote') && ((s.j && s.j.act===a.n) || undoEarlier(s, a)) && stgT().live.length>1 ? s : null;      // v2.7.12: or a step that lies before the combat or the vote, the price of the action among them: it would go back alone, and the combat stand
 }
@@ -15280,7 +15280,7 @@ function awardBountyHot(oustSeat, opts){                      // hotseat: credit
   { const q=net.roster[idx]; net.roster.forEach(x=>{ if((x.vpLast|0)!==q.seat || !hotSame(x, q, opts.host)) return; x.vpLast=0; q.vp=Math.max(0, (q.vp||0)-1); log('<b>'+escapeHtml(q.name)+'</b> was not the last one remaining: the same event ousted them both. 1 VP less.', true); }); }   // v2.6.197
   let pr=opts.pred ? net.roster.find(q=>q.seat===opts.pred) : hotOustPred(idx, opts.host), broke=false;   // opts.pred: the bridge has settled it for a bot
   net.roster[idx].outAlone=hotAlone(net.roster[idx], opts.host); net.roster[idx].outBy=pr ? pr.seat : 0;
-  if(!pr){ log('No predator remaining to claim the bounty.'); return; }
+  if(!pr){ log('No predator remaining to claim the bounty.'); return 0; }
   if(pr.out){ broke=true;                                       // v2.6.197: ousted by the same event -- the VP, not the 6 pool
   } else if(stgBroke(pr.seat)){ broke=true;                      // v2.6.193: out of pool at the same moment -- the VP, not the 6 pool
   } else if(hotBotSeat(pr.seat)){                                    // v2.6.122: a bot seat's blob is a placeholder nobody reads -- the bot never received its 6 pool (bot-project spec, item 3). opts.botTold: the bridge's own `bounty` case has already sent it
@@ -15294,7 +15294,7 @@ function awardBountyHot(oustSeat, opts){                      // hotseat: credit
   pr.vp=Math.min(10,(pr.vp||0)+1);
   net.roster[idx].vpSeat=pr.seat;                            // cli-2.6.164: remembered, as srv-2.6.48 does, so an un-oust takes back exactly this VP
   log('Bounty: <b>'+escapeHtml(pr.name)+'</b> (predator) claims '+(broke ? '<b>+1 VP</b>, and no pool: out at the same moment' : '<b>+6 pool</b> and <b>+1 VP</b>')+' (now 🏆'+fmtVp(pr.vp)+').', true);
-  awardLastHot(net.roster[idx]);
+  awardLastHot(net.roster[idx]); return broke ? 0 : pr.seat;
 }
 function awardLastHot(pl, back){                              // v2.6.193 = srv payLast: remembered on the oust that left one seat in the game, so an un-oust takes it back. back: that one has just been returned to the game -- its pool still says 0
   pl.vpLast=0; const L=(net.roster||[]).filter(q=>!q.out); if(L.length!==1 || net.roster.length<2 || (!back && stgBroke(L[0].seat))) return;   // v2.6.197: out of pool at the same moment, nobody remains
@@ -15391,24 +15391,40 @@ function hostUnoustHot(seat){                                 // hotseat: host r
   renderStats(); updateHotHud();
 }
 const OUST_AWARD_SRV_MIN='2.6.48';   // cli-2.6.164: the first server that reads bounty's `award`
-async function ousted(opts){ opts=opts||{};
+function oustTold(left, forced){                               // v2.7.12, out of ousted(): the seat leaves the rotation, and its predator has the victory point and the 6 pool. -> the seat at this screen that has had the 6 pool, or 0
+  let _wasOut=false, six=0;
+  if(localTable && net.roster && net.roster.length>1){ const me=net.roster.find(q=>q.name===net.you); if(me){ _wasOut=!!me.out; if(!_wasOut){ hotOutNote(me); me.outLeft=left>0; } } }   // the ousted player leaves the rotation
+  if(!forced){
+    if(netGame()){
+      const _oldSrv=!!net.srvV && !verAtLeast(net.srvV, OUST_AWARD_SRV_MIN);   // an older server reads no `award` and would pay the full bounty
+      if(conv.poolToPredator) mpSend({t:'bounty', pool:left});
+      else if(!_oldSrv) mpSend({t:'bounty', award:false, pool:left});   // cli-2.6.164 (B-8): the server's `bounty` is what takes this seat out of the rotation (and, under the tournament lock, the only way the predator's VP can come). Off sent nothing: the seat stayed in the turn order
+      else log('<span class="sysline">The oust was not sent: this server (v'+escapeHtml(net.srvV)+') pays the bounty with every oust, and your automatic award is off. Leaving it to the table needs server v'+OUST_AWARD_SRV_MIN+' or newer; until then the host can pass your turns.</span>', true);   // the review: sending it anyway paid a table that settles by hand twice -- an older server keeps v2.6.163's behaviour
+    }
+    else if(conv.poolToPredator && localTable && net.roster && net.roster.length>1){ if(!_wasOut) six=awardBountyHot(null, { host:left ? 'left' : '' })|0; }   // the hotseat marked `out` above already; cli-2.6.164: an oust pays once (srv-2.6.48 ignores a second bounty)
+    else if(conv.poolToPredator) log('The predator would claim the <b>6 pool</b> bounty (no predator at a solo table).');
+  }
+  if(localTable){ hotRosterPush(); renderStats(); updateHotHud(); }   // v2.6.122: the roster goes out synchronously, ahead of the debounced pool-0 board
+  return six;
+}
+async function ousted(opts){ opts=opts||{}; const was=!opts.forced && stgOut(stgMe());   // was: out already (stgOustNow), and only the cards are put away
   if(mpOfflineRefuse('oust')) return;                         // cli-2.6.165 (C-15): the bounty never reached the server and the cards went back on this screen only
   if(!state.cards.size && !netGame()){ log('No deck on the table.', true); return; }
   let gone=false;                                                // v2.6.197: the player leaves with pool left -- that is nobody else's event (hotSame; the server: oustedTogether). Whoever has only not moved the counter yet is out like anybody else
-  if(!opts.forced){ const p=state.pool|0;
+  if(!opts.forced && !was){ const p=state.pool|0;
     if(p>0 && (net.roster||[]).filter(q=>!q.vacant).length>1){ const r=await uiDialog({ kind:'choose', title:'Ousted', message:'You still have '+p+' pool on the counter. Has it run out, or do you leave the game? All your cards return to the crypt and library.', okText:'My pool has run out', altText:'I leave the game' }); if(!r) return; gone=r==='alt'; }
     else if(!(await uiConfirm('Ousted — return all cards to the crypt and library?'))) return; }
   stopPicking(); setTarget(null,true); replCancel();             // v2.7.8: a card that was to be replaced is not, for whoever is out: seven were drawn
   let kept=0;
-  const foreign=new Map();   // owner -> count: rivals' cards in your area burn to their ash heaps
+  const foreign=new Map(), puton=new Set([...state.cards.values()].filter(c=>c.owner && c.kind!=='crypt' && c.host && !/equipment|retainer/i.test(((playFace(c.name)||{}).types||[]).join())).map(c=>c.id));   // owner and place -> count; puton: what a rival had put on a card of mine
   const bulkLib=[], bulkCrypt=[], bulkIds=[[],[]];
   [net.giving].concat((net.giving||{}).q||[]).forEach(g=>{ if(g) g.out=true; });   // v2.7.8: what is on its way to another table goes there, and nothing more is paid or drawn for it
   state.cards.forEach(c=>{
     if(onWay(c)) return;
     if(c.owner){
-      if(c.zone!=='ash' && c.zone!=='burned'){
-        const dest = c.kind==='crypt' ? 'burned' : 'ash';
-        const whose=c.owner; if(move(c,dest)) foreign.set(whose,(foreign.get(whose)||0)+1);   // v2.6.198: the move takes the owner's name off the card, and the line named nobody
+      if(c.zone!=='ash' && c.zone!=='burned'){                  // v2.7.12: what I controlled of theirs is removed from the game with everything else of mine (it lay in their ash heap, to be had back) [rulebook:5-ending-the-game] [advanced:6.5.3]; a card of theirs that they had put on one of mine is burned as that leaves play
+        const dest = puton.has(c.id) ? 'ash' : 'burned';
+        const whose=c.owner, key=whose+'\n'+dest; if(move(c,dest)) foreign.set(key,(foreign.get(key)||0)+1);   // v2.6.198: the move takes the owner's name off the card, and the line named nobody
       }
       return;
     }
@@ -15432,22 +15448,10 @@ async function ousted(opts){ opts=opts||{};
   endYourTurn();                                                 // v2.7.3: who is out has no turn to begin. "Your turn!" stayed on the felt when it happened before the unlock
   state.drawHistory=[]; state.cryptDrawHistory=[]; state.discardHistory=[]; state.owed=[]; state.uses=[]; state.replHold=false; clearSel(); setPhase(-1);
   layout();
-  sfxFinalDeath(); log('<b>'+escapeHtml(stgMyName())+'</b> has been <b>ousted</b>! All cards return to the crypt and library.', opts.forced);
-  foreign.forEach((nn,o)=>log('<b>'+nn+'</b> card'+(nn>1?'s':'')+' owned by <b>'+escapeHtml(o)+'</b> → their ash heap.', opts.forced));
+  if(was) log('The cards of <b>'+escapeHtml(stgMyName())+'</b> return to the crypt and library.'); else { sfxFinalDeath(); log('<b>'+escapeHtml(stgMyName())+'</b> has been <b>ousted</b>! All cards return to the crypt and library.', opts.forced); }
+  foreign.forEach((nn,k)=>{ const [o,at]=k.split('\n'); log('<b>'+nn+'</b> card'+(nn>1?'s':'')+' owned by <b>'+escapeHtml(o)+'</b> '+(at==='ash' ? '→ their ash heap.' : (nn>1?'are':'is')+' removed from the game.'), opts.forced); });
   if(kept) log('<b>'+kept+'</b> card'+(kept>1?'s':'')+' controlled by other Methuselahs remain in play.', opts.forced);
-  let _wasOut=false;
-  if(localTable && net.roster && net.roster.length>1){ const me=net.roster.find(q=>q.name===net.you); if(me){ _wasOut=!!me.out; if(!_wasOut){ hotOutNote(me); me.outLeft=left>0; } } }   // the ousted player leaves the rotation
-  if(!opts.forced){
-    if(netGame()){
-      const _oldSrv=!!net.srvV && !verAtLeast(net.srvV, OUST_AWARD_SRV_MIN);   // an older server reads no `award` and would pay the full bounty
-      if(conv.poolToPredator) mpSend({t:'bounty', pool:left});
-      else if(!_oldSrv) mpSend({t:'bounty', award:false, pool:left});   // cli-2.6.164 (B-8): the server's `bounty` is what takes this seat out of the rotation (and, under the tournament lock, the only way the predator's VP can come). Off sent nothing: the seat stayed in the turn order
-      else log('<span class="sysline">The oust was not sent: this server (v'+escapeHtml(net.srvV)+') pays the bounty with every oust, and your automatic award is off. Leaving it to the table needs server v'+OUST_AWARD_SRV_MIN+' or newer; until then the host can pass your turns.</span>', true);   // the review: sending it anyway paid a table that settles by hand twice -- an older server keeps v2.6.163's behaviour
-    }
-    else if(conv.poolToPredator && localTable && net.roster && net.roster.length>1){ if(!_wasOut) awardBountyHot(null, { host:left ? 'left' : '' }); }   // the hotseat marked `out` above already; cli-2.6.164: an oust pays once (srv-2.6.48 ignores a second bounty)
-    else if(conv.poolToPredator) log('The predator would claim the <b>6 pool</b> bounty (no predator at a solo table).');
-  }
-  if(localTable){ hotRosterPush(); renderStats(); updateHotHud(); }   // v2.6.122: the roster goes out synchronously, ahead of the debounced pool-0 board
+  if(!was) oustTold(left, opts.forced); else if(localTable) hotPushBoardNow();
 }
 $('#pool').addEventListener('contextmenu',e=>{ e.preventDefault();
   showMenu([
@@ -18226,8 +18230,8 @@ function hotPushBoardNow(){
   if(!Object.keys(hotBridge.seats||{}).length) return;
   const seat=(typeof mySeat==='function')?mySeat():0; if(!seat) return;
   let pub=null; try{ pub=buildPub(); }catch(_e){ return; }
-  const _out=hotBridge.pubPublic(pub, seat), _js=JSON.stringify(_out);
-  hotBridge.zeroNote(seat, _out, pub);
+  const _pub=hotBridge.pubPublic(pub, seat), _out=stgFalling() ? Object.assign({}, _pub, { pool:1 }) : _pub, _js=JSON.stringify(_out);   // v2.7.12: an oust that is not settled is not told (stgFalling)
+  hotBridge.zeroNote(seat, _pub, pub);
   if(_hotPubSent[seat]!==_js){ _hotPubSent[seat]=_js; hotFanOut({ t:'board', seat, who:(net.you||state.playerName||'You'), pub:_out }, seat); }   // cli-2.6.164 (B-11): sanitised as the server would. The ACTIVE seat's board: at a two-human hotseat each human's pub lands while they hold the device, exactly as each client pushes its own online
   refreshOpenHands();                                         // v2.6.159: an open hand toward the bots follows every board change, as schedulePush does online
 }
@@ -21710,7 +21714,7 @@ function stgFeed(by, f){
   if(by===stgMe() && stg.rq && (f.k==='say' || f.k==='cmb' || f.k==='verdict' || f.k==='play')) stg.rq=Object.fromEntries(Object.entries(stg.rq).filter(([,q])=>q.what==='block' ? !(f.k==='say' && /^(?:No reaction|No block|No|Pass)$/.test(f.p)) : /^pool/.test(q.what) && !(f.k==='say' && /^(?:Yes|No)$/.test(f.p))));   // I answered: the far bots' questions are spent. v2.7.9: what an action costs is answered by Yes or No (and by a number, playTold), and by nothing else that I say meanwhile. v2.6.199: but one for my reaction stands until I have said that there is no more (a card is not that, nor 'Hold on')
   { const a=stgS().act; if(a && stg.still && stg.still.on && stg.still.n===a.n && by===a.tg[0] && by!==stgMe() && f.k==='say' && /^(?:No reaction|No|Pass)$/.test(f.p)) stg.still={ n:a.n, on:false }; }   // the one it was put to has answered
   if(f.k!=='turn') stgTurnChange();                                                // the seat to act may have changed since the last paint: its turn begins before its first word
-  stgSatDown(); if(f.k==='cmb') f.rd=Math.max(1, avr.rd|0); const T=stgT(), was=stgS().act, st=RULES.step(stgS(), by, f, T.bot[by] ? stgBotT(T) : T); stg.st=st; if(f.k==='play') stg.plays=(stg.plays||[]).concat([{ card:f.card, by, cid:f.cid||null, who:f.name||null, lvl:f.lvl||undefined, n:st.act ? st.act.n : 0, turn:net.turnNo||state.turn||1, at:Date.now() }]).slice(-80); else if(f.k==='turn') stg.plays=st.n ? (stg.plays||[]).filter(x=>x.by!==f.seat) : [];   /* 'only one ... each turn', 'between their unlock phases': a seat's own are forgotten when its turn begins, all of them with a new game */ if(f.k==='say' && st.act){ stg.spoke=stg.spoke||{}; stg.spoke[by]=st.act.n; }
+  if(f.k==='say' && f.p==='Hold on\u2026' && !stgT().bot[by]) stgStay(by); stgSatDown(); if(f.k==='cmb') f.rd=Math.max(1, avr.rd|0); const T=stgT(), was=stgS().act, st=RULES.step(stgS(), by, f, T.bot[by] ? stgBotT(T) : T); stg.st=st; if(f.k==='play') stg.plays=(stg.plays||[]).concat([{ card:f.card, by, cid:f.cid||null, who:f.name||null, lvl:f.lvl||undefined, n:st.act ? st.act.n : 0, turn:net.turnNo||state.turn||1, at:Date.now() }]).slice(-80); else if(f.k==='turn') stg.plays=st.n ? (stg.plays||[]).filter(x=>x.by!==f.seat) : [];   /* 'only one ... each turn', 'between their unlock phases': a seat's own are forgotten when its turn begins, all of them with a new game */ if(f.k==='say' && st.act){ stg.spoke=stg.spoke||{}; stg.spoke[by]=st.act.n; }
   try{ useKeep(f); if(f.k==='play' && f.card) useShut(f.card, useAt(f.lvl), by, f.cid||null, st.act, null); if(f.k==='undone' && f.card) useShutOff(by, f.card); if(f.k==='unsaid'){ if(was && st.act.step!==was.step && !_telling) stgResumed(st.act, by); } else if(!_telling) stgAfter(was, st.act, by, f, T); stgFightHeard(by, f); }catch(e){ dbg('stgAfter', e); } if(!_telling) accHeard(was, st.act, by, f);
   stgOpenSays(); stgKick();
 }
@@ -21801,7 +21805,7 @@ function stgTermCap(a, me, T){                                                  
   return (d ? ['<span title="'+esc(d)+'">\u201c'+esc(d.length>76 ? d.slice(0,74)+'\u2026' : d)+'\u201d</span>'] : []).concat(W, a.by===me && stg.untold && stg.untold.n===a.n ? stg.untold.L.map(x=>esc(x)) : []);
 }
 function stgWord(seat){ stg.word=stg.word||{}; stg.word[seat]=((stg.word[seat]|0)+1)%1e6; }   // a seat said or wrote something (stgIdleBot counts the quiet from its last word)
-function stgChatIn(who, msg){ phNews(who); try{ stgSeenLine(who, msg, 'c'); }catch(_e){ dbg('stgSeen', _e); } const T=stgT(), seat=(net.roster||[]).length ? stgSpeaker(T, who) : 1; if(!seat) return; stgWord(seat); useSaid(seat, msg); if(seat===stgMe() && (_wireIn || _telling)) playTold(msg); const f=RULES.hear(msg); if(!f || wireStale(seat, f.k)) return; if(f.k==='asks'){ const c=stgCard(seat, null, f.name); if(c) f.cid=c.id; if(stg.pend && stg.pend.by===seat) stg.pend=null; } stgFeed(seat, f); }   // 'No votes from me.' is an answer, and a bot gives it in chat
+function stgChatIn(who, msg){ phNews(who); { const T=stgT(), s=stgSpeaker(T, who); if(s && !T.bot[s]) stgStay(s); } try{ stgSeenLine(who, msg, 'c'); }catch(_e){ dbg('stgSeen', _e); } const T=stgT(), seat=(net.roster||[]).length ? stgSpeaker(T, who) : 1; if(!seat) return; stgWord(seat); useSaid(seat, msg); if(seat===stgMe() && (_wireIn || _telling)) playTold(msg); const f=RULES.hear(msg); if(!f || wireStale(seat, f.k)) return; if(f.k==='asks'){ const c=stgCard(seat, null, f.name); if(c) f.cid=c.id; if(stg.pend && stg.pend.by===seat) stg.pend=null; } stgFeed(seat, f); }   // 'No votes from me.' is an answer, and a bot gives it in chat
 function stgSay(who, i, play){ const T=stgT(), seat=(net.roster||[]).length ? stgSpeaker(T, who) : 1; if(!seat) return; const ev=play && evFits(play, null) ? play : null; if(wireStale(seat, 'say')){ if(ev) evSeen(ev, seat); return; } stgWord(seat); if(ev && evStale(ev)) return; stgFeed(seat, { k:'say', p:SAY[i|0] }); if(ev) evAfter(seat, ev); }
 /* ---- 1b. THE PLAY EVENT (v2.7.0; planning/SPEC-C-play.md, PROTOCOL section 12.3): what was played, as facts beside the line people read ----
    Every play goes out as a line, as ever, and on the same message as one field more, `play`: who played what, at which level, at whom, in which
@@ -22019,7 +22023,7 @@ function stgReset(){                                                            
    is ready-made lines.
    Not kept: what is painted, what lasts no longer than a message, and Undo. The small clocks: the outcome line and the window after an action run on for what is
    left of them; what presses a button by itself after a wait ('Any blocks?', a Pass for a bot, 'to the strikes') begins its wait again. */
-const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need began soft wrote ib lone bv far going asking books'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
+const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need began soft wrote ib lone bv far going asking books fall win noWin prior'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
 function stgPack(){
   try{
     const o={}, ids={}, at=new Map([[ids, [null,'c']]]), marks={}; useTables().forEach(W=>{ if(W.lib) at.set(W.lib, [null,'lib']); ['U','By','known','held'].forEach(k=>{ if(W[k]) at.set(W[k], [null,'gone']); }); }); state.cards.forEach(c=>{ ids[c.id]=c; at.set(c, [ids, c.id]); const m={}; STG_MARKS.forEach(k=>{ if(c[k]!==undefined && c[k]!==null && c[k]!=='') m[k]=c[k]; }); if(Object.keys(m).length) marks[c.id]=m; });
@@ -22095,7 +22099,7 @@ function stgBloodBy(c, d, why, nolog){                                          
   if(!nolog) log(cardRefCap(c)+' '+(d<0 ? 'burns' : 'gains')+' <b>'+Math.abs(d)+'</b> '+(stgIsVamp(c) ? 'blood' : 'life')+(why ? ' ('+why+')' : '')+' (now <b>'+b+'</b>).'); return b-b0;
 }
 function stgPaid(p, c, b){                                                        // what the table itself has taken or given while an action is under way (p: my pool, b: blood on my card c) is no change made by hand: what the outcome compares my board with (stgAtNow) moves along
-  const o=stg.at && stg.at.s[stgMe()]; if(!o) return; o.pool+=p|0; if(c && o.blood[c.id]!==undefined) o.blood[c.id]+=b|0;
+  if(p<0 && (state.pool|0)<=0) stg.zero=stgMe(); const o=stg.at && stg.at.s[stgMe()]; if(!o) return; o.pool+=p|0; if(c && o.blood[c.id]!==undefined) o.blood[c.id]+=b|0;
 }
 function stgTakeEdge(){                                                           // [rulebook:effect]: a successful bleed of 1 or more takes the Edge
   if(state.edge || (mpReconnecting() && !net.num)) return false; let from=null; (net.roster||[]).forEach(p=>{ const b=net.boards && net.boards[p.seat]; if(p.name!==net.you && b && b.pub && b.pub.edge) from=p.name; });
@@ -23065,7 +23069,7 @@ async function stgDo(verb, arg, e){
     case 'bring': { const c=state.cards.get(arg); if(c) stgBring(c); return; }
     case 'title': { const x=stgTitleFights().find(y=>y.c.id===arg); if(x) showMenu((x.must ? [] : [{ label:'Burn '+(x.n|0)+' blood: the contest goes on', noUndo:true, fn:()=>stgContend(x.c, true) }]).concat([{ label:'Yield the title', noUndo:true, fn:()=>stgContend(x.c, false) }]), e.clientX, e.clientY); return; }
     case 'crypt': influencePaid(); return;
-    case 'oust': ousted(); return;                                                   // asks first, pays the predator, takes the seat out of the rotation
+    case 'oust': stgOustNow(); return; case 'stay': stg.stay=me; stgKick(); return; case 'away': ousted(); return;        // out of the rotation, with the predator's point; and the cards, when their player has looked at the table
     case 'inspect': { const c=stgCard(+String(arg).split(',')[0], String(arg).split(',')[1]); const s=+String(arg).split(',')[0]; if(c) pinLogInspect({ c, get:s===me ? (id=>state.cards.get(id)) : (id=>stgCards(s).find(k=>k.id===id)), mine:s===me, who:stgName(s,T) }, e); return; }
     default: if(verb.slice(0,1)==='f') stgFightDo(verb, arg, e);
   }
@@ -23381,13 +23385,15 @@ function stgGuide(){
   if(!hx('guide') || (_passBusy && stgTurn()===me)) return null; { const E=stgEnded();   // a pass that has not landed yet (the bots' round, the camera on its way home) begins no turn
      if(E) return { ph:'Game over', line:E, B:[{ do:'results', label:'Results', pri:true }] }; }
   const broke=me && state.cards.size>0 && (state.pool|0)<=0 && !stgOut(me), first=broke ? stgPreyFirst(me) : 0;   // whoever's turn it is: at 0 pool a Methuselah is ousted at once [rulebook:ousting-a-methuselah]
-  if(broke && !first) return { ph:'Ousted', line:'You have no pool left.', B:[{ do:'oust', label:'Leave the game', pri:true }] };
+  if(broke && !first){ const F=stg.fall, n=F && F.seat===me && F.live ? Math.max(1, Math.ceil((F.until-Date.now())/1000)) : 0, S=stgSaves();
+    return { ph:'Ousted', line:'You have no pool left'+(n ? ': out of the game in <b>'+n+'</b> second'+(n===1 ? '' : 's') : '')+'.', B:S.map((c,i)=>({ do:'play', arg:c.id, label:c.name, crd:true, pri:!i })).concat([{ do:'oust', label:'Leave the game', pri:!S.length }], n ? [{ do:'stay', label:'Not yet', txt:true, title:'Somebody can still keep you in the game: then you say yourself when you are out' }] : []) }; }
+  const away=me && stgOut(me) && stgLies() ? [{ do:'away', label:'Put the cards away', title:'Your cards go back into the crypt and the library' }] : [];
   if(me && localTable){                                                             // a hotseat: whoever has to act sits down
     const Z=(net.roster||[]).filter(p=>p && p.seat!==me && stgHere(p.seat) && stgBroke(p.seat)), z=Z.find(p=>!stgPreyFirst(p.seat))||Z[0]; if(z) return { ph:'Ousted', line:'<b>'+esc(stgCall(z.seat))+'</b> has no pool left.', B:[{ do:'seat', arg:z.seat, label:'Answer as '+stgCall(z.seat), pri:true }] };
-    if(stgOut(me) && stgTurn()===me) return hotBotsSeated() ? { ph:'Ousted', line:'You are out of the game.', B:[{ do:'endTurn', label:'Let the bots play on', pri:true }, { do:'results', label:'Results' }] } : null;
-    if((state.pool|0)>0 || stgOut(me)){ const s=stgTurn(); if(s!==me && stgHere(s)) return { ph:stgOut(me) ? 'Ousted' : 'The turn', line:'<b>'+esc(stgCall(s))+'</b> has the turn.', B:[{ do:'seat', arg:s, label:'Back to '+stgCall(s), pri:true }] }; }
+    if(stgOut(me) && stgTurn()===me) return hotBotsSeated() ? { ph:'Ousted', line:'You are out of the game.', B:[{ do:'endTurn', label:'Let the bots play on', pri:true }].concat(away, [{ do:'results', label:'Results' }]) } : away.length ? { ph:'Ousted', line:'Your cards are out of the game.', B:away } : null;
+    if((state.pool|0)>0 || stgOut(me)){ const s=stgTurn(); if(s!==me && stgHere(s)) return { ph:stgOut(me) ? 'Ousted' : 'The turn', line:'<b>'+esc(stgCall(s))+'</b> has the turn.', B:[{ do:'seat', arg:s, label:'Back to '+stgCall(s), pri:true }].concat(away) }; }
   }
-  if(!me || !state.cards.size) return null;
+  if(!me || !state.cards.size) return null; if(away.length) return { ph:'Ousted', line:'Your cards are out of the game.', B:away };
   if(broke) return { ph:'Ousted', line:'You have no pool left. <b>'+esc(stgCall(first))+'</b>, your prey, leaves first.', B:[{ do:'oust', label:'Leave now', txt:true, title:'The victory point for your prey is yours either way' }] };
   if(stgTurn()!==me) return stgFar(me);
   if(ph<0) return { ph:'Your turn', line:stgAuto() ? 'Unlock your cards'+(state.edge ? ' and take 1 pool for the Edge' : '')+'.' : 'Begin with the unlock phase.', B:[{ do:'phase', arg:0, label:'Begin the turn', pri:true }] };
@@ -23431,6 +23437,30 @@ function stgBroke(s){                                                           
   if(!s || stgOut(s)) return false; if(s===stgMe()) return state.cards.size>0 && (state.pool|0)<=0; const p=stgPub(s); return !!p && ((p.pool!=null && (p.pool|0)<=0) || (stgHere(s) && stgSpent(s)));
 }
 function stgPreyFirst(s){ const T=stgT(), q=RULES.preyOf(T, s); return q && q!==s && !T.open[q] && stgBroke(q) && !T.live.every(stgBroke) ? q : 0; }   // [rulebook:exception-in-ending-the-game]: ousted at the same moment as their prey, a Methuselah gets the victory point but no pool. So the prey leaves first; 0 = nobody to wait for
+/* A Methuselah whose pool is empty is ousted, at once and ahead of everything else [rulebook:5-ending-the-game] [advanced:6.5.2]. The page says so for me when the rules have taken the last of it, and my predator has the victory point: it waited for two presses of mine, and until then
+   the table played on, gave me a turn, and the point was missing (v2.7.12). What it leaves is the moment that the rules leave: for a card of my hand ('Only usable when you are being ousted'), for a card of somebody else's ('Give pool to a Methuselah with no pool to keep them in the
+   game'; nobody is waited for beside bots alone), and for a counter that was turned too far. My cards stay where they lie until I put them away; the table sees none of them any more */
+const OUST_MS=300, OUST_HAND_MS=3500, OUST_LIVE_MS=10000;
+function stgMyTable(){ return !netGame() || net.isHost || net.isRef; }              // may this page bring me back? Online only the host's (the lock of the table)
+function stgOwnOust(){ return !!stgMe() && stgAuto() && (localTable || netGame()) && (net.roster||[]).length>1; }
+function stgFalling(){ return stgOwnOust() && stgBroke(stgMe()); }                 // 0 pool, and the oust is not settled: the bots at this screen hear of it with the oust, for a bot takes the first empty counter for one, and keeps the 6 pool when it was turned too far
+function stgSaves(){ return (state.zones.hand||[]).map(id=>state.cards.get(id)).filter(c=>c && /\bwhen you are being ousted\b/i.test((playFace(c.name)||{}).text||'')); }
+function stgFallSee(){
+  const me=stgMe(), F=stg.fall; if(_telling || !me) return; if((state.pool|0)>0){ stg.zero=0; if(stg.stay===me) stg.stay=0; if((stg.fell||{})[me]) stgRisen(me); }
+  if(stgFalling() && stgSaves().length) stg.stay=me; if(!stgFalling() || stg.stay===me || state._ps!==undefined){ if(F){ clearTimeout(F.t); stg.fall=null; } return; }
+  if(F && F.seat===me) return; if(F) clearTimeout(F.t); const T=stgT(), live=T.live.some(s=>s!==me && !T.bot[s]) || !stgMyTable(); stg.fall={ seat:me, live, until:Date.now()+(live ? OUST_LIVE_MS : stg.zero===me ? OUST_MS : OUST_HAND_MS), t:0 }; stgFallTick(stg.fall);
+}
+function stgFallTick(F){ F.t=setTimeout(()=>{ if(stg.fall!==F) return; const n=F.until-Date.now(); if(n>0 || (F.seat===stgMe() && stgPreyFirst(F.seat))){ stgFallTick(F); stgKick(); return; } stg.fall=null; if(F.seat===stgMe() && stgFalling()) stgOustNow(); stgKick(); }, F.until<=Date.now() ? 500 : F.live ? Math.min(1000, F.until-Date.now()) : F.until-Date.now()); }
+function stgStay(by){ const F=stg.fall; if(F && F.live && by!==F.seat){ stg.stay=F.seat; stgKick(); } }   // somebody has something to say to it ('Hold on', a line in the chat): then it is mine to say when I am out
+function stgOustNow(){                                                             // the seat leaves the rotation, with its victory point
+  const me=stgMe(); if(!me || stgOut(me) || mpOfflineRefuse('oust')) return; if(stg.fall){ clearTimeout(stg.fall.t); stg.fall=null; } stopPicking(); setTarget(null,true); replCancel(); const T=stgT(), pr=RULES.predatorOf(T, me), due=conv.poolToPredator && pr && pr!==me && !stgBroke(pr) ? pr : 0; if(netGame()) net.meOut=1; if(!stgMyTable()){ undoStack.length=0; updateUndoBtn(); }
+  state.edge=false; updateEdge(); removeEdgeToken(); endYourTurn(); if(state.phase>=0) setPhase(-1); sfxFinalDeath(); log('<b>'+esc(stgMyName())+'</b> has no pool left and is <b>ousted</b>!'); const six=oustTold(0); if(stgMyTable()) stg.fell=Object.assign({}, stg.fell, { [me]:{ six:netGame() ? due : six } }); if(localTable) hotPushBoardNow(); else pushSoon(); stgKick();
+}
+function stgRisen(me){                                                             // my pool is back (Undo, or a hand on the counter): so am I, and what the oust has given goes back with it
+  const F=stg.fell[me], q=rosterMe(); stg.fell=Object.assign({}, stg.fell); delete stg.fell[me]; if(!q || !q.out) return; if(netGame()) mpSend({ t:'hostUnoust', seat:me }); else unoustHot(); if(!F.six) return;
+  const n=stgPool(F.six)-6; if(n>0 && useSetPool(F.six, n)) return; log('The 6 pool that <b>'+esc(stgName(F.six))+'</b> has had for it '+(n>0 ? 'goes' : 'is spent, and goes')+' back by hand.');
+}
+function stgLies(){ return ['ready','torpor','uncontrolled','hand','ash','burned'].some(z=>(state.zones[z]||[]).some(id=>{ const c=state.cards.get(id); return c && !c.controller; })); }   // I am out, and my cards still lie here
 function stgLeavers(){ return (state.zones.torpor||[]).map(x=>state.cards.get(x)).filter(c=>c && stgIsVamp(c) && !c.locked && (c.blood|0)>=stgRise(c) && !stgNoWay(c, 'leave').length); }   // [rulebook:leave-torpor-see-torpor]: +1 stealth, 2 blood unless a card says otherwise
 function stgNext(a, me){                                                          // what the rulebook puts right after an action: the blood hunt's referendum, or the diablerie a blocked 'leave torpor' offers the blocker
   if(stg.hunt){ const c=state.cards.get(stg.hunt.cid); if(!c || c.zone!=='ready') stg.hunt=null; else return { ph:'Diablerie', line:'<b>'+esc(c.name)+'</b> committed diablerie'+(stg.hunt.older ? ' on an older vampire: a Discipline card may go on '+(c.name.length>16 ? 'it' : esc(c.name)) : '')+'.'+(stg.hunt.no ? ' No blood hunt can be called (<b>'+esc(stg.hunt.no)+'</b>).' : ''), B:stg.hunt.no ? [{ do:'huntNo', label:'Go on', pri:true }] : [{ do:'hunt', arg:c.id, label:'Vote on the blood hunt', pri:true }, { do:'huntNo', label:'No vote', txt:true }] }; }
@@ -23527,7 +23557,7 @@ function stgBtn(b){ if(b.pri && !b.dis){ const k=keyBinds && keyBinds.stageMain;
 function stgHandBtns(L, actor, fmt){ stg.hand=stg.hand||{}; if(handHid()) return []; return L.slice(0,3).map(x=>{ stg.hand[x.c.id+','+(actor ? actor.id : '')]=x.pick ? null : x.mode; const i=stgInfo(x.c)||{}, w=x.pick ? {} : RULES.moment(i.text, x.mode).pays||{}, own=k=>(parseInt(i[k],10)||0)+(w[k]|0), cost=[own('blood') ? own('blood')+' blood' : '', own('pool') ? own('pool')+' pool' : ''].filter(Boolean).join(', '); return { do:'play', arg:x.c.id+','+(actor ? actor.id : ''), label:fmt(x), crd:true, title:x.c.name+(x.pick ? ': you choose the level' : (x.mode.at||[]).length ? ' ['+x.mode.at.join('][')+']' : '')+(cost ? ' \u00b7 '+cost : '')+'\n'+String(i.text||'').slice(0,300) }; }); }
 /* The buttons above ask for a number of one minion. These ask for a moment, of everybody: playCands says who may play the card, playWhen
    whether now is the time, and f(moment, level, minion, card) what it is worth here (0: it is for something else). */
-function stgCan(p, f){                                                             // -> [{ c, mode, n, M:[the minions that may play it] }], the dearest effect first, each card once
+function stgCan(p, f){ if(stgOut(stgMe())) return [];                                                             // -> [{ c, mode, n, M:[the minions that may play it] }], the dearest effect first, each card once
   const now=playNow(), out=[], seen={}; if(net.spect || !cardInfo) return out; (state.zones.hand||[]).forEach(id=>{ const k=state.cards.get(id), F=k && playFace(k.name); if(!F || seen[k.name] || RULES.part(F.types, now)!==p) return; seen[k.name]=1; const R=[];
     playCands(F, p, now).forEach(x=>{ const V=x.L ? x.L.filter(l=>!l.off.length && !l.late.length).map(l=>l.md) : x.why.some(w=>w!=='is locked' || !stgAwake(x.c)) ? [] : RULES.usable(F.text, p).filter(md=>RULES.mayUse(md, x.m) && !playWhen(F, md, x.c, now).length); V.forEach(md=>{ const n=+f(RULES.moment(F.text, md), md, x.c, F)||0; if(n>0 && !stgNoOne(F, md, x.c, p)) R.push({ m:x.c, mode:md, n }); }); });
     if(!R.length) return; const n=Math.max(...R.map(r=>r.n)), B=R.filter(r=>r.n===n); out.push({ c:k, mode:B[B.length-1].mode, n, M:[...new Set(B.map(r=>r.m))], of:m=>(B.filter(r=>r.m===m).pop()||B[B.length-1]).mode, pick:m=>stgEven(F, m ? R.filter(r=>r.m===m) : R) }); });
@@ -23775,13 +23805,13 @@ function stgModelNow(){
   if(a && a.step!=='over'){ if(stgWanted(a)) return stgActView(a, T, me); }
   const Q=net.spect ? null : stgBotAsks(['pool','poolN']), K=Q && stgPoolAsk(Q), N=net.spect ? null : K ? { ph:'Question', line:K.q, B:K.B } : stgNext(a, me), G=N||stgGuide(), /* a bot's question waits for its answer after the action too, and may hold the next turn: it stands here until it has one */ O=!N && !(G && G.c) && stg.over && a && a.step==='over' && stg.over.n===a.n && Date.now()-stg.over.at<STG_OVER_MS;   // what just happened stands for a few seconds, until the player goes on
   if(a && a.step==='over') stg.hand={}; const aft=N ? [] : stgCanBtns(stgBehind(a, me), null, stgOwnIn(a, me)).concat(a && a.step==='over' && !stgLate(a) && !stgShut(a) ? useBtns('after') : []); if(aft.length && stg.win && a && stg.win.n===a.n) aft.push({ do:'window', label:'Go on', pri:true, title:'Nothing more from you here: the bots go on' }); { const w=N ? [] : onwBtns(); if(w.length){ aft.unshift(...w); if(G) G.B=G.B.map(b=>b.pri ? Object.assign({}, b, { pri:false }) : b); } } if(!O && !G && !aft.length){ const h=stgLeftHtml(); return h ? { slim:true, cls:'guide', sa:me, sb:0, html:h } : null; }      // what may still be played on it stays on offer for as long as its window is open; what a card does by itself waits for its press (v2.7.5), and so do the words of a card that I have played out of turn, with no action under way (v2.7.9)
-  const N0=O ? (stg.notes||[]).filter(x=>x.seat===me) : [], notes=N0.map(x=>esc(x.txt)).filter(Boolean).join(' \u00b7 '), und=O && !stgOut(me) && N0.some(x=>x.undo) && !!(stg.over.e||{})[me] && stg.over.e[me]===undoTop();   // what was done for the player in the chair
+  const N0=O ? (stg.notes||[]).filter(x=>x.seat===me) : [], notes=N0.map(x=>esc(x.txt)).filter(Boolean).join(' \u00b7 '), und=O && (!stgOut(me) || !!(stg.fell||{})[me]) && N0.some(x=>x.undo) && !!(stg.over.e||{})[me] && stg.over.e[me]===undoTop();   // what was done for the player in the chair
   if(aft.length && !G) return { slim:true, cls:'over', sa:a.by, sb:a.tg[0]||0, html:'<div class="stgRow"><span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+'</span>'+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+aft.map(stgBtn).join('')+'</div>'+stgLeftHtml() }; if(aft.length) G.B=aft.concat(G.B);
   return { slim:true, cls:O ? 'over' : 'guide', sa:O ? a.by : me, sb:O ? a.tg[0]||0 : 0, html:'<div class="stgRow">'+(G ? '<span class="stgPh">'+esc(G.ph)+'</span><span class="stgSep"></span>' : '')+(O ? '<span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+(G && /^(?:Ousted|Game over)$/.test(G.ph) ? '<span class="stgCap">'+G.line+'</span>' : '')+'</span>' : (G.c ? stgPort(me, G.c, G.c.name) : '')+'<span class="stgLine">'+G.line+stgRemHtml(G.R)+'</span>')+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+(G ? G.B.map(stgBtn).join('') : '')+'</div>'+stgLeftHtml() };
 }
 function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } try{ stgBooksGo(); }catch(e){ dbg('stgBooksGo', e); } accLook(); signLook(); resLook(); }); }
 function stgRender(){
-  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); playAnswers(); playOpens(); useMuteDo(); landWatch(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept(); stgWindowSee();
+  const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); playAnswers(); playOpens(); useMuteDo(); landWatch(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept(); stgWindowSee(); stgFallSee();
   const busy=document.body && (document.body.classList.contains('idle')), m=busy ? null : stgModel(); stgBandPaint();
   document.body.classList.toggle('stgon', !!m); { const k=stgTurn()+':'+replTurn(); if(stg.deckK!==k){ stg.deckK=k; renderPlayed(); } }   // a new turn empties the tray
   if(!m){ if(!el.hidden) el.hidden=true; stg.html=''; stg.born=null; if(tbl.placeK) stgBandFree(); if(playedIsOpen() || stg.low){ stg.low=playedIsOpen(); placePlayed(); } stgMark(); useMarks(); handSoon(); arrowSee(); return; }
@@ -24701,21 +24731,21 @@ function pubUsed(u){                                                    // ... a
   if(!u || typeof u!=='object') return {}; const O=L=>Array.isArray(L) && L.length===3 ? { master:L[0], influence:L[1], discard:L[2] } : undefined;
   return { phaseUsed:O(u.used), phaseActs:O(u.acts), maxHand:u.max>0 ? u.max|0 : undefined, trifleUsed:!!u.trifle, masterBonus:u.bonus|0, due:u.due, targetUsed:!!u.aim, owed:Array.isArray(u.owed) ? u.owed : undefined, replHold:!!u.hold, replN:u.repl|0, uses:Array.isArray(u.uses) ? u.uses : undefined };
 }
-function buildPub(){
+function buildPub(){ const gone=!net.spect && stgOut(mySeat());         // v2.7.12: whoever is out of the game controls nothing: the cards still lie on their own table, until they are put away
   return {
     deckName:state.deckName||'', pool:state.pool, edge:state.edge, phase:state.phase,
     tokens:(()=>{ const out=[]; tokens.forEach(t=>{ if(Number.isFinite(t.x)) out.push({type:t.type, x:Math.round(t.x), y:Math.round(t.y)}); }); const _pg=typeof l4Globes!=='undefined'&&l4GlobeAt(mySeat()); if(_pg&&Number.isFinite(_pg.x)) out.push({type:'pool',x:Math.round(_pg.x),y:Math.round(_pg.y)}); return out.length?out:undefined; })(),   // public token positions (Edge + any future tokens) so they render on every board's mat like cards do
     clan:displaySymbol()||undefined, use:pubUse(),
     tn:(inRoom() && net.turnNo>0) ? net.turnNo : undefined, rn:(inRoom() && net.turnNo>0) ? (net.roundNo||1) : undefined,   // v2.6.149: the Round/Turn count, for a client that (re)joins mid-game
     bw:1004, bh:616,                                  // canonical design-stage size (NOT the live board, which fills the area in column/L3 mode) so card coords + scale match everywhere
-    counts:{ hand:net.sealed && !net.sealed.left ? net.sealed.n|0 : state.zones.hand.length,   // v2.6.197: a hand that waits for its password is a hand; the table read that it was empty
+    counts:{ hand:gone ? 0 : net.sealed && !net.sealed.left ? net.sealed.n|0 : state.zones.hand.length,   // v2.6.197: a hand that waits for its password is a hand; the table read that it was empty
      
              library:pilesAway()?net.libN:state.zones.library.length,
              crypt:pilesAway()?net.cryptN:state.zones.crypt.length },
     target: net.rtarget ? {seat:net.rtarget.seat, cid:net.rtarget.cid}
           : (state.target && inRoom() ? {seat:mySeat(), cid:state.target} : undefined),
     cards: PUBZ.flatMap(z=>state.zones[z].map(id=>{
-      const c=state.cards.get(id); if(!c || c.zone!==z){ pubLeftOut(z, id, c); return null; }
+      const c=state.cards.get(id); if(!c || c.zone!==z){ pubLeftOut(z, id, c); return null; } if(gone && !c.controller) return null;
       return { id:c.id, name:c.name, kind:c.kind, zone:z,
                x:Math.round(c.x), y:Math.round(c.y),
                locked:c.locked||undefined, faceDown:c.faceDown||undefined,

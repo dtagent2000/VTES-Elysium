@@ -2805,7 +2805,7 @@ test('v2.6.122 bounty: a HOST oust pays a bot predator by verb and pushes the ro
   T.clear(); A.hostUnoustHot(4); eq(T.got[3][0].t, 'roster'); eq(T.got[3][0].players[3].out, false);
   T.clear(); A.hostOustHot(3);
   eq(JSON.parse(A.net.hot.boards[2]).pool, 36, 'a STORED human predator: the blob, as before'); eq(A.net.roster[1].vp, 1);
-  const html = require('fs').readFileSync(CLIENT, 'utf8'); const o = html.slice(html.indexOf('async function ousted(opts)'), html.indexOf("$('#pool').addEventListener('contextmenu'"));
+  const html = require('fs').readFileSync(CLIENT, 'utf8'); const o = html.slice(html.indexOf('function oustTold(left, forced)'), html.indexOf("$('#pool').addEventListener('contextmenu'"));
   assert(/if\(localTable\)\{ hotRosterPush\(\);/.test(o), 'the human\'s own Ousted... pushes the roster too');
   assert(/me\.out=false;\s*\n\s*log\([^\n]*returns to the game[^\n]*\n\s*hotRosterPush\(\);/.test(html), 'and so does the self un-oust');
   A.localTable = false; T.HB.reset([]);
@@ -3345,6 +3345,7 @@ testA('v2.6.136 Carrion Crows needs a strike resolution: a combat-ends strike in
 });
 testA('v2.6.137 nothing outlives its action or its turn: the ACTOR closes the block counter on the wire when its action resolves; a new action resolves a finished combat first; a Block opened against Hunt / Political / Undirected card action gets stealth 1 from the actor (Bleed stays 0); a turn change clears the resolver everywhere', async () => {
   let { A, T, v, lines, bot } = cmbTable(1);
+  A.helper.warn = false;   // v2.7.12: one action after the other, and none of them settled: with the reminders on the page asks about the one that is open
   A.avr = A.avrFresh(null);   // the harness boots before the helpers are switched on -- start from a clean resolver
   let shown = null; A.showMenu = items => { shown = items; };
   const action = label => { v.locked = false; A.cardMenu(v, 0, 0); shown.find(x => x.label === 'Actions').sub.find(x => x.label === label).fn(); };   // unlock between actions (autoLock locks the actor)
@@ -3371,6 +3372,7 @@ testA('v2.6.137 nothing outlives its action or its turn: the ACTOR closes the bl
 });
 testA('v2.6.138 Rescue from torpor has two directions, and the undirected flag dies with its action: My vampire (undirected) / Opponent\'s vampire (directed); a card played as the NEXT action (never through the menu) no longer inherits the +1', async () => {
   const { A, T, v, lines, bot } = cmbTable(1); A.avr = A.avrFresh(null);
+  A.helper.warn = false;   // v2.7.12: one action after the other, and none of them settled: with the reminders on the page asks about the one that is open
   let shown = null; A.showMenu = items => { shown = items; };
   const rescue = which => { v.locked = false; A.cardMenu(v, 0, 0); shown.find(x => x.label === 'Actions').sub.find(x => x.label === 'Rescue from torpor').sub.find(x => x.label === which).fn(); };
   rescue('My vampire'); assert(lines().includes('Lisa attempts to rescue their own vampire from torpor.')); eq(A.actUndir, true, 'own vampire: undirected');
@@ -7917,6 +7919,7 @@ function aimTable(){   // the human's turn at a hotseat with one FAKE bot seat; 
 }
 testA('v2.6.175 every aim is per-action (bot v0.6.225\'s ask): the Grand Ball\'s pair rides its play line and is gone once the master phase ends -- the next hunt, bleed and card action carry no stale target (v2.6.174: "Catalina Vega hunts. Target: Flávio Gonçalves.")', async () => {
   const { A, cat, fla, last, row } = aimTable();
+  A.helper.warn = false;   // v2.7.12: one action after the other, and none of them settled: with the reminders on the page asks about the one that is open
   const ball = A.makeCard('Toreador Grand Ball', 'lib'); A.move(ball, 'hand');
   A.state.phase = 1; A.state.phaseUsed.master = 0; A.selectOnly(cat); A.setTarget(fla.id, true);
   eq(A.state.targetUsed, false, 'a fresh aim is unused');
@@ -7931,6 +7934,7 @@ testA('v2.6.175 every aim is per-action (bot v0.6.225\'s ask): the Grand Ball\'s
 });
 testA('v2.6.175 the used-flag keeps v2.6.23\'s guarantees for every aim: a fresh aim survives the batch-close ahead of its own line and another player\'s resolve; a used remote-card aim clears at the next action; a used pool aim as before', async () => {
   const { A, cat, fla, last, row } = aimTable(); A.setPhase(2);
+  A.helper.warn = false;   // v2.7.12: one action after the other, and none of them settled: with the reminders on the page asks about the one that is open
   A.setRTarget({ seat: 2, cid: 'c9', who: 'B2', name: 'Sully', faceDown: false }, true);
   A.resolvePlayedActions(); eq(A.net.rtarget && A.net.rtarget.cid, 'c9', 'someone else\'s resolve leaves an aim no line has carried');
   row(cat, 'Actions', 'Card action').fn(); eq(last(), 'Catalina Vega takes a card action. Target: B2\'s Sully.', 'the fresh aim survived the batch-close ahead of its own line');
@@ -7967,7 +7971,7 @@ testA('v2.6.175 the used-flag is per seat and undoable: it rides serializeGame /
 });
 testB('v2.6.175 LIVE: the client\'s bleed with a card aimed at reaches the REAL prey bot -- it arms its block window and books the bleed (the v2.6.174 line, with the card in its suffix, is what bot v0.6.225-234 read as aimed at nobody; no longer pinned since v2.6.176, the reading is the bot project\'s to widen)', async () => {
   const BOT = require('./elysium-bot.js');
-  const { A, cat, fla, row, relayed } = aimTable(); A.setPhase(2);
+  const { A, cat, fla, row, relayed } = aimTable(); A.setPhase(2); A.helper.warn = false;
   const mk = () => { const sent = []; const u = new BOT.Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'B2', persona: 'expert', deckName: 'malkavian', paceMs: 0, askSecs: 1, log: () => {} });
     u.seat = 2; u.started = true; u.send = m => sent.push(m); u.push = () => {}; u.players = [{ seat: 1, name: 'You' }, { seat: 2, name: 'B2', bot: true }]; return u; };
   A.setTarget(fla.id, true); row(cat, 'Actions', 'Bleed', 'Bleed 1').fn();
@@ -9934,7 +9938,7 @@ test('v2.6.198 a report has the last ten lines and no more, a text without end d
   const html = require('fs').readFileSync(CLIENT, 'utf8'); assert(html.indexOf("_menuItems.push({label:'About', fn:aboutOpen});") > 0, 'the menu'); assert(/const e=\$\('#errHostName'\); if\(e && errHost\(\)\) e\.textContent=errHost\(\);/.test(html), 'Settings names the host');
 });
 test('v2.6.198 the line of an oust names whose card it was that went to its owner\'s ash heap (the move took the name off the card first)', () => {
-  const html = require('fs').readFileSync(CLIENT, 'utf8'); assert(/const whose=c\.owner; if\(move\(c,dest\)\) foreign\.set\(whose,\(foreign\.get\(whose\)\|\|0\)\+1\);/.test(html));
+  const html = require('fs').readFileSync(CLIENT, 'utf8'); assert(/const whose=c\.owner, key=whose\+'\\n'\+dest; if\(move\(c,dest\)\) foreign\.set\(key,/.test(html));
 });
 test('v2.6.198 nothing says anonymous any more: the notice, the setting and the report\'s own question name the server that receives it, and the notice says how to turn it off', () => {
   const { A } = posts198(); A.crashNotice('TypeError: boom', 'https://elysium.cards/', true);
@@ -14674,7 +14678,7 @@ testA('v2.7.11 ... and with that card comes back all that it had given: its ban 
 });
 testA('v2.7.11 ... and the same cancelling line heard twice takes nothing back twice; two Undos, of "it goes on" and of the card itself, take the offer with them; the second combat of an action asks for its strike anew; a minion that had woken to block stays locked when its block is called off', async () => {
   { const t = doneTable(), { A } = t, v = t.put('Una Use', 'crypt', 'ready', 2); t.board(2, [{ name: 'Ugo Use', blood: 3 }]); A.net.helperPolicy = null; await t.bleeds(v); await t.play('Done Two', v, { md: A.RULES.usable(A.PLAY.face('Done Two').text, 'modifier')[1] }); await cutBy(t, 3, 'Done Halt', 'Done Two'); const at = () => [t.S.act().amt, v.blood, cutIn(t), A.state.replN | 0].join(), a = at(), id = cutId(t, 'Done Two'); evSays(t, 3, 'Done Halt was played.', { id: '3-5-77', p: 'master', card: { name: 'Done Halt' }, re: id, tg: [{ k: 'play', cid: id }] }); await t.tick(40); eq(at(), a); assert(!/by hand/.test(t.plain()), t.plain()); t.end(); }
-  { const t = doneTable(), { A } = t, v = t.put('Una Use', 'crypt', 'ready', 4), c = t.card('Done Mist'); t.board(2, [{ name: 'Ugo Use', blood: 3 }]); await t.bleeds(v, 2); await goBlock(t); await doneFight(t, 3); await t.play(c, v); await goEnds(t); await t.press('Done Mist: go on'); await t.tick(20); A.undo(); await t.tick(30); assert(t.btns().some(b => /^Done Mist: go on/.test(b.label)), 'offered again'); A.undo(); await t.tick(30); eq([goState(t), v.blood, c.zone, t.btns().some(b => /^Done Mist/.test(b.label))].join(), '1 bleed over blocked,4,hand,false'); t.end(); }
+  { const t = doneTable(), { A } = t, v = t.put('Una Use', 'crypt', 'ready', 4), c = t.card('Done Mist'); t.board(2, [{ name: 'Ugo Use', blood: 3 }]); await t.bleeds(v, 2); await goBlock(t); await doneFight(t, 3); await t.play(c, v); await goEnds(t); await t.press('Done Mist: go on'); await t.tick(20); A.undo(); await t.tick(30); assert(t.btns().some(b => /^Done Mist: go on/.test(b.label)), 'offered again'); const st = () => [goState(t), v.blood, c.zone, t.btns().some(b => /^Done Mist: go on/.test(b.label))].join(); A.undo(); await t.tick(30); eq(st(), '1 bleed fight,4,ready,false', 'v2.7.12: the end of the combat between two people is a step of its own'); A.undo(); await t.tick(30); eq(st(), '1 bleed fight,4,hand,false'); t.end(); }
   { const t = doneTable(), v = t.put('Una Use', 'crypt', 'ready', 4); t.on('Done Van', v); t.board(2, [{ name: 'Ugo Use', blood: 3 }]); await t.bleeds(v, 1); await goBlock(t); await doneFight(t, 3); await t.press('Hand strike'); await goEnds(t); await t.press('Done Van'); await t.tick(20); await goBlock(t); await doneFight(t, 0); await doneFight(t, 3); assert(t.btns().some(b => /^Hand strike/.test(b.label)), t.btns().map(b => b.label).join()); t.end(); }
   { const sent = async locked => { const t = doneTable(), v = t.put('Una Use', 'crypt', 'ready', 4), c = t.card('Done Mania'); t.board(2, [{ name: 'Ugo Use', blood: 3, locked }]); t.answer(q => { const r = (q.rows || [])[0]; return r ? r.opts[0].v : q.skip ? q.skip.v : null; }); await t.bleeds(v, 2); await goBlock(t); await t.play(c, v); await t.tick(20); const r = (String(t.sent(2)).match(/unlock/g) || []).length; t.end(); return r; }; eq([await sent(true), await sent(false)].join(), '0,1'); }
 });
@@ -14803,6 +14807,32 @@ testA('v2.7.12 ... and letting the table go is no answer: when the same action g
   const u = await windowTable(); u.bot(2, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 1. Target: <b>You</b>\'s pool.'); await u.tick(20); eq(at(u), 'Hold on\u2026|Carry on, false, block, {}', 'the next action'); u.end();
   for (const [who, want] of [['You', 'Hold on\u2026, true, {}'], ['B2', 'Hold on\u2026|Pass, false, {}']]) { const v = playTable({ seats: [['You'], ['B2', true], ['B3', true]], turn: 3 }); v.A.processCardData(PLAY_CARDS.concat(WINDOW_CARDS), 'window'); v.put('Watcher Stage', 'crypt', 'ready', 4); v.hand('Stage Grudge'); v.bot(3, '<b class="clog" data-cid="b9">Bot Vamp</b> bleeds for 2. Target: <b>You</b>\'s pool.'); await v.press('No block'); v.T.got[3].length = v.T.got[2].length = 0; v.says(3, 'It resolves'); await v.tick(20);
     v.A.net.chat = false; v.bot(3, '<b class="clog" data-cid="b8">Bot Other</b> bleeds for 1. Target: <b>' + who + '</b>\'s pool.'); await v.tick(20); eq([v.T.got[2].filter(m => m.t === 'say' && m.who === 'You').map(m => v.A.SAY[m.i]).join('|'), v.A.hotHoldBy.size > 0, JSON.stringify(v.S.act().no)].join(', '), want, 'where nobody may chat: the hold ends with my answer, or at once when I am not asked'); v.end(); }
+});
+const OUST_CARDS = [['Stage Stay', ['Master'], 'Master: out-of-turn. Boon.\nOnly usable when you are being ousted. Other Methuselahs may bid pool to keep you in the game.'], ['Stage Cane', ['Equipment'], 'Melee weapon.'], ['Stage Leech', ['Master'], 'Put this card on a vampire controlled by another Methuselah.']].map(([n, types, text], i) => Object.assign({}, STAGE_CARDS.find(c => c.printed_name === 'Stage Work'), { id: 991600 + i, printed_name: n, name_variants: [{ name: n }], types, text, cost: null }));
+const oustTable = o => {                                             // it is B3's turn, my predator's; says(): what the Stage reads; roll(): who is out and the points; got(): what the predator's bot was told of it. taken(n): B3 bleeds me for n, and it goes through
+  const t = playTable(Object.assign({ seats: [['You'], ['B2', true], ['B3', true]], turn: 3 }, o)), { A } = t, N = A.net.roster.length; A.processCardData(PLAY_CARDS.concat(OUST_CARDS), 'oust'); const pub = (p, cards) => ({ pool: p, cards, counts: { hand: 7, library: 60, crypt: 8 } }); for (let s = 2; s <= N; s++) A.net.boards[s] = { who: A.net.roster[s - 1].name, pub: pub(20, s === N ? [{ id: 'c9', name: 'Bot Vamp', kind: 'crypt', zone: 'ready', blood: 3 }] : []) };
+  t.v = t.put('Nana Stage', 'crypt', 'ready', 4); t.hand('Stage Work'); const says = () => t.ask().replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), roll = () => A.net.roster.map(p => (p.out ? 'x' : '') + (p.vp | 0)).join(), got = () => (t.T.got[N] || []).filter(m => /^(?:bounty|board|forceSetPool)$/.test(m.t)).map(m => m.t === 'board' ? 'pool ' + m.pub.pool + ' cards ' + m.pub.cards.length : m.t + (m.val ? ' ' + m.val : '')).join(', ');
+  return Object.assign(t, { plain: says, roll, got, taken: async n => { t.bot(N, '<b class="clog" data-cid="c9">Bot Vamp</b> bleeds for ' + n + '. Target: <b>You</b>\'s pool.'); await t.press('No block'); t.says(N, 'It resolves'); await t.tick(20); } });
+};
+testA('v2.7.12 my own oust: when a bleed takes my last pool I am out of the game a moment later, by the page itself, and my predator has the victory point and the 6 pool; my cards stay on my table until I put them away, and nobody else sees them there [rulebook:5-ending-the-game] [advanced:6.5.2]. One Undo brings all of it back', async () => {
+  const t = oustTable(), { A, v } = t; A.state.pool = 2; await t.taken(2); eq([A.state.pool, t.roll()].join(' '), '0 0,0,0'); await t.tick(500); eq([t.roll(), v.zone, t.got()].join(' | '), 'x0,0,1 | ready | bounty, pool 0 cards 0', 'and no word of an empty counter before that: a bot takes it for an oust of its own reckoning'); eq(t.plain(), 'Ousted You are ousted. Your cards are out of the game. Undo Put the cards away');
+  await t.press('Undo'); await t.tick(700); eq([t.roll(), A.state.pool, t.got()].join(' | '), '0,0,0 | 2 | bounty, pool 0 cards 0, forceSetPool 14, pool 2 cards 1'); await t.tick(500); eq(t.roll(), '0,0,0'); await t.taken(2); await t.tick(500); eq(t.roll(), 'x0,0,1', 'taken once more, paid once more');
+  const n = t.lines().length; await t.press('Put the cards away'); await t.tick(20); eq([v.zone, t.roll()].join(' | '), 'crypt | x0,0,1'); eq(t.lines().slice(n).join(' | '), 'The cards of You return to the crypt and library.', 'asked nothing, and paid nothing again'); A.undo(); await t.tick(20); eq([v.zone, t.roll(), A.state.pool].join(' | '), 'ready | 0,0,0 | 2', 'and even then one Undo has it'); t.end();
+});
+testA('v2.7.12 ... a counter that was turned too far has more time, and the bots hear nothing of it meanwhile; turned back, nothing has happened. With the page\'s own hand off it is a button, one press, and Undo has that too. The last one remaining has the point for it, and gives it back', async () => {
+  const t = oustTable(), { A } = t; A.state.pool = 2; A.bumpPool(-2); await t.tick(1500); eq([t.roll(), t.got()].join(' | '), '0,0,0 | pool 1 cards 1'); assert(/You have no pool left\. Leave the game/.test(t.plain()), t.plain()); A.bumpPool(2); await t.tick(3000); eq([t.roll(), t.got()].join(' | '), '0,0,0 | pool 1 cards 1, pool 2 cards 1'); A.bumpPool(-2); await t.tick(4700); eq(t.roll(), 'x0,0,1'); t.end();
+  const u = oustTable(); u.A.net.helperPolicy = { allowLocal: false, settings: { on: true, auto: false, guide: true, warn: true } }; u.A.state.pool = 1; u.A.bumpPool(-1); await u.tick(4300); eq(u.roll(), '0,0,0'); let asked = 0; u.A.uiDialog = () => { asked++; return Promise.resolve(true); }; await u.press('Leave the game'); await u.tick(20); eq([u.roll(), u.v.zone, asked].join(), 'x0,0,1,ready,0'); u.A.undo(); await u.tick(20); eq([u.roll(), u.A.state.pool].join(), '0,0,0,1'); u.end();
+  const w = oustTable({ seats: [['You'], ['B2', true]], turn: 2 }); w.A.state.pool = 1; await w.taken(1); await w.tick(500); eq(w.roll(), 'x0,2'); w.A.undo(); await w.tick(20); eq(w.roll(), '0,0'); w.end();
+});
+testA('v2.7.12 ... where other people sit at the table I am given ten seconds, for somebody may have a card that keeps me in the game (Life Boon): the Stage counts them; "Not yet", or a word of theirs, and it is mine to say. With a card of my own for that moment the page never says it for me. My prey, out of pool with me, goes first', async () => {
+  const seats = [['You'], ['Ann'], ['B3', true]], t = oustTable({ seats }), { A, S } = t; A.state.pool = 1; await t.taken(1); await t.tick(500); eq(t.roll(), '0,0,0'); assert(/You have no pool left: out of the game in (?:10|9) seconds\. .*Leave the game Not yet/.test(t.plain()), t.plain()); S.feed(3, { k: 'say', p: 'Hold on\u2026' }); await t.tick(5); assert(!!S.stg.fall, 'a bot that thinks holds nobody'); S.stg.fall.until = Date.now() + 100; await t.tick(1200); eq(t.roll(), 'x0,0,1'); t.end();
+  for (const how of ['Not yet', 'word', 'chat']) { const u = oustTable({ seats }); u.A.state.pool = 1; await u.taken(1); await u.tick(20); if (how === 'Not yet') await u.press(how); else if (how === 'word') u.S.feed(2, { k: 'say', p: 'Hold on\u2026' }); else u.S.chat('Ann', 'wait, I have something'); await u.tick(20); eq([!!u.S.stg.fall, u.btns().map(b => b.label).filter(x => x !== 'Undo').join()].join(' '), 'false Leave the game', how); await u.press('Leave the game'); await u.tick(20); eq(u.roll(), 'x0,0,1'); u.end(); }
+  const w = oustTable(); w.A.state.pool = 1; const [c] = w.hand('Stage Stay'); await w.taken(1); await w.tick(600); eq([w.roll(), w.btns().map(b => b.label + (b.pri ? '*' : '')).filter(x => x !== 'Undo').join('|')].join(' '), '0,0,0 Stage Stay*|Leave the game'); w.answer(q => (q.rows || [])[0] ? q.rows[0].opts[0].v : q.skip ? q.skip.v : null); await w.press('Stage Stay'); await w.tick(4000); eq([c.zone === 'hand', w.roll()].join(), 'false,0,0,0', 'played: the others bid now, and that takes its time'); w.end();
+  const x = oustTable(); x.A.state.pool = 1; x.A.net.boards[2].pub.pool = 0; await x.taken(1); await x.tick(700); eq(x.roll(), '0,0,0', 'B2 has not said that it is out'); x.A.net.roster[1].out = true; x.S.render(); await x.tick(700); eq(x.roll(), 'x0,x0,2', 'and B3 is the last one remaining'); x.end();
+});
+testA('v2.7.12 ... what I controlled of my rivals\' is removed from the game with everything else of mine, and does not lie in their ash heaps to be had back [rulebook:5-ending-the-game] [advanced:6.5.3]; a card that they had put on a minion of mine is burned as that one leaves', async () => {
+  const t = oustTable(), { A, v } = t, theirs = (n, on) => { const c = A.makeCard(n, 'lib'); A.move(c, 'ready', { x: 100, y: 60, faceDown: false }); c.owner = 'B2'; if (on) A.attach(c, on); return c; }; theirs('Stage Cane', v); theirs('Stage Leech', v); theirs('Stage Cane'); A.state.pool = 1; await t.taken(1); await t.tick(500); const n = t.lines().length; await t.press('Put the cards away'); await t.tick(20);
+  eq(t.lines().slice(n + 1).sort().join(' | '), '1 card owned by B2 \u2192 their ash heap. | 2 cards owned by B2 are removed from the game.', t.lines().slice(n).join(' | ')); t.end();
 });
 
 (async () => {
