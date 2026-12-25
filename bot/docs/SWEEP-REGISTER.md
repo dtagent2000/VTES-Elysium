@@ -197,7 +197,7 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   the wrong place, and the placer-side readers (`_havenHosts`, `_contractLive`, `_pentexWatch`) look for it on the placer's board. A
   give with `attachTo` needs those readers moved to the host's board, and Priority Contract's own burn a `recall` (the bots handle
   none). Between bots that is presentation alone; a person's page finds no bearer and offers neither the rush at +1 stealth nor the
-  bearer's own way to burn the card. [the playtest round, 24 Nov; the match of 25 Dec] · reachable (nosferatu, tremere, banuhaqim). {bot}
+  bearer's own way to burn the card. And the card outlives its vampire: with that one burned it lay on the placer's mat for the rest of the game. [the playtest round, 24 Nov; the match of 25 Dec] · reachable (nosferatu, tremere, banuhaqim). {bot}
 - **10.18 Life in the City on another Methuselah's vampire** — "Add 1 blood to a ready vampire" names no controller (the advanced
   rules 6.1.4); the entry's `own-ready` and the handler pick only mine, and v0.6.241 holds the card while I have no ready vampire:
   no legal object in the first round, a choice where another seat has one. [the exactness round's egress review, pass 2] · latent
@@ -246,6 +246,9 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.26 What a person may play after a block is over** (Cats' Guidance [ani]: "a locked vampire who has blocked, after block resolution") — the bot goes on 1.5 s
   after the combat. "Hold on…" gives them the time, and nobody tells them; main's page is to say it for its player when the hand holds such a card (its v2.7.11).
   [test match, 25 Dec] · human. {event}
+- **11.27 A choice that my unlock phase asks of a person is not waited for** — Gnaeus Aemilius Augustinus ("your prey chooses a ready minion they control; the chosen minion takes 1
+  unpreventable damage"): the bot asks in a line and a bubble and is in its minion phase 6 s later, also at a table without a clock; the page's button for it went with the phase. The person
+  did it by hand. [the second match of 25 Dec] · reachable (lasombra) · `_v5OwnUnlockPhase` waits on the tempo's clock for their line or their board, as a bill does. {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -335,6 +338,8 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   stopping cost the vampire. The Coven stood unlocked beside it, 2 blood before the hunt would have saved it, too, and went to another in the discard phase. {bot}
 - **13.23 Nobody votes in a blood hunt** — the same match, a person's diablerie: the prey held back 2 votes ("nothing in it for me") on the vampire of its predator that had just eaten its
   Prince, and three more bots said nothing either. BOARD, "Blood-hunt voting". {bot}
+- **13.24 Two of four actions on the theft of a location** — the same match: with its prey at 8 pool and everybody there locked, a bot spent two actions and 2 blood on taking The Rack
+  ("steal: 8.24") and bled not at all in that turn; in the turn before, the same two had bled for 2. What the location gives is weighed, what the actions would have done is not. {bot}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless

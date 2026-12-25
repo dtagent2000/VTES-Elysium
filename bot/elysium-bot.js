@@ -1084,6 +1084,7 @@ class Bot {
            board push that did not touch the hand off the wire. */
         this._syncOpenHand();
       }
+      if(obj.t === 'tally' && this._tallyEcho) (this._tallyAway = this._tallyAway || []).push({ o: obj, at: Date.now() });
       this._draining = true; try { this.ws.send(obj); } finally { this._draining = false; }
       this._lastSendAt = Date.now(); this._lastSentT = obj && obj.t;
       if(obj && obj.t === 'chat'){ this._lastChatAt = this._lastSendAt; this._lastChatWireAt = this._lastSendAt; }   // the bubble starts when the wire carries it -- _pace's chat-hold and _chatSettleMs read _lastChatAt; v0.6.207: the drain's beat reads _lastChatWireAt (the last CHAT on the wire, never a say's queue stamp)
@@ -1554,7 +1555,7 @@ class Bot {
       say:   m => this._onSay(m),
       log:   m => this._onLog(m.who, m.html),
       tally: m => {
-        const wasVote = this.tally && this.tally.mode === 'vote', was = this.tally;
+        m = this._tallyMine(m); const wasVote = this.tally && this.tally.mode === 'vote', was = this.tally;
         if(m && !m.mode && m.res && was && was.mode === 'block' && m.who && m.who !== this.o.name && this._isBotName(m.who)){   // v0.7.2: `res` closes a combat's counter, and the one that stands is a block's: that combat is long over, its line waited in its bot's queue. It is no word on the attempt, at any seat (it read as withdrawn, and the block was lost)
           const p = this.pending, mine = (this._ask && this._actingVamp) || (p && p.contested && p.blockerVamp && !this._isBotName(p.who));   // the counter is gone from every screen: the acting bot writes it again, or the bot that blocks a person's action
           this.o.log('counter: ' + m.who + ' closed another combat\u2019s -- the block\u2019s stands'); if(mine && !this.out) this._writeTally({ mode: 'block', a: was.a | 0, b: was.b | 0 }); return; }
@@ -8168,6 +8169,11 @@ class Bot {
     const prev = (this.tally && this.tally.mode === mode) ? this.tally : { a: 0, b: 0, ph: 0, rd: 1 };
     this.tally = mode ? Object.assign({}, prev, extra || {}, { mode }) : null;
   }
+  _tallyMine(m){                     // two screens write one counter: another seat's line on the block's may have been written before mine got there, and then it brings my old number back (a Second Tradition's +2 was called off against a person's +1 stealth). What is mine on it -- my blocker's intercept, my own action's stealth -- is what I gave last: it waits in my queue, or is on its way until my own line comes back (online; a hotseat sends no echo, and there it has arrived when it is sent)
+    const away = this._tallyAway = (this._tallyAway || []).filter(x => Date.now() - x.at < 2000); if(m && m.who === this.o.name){ this._tallyEcho = true; away.shift(); return m; }
+    const p = this.pending, k = !m || m.mode !== 'block' ? null : p && p.contested && p.blockerVamp ? 'b' : this._actingVamp && this._ask ? 'a' : null; if(!k) return m;
+    const L = away.map(x => x.o).concat(this._sq).filter(o => o && o.t === 'tally' && o.mode === 'block' && o[k] !== undefined), n = L.length ? L[L.length - 1][k] | 0 : m[k] | 0; return n === (m[k] | 0) ? m : Object.assign({}, m, { [k]: n });
+  }
   _tallyStale(){                     // v0.7.2: a line of mine on a combat's counter that waited in the queue while the table went on (a chat line in front of it holds for the floor): the close, after another seat opened a counter of its own -- it called that seat's block attempt off; a strike's number, after the combat's counter was closed -- the closed counters stood open again on every screen
     const o = this._sq[0]; if(!o || o.t !== 'tally' || !(o.mode === 'combat' || o.res)) return false; const ep = this._tallyTag && this._tallyTag.get(o); if(ep === undefined) return false;
     if(ep === (this._tallyEp | 0) && !(o.mode && (this._cShut ? this._cShut === this._combatTok : false)) && !(o.mode && !this._inCombat && !(this.tally && this.tally.mode === 'combat'))) return false;
@@ -9118,6 +9124,7 @@ class Bot {
       return;
     }
     if(!(e.t || []).includes('master') || e.oot) return;
+    if((this.turnSeat | 0) !== (m.seat | 0) || this._ipPhase() > 1) return;   // a master is played in its player's own master phase. Their card that somebody steals, or that they give away, is laid down on another board as well, and nobody has played it [RTR 20001020]
     const tn = m.target && m.target.kind === 'crypt' && m.target.name, tgt = tn && this.board.some(c => c && c.kind === 'crypt' && c.name === tn) ? { owner: this.o.name, name: tn } : null;
     const st = m.seat | 0, card = this.fxLookup(name).name;
     const live = this._w5Live().slice().sort((a, b) => a - b), k0 = live.indexOf(st), k1 = live.indexOf(this.seat), N = live.length || 1;
@@ -9134,6 +9141,10 @@ class Bot {
      window), a human's rush card by chat, a human's frenzy card (cardfx frenzy 'opp') in my Salubri's combat or aimed at it. Always:
      a hostile frenzy card on my Salubri is worth the lock (the Grove still gives its blood at my unlock). A cancelled action is not
      performed and its minion may try again [RBK cancel-a-card]: the rusher's side, _onGroveCancel. */
+  _stolenWord(t, v){                 // my action has taken (or burned) a card of a person's. A page that tells its plays gives a stolen card over by itself, on the resolution, and says so: asked once more, its player would do it twice
+    const op = (this.players || []).find(q => q && q.seat === t.seat); if(!op || op.bot || (t.steal && this._evSays(t.seat) >= 7)) return;
+    this.chat(t.owner + ': your ' + t.card + (t.steal ? ' is stolen by ' + v.name + ' \u2014 hand it to me (give it to my board).' : ' is burned.'));
+  }
   _frenzyOpp(name){                  // a frenzy card played on a minion other than its player's own: cardfx frenzy 'opp' (the compiler), or a curated mode's (Deep Song [ANI])
     const m = String(name || '').match(/^(.+?)(?:\s+\[([A-Za-z]+)\])?$/), e = m && this._w5E(m[1]); if(!e) return false;
     return e.frenzy === 'opp' || (e.modes || []).some(mo => mo.frenzy === 'opp' && (!m[2] || mo.at === m[2]));
@@ -14297,7 +14308,7 @@ class Bot {
           } else {
             this._unblockedStreak = (this._unblockedStreak | 0) + 1; this._emit('through', { vamp: v.name, n: 0, kind: 'burnCard', card: act.target.card, owner: act.target.owner });
             this.say('It resolves');
-            const op = (this.players || []).find(q => q && q.seat === act.target.seat); if(op && !op.bot) this.chat(act.target.owner + ': your ' + act.target.card + (act.target.steal ? ' is stolen by ' + v.name + ' \u2014 hand it to me (give it to my board).' : ' is burned.'));
+            this._stolenWord(act.target, v);
           }
           this._actingVamp = null;
           this._flushDraws();
