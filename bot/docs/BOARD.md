@@ -5,7 +5,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
-- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 242 that it could play only in part, 1,749 uses in tournament decks since 2015; first The Erciyes Fragments, Ossian, The Uncoiling, Fear
+- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 243 that it could play only in part, 1,757 uses in tournament decks since 2015; first The Erciyes Fragments, Ossian, The Uncoiling, Fear
   of Mekhet. And some 220 lines of vampires that have to happen and do not. *Done when* each is carried out, or ruled to stay in the hand.
 - **Nobody can save a bot**: with no pool left it is out before anybody could play Life Boon (61 decks). *Done when* it waits for it.
 - **An age on an event** (Torpid Blood #2): the rules file knows it from 1.7.0 on. *Done when* our copy is that one.

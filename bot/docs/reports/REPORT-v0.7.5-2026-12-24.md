@@ -5,17 +5,17 @@ beside its line (part C; D-151, written up in `handoffs/HANDOFF-to-main-2026-12-
 
 ## What the bots read from the file
 `cardfx-file.js` turns the file's lines into the library the bots already have (`elysium-cardfx.json`), and one block of the bot (`IP`, in `elysium-bot.js`) carries out what lies in play.
-`gen-line-count.js` counts the lines that somebody acts on; `test-lines.js` plays those that are carried out word for word (3,188) on random tables, and each is seen to act, at nobody it may not be for. Three stand in the count
-that nobody can come to, a level that asks for Maleficia (`tests/lines-unseen.json`). The other 2,129 are an older entry's or a finder's, and have the cases of the suites and the bench.
+`gen-line-count.js` counts the lines that somebody acts on; `test-lines.js` plays those that are carried out word for word (3,187) on random tables, and each is seen to act, at nobody it may not be for. Three stand in the count
+that nobody can come to, a level that asks for Maleficia (`tests/lines-unseen.json`). The other 2,132 are an older entry's or a finder's, and have the cases of the suites and the bench.
 
 | lines acted on, of all | play | use | then | holds | cards: all of their lines, some, none |
 |---|---|---|---|---|---|
-| library | 2,174 / 3,626 | 774 / 1,206 | 346 / 563 | 759 / 921 | 1,081, 715, 594 (v0.7.3 knew 1,557 of the 2,390, many of them in part) |
+| library | 2,174 / 3,626 | 774 / 1,206 | 346 / 563 | 759 / 921 | 1,080, 716, 594 (v0.7.3 knew 1,557 of the 2,390, many of them in part) |
 | crypt | – | 405 / 769 | 79 / 170 | 782 / 926 | 745, 204, 315 of the 1,264 whose text says more than a clan or a title (v0.7.3 knew 90) |
 
 ## Two rules it keeps
 - **A card is played whole or kept in hand.** Only what may be left out (an optional part, a maneuver, a press or an additional strike of one's own) is left out; a level with anything else that nobody carries
-  out is not played. 242 cards stay in hand for that (1,749 uses in tournament decks since 2015), where v0.7.3 played them with a part of their text left out: The Erciyes Fragments, Ossian, The Uncoiling, Fear of Mekhet, Dark Influences, Trap, Life Boon ..
+  out is not played. 243 cards stay in hand for that (1,757 uses in tournament decks since 2015), where v0.7.3 played them with a part of their text left out: The Erciyes Fragments, Ossian, The Uncoiling, Fear of Mekhet, Dark Influences, Trap, Life Boon ..
 - **What a card forbids, asks for or limits is asked for every card in one place**: how often (a game, a turn, an action, each vampire, all copies together), who may play it, what has to be so. On vampires a line that has to happen
   cannot be kept in hand: some 220 of them are still undone, and stand in the count.
 
@@ -60,6 +60,6 @@ in play was held against the requirement for *playing* it (3). Each has a plante
 keeps it off; out of the count).
 
 ## Left, on BOARD
-- The 242 cards that stay in hand, the 220 lines on vampires, and what has no model: the prisci's block, counters by name and owner, blood hunts, one action directed at several Methuselahs.
+- The 243 cards that stay in hand, the 220 lines on vampires, and what has no model: the prisci's block, counters by name and owner, blood hunts, one action directed at several Methuselahs.
 - The old library's hand entries stay (297 of the library, 90 vampires): the finders and the planners read them. Held against the file 1,366 of their facts agree, none differs, and 358 stand in them alone.
 - The register's 4.30 (a page without its helper) and 4.37 (what cannot be taken back is said in the chat).

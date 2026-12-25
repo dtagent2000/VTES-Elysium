@@ -1,6 +1,6 @@
 globalThis.ELYSIUM_CARDFX = {
  "fxv": 1,
- "generated": "2026-12-25T00:26:48.489Z",
+ "generated": "2026-12-25T07:17:06.878Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1445,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
