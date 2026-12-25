@@ -15104,6 +15104,10 @@ testA('v2.7.12 a round has its end also when it is over before its time, or when
 testA('v2.7.12 a vampire on its way to torpor is still ready up to the end of that round, and may play its cards [advanced:5.3.1], but for one that is "not usable by a vampire going to torpor" (Revelation of Wrath, Taste of Vitae)', async () => {
   const t = await lastRound({ blood: 0 }); t.hand('Last Sip', 'Last Wrath'); await t.took(1, 1); await t.on({ ph: 5, a: 2 }); eq(t.w.zone, 'torpor'); await t.close(); eq([t.S.act() && t.S.act().step, t.labels()].join(), 'fight,Last Wrath|End the combat*'); await t.press('End the combat'); await t.tick(20); eq([t.S.act() && t.S.act().step, t.A.avr.mode].join(), ','); t.end();
 });
+testA('v2.7.12 a bonus to my bleed that is typed with a minus takes off that much (the box took -1 for nothing at all, without a word)', async () => {
+  const t = rowTable({ seats: [['You'], ['B2', true], ['B3', true]] }), { A, S } = t, n = t.put('Nana Stage', 'crypt', 'ready', 4); t.pub(2, foe('b1', 'Nora Stage')); A.selectOnly(n); await t.press('Bleed B2 for 1'); t.says(2, 'No block');
+  for (const [v, want] of [['3', 4], ['-1', 3], ['\u22121', 2], ['x', 2]]) { A.uiDialog = () => Promise.resolve(v); await S.do('addBleed'); await t.tick(5); eq(S.act().amt, want, v); } eq(t.told(/^Nana Stage (?:adds|reduces)/).join(' / '), 'Nana Stage adds +3 bleed (= 4). / Nana Stage reduces the bleed by 1. / Nana Stage reduces the bleed by 1.'); t.end();
+});
 
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was
