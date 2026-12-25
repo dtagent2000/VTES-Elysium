@@ -23,13 +23,14 @@ head says which question is decided in which function. The rules file has four s
 | When? | `hisHeard`, `hisWent`, `hisTick`, `hisOver`, `hisPromised`, `hisLand`, `hisPair` | an action's effect at its `over: resolved`; anything else after 1.4 s, or as soon as the table goes on (a word with an event that is no part of the play, or the counters leaving the fight), for it may still be cancelled; a later effect at its moment; a strike's when it lands. A phase of a turn (Cobra Fangs) is a row until the player says that it has come |
 | Is it so? | `hisDoubt` | a bot's word is taken. Of a person's card: is it of that kind, in turn, is its action under way, is the card on the table and theirs, does the minion show the level. If not: a row with the reason |
 | What is mine to say? | `hisLeaves`, `hisChoose`, `hisWayOut`, `hisPays` | a choice the card leaves to me is a row with *Choose*; a way out ("their controller can burn 2 pool to cancel this card") is offered for 20 s or until the table goes on |
+| What is left to my hands? | `hisTell`, `hisRows` | the card's sentence with whose card it is and *Done*. It stands in the once-list and not in `stg.left`, for a bot's next action begins a moment later; it goes when the player says so, or with the turn after its own |
 | Pool | `hisOwe`, `hisPaid` | a person's card by the pay line only; a bot's by its line, else after 1.4 s by its text |
 | What a bot says beside its event | `HIS_LINES`, `hisSaid`, `hisByLine` | ten of its lines (locks, corruption counters, burns, puts, discards, the ash heap, damage) |
 | Taken back or cancelled | `hisUndone`, `hisCut`, `hisOff`, `hisStands`, `hisOldTables`, `hisOwed` | by difference: what has happened since stays, and older Undo steps do not bring it back; the canceller cancelled: it is done after all; my own Undo: it is owed again, as a row |
 | Players behind one screen | `hisHand`, `hisGives`, `hisSat`, `hisCall` | the operations wait in `stg.later` until they sit down |
 
 Hooked functions of the page: `playReads`, `evAfter`, `stgLine`, `usePromised`, `landWatch` (its judge is `landOf` now), `cmbWatch`, `useOpDo`, `useMove`, `cutTable`, `cutStands`, `stgTakeBack`,
-`stgWay`, `stgBooksLay`, `stgSatDown`, `useByRows`, `useByDo`, `stgLeftOne`, `playAgain`, `playPut`, `useVoted`, `stgApplyTerms`, `useDo`, `useDone`, `useFall`, `useBill`, `stgHunts`, `evDoes`, `stgCounts`.
+`stgWay`, `stgBooksLay`, `stgSatDown`, `useByRows`, `useByDo`, `playAgain`, `playPut`, `useVoted`, `stgApplyTerms`, `useDo`, `useDone`, `useFall`, `useBill`, `stgHunts`, `evDoes`, `stgCounts`, and the list `CUT_LINES`.
 
 ## 3. How it is measured
 All with a local copy of KRCG's v5 file (never in git), from `client/`:
