@@ -8232,8 +8232,8 @@ class Bot {
     const prev = (this.tally && this.tally.mode === mode) ? this.tally : { a: 0, b: 0, ph: 0, rd: 1 };
     this.tally = mode ? Object.assign({}, prev, extra || {}, { mode }) : null;
   }
-  _tallyMine(m){                     // two screens write one counter: another seat's line on the block's may have been written before mine got there, and then it brings my old number back (a Second Tradition's +2 was called off against a person's +1 stealth). What is mine on it -- my blocker's intercept, my own action's stealth -- is what I gave last: it waits in my queue, or is on its way until my own line comes back (online; a hotseat sends no echo, and there it has arrived when it is sent)
-    const away = this._tallyAway = (this._tallyAway || []).filter(x => Date.now() - x.at < 2000); if(m && m.who === this.o.name){ this._tallyEcho = true; away.shift(); return m; }
+  _tallyMine(m){                     // two screens write one counter: another seat's line on the block's may have been written before mine got there, and then it brings my old number back (a Second Tradition's +2 was called off against a person's +1 stealth). What is mine on it -- my blocker's intercept, my own action's stealth -- is what I gave last: it waits in my queue, or is on its way until my own line comes back (online; a hotseat sends no echo, and there it has arrived when it is sent). An older line of mine that comes back after I have written a newer one is no other: a block that held was called off by my own first number
+    const away = this._tallyAway = (this._tallyAway || []).filter(x => Date.now() - x.at < 2000); if(m && m.who === this.o.name){ this._tallyEcho = true; away.shift(); }
     const p = this.pending, k = !m || m.mode !== 'block' ? null : p && p.contested && p.blockerVamp ? 'b' : this._actingVamp && this._ask ? 'a' : null; if(!k) return m;
     const L = away.map(x => x.o).concat(this._sq).filter(o => o && o.t === 'tally' && o.mode === 'block' && o[k] !== undefined), n = L.length ? L[L.length - 1][k] | 0 : m[k] | 0; return n === (m[k] | 0) ? m : Object.assign({}, m, { [k]: n });
   }
@@ -11820,6 +11820,7 @@ class Bot {
         this._blSum(this._actingVamp, -by); this._actingVamp.reducedTo = this._actingVamp.n; this.o.log('bleed reduced by ' + who + (m[3] ? ' (' + m[3] + ')' : '') + ': ' + was + ' -> ' + this._actingVamp.n); }
       return;
     }
+    if((m = t.match(L12.reduceBy)) && this.pending && this.pending.amount !== undefined && who === this.pending.who && !this._isBotName(who)){ const p = this.pending, was = p.amount | 0; this._cutSum(p, -(parseInt(m[2], 10) | 0)); this.o.log('bleed at me reduced by its own Methuselah' + (m[3] ? ' (' + m[3] + ')' : '') + ': ' + was + ' -> ' + p.amount); return; }   // Andre LeRoux and the like: their page bills nobody for it, so it is mine to know
     if((m = t.match(L12.spyNull))){   // v0.6.211: the actor made its bleed unsuccessful (Spying Mission [OBF]) -- nothing lands on me: no pool, no Edge
       if(this.pending && (this.pending.actingVampName === m[1] || this.pending.who === who)){ this.o.log('bleed nullified by ' + m[1] + ' (Spying Mission [OBF]): ' + this.pending.amount + ' -> 0'); this.pending.amount = 0; this.pending.nullified = true; }
       return;
@@ -14254,6 +14255,7 @@ class Bot {
               T.zone = 'ready'; const rp = this._openSlot('ready', T); T.x = rp.x; T.y = rp.y;
               this._emit('recover', { vamp: T.name, via: 'ownRescue', paid: act.tPays + act.mine });
               this.note(act.who + ' is rescued from torpor (' + act.who + ' pays ' + act.tPays + ', ' + v.name + ' pays ' + act.mine + ') \u2014 ready again.');
+              { const q = this._actorQueue; if(!T.locked && q && q.indexOf(T, (this._v5Idx | 0) + 1) < 0) q.push(T); }   // ready and unlocked, so it may act in this phase, and with no blood it must hunt
             }
             this.push();
             this._maybeWarsawRefresh(v);

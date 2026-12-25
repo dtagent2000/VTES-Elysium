@@ -37,7 +37,7 @@ what it names) stand in the handoff with their rulings.
 - **Beside rules engine 1.7.0** (client v2.7.10's file): "does not unlock as normal during its next unlock phase" is an operation there (`stay`), where 1.6.0 had it as a ban among the numbers: the bots know both (Adisa, Eddie Gaines, Gengis);
   and an age on an event is judged, so Torpid Blood is played again.
 
-## What three matches beside a person showed (24-25 Dec; an independent player in the human seat, client v2.7.9: two won with 3 VP, one five-player table at one screen)
+## What four matches beside a person showed (24-25 Dec; an independent player in the human seat; three beside client v2.7.9: two won with 3 VP, one five-player table at one screen)
 Every price was paid once, and a hundred comparisons of a bot's own board with what the player saw were equal but one. What was wrong is mended, each with a case that was red:
 - **Counters on a person's cards counted 0** (their page keeps a counter without a name as a number): Constant Revolution billed nobody, nor would Smiling Jack have.
 - **Two screens, one counter.** A person's +1 stealth, written before our +2 intercept had reached them, brought our old number back, and Second Tradition: Domain's block was called off. What is ours on it is what we gave last.
@@ -45,7 +45,11 @@ Every price was paid once, and a hundred comparisons of a bot's own board with w
 - **Whose master it is**: Sudden Reversal met a person's card as somebody stole it. Now it meets a master in its player's own master phase.
 - A person whom our bounce makes the target is asked for a reaction, too; Spying Mission [OBF] makes their bleed burn nothing; pool that our action takes from them stands in the line their page pays on; Information Highway's two
   transfers come on top in the first three turns.
-How the bots played, good and bad, is in the play notes (`.claude/skills/bot-play-notes`) and in the register: 10.14, 11.25 to 11.27, 13.18 to 13.24.
+
+The fourth was played on the finished build beside client v2.7.10, the bots with tournament decks (Lasombra, Tzimisce, Ministry; the player with Gangrel, 4 VP in round 9): no game that stood still, no price unpaid, no card against its text, some seventy
+comparisons of the boards equal. Three faults are mended, each with a case that was red: **a block that held was declared failed**, because the bot's own first number came back after it had written the next; **a rescued vampire without blood did not hunt**,
+though it must; and **a bleed that its own Methuselah makes smaller** (Andre LeRoux) was taken whole. What is left has numbers in the register: 4.40, 4.44, 11.28 to 11.30, 13.25, 13.26.
+How the bots played, good and bad, is in the play notes (`.claude/skills/bot-play-notes`) and in the register: 10.14, 11.25 to 11.30, 13.18 to 13.26.
 
 ## Three audits that read a right play as wrong
 `ana-gates.py` 1.4.1, from the ten-deck run: a strike at Nephandus, whose text takes 1 off, was a fault of the combat ledger (134 rows); Protected Resources, "burns 2 pool instead", an unexplained bleed (3); a *use* of Camarilla Conclave

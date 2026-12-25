@@ -134,12 +134,15 @@ is a handoff first. Bot-to-bot gaps are marked.
   asks back in words; a bid (Malkavian Time Auction) is the table's to say. [24 Dec, all 483 lines with a part for the bot tried] · human · marks at the round, at the combat's end and at the turn's, as the bot's own riders have. {bot}
 - **4.39 A Spying Mission that is burned for +2 bleed** — nothing can be played after that until the action has resolved [LSJ 19980105]; a bot that has not answered the
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
+- **4.40 A price paid as the action is announced shows late** — a blood for Club Illusion was missing on the person's page for 25 s, until the block question was over. [the last match of 25 Dec] · human · the board is pushed behind the announcement. {bot}
 - **4.41 What a person's card gives for a while** (Aura Reading [AUS], Enchanting Gaze, Mistress Fanchon) — the page writes a `use` event with the card's name and no card in play; the bot finds no part of its own in it
   (`_evFind` looks for a play). What the page can move it moves (`ctrl`), the rest stands in words. [client v2.7.11, 25 Dec] · human. {event}
 - **4.42 Less intercept for a minion that a person chooses** (Nightshades, Ailing Spirit) — each page counts it for its own minions; a bot counts what has a line, and Sense the Sin [DAI] from the event of its play (`_atHear`).
   [client v2.7.11, 25 Dec] · human · a loss for one named minion is no term yet. {event}
 - **4.43 A person's Dark Influences that lies in play** — "The next card played that would cancel another Methuselah's minion card as it is played is canceled": a bot plays its cancel into it, and the person's page says that it is
   cancelled. What the card forbids for the turn is kept (`_shuts`). [the round, 25 Dec] · human · weighed before a cancel is played. {bot}
+- **4.44 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; and "burns 1 pool (Tension in the Ranks ..)" comes before "goes to
+  torpor", so the page asks for the pool again. [the same match] · human · one shape for both hands; the torpor first. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -258,6 +261,11 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.27 A choice that my unlock phase asks of a person is not waited for** — Gnaeus Aemilius Augustinus ("your prey chooses a ready minion they control; the chosen minion takes 1
   unpreventable damage"): the bot asks in a line and a bubble and is in its minion phase 6 s later, also at a table without a clock; the page's button for it went with the phase. The person
   did it by hand. [the second match of 25 Dec] · reachable (lasombra) · `_v5OwnUnlockPhase` waits on the tempo's clock for their line or their board, as a bill does. {bot}
+- **11.28 Three moments of a fight are missing for a person** — (a) their first prevention ends the damage step: the bot writes the next step 0.1 to 0.5 s later, where damage is prevented one card at a time until they stop
+  [rulebook: damage resolution]; (b) no end of the round: the bot is in the next one, or has closed the fight with its vampire in torpor, before Taste of Vitae can be played [rulebook: end of round, also when combat ends early]; (c) after the
+  damage it asks "Any presses?" and never for an additional strike, though it takes one that comes late. [the last match of 25 Dec: 4 of 6 Taste of Vitae had to be forced] · human · the step ends on their word. {bot}
+- **11.29 "No block. Any bleed modifiers?" stands in the chat only** — the page's Stage stays at "decides whether to block" and offers its player no modifier. [the same match] · human · the frozen phrase beside it. {bot}
+- **11.30 A bot that is ousted in a fight leaves it open** — "Hanna is thinking" stood for 70 s, until the person pressed on. [the same match] · human · the combat's last line and the close go out with the oust. {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -351,6 +359,8 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   Prince, and three more bots said nothing either. BOARD, "Blood-hunt voting". {bot}
 - **13.24 Two of four actions on the theft of a location** — the same match: with its prey at 8 pool and everybody there locked, a bot spent two actions and 2 blood on taking The Rack
   ("steal: 8.24") and bled not at all in that turn; in the turn before, the same two had bled for 2. What the location gives is weighed, what the actions would have done is not. {bot}
+- **13.25 Garibaldi-Meucci Museum is never locked in defence** — six fights of an Anarch against its controller, the last of which cost her the game; `_w5GaribaldiEndFor` is asked for her own blocked actor alone. [the last match of 25 Dec] {bot}
+- **13.26 A rescue into Tension in the Ranks** — at 3 and at 5 pool, 2 blood for a vampire with none, and each time one of the two was in torpor again a turn later, for one more pool. [the same match] {bot}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless
