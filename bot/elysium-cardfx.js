@@ -1,6 +1,6 @@
 globalThis.ELYSIUM_CARDFX = {
  "fxv": 1,
- "generated": "2026-12-25T05:58:33.364Z",
+ "generated": "2026-12-25T06:17:45.932Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1459,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -2393,7 +2393,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Dirty Contract": {"t":["master"],"req":{"clan":["Samedi"]},"contract":true,"persistent":true,"src":"file","id":100546},
   "Dirty Little Secrets": {"t":["mod"],"onlyBleed":true,"req":{"clan":["Nosferatu antitribu"]},"src":"file","id":100547},
   "Dis Pater": {"t":["master"],"req":{"clan":["Giovanni"]},"unique":true,"persistent":true,"src":"file","id":100548},
-  "Disarm": {"t":["combat"],"req":{"disc":["pot"],"rangeClose":true},"persistent":true,"oncePerVampire":true,"modes":[{"at":"pot","fx":{"torpor":true},"if":[{"is":{"who":"foe","a":{"kind":"vampire"}}}],"no":"if cmp {\"a\":{\"of\":\"damage\",\"who\":\"self\"},\"is\":\">\",\"b\":{\"of\":\"damage\",\"who\":\"foe\"}}"},{"at":"POT","fx":{"torpor":true},"if":[{"is":{"who":"foe","a":{"kind":"vampire"}}}],"no":"if cmp {\"a\":{\"of\":\"damage\",\"who\":\"self\"},\"is\":\">\",\"b\":{\"of\":\"damage\",\"who\":\"foe\"}}"}],"src":"file","id":100549},
+  "Disarm": {"t":["combat"],"req":{"disc":["pot"],"rangeClose":true},"persistent":true,"oncePerVampire":true,"modes":[{"at":"pot","fx":{"torpor":true},"if":[{"is":{"who":"foe","a":{"kind":"vampire"}}},{"cmp":{"a":{"of":"damage","who":"self"},"is":">","b":{"of":"damage","who":"foe"}}}],"no":"if not [{\"leaves\":{\"who\":\"self\",\"to\":[\"torpor\",\"ash\"],\"would\":true}}]"},{"at":"POT","fx":{"torpor":true},"if":[{"is":{"who":"foe","a":{"kind":"vampire"}}},{"cmp":{"a":{"of":"damage","who":"self"},"is":">","b":{"of":"damage","who":"foe"}}}],"no":"if not [{\"leaves\":{\"who\":\"self\",\"to\":[\"torpor\",\"ash\"],\"would\":true}}]"}],"src":"file","id":100549},
   "Disarming Presence": {"t":["mod"],"req":{"disc":["pre"]},"src":"file","id":100550},
   "Discern": {"t":["power"],"req":{"disc":["jud"]},"persistent":true,"modes":[{"at":"jud","fx":{"actStealth":1},"no":"req kind imbued"}],"src":"file","id":100551},
   "Disciple of Lazarus": {"t":["action"],"req":{"clan":["Harbinger of Skulls"]},"modes":[{"at":null,"fx":{"actStealth":1,"bloodAdd":2,"bloodAddTo":"unc","bloodAddYounger":true,"bloodAddClan":"Harbinger of Skulls"}},{"at":null,"fx":{"actStealth":1},"no":"fx put"}],"src":"file","id":100552},
@@ -3761,7 +3761,7 @@ globalThis.ELYSIUM_CARDFX = {
   "Storm Sewers": {"t":["master"],"req":{"clan":["Nosferatu"]},"unique":true,"loc":true,"persistent":true,"src":"file","id":101878},
   "Strained Vitae Supply": {"t":["master"],"persistent":true,"src":"file","id":101879},
   "Strange Day": {"t":["mod"],"cost":{"blood":2},"req":{"sect":"Laibon"},"oncePerGame":true,"modes":[{"at":null,"fx":{"annTerms":[{"k":"vampires"}]}}],"src":"file","id":101880},
-  "Street Cred": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["pot"]},"oncePerTurn":true,"modes":[{"at":"pot","fx":{"bloodAdd":1,"bloodAddTo":"unc","bloodAddYounger":true},"no":"if cmp {\"a\":{\"of\":\"damage\",\"who\":\"self\"},\"is\":\">\",\"b\":{\"of\":\"damage\",\"who\":\"foe\"}}"},{"at":"POT","fx":{"bloodAdd":2,"bloodAddTo":"unc","bloodAddYounger":true},"no":"if cmp {\"a\":{\"of\":\"damage\",\"who\":\"self\"},\"is\":\">\",\"b\":{\"of\":\"damage\",\"who\":\"foe\"}}"}],"src":"file","id":101882},
+  "Street Cred": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["pot"]},"oncePerTurn":true,"modes":[{"at":"pot","fx":{"bloodAdd":1,"bloodAddTo":"unc","bloodAddYounger":true},"if":[{"cmp":{"a":{"of":"damage","who":"self"},"is":">","b":{"of":"damage","who":"foe"}}}]},{"at":"POT","fx":{"bloodAdd":2,"bloodAddTo":"unc","bloodAddYounger":true},"if":[{"cmp":{"a":{"of":"damage","who":"self"},"is":">","b":{"of":"damage","who":"foe"}}}]}],"src":"file","id":101882},
   "Strength of the Bear": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["ani","spi"],"beforeRangeDetermined":true},"modes":[{"at":"spi","fx":{"strengthCombat":1}},{"at":"SPI","fx":{"strengthCombat":1,"pressOpt":"round"}}],"src":"file","id":101883},
   "Striga": {"t":["master"],"trifle":true,"persistent":true,"src":"file","id":101884},
   "Strike at the True Flesh": {"t":["combat"],"req":{"disc":["qui"]},"src":"file","id":101885},
