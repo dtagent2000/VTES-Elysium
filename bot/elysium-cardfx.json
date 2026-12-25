@@ -1,6 +1,6 @@
 {
  "fxv": 1,
- "generated": "2026-12-25T09:27:14.896Z",
+ "generated": "2026-12-25T15:02:50.864Z",
  "source": "vtes.json — 4212 cards (KRCG, Dark Pack)",
  "counts": {"crypt":1822,"lib":2391,"libWithFx":1488,"libPersistent":1271,"libLock":84,"curated":386,"alias":5021,"formats":{"v3":4212,"v5":0}},
  "crypt": {
@@ -2018,7 +2018,7 @@
   "Blessing of the Beast": {"t":["master"],"req":{"clan":["Ahrimane"]},"persistent":true,"oncePerVampire":true,"src":"file","id":100184},
   "Blessing of the Name": {"t":["action"],"cost":{"blood":1},"req":{"clan":["Salubri antitribu"]},"persistent":true,"modes":[{"at":null,"fx":{"actStealth":1,"unlock":true},"no":"fx unlock"}],"src":"file","id":100185},
   "Blessings of the Loa": {"t":["master"],"req":{"clan":["Samedi"]},"unique":true,"persistent":true,"src":"file","id":100186},
-  "Blight": {"t":["combat"],"req":{"disc":["nec"],"beforeRangeDetermined":true},"oncePerCombat":true,"modes":[{"at":"nec","fx":{"lasts":0}}],"src":"file","id":100187},
+  "Blight": {"t":["combat"],"req":{"disc":["nec"],"beforeRangeDetermined":true},"oncePerCombat":true,"modes":[{"at":"nec","fx":{"lasts":0}},{"at":"NEC","fx":{"lasts":1}}],"src":"file","id":100187},
   "Blind Spot": {"t":["master"],"modes":[{"at":null,"fx":{"spot":true}}],"src":"file","id":100188},
   "Bliss": {"t":["combat","react"],"req":{"disc":["dom","pre"]},"modes":[{"at":"dom+pre","fx":{"cuts":{"l":0}},"use":"combat","no":"who out \"too\""},{"at":"DOM+PRE","fx":{"combatEnds":true,"strikeCE":true},"use":"combat"},{"at":"dom+pre","fx":{"cuts":{"l":2}},"use":"react","no":"who out \"too\""}],"src":"file","id":100189},
   "Blissful Agony": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["ani","val"]},"modes":[{"at":"ani","fx":{"handStrike":true,"handBonus":1}},{"at":"VAL","fx":{"combatEnds":true,"strikeCE":true},"if":[{"is":{"a":{"kind":"vampire"},"who":"foe"}}],"no":"fx fight if @combatEnd"}],"src":"file","id":100190},
@@ -3509,7 +3509,7 @@
   "Riddle Phantastique": {"t":["action"],"cost":{"blood":2},"req":{"clan":["Kiasyd"]},"persistent":true,"modes":[{"at":null,"fx":{},"dir":true,"if":[{"count":{"max":0,"of":{"kind":"card","named":"Riddle Phantastique","where":"play"}}}],"no":"fx counter"}],"src":"file","id":101634},
   "Righteous Aura": {"t":["combat"],"req":{"clan":["Salubri antitribu"]},"persistent":true,"oncePerVampire":true,"src":"file","id":101635},
   "Righteous Blade": {"t":["equip"],"req":{"clan":["Salubri"]},"persistent":true,"modes":[{"at":null,"fx":{"strBonus":1},"l":1}],"src":"file","id":102359},
-  "Rigor Mortis": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["pre","thn"],"beforeRangeDetermined":true},"oncePerRound":true,"modes":[{"at":"thn","fx":{"pressOpt":"round"},"no":"fx cannot"},{"at":"THN","fx":{"pressOpt":"round"},"no":"fx cannot"}],"src":"file","id":101636},
+  "Rigor Mortis": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["pre","thn"],"beforeRangeDetermined":true},"oncePerRound":true,"modes":[{"at":"pre","fx":{"lasts":0}},{"at":"thn","fx":{"pressOpt":"round"},"no":"fx cannot"},{"at":"THN","fx":{"pressOpt":"round"},"no":"fx cannot"}],"src":"file","id":101636},
   "Riposte": {"t":["combat"],"cost":{"blood":1},"req":{"disc":["cel"],"notFirstRound":true},"modes":[{"at":"cel","fx":{"combatEnds":true,"strikeCE":true,"afterEnds":{"dmg":1,"close":true}}},{"at":"CEL","fx":{"combatEnds":true,"strikeCE":true,"afterEnds":{"dmg":2,"close":true}}}],"src":"file","id":101637},
   "Rise of the Fallen": {"t":["action"],"req":{"words":["infernal"]},"unique":true,"persistent":true,"modes":[{"at":null,"fx":{"actStealth":1}}],"src":"file","id":101638},
   "Rise of the Nephtali": {"t":["event"],"persistent":true,"noReplace":"liaison","src":"file","id":101639},
