@@ -11,8 +11,9 @@ KRCG tools), never from these notes. A note that grows into a bot decision goes 
 a knob with a 0-path, a measurement (bot/CLAUDE.md). A match's bugs go to `bot/docs/SWEEP-REGISTER.md` or BOARD, its questions
 for the owner to RULINGS (HARNESS, the round's step 9). The reports are in `bot/docs/reports/` (`playtest-claude-game1-2026-11-25.md`
 and `playtest-claude-game2-2026-11-25.md`, whose numbered points are cited as #n; `playtest-claude-c1b-2026-11-27.md`, cited by
-the rig's seconds; `REPORT-v0.7.5-2026-12-24.md`, its section on the three matches of 24-25 Dec, cited as D1, D1b and D2 with the
-round: two online tables of three, won in rounds 6 and 8, and five at one screen, ousted in round 10). No names of real people
+the rig's seconds; `REPORT-v0.7.5-2026-12-24.md`, its section on the four matches of 24-25 Dec, cited as D1, D1b, D2 and D3 with the
+round: two online tables of three, won in rounds 6 and 8, five at one screen, ousted in round 10, and four online with
+tournament decks, won in round 9). No names of real people
 and no chat quotes in this file (RULINGS D-141): the bots' names are the table's.
 
 **Adding a note:** one entry under its heading, "Seen:" with its source `[game, date]`, then "Reasoned:" when there is more. When a
@@ -40,6 +41,8 @@ later game contradicts a note, change it and say so; never delete it silently.
   second game in 25 minutes with the same decks [D1b]. Five at one screen took 68 minutes to round 10 and gave 19 fights [D2].
   - Reasoned: a table of three at the net tests bleeds and bounces, five at one screen tests fights and votes. A script that
     plays faster than the bots answer tests nothing: wait for the last word of a bleed before the next action [D1b, R5].
+- Seen: tournament decks in the bots' hands show what the starters cannot: old cards that only the card file knows. 39 of their
+  cards were played by three bots in nine rounds, none against its text [D3]. The rig loads them into its own copy of the bundle.
 - Reasoned, not yet tried:
   - Two games with a different starter in the human seat may show more than one long game; each report lists the chairs it did
     not see.
@@ -140,8 +143,14 @@ later game contradicts a note, change it and say so; never delete it silently.
     when you do not block (the actor's It resolves also ends the wait).
 - **Seen on v0.7.5 and mended there or with client v2.7.9** [D1–D2]: the second question after a bounce came back, a person's
   counters and cards that are stolen, my stealth against their intercept on the counter, the damage step after a dodge with an
-  additional strike, a person's turn at one screen. Register 11.25 to 11.27 and 13.18 to 13.24 hold what is left: no blood hunt
+  additional strike, a person's turn at one screen. Register 11.25 to 11.30 and 13.18 to 13.26 hold what is left: no blood hunt
   votes, no wait after a block, The Rack before a bleed.
+- **A rush deck beats the bots' defence.**
+  - Seen: one vampire that rushes every turn, with Tension in the Ranks and Fame in play, took three bots in nine rounds: 17 fights,
+    and most of the pool went by those two cards and not by bleeds [D3]. The bots rescued into Tension at 3 and 5 pool, and never
+    locked the Garibaldi-Meucci Museum that would have ended the fights (register 13.25, 13.26).
+  - Reasoned: a bot reads a fight as damage to a vampire. Beside such cards it is also a bill, and what would end the fight is
+    worth that much more.
 - **Good bot play to keep when tuning.**
   - Seen: Ayelech paid a blood for a second intercept from the Bowl of Convergence only when a second stealth stood, and three
     wakes in one turn met three actions [D1b, R6]. Larissa's Protected District took a bleed of 3 to nothing [D2, R8].
