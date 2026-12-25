@@ -2041,10 +2041,11 @@ class Bot {
       this._emit('forced-discard', { name: nm });
     } else this.note('Trainbot: I do not hold ' + nm + ' — table’s call.');
   }
-  _revCardByName(typed){             // v0.6.205 (R4, F21): a typed card name, the way a human types it -- exact, then the same name in any case or punctuation (FX_NORM)
+  _revCardByName(typed, shown){             // shown: they have seen the hand, so a part of the name is enough when one card alone has it. v0.6.205 (R4, F21): a typed card name, the way a human types it -- exact, then the same name in any case or punctuation (FX_NORM)
     const s = String(typed || '').trim(); if(!s) return null;
     if(this.hand.includes(s)) return s;
-    const k = FX_NORM(s); return this.hand.find(n => FX_NORM(n) === k) || null;
+    const k = FX_NORM(s), one = this.hand.find(n => FX_NORM(n) === k); if(one || !shown || k.length < 3) return one || null;
+    const L = [...new Set(this.hand)].filter(n => (' ' + String(n).toLowerCase().replace(/[^a-z0-9]+/g, ' ')).includes(' ' + s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim())); return L.length === 1 ? L[0] : null;
   }
   _bestCancelBlockFor(vamp, played, o){   // fas C (16 July): Elder Impersonation-class superior -- fx.cancelBlock, played the moment a minion ATTEMPTS to block: the attempt fails outright and that minion never retries this action. Strictly stronger than spending stealth (a guarantee, not a contest), gated by the mode's own discipline requirement (OBF -- basic-obf vampires never see it).
     let best = null;
@@ -13204,7 +13205,7 @@ class Bot {
     if(this._evBuy && this._evBuy.who === who && !this._pq && this._evBought(txt.replace(new RegExp('^\\s*@?' + this.o.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[,:!]?\\s*', 'i'), ''))) return;
     if(this._revPick && who === this._revPick.who){ const body0 = txt.replace(new RegExp('^\\s*@?' + this.o.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[,:!]?\\s*', 'i'), '');   // v0.6.205 (R4, F21): the actor of a Revelations [aus] at me names the card in chat -- bare, or '@Name discard X' (the bleed grammar's address)
       const dm0 = body0.match(/^\s*(?:@?trainbot[:,]?\s*)?discard\s+(.+?)\s*[.!]*\s*$/i);
-      if(dm0){ const nm0 = this._revCardByName(dm0[1].replace(/^"(.*)"$/, '$1')); if(nm0) return this._revDiscard(nm0); if(this._revPick.named){ const h0 = this.fxLookup(dm0[1]); if(!h0){ this.note('Trainbot: I know no card called ' + dm0[1] + '. Please type its whole name.'); return; } this.note('Trainbot: I do not hold ' + h0.name + ' (' + this._revPick.card + ').'); this._revPick = null; return; }   // the card names one card, once (Precision): a second name would look into my hand
+      if(dm0){ const nm0 = this._revCardByName(dm0[1].replace(/^"(.*)"$/, '$1'), !this._revPick.named); if(nm0) return this._revDiscard(nm0); if(this._revPick.named){ const h0 = this.fxLookup(dm0[1]); if(!h0){ this.note('Trainbot: I know no card called ' + dm0[1] + '. Please type its whole name.'); return; } this.note('Trainbot: I do not hold ' + h0.name + ' (' + this._revPick.card + ').'); this._revPick = null; return; }   // the card names one card, once (Precision): a second name would look into my hand
         this.note('Trainbot: I do not hold ' + dm0[1] + ' \u2014 name a card I revealed.'); return; } }
     if(this.pending && this.pending._thinkQ && who === this.pending.who){ this.pending._thinkQ = false; this.say('Hold on\u2026'); const e = this._sq[this._sq.length - 1]; if(e && e.t === 'say' && e.i === 0) (this._thinkTags || (this._thinkTags = new WeakSet())).add(e); }   // v0.6.240: a thinking line the floor holds is tagged (_drain drops it when my answer is queued behind it)   // v0.6.204 (F6): the bot actor's question is on the table -- now my thinking
     /* v0.6.110 (R2, #11): typed answers to MY pool question, and the typed form

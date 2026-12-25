@@ -34,6 +34,16 @@ that nobody can come to, a level that asks for Maleficia (`tests/lines-unseen.js
 Seven faults of the play event's kind (a lost bonus that comes back, a bleed below 0, a contest after the last yield, an ally's last life, a rush at a vampire in torpor, a second attempt of the same minion, a No that answers
 what it names) stand in the handoff with their rulings.
 
+## What three matches beside a person showed (24-25 Dec; an independent player in the human seat, client v2.7.9: two won with 3 VP, one five-player table at one screen)
+Every price was paid once, and a hundred comparisons of a bot's own board with what the player saw were equal but one. What was wrong is mended, each with a case that was red:
+- **Counters on a person's cards counted 0** (their page keeps a counter without a name as a number): Constant Revolution billed nobody, nor would Smiling Jack have.
+- **Two screens, one counter.** A person's +1 stealth, written before our +2 intercept had reached them, brought our old number back, and Second Tradition: Domain's block was called off. What is ours on it is what we gave last.
+- **A fight beside a person**: a maneuver goes back and forth and stands on the counter at once; a second line of their card ends no step; after a dodge the damage step stands when our additional strike follows (Arms of Ahriman).
+- **Whose master it is**: Sudden Reversal met a person's card as somebody stole it. Now it meets a master in its player's own master phase.
+- A person whom our bounce makes the target is asked for a reaction, too; Spying Mission [OBF] makes their bleed burn nothing; pool that our action takes from them stands in the line their page pays on; Information Highway's two
+  transfers come on top in the first three turns.
+How the bots played, good and bad, is in the play notes (`.claude/skills/bot-play-notes`) and in the register: 10.14, 11.25 to 11.27, 13.18 to 13.24.
+
 ## Three audits that read a right play as wrong
 `ana-gates.py` 1.4.1, from the ten-deck run: a strike at Nephandus, whose text takes 1 off, was a fault of the combat ledger (134 rows); Protected Resources, "burns 2 pool instead", an unexplained bleed (3); a *use* of Camarilla Conclave
 in play was held against the requirement for *playing* it (3). Each has a planted row that must stay red.
