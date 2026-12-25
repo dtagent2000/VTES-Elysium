@@ -38,11 +38,15 @@ The count takes a play line for a finder's when any way to play the card at that
 
 ## What matches between random decks showed
 The benches play a card in a position that calls for it. So the simulation was given decks of what is new: a crypt around two Disciplines, 34 of 75 cards out of those that v0.7.5 kept in the hand, and four decks around the
-heaviest (Direct Intervention ×12, votes, fights): 132 matches, no crash, no wait that ran out, and `ana-gates.py` found what no bench had:
+heaviest (Direct Intervention ×12, votes, fights): some 300 matches, no crash, and `ana-gates.py` found what no bench had:
 - **A combat that never was** (Change of Target, Psychomachia [pre]): a blocker that had played a card before range heard of it 20 seconds later, locked all that time, and the card was gone. It hears it at once now, and the card (the ones that
   last, and every strength pump) comes back with its price.
 - **A strike with a weapon that is taken with first strike** counted as damage in the striker's books; "the opposing minion simply loses their strike altogether" [rulebook: first strike].
 - **After Tangle Atropos' Hand** the bot took the same action into the same blocker. The rules let it [LSJ 20070709]; it does something else now, and an action that was blocked once and went on is not repeated [LSJ 20090220].
+- **A bot's modifier that another bot cancels**: where the target had reduced the bleed before, the +1 stayed on it (3 pool from a bleed of 2), and the words of the card went on at the seat that had cancelled it: a Seduction still kept its
+  vampire from blocking, a Perfect Clarity its Deflection in the hand.
+- **"Rusticus sets range to long."** (Brick by Brick, new in this round) was taken by a seat outside the fight for its own next one; the other side waited 20 seconds for a maneuver.
+- **Chalice of Kinship** was taken by a vampire without the title it requires: an equip action asked the clan and the sect alone [rulebook: requirements for playing cards].
 - Vox Domini's pool was paid without a word; a price that a card in play changes was booked twice; a person's cancel of Torn Signpost was refused as too late.
 - Direct Intervention was played 72 times in 32 matches of those decks: at the bleed card or its modifier, a bounce that sends a bleed on, a referendum.
 The card bench takes such a disagreement of two sides' books for a failure from now on.
