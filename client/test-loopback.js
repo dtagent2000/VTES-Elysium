@@ -46,7 +46,7 @@ class Table {
   room(name) { return this.srv.rooms.get(name || 'bord'); }
   page(name, o) { const p = new Page(this, name, o || {}); this.pages.push(p); return p; }
   show(...names) { names.forEach(n => this.open.add(n)); }            // laid face up by the test: public from now on
-  judge(page, text) { const m = text.match(/\b[A-Z][a-z]+[LC]\d\d\b/g); (m || []).forEach(n => { if (!this.pages.some(p => p.owner === n.slice(0, -3)) || this.open.has(n) || page.knows.has(n) || page.owns(n)) return; this.leaks.push({ to: page.name, name: n, t: (JSON.parse(text) || {}).t }); }); }
+  judge(page, text) { const m = text.replace(/"E1:[^"]*"/g, '""').match(/\b[A-Z][a-z]+[LC]\d\d\b/g); (m || []).forEach(n => { if (!this.pages.some(p => p.owner === n.slice(0, -3)) || this.open.has(n) || page.knows.has(n) || page.owns(n)) return; this.leaks.push({ to: page.name, name: n, t: (JSON.parse(text) || {}).t }); }); }   // a sealed hand (`E1:` and what the key makes of it) names nobody's cards, though chance may spell one: EveL76, in a run of 25 December
   quiet(what) { eq(this.leaked().join('; '), '', what || 'nobody has heard a hidden name'); }
   leaked() { const s = new Map(); this.leaks.forEach(l => { const k = l.to + ' heard ' + l.name; s.set(k, (s.get(k) || new Set()).add(l.t)); }); return [...s].map(([k, v]) => k + ' (' + [...v].join(', ') + ')'); }
 }

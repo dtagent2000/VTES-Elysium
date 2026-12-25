@@ -118,6 +118,12 @@ jobs:
         run: |
           node test-rules.js
           node embed-rules.js --check
+      - name: The bots on this rules file, which they read at the table (client v2.7.11, from bot v0.7.5 on; in a copy, for nothing here writes in bot/)
+        if: ${{ !cancelled() }}
+        run: |
+          if [ ! -f ../bot/test-lines.js ]; then echo "the bots at the root do not read it yet"; exit 0; fi
+          T=$(mktemp -d); cp -r ../bot "$T/bot"; cp elysium-rules.js elysium-vtes-bord.html elysium-server.js ELYSIUM-PROTOCOL.md "$T/bot/"; cd "$T/bot"
+          node test-lines.js; node test-v5-cards.js; node test-play-event.js --no-wire
       - name: Section 12 canary
         if: ${{ !cancelled() }}
         run: node test-bot-canary.js
