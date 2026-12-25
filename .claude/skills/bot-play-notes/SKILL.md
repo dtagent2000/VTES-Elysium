@@ -11,7 +11,9 @@ KRCG tools), never from these notes. A note that grows into a bot decision goes 
 a knob with a 0-path, a measurement (bot/CLAUDE.md). A match's bugs go to `bot/docs/SWEEP-REGISTER.md` or BOARD, its questions
 for the owner to RULINGS (HARNESS, the round's step 9). The reports are in `bot/docs/reports/` (`playtest-claude-game1-2026-11-25.md`
 and `playtest-claude-game2-2026-11-25.md`, whose numbered points are cited as #n; `playtest-claude-c1b-2026-11-27.md`, cited by
-the rig's seconds). No names of real people and no chat quotes in this file (RULINGS D-141): the bots' names are the table's.
+the rig's seconds; `REPORT-v0.7.5-2026-12-24.md`, its section on the three matches of 24-25 Dec, cited as D1, D1b and D2 with the
+round: two online tables of three, won in rounds 6 and 8, and five at one screen, ousted in round 10). No names of real people
+and no chat quotes in this file (RULINGS D-141): the bots' names are the table's.
 
 **Adding a note:** one entry under its heading, "Seen:" with its source `[game, date]`, then "Reasoned:" when there is more. When a
 later game contradicts a note, change it and say so; never delete it silently.
@@ -33,6 +35,11 @@ later game contradicts a note, change it and say so; never delete it silently.
     and the bot booked it: register 4.24).
 - Seen: a bot's block question took "Pass" or "No block" but not "No" (register 4.25; v0.6.245 reads "No" too). A chat "Any
   blocks?" in place of the client's action menu makes every bot ask the pool question [C1b match].
+- Seen: comparing each bot's own board with what the player's page shows, after every step, found what no eye had: about a hundred
+  comparisons, one of them unequal (a hunt with two readings) [D1, D2]. "Play again" in the result window turns the seats: a
+  second game in 25 minutes with the same decks [D1b]. Five at one screen took 68 minutes to round 10 and gave 19 fights [D2].
+  - Reasoned: a table of three at the net tests bleeds and bounces, five at one screen tests fights and votes. A script that
+    plays faster than the bots answer tests nothing: wait for the last word of a bleed before the next action [D1b, R5].
 - Reasoned, not yet tried:
   - Two games with a different starter in the human seat may show more than one long game; each report lists the chairs it did
     not see.
@@ -48,6 +55,12 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Seen: Nadja spent herself to pool 1 in the master phase while her predator was active. Vessel and Pentex™ Subversion took her
     from 4 to 1, and a second Vessel from 2 to 1. She was ousted two turns later [game 1, #13].
   - Reasoned: a master that pays nothing back this turn may not be worth the last pool. RULINGS O-52 holds the proposal.
+  - Seen: Hanna at 5 pool, bled for 7 the turn before, paid 2 for masters and let three transfers lapse where four would have
+    burned a crypt card for 2 pool (Wider View) [D1, R5]. Heads-up at 7 pool she paid 3 for two cards, one of them Pentex™
+    Subversion on a vampire that was locked already, and bled with all four at 4 pool [D1b, R6]. She was out within two turns
+    both times (register 13.19, 13.20).
+  - Reasoned: under a predator with more ready vampires than you have pool left to lose, first ask what the next turn's bleeds
+    come to, then what may be spent and who stays home.
 - **Politics.**
   - Seen: Tobias played Toreador Grand Ball, so his other Toreador's non-bleed actions could not be blocked, for his politics
     [game 1, #14]. He ousted Nadja with Kine Resources Contested [game 1].
@@ -55,11 +68,28 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Seen: Viktor ousted Lisa with his second Kine, then called Parity Shift twice. Alexa's Bewitching Oration (+4) and her own
     ability (discard a [dom] card: +1 vote) turned 5 for and 9 against into 10 to 9 (4898.1–4903.1) [C1b match].
   - Reasoned: count a Prince's discards and a vote card in hand before casting the last votes against.
+  - Seen: Parity Shift and then Kine by two Princes in one turn took 6 pool from Claude and gave Viktor 3, 5 votes to 4 each time;
+    Hanna voted 2 against and kept the Edge, whose vote makes 5 to 5, and a tie fails [D1, R5] (register 13.18).
+  - Seen: Ancilla Empowerment counted two ready and two torpid vampires and took Claude's last 3 pool: the oust [D2, R10].
+  - Reasoned: at 4 pool or less a referendum is a lethal action that no bounce answers. Block it, or keep votes for it; the Edge
+    is one.
 
 ## Tactics: actions and blocks
 - **Take the blocker away before the bleed.**
   - Seen: Nadja put Pentex™ Subversion ("this minion cannot block") on Claude's only unlocked blocker, then bled [game 1, #14].
   - Reasoned: count the prey's possible blockers before choosing the bleed.
+- **A bounce comes back at a table of three.**
+  - Seen: a bleed of 4 at Claude went to Viktor and back, and a bleed of 3 did the same a round later [D1b, R4, R5].
+  - Reasoned: with two opponents the bounce goes back and forth: count the other one's bounces, not only your own.
+- **A minion at 0 blood is one fight from torpor.**
+  - Seen: Mara let a hunt at 0 blood be blocked with a stealth card in her hand, one on the vampire, and The Coven (2 blood)
+    unlocked: torpor [D2, R5] (register 13.22). Lisa let two rushes through at the Prince who carried Claude's Fame: torpor, 3 pool,
+    then his diablerie [D2, R5] (register 13.21).
+  - Reasoned: Fame on a weak vampire makes its owner's blocks worth more than the bleed they save.
+- **What ends the combat ends the rest of it too.**
+  - Seen: Pass Through Shadow [OBL] twice left Carrion Crows without effect [D2, R4]. Larissa's Carrion Crows [ANI], Immortal
+    Grapple, Roundhouse and Taste of Vitae took a vampire of 4 to torpor in one round and gave her 2 blood back [D2, R8].
+  - Reasoned: against a grapple deck keep an end of combat, or do not block with a vampire you need.
 - **A wake or an unlock is an extra use of a minion.**
   - Seen: Eyes of Argus [AUS] woke Nadja's Ayelech for an action (2266.4) [game 1, #12]. Nadja also played Telepathic
     Misdirection; its mode is not recorded [#14].
@@ -108,7 +138,15 @@ later game contradicts a note, change it and say so; never delete it silently.
     your own attempt declares its verdict; a bot predator says nothing until its prey has declined; your "No" ends a bot's
     block question. A bot predator behind a human prey waits for the prey's word with no clock of its own, so decline aloud
     when you do not block (the actor's It resolves also ends the wait).
+- **Seen on v0.7.5 and mended there or with client v2.7.9** [D1–D2]: the second question after a bounce came back, a person's
+  counters and cards that are stolen, my stealth against their intercept on the counter, the damage step after a dodge with an
+  additional strike, a person's turn at one screen. Register 11.25 to 11.27 and 13.18 to 13.24 hold what is left: no blood hunt
+  votes, no wait after a block, The Rack before a bleed.
 - **Good bot play to keep when tuning.**
+  - Seen: Ayelech paid a blood for a second intercept from the Bowl of Convergence only when a second stealth stood, and three
+    wakes in one turn met three actions [D1b, R6]. Larissa's Protected District took a bleed of 3 to nothing [D2, R8].
+  - Seen: Lisa at 4 pool stayed home under a bleeder; Viktor ousted Mara and bled his new prey in the same turn; with his prey at 8
+    pool and all locked he bled with all five [D2, R6, R9].
   - Seen: Viktor's bounces onto his own prey, and his oust [game 2].
   - Seen: Tobias's lethal Aire of Elation, and his Perfect Paragon read against a younger blocker [game 1, #14].
   - Seen: Tobias's Change of Target, which leaves the blocker unlocked, correct per the KRCG ruling [game 1, #14].
