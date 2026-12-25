@@ -9851,7 +9851,7 @@ function nudgeFree(wx, wy, skip){                                               
   const r=zoneRect('ready'), s=l2pub.on ? l2pub.s : 1, w=CW*s, h=CH*s, B=occupiedFeltBoxes(skip), x1=Math.max(r.x, r.x+r.w-w-4), y1=Math.max(r.y, r.y+r.h-h-4), at={ x:Math.max(r.x, Math.min(x1, wx)), y:Math.max(r.y, Math.min(y1, wy)) };
   const lies=(x, y)=>B.reduce((m, b)=>Math.max(m, Math.max(0, Math.min(x+w, b.x+b.w)-Math.max(x, b.x))*Math.max(0, Math.min(y+h, b.y+b.h)-Math.max(y, b.y))/(b.w*b.h)), 0); let best={ x:at.x, y:at.y, c:lies(at.x, at.y), d:0 }; if(best.c<0.01) return at;      // how much of the card it hides most
   const X=[], Y=[]; for(let x=r.x; x<x1; x+=12) X.push(x); X.push(x1); for(let y=r.y; y<y1; y+=12) Y.push(y); Y.push(y1);
-  Y.forEach(y=>X.forEach(x=>{ const d=(x-at.x)*(x-at.x)+(y-at.y)*(y-at.y), c=lies(x, y), k=c<0.01 ? 0 : c; if(k<best.c-0.02 || (k<=best.c+1e-9 && (best.c>=0.01 ? k<0.01 || d<best.d : k===0 && d<best.d))) best={ x, y, c:k, d }; })); return { x:best.x, y:best.y };
+  Y.forEach(y=>X.forEach(x=>{ const d=(x-at.x)*(x-at.x)+(y-at.y)*(y-at.y), z=lies(x, y), c=z<0.01 ? 0 : z; if(c<best.c-0.02 || (c<=best.c && d<best.d)) best={ x, y, c, d }; })); return { x:best.x, y:best.y };
 }
 /* v2.6.199: the free board is one felt, and what is played with a double-click or from a menu lands in the middle of it for everybody. Only one's own cards
    were looked at, at a size they do not have there, so the masters of four players lay in one pile and the topmost alone was seen. */
