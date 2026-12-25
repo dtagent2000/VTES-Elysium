@@ -134,6 +134,14 @@ is a handoff first. Bot-to-bot gaps are marked.
   asks back in words; a bid (Malkavian Time Auction) is the table's to say. [24 Dec, all 483 lines with a part for the bot tried] · human · marks at the round, at the combat's end and at the turn's, as the bot's own riders have. {bot}
 - **4.39 A Spying Mission that is burned for +2 bleed** — nothing can be played after that until the action has resolved [LSJ 19980105]; a bot that has not answered the
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
+- **4.40 A price that sets a minion free of a person's card** — "their controller can burn 2 pool to cancel this card" (Golconda: Inner Peace of a person's on a bot's vampire): the page takes the bots'
+  word for it (`NAME burns 2 pool to cancel CARD.`), and a bot never says it. [client v2.7.11, 25 Dec] · human · a use of the card file with a price and no lock, weighed as `_ipUses` weighs the others. {bot}
+- **4.41 What a person's card gives for a while** (Aura Reading [AUS], Enchanting Gaze, Mistress Fanchon) — the page writes a `use` event with the card's name and no card in play; the bot finds no part of its own in it
+  (`_evFind` looks for a play). What the page can move it moves (`ctrl`), the rest stands in words. [client v2.7.11, 25 Dec] · human. {event}
+- **4.42 Less intercept for a kind of minion** (Ailing Spirit, Nightshades, Sense the Sin [DAI] of a person's) — each page counts it for its own minions; a bot counts the kinds that have a term line, and reads no other from
+  the event. [client v2.7.11, 25 Dec] · human · `_atHear` takes three terms from the event (`immune`, `foeNo`, `noEnds`); `malus` and `toll` need the page's word on who has counted. {event}
+- **4.43 A person's Dark Influences that lies in play** — "The next card played that would cancel another Methuselah's minion card as it is played is canceled": a bot plays its cancel into it, and the person's page says that it is
+  cancelled. What the card forbids for the turn is kept (`_shuts`). [the round, 25 Dec] · human · weighed before a cancel is played. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -217,6 +225,7 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
 
 - **10.29 My own defence is weighed without the action** — the five places that estimate an answer to a bleed call `_equipIntercept` with no
   action, so an intercept that hangs on it is never counted (Corpse Balloon's +1). [carried since 28 Nov] · latent (no deck). {bot}
+- **10.30 Crocodile's Tongue and True Love's Face wait at a person's blocker** — the blocker may pay to cancel them as they are played, and a person's page has no word for that: held in the hand against a person. [the round, 25 Dec] · human. {event}
 
 ## 11. Windows: who is asked, and when
 Who may answer an action or a card, and in which window; a line read after its window closed.
@@ -279,6 +288,10 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **12.10 A strike pressed before a bot in another tab has opened its round** is lost, by main's report; not reproduced, and every place where
   the line could be dropped has been read. A log is asked for (the v0.7.2 handoff, §3). [main, 22 Dec] · human · the combat's id, and the
   question a strike answers (part C §9.3, §9.4). {event}
+- **12.12 A bot's maneuver is said before its counter shows it** — the line (`.. maneuvers to long (CARD).`) is up to a second ahead of the range on the counter; a person's press of *To the strikes* between the two writes
+  the old range back, and the combat is at close range again. [client v2.7.11's rig, Resist Earth's Grasp, 25 Dec] · human · the counter first, or both in one breath. {bot}
+- **12.13 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
+  chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).

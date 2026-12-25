@@ -602,7 +602,9 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['TERM_titled', "Propaganda — titled vampires cannot block this action."],
    ['TERM_alliesBut', "Force of Personality — non-zombie allies cannot block this action."],
    ['TERM_mill', "Parijat, the Dark Oracle (G6) — minions burn the top card of their library to attempt to block this action."],
-   ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."]];
+   ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."],
+   ['TERM_immune', "Perfect Clarity — reaction cards that require Dominate or Presence do not affect the acting minion this action."],
+   ['TERM_foeNo', "Perfect Clarity — minions that fight the acting minion cannot play cards that require Dominate or Presence this action."]];
   const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }); u.send = () => {}; u.chat = () => {}; u.push = () => {};
   ok(Object.keys(V5_GRAMMAR).length === LINES.length && LINES.every(([k]) => V5_GRAMMAR[k]), 'the engine\'s grammar and this list name the same ' + LINES.length + ' lines');
   const frozen = Object.keys(L12).filter(k => L12[k] instanceof RegExp && k !== 'actObs');
