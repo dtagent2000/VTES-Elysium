@@ -25,13 +25,20 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
   is laid down: the bot waits for the event of the play, so that it can name it.
 - **`NAME burns 2 pool to cancel CARD.`** at a person's Golconda: Inner Peace, where the vampire is worth more to the bot. Between bots also `VAMP burns 1 blood to cancel CARD.` (Crocodile's Tongue).
 - **`VAMP plays CARD [LVL]: this combat, OWNER's X cannot use equipment …`** (`this round, …`, `the range of this round is long`): what a combat card gives until the round or the combat ends (Terror Frenzy, Drawing Out the Beast,
-  Brick by Brick ..). The chat line says to your player what to keep; the event has the card, the level and the number of the line (`m`).
+  Brick by Brick ..). The chat line says to your player what to keep; the event has the card, the level and the number of the line (`m`). A range that such a card has set goes with it when it is cancelled
+  (`Brick by Brick is cancelled (Direct Intervention)…`): the bot takes the range step then, and so should your counter.
 - **`NAME plays Blind Spot: while VAMP is acting this turn, OWNER's X cannot block or play reaction cards.`** once, and with each action of that vampire the two terms you know (`cannot block this action`, `cannot play reaction cards
   this action`).
 - **`VAMP is blocked — CARD [LVL]: VAMP unlocks; the action ends unsuccessfully.`** and **`VAMP plays CARD [LVL]: the block by OWNER's X fails; …`** (Psychomachia, Horrific Countenance): no combat, or the action goes on.
 
 ## 3. What your player sees that is new
-- **A bot's referendum waits up to 3 s before its votes are said** when a person sits at the table (a Hold freezes it): Poison Pill and Confusion of the Eye are played before votes are cast, and the votes used to be there as the polls opened.
+- **A bot's referendum waits up to 3 s before its votes are said** when a person sits at the table (a Hold freezes it), and no other bot votes before it: Poison Pill and Confusion of the Eye are played before votes are cast, and the votes used
+  to be there as the polls opened. `It resolves` closes such a poll once the other bots have voted.
+- **What your page leaves to the table at a bot's minion the bot does itself**, from the event: the 2 damage of Outside the Hourglass [TEM], the press-step damage of Drawing Out the Beast [ANI], the strength that this one gives and Blight takes
+  (`told` in your `effects-pool.js`, W56). When you come to do them, send no `ctrl` for them to a seat that says it reads the events.
+- **A combat that a person's card goes on with** (Telepathic Tracking [AUS], Hunting the Quarry: your page opens the next round) the bot fights on, and what it was to do after the combat (Oubliette) is lost.
+- **An action that goes on after its block** asks nobody again who has passed: their block is refused (`refuse`, `barred`: `Phantom Speaker — VAMP cannot block this action: Hanna has declined to block it.`), as is one by the minion whose block
+  failed. Your window arms with the announce that comes again: for them it need offer no block.
 - **A cancelled card of a bot's is taken back whole**, and a cancelled strike is chosen again.
 - **A fight, step by step** (the last match of 25 Dec). *Damage:* a card that prevents a part no longer ends the step; your "Take it", a Pass or your counters do, and it ends by itself when nothing is left to prevent.
   With no damage at all a minion that may gain an additional strike is asked `Any additional strikes?` at `ph` 4 (you know the phrase), and the press question then says `Any presses? An additional strike comes first.`
@@ -43,8 +50,8 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
 - **`there is no combat, and my Blight is back in my hand.`**: what a bot had played before range for a combat that Change of Target or Psychomachia has called off.
 
 ## 4. Seen in your rules file while we read with it (1.7.0 and 1.8.0)
-- `RULES.inplay.fits` returns for a card in an uncontrolled region before it has looked at `like` and `cmp` (l. 2789 of 1.8.0): Grooming the Protégé ("a younger vampire of the same clan in your uncontrolled region") offers every
+- `RULES.inplay.fits` returns for a card in an uncontrolled region before it has looked at `like` and `cmp` (l. 2790 of 1.8.0): Grooming the Protégé ("a younger vampire of the same clan in your uncontrolled region") offers every
   uncontrolled vampire of its player's. `needs()` lists that second target without regard to the first one. The bots ask both themselves (`_ipAim2`).
 - **Your new line for a cancel takes the level into the card's name** (`elysium-rules.js` l. 1165 in v2.7.11): `Artemis plays Hide the Mind [OBF] — cancels Viktor's Deflection (its cost is not paid).` is read as the card
-  "Hide the Mind [OBF]". Sudden Reversal and Wash have no level; Hide the Mind, Touch of Clarity, False Resonance, Approximation of Loyalty and the like do: ` (?:\[([A-Za-z+\]\[ ]+)\] )?` before the dash, and `lvl`. Our
-  `test-play-event.js` counts those lines (15) until a release of yours reads them.
+  "Hide the Mind [OBF]". Sudden Reversal and Wash have no level; Hide the Mind, Touch of Clarity, False Resonance, Approximation of Loyalty and the like do: ` (?:\[([A-Za-z+\]\[ ]+)\] )?` before the dash, and `lvl`. The
+  same line ends in `(its cost is still paid).` where the card does not spare the price (Blessed Blade, I am Legion, Santaleous): `(?:not|still)`. Our `test-play-event.js` counts the lines with a level until a release of yours reads them.
