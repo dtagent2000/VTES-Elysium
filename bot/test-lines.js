@@ -93,7 +93,8 @@ const NEXT = { unlock: 'master', master: 'minion', minion: 'influence', influenc
 /* ---- was that line carried out? Each: (s: the table, name, i: which line, l: the line as the engine reads it, cast, want) -> true ---- */
 function thenSeen(s, name, i, l, cast){
   if(arr(l.fx).some(e => e.of === 'yield')) return yieldSeen(s, name); if(arr(l.when).join() === 'counted') return countedSeen(s, name, i);
-  const { b, at, X, host } = s; let hit = false; b._emit = (t, d) => { if(t === 'ip' && d && d.card === name && d.m === i) hit = true; }; const W = arr(l.when), ends = arr(l.if).some(c => c.end === true); let w = W.length ? pick(W) : 'any'; if(ends && NEXT[w]) w = NEXT[w];
+  const { b, at, X, host } = s; let hit = false; b._emit = (t, d) => { if(t === 'ip' && d && d.card === name && d.m === i) hit = true; }; if(arr(l.if).some(c => c.gets && c.gets.card && c.gets.card.on) && arr(l.fx).some(e => e.do === 'lock' && e.to === 'card')){ const v = pick(standing(b, at, 1)); if(!v) return false; const id = b._doEquip(v, name, 0, 0); b._v5Enters(v, name, id); return hit && b.board.some(c => c.id === id && c.locked); }      // as an action brings it into play
+  const W = arr(l.when), ends = arr(l.if).some(c => c.end === true); let w = W.length ? pick(W) : 'any'; if(ends && NEXT[w]) w = NEXT[w];
   if(w === 'leave' && arr(l.if).some(c => c.leaves && c.leaves.who && typeof c.leaves.who === 'object')){ const st = int(1, 4), c = pick(at[st].filter(c => b._isMinion(c) && (c.zone === 'ready' || c.zone === 'torpor'))); if(c) b._ipGoes(st, c, at[st], pick(['burned', 'burned', 'torpor']), c.zone); return hit; }
   if(w === 'leave'){ b._inCombat = odds(0.5); b._ipLeaves(X, odds(0.5) ? 'ash' : 'torpor'); return hit || !!b._ipRec(name).torporBurn; }
   if(w === 'strike'){ const f = fightOf(s); return !!f && b._ipBite(f.v) > 0; } if(w === 'more'){ const f = fightOf(s), z = f && b._ipAddStrike(f.v); return !!(z && z.ip && z.ip.u.m === i && z.name === name); }

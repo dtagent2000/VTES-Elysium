@@ -136,8 +136,8 @@ is a handoff first. Bot-to-bot gaps are marked.
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
 - **4.41 What a person's card gives for a while** (Aura Reading [AUS], Enchanting Gaze, Mistress Fanchon) — the page writes a `use` event with the card's name and no card in play; the bot finds no part of its own in it
   (`_evFind` looks for a play). What the page can move it moves (`ctrl`), the rest stands in words. [client v2.7.11, 25 Dec] · human. {event}
-- **4.42 Less intercept for a kind of minion** (Ailing Spirit, Nightshades, Sense the Sin [DAI] of a person's) — each page counts it for its own minions; a bot counts the kinds that have a term line, and reads no other from
-  the event. [client v2.7.11, 25 Dec] · human · `_atHear` takes three terms from the event (`immune`, `foeNo`, `noEnds`); `malus` and `toll` need the page's word on who has counted. {event}
+- **4.42 Less intercept for a minion that a person chooses** (Nightshades, Ailing Spirit) — each page counts it for its own minions; a bot counts what has a line, and Sense the Sin [DAI] from the event of its play (`_atHear`).
+  [client v2.7.11, 25 Dec] · human · a loss for one named minion is no term yet. {event}
 - **4.43 A person's Dark Influences that lies in play** — "The next card played that would cancel another Methuselah's minion card as it is played is canceled": a bot plays its cancel into it, and the person's page says that it is
   cancelled. What the card forbids for the turn is kept (`_shuts`). [the round, 25 Dec] · human · weighed before a cancel is played. {bot}
 
@@ -286,9 +286,7 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **12.10 A strike pressed before a bot in another tab has opened its round** is lost, by main's report; not reproduced, and every place where
   the line could be dropped has been read. A log is asked for (the v0.7.2 handoff, §3). [main, 22 Dec] · human · the combat's id, and the
   question a strike answers (part C §9.3, §9.4). {event}
-- **12.12 A bot's maneuver is said before its counter shows it** — the line (`.. maneuvers to long (CARD).`) is up to a second ahead of the range on the counter; a person's press of *To the strikes* between the two writes
-  the old range back, and the combat is at close range again. [client v2.7.11's rig, Resist Earth's Grasp, 25 Dec] · human · the counter first, or both in one breath. {bot}
-- **12.13 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
+- **12.12 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
   chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
 
 ## 13. Choices around a card (Claude's priors; not rules)
@@ -371,6 +369,9 @@ found these.
   card lands first (the 240, the hotseat, a paced table) · count the draws in flight in `_handCount`: + each draw sent, − at a
   hand `drew` and at the server's "The library is empty." `err`, reset at `dealt` (the hotseat bridge answers an empty library
   with nothing: read `libN` too). {bot}
+- **14.8 A bot's card is replaced when its action is over**, not at once as the rulebook has it: through an action, its block and its combat it plays with the hand that it began with (`_flushDraws` comes after the action, `_replaceLate`
+  after somebody else's). Legal cards go unseen in a long fight, and what gives more cards in one is worth nothing to it: Infernal Pursuit, Aura Reading [AUS]. [the round of v0.7.6, 25 Dec] · missed · a draw after each play that
+  nothing holds back (`_replHold`); the finders keep indices of the hand over a beat, and those have to be names first. {bot}
 
 ## 15. Tests, gates and traces (no play change)
 - **15.1 What the scenario bench does not reach** — the 22 bleed cards the action scorer keeps (its "kept" class) and the cards played only through a

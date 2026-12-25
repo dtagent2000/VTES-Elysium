@@ -1,0 +1,35 @@
+# Handoff to main — the bots answer a card as it is played, and keep what a card forbids (25 Dec 2026, bot v0.7.6)
+
+Nothing here has to be built before it ships: a line you do not read is a line in the log. Read with client v2.7.10 and with your v2.7.11 (rules file 1.8.0): every
+bench of ours is green beside both. The twelve points of `onward` for a bot: 1–4, 6, 8–10 and 12 are done (3, a maneuver's line and its counter in one breath, since v0.7.5's last head), 7 for Sense the Sin [DAI]; 5, the rest of 7 and 11 stand in our register (12.12, 4.42, 4.41).
+
+## 1. Lines your canary has no example of
+`tests/lines-ahead.json` names them with this handoff; it is emptied when your release has read them.
+
+| Key | The line | From, and what it asks |
+|---|---|---|
+| `UNPREV` | `The damage of VAMP's strike cannot be prevented (Blood Sweat).` | a bot's strike of that kind (its event has the card and the level: your page offers no prevention already) |
+| `STAY` | `Coma: Viktor's VAMP does not unlock as normal in its next unlock phase.` | your own sentence of v2.7.10, said by a bot now and read by one |
+| `NOVOTE` | `Confusion of the Eye — Viktor's VAMP cannot cast votes or ballots this action.` | the same: yours |
+| `UNVOTE` | `Viktor: VAMP abstains (2 votes for cancelled).` | the same: the controller of that vampire takes its votes off the counter |
+| `TERM_noEnds` | `Mind of the Wilds — if this action is blocked, the blocking minion cannot strike: combat ends.` | a term of the action, for its blocker |
+| `TERM_immune` | `Perfect Clarity — reaction cards that require Dominate or Presence do not affect the acting minion this action.` | a term: no such card sends its bleed on or lowers it [LSJ 20010830]; one that gives votes may be played |
+| `TERM_foeNo` | `Perfect Clarity — minions that fight the acting minion cannot play cards that require Dominate or Presence this action.` | a term, for the combat of a block or a rush |
+
+## 2. Lines you know that come from more cards
+- **`NAME plays CARD [LVL] — cancels OWNER's X (its cost is not paid).`** and the like for a card of any type, at a person's card and at a bot's, with `re` and `tg` in the event. A person's master is answered up to 0.9 s after it
+  is laid down: the bot waits for the event of the play, so that it can name it.
+- **`NAME burns 2 pool to cancel CARD.`** at a person's Golconda: Inner Peace, where the vampire is worth more to the bot. Between bots also `VAMP burns 1 blood to cancel CARD.` (Crocodile's Tongue).
+- **`VAMP plays CARD [LVL]: this combat, OWNER's X cannot use equipment …`** (`this round, …`, `the range of this round is long`): what a combat card gives until the round or the combat ends (Terror Frenzy, Drawing Out the Beast,
+  Brick by Brick ..). The chat line says to your player what to keep; the event has the card, the level and the number of the line (`m`).
+- **`NAME plays Blind Spot: while VAMP is acting this turn, OWNER's X cannot block or play reaction cards.`** once, and with each action of that vampire the two terms you know (`cannot block this action`, `cannot play reaction cards
+  this action`).
+- **`VAMP is blocked — CARD [LVL]: VAMP unlocks; the action ends unsuccessfully.`** and **`VAMP plays CARD [LVL]: the block by OWNER's X fails; …`** (Psychomachia, Horrific Countenance): no combat, or the action goes on.
+
+## 3. What your player sees that is new
+- **A bot's referendum waits up to 3 s before its votes are said** when a person sits at the table (a Hold freezes it): Poison Pill and Confusion of the Eye are played before votes are cast, and the votes used to be there as the polls opened.
+- **A cancelled card of a bot's is taken back whole**, and a cancelled strike is chosen again.
+
+## 4. Seen in your rules file while we read with it (1.7.0 and 1.8.0)
+- `RULES.inplay.fits` returns for a card in an uncontrolled region before it has looked at `like` and `cmp` (l. 2789 of 1.8.0): Grooming the Protégé ("a younger vampire of the same clan in your uncontrolled region") offers every
+  uncontrolled vampire of its player's. `needs()` lists that second target without regard to the first one. The bots ask both themselves (`_ipAim2`).

@@ -14,6 +14,14 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #n)** — D-154, D-155; BOARD's first line, a kind of line at a time, the heaviest first. 146 play lines more are acted on (2,320 of 3,626);
+  the lines still left fell from 9,155 uses in tournament decks to 5,054.
+  *Answers*: a card is cancelled as it is played, a bot's as a person's, and taken back whole. *At a block*: attempts that fail, actions that end or go on, what is asked of the blocker. *In a referendum*: what comes before
+  and beside the votes; a bot's waits up to 3 s for a person. *In a combat*: what holds for the round or the combat, on both sides; strikes that steal, last or cannot be prevented. *Piles*. *What a card forbids*
+  is kept, a person's too. Rules mended: bans of a card in play in a fight, strike cards that cost more, an action card's cost when it is cancelled.
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `reports/REPORT-v0.7.6-2026-12-25.md`, `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
 - **v0.7.5, the bots read the card file, and the play event (24 Dec 2026, bot v0.7.5; PR #148)** — D-151, D-154, D-155; the shared plan's part A, rounds 4 to 6, and part C, W27; the register's entries under it
   (31 `{card}`, 28 `{event}` whole and seven in part), 4.4, 6.1 and 11.24.
   *The card file*: the library is made from it, and what lies in play is carried out from its lines: 1,796 of the library's 2,390 cards and 949 vampires, a line at a time, with their limits, requirements, prices and what falls
