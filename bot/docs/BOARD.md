@@ -5,8 +5,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
-- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): what v0.7.6 left of the play lines, by weight, is in `reports/REPORT-v0.7.6-2026-12-25.md`; first referendums whose terms are points or a choice, The
-  Erciyes Fragments, Ossian. Some 220 lines of vampires that have to happen do not. *Done when* each is carried out, or ruled to stay in the hand.
+- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): what v0.7.6 left of the play lines, by weight, is in `reports/REPORT-v0.7.6-2026-12-25.md`; and what is in play is further behind.
+  First the trial with zero-vtes, then V5: 144 of 1,423 lines left (D-156). *Done when* each is carried out, or ruled to stay in the hand.
 - **Nobody can save a bot**: with no pool left it is out before anybody could play Life Boon (61 decks). *Done when* it waits for it.
 - **What has no model**: the prisci's shared block, counters by name and owner, blood hunts, one action directed at several Methuselahs. *Done when* each has one, or its reason.
 - **The old library's hand entries** (297 cards, 90 vampires): the finders and planners read them beside the file. *Done when* the last key that the file says is gone, and the old file with it.

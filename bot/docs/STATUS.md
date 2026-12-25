@@ -14,10 +14,11 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-155)
-1. **The cards** (D-154, D-155): the card file is made (v0.7.4), and the bots play from it (v0.7.5). What is left stands in BOARD's first section; the owner plays them (D-140).
-2. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
-3. **What main's releases unlock** (BOARD, "When main has shipped"); the play event is read and written (D-151): what is left of it, in the register.
-4. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie: what the Path of Caine lacks most); O-36 and O-52 to close.
+1. **A trial round with zero-vtes as answer key and judge** (D-156), then **all of V5** (BOARD's first section).
+2. The method is weighed; the owner chooses more cards or **the knowledge and meta layers**.
+3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
+4. **What main's releases unlock** (BOARD, "When main has shipped"); step 8 of the play event comes with client v2.7.13.
+5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie); O-36 and O-52 to close.
 
 ## Not yet consumed from main
 - **Client v2.6.193–198** (#127, #134–#136). Left: `askHumansTotal` as our default (BOARD C5) and the rest of the parity test.
