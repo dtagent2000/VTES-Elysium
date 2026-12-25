@@ -4161,7 +4161,7 @@ if(!String.prototype.at) Object.defineProperty(String.prototype, 'at', {value:_a
    Elysium — a digital VTES table (solo sandbox)
    Vanilla JS, no dependencies. Card images: static.krcg.org
    ============================================================ */
-const VERSION='2.7.8';   // v2.7.8 (24 Dec 2026, NOTHING FALLS BETWEEN; ships with srv-2.7.6 -- purge the client and restart the server; new messages: `back` and `ping` from the page, `said`, `gone` and `pong` from the server; bot v0.7.4 beside, which is spoken to as before): a line that breaks, a reload, a killed tab and a killed server lose nothing and do nothing twice. A card that is drawn, given, taken back or put away just then lies in one place; the Edge has one holder; the pool of an oust comes once, also to who was away; and what was said meanwhile stands in the log, in its place. The Stage is back after a reload, in another browser and on another device, at the step where the others are, and what the turn has used (transfers, the master action, discards, a trifle) is as it was. A line that has died without a word is noticed: 12 to 18 s after something that had no answer, some 50 s when nothing is done, 3 s after the network or the tab is back.
+const VERSION='2.7.8';   // v2.7.8 (24 Dec 2026, NOTHING FALLS BETWEEN; ships with srv-2.7.6 -- purge the client and restart the server; new messages: `back` and `ping` from the page, `said`, `gone` and `pong` from the server; bot v0.7.4 beside, which is spoken to as before): a line that breaks, a reload, a killed tab and a killed server lose nothing and do nothing twice, also when the next one comes while the page is on its way back. A card that is drawn, given, taken back or put away just then lies in one place; the Edge has one holder; the pool of an oust comes once, also to who was away; and what was said meanwhile stands in the log, in its place. The Stage is back after a reload, in another browser and on another device, at the step where the others are, and what the turn has used (transfers, the master action, discards, a trifle), and what has been paid, chosen or promised in the action under way, is as it was. A line that has died without a word is noticed: 12 to 18 s after something that had no answer, some 50 s when nothing is done, 3 s after the network or the tab is back. A bot in the host's tab comes back however long the network was away (it gave up after 16 s). Join, pressed again when nobody has answered, takes a new line.
 /*@@RULES-BEGIN@@ elysium-rules.js, written here by embed-rules.js: edit that file and run the tool, never this copy */
 const RULES=(function(){
   const VERSION='1.5.1';
@@ -9665,7 +9665,7 @@ async function playCard(c, o){
 }
 function playUntil(ok, ms){ return new Promise(done=>{ const t0=Date.now(), f=()=>{ if(ok() || Date.now()-t0>=ms) done(); else setTimeout(f, 40); }; f(); }); }
 function playGo(c, F, D, o){                                                       // every answer is there: the card leaves the hand. The play, its price and the action it announces are one step back (Undo)
-  pushUndo(); _playBy=D.who||null; _undoHold++; const x=stg.icp||{}, was={ locked:!!(D.who && D.who.locked), n:x.n, m:Object.assign({}, x.m) }; try{ const ok=playOut(c, F, D, o); if(ok && o.on && !stgAuto()) playLaid(c, F, D, o); if(ok && !o.faceDown) try{ stgMore(c, F, D, was); }catch(_e){ dbg('stgMore', _e); } return ok; } finally { _undoHold--; _playBy=null; if(!state.zones.hand.includes(c.id)){ undoNote('play', c.name); if(avr.mode==='combat') undoNote('avr', Object.assign({}, avr)); } }
+  pushUndo(); _playBy=D.who||null; _undoHold++; const x=stg.icp||{}, was={ locked:!!(D.who && D.who.locked), n:x.n, m:Object.assign({}, x.m) }; try{ const ok=playOut(c, F, D, o); if(ok && o.on && !stgAuto()) playLaid(c, F, D, o); if(ok && !o.faceDown) try{ stgMore(c, F, D, was); }catch(_e){ dbg('stgMore', _e); } return ok; } finally { _undoHold--; _playBy=null; if(!state.zones.hand.includes(c.id)){ undoNote('play', c.name); if(avr.mode==='combat') undoNote('avr', Object.assign({}, avr)); if(net.num && inRoom()) pushNow(); } }      // v2.7.8: its board went out as it was laid down, before anybody had written down what it was played for: a page that died in the next half second found it on the table, and did not know that it was used up
 }
 function playLaid(c, F, D, o){                                                     // the bookkeeping is switched off, so nothing will put the card where its text says when its action succeeds: dropped on a minion it lies there at once, as the hand put it
   const h=state.cards.get(o.on.id), U=h && F && D.p && !o.faceDown ? RULES.puts(F.text, D.md && D.md.at, D.p, F.types) : null; if(U && (U.to==='self' || U.to==='chosen') && c.zone==='ready' && !c.host && isMinion(h) && attach(c, h)){ log(cardRef(c)+' goes on '+cardRef(h)+'.', true); layout(); schedulePush(); }
@@ -9808,12 +9808,13 @@ function useStamp(){                                                            
 function useTable(fresh){                                                            // good for this run of code, as long as nothing on the table has changed: nothing is remembered behind it
   if(_useW && !fresh && _useW.stamp===useStamp()) return _useW; _useB=true; try{ return useRead(); } finally { _useB=false; }
 }
+function useNth(p){ return [p.turn, p.by, p.card, (stg.plays||[]).filter(x=>x.turn===p.turn && x.by===p.by && x.card===p.card).length].join('.'); }      // which play it is, for 'it has been used for that card': the time it was played at moves when the page is loaded again
 function useRead(){
   const T=stgT(), me=stgMe(), now=playNow(), a=now.a && now.a.step==='over' ? Object.assign({}, now.a, { how:useHow(now.a) }) : now.a, L=playThen(now), mine=stgTurn()===me, Q=a && a.step!=='over' ? RULES.ask(stgS(), T, { mode:avr.mode, a:avr.a|0, b:avr.b|0, ph:avr.mode==='combat' ? stgPhNow() : 0 }) : null, word=Q && a.step!=='vote' ? (Q.seats||[]).slice() : null, P=stg.plays||[], p=P[P.length-1], S={};
   if(word && word.indexOf(me)<0 && stgBotAsks()) word.push(me);                                 // at the polls the word is nobody's before the others: 'in any order' [rulebook:2-polling]
   T.live.concat(me && T.live.indexOf(me)<0 ? [me] : []).forEach(s=>{ const b=s===me ? null : stgPub(s), c=(b||{}).counts||{}; S[s]=s!==me && !b ? {} : Object.assign({ vp:((net.roster||[]).find(p=>p.seat===s)||{}).vp|0, pool:stgPool(s), edge:stgEdge(s), hand:s!==me ? c.hand : net.sealed && !net.sealed.left ? net.sealed.n|0 : state.zones.hand.length, ash:(s===me ? state.zones.ash : (b.cards||[]).filter(k=>k.zone==='ash')).length, library:s===me ? phLib('library') : c.library, crypt:s===me ? phLib('crypt') : c.crypt, cards:useCards(s) }, s===me && mine ? { mpa:phaseCount(1), dpa:phaseCount(4), transfers:phaseCount(3) } : null); });   // a board nobody has seen stays unknown
   const W=RULES.inplay.ready({ lib:_useF.lib, T, turn:stgTurn(), n:replTurn(), phase:mine ? state.phase : (i=>i<0 ? null : i)(RULES.PHASES.indexOf(stgS().phase||'')), a:a && a.card ? Object.assign({}, a, { thing:useThing(a.card) }, useReq(a)) : a && useReq(a) ? Object.assign({}, a, useReq(a)) : a, need:L.need, word, late:now.late, begun:L.begun, limited:L.limited, regular:L.regular, did:stgS().did||[], fight:useFight(a, me),
-    last:p && p.at && Date.now()-p.at<USE_JUST_MS ? { seat:p.by, name:p.card, at:p.at, cid:null, thing:useThing(p.card, useAt(p.lvl)), who:(k=>k ? { seat:p.by, cid:k.id } : null)(p.cid || p.who ? stgCard(p.by, p.cid, p.who) : null), tg:null } : null, past:usePast(), used:state.uses||[], seats:S, hold:s=>s===me && s===stgMe() && !handHid() ? state.zones.hand.map(id=>state.cards.get(id)).filter(Boolean).map(k=>useThing(k.name)||{ name:k.name }) : null, stamp:useStamp() });      // hold: my own hand, for a price that is paid with a card of it; asked for as it is needed, and never kept
+    last:p && p.at && Date.now()-p.at<USE_JUST_MS ? { seat:p.by, name:p.card, at:useNth(p), cid:null, thing:useThing(p.card, useAt(p.lvl)), who:(k=>k ? { seat:p.by, cid:k.id } : null)(p.cid || p.who ? stgCard(p.by, p.cid, p.who) : null), tg:null } : null, past:usePast(), used:state.uses||[], seats:S, hold:s=>s===me && s===stgMe() && !handHid() ? state.zones.hand.map(id=>state.cards.get(id)).filter(Boolean).map(k=>useThing(k.name)||{ name:k.name }) : null, stamp:useStamp() });      // hold: my own hand, for a price that is paid with a card of it; asked for as it is needed, and never kept
   _useW=W; Promise.resolve().then(()=>{ if(_useW===W) _useW=null; }); return W;
 }
 function useReq(a){ const d=stg.deed; return d && d.use && a.by===stgMe() && d.n===a.n ? { req:d.use.u.l.req||null } : undefined; }                                                              // my own action by a card in play: what its line asks of the one who takes it
@@ -15616,7 +15617,7 @@ function hotLogToHuman(to, m){                               // a bot's logTo, t
 function hotRecallToHuman(to, m){                            // a bot asks for its card back from a person's board (srv recall): the active seat's through the online handler, a stored seat's out of its saved board. The bot is told whether it went
   let ok=false, name='', kind='lib';
   if(to===mySeat()){ const c=state.cards.get(String(m.cid||'')); if(c && (c.owner||'')===String(m.from||'')){ ok=true; name=c.name; kind=c.kind; } MP_HANDLERS.recall(m); }
-  else { const d=hotPullCard(to, String(m.cid||''), String(m.from||'')); if(d){ ok=true; name=d.name; kind=d.kind; hotReRender(); log('<b>'+esc(String(m.from))+'</b> took their card back from <b>'+esc(((net.roster||[]).find(q=>q.seat===to)||{}).name||('seat '+to))+'</b>\u2019s board.', true); } }
+  else { const d=hotPullCard(to, String(m.cid||''), String(m.from||'')); if(d){ ok=true; name=d.name; kind=homeKind(d); hotReRender(); log('<b>'+esc(String(m.from))+'</b> took their card back from <b>'+esc(((net.roster||[]).find(q=>q.seat===to)||{}).name||('seat '+to))+'</b>\u2019s board.', true); } }
   try{ hotBridge.toBot(m.fromSeat|0, Object.assign({ t:'recalled', cid:String(m.cid||''), ok }, ok ? { name, kind:kind==='crypt' ? 'crypt' : 'lib' } : null)); }catch(_e){}
 }
 function hotRecallBot(seat, cid, dest){                      // my card on a bot's board: the bot hands it over itself, and its answer (hotRecalledToHuman) puts it where I asked for it. A bot file that does not know the question never answers: the card stays where it is
@@ -15660,9 +15661,9 @@ const WIRE_Q=new Set(['log','chat','say','tally','deck','redeal','draw','drawCry
   'openHand','give','recall','recalled','ctrl','bounty','hostSetPool','hostOust','hostUnoust','setHelperPolicy','hostPass','hostSetClock','kick','closeRoom','demote','promote','mute','vp','unoust','edgePass','edgeTake','tool',
   'saveMatch','delSave','loadMatch','again']);
 const WIRE_ASK=40, WIRE_LIST=200, WIRE_LIST_LEN=80000 /* characters, up to three bytes each: the server closes a line that brings a message of over 256 kB, and the page would come back with the same one */, WIRE_PLACE=new Set(['joined','took','demoted']);
-net.num=false; net.seq=''; net.q=0; net.pend=[]; net.heard=0; net.copy=null; net.hold=false; net.listed=null; net.upto=0; net.edgeLost=false; net.went=[];   // seq: this page's name for its own count, new with every load (wirePlace)
+net.num=false; net.seq=''; net.q=0; net.pend=[]; net.heard=0; net.copy=null; net.hold=false; net.listed=null; net.upto=0; net.edgeLost=false; net.went=[]; net.untold=0; net.tale=net.rest=null; net.mine=[]; net.slow=0;   // seq: this page's name for its own count, new with every load (wirePlace). untold: since when a page that has only a copy waits to be told what that copy lacks (wireBack, wireSaid)
 let _wireIn=null, _wireLate=new WeakSet();                                  // the event that is being handled: { n, i: how many requests it has led to }; and the chat lines that were written while the line was down
-function wireOff(){ net.num=net.hold=false; net.pend=[]; net.went=[]; net.listed=null; net.upto=0; net.heard=0; net.copy=null; net.edgeLost=false; wireQuietEnd(); }   // no table any more
+function wireOff(){ net.num=net.hold=false; net.untold=0; net.tale=null; net.mine=[]; net.pend=[]; net.went=[]; net.listed=null; net.upto=0; net.heard=0; net.copy=null; net.edgeLost=false; wireQuietEnd(); }   // no table any more
 function wireBusy(){ return net.num && (net.hold || !!net.listed || !!net.upto); }   // back at the table, and not yet told all that it missed
 function wireKnows(){ return !!(net.num && net.copy && net.copy.live); }      // this page has been at the table all along: only its line was gone
 function wireId(i){ return _wireIn ? 'n'+_wireIn.n.toString(36)+(i===undefined ? '' : 'x'+i) : undefined; }   // a card that comes by an event is numbered by it: whoever goes through the event again gets the same card
@@ -15675,12 +15676,13 @@ function wireAsk(o){                                                        // a
 function wireAcked(a){ net.ackd=a; if(net.pend.length && !(net.pend[0].q>a)){ wireAsked(net.pend.filter(m=>!m.s && !(m.q>a))); net.pend=net.pend.filter(m=>m.s || m.q>a); } }
 function wireAsked(L){ if(net.undoing && L.some(x=>x.t==='recall')) net.undoing=Date.now(); if(L.some(x=>x.t==='give')) setTimeout(wayShow, 0); }   // the server has these now   // s: asked by an earlier life of this page (they go with the answer to `back`)
 function wireMark(d){                                                       // what a copy says of itself, for the entry: up to which event it is true, by which page's count, and what was asked for without an answer. d: an entry that was opened and has not been played since
-  if(d) return { heard:d.heard, sq:d.sq, q:d.q, pend:d.pend, rec:d.rec, way:d.way, evs:d.evs }; if(!net.num) return {}; const R=Object.keys(net.recalling||{});
-  return { heard:net.heard||undefined, sq:net.seq, q:net.q, way:stgWay(), evs:{ from:stg.from||undefined, o:avr.o }, pend:net.pend.length ? net.pend.map(x=>x.s ? x : Object.assign({ s:net.seq }, x)) : undefined, rec:R.length ? Object.fromEntries(R.map(k=>[k, net.recalling[k]==='ash' ? 'ash' : 'hand'])) : undefined };
+  if(d) return { heard:d.heard, sq:d.sq, q:d.q, pend:d.pend, rec:d.rec, way:d.way, evs:d.evs, lg:d.lg, ec:d.ec }; if(!net.num) return {}; const R=Object.keys(net.recalling||{}), c=net.untold ? net.copy : null;      // c: this page has not been told yet, so what it holds is as old as the copy it has taken up, with that one's books. lg: and its log may be older still. ec: lines of its own that it has just been told, and that it may be about to write again (wireEcho)
+  return { lg:(c && c.log)||undefined, ec:c ? c.ec : Date.now()<_wireTill && _wireT.length ? _wireT.slice(-30) : undefined, heard:(c ? c.heard : net.heard)||undefined, sq:c ? c.was||undefined : net.seq, q:c ? c.q|0 : net.q, way:c && !stgKnows() ? c.way : stgWay(), evs:{ from:stg.from||undefined, o:avr.o }, pend:net.pend.length ? net.pend.map(x=>x.s ? x : Object.assign({ s:net.seq }, x)) : undefined, rec:R.length ? Object.fromEntries(R.map(k=>[k, net.recalling[k]==='ash' ? 'ash' : 'hand'])) : undefined };
 }
 function wirePlace(m){                                                      // a message that gives this page a place: does its server number, and is this the page that has held the place until now?
-  if(!net.seq) net.seq=(Math.random().toString(36)+'00000000').slice(2,10); const held=m.t==='joined' && net.status==='re' && net.room===m.room && !net.moved, live=m.t==='demoted' || (held && net.num); net.old=net.pend; net.num=m.num===1; net.hold=net.num; net.listed=null; net.upto=0; if(!net.num){ net.pend=[]; net.old.forEach(x=>{ if(x.t==='chat'){ const c=Object.assign({}, x); delete c.q; delete c.s; delete c.re; (net.outbox=net.outbox||[]).push(c); } }); net.old=[]; net.heard=0; net.copy=null; return; }   // the server was replaced by an older one while the line was down: the chat goes the old way
-  net.place=m.heard; net.atSrv=m.myPubBy; if(!live) net.pend=[]; net.copy=live ? { heard:net.heard, was:net.seq, q:net.q, live:true, blank:m.t==='demoted' } : Object.assign(m.spect ? wireSince(m) : { heard:m.heard, ...wireBy(m) }, held ? { live:true } : null);   /* held, not live: the server did not number when the line went, and this one does: it cannot tell what was missed, and the page has the rest */ if(m.t==='took' && !m.loaded) net.copy.log={};   // whoever takes a seat over begins an empty log: they are told the lines of this turn
+  if(!net.seq) net.seq=(Math.random().toString(36)+'00000000').slice(2,10); const held=m.t==='joined' && net.status==='re' && net.room===m.room && !net.moved, again=held && net.num && !!net.untold && !!net.copy, live=m.t==='demoted' || (held && net.num && !again);      // again: the line went between `back` and `said`. What this page holds is still the copy that it had chosen, and what came after it nobody has told it
+  net.old=net.pend; net.num=m.num===1; net.hold=net.num; net.listed=null; net.upto=0; net.tale=null; net.mine=[]; if(!net.num){ net.untold=0; net.pend=[]; net.old.forEach(x=>{ if(x.t==='chat'){ const c=Object.assign({}, x); delete c.q; delete c.s; delete c.re; (net.outbox=net.outbox||[]).push(c); } }); net.old=[]; net.heard=0; net.copy=null; return; }   // the server was replaced by an older one while the line was down: the chat goes the old way
+  net.place=m.heard; net.atSrv=m.myPubBy; if(again) return; if(!live) net.pend=[]; net.copy=live ? { heard:net.heard, was:net.seq, q:net.q, live:true, blank:m.t==='demoted' } : Object.assign(m.spect ? wireSince(m) : { heard:m.heard, ...wireBy(m) }, held ? { live:true } : null);   /* held, not live: the server did not number when the line went, and this one does: it cannot tell what was missed, and the page has the rest */ if(m.t==='took'){ net.copy.way=((m.pub||{}).use||{}).way; if(!m.loaded) net.copy.log={}; }   // whoever takes a seat over has its books too (what it has paid, chosen and promised), and begins an empty log: they are told the lines of this turn
 }
 function wireBy(m){ const B=Array.isArray(m.myPubBy) ? m.myPubBy : []; return { was:String(B[0]||''), q:B[1]|0 }; }   // by which page's count the server's copy was made
 const WATCH_TAB='elysium.mpwatch';                                          // a spectator has no table to save: the tab remembers since when it has been watching, and after a reload it is told what was said from there on (was: the server knows it again by that). Nobody is told what was said before they came
@@ -15688,7 +15690,7 @@ function wireSince(m){ const at=net.addr+'|'+m.room+'|'+m.you; let since=m.heard
 function wireWatched(room, name){ try{ const o=JSON.parse(sessionStorage.getItem(WATCH_TAB)||'null'); return o && o.at===net.addr+'|'+room+'|'+name ? o.seq : undefined; }catch(_e){} }   // the name this tab's last page counted under: its old line may not have been found dead yet, and then it holds the place
 function wireCopy(d, m){                                                    // seatBack has chosen: an entry (d), or the server's copy, which knows nothing of what this page still had to say but its words
   const own=x=>x.s===net.seq ? (c=>{ delete c.s; return c; })(Object.assign({}, x)) : x;
-  if(d){ net.copy={ heard:d.heard, was:d.sq||'', q:d.q|0, way:d.way, stg:!!(typeof stgUnpack==='function' && d.stg && stgUnpack(typeof hotShift==='function' ? hotShift(d.stg, Date.now()-(+d.t||Date.now()), +d.t||0) : d.stg)!==false) };   /* the Stage's own state, where the entry has it: then it needs only what came after */ if(net.copy.stg){ _toldAny=true; stg.from=(d.evs||{}).from||null; avr.o=(d.evs||{}).o; /* evs: the numbers of events look like times, and the times in a Stage have moved on with the clock (hotShift): these are as they were */ Object.values(stg.from||{}).forEach(x=>{ if(x.q!==undefined){ x.old=x.q; delete x.q; } });   /* counted by the page that wrote the entry, not by this one */ if(typeof accFind==='function') accFind(); }   /* but what its page was about to do when it died, it still has to do (stgRetold); and what others did since its last turn is found by the change of turn, which this page has not seen */ net.pend=(Array.isArray(d.pend) ? d.pend : []).filter(x=>x && typeof x==='object' && WIRE_Q.has(x.t)).map(own).concat(net.pend); _replOut=net.pend.filter(x=>x.t==='draw').map(x=>({ auto:!!x.auto, at:Date.now() })); net.recalling=d.rec && typeof d.rec==='object' ? Object.assign({}, d.rec) : {}; return; }
+  if(d){ net.copy={ heard:d.heard, was:d.sq||'', q:d.q|0, way:d.way, log:d.lg && typeof d.lg==='object' ? d.lg : undefined, ec:Array.isArray(d.ec) && d.ec.length ? d.ec.map(String) : undefined, stg:!!(typeof stgUnpack==='function' && d.stg && stgUnpack(typeof hotShift==='function' ? hotShift(d.stg, Date.now()-(+d.t||Date.now()), +d.t||0) : d.stg)!==false) };   /* the Stage's own state, where the entry has it: then it needs only what came after */ if(net.copy.stg){ _toldAny=true; stg.from=(d.evs||{}).from||null; avr.o=(d.evs||{}).o; /* evs: the numbers of events look like times, and the times in a Stage have moved on with the clock (hotShift): these are as they were */ Object.values(stg.from||{}).forEach(x=>{ if(x.q!==undefined){ x.old=x.q; delete x.q; } });   /* counted by the page that wrote the entry, not by this one */ if(typeof accFind==='function') accFind(); }   /* but what its page was about to do when it died, it still has to do (stgRetold); and what others did since its last turn is found by the change of turn, which this page has not seen */ net.pend=(Array.isArray(d.pend) ? d.pend : []).filter(x=>x && typeof x==='object' && WIRE_Q.has(x.t)).map(own).concat(net.pend); _replOut=net.pend.filter(x=>x.t==='draw').map(x=>({ auto:!!x.auto, at:Date.now() })); net.recalling=d.rec && typeof d.rec==='object' ? Object.assign({}, d.rec) : {}; return; }
   const e=seatSaved(), P=(net.old||[]).length ? net.old.map(x=>x.s ? x : Object.assign({ s:net.seq }, x)) : (e && Array.isArray(e.d.pend) ? e.d.pend : []); net.copy={ heard:m.heard, ...wireBy(m), way:((m.myPub||{}).use||{}).way }; net.pend=P.filter(x=>x && x.t==='chat').map(own).concat(net.pend.filter(x=>!(net.old||[]).includes(x)));
 }
 function wireNewer(d, m){                                                   // is this copy newer than the server's? Both say which page made them, after how many requests and events, so no clock is asked. null: one of them does not say
@@ -15733,25 +15735,29 @@ function wireNewGame(){
   net.giving=null; net.undoing=0; net.recalling={}; _replOut=[]; net.edgeLost=false; net.meOut=0; net._passPending=0; net.turnNow=null; _toldAny=false; try{ stgReset(); bleedIn=null; }catch(_e){ dbg('wireNewGame', _e); } try{ localStorage.removeItem(seatKey()+'::hand'); }catch(_e){}
 }
 function wireBack(){                                                       // `joined`, `took` or `demoted` has been handled: which copy counts, and what was asked for without an answer
-  if(!net.hold) return; net.hold=false; const c=net.copy||{}; let L=net.pend.slice(); net.old=[]; _wireW.length=_wireT.length=0; if(!c.live) net.heard=Number.isFinite(c.heard) ? c.heard : 0;
+  if(!net.hold) return; net.hold=false; const c=net.copy||{}; let L=net.pend.slice(); net.old=[]; _wireW.length=_wireT.length=0; if(c.ec) _wireT.push(...c.ec); if(!c.live) net.heard=Number.isFinite(c.heard) ? c.heard : 0;
   for(let k=0; k<2 && (L.length>WIRE_LIST || JSON.stringify(L).length>WIRE_LIST_LEN); k++) L=k ? L.slice(-WIRE_LIST) : L.filter(x=>x.t!=='log');   // far more than anybody can do in a break: the lines go first
-  net.pend=L; net.listed=new Set(L); net.lateQ=L.reduce((n,x)=>x.s ? n : Math.max(n, x.q|0), 0); const m={ t:'back', seq:net.seq, heard:Number.isFinite(c.heard) ? c.heard : undefined, was:c.was||undefined, q:c.q||undefined, told:(!c.live || c.blank) && !net.lobby && !stgKnows() ? 1 : undefined, log:c.log||undefined, list:L.length ? L.map(x=>{ const y=Object.assign({}, x, { ago:Math.max(0, Date.now()-(x.at||Date.now())) }); delete y.at; return y; }) : undefined };   // ago: how long since it was asked
+  net.untold=c.live ? 0 : Date.now(); net.pend=L; net.listed=new Set(L); net.lateQ=L.reduce((n,x)=>x.s ? n : Math.max(n, x.q|0), 0); const m={ t:'back', seq:net.seq, heard:Number.isFinite(c.heard) ? c.heard : undefined, was:c.was||undefined, q:c.q||undefined, told:(!c.live || c.blank) && !net.lobby && !stgKnows() ? 1 : undefined, log:c.log||undefined, list:L.length ? L.map(x=>{ const y=Object.assign({}, x, { ago:Math.max(0, Date.now()-(x.at||Date.now())) }); delete y.at; return y; }) : undefined };   // ago: how long since it was asked
   try{ if(net.ws && net.ws.readyState===1) net.ws.send(JSON.stringify(m)); }catch(_e){}
 }
-function wireSaid(m){                                                       // the server's answer: what follows, up to `upto`, is what this copy lacks
-  const L=net.listed||new Set(), late=net.pend.filter(x=>L.has(x) && x.t==='chat' && _wireLate.has(x)).length; net.listed=null; wireAsked([...L]); net.pend=net.pend.filter(x=>!L.has(x)); net.went=[...L].filter(x=>x.t==='give'); if(net.went.length) wirePing(); net.upto=+m.upto||0; net.saidAt=+m.at||0; net.turnNow=m.now||null; net.tnNow={ tn:m.tn, rn:m.rn }; net.edgeNow=[...L].some(x=>x.t==='edgeTake' || x.t==='edgePass') ? undefined : m.edge; net.gap=!!m.lost;
+function wireSaid(m, all){                                                     // the server's answer: what follows, up to `upto`, is what this copy lacks
+  if(m.upto>0 && !all){ net.tale=[m]; return; }                           // what this copy lacks comes right behind it, and is heard in one breath (wireEvent): a line that breaks in the middle of it leaves a page that has been told nothing, not one that knows half
+  net.untold=net.slow=0; const L=net.listed||new Set(), mine=[...new Set([...L, ...net.pend])].filter(x=>!x.s && x.q>(m.ack|0) && x.t==='log').map(x=>({ x, late:L.has(x) ? x.h : undefined })), late=net.pend.filter(x=>L.has(x) && x.t==='chat' && _wireLate.has(x)).length; net.listed=null; wireAsked([...L]); net.pend=net.pend.filter(x=>!L.has(x)); net.went=[...L].filter(x=>x.t==='give'); if(net.went.length) wirePing(); net.upto=+m.upto||0; net.saidAt=+m.at||0; net.turnNow=m.now||null; net.tnNow={ tn:m.tn, rn:m.rn }; net.edgeNow=[...L].some(x=>x.t==='edgeTake' || x.t==='edgePass') ? undefined : m.edge; net.gap=!!m.lost;
   if(late) log('<span class="sysline">'+late+' chat line'+(late>1?'s':'')+' sent after the reconnect.</span>', true);
-  if(m.lines) wireLines(m.lines); if(!wireKnows() && !net.lobby) net.turnSeat=m.turn||null; if(m.list) try{ stgRetell(m.list, (net.copy||{}).way); }catch(_e){ dbg('stgRetell', _e); }
+  if(m.lines) wireLines(m.lines); if(!wireKnows() && !net.lobby) net.turnSeat=m.turn||null; if(m.list) try{ net.mine=mine; stgRetell(m.list, (net.copy||{}).way); }catch(_e){ dbg('stgRetell', _e); }
   if(m.lost){ log('<span class="sysline">You were away for longer than the server remembers: some lines of the log are missing.</span>', true); net.openHandFrom={}; ohUnpin(); _ohInspect=null; }   // a hand that was open to me may have been closed: whose is open still shows it to whoever comes back
   if(!net.upto) wireCaught();
 }
+function wireTakes(id){ return (net.rest||[]).some(x=>(x.t==='gave' && x.cid===id) || (x.t==='gone' && Array.isArray(x.cards) && x.cards.some(c=>c && c.id===id))); }   // of what this page is being told: does this card leave it again further on? An earlier life has given it away, or put it back when its player was ousted
 function wireEvent(m){                                                      // an event, once and in order
+  if(net.tale){ net.tale.push(m); if(m.ev<net.tale[0].upto) return; const L=net.rest=net.tale; net.tale=null; L.forEach((x,i)=>{ try{ i ? wireEvent(x) : wireSaid(x, true); }catch(err){ dbg('wireEvent', err); try{ onClientError('mpOnMsg: '+(err&&err.message||err), 'mpOnMsg', 0, 0, err&&err.stack); }catch(_e){} } }); net.rest=null; return; }
   if(m.ev<=net.heard) return; avrFlush(); net.heard=m.ev; if(/^(?:edgePass|bounty|forceSetPool|forceOust)$/.test(m.t)) _lastPubSent='';   /* the others are shown this on my board already: so my next board goes out whatever it says, also when an Undo has made it the one I sent last */
   Object.values(stg.from||{}).forEach(x=>{ if(x.q>(m.ack|0)) x.n=m.ev+.5; }); const h=MP_HANDLERS[m.t], was=_wireIn; _wireIn={ n:m.ev, i:0, since:m.since, ack:m.ack|0, old:m.asked };
   try{ if(h) h(m); wireMoved(m.ev, m.t==='turn' ? 0 : seatOfName(m.who)); } finally{ _wireIn=was; if(net.upto && m.ev>=net.upto) wireCaught(); }
 }
 function wireCaught(){                                                      // told: from here on the table is as the others see it
   net.upto=0; _wireTill=Date.now()+3000; if(net.lobby || !inRoom()){ net.whenTold=null; return; } if(net.turnNow!==undefined && net.turnSeat!==net.turnNow) net.turnSeat=net.turnNow; if(turnTold(net.tnNow)) renderPhaseCounts(); else Object.values(net.boards||{}).forEach(b=>tnAdopt(b && b.pub)); net.tnNow=null; wireEdge();
+  const own=net.mine; net.mine=[]; own.forEach(({ x, late })=>{ _late=late; try{ stgHad(Object.assign({}, x, { who:net.you })); }catch(_e){ dbg('stgHad', _e); } finally{ _late=undefined; } });      // the lines that my player has written since this page had its seat: the Stage that has been told of the turn began without them, and nobody tells me my own (a phrase comes back to whoever said it). late: it goes to the table out of the list, and may be too late there: then it is so here as well
   try{ stgRetold(); }catch(_e){ dbg('stgRetold', _e); } renderStats(); updateTurnText(); updatePhaseGlow(); updateRoomBar(); schedulePush(); wireTold();
 }
 function wireEdge(){                                                        // who has the Edge is no word that was said once: whoever was away for longer than the server remembers hears it all the same
@@ -15780,11 +15786,11 @@ function wireTick(){
   if(net.status==='re'){ if(ws.readyState<=1 && now-(net.wsAt||now)>WIRE_OPEN && now-Math.max(net.wsAt||0, net.lastMsgAt||0, net.busyTill||0)>WIRE_OPEN){ if(late){ net.wsAt=now; return; } wireDrop(false); } return; }   // an attempt that hangs, or a `join` that nobody answers
   if(!net.num || ws.readyState!==1) return; const last=Math.max(net.lastMsgAt||0, net.wsAt||0);
   if(_wireAskAt && last>=_wireAskAt) wireQuietEnd();
-  if(!_wireAskAt){ if(now-last>=WIRE_QUIET || net.pend.some(x=>x.at>last && now-x.at>=WIRE_DEAF)) wirePing(); return; }
+  if(!_wireAskAt){ if(now-last>=(net.listed ? Math.min(WIRE_QUIET, WIRE_DEAF*(1+2*(net.slow|0))) : WIRE_QUIET) || net.pend.some(x=>x.at>last && now-x.at>=WIRE_DEAF)) wirePing(); return; }   // listed: `back` waits for its answer. slow: so often it has not come in time, one after the other; it may be long, and the line slow: each time it gets longer
   if(now-_wireAskAt<_wireWait) return; if(late && _wireTries<1){ _wireTries++; _wireAskAt=0; wirePing(); return; }
   wireDrop(true);
 }
-function wireDrop(gone){                                                    // the line is dead, whatever the browser says of it. gone: it was a line that had worked, so try again at once
+function wireDrop(gone){ if(gone && net.listed) net.slow=(net.slow|0)+1;           // the line is dead, whatever the browser says of it. gone: it was a line that had worked, so try again at once
   const ws=net.ws; if(gone) [..._botLines].forEach(netBotCut); if(!ws) return; wireQuietEnd(); net.downAt=net.downAt||Math.max(net.lastMsgAt||0, net.wsAt||0)||Date.now(); try{ if(ws.onclose) ws.onclose({ silent:true }); }catch(_e){} net.ws=null; try{ ws.onmessage=ws.onopen=ws.onclose=null; ws.close(); }catch(_e){}
   if(gone && net.status==='re' && net.addr){ clearTimeout(net.retry); net.retryN=0; mpConnect(net.addr, mpRejoin, net.sec); }
 }
@@ -15828,11 +15834,13 @@ function stgRetellOne(m){
   else if(m.t==='chat'){ hotHoldMark(m.who||'?', -1, m.msg); stgChatIn(m.who, m.msg); }
   else if(m.t==='tally'){ const pv=avr; stg.counted=null; avr=avrOf(m, pv); cmbWatch(pv, avr, !!m.res); stg.who=m.who||null; stg.res=m.res; avrRender(); stg.who=null; stg.res=0; }
 }
-function useActs(by){ const T=replTurn(); if(by) (state.uses||[]).forEach(x=>{ if(x.turn===T && typeof x.act==='number') x.act+=by; }); }
+function useActs(by){ const T=replTurn(); if(by) (state.uses||[]).forEach(x=>{ if(x.turn!==T) return; if(typeof x.act==='number') x.act+=by; if(typeof x.fight==='string') x.fight=stgMoved(x.fight, by); }); }      // 'once each action' and 'once each combat' go by the action's number
+function stgMoved(k, by){ return String(k).replace(/^(a?)(\d+)(?=:)/, (m, a, n)=>a+Math.max(0, +n+by)); }                                                       // '3:0', 'a3:1:paid': what is known by the number of its action
 function stgHad(m){ const n=stgS().n|0; _telling=true; try{ stgRetellOne(m); } finally{ _telling=false; } if(stg.wayN) useActs((stgS().n|0)-n); stgRetellMark(); }   // a line or a counter of my own, from before this page was loaded: its board has what it led to
 function stgRetellMark(){                                                        // the action under way stands where it was told to stand: what its steps cost has been paid
-  const a=stgAct(), me=stgMe(), k=a && 'a'+a.n+':'; if(!a || !me) return; stg.at=null; stgAtNow(a); if(stg.deed && !stg.deed.n && a.by===me) stg.deed.n=a.n; if(stg.paid && stg.paid.n===0){ if(a.att && a.att.by===me && a.att.cid===stg.paid.cid) Object.assign(stg.paid, { n:a.n, t:a.tries }); else stg.paid=null; }
-  if(a.step==='vote' || (a.step==='fight' && a.kind==='rush')) stg.done[k+me+':paid']=stg.done[k+me+':put']=1; if(a.step==='fight' && a.first) stg.done[k+me+':first']=1; if(avr.mode==='combat') stg.done[k+'fight']=1;
+  const a=stgAct(), me=stgMe(), k=a && 'a'+a.n+':'; if(!me) return;
+  if(a){ stg.at=null; stgAtNow(a); if(a.by===me) stg.at.z=a.kind==='leave' ? 'torpor' : 'ready'; if(a.step==='vote' || (a.step==='fight' && a.kind==='rush')) stg.done[k+me+':paid']=stg.done[k+me+':put']=1; if(a.step==='fight' && a.first) stg.done[k+me+':first']=1; if(avr.mode==='combat') stg.done[k+'fight']=1; }
+  stgBooksLay(); if(a && stg.deed && !stg.deed.n && a.by===me) stg.deed.n=a.n;
 }
 function stgRetold(){                                                          // and what this seat's page was about to do when it died: the acting side opens a combat's counters, whoever tries to block those of the block, and whoever struck last moves them on to the damage. Otherwise the table waits for a word that nobody can say
   if(!_toldAny) return; _toldAny=false; setTimeout(()=>{ if(stg.counted && stg.counted===avr.mode){ stg.counted=null; _toldAny=true; mpSend({ t:'tally', mode:null, a:0, b:0, ph:0, rd:1, res:1 }); stgRetold(); return; }   /* that word was never said */
@@ -15840,18 +15848,38 @@ function stgRetold(){                                                          /
     if(a.step==='attempt' && a.att && a.att.by===me && avr.mode!=='block' && hx('resBlock')){ avr=avrFresh('block'); avrRender(); avrPush(); stgSeedBlock(a, me); return; } if(a.step!=='fight' || !hx('resCombat')) return;
     if(avr.mode==='combat') stgStruck(); else if(a.by===me && !stgBefore(a, me).length){ stg.done['a'+a.n+':fight']=1; stgOpenFight(a); } }, 400);   /* also when it is marked as done: it was about to be */
 }
-/* What the Stage's books hold of cards on my own table: those that are used up and go when what they were played in is over (u), and what my action under way
-   was taken with (d). The lines name a card, not which one it is, so it goes with the board, for the seat alone (pubUse), and with the entry (wireMark). */
+/* The Stage's books: what only this page knows of the turn under way. The lines say what has happened, and a page that has lost its memory is told them again; they do not
+   say which card on the table is used up (u) nor what my action was taken with (d), nor any of STG_BOOKS (s): what Undo keeps with each step (stgMemo), what is marked as done,
+   and what has been chosen, promised or left to the player and has not come yet. So they go with the board, for the seat alone (pubUse), and with the entry (wireMark).
+   n: how many actions this Stage had counted. A page that is told the turn counts from its beginning, so each number moves by the difference.
+   0: it is of the action under way, and nothing without it; 1: it stands for itself. Not here: what the lines tell every page, what waits for others behind one screen, and
+   the row for something that has befallen a card (stg.falls): it holds two whole tables. */
+const STG_BOOKS={ mods:0, icp:0, woke:0, paid:0, stays:0, sure:0, cv:0, at:0, bounce:0, cast:0, terms:0, hit:0, due:0, sticky:0, pay:0, done:0, dues:0, tw:0, toVote:0, drunk:0, polCard:0, hunt:1, bring:1, left:1, lefts:1, wait:1, claims:1, bills:1, tp:1, ty:1, unl:1 }, STG_LISTS=new Set('dues tw lefts wait claims bills ty'.split(' ')), STG_COUNTS=new Set('toVote drunk polCard'.split(' '));
 function stgWay(){
-  const me=stgMe(), d=stg.deed && !stg.deed.over ? stg.deed : undefined, u=(stg.used||[]).concat(...(stg.going||[])).filter(x=>x && x.seat===me && state.cards.has(x.id)).slice(-20).map(x=>x.to==='gone' ? [x.id, 1] : [x.id]);
-  const a=stgAct(), p=stg.paid && a && a.att && a.att.by===me && stg.paid.n===a.n && stg.paid.t===a.tries && stg.paid.cid===a.att.cid ? stg.paid : undefined, T=replTurn(), n=(state.uses||[]).some(x=>x.turn===T) ? (stgS().n|0)||undefined : undefined;
-  return u.length || d || p || n ? { u:u.length ? u : undefined, d:d && d.use && d.use.u && d.use.u.aims ? Object.assign({}, d, { use:Object.assign({}, d.use, { u:Object.assign({}, d.use.u, { aims:undefined }) }) }) : d, p, n } : undefined;      // aims: whom it could have been for, every minion with its reason, is worked out anew where it is asked. p: what my block attempt has cost already. n: how many actions this Stage had counted
+  const me=stgMe(), a=stgAct(), N=stgS().n|0, d=stg.deed && !stg.deed.over ? stg.deed : undefined, u=(stg.used||[]).concat(...(stg.going||[])).filter(x=>x && x.seat===me && state.cards.has(x.id)).slice(-20).map(x=>x.to==='gone' ? [x.id, 1] : [x.id]), s={};
+  const now=x=>typeof x==='number' ? x===N : typeof x.n==='number' ? x.n===N : typeof x.k==='string' ? x.k.indexOf(N+':')===0 : true, full=x=>!!x && (typeof x!=='object' || Object.keys(x).some(q=>!/^(?:n|on|k|by|seat|at)$/.test(q) && full(x[q])));      // full: it says something; '{ n:3, a:null }' does not
+  Object.keys(STG_BOOKS).forEach(k=>{ let v=stg[k]; if(!v || (!STG_BOOKS[k] && !a)) return; if(k==='at'){ if(v.n===N && stgAtMoved(v.s[me])) s.at=v; return; } if(k==='done') v=Object.fromEntries(Object.keys(v).filter(q=>q.indexOf('a'+N+':')===0).map(q=>[q, 1])); else if(Array.isArray(v)) v=v.filter(x=>x && (STG_BOOKS[k] || now(x))); else if(!STG_BOOKS[k] && !now(v)) return; if(full(v)) s[k]=v; });
+  const some=Object.keys(s).length>0; if(!u.length && !d && !some && !(state.uses||[]).some(x=>x.turn===replTurn())) return undefined;
+  return JSON.parse(JSON.stringify({ u:u.length ? u : undefined, d, s:some ? s : undefined, n:N||undefined }, function(k, v){ return k==='aims' || (k==='x' && this && this.seat && this.z) || (v && typeof v==='object' && v.id && state.cards.get(v.id)===v) ? undefined : k==='yes' && v && typeof v==='object' && !Array.isArray(v) ? Object.entries(v) : v; }));      // yes: what the player has answered, by the words of the question. No name of a field has room for those (srv cleanNote), so it goes as a list. aims: whom a use could have been for, every minion with its reason, is worked out anew where it is asked. x of a bill: the row it was paid on
+}
+function stgAtMoved(o){ return !!o && (o.pool!==(state.pool|0) || !!o.edge!==!!state.edge || Object.keys(o.blood||{}).some(id=>{ const c=state.cards.get(id); return !c || o.blood[id]!==(c.blood|0) || JSON.stringify((o.perm||{})[id])!==JSON.stringify(stgPerm(c, stgMe())); })); }      // is my board another one than it was when this action began?
+let _booksOut=null;
+function stgBooksGo(){                                                           // a choice (whom my bounce sends the bleed to, the terms, a strike) moves nothing on the board. The copy at the server follows all the same, as it does after any change; to the others nothing goes out (srv-2.7.6)
+  if(!net.num || net.hold || net.untold || net.lobby || net.spect || !inRoom()){ _booksOut=null; return; } const w=stgWay()||{}, k=JSON.stringify([w.u, w.d, w.s]); if(_booksOut!==null && k!==_booksOut) schedulePush(); _booksOut=k;
 }
 function stgWayBack(w){
-  if(!w || typeof w!=='object') return; const me=stgMe(), d=w.d, has=id=>typeof id==='string' && state.cards.has(id);
+  if(!w || typeof w!=='object') return; const me=stgMe(), has=id=>typeof id==='string' && state.cards.has(id), n=w.n>0 ? w.n|0 : 0;
   stg.used=(Array.isArray(w.u) ? w.u : []).filter(x=>Array.isArray(x) && has(x[0])).map(x=>({ seat:me, id:x[0], to:x[1] ? 'gone' : 'ash' }));
-  if(w.p && typeof w.p==='object') stg.paid=Object.assign({ past:[] }, w.p, { n:0, t:0 }); if(w.n>0){ useActs((stgS().n|0)-(w.n|0)); stg.wayN=true; }      // the actions are numbered from the turn's first one when they are told, and 'once each action' goes by the number
-  if(d && typeof d==='object' && typeof d.name==='string' && (d.ability || has(d.cid))) stg.deed=Object.assign({}, d, { n:0 });   // n: when the action has been told (stgRetellMark)
+  if(n){ useActs((stgS().n|0)-n); stg.wayN=true; } stg.books={ n, d:w.d && typeof w.d==='object' && typeof w.d.name==='string' && (w.d.ability || has(w.d.cid)) ? w.d : null, s:w.s && typeof w.s==='object' ? w.s : {} };
+}
+function stgBooksLay(){                                                          // laid on what has been told, and again after each word of mine from before that comes behind (stgHad): an action that begins there clears what belongs to one. The first new word of the table ends that (stgFeed)
+  const B=stg.books; if(!B) return; if(stg.seat!==stgMe()) stgSatDown(); const by=(stgS().n|0)-B.n, me=stgMe(), obj=x=>!!x && typeof x==='object' && !Array.isArray(x), mv=n=>n>0 ? Math.max(0, n+by) : 0;
+  const one=x=>{ const o=JSON.parse(JSON.stringify(x), (k, v)=>k==='yes' && Array.isArray(v) ? Object.fromEntries(v.filter(q=>Array.isArray(q) && typeof q[0]==='string')) : v); ['n','on'].forEach(q=>{ if(typeof o[q]==='number') o[q]=mv(o[q]); }); if(typeof o.k==='string') o.k=stgMoved(o.k, by); return o; };
+  if(B.d) stg.deed=one(B.d);
+  Object.keys(STG_BOOKS).forEach(k=>{ const v=B.s[k]; if(v===undefined || v===null) return; if(k==='unl'){ if(v>0) stg.unl=v|0; return; } if(STG_COUNTS.has(k)){ if(v>0) stg[k]=mv(v|0); return; } if(STG_LISTS.has(k)){ if(Array.isArray(v)) stg[k]=v.filter(obj).map(one); return; } if(!obj(v)) return;
+    if(k==='done') Object.keys(v).forEach(q=>{ stg.done[stgMoved(q, by)]=1; });
+    else if(k==='at'){ const x=one(v), o=stg.at && stg.at.n===x.n ? stg.at.s[me] : null, w=obj(x.s) ? x.s[me] : null; if(!o || !obj(w)) return; if(typeof w.pool==='number') o.pool=w.pool; o.edge=!!w.edge; Object.assign(o.blood, obj(w.blood) ? w.blood : null); Object.assign(o.perm, obj(w.perm) ? w.perm : null); if(typeof x.z==='string') stg.at.z=x.z; }      // what the server has cut off stays as it lies now
+    else stg[k]=one(v); });
 }
 const MP_QUEUE_VERBS=new Set(['chat']);   // cli-2.6.165 (C-15): speech keeps its meaning when it lands a few seconds late; a move does not (it is refused while reconnecting, see mpOfflineRefuse)
 function mpSend(o){
@@ -15929,7 +15957,8 @@ function mpConnect(addr, then, secHint){
   const sec = location.protocol==='https:' || /^(https|wss):\/\//i.test(_raw) || secHint===true;
   addr=cleanAddr(_raw, sec);
   if(!addr){ mpStatus('Enter a server address.'); return; }
-  if(net.ws && net.addr===addr && net.ws.readyState===1){ then(); return; }
+  const ask=()=>{ if(!(net.askAt>(net.lastMsgAt||0))) net.askAt=Date.now(); then(); };
+  if(net.ws && net.addr===addr && net.ws.readyState===1 && !(net.askAt>(net.lastMsgAt||0) && Date.now()-net.askAt>WIRE_DEAF)){ ask(); return; }      // v2.7.8: a line that has had no answer to what was asked last may be dead without a word: pressing Join once more takes a new one
   try{ if(net.ws){ const old=net.ws; net.ws=null; old.close(); } }catch(err){}
   // A secure TARGET (https page, or a pasted https/wss link, or a remembered sec flag)
   // MUST use wss:// — browsers block plain ws:// from an https page as mixed content,
@@ -15940,7 +15969,7 @@ function mpConnect(addr, then, secHint){
   catch(err){ mpStatus('Invalid address.'); return; }
   net.ws=ws; net.addr=addr; net.sec=sec; net.wsAt=Date.now();
   mpStatus('Connecting to '+addr+'…');
-  ws.onopen=()=>{ if(net.ws===ws) then(); };
+  ws.onopen=()=>{ if(net.ws===ws){ net.askAt=0; ask(); } };
   ws.onmessage=e=>{ if(net.ws===ws){ net.lastMsgAt=Date.now(); try{ mpOnMsg(e.data); }catch(err){ dbg('mpOnMsg', err); try{ onClientError('mpOnMsg: '+(err&&err.message||err), 'mpOnMsg', 0, 0, err&&err.stack); }catch(_e){} } } };   // B-63: lastMsgAt feeds dump.env.ws.lastMsgAgoMs
   ws.onerror=()=>{};
   // Auto-reconnect. If a socket we still own drops mid-game (a tunnel hiccup, a laptop
@@ -16432,7 +16461,7 @@ const MP_HANDLERS = {
     }
   },
   drew(m){
-    if(net.meOut){ mpSend({ t:'pileReturn', id:wireId(), name:m.name, kind:m.kind, pos:'shuffle' }); setPileN(m); return; }   // v2.7.8: a card that was asked for before the oust: back to the others
+    if(net.meOut && !wireTakes(wireId())){ mpSend({ t:'pileReturn', id:wireId(), name:m.name, kind:m.kind, pos:'shuffle' }); setPileN(m); return; }   // v2.7.8: a card that was asked for before the oust: back to the others
     const c=makeCard(String(m.name||'Card'), m.kind==='crypt'?'crypt':'lib', wireId());
     const z=['hand','uncontrolled','ash','burned'].includes(m.zone)?m.zone:'hand';
     const _su=(z==='uncontrolled' && !m.took && net.setupSpots && net.setupSpots.length) ? net.setupSpots.shift() : null;   // v2.6.146: one of the four setup cards -- it goes beside the pool globe instead of the centre row
@@ -16534,7 +16563,7 @@ const MP_HANDLERS = {
     const c=makeCard(String(m.name||'Card'), m.kind==='crypt'?'crypt':'lib', m.gid?String(m.gid):undefined);   // use the giver-assigned id (recall / undo of the give both reference it)
     c.blood=Math.max(0,m.blood|0); c.blue=Math.max(0,m.blue|0); c.green=Math.max(0,m.green|0);
     c.counters=(Array.isArray(m.counters)?m.counters:[]).slice(0,12).map(String);
-    if(m.born && typeof m.born==='object'){ c.born=m.born; if(c.kind==='crypt') c.converted=true; }   // v2.7.5: a library card that has become a minion
+    if(m.born && typeof m.born==='object') c.born=m.born; if((c.born || m.converted) && c.kind==='crypt') c.converted=true;   // v2.7.5: a library card that has become a minion
     c.locked=!!m.locked; c.as=m.faceDown ? null : evAsIn(m.as);
     c.owner=String(m.owner||m.from||'').slice(0,24)||null;
     move(c,'ready',{ faceDown:!!m.faceDown });                         // v2.6.149: the face goes IN with the move, so the free board's face rule (K1) sees it -- it was set after
@@ -16568,7 +16597,7 @@ const MP_HANDLERS = {
   recall(m){                                            // I am the HOLDER: the owner (m.from) wants their card (m.cid) back -> remove it, broadcast, and confirm
     const c=state.cards.get(String(m.cid||''));
     if(!c || onWay(c) || (c.owner||'')!==String(m.from||'')){ mpSend({ t:'recalled', seat:m.fromSeat|0, cid:m.cid, ok:false }); return; }   // not on my board / not their card -> report failure
-    const nm=c.name, kd=c.kind;
+    const nm=c.name, kd=homeKind(c);
     destroyLocal(c, {keepUndo:true});                   // remove from my board without wiping my own undo (I did not initiate this)
     mpSend({ t:'recalled', seat:m.fromSeat|0, cid:m.cid, ok:true, name:nm, kind:kd });   // v2.7.8: before the board that shows it. A line that broke between the two left the card on no table
     pushNow();                                          // v2.5.59: the owner is actively waiting - push at once instead of the 600ms debounce
@@ -17148,16 +17177,19 @@ function schedulePush(){
   clearTimeout(pushTimer);
   pushTimer=setTimeout(()=>{ if(inRoom() && !net.spect && net.ws && net.ws.readyState===1){ if(net.num) mpSendCopy(); else { mpSendHand(); mpSendBoard(); } refreshOpenHands(); } pushDue=0; }, Math.max(0, Math.min(600, pushDue-_now)));   // cli-2.6.165 (C-13): the open hands ride the same debounce (they went out on EVERY call, synchronously -- a drag sent dozens)   // v2.5.95: carry + consume the undo mark only on an ACTUAL send (if the socket is down the mark survives until the board really syncs). v2.6.197: the sealed hand goes with the board, and just before it, so that a board whose piles are the server's finds its hand there; it had a timer of its own that every line from the table started again, and at a busy table it never went out
 }
+let _lastPubShown='';
 let _lastPubSent='';   // cli-2.6.165 (C-12): the board this client last sent. layout() ends in scheduleSave() -> schedulePush(), and every view renders through layout(): in the Structured view each received board re-rendered ours and sent it back, about one board a second per client with nobody touching anything
 function mpSendCopy(){                                        // v2.7.8: board and hand are one copy of the seat, true up to one event, so they are one message
+  if(net.untold && (net.tale || Date.now()-net.untold<60000)) return;      // it knows no more than the copy it has taken up, and of the turn less: its books are laid when it is told (wireCaught sends one then). A server that never tells is no reason to say nothing for ever
   const o={}; mpSendHand(o); if(mpSendBoard(o)) handKeep(); else if(o.blob!==undefined) mpSend({ t:'handEscrow', blob:o.blob, heard:net.heard, asked:++net.q });   // asked: a copy takes a number of the page's own count too, so an entry of this browser can say whether it was written before or after it (wireNewer). A card that is only locked asks the server for nothing
 }
 function mpSendBoard(into){                                       // the one place a board leaves this client online; false = nothing new
   if(net.lobby || feltForeign()) return false;                 // v2.6.197: what lies here while I sit in a lobby (a solo game, last week's table in a room of the same name) is nobody's business; and a board on its way when the host loads a match would be taken for the seat's
   const pub=buildPub(), js=JSON.stringify(pub);
   if(js===_lastPubSent){ net._undoPush=false; return false; }   // nothing changed since the last send (an undo mark with nothing to mark is spent too)
-  _lastPubSent=js;
-  mpSend({t:'board', pub, undo:net._undoPush||undefined, blob:into ? into.blob : undefined, heard:into ? net.heard : undefined, asked:into ? ++net.q : undefined}); net._undoPush=false;   // v2.5.95: the undo mark rides an actual send only
+  const U=pub.use||{}, shown=JSON.stringify([Object.assign({}, pub, { use:0 }), ['used','acts','max','trifle','bonus','due','aim'].map(k=>U[k])]), own=!!_lastPubSent && shown===_lastPubShown && !net._undoPush;      // v2.7.8: own: all that the others see of it they have had already
+  _lastPubSent=js; _lastPubShown=shown;
+  mpSend({t:'board', pub, own:own||undefined, undo:net._undoPush||undefined, blob:into ? into.blob : undefined, heard:into ? net.heard : undefined, asked:into ? ++net.q : undefined}); net._undoPush=false;   // v2.5.95: the undo mark rides an actual send only
   return true;
 }
 function pushNow(){   // v2.5.59 (backlog 2.2 companion): immediate push for actions ANOTHER player is actively waiting on (recall/ctrl on the holder side) - the 600ms debounce exists for typing-speed local edits, not for cross-board round-trips
@@ -17995,17 +18027,31 @@ function netBotDial(took){                                        // wsConnect's
     const ws=L.ws=new WebSocket((net.sec?'wss://':'ws://')+net.addr);   // the SAME address the human is on -- never a second server
     L.at=Date.now(); L.ask=L.said=0; _botLines.add(L);
     ws.onopen   =()=>{ try{ L.cb.open&&L.cb.open(); }catch(_e){} };
-    ws.onmessage=e =>{ L.at=Date.now(); if(e.data==='{"t":"pong"}' || netBotNext(L, e.data)) return; try{ L.cb.msg&&L.cb.msg(e.data); }catch(_e){} };
-    ws.onclose  =()=>{ _botLines.delete(L); try{ L.cb.close&&L.cb.close(); }catch(_e){} };
+    ws.onmessage=e =>{ L.at=Date.now(); if(e.data==='{"t":"pong"}') return; netBotSeat(L, e.data); if(netBotNext(L, e.data)) return; try{ L.cb.msg&&L.cb.msg(e.data); }catch(_e){} };
+    ws.onclose  =()=>{ _botLines.delete(L); try{ L.cb.close&&L.cb.close(); }catch(_e){} netBotBack(netBotRec(L)); };
     ws.onerror  =()=>{};
     return end;
   };
 }
 /* v2.7.8: a bot goes on at its own table for as long as nobody tells it that its line is dead, and a line that has died in silence tells nobody: the page came back
-   by itself, and the table waited for a bot that heard nothing. So the page asks on their lines too, and when it gives up its own it gives up theirs: a bot whose
-   line is closed comes back by its own way, with its seat's token. */
+   by itself, and the table waited for a bot that heard nothing. So the page asks on their lines too, and when it gives up its own it gives up theirs.
+   And the page brings a bot's line back, with its seat's token: one timer for each bot, so there is never more than one try under way. It waits while the page
+   looks for its own line; it ends when the server says that the seat, or the room, is gone; and a page that sits at no table any more (its own seat was taken up elsewhere, and
+   its bots play on) tries five times. (The bot can dial by itself: it gave up after five tries, some 16 s, and its seat stood still for good though the host was
+   back. Told to go on, it dialled twice for each try that was refused, and the lines grew without end.) */
 const _botLines=new Set();                                       // L: { ws, cb, end, at: the last word that came, said: the first one that went out after it, ask: when it was asked (0: not) }
-function netBotCut(L){ const ws=L.ws; _botLines.delete(L); if(!ws || ws.readyState>1) return; ws.onopen=ws.onmessage=ws.onclose=null; try{ ws.close(); }catch(_e){} try{ L.cb.close&&L.cb.close(); }catch(_e){} }
+function netBotCut(L){ const ws=L.ws; _botLines.delete(L); if(!ws || ws.readyState>1) return; ws.onopen=ws.onmessage=ws.onclose=null; try{ ws.close(); }catch(_e){} try{ L.cb.close&&L.cb.close(); }catch(_e){} netBotBack(netBotRec(L)); }
+const BOT_SEAT=10000;                                            // ms from the dial to its `joined`: a line that has not brought it by then is given up, and the next one is dialled
+function netBotRec(L){ return Object.values(netBots).find(r=>r.bot && r.bot.ws===L.end); }                    // whose line is it? (nobody's: an older one, which has been replaced)
+function netBotIn(r, ms, f){ const b=r.bot; clearTimeout(r.t); r.t=setTimeout(()=>{ if(r.bot===b && !b._closing && Object.values(netBots).includes(r)) f(b); }, ms); }
+function netBotBack(r){ const b=r&&r.bot; if(!b || b._closing || b.out || !b.started || !b.token) return;       // as the bot has it: not in a lobby, not when it is out of the game
+  r.n=(r.n|0)+1; netBotIn(r, Math.min(15000, 500*Math.pow(2, r.n-1)), function go(){ if(mpReconnecting() && !net.moved){ netBotIn(r, 1000, go); return; } if(!inRoom() && r.n>5) return;
+    b.connect(true).catch(()=>{}); netBotIn(r, BOT_SEAT, ()=>{ const L=[..._botLines].find(L=>L.end===b.ws); if(L) netBotCut(L); else netBotBack(r); }); });
+}
+function netBotSeat(L, raw){ const r=netBotRec(L), s=r && r.n ? String(raw).slice(0,200) : ''; if(!s) return;    // the answer to a line that was dialled again
+  if(s.slice(0,60).indexOf('"t":"joined"')>0){ r.n=0; clearTimeout(r.t); }
+  else if(/^\{"t":"err",(?:"code":"seatGone"|"msg":"No such room\.")/.test(s)){ clearTimeout(r.t); try{ r.bot.close(); }catch(_e){} Object.keys(netBots).forEach(n=>{ if(netBots[n]===r) delete netBots[n]; }); hotBotBtnShow(false); }
+}
 function netBotTick(late){                                       // late: the machine has slept, and an answer that has not come proves nothing
   if(!net.num) return; const now=Date.now(); [..._botLines].forEach(L=>{ if(!L.ws || L.ws.readyState!==1) return; if(L.ask && L.at>=L.ask) L.ask=0;
     if(!L.ask){ if(now-L.at>=WIRE_QUIET || (L.said>L.at && now-L.said>=WIRE_DEAF)){ L.ask=now; try{ L.ws.send('{"t":"ping"}'); }catch(_e){} } } else if(now-L.ask>=WIRE_WAIT){ if(late) L.ask=0; else netBotCut(L); } });
@@ -18046,7 +18092,7 @@ async function netBotAdd(nm, deckKey, persona){
     const { fx, twd, ark }=await hotLoadBotRes();
     deckKey=hotBotDeckKey(deckKey);
     const b=new ElysiumBot.Bot({ name:nm, room:net.room, pass:net.pass||'', transport:netBotDial(),
-      reconnect:true, reconnectMax:9999,                          // v2.7.8: a bot gave up after five tries, some 16 s, and its seat stood still for good though the host was back. An injected transport owns its lifecycle (bot v0.6.94); online we WANT a tunnel blink to re-seat it by token, exactly like a human
+      reconnect:false,                                            // v2.7.8: an injected transport owns its lifecycle (bot v0.6.94), and the page brings the line back: netBotBack
       cardfxData:fx, deck:hotBotDeckFor(deckKey), deckName:deckKey, persona:persona||HOT_BOT_PERSONA, paceMs:3100, askSecs:20,
       twdProfile:twd, twdArchetypes:ark,                          // v2.6.139: the knowledge layer -- one object each per page load, shared by every bot (the bot parses nothing itself in a browser)
       debug:botDebugOn(),                                         // v2.6.108: read at ADD time -- the bot arms on the deal (openHand is started-gated), so toggling later takes effect at the next deal
@@ -19575,8 +19621,8 @@ const hotBridge = {
   pubPublic(pub, seat){            // cli-2.6.164 (B-11) = srv sanitizePub's hidden-information half: an opponent never receives a deck name, a face-down card's name or a card outside the public zones. The bridge relayed both raw (a human's to the bots, a bot's to the human and the others)
     if (!pub || typeof pub !== 'object') return pub;
     const Z = ['ready', 'torpor', 'uncontrolled', 'ash', 'burned'];
-    const out = Object.assign({}, pub, { deckName: '' });
-    out.cards = (Array.isArray(pub.cards) ? pub.cards : []).filter(c => c && Z.indexOf(c.zone) >= 0).map(c => (c.faceDown ? Object.assign({}, c, { name: undefined, as: undefined }) : c.as === undefined ? c : Object.assign({}, c, { as: CORE.cleanAs(this.room(), seat | 0, c.as) })));   // v2.7.0: how the card was played goes the way of its name
+    const out = Object.assign({}, pub, { deckName: '' }); if (pub.use) out.use = Object.assign({}, pub.use, { way: undefined, uses: undefined, owed: undefined, hold: undefined, repl: undefined });      // v2.7.8: what is the seat's own (srv cleanUse)
+    out.cards = (Array.isArray(pub.cards) ? pub.cards : []).filter(c => c && Z.indexOf(c.zone) >= 0).map(c => (c.faceDown ? Object.assign({}, c, { name: undefined, as: undefined, born: undefined, converted: undefined }) : c.as === undefined ? c : Object.assign({}, c, { as: CORE.cleanAs(this.room(), seat | 0, c.as) })));   // v2.7.0: how the card was played goes the way of its name
     return out;
   },
   botcfgIn(who, m){          // v2.6.139: GAME_HANDLERS.botcfg (srv-2.6.43), field for field -- tempo one of standard / adaptive / turn, waitSecs 1-8 (tenths); an ABSENT or invalid field keeps the stored value (Standard / 3 s at a table that has none); nothing valid = nothing stored, nothing sent. To EVERY bot seat. Self-contained on purpose (no client function behind it). Returns the broadcast, or null when ignored
@@ -20549,6 +20595,7 @@ function stgPick(){ const c=activeAnchor(); return (c && !c.faceDown && isMinion
 
 /* ---- 1. the table's words, in ---- */
 function stgFeed(by, f){
+  if(!_telling) stg.books=null;
   if(by===stgMe() && f.k==='say' && f.p==='No block' && !_telling){ const n=(stgS().act||{}).n; stg.still=null; setTimeout(()=>{ stg.still={ n, on:!!stgBotAsks('block') }; stgKick(); }, 40); }   // does that bot's window stay open for a reaction? A moment later it may already wait on its next action, whose words are still on their way
   if(by===stgMe() && stg.rq && (f.k==='say' || f.k==='cmb' || f.k==='verdict' || f.k==='play')) stg.rq=Object.fromEntries(Object.entries(stg.rq).filter(([,q])=>q.what==='block' && !(f.k==='say' && /^(?:No reaction|No block|No|Pass)$/.test(f.p))));   // I answered: the far bots' questions are spent. v2.6.199: but one for my reaction stands until I have said that there is no more (a card is not that, nor 'Hold on')
   { const a=stgS().act; if(a && stg.still && stg.still.on && stg.still.n===a.n && by===a.tg[0] && by!==stgMe() && f.k==='say' && /^(?:No reaction|No|Pass)$/.test(f.p)) stg.still={ n:a.n, on:false }; }   // the one it was put to has answered
@@ -20604,7 +20651,7 @@ function rowT(){                                                                
   const T=stgT(), me=stgMe(); return { live:T.live, name:T.name, library:{ [me]:replLeft() }, minions:[].concat(...T.live.map(s=>stgCards(s).filter(k=>k && !k.faceDown && !k.host && (k.zone==='ready' || k.zone==='torpor') && isMinionPub(k) && /\bto attempt to block\b/.test((stgInfo(k)||{}).text||'')).map(k=>({ id:k.id, seat:s, name:k.name, zone:k.zone, text:stgText(k, s) })))) };
 }
 function stgWoke(a){                                                                // who of mine has woken in this action: [{ by, cid, name }]. By a card's text, or by a press
-  const me=stgMe(), M=stg.woke && stg.woke.n===a.n ? Object.keys(stg.woke.m).filter(k=>stg.woke.m[k] && k.split(':')[0]===String(me)).map(k=>({ by:me, cid:k.slice(k.indexOf(':')+1) })) : [];
+  const me=stgMe(), M=stg.woke && stg.woke.m && stg.woke.n===a.n ? Object.keys(stg.woke.m).filter(k=>stg.woke.m[k] && k.split(':')[0]===String(me)).map(k=>({ by:me, cid:k.slice(k.indexOf(':')+1) })) : [];
   return M.concat((a.log||[]).filter(x=>x.what==='play' && x.by===me && !!stgMoment(x).wake).map(x=>({ by:me, cid:x.cid||null, name:x.name })));
 }
 function stgAttempts(a){                                                            // may these minions of mine attempt to block it, and what does it cost them? c -> { ok, why, toll } (row 1). As far as the minion goes: whose word it is has been asked already (RULES.ask)
@@ -20841,7 +20888,7 @@ function stgReset(){                                                            
    is ready-made lines.
    Not kept: what is painted, what lasts no longer than a message, and Undo. The small clocks: the outcome line and the window after an action run on for what is
    left of them; what presses a button by itself after a wait ('Any blocks?', a Pass for a bot, 'to the strikes') begins its wait again. */
-const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need soft wrote ib lone bv far going'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
+const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need soft wrote ib lone bv far going books'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
 function stgPack(){
   try{
     const o={}, ids={}, at=new Map([[ids, [null,'c']]]), marks={}; useTables().forEach(W=>{ if(W.lib) at.set(W.lib, [null,'lib']); ['U','By','known','held'].forEach(k=>{ if(W[k]) at.set(W[k], [null,'gone']); }); }); state.cards.forEach(c=>{ ids[c.id]=c; at.set(c, [ids, c.id]); const m={}; STG_MARKS.forEach(k=>{ if(c[k]!==undefined && c[k]!==null && c[k]!=='') m[k]=c[k]; }); if(Object.keys(m).length) marks[c.id]=m; });
@@ -22285,7 +22332,7 @@ function stgModelNow(){
   if(aft.length && !G) return { slim:true, cls:'over', sa:a.by, sb:a.tg[0]||0, html:'<div class="stgRow"><span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+'</span>'+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+aft.map(stgBtn).join('')+'</div>'+stgLeftHtml() }; if(aft.length) G.B=aft.concat(G.B);
   return { slim:true, cls:O ? 'over' : 'guide', sa:O ? a.by : me, sb:O ? a.tg[0]||0 : 0, html:'<div class="stgRow">'+(G ? '<span class="stgPh">'+esc(G.ph)+'</span><span class="stgSep"></span>' : '')+(O ? '<span class="stgLine">'+stgOutcomeText(a,T,me)+(notes ? '<span class="stgCap">'+notes+'</span>' : '')+(G && /^(?:Ousted|Game over)$/.test(G.ph) ? '<span class="stgCap">'+G.line+'</span>' : '')+'</span>' : (G.c ? stgPort(me, G.c, G.c.name) : '')+'<span class="stgLine">'+G.line+stgRemHtml(G.R)+'</span>')+(und ? stgBtn({ do:'undo', label:'Undo', txt:true }) : '')+(G ? G.B.map(stgBtn).join('') : '')+'</div>'+stgLeftHtml() };
 }
-function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } accLook(); signLook(); resLook(); }); }
+function stgKick(){ if(stg.q) return; stg.q=true; Promise.resolve().then(()=>{ stg.q=false; try{ stgRender(); }catch(e){ dbg('stgRender', e); } try{ stgBooksGo(); }catch(e){ dbg('stgBooksGo', e); } accLook(); signLook(); resLook(); }); }
 function stgRender(){
   const el=$('#stage'); if(!el) return; stgSatDown(); stgTurnChange(); stgOpenSays(); stgTitleMark(); replCheck(); stgBlWatch(stgAct()); stgPace(); stgBotVerdict(stgAct()); stgNudge(stgAct()); stgSticky(); stgPressKept(); stgWroteKept();
   const busy=document.body && (document.body.classList.contains('idle')), m=busy ? null : stgModel(); stgBandPaint();
@@ -22863,7 +22910,7 @@ function qrGiveToTarget(c){                                 // play a hand card 
   const _gid=mintGid();   // giver-assigned id (v2.6.45: monotonic mintGid), so both sides reference the same card (enables recall + undo of the give)
   net.giving={ id:c.id, att: rt.name||null, gid:_gid, seat:rt.seat };
   mpSend({ t:'give', seat:rt.seat, attachTo: rt.cid||null, rx:0.5, ry:0.5, gid:_gid, cid:c.id,
-           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
+           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined, converted:c.converted||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
                   counters:[...c.counters], owner:c.owner||'', as:c.as||undefined } });
   const _rn=(net.roster.find(p=>p.seat===rt.seat)||{}).name||('Seat '+rt.seat);
@@ -23094,7 +23141,7 @@ function serializeGame(maxTurnLogs){   // cli-2.6.165 (C-16): maxTurnLogs (optio
       controller:c.controller, owner:c.owner, actSt:c.actSt, _avSeq:c._avSeq||undefined, converted:c.converted||undefined, born:c.born||undefined,
       path:c.path||undefined, noPath:c.noPath||undefined, sup:c.sup||undefined, as:c.as||undefined
     })),
-    stg:localTable ? undefined : tableWas ? tableWas.stg : stgPack()   // v2.6.201: what the Stage knows (a table on one screen has it once, not in every seat). It is private to this browser (buildPub has nothing of it), and Undo keeps a memo of its own (stgMemo)
+    stg:localTable ? undefined : tableWas ? tableWas.stg : net.untold && !stgKnows() ? undefined : stgPack()   // v2.6.201: what the Stage knows (a table on one screen has it once, not in every seat). It is private to this browser (buildPub has nothing of it), and Undo keeps a memo of its own (stgMemo)
   });
 }
 
@@ -23224,7 +23271,7 @@ function buildPub(){
                host:c.host||undefined,
                actSt:c.actSt||undefined, _avSeq:c._avSeq||undefined,
                attached:c.attached.length?[...c.attached]:undefined,
-               path:c.path||undefined, sup:c.sup||undefined, born:c.born && !c.faceDown ? c.born : undefined, as:(!c.faceDown && COUNTER_ZONES.includes(z) && c.as)||undefined };   // as (v2.7.0): how the card on the table was played, in the play event's words (evAs)
+               path:c.path||undefined, sup:c.sup||undefined, born:c.born||undefined, converted:c.converted||undefined, as:(!c.faceDown && COUNTER_ZONES.includes(z) && c.as)||undefined };   // as (v2.7.0): how the card on the table was played, in the play event's words (evAs)
     }).filter(Boolean))
   };
 }
@@ -25309,7 +25356,7 @@ function giveCard(c, seat, cid, rx, ry, actor, then){       // v2.6.194: the giv
   mpSend({ t:'give', seat, gid:_gid, cid:c.id,
            attachTo: cid,
            rx, ry,
-           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
+           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined, converted:c.converted||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
                   counters:[...c.counters], owner:c.owner||'', as:c.as||undefined } }); wayShow();
   const _rn=(net.roster.find(p=>p.seat===seat)||{}).name||('Seat '+seat);   // cross-table play animation: clone + recipient arrow, like any normal play
@@ -25342,7 +25389,7 @@ function giveBack(c){   // v2.5.62 (backlog 2.4.a, Johan's design): BOTH parties
   const _gid=mintGid();   // v2.6.45: monotonic gid
   giveAsk({ id:c.id, att:null, gid:_gid, seat:pp.seat });
   mpSend({ t:'give', seat:pp.seat, gid:_gid, cid:c.id, attachTo:null, rx:0.5, ry:0.55,
-           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined,
+           card:{ name:c.name, kind:c.kind, faceDown:false, born:c.born||undefined, converted:c.converted||undefined,
                   blood:c.blood, blue:c.blue, green:c.green, locked:c.locked,
                   counters:[...c.counters], owner:ow, as:c.as||undefined } }); wayShow();   // owner preserved: on their client the card self-describes as fully theirs again
   log('Gives '+cardRef(c)+' back to <b>'+esc(ow)+'</b>.');
@@ -25369,7 +25416,7 @@ function hotInjectCard(seat, cd, hostCid){
     if(host){ x=host.x|0; y=host.y|0; attached=true; host.attached=Array.isArray(host.attached)?host.attached:[]; if(host.attached.indexOf(cd.id)<0) host.attached.push(cd.id); tgtInfo={name:host.name, kind:host.kind, faceDown:!!host.faceDown}; }
     o.cards.push({ id:cd.id, name:cd.name, kind:cd.kind, zone:'ready', x, y, z:o.topZ,
                    locked:!!cd.locked, faceDown:!!cd.faceDown, blood:cd.blood|0, blue:cd.blue|0, green:cd.green|0,
-                   counters:Array.isArray(cd.counters)?[...cd.counters]:[], born:cd.born||undefined, converted:cd.born && cd.kind==='crypt' ? true : undefined, host:attached?hostCid:null, attached:[], controller:null, owner:cd.owner||undefined, actSt:null, as:cd.as||undefined });
+                   counters:Array.isArray(cd.counters)?[...cd.counters]:[], born:cd.born||undefined, converted:(cd.born || cd.converted) && cd.kind==='crypt' ? true : undefined, host:attached?hostCid:null, attached:[], controller:null, owner:cd.owner||undefined, actSt:null, as:cd.as||undefined });
     o.zones=o.zones||{}; o.zones.ready=(o.zones.ready||[]).concat(cd.id);
     net.hot.boards[seat]=JSON.stringify(o);
   }catch(e){ return null; }
@@ -25384,6 +25431,7 @@ function hotInjectCard(seat, cd, hostCid){
   return { attached, x, y, tgtInfo };
 }
 
+function homeKind(c){ return c.converted || c.born ? 'lib' : c.kind; }      // v2.7.8: as what a card goes home: a library card that had become a minion is one again
 function hotPullCard(seat, cid, requireOwner){
   // Remove card `cid` from seat's saved (private) board AND its public snapshot, detaching it
   // from any host. When requireOwner is given, only pull a card whose owner matches it (so you
@@ -25397,7 +25445,7 @@ function hotPullCard(seat, cid, requireOwner){
     if(i<0) return null;
     const k=arr[i];
     if(requireOwner!=null && (k.owner||null)!==requireOwner) return null;
-    data={ name:k.name, kind:k.kind, born:k.born||undefined, blood:k.blood|0, blue:k.blue|0, green:k.green|0,
+    data={ name:k.name, kind:k.kind, born:k.born||undefined, converted:k.converted||undefined, blood:k.blood|0, blue:k.blue|0, green:k.green|0,
            counters:Array.isArray(k.counters)?[...k.counters]:[], locked:!!k.locked, faceDown:!!k.faceDown,
            owner:k.owner||null, host:k.host||null, x:k.x|0, y:k.y|0, as:k.as||undefined };
     if(k.host){ const h=arr.find(z=>z.id===k.host); if(h && Array.isArray(h.attached)){ const hi=h.attached.indexOf(cid); if(hi>-1) h.attached.splice(hi,1); } }   // detach from host on the private board
@@ -25464,14 +25512,14 @@ function takeBackHot(seat, cid, dest){
   if(hotBotSeat(seat)) return hotRecallBot(seat, cid, dest);   // a bot owns its own board: it is asked (v2.6.195)
   const data=hotPullCard(seat, cid, net.you||'');
   if(!data){ toast('That card is not yours'); return; }
-  const c=(dest==='ash') ? spawnAshCard(data.name, data.kind) : spawnHandCard(data.name, data.kind);
+  const kd=homeKind(data), c=(dest==='ash') ? spawnAshCard(data.name, kd) : spawnHandCard(data.name, kd);
   undoStack.push({ t:'regive', seat, hostCid:data.host, handId:c.id,
-                   data:{ id:cid, name:data.name, kind:data.kind, x:data.x, y:data.y, locked:data.locked, faceDown:data.faceDown,
+                   data:{ id:cid, name:data.name, kind:data.kind, born:data.born, converted:data.converted, x:data.x, y:data.y, locked:data.locked, faceDown:data.faceDown,
                           blood:data.blood, blue:data.blue, green:data.green, counters:data.counters, owner:data.owner, as:data.as } });
   if(undoStack.length>60) undoStack.shift(); updateUndoBtn();
   hotReRender();
   const who=(net.roster.find(p=>p.seat===seat)||{}).name||('seat '+seat);
-  if(dest==='ash'){ log('Burned <b>'+esc(data.name)+'</b> from <b>'+esc(who)+'</b>\u2019s board'+(data.kind==='crypt' ? '.' : ' to <b>'+esc(stgMyName())+'</b>\u2019s ash heap.')); toast(data.kind==='crypt' ? 'Burned a card' : 'Burned a card to your ash'); }
+  if(dest==='ash'){ log('Burned <b>'+esc(data.name)+'</b> from <b>'+esc(who)+'</b>\u2019s board'+(kd==='crypt' ? '.' : ' to <b>'+esc(stgMyName())+'</b>\u2019s ash heap.')); toast(kd==='crypt' ? 'Burned a card' : 'Burned a card to your ash'); }
   else { log('Took '+(data.faceDown ? 'a face-down card' : '<b>'+esc(data.name)+'</b>')+' back from <b>'+esc(who)+'</b>\u2019s board.'); toast('Took a card back'); }   // v2.6.199
 }
 
@@ -25548,7 +25596,7 @@ function giveHot(seat, hostCid, rx, ry, c, actor){           // hotseat give: no
   let attached=false, tgtInfo=null;
   const _actorC=actor||null;                          // v2.6.194: the minion that plays it, when a minion does
   const _actor=_actorC ? fxCardInfo(_actorC) : null;
-  const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, born:c.born||undefined, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner, as:c.as||undefined }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
+  const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, born:c.born||undefined, converted:c.converted||undefined, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner, as:c.as||undefined }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
   if(!_inj) return false;                              // unreadable board JSON -> abort; nothing changed
   attached=_inj.attached; tgtInfo=_inj.tgtInfo; x=_inj.x; y=_inj.y;
   const _step=undoStep(); (_step.gives=_step.gives||[]).push({ seat, cid:id, id:c.id, name:c.name, kind:c.kind });   // reversed by pulling the card back off the opponent's board (undoGiven)

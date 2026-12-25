@@ -12,6 +12,11 @@
 - **An empty hand and a hand that was not found look alike.** A second tab that had found no hand left an empty record, and the first one believed it.
 - **Two copies of one page can have heard and asked for the same.** Only a card had been locked between them. Without a number for the copies themselves the older one won, by its clock.
 - **What is told again must not be booked again.** The Stage of a page that comes back is fed the turn's lines by the same door as always, and every step that pays something asks whether it is being told (`_telling`).
+- **Three mends of one kind are one rule.** Two reviewers found, one at a time, what a page that dies takes with it: a paid toll, the terms, a promise. Each was cured with a field of its own, and the next one was missing. A script that held the page's whole memory before against after, field by field, showed the rest in ten minutes, and the list of names has a test that fails when a new one has no example.
+- **Break it twice.** Every test broke a game once. What a break leaves half done shows only when the next one comes on the way back: with a second break at each message of it, 11 of 60 games ended otherwise than the whole one, in four ways that nobody had seen.
+- **An answer that takes effect piece by piece can be broken piece by piece.** Between the seat and the last word of what was missed lay as many states as there are messages, and each wanted a rule. Taken in one breath they are two: told, and not told.
+- **Before a limit is lifted, let what it limits run to its end.** Five tries hid that every refused try made two. With 9,999 allowed, two bots opened 549 lines in five minutes.
+- **A number in a release's text is one that was measured on the release's own bytes.** Some of the gates that the pull request listed had been run before the last mends.
 - **A second `function x` further down wins without a word**, in a file of 25,000 lines. Count every new name after every patch.
 - **A mutant that survives** was five times a missing assertion and twice a guard behind another guard. Random cut points miss a half-second: what must happen in it needs a test of its own.
 

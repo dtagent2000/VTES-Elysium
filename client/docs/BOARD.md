@@ -49,7 +49,7 @@ Done: 01 in client v2.6.196, 02 to 09 and what the cross-checks added in v2.6.19
 | | |
 |---|---|
 | W48 | **Bots do not come back into a running match.** They play in the window of the player who added them; when that is closed or loaded again they are gone, and the host passes for them by hand. Since v2.6.199 the browser asks before such a window closes, and who comes back reads which bots are gone. To seat them again takes both halves: a seat whose hand is sealed with the room's word, and a bot that can take up a board it has not seen from the start. At one screen v2.6.201 writes down a bot's whole mind and wakes it again (`icePack`, `botThaw`), which is one way to the second |
-| W49 | **Somebody else's card burns to the wrong ash heap.** A card that another player has put on one's vampire, sent *To ash heap* by the vampire's player, lies in that player's ash heap (its owner's own *Burn to my ash* does it right). It takes a message to the owner, as a card given has |
+| W49 | **Somebody else's card burns to the wrong ash heap.** A card that another player has put on one's vampire, sent *To ash heap* by the vampire's player, lies in that player's ash heap (its owner's own *Burn to my ash* does it right). It takes a message to the owner, as a card given has. There it has no owner's name either: a player who holds such a card, is ousted, is taken back by the host and ousted again shuffles it into their own library (found by the random games of v2.7.8, old) |
 
 ### 3.2 What the page promises (#124)
 Done in client v2.6.198 with srv-2.6.58: W9, W10, W11 and W13, on the recommendations for Q6 (the word *anonymous* goes, and names are replaced) and Q7 (the digest posts counts). What is left:
@@ -119,8 +119,9 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W76 | A bot does not hear what was said while its line was dead, so now and then a table waits for a bot that never heard the bleed; the host passes for it. The bot has to number its messages: `client/docs/handoffs/REPLY-to-bot-2026-12-23-numbered-messages.md` |
 | W77 | After a reload the red *Resume* on the start card leads to this browser's copy of the seat and not to the table; a line there says where to go |
 | W78 | A line that stalls for some seconds and goes on without having been found dead brings its words late and without a mark, so a *No block* out of it can answer the next action; and two players who act in the very moment in which a turn passes can have different Stages until the next action |
-| W79 | After a crash, or in another browser: a payment for somebody's card in play that its owner then undoes is not given back by itself, and a row that nobody had pressed yet is gone |
+| W79 | After a crash, or in another browser, a row for something that has befallen a card (*Burn 3 pool*, Fame) and that nobody had pressed yet is gone, and what the cards remember of the turns before begins anew: where one asks about it, the player is asked |
 | W80 | Until the red strip comes (15 to 19 s after a line has died without a word) nothing says that a press has not got through |
+| W81 | On a server that has a password of its own a host cannot seat a bot online: the page does not send that password on the bot's line, so the server refuses it, and each try counts as a wrong one against the host's address. Old |
 
 ## 4. To try: nobody has
 
