@@ -173,7 +173,7 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `document.write` (the help in a tab of its own) | 1 |
 | `insertAdjacentHTML` | 1 |
 | functions that put an argument of theirs there | 40 |
-| excused, each with its reason | 18 |
+| excused, each with its reason | 19 |
 <!-- end -->
 
 The rule there: a constant, a number, or something that went through an escaper. `escapeHtml` and `esc` turn `& < > " '` into entities, fit for text and for an attribute in quotes. `sanRemote` and `logClean` let three tags through, fit for text alone. `html-gate.js` reads the page's script and follows every value back until it is one of those, in CI, and fails otherwise; what it does not see is written at its head. The rulebook is the only page of somebody else that the script opens itself; it gets no hold on ours (`noopener`), and the gate asks for the word. The tests with *XSS* and *v2.6.200* in their names go through the page itself.
