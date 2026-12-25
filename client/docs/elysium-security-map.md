@@ -172,7 +172,7 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | a style (`cssText`, `background`) | 15 |
 | `document.write` (the help in a tab of its own) | 1 |
 | `insertAdjacentHTML` | 1 |
-| functions that put an argument of theirs there | 37 |
+| functions that put an argument of theirs there | 40 |
 | excused, each with its reason | 18 |
 <!-- end -->
 
