@@ -652,7 +652,7 @@ function hostWatch(room, now){
 }
 /* srv-2.7.6: what a host decides for others is decided for the table as it is now. Out of a dead line it came minutes later, when somebody else might have been
    the host meanwhile: it closed a table that was playing, or took somebody out of their seat. Asked for more than ten seconds ago it is not done, and the host is told. */
-const HOST_LATE_MS = 10000, HOST_NOW = new Map([['closeRoom','closing the table'],['again','another game'],['loadMatch','loading a match'],['kick','removing a player'],['demote','moving a player to the watchers'],['promote','giving a watcher a seat'],['hostOust','ousting a player'],['hostUnoust','taking back an oust'],['hostSetPool','setting a player\u2019s pool'],['hostSetClock','setting the clock']]);
+const HOST_LATE_MS = 10000, HOST_NOW = new Map([['start','starting the game'],['closeRoom','closing the table'],['again','another game'],['loadMatch','loading a match'],['kick','removing a player'],['demote','moving a player to the watchers'],['promote','giving a watcher a seat'],['hostOust','ousting a player'],['hostUnoust','taking back an oust'],['hostSetPool','setting a player\u2019s pool'],['hostSetClock','setting the clock']]);
 const REF_VERBS = new Set(['start','hostSetPool','hostOust','hostUnoust','setHelperPolicy','hostPass','hostSetClock','kick','closeRoom','demote','promote','mute','saveMatch','listSaves','delSave','loadMatch','again']);   // srv-2.6.35: the host-gated verbs a referee watcher may use
 /* srv-2.7.3 (`again`): what a game leaves on a seat -- `test-server-dispatch.js` holds it against a seat that has never played -- and the verbs that mean nothing outside one */
 const GAME_OF_SEAT = ['pub', 'pubOwn', 'pubAt', 'pubLine', 'handBlob', 'handFor', 'handNew', 'zeroAt', 'out', 'outAt', 'outAlone', 'outBy', 'outRn', 'outLeft', 'vp', 'vpSeat', 'vpLast'];
@@ -959,7 +959,7 @@ function toldOf(room, x, n, what){                                        // the
 }
 function linesOf(room, x, L, n){                                          // the lines that a log lacks which was true up to L.heard; without one: this turn's
   if(!L || typeof L !== 'object') return undefined; if(!Number.isFinite(L.heard)) return toldOf(room, x, n, LINES);
-  return (room.said || []).filter(e => e.n > L.heard && e.n <= n && LINES.has(e.m.t) && wasThere(x, e) && !(e.no && e.no.includes(x.uid) && !(e.by && e.no[0] === x.uid && !(e.by[0] === L.was && e.by[1] <= intIn(L.q))))).map(e => Object.assign({ ev: e.n }, e.m));
+  return (room.said || []).filter(e => e.n > L.heard && e.n <= n && LINES.has(e.m.t) && wasThere(x, e) && !(e.no && e.no.includes(x.uid) && !(e.by && e.no[0] === x.uid && !byPage(e.by, L.was, intIn(L.q))))).map(e => Object.assign({ ev: e.n }, e.m));
 }
 function isNum(sock){ const c = connOf(sock); return !!(c && c.num); }
 function lineTo(x, msg, sock){                                            // a page takes a place: from here on it is numbered, or not. Nothing numbered goes to it before its `back`
@@ -967,6 +967,7 @@ function lineTo(x, msg, sock){                                            // a p
   x.num = isNum(sock); x.took = 0; x.seq = ''; x.wait = x.num; x.from = lineLast; if(x.num){ msg.num = 1; msg.heard = x.copyN || x.from; if(x.copyN && x.copyBy) msg.myPubBy = x.copyBy; } return msg;
 }
 const SEQ_RE = /^[a-z0-9]{4,16}$/;
+function byPage(by, page, q){ return !!by && !!by[0] && !!page && ((by[0] === page && by[1] <= q) || by[2] === page); }   // by: [the page that asked, its number, the later life of it that brought it]. Was it done on this page's table when it had asked q times? A page that brings what an earlier life had asked for began with a table on which that was done
 function pageIn(v){ return typeof v === 'string' && SEQ_RE.test(v) ? v : ''; }   // the name that a page gives its own count
 function tookBy(room, name, q){                                           // the last request taken from this page. q: and now this one
   const M = room.seqs = room.seqs || new Map(); if(q === undefined) return M.get(name) || 0; M.delete(name); M.set(name, q); if(M.size > SEQS_MAX){ const here = new Set(room.players.concat(room.watchers || []).map(x => x.seq)); for(const k of M.keys()){ if(M.size <= SEQS_MAX) break; if(!here.has(k)) M.delete(k); } } return q;   // never one that somebody at this table goes by: a page that makes up names would push out another one's count, and what that one asks for again would be done twice
@@ -990,7 +991,7 @@ function edgeSeat(room){                                                  // the
 function edgeTo(room, q, n, by){ room.edgeAt = q ? seatId(q) : 0; room.edgeN = n || 0; room.edgeBy = by ? by.join('.') : ''; }   // n: by which event, by: by which request
 function edgeOff(room, p){ if(edgeSeat(room) === p) edgeTo(room, null, lineLast, _ask && _ask.p === p ? _ask.by : null); }     // its holder is out
 function edgeSays(room, p, has){                                          // a board of this seat has come
-  const h = edgeSeat(room), B = p.copyBy, by = (room.edgeBy || '').split('.'), knew = (room.edgeN || 0) <= (p.copyN || 0) || (!!B && by[0] === B[0] && (by[1] | 0) <= B[1]);
+  const h = edgeSeat(room), B = p.copyBy, by = (room.edgeBy || '').split('.'), knew = (room.edgeN || 0) <= (p.copyN || 0) || (!!B && byPage([by[0], by[1] | 0, by[2]], B[0], B[1]));
   if(!knew || (h === p) === has) return;                                  // what it has not heard yet is on its way to it
   if(!h || !has) edgeTo(room, has ? p : null, Math.max(room.edgeN || 0, p.copyN || 0), B);
   else if(p.bot && !p.num && !(p.pub || {}).edge) GAME_HANDLERS.edgeTake(null, room, p, {});   // a bot older than v0.6.200 takes it by saying so on its board, and by nothing else
@@ -1018,8 +1019,12 @@ function shownOf(room, q){
 const SHOWS = new Set(['edgeTake', 'edgePass', 'gone', 'forceSetPool', 'bounty', 'forceOust']);
 function showSeat(room, q){ if(room.started && q.pub) bcast(room, { t:'board', seat: room.players.indexOf(q) + 1, who: q.name, pub: shownOf(room, q) }, q.sock); }   // nobody has sent a board, and this one is another
 const GOODS = new Set(['dealt', 'drew', 'revealed', 'gone', 'given', 'gave', 'recalled', 'ctrl', 'bounty', 'forceSetPool', 'forceOust', 'edgeTake', 'edgePass']);
+function unDrawn(L){                                                      // a card that was drawn after the copy and has left that table again (given away, put back, or sent home by an oust) has come and gone: neither is told. The card is known by the number of the event that brought it, and in a match that is saved that number is another one
+  const id = e => 'n' + e.n.toString(36), left = new Set([].concat(...L.map(e => e.m.t === 'gave' ? [e.m.cid] : e.m.t === 'gone' && Array.isArray(e.m.cards) ? e.m.cards.map(c => c.id) : []))), both = new Set(L.filter(e => e.m.t === 'drew' && left.has(id(e))).map(id));
+  return !both.size ? L : L.filter(e => !(e.m.t === 'drew' && both.has(id(e))) && !(e.m.t === 'gave' && both.has(e.m.cid))).map(e => e.m.t === 'gone' && Array.isArray(e.m.cards) ? Object.assign({}, e, { m: Object.assign({}, e.m, { cards: e.m.cards.filter(c => !both.has(c.id)) }) }) : e);
+}
 function goodsOf(room, p){                                                // what belongs to the seat and is not in its copy yet, whoever sits in it: its cards, its pool, the Edge. Not what was shown or said to the one who sat there
-  const n = p.copyN || 0, L = (p.kept || []).filter(e => e.n > n && GOODS.has(e.m.t) && !(e.m.t === 'edgeTake' && edgeSeat(room) !== p)).map(e => e.m.t === 'forceOust' && (p.redo || []).some(x => x.startsWith(e.n + '.') && x.endsWith(':pileBulk')) ? Object.assign({}, e, { m: { t:'gone', out: true } }) : e);   // an oust that its page has carried out: the cards are in the piles already, and are not to be sent there once more
+  const n = p.copyN || 0, L = unDrawn((p.kept || []).filter(e => e.n > n && GOODS.has(e.m.t) && !(e.m.t === 'edgeTake' && edgeSeat(room) !== p)).map(e => e.m.t === 'forceOust' && (p.redo || []).some(x => x.startsWith(e.n + '.') && x.endsWith(':pileBulk')) ? Object.assign({}, e, { m: { t:'gone', out: true } }) : e));   // an oust that its page has carried out: the cards are in the piles already, and are not to be sent there once more
   return edgeSeat(room) !== p && ((p.pubOwn || {}).edge || L.some(e => e.m.t === 'edgePass')) ? L.concat({ n: newLine(), m: { t:'gone', edge: true } }) : L;   // somebody else has it by now
 }
 function rebase(p, L, done){                                              // the copy counts from this moment (a match that is loaded: what was said that evening is gone). What had not reached it yet comes after it, under new numbers, and what its page had answered to it already (done) stays answered
@@ -1031,7 +1036,7 @@ function takeOne(conn, m){                                                // a r
   if(p.num && m.q !== undefined){
     if(taken(room, p, m)) return;
     if(typeof m.re === 'string' && m.re.length < 40){ const R = p.redo = p.redo || [], re = m.re + ':' + String(m.t).slice(0, 20); if(R.includes(re)){ if(m.t === 'tally') tallyStands(room, p, p.name); return; } R.push(re); if(R.length > REDO_MAX) R.shift(); note(room, 're', [room.players.indexOf(p), re]); }   // said while the page went through one event; it died, and its next life goes through the same one. With the verb: a life that finds the table changed may say something else there (its seat is out by now, and the card it is dealt goes back)
-    _ask = { sock: conn.sock, room, p, by: [pageIn(m.s) || p.seq, intIn(m.q)] };
+    _ask = { sock: conn.sock, room, p, by: pageIn(m.s) && pageIn(m.s) !== p.seq ? [pageIn(m.s), intIn(m.q), p.seq] : [p.seq, intIn(m.q)] };      // by: the page that asked, its number; and the one that has brought it, if that is a later life of it
   }
   try { const h = Object.prototype.hasOwnProperty.call(GAME_HANDLERS, m.t) ? GAME_HANDLERS[m.t] : null; if(h) h(conn, room, p, m); else m.t = 'none'; } finally { _ask = null; }   // unknown verbs are ignored, exactly as the old else-less chain did
 }
@@ -1047,15 +1052,16 @@ const BACK_NOT = new Set(['back', 'ping', 'create', 'join', 'hello', 'leave']);
 const EYES_MS = 60000, EYES_WERE = new WeakMap();                         // EYES_WERE: who was watching when the last server ended -> since when this one runs
 function seated(room, w){ if(room.eyes && w.seq) room.eyes.delete(w.seq); return w; }   // a watcher gets a seat: from now on the seat knows since when they are here, and when they leave it they have left
 function cameAt(room, x, was){                                            // since when has this watcher been here? A watcher has no token, so its page's name for its own count, which nobody else knows, says that it was here before. Whoever has just come is told nothing that was said before that, whatever it asks for. One whose line was gone for more than a minute (the table was told that they stopped watching) hears what has happened since, but not what was said or shown to those who were there
-  const M = room.eyes = room.eyes || new Map(), o = was ? M.get(was) : undefined, at = o ? o[0] : x.came; const gone = o && (o[2] || EYES_WERE.get(o)); if(o && !(gone && Date.now() - gone > EYES_MS)) x.came = o[1];   // o: [the first event of its time here, x.came, since when its line is gone]
+  const M = room.eyes = room.eyes || new Map(), o = (was && M.get(was)) || (x.seq && M.get(x.seq)) || undefined /* its own name: the server knew it already when its line broke, before it had been told */, at = o ? o[0] : x.came; const gone = o && (o[2] || EYES_WERE.get(o)); if(o && !(gone && Date.now() - gone > EYES_MS)) x.came = o[1];   // o: [the first event of its time here, x.came, since when its line is gone]
   if(was) M.delete(was); if(x.seq){ M.delete(x.seq); M.set(x.seq, [at, x.came, 0]); while(M.size > SEQS_MAX) M.delete(M.keys().next().value); } return at;
 }
 function backFor(conn, room, x, m){                                      // the answer to `back`: x is a seat or a watcher
   if(!x || !x.num || !x.wait) return;
   const name = pageIn(m.seq), was = pageIn(m.was), q = intIn(m.q), S = room.said || [], me = x.uid; let heard = Number.isFinite(m.heard) ? m.heard : x.from;
   x.seq = name; x.took = name ? tookBy(room, name) : 0; if(!x.token) heard = Math.max(heard, cameAt(room, x, was));
-  const has = by => !!by && !!by[0] && by[0] === was && by[1] <= q;   // the copy that counts was made by the page that asked for this, after it had asked
-  const mine = e => e.no && me && e.no.includes(me) ? !(e.by && e.no[0] === me && !has(e.by)) : !!e.own && !e.live && has(e.own), G = m.log && typeof m.log === 'object' ? m.log : null, lacks = by => !!G && !(by[0] === G.was && by[1] <= intIn(G.q));
+  const brought = new Map(); (Array.isArray(m.list) ? m.list : []).slice(0, BACK_MAX).forEach(x => { const s = x && typeof x === 'object' && x.t !== 'chat' ? pageIn(x.s) : ''; if(s) brought.set(s, Math.max(brought.get(s) || 0, intIn(x.q))); }); const came = by => !!by && !!by[0] && by[1] <= (brought.get(by[0]) || 0);
+  const has = by => byPage(by, was, q) || byPage(by, name, Infinity) || came(by);   /* the copy that counts was made by the page that asked for this, after it had asked. Or this very page asked, since it took that copy up: its line broke before it had been told. Or (brought) the copy comes out of a browser's entry that holds requests of an earlier life: it was written after they had been asked, so all that this life had asked until then is on it. With the server's copy only chat comes along */
+  const mine = e => e.no && me && e.no.includes(me) ? !(e.by && e.no[0] === me && !has(e.by)) : !!e.own && !e.live && has(e.own), G = m.log && typeof m.log === 'object' ? m.log : null, lacks = by => !!G && !came(by) && !byPage(by, name, Infinity) && !byPage(by, G.was, intIn(G.q));
   const had = e => !has(e.by) ? 0 : e.m.t === 'log' && lacks(e.by) ? 2 : m.told ? 1 : 0;   // a line or a counter of its own, and the copy has what it led to. A Stage that knows nothing reads it all the same, in its place (1), and a log that lacks the line gets it (2)
   const L = S.filter(e => e.n > heard && wasThere(x, e) && (!mine(e) || had(e))).concat((x.kept || []).filter(e => e.n > heard && !mine(e))).sort((a, b) => a.n - b.n);
   wsSend(x.sock, { t:'said', ack: x.took || 0, turn: turnAt(room, heard), now: room.turnSeat || null, ...(room.started ? { ...turnsOf(room), edge: room.players.indexOf(edgeSeat(room)) + 1 } : null), upto: L.length ? L[L.length - 1].n : 0, at: Date.now(), lost: heard < Math.max(room.saidCut || 0, x.keptCut || 0) || undefined, list: m.told ? toldOf(room, x, heard, TOLD) : undefined, lines: x.token ? linesOf(room, x, m.log, heard) : undefined });
@@ -1210,11 +1216,11 @@ function cleanUse(u, own){
     put('uses', Array.isArray(u.uses) && u.uses.length ? u.uses.slice(-60).map(e => cleanNote(e, 0)).filter(e => e && typeof e === 'object') : undefined); }
   return Object.keys(out).length ? out : undefined;
 }
-function wayFits(w){ if(!w || JSON.stringify(w).length <= 24000) return w; const o = Object.assign({}, w); delete o.d; return JSON.stringify(o).length <= 24000 ? o : undefined; }   // the deed of an action that a card in play gives is nested deep; and it has an end
+function wayFits(w){ const fits = o => JSON.stringify(o).length <= 24000, less = (...K) => { const o = Object.assign({}, w); K.forEach(k => delete o[k]); return o; }; return !w || fits(w) ? w : [less('d'), less('s'), less('d', 's')].find(fits); }   // the books of an action that a card in play gives are nested deep; and they have an end
 function cleanNote(v, deep){                                              // a small piece of a page's own bookkeeping, as plain data
-  if(typeof v === 'string') return v.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, 300); if(typeof v === 'number') return Number.isFinite(v) ? v : 0; if(typeof v === 'boolean' || v === null) return v; if(!v || typeof v !== 'object' || deep > 3) return undefined;
+  if(typeof v === 'string') return v.replace(/[\u0000-\u001f\u007f<>]/g, '').slice(0, deep < 0 ? 900 : 300); if(typeof v === 'number') return Number.isFinite(v) ? v : 0; if(typeof v === 'boolean' || v === null) return v; if(!v || typeof v !== 'object' || deep > 3) return undefined;
   if(Array.isArray(v)) return v.slice(0, 20).map(x => cleanNote(x, deep + 1));
-  const o = {}; Object.keys(v).filter(k => /^[A-Za-z0-9:_-]{1,40}$/.test(k) && k !== '__proto__').slice(0, 24).forEach(k => { const x = cleanNote(v[k], deep + 1); if(x !== undefined) o[k] = x; }); return o;
+  const o = {}; Object.keys(v).filter(k => /^[A-Za-z0-9:_-]{1,40}$/.test(k) && k !== '__proto__').slice(0, deep < 0 ? 40 : 24).forEach(k => { const x = cleanNote(v[k], deep + 1); if(x !== undefined) o[k] = x; }); return o;
 }
 function sanitizePub(pub, keepHidden){
   if(!pub || typeof pub !== 'object') return null;
@@ -1275,6 +1281,7 @@ function sanitizePub(pub, keepHidden){
       _avSeq: (+c._avSeq > 0 && +c._avSeq < 1e15) ? Math.round(+c._avSeq) : undefined, // v2.5.62: wall-clock play order — the cross-seat Played-tab interleave was broken online without it
       path: c.path ? (cleanSym(String(c.path)).slice(0, 40).trim() || undefined) : undefined,          // v2.5.62: chosen-path badge on remote cards (crypt-only + chosen-only enforced client-side per the v2.5.72 merge decision)
       born: (c.faceDown && !keepHidden) ? undefined : cleanBorn(c.born),                         // srv-2.7.4: a library card that has become a minion (The Embrace): what it counts as
+      converted: (c.converted && !(c.faceDown && !keepHidden)) ? true : undefined,               // srv-2.7.6: ... or that its player has made a vampire by hand
       sup: (typeof c.sup === 'string' && /^[a-z]{3}$/i.test(c.sup)) ? c.sup.toLowerCase() : undefined, // v2.5.62: superior-discipline trigram badge on remote library cards
       as: (c.as === undefined || (c.faceDown && !keepHidden)) ? undefined : CORE.cleanAs(AS_ROOM, 1, c.as)   // srv-2.7.0: how the card on the table was played, in the play event's words; it goes the way of the name
     });
@@ -1742,6 +1749,7 @@ const GAME_HANDLERS = {
       as: card.faceDown ? undefined : CORE.cleanAs(coreRoom(room), room.players.indexOf(p) + 1, card.as),   // srv-2.7.0: how it was played
       owner: cleanName(card.owner) || p.name,                       // auto-stamp the giver (srv-2.6.47: a name, cleaned like one)
       born: cleanBorn(card.born),                                   // srv-2.7.4
+      converted: card.converted ? true : undefined,                 // srv-2.7.6
       attachTo: m.attachTo ? (cleanId(String(m.attachTo)) || null) : null,   // srv-2.6.47: a card id
       rx: typeof m.rx === 'number' ? Math.max(0, Math.min(1, m.rx)) : null,
       ry: typeof m.ry === 'number' ? Math.max(0, Math.min(1, m.ry)) : null
@@ -2032,8 +2040,9 @@ const GAME_HANDLERS = {
       if(rows && rows.length)                           // v2.5.66: stream the SAME rows live to everyone else -- the opponents' running narration of your hard resources is now server-authored; the pusher keeps their own richer local lines (their client already narrated the action)
         tellAll(room, { t:'ledgerLive', seat: room.players.indexOf(p) + 1, name: p.name, rows }, [p]);
     }
+    const same = m.own === true && !!p.pub && JSON.stringify(p.pub) === JSON.stringify(pub);   // srv-2.7.6: own: the page says that nothing has changed but what is its seat's alone (`use.way`), and so it is: the others have this board
     p.pub = pub; if(p.handNew && p.pubAt - p.handNew < 1000) p.handFor = pub.counts.hand; p.handNew = 0;   // srv-2.6.57: the hand came just before this board, so it is the one this board counts (seatsNoHand)
-    bcast(room, { t:'board', seat: room.players.indexOf(p) + 1, who: p.name, pub: shownOf(room, p) }, conn.sock);
+    if(!same) bcast(room, { t:'board', seat: room.players.indexOf(p) + 1, who: p.name, pub: shownOf(room, p) }, conn.sock);
   },
   handEscrow(conn, room, p, m){
     /* an opaque, client-encrypted hand blob. The server stores and routes it but
