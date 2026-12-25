@@ -126,17 +126,22 @@ is a handoff first. Bot-to-bot gaps are marked.
   Sphinx, Creepshow Casino, Under Siege ...). [v0.7.2, beside the contested titles] · reachable; human (a person with a bot's deck) · a word on
   the wire first: a card that lies face down has no name (the shared plan, part B, row 16). {rule 16}
 - **4.37 A card of a bot's that a person cancels once it is carried out** — the event takes back a term, stealth, a bleed and its place under the limit, an intercept card, a wake, an unlock, a reduction,
-  a bounce, a vote card and the price, and an action whose card is cancelled while its block question is open. Not a combat card; not what ends or cancels something else (Obedience, Change of Target,
+  a bounce, a vote card and the price, and an action whose card is cancelled while its block question is open; in a fight a strike, an aim, a Grapple, a range that a card sets, a pump, what lasts, damage before range and what is played as the round ends; what a toll took. Damage before range, a set range and a toll wait a beat for a cancel: a later one gives the blood back, not what the fight did meanwhile. Not a maneuver, a press or a prevention; not what ends or cancels something else (Obedience, Change of Target,
   Delaying Tactics, an abstain), nor what comes after an action or a referendum; nor the cancelled block of another *bot's* minion. The bot says so (`refuse`, `too-late`, and in the chat). An Undo puts
   back what the play had changed, not what the bot has done on the strength of it. [the event's review, 23 Dec] · human · the bot waits for a word before it goes on, as at its masters (`_asPlayed`). {bot}
 - **4.38 What a person's card does at a bot's board later than it is played, or for a while** — beside a page that says step 7 (client v2.7.9) the bot does its part as the card counts (`_evPart`), and
-  what a referendum leaves it to pay in its unlock phase (`_evOnMeDue`: Sabbat Threat, Deploy the Hand); no other later moment: a vampire that does not unlock in its next unlock phase (v2.7.10 says it in a line: Coma [DEM], Liberty Club Intrigue, Mummy's Tongue ..), a random discard each round (Fear of the Void Below [DAI]); a lock and a stun counter when the combat is over (Kiss of Cathari); a minion that a modifier's player chooses after the action (Weigh the Heart [AUS][SER]: no event names it). A hand that is open for a turn or a combat is shown once; a card that is taken for a while the bot
+  what a referendum leaves it to pay in its unlock phase (`_evOnMeDue`: Sabbat Threat, Deploy the Hand); a vampire of its own that does not unlock in its next unlock phase stays locked by the page's line (`_onStay`, v0.7.6); no other later moment: a random discard each round (Fear of the Void Below [DAI]); a lock and a stun counter when the combat is over (Kiss of Cathari); a minion that a modifier's player chooses after the action (Weigh the Heart [AUS][SER]: no event names it). A hand that is open for a turn or a combat is shown once; a card that is taken for a while the bot
   asks back in words; a bid (Malkavian Time Auction) is the table's to say. [24 Dec, all 483 lines with a part for the bot tried] · human · marks at the round, at the combat's end and at the turn's, as the bot's own riders have. {bot}
 - **4.39 A Spying Mission that is burned for +2 bleed** — nothing can be played after that until the action has resolved [LSJ 19980105]; a bot that has not answered the
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
-- **4.40 A price paid as the action is announced shows late** — a blood for Club Illusion was missing on the person's page for 25 s, until the block question was over. [the last match of 25 Dec] · human · the board is pushed behind the announcement. {bot}
-- **4.44 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; "burns 1 pool (Tension in the Ranks ..)" comes before "goes to torpor".
-  [the same match] · human · one shape for both hands; the torpor first. {bot}
+- **4.41 What a person's card gives for a while** (Aura Reading [AUS], Enchanting Gaze, Mistress Fanchon) — the page writes a `use` event with the card's name and no card in play; the bot finds no part of its own in it
+  (`_evFind` looks for a play). What the page can move it moves (`ctrl`), the rest stands in words. [client v2.7.11, 25 Dec] · human. {event}
+- **4.42 Less intercept for a minion that a person chooses** (Nightshades, Ailing Spirit) — each page counts it for its own minions; a bot counts what has a line, and Sense the Sin [DAI] from the event of its play (`_atHear`).
+  [client v2.7.11, 25 Dec] · human · a loss for one named minion is no term yet. {event}
+- **4.43 A person's Dark Influences that lies in play** — "The next card played that would cancel another Methuselah's minion card as it is played is canceled": a bot plays its cancel into it, and the person's page says that it is
+  cancelled. What the card forbids for the turn is kept (`_shuts`). [the round, 25 Dec] · human · weighed before a cancel is played. {bot}
+- **4.45 A modifier played as the action is announced is met by no bot's cancel** — told before the announce, when no action is known yet (Iron Heart [POT][PRE] at Seduction or Unleashing the Bestial Soul).
+  [the first review pass, 25 Dec] · latent (no deck holds Iron Heart) · the cancel weighed once the announce is heard. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -220,6 +225,7 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
 
 - **10.29 My own defence is weighed without the action** — the five places that estimate an answer to a bleed call `_equipIntercept` with no
   action, so an intercept that hangs on it is never counted (Corpse Balloon's +1). [carried since 28 Nov] · latent (no deck). {bot}
+- **10.30 Crocodile's Tongue and True Love's Face wait at a person's blocker** — the blocker may pay to cancel them as they are played, and a person's page has no word for that: held in the hand against a person. [the round, 25 Dec] · human. {event}
 
 ## 11. Windows: who is asked, and when
 Who may answer an action or a card, and in which window; a line read after its window closed.
@@ -254,10 +260,6 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.27 A choice that my unlock phase asks of a person is not waited for** — Gnaeus Aemilius Augustinus ("your prey chooses a ready minion they control; the chosen minion takes 1
   unpreventable damage"): the bot asks in a line and a bubble and is in its minion phase 6 s later, also at a table without a clock; the page's button for it went with the phase. The person
   did it by hand. [the second match of 25 Dec] · reachable (lasombra) · `_v5OwnUnlockPhase` waits on the tempo's clock for their line or their board, as a bill does. {bot}
-- **11.28 Three moments of a fight are missing for a person** — (a) their first prevention ends the damage step, 0.1 to 0.5 s later; (b) no end of the round before the next one, or before the fight is closed: 4 of 6 Taste of Vitae had to be
-  forced; (c) after the damage no question for an additional strike, though one that comes late is taken. [rulebook: damage resolution, end of round] [the last match of 25 Dec] · human · the step ends on their word. {bot}
-- **11.29 "No block. Any bleed modifiers?" stands in the chat only** — the page offers its player no modifier. [the same match] · human · the frozen phrase beside it. {bot}
-- **11.30 A bot that is ousted in a fight leaves it open** — "Hanna is thinking" stood for 70 s, until the person pressed on. [the same match] · human · the combat's last line and the close go out with the oust. {bot}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
@@ -286,6 +288,10 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **12.10 A strike pressed before a bot in another tab has opened its round** is lost, by main's report; not reproduced, and every place where
   the line could be dropped has been read. A log is asked for (the v0.7.2 handoff, §3). [main, 22 Dec] · human · the combat's id, and the
   question a strike answers (part C §9.3, §9.4). {event}
+- **12.12 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
+  chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
+- **12.13 Cards between damage before range and its resolution** (what prevents it is played since the match of 25 Dec) — both minions may play any number of cards before the damage of Outside the Hourglass [TEM] is resolved, another of the same too [ANK 20170930]; a bot's minion
+  takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).
@@ -349,10 +355,9 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   Prince, and three more bots said nothing either. BOARD, "Blood-hunt voting". {bot}
 - **13.24 Two of four actions on the theft of a location** — the same match: with its prey at 8 pool and everybody there locked, a bot spent two actions and 2 blood on taking The Rack
   ("steal: 8.24") and bled not at all in that turn; in the turn before, the same two had bled for 2. What the location gives is weighed, what the actions would have done is not. {bot}
-- **13.25 Garibaldi-Meucci Museum is not locked against a person's vampire that a card made an Anarch** — six fights of one that Anarch Convert had made so ("NAME becomes Anarch") against its controller, the last of which cost her the game;
-  against a bot's Anarch it was locked. `_v5RangeEnd` asks `_vampSect` of both, and no bot reads that line. [the last match of 25 Dec] · human {bot}
 - **13.26 A rescue into Tension in the Ranks** — at 3 and at 5 pool, 2 blood for a vampire with none, and each time one of the two was in torpor again a turn later, for one more pool. [the same match] {bot}
-
+- **13.27 Choices seen in the match of 25 Dec 2026 on v0.7.6** — a capacity 1 vampire sent twice into an unlocked vampire of 10; Pentex(TM) Subversion (2 of 7 pool) so that a bleed of 1 is not blocked; Smiling Jack played at 2 pool; a vampire of 9
+  that pays 4 blood to rescue two small ones beside a predator that fights; 2R aggravated for 1 blood not taken against 3 blood, where it would have cost the prey pool. The Museum, the paid strike and Versailles of that match are mended. {bot}
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless
 card text says otherwise). ... Whenever an effect changes your hand size ... immediately discard down to or draw up to match your
@@ -370,6 +375,9 @@ found these.
   card lands first (the 240, the hotseat, a paced table) · count the draws in flight in `_handCount`: + each draw sent, − at a
   hand `drew` and at the server's "The library is empty." `err`, reset at `dealt` (the hotseat bridge answers an empty library
   with nothing: read `libN` too). {bot}
+- **14.8 A bot's card is replaced when its action is over**, not at once as the rulebook has it: through an action, its block and its combat it plays with the hand that it began with (`_flushDraws` comes after the action, `_replaceLate`
+  after somebody else's). Legal cards go unseen in a long fight, and what gives more cards in one is worth nothing to it: Infernal Pursuit, Aura Reading [AUS]. [the round of v0.7.6, 25 Dec] · missed · a draw after each play that
+  nothing holds back (`_replHold`); the finders keep indices of the hand over a beat, and those have to be names first. {bot}
 
 ## 15. Tests, gates and traces (no play change)
 - **15.1 What the scenario bench does not reach** — the 22 bleed cards the action scorer keeps (its "kept" class) and the cards played only through a

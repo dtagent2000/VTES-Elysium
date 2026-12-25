@@ -1,7 +1,7 @@
 #!/bin/bash
 # run-section.sh <bot.js> <section.js> [cardfx.json] -- run ONE self-contained section of test-bot-logic.js against ANY bot file, with
 # the suite's own preamble (ok, sleep, SI, mkClient, connectWithRetry -- cut from test-bot-logic.js at run time) and a fresh server on a
-# random port, in a temp dir with that bot, the cardfx, the twd files, the decks and the read-only server beside it. (16 Oct 2026, v0.6.203)
+# random port, in a temp dir with that bot, the cardfx, the twd files, the decks, the card file, the read-only server and page, and tests/ beside it. (16 Oct 2026, v0.6.203)
 #
 # The destructive check of a new section, sub-minute instead of the ~300 s suite:
 #   python3 -c "s=open('test-bot-logic.js').read(); i=s.index('    /* 142)'); j=s.index('\n    }\n', s.index('LAST LINE OF 142', i))+7; open('/tmp/s142.js','w').write(s[i:j])"
@@ -17,11 +17,12 @@ D=$(mktemp -d "${TMPDIR:-/tmp}/elsec-XXXX")
 cp "$BOT" "$D/elysium-bot.js"; cp "$FX" "$D/elysium-cardfx.json"
 cp "$B/elysium-twd-profile.json" "$B/elysium-twd-archetypes.json" "$B/elysium-server.js" "$D/"
 cp "$B"/deck-*.json "$D/" 2>/dev/null
+for f in elysium-cards.json elysium-rules.js elysium-vtes-bord.html elysium-bot-hotseat.js elysium-bot-abstract.js; do ln -s "$B/$f" "$D/$f"; done; mkdir "$D/tests"; ln -s "$B"/tests/* "$D/tests/"      # sections 197 to 199: the card file and its reader, the page, the helpers in tests/
 {
 cat <<'H'
 'use strict';
 const { spawn } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const { Bot, wsConnect, SAY } = require('./elysium-bot.js');
+const { Bot, wsConnect, SAY, PERSONAS, FX_NORM, CARD_HANDLERS } = require('./elysium-bot.js');
 const SI = ph => SAY.indexOf(ph);
 const PORT = 8600 + Math.floor(Math.random() * 300); const URL = 'ws://127.0.0.1:' + PORT;
 let passN = 0, failN = 0;

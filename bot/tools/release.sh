@@ -18,7 +18,9 @@ old=$(grep -oE "BOT_VERSION = '[0-9]+\.[0-9]+\.[0-9]+'" "$B/elysium-bot.js" | gr
 [ -n "$old" ] || { echo "release.sh: no BOT_VERSION line in bot/elysium-bot.js" >&2; exit 2; }
 above=$(printf '%s\n%s\n' "$old" "$new" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
 [ "$above" = "$new" ] || { echo "release.sh: $new is below BOT_VERSION $old" >&2; exit 2; }
-[ "$new" = "$old" ] && echo "note  BOT_VERSION is already $new: resuming (the strings are checked, the bundle copied again)"
+if [ "$new" = "$old" ]; then   # a release that stopped half-way, or a round that set BOT_VERSION with its first commit: the guide's footer still says which version it was before
+  was=$(grep -oE 'bot <b>v[0-9.]+</b>' "$B/START-HERE-BOTS.html" | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'); [ -n "$was" ] && old=$was
+  echo "note  BOT_VERSION is already $new, the guide says ${was:-nothing}: the strings are set where they lack, the bundle is copied again"; fi
 BUNDLE="elysium-bot.js elysium-cardfx.json elysium-cardfx.js elysium-cards.json elysium-cards.js elysium-twd-profile.json elysium-twd-profile.js elysium-twd-archetypes.json elysium-twd-archetypes.js START-HERE-BOTS.html"
 fail=0
 # 1-2. the version strings (a plain substitution of the one line each; anything else stays as it is)
