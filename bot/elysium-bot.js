@@ -2029,8 +2029,11 @@ class Bot {
     }
     return null;
   }
+  _revTell(html, all){                // while somebody picks a card of the hand that they alone see: what is in it, and what is not, is told to them and not to the table (`all`: the words for everybody where nobody knows who picks)
+    const s = this._revPick && this._revPick.seat; if(s) this.send({ t: 'logTo', toSeat: s, html: 'Trainbot: ' + html }); else this.note('Trainbot: ' + all);
+  }
   _revDiscard(nm){                   // R3: Revelations [aus] resolved at me -- the card the actor chose goes to the ash heap and I draw (the actor never sees the replacement, LSJ 20100119). v0.6.205 (R4, F21): one body for a bot actor's logTo, a human actor's Target pick and a typed 'discard CARD'
-    const rp = this._revPick, why = (rp && rp.card) || 'Revelations'; if(rp && rp.only && !rp.only.includes(nm)) { this.note('Trainbot: ' + nm + ' is none that ' + why + ' can take.'); if(rp.seat) this.send({ t: 'logTo', toSeat: rp.seat, html: '<b>' + esc(why) + '</b> can take ' + rp.only.map(n => '<b>' + esc(n) + '</b>').join(', ') + '.' }); return; }   // the pick stands; what my hand holds is told to the one who sees it alone
+    const rp = this._revPick, why = (rp && rp.card) || 'Revelations'; if(rp && rp.only && !rp.only.includes(nm)) return this._revTell('<b>' + esc(nm) + '</b> is none that <b>' + esc(why) + '</b> can take: ' + rp.only.map(n => '<b>' + esc(n) + '</b>').join(', ') + '.', 'That card is none that ' + why + ' can take.');   // the pick stands
     this._revPick = rp && rp.only && rp.left > 1 ? Object.assign({}, rp, { left: rp.left - 1, only: rp.only.filter((x, i) => i !== rp.only.indexOf(nm)) }) : null;
     const ix = this.hand.indexOf(nm);
     if(ix >= 0){
@@ -13207,7 +13210,7 @@ class Bot {
     if(this._revPick && who === this._revPick.who){ const body0 = txt.replace(new RegExp('^\\s*@?' + this.o.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[,:!]?\\s*', 'i'), '');   // v0.6.205 (R4, F21): the actor of a Revelations [aus] at me names the card in chat -- bare, or '@Name discard X' (the bleed grammar's address)
       const dm0 = body0.match(/^\s*(?:@?trainbot[:,]?\s*)?discard\s+(.+?)\s*[.!]*\s*$/i);
       if(dm0){ const nm0 = this._revCardByName(dm0[1].replace(/^"(.*)"$/, '$1'), !this._revPick.named); if(nm0) return this._revDiscard(nm0); if(this._revPick.named){ const h0 = this.fxLookup(dm0[1]); if(!h0){ this.note('Trainbot: I know no card called ' + dm0[1] + '. Please type its whole name.'); return; } if(this.hand.includes(h0.name)) return this._revDiscard(h0.name); this.note('Trainbot: I do not hold ' + h0.name + ' (' + this._revPick.card + ').'); this._revPick = null; return; }   // the card names one card, once (Precision): a second name would look into my hand
-        this.note('Trainbot: I do not hold ' + dm0[1] + ' \u2014 name a card I revealed.'); return; } }
+        this._revTell('I do not hold ' + esc(dm0[1]) + ' \u2014 name a card I revealed.', 'That card is none that I revealed.'); return; } }
     if(this.pending && this.pending._thinkQ && who === this.pending.who){ this.pending._thinkQ = false; this.say('Hold on\u2026'); const e = this._sq[this._sq.length - 1]; if(e && e.t === 'say' && e.i === 0) (this._thinkTags || (this._thinkTags = new WeakSet())).add(e); }   // v0.6.240: a thinking line the floor holds is tagged (_drain drops it when my answer is queued behind it)   // v0.6.204 (F6): the bot actor's question is on the table -- now my thinking
     /* v0.6.110 (R2, #11): typed answers to MY pool question, and the typed form
        of the prompt itself -- the quick phrases are the fast path, chat is the

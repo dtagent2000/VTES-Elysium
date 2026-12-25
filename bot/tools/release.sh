@@ -27,7 +27,8 @@ grep -q "^const BOT_VERSION = '$new';" "$B/elysium-bot.js" || { echo "FAIL  BOT_
 today=$(LC_ALL=C date +'%-d %B %Y')
 sed -i -E "s/bot v$old · client/bot v$new · client/; s#bot <b>v$old</b>#bot <b>v$new</b>#; s/ · [0-9]{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) [0-9]{4}\. Bots are/ · $today. Bots are/" "$B/START-HERE-BOTS.html"
 cv=$(grep -oE "^const VERSION *= *'[0-9.]+'" "$B/elysium-vtes-bord.html" | head -1 | grep -oE '[0-9]+(\.[0-9]+)+'); sv=$(grep -oE "^const VERSION *= *'[0-9.]+'" "$B/elysium-server.js" | head -1 | grep -oE '[0-9]+(\.[0-9]+)+')   # beside which client and server: our copies of main's release
-sed -i -E "s/(bot v$new · client v)[0-9.]+/\1$cv/; s#(client <b>v)[0-9.]+(</b> / server srv-)[0-9.]+#\1$cv\2$sv#" "$B/START-HERE-BOTS.html"; grep -q "client <b>v$cv</b> / server srv-$sv," "$B/START-HERE-BOTS.html" || { echo "FAIL  START-HERE-BOTS.html: the client's and the server's version"; fail=1; }
+if [ -z "$cv" ] || [ -z "$sv" ]; then echo "FAIL  no version line found in our copies of the client (${cv:-none}) or the server (${sv:-none}): START-HERE-BOTS.html keeps what it says"; fail=1; else
+sed -i -E "s/(bot v$new · client v)[0-9.]+/\1$cv/; s#(client <b>v)[0-9.]+(</b> / server srv-)[0-9.]+#\1$cv\2$sv#" "$B/START-HERE-BOTS.html"; grep -q "bot v$new · client v$cv<" "$B/START-HERE-BOTS.html" && grep -q "client <b>v$cv</b> / server srv-$sv," "$B/START-HERE-BOTS.html" || { echo "FAIL  START-HERE-BOTS.html: the client's and the server's version"; fail=1; }; fi
 n=$(grep -c "v$new" "$B/START-HERE-BOTS.html"); [ "$n" -ge 2 ] && echo "ok    START-HERE-BOTS.html: chip and footer v$new, $today" || { echo "FAIL  START-HERE-BOTS.html: $n of 2 version strings set"; fail=1; }
 grep -q "^const BOT_VERSION = '$new';" "$B/elysium-bot.js" && echo "ok    BOT_VERSION $old -> $new"
 sed -i "s/\*\*Bot v$old\*\*/**Bot v$new**/" "$B/docs/STATUS.md"
