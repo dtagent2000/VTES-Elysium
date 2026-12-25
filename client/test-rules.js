@@ -338,6 +338,7 @@ test('[rulebook:impulse] whoever had no reaction to a bleed is asked anew after 
   eq([play(T5, [[2, say('Pass')]], st).act.out, play(T5, [[2, R.hear('I take 2. Pool: 9.')]], st).act.out, play(T5, [[2, R.hear('I take 2 of them')]], st).act.step], ['success', 'success', 'react'], 'a Pass ends it, and so does whoever says that they take it');
   st = play(T5, [[2,'Bob bounces the bleed to Clara.'],[2,"Nana bleeds for 2. Target: Clara's pool."]], st); eq([st.act.step, st.act.tg, st.act.out, who(st,T5)], ['block', [3], null, 'block:3'], 'the bounce comes before anything has succeeded');
   eq(play(T5, add.concat([[2, say('Pass')],[1, say('It resolves')]]), st0).act.out, 'success', 'they have answered the new number already');
+  eq([[[1,'Nana adds +1 bleed (= 2).']], [[1,'Nana plays Bonding [dom].']]].map(x => play(T5, x.concat([[1, say('It resolves')]]), st0).act.step).join(), 'react,react', 'the number alone, and a card alone');
   eq(play(T5, [[2, say('Hold on\u2026')],[1, say('It resolves')]], st0).act.step, 'react'); eq(play(T5, [[1,'Nana adds +0 bleed (= 1).'],[1, say('It resolves')]], st0).act.out, 'success', 'the same number said again is no card');
 });
 test('[LSJ 19980105] [LSJ 20110502] a bleed that its own side makes unsuccessful as it is about to land: it burns no pool, nobody can answer any more, and the action succeeds when its player says so', () => {
