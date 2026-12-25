@@ -196,7 +196,8 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
   (since M2 / N3; Fame moved onto its vampire in v0.6.237, D-136): the effect rides the frozen line, but the table shows the card in
   the wrong place, and the placer-side readers (`_havenHosts`, `_contractLive`, `_pentexWatch`) look for it on the placer's board. A
   give with `attachTo` needs those readers moved to the host's board, and Priority Contract's own burn a `recall` (the bots handle
-  none). [the playtest round, 24 Nov] · reachable (nosferatu, tremere, banuhaqim; presentation: the effect is right). {bot}
+  none). Between bots that is presentation alone; a person's page finds no bearer and offers neither the rush at +1 stealth nor the
+  bearer's own way to burn the card. [the playtest round, 24 Nov; the match of 25 Dec] · reachable (nosferatu, tremere, banuhaqim). {bot}
 - **10.18 Life in the City on another Methuselah's vampire** — "Add 1 blood to a ready vampire" names no controller (the advanced
   rules 6.1.4); the entry's `own-ready` and the handler pick only mine, and v0.6.241 holds the card while I have no ready vampire:
   no legal object in the first round, a choice where another seat has one. [the exactness round's egress review, pass 2] · latent
