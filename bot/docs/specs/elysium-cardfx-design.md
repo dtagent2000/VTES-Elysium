@@ -457,6 +457,25 @@ the combat is over, `afterEnds.dmg` (Riposte) and `continueBlocked` for any card
 Direction: `dir: 'aim'` in the file hangs on whose the target is; we aim what does its target good at our own, anything else at theirs. On a line of a
 card in play without a target of its own it hangs on who controls the card: burning somebody else's is directed at them [LSJ 19990812].
 
+**Keys of v0.7.6**: what is played as an answer, at a block, in a referendum and before range.
+
+| key | what it says |
+|---|---|
+| `cuts: { l, free, lock, mods, mpa }` | cancels a card as it is played: line `l` of the file says which card and whose; `free` its cost is not paid; beside it the one that plays it locks, no more action modifiers on this action, a master phase action for its victim |
+| `cancelBlock`, `cancelBlockPayB`, `cancelBlockSeat`, `helperCancel: 'free'` | an attempt to block fails; what the blocking minion may burn (blood or life) to cancel that card; nobody of its Methuselah's attempts again; another minion of mine plays it, and is not locked |
+| `endAct`, `endActBack`, `blockerHit: { dmg, blood, torpor, unlock }` | at an attempt: my action ends as if it had not been, its card back in the hand, and what falls on the blocker |
+| `endAction`, `goOn: { bar }` | after the block, before the combat: the action ends, or goes on as if unblocked (`bar`: who may not try again, `one` or `all`) |
+| `obeyAt: 'block'`, `obeyHit`, `costLess: { n, clans }` | a reaction of the one that has blocked ends the action (`obey`); what the acting minion loses; cheaper for these clans |
+| `annTerms` / `modTerms` with `grant`, `noEnds`, `immune`, `foeNo`, `malus`, `toll` | what the action asks of whoever answers it, said as it is announced / with a card that comes later: what its minion has if it is blocked, no combat ends of the blocker's, no reaction with these Disciplines at it, no such card in a combat with it, less intercept, a price to attempt |
+| `when: 'beforeVotes'` with `voteBan`, `muteActor`, `failTitled`, `pill` | a referendum, before votes and ballots are cast (`_refBefore`, `_refStage`) |
+| `abstainVoter: 'quiet'`, `cancelRef: true, 'back', 'failed'`, `afterRef: { op: 'auto' }` | votes of one voter are not counted; the referendum is cancelled, with the card and the action back, or fails; the next one passes by itself |
+| `lasts` | the number of the line that says what a combat card gives for the round or the combat (`ipLasts`; the block `LAST`): it lies on the table of `RULES.inplay` while it lasts, on both sides |
+| `noPrevent`, `strikeFx.op: 'steal'`, `strikeFx.stay`, `afterEnds.blood`, `preventRound`, `quarry: 'new'` | of a strike or an answer to it: its damage cannot be prevented, it takes the equipment, who is struck does not unlock as normal, burns blood when the combat is over; prevention for the round; another round |
+| `ashT`, `spot` | so many cards of the target's ash heap leave the game; Blind Spot |
+| `enters: { unlockEnd, blood }` | what an action does as it brings its card into play: its minion unlocks at the end of the turn (Leather Jacket, Repo Man), so much blood lies on the card (Cooler) |
+
+**A master at another Methuselah's minion** carries the number of its line in its event (`m`): the target's own bot does its part with the line that it is played (`_mastHeard`; not when it has been cancelled).
+
 **What it need not keep** is taken out in one place for both readers (`ipNorm`): what a strike does to the opponent falls with a dodge (`dodged: false`:
 our riders wait for the hit), and the part of a price that the text asks for (`price.fixed`) is one that nothing here makes cheaper.
 **What may be left out** is a rule and no list. A part that nobody here carries out closes its mode (`no`), unless it is the player's to leave: the text says

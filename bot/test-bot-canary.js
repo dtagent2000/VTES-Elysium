@@ -573,6 +573,10 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['MORB', "Nadezhda (G6) plays Morbidity [obl]: moves 2 blood from Amenophobis (G4) to the card until combat ends."],
    ['STRIKE', "Hiromitsu Asano (G6) strikes with Touch of Oblivion [obl]: Amenophobis (G4) takes the card with 2 counters."],
    ['UNDODGE', "Brunhilde (G3 ADV)'s strike cannot be dodged (Dust Up)."],
+   ['UNPREV', "The damage of Warghoul (G6)'s strike cannot be prevented (Blood Sweat)."],
+   ['NOVOTE', "Confusion of the Eye — Viktor’s Alice Chen (G6) cannot cast votes or ballots this action."],
+   ['UNVOTE', "Viktor: Alice Chen (G6) abstains (2 votes for cancelled)."],
+   ['STAY', "Coma: Viktor's Andi Liu (G6) does not unlock as normal in its next unlock phase."],
    ['AIM', "Abraham DuSable (G6) plays Target Vitals: +2 damage if any of this strike gets through; Amenophobis (G4) cannot press this round then."],
    ['AIMX', "Amenophobis (G4) discards Claws of the Dead and Majesty: Target Vitals is cancelled."],
    ['OBEY', "Ardan Lane (G3) plays Obedience [dom]: the action of Agatha (G2) ends and they unlock; no combat."],
@@ -591,13 +595,16 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['TERM_noReact', "Unleashing the Bestial Soul — Viktor's Afifa, The Herald (G4) cannot play reaction cards this action."],
    ['TERM_toll', "Unthinkable Humiliation — minions burn 1 blood or life to attempt to block this action."],
    ['TERM_malus', "Unthinkable Humiliation — minions get −1 intercept this action."],
+   ['TERM_noEnds', 'Mind of the Wilds — if this action is blocked, the blocking minion cannot strike: combat ends.'],
    ['TERM_reactCost', "Consign to Oblivion — reaction cards cost +1 blood or life this action and are not replaced until it ends."],
    ['TERM_nextCost', "Unleashing the Bestial Soul — the next reaction card this action costs +1 blood or life."],
    ['TERM_capMax', "Rexton \"Savage\" Abernathy (G6) — vampires with capacity 3 or less cannot block this action."],
    ['TERM_titled', "Propaganda — titled vampires cannot block this action."],
    ['TERM_alliesBut', "Force of Personality — non-zombie allies cannot block this action."],
    ['TERM_mill', "Parijat, the Dark Oracle (G6) — minions burn the top card of their library to attempt to block this action."],
-   ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."]];
+   ['TERM_noUnlock', "The Sleeping Mind — minions cannot unlock this action."],
+   ['TERM_immune', "Perfect Clarity — reaction cards that require Dominate or Presence do not affect the acting minion this action."],
+   ['TERM_foeNo', "Perfect Clarity — minions that fight the acting minion cannot play cards that require Dominate or Presence this action."]];
   const u = new Bot({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Bot', log: () => {} }); u.send = () => {}; u.chat = () => {}; u.push = () => {};
   ok(Object.keys(V5_GRAMMAR).length === LINES.length && LINES.every(([k]) => V5_GRAMMAR[k]), 'the engine\'s grammar and this list name the same ' + LINES.length + ' lines');
   const frozen = Object.keys(L12).filter(k => L12[k] instanceof RegExp && k !== 'actObs');

@@ -197,6 +197,7 @@ const CLASS = {
   /* v1.1.49 (18 Nov 2026, bot v0.6.232, V5 wave 5b, RULINGS D-122): the 'as played' window's cards. A mode's `frenzy` tag is no fx key (a mode
      property, like `dir`): the Grove reads it through _frenzyOpp. */
   cancelMaster: 'play',   // Sudden Reversal, Wash -- _srFor / _playSr in another seat's as-played window (L12.asPlayed) or at a human's master (_srOnHumanFx)
+  cuts: 'play',   // what a card answers as it is played, by its line in the card file (Direct Intervention, Hide the Mind, I am Legion ..) -- _cxHear / _cxFrom / _cxDo
   cancelMasterMpa: 'play',   // Wash: the master phase action that its Methuselah has back (_cancelMpa)
   cancelFrenzy: 'play',   // Meditative Grove's lock -- _groveFor / _groveCancel (a rush at my Salubri, a human's frenzy card in our combat)
   yawpCombat: 'play',   // Yawp Court -- _yawpFor / _onPolSuccess (the owner), _yawpVisible / _yawpWindow (the caller)
