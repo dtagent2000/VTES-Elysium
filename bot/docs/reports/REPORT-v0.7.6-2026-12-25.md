@@ -22,8 +22,8 @@ A line that is taken is right in every state of the table, or it stays in the ha
 | play | 2,174 of 3,626 (9,155 of 95,279) | 2,329 (4,856) |
 | use, library / crypt | 774 of 1,206 (4,884) / 405 of 769 | 780 (4,791) / 414 |
 | then, library | 346 of 563 (1,677) | 348 (1,581) |
-| cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,171, 690, 530 |
-| cards whose play lines are all acted on, some, none | 1,358, 191, 842 | 1,447, 177, 767 |
+| cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,172, 690, 529 |
+| cards whose play lines are all acted on, some, none | 1,358, 191, 842 | 1,448, 177, 766 |
 
 The count takes a play line for a finder's when any way to play the card at that level is one: it cannot see a rider that nobody carries out. Two cancels in play (Louhi, Esprit de Corps) and a ban (Spiritual Protector) that it counted had never acted; `test-lines.js` found them.
 
