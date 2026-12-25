@@ -13,12 +13,12 @@ The contract is one number: `play: 8` in the roster (8, or 6 for a page without 
 
 ## 2. The design in one screen
 One module in the page, *WHAT SOMEBODY ELSE'S CARD DOES AT MY BOARD (v2.7.13)*, just before `function burnCard(c)`: every function begins with `his`, `evMinds` is the other side. Its
-head says which question is decided in which function. The rules file has four small things for it (`playSeats`, `playFor`, `W.minds`/`W.passes` in `playTheirs`, `o.src` in `play`).
+head says which question is decided in which function. The rules file has four small things for it (`playSeats`, `playFor`, `W.minds` and `W.passes` in `playTheirs`, `o.src` in `play`).
 
 | Question | Where | How |
 |---|---|---|
 | What does the card do at me? | `hisQ`, `hisAgain`, `hisPick`, `hisWork` | the line of the card file is played once more from its player's chair (`RULES.inplay.play`/`playDo` with `me` = the writer), with what the event says was chosen; of the operations, those at my board (`hisMine`) are done by the same `useOp` that does my own cards |
-| Does another road do it already? | `HIS_ROAD` | the counters (strikes, damage in a fight, stealth, votes), a stun, a theft, a referendum's terms, a cancel, a hunt. **One list for both sides**: `hisPasses` keeps the writer from saying "NAME sees to it" of anything on it. A new road goes in here, or it is done twice |
+| Does another road do it already? | `HIS_ROAD`, `hisRoad` | **one list for both sides.** `'there'`: a road of that same page does it (a stun, a theft, a rescue, a referendum's terms, a hunt), so the writer can say "NAME sees to it". `true`: no page does it off the event (strikes and damage in a fight, stealth, votes, bans): the counters have it, or the writer's player gets its words as ever (`W.passes`). `'say'`: it is said. A new road goes in here, or it is done twice, or promised and done by nobody |
 | Has it been done? | `stg.his` | the once-list: one entry a play (`id` of its event), one job a moment: `due` `wait` `row` `done` `off` `gone`. `did` keeps the keys across an event and a bot's line. It goes with the board (`hisBook`/`hisLay`), so a page that dies between event and deed does it once |
 | When? | `hisHeard`, `hisWent`, `hisTick`, `hisOver`, `hisPromised`, `hisLand`, `hisPair` | an action's effect at its `over: resolved`; anything else after 1.4 s, or as soon as the table goes on (a word with an event that is no part of the play, or the counters leaving the fight), for it may still be cancelled; a later effect at its moment; a strike's when it lands. A phase of a turn (Cobra Fangs) is a row until the player says that it has come |
 | Is it so? | `hisDoubt` | a bot's word is taken. Of a person's card: is it of that kind, in turn, is its action under way, is the card on the table and theirs, does the minion show the level. If not: a row with the reason |
@@ -56,6 +56,19 @@ What meets in meaning, and git does not see:
 - The one commit both have: `evDoes`/`stgCounts` at one screen (`seatReads`), taken over by v2.7.12 as it stands here.
 
 ## 5. What is left, each with its verdict
-@@LEFT@@
+| | What | Verdict |
+|---|---|---|
+| 1 | The merge with v2.7.12 (section 4) and the three meanings that git does not see | next chat, first |
+| 2 | The release's pages: `VERSION`'s note, CHANGELOG, `client/CLAUDE.md`, START-HERE, MANIFEST, the context doc, SKILLS (*Let somebody else's card do something here*), learnings, the reply to the bots' half; the rules file's own number | next chat, after the merge |
+| 3 | A match between people, and one against bots of the release beside it, with the 1.4 and the 20 seconds looked at by somebody who plays | next chat, before the release |
+| 4 | **An aim in an ash heap** (some 17 lines: Emergency Rations, Vulture's Buffet, Trochomancy, Pressing Flesh, Daemonic Possession ..): the event names no card of an ash heap, so the page that is hit says nothing, and whoever plays it has the words | carry: the writer's question (`playWant`) comes first |
+| 5 | **What a played card gives for a while** at another board (Enchanting Gaze, Panacea, Summon Spirit Beast): asked for by hand as before, for that use lies on no table and has no line of its own | carry |
+| 6 | **A sum of several** (Smiling Jack, Constant Revolution, The Gate of Acheron: once for each counter, with a choice each time): by hand as before; the event has no word for how many | carry with the next field of the event |
+| 7 | **What hangs on a strike that nobody has seen dodged** (Oubliette, Loving Agony): said, not done, once the fight is over. `landOf` knows it while the counters stand; it is not kept for later | carry, three lines |
+| 8 | Numbers that somebody else's card gives my minion for a while (strength, bleed, hand size): said in words | carry: `stg.given` would have to take a line of somebody else's |
+| 9 | A card that my page's file does not know (two downloads of different days): the writer promises, and nothing is said here | carry: the version of the card file belongs in the roster |
+| 10 | A use with a line number above 9 (Concordance, one line): by hand as before | dropped: one line |
+| 11 | Sabbat Priest: a referendum's effect for the rest of the game whose card lies in the ash heap; nobody follows it | dropped: one card, the table remembers |
+| 12 | An unanswered row goes with the turn after its own (but one that waits for a phase) | decided: it stood there for a whole turn, and *Skip* is there for whoever minds |
 
 What the bots would have to do is a list of its own (fifteen points; the lead has it): none of it is needed for this release.
