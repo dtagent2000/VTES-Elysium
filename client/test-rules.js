@@ -2504,6 +2504,7 @@ test('v1.8.0 an action that went on after its block and whose player takes that 
   eq(at(run(on, [[1, 'Nana\u2019s action ends unsuccessfully.'], [1, { k:'over', how:'ended' }]])), '1,over,ended,1,,true', 'ended by a card'); eq(at(back(run(on, [[2, 'Bela blocks.'], [2, 'Block: Stealth 0 vs Intercept 1 \u2014 block succeeds.']]))), at(blocked), 'taken back at the second block, before its combat has been fought');
 });
 test('v1.8.0 a card that cancels another one is a play like any other, also in the bots\u2019 own line', () => {
+  ['not', 'still'].forEach(w => ['OBF', 'dom][pre'].forEach(lvl => eq(JSON.stringify(R.read('B2 plays Hide the Mind [' + lvl + '] \u2014 cancels Ann\u2019s Deflection (its cost is ' + w + ' paid).')), JSON.stringify(R.read('B2 plays Hide the Mind [' + lvl + '].')), 'its level is none of its name')));
   ['\u2019', "'"].forEach(q => eq(JSON.stringify(R.read('B2 plays Sudden Reversal \u2014 cancels Ann' + q + 's Giant' + q + 's Blood (its cost is not paid).')), JSON.stringify(R.read('B2 plays Sudden Reversal.'))));
 });
 test('v1.8.0 what a card of the hand costs, and what a filter says of a weapon in words: RULES.inplay.inHand', () => {
