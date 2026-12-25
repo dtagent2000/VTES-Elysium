@@ -30,10 +30,10 @@ nothing is added. A spectator gets what the line says and no more. An older serv
 | `by` | `{ cid, name }` | the minion that plays it. Missing for a card no minion plays |
 | `card` | `{ cid, name }` | the card. `cid` is its id where it lies after the play, if it lies anywhere |
 | `at` | up to 3 of `dom` / `DOM` | the level: small letters inferior, capitals superior. A line that needs two Disciplines has both |
-| `m` | 0 to 9 | which printed line, when two share a level (29 cards). The index of `lines` in the card library (part A) |
-| `o` | 0 to 9 | which option inside the line ("+1 stealth or +1 bleed"): the index of `or` in part A. Missing when nobody was asked |
+| `m` | 0 to 9 | which printed line, when two share a level (117 cards). The index of `lines` in the card library (part A). *Changed on 24 December:* a card from the hand has it too (section 8, step 7) |
+| `o` | 0 to 9 | which option inside the line ("+1 stealth or +1 bleed"): the index of `or` in part A. Missing when nobody was asked. *Changed on 24 December:* an option that is chosen as an action succeeds stands on its `over` |
 | `tg` | up to 4 of `{ k, seat, cid, name }` | whom or what it is at. `k`: `seat`, `minion`, `card`, `play`, `slot` (an uncontrolled region) or `ash`. For `play` `cid` is the play's `id` |
-| `x` | -99 to 99 | the X that was chosen |
+| `x` | -99 to 99 | the X that was chosen. *Changed on 24 December:* also the number where the line says *up to*, and 1 or 0 for a *may* that was taken or declined |
 | `n` | -99 to 99 | the amount: of a bleed, of what a modifier adds, of votes. *Changed on 23 December:* on a reaction the intercept it gives or, below 0, what it takes off the bleed (11.4) |
 | `st` | -99 to 99 | stealth of the action, on `act`; what a card adds, on a modifier; *changed on 23 December:* what a reaction takes from it, below 0 (11.4) |
 | `cost` | `{ b, p, c }`, each 0 to 99 | blood (or life), pool, conviction. Section 5 |
@@ -139,6 +139,25 @@ in full pays what it can and has no effect (`short`) [LSJ 20090224] [ANK 2021012
 4. `modifier`, `reaction`, with `re`; `vote`.
 5. `master`, `event`, `use`, and `as` on what lies on the table.
 6. `fight` and `combat`, and then the strikes with `rd` and `pair`, if by then somebody needs them.
+7. **What a person's card does at a bot is done, and done once** *(24 December, written by the client half: client v2.7.9)*. A seat that says 7 sees to it that what the shared card file says of its player's cards, from the hand and in play,
+   is done at every board. At a bot's board each effect has one of three ways:
+   - **the page, by `ctrl`:** blood, life, counters without a name, lock and unlock, torpor and out of it, burning;
+   - **the page, by the line that every bot pays on:** pool the bot loses (`CARD: NAME burns N pool.`). Two things go into no such line. What a referendum moves stands in its terms, and every seat does its own part of those as it passes. And a bot
+     that asks what an action costs it (*How much?*) burns the number it is told by itself, at *It resolves*: only what is left of it is asked for;
+   - **the bot itself, from the event, when the play succeeds:** everything else the line does there: pool it gains, cards it discards, draws or shows, a counter with a name, the Edge, a card that changes hands or leaves for the uncontrolled
+     region or the game. What the card leaves to the bot's player (which card is discarded) the bot chooses.
+
+   The third list is closed. What is in none of the three (a sect, a title, an effect that lasts) the page tells its player, and so it does with the third at a person's board and at a bot that says less than 7. **So a bot that does its share says 7
+   too.** At the cards of a seat that says 7 a bot does nothing else of its own accord.
+
+   *When a play succeeds:* an action with the `over` that says `resolved`, any other play as it is played. *What the event says for it:* the card and its level; `m`, when two `play` lines of the card file share that level; `o`; `x`, the X, or the number
+   where the line says *up to*, or 1 and 0 for a *may* that was taken or declined; `tg`, everybody it is for, the one the line names first. What is chosen only as an action succeeds stands on its `over`, in the same four keys but `m`: the page asks
+   before it says *It resolves*. What neither event says nobody has chosen, and the bot leaves it alone.
+
+   *An Undo:* each takes back what it has done. What went by `ctrl` the page asks back by `ctrl`. A pool line it takes back in its own words, `Undo. (CARD: NAME burns N pool.)`: at one screen, and
+   where its player is the host, it sets the bot's pool as well, and the bot leaves that line alone; from any other player a bot that says 7 has its pool back on that line. The bot takes back its share on the `undo` that names the play, or the `over`.
+
+   The promise takes the card file and the page's helpers. A page without them says 6 (beside a server that does not have the file, or with the bookkeeping switched off). A bot needs the file too: the page that makes it hands it over (option `cards`) before the bot sits down.
 
 Each step ships with the client's suite holding one play of each kind against its line, and with the canary's examples doubled: the line, and the field beside it. The
 bots read a step when it is on `main`; until then nothing changes for them.
@@ -250,7 +269,7 @@ Each of these is the smallest change that keeps what the section meant. The bot 
 7. **An `undo` for each play, and a line for each**: `Undo. (LINE)`, the last play first. What a card asks of the others (`term`) goes with its card, without an event of its own, and an action that is taken back has no `over`.
 8. **A bounce is written by the one who bounces**: the `act` again with the old id, so its `id` begins with another seat's number, and it has no `by`: that is always somebody of the writer's (11.5), and the id says whose action it is.
 9. **`vote` may have a `card`**, burned for the votes. **`no`**: a *Pass* in a step of the combat that has no word of its own is `react`; the page writes no `cancel`, because it never asks whether somebody wants to.
-10. **What the page never sends**: `o`, for it asks nobody which option of a line is meant; `refuse`; and the `no` with `tg` of section 4. The page has no clock on the others' answers: its player says *It resolves* when they have waited long enough, and the `over` on that phrase speaks for everybody who has said nothing. It reads yours, and moves on to the next seat. `m` comes only when two lines share a level. A pair (the Grand Ball) has two targets, the one who is locked first.
+10. **What the page never sends**: `o` of an action card, for which option is meant is asked when the action has succeeded (every other card says it since client v2.7.9); `refuse`; and the `no` with `tg` of section 4. The page has no clock on the others' answers: its player says *It resolves* when they have waited long enough, and the `over` on that phrase speaks for everybody who has said nothing. It reads yours, and moves on to the next seat. `m` comes only when two lines share a level. A pair (the Grand Ball) has two targets, the one who is locked first.
 11. **The relay drops what does not fit and never bends it**: a number outside its limits is no number, and neither is one that comes as text. `how` and `kind` go by shape, like `p`. A `slot` never has a name, whatever the board says.
 12. **A person's action whose target no longer stands** is offered as such and goes out as the line of section 9.2 *instead of* the phrase, with `over`, `how: 'fizzled'`. The phrase alone would begin a rush's combat.
 13. **Hard Case** has a line of its own, `VAMP plays CARD: the combat is cancelled.`, with `end` and `kind: 'combat'` beside it, and only towards an acting bot that says it reads step 3. Any other would begin the combat all the same.
@@ -263,3 +282,17 @@ Each of these is the smallest change that keeps what the section meant. The bot 
 18. **How far the relay knows a hidden card**: by its `cid`, on the board of the `seat` that a target names, on every board when it names none, on the sender's own for `by` and `card`. A `by` or a `card` without a `cid` is looked up by its name, on
     the sender's own copy of their board, unless another card of that name lies there in the open. A target's name goes with its `cid` or not at all: were it compared with somebody else's hidden cards, the answer would tell the sender whether the
     guess was right. A card that lies on no board yet nobody but its player can know. That is why a play face down has no field at all (section 2), and it is the writer's to see to.
+
+## 12. Step 7 from the bots' side (24 December, the bot half: bot v0.7.5)
+Who does what, play by play, at a page of 6 and at one of 7, is in `bot/docs/handoffs/HANDOFF-to-main-2026-12-23-play-event.md`, section 1. What it adds to section 8:
+
+1. **A bot says 7 when it has the card file as it sits down, else 6**, and goes by what the roster says of it. A file that comes later gives it no part that its player has been told to do.
+2. **The third list is in both halves**: `RULES.inplay.playTheirs` and the bot's `EV_OWN`. A change in one is a change in the other. Today ours has three things more, for no `ctrl` says them either: cards that go off the top
+   of the bot's library or crypt to its ash heap; its uncontrolled cards that go back to its crypt; and a card of its own, in play, in torpor or in its ash heap, that the file `put`s on the player's side. Yours has one more, `control` with
+   `of: 'votes'` (Kindred Coercion): a bot hands over no votes, so that is still for your player to read.
+3. **What a passed referendum leaves to the bot's Methuselah** she chooses, says in a line, and pays or burns herself (Auto-da-fé, Kindred Segregation, Might of the Camarilla, Reinforcements).
+   **What a card leaves to its player and no event says** the bot asks for where nobody else can do it: a minion of its own that your player may take for the corruption counters on it (Corruption, Venenation). A *Yes* in the chat or by the phrase, and it hands the minion over.
+4. **A target list ends at four.** For a card that takes a fixed number and more (Trochomancy: thirteen or seven cards of an ash heap; Shroud of Decay [OBL]: seven) the bot takes those that are named, chooses the rest as its player would, and says which.
+5. **What hangs on something that the bot cannot see** it says in the chat, and does nothing. So it does with an Undo of what cannot come back: a hand that was shown, cards that were drawn, discarded or shuffled away. A card of its own that is with somebody else it asks for.
+6. **Not done by anybody yet**: a hand that is open for a turn or a combat is shown once; a card that is taken for a while is asked back in words; a minion of the bot's that a *modifier* lets its player choose after the action is named by no event (Weigh the Heart [AUS][SER]); Kiss of Cathari, Fear of the Void Below [DAI] and Malkavian Time Auction are the player's to say; a bot that has no pool left is out at once, so that nobody comes to play Life Boon for it.
+7. **What a card leaves behind on the bot's Methuselah** is the bot's too: a counter with a name (Sabbat Threat, Deploy the Hand) lies on no card, so the bot keeps it, says so, and pays for it in its unlock phase; a pile of the bot's whose top everybody has seen is shuffled where the card says so (Petra Resonance, Bear-Baiting).

@@ -2,6 +2,42 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [KORTET GÖR DET DET SÄGER] (23 och 24 december 2026, klient v2.7.9, regelfilen 1.6.0)
+
+Ett kort från handen betalades, lades på rätt plats och räknades, och resten av det som stod på det fick spelaren göra själv. Kortfilen säger rad för rad vad varje kort gör, så nu går den raden samma väg som ett kort i spel, minus det som sidan redan gjorde. En enda tabell avgör vems ett ord är, så att inget görs två gånger och inget faller mellan stolarna.
+
+Först kom måttet: ett verktyg som spelar varje nivå av varje kort en gång genom sidans egen dörr och säger om varje effekt om den gjordes, sades, frågades, teg eller blev fel. Av 3 870 effekter teg 727 när vi började och ungefär 1 450 gjordes. När dagen var slut gjordes över 2 500, och tre teg, var och en med en förklaring. Det som bara sägs är det som sidan inte kan göra: söka i en lek, avbryta ett kort, titta på en hand.
+
+Ett handlingskort har tre ögonblick. När det annonseras står det redo som striden kan behöva, när det lyckas görs resten, och det som väntar på ett block, en röstning eller handlingens slut sparas och kommer en gång. Det som ett kort ger ett tag (en frivillig press, en förebyggd skada varje runda, styrka till nästa upplåsningsfas) blir en egen rad som scenen erbjuder i sitt steg. Ett Ångra tar tillbaka allt i ett steg, och en omladdning mitt i behåller det som är lovat.
+
+Frågorna blev färre. Vem kortet är till för, hur mycket det ger och om villkoret stämmer läses ur filen och bordet, och spelaren tillfrågas bara om det som ingen kan se. En vampyr i den egna okontrollerade regionen får man välja, och den nämns för spelaren och ingen annan. Det som priset kräver utöver blod och pool (Eggen, ett lås, en kasserad lapp, kort från lekens topp, en övertygelse) betalas av kortets egen rad, och det som fattas sägs innan kortet är spelat.
+
+Sist lades två sidor bredvid varandra. Samma pool kördes på sidan före och på den nya, och det som frågades och det som annonserades jämfördes kort för kort. Då syntes det som inget prov hade sagt. Vem en omröstning gäller frågades redan när den annonserades, och en gång till när villkoren sattes; nu väljs det med villkoren, när handlingen har lyckats, som regelboken säger. En bleed som också gjorde en egen vampyr gott blev en handling mot en själv, så att alla vid bordet fick frågan om block. Ett kort med två vägar frågade vilken, fast bordet visste det, och den väg man valde sa inte var kortet hamnade. Och ett kort som ska hindra en vampyr från att få blod av sin jakt gav den ett till, för både sidan och måttet läste ett tal som saknades som en etta.
+
+Kvar att göra: en egen handling som går vidare efter sitt block. Regelfilen, protokollet och bottarna kan det, men sidan har ingen väg dit, så Form of Mist och tjugo rader till säger det bara.
+
+**Samma kväll, andra halvan: en gång, inte två.** Så fort sidan gjorde det kortet säger visade det sig att en bot gjorde det också. Clio’s Kiss kostade två pool i stället för en: boten hade frågat vad handlingen kostade, fått svaret, betalat det, och sedan betalat igen på sidans egen rad. Vid folkomröstningar hade det varit så länge; det som boten fick veta drogs ovanpå villkoren, även när omröstningen föll.
+
+Boten och sidan byggdes om samtidigt efter en regel som skrevs ned först. Varje verkan har en väg. Blod, liv, lås och torpor går som förut genom kontrollmeddelandet, förlorad pool genom betalningsraden, och resten gör boten själv ur händelsen. Listan är stängd, och det som inte står i någon av delarna sägs till spelaren. Därför säger händelsen nu mer: vilken rad på kortet, vilket av två sätt, hur mycket och för vilka. Det som väljs först när handlingen lyckas frågas innan ordet sägs, så att ordet kan bära valet.
+
+En lång körning i en riktig webbläsare hittade det som inget test hade: en handling mot flera Methuselah där den andra boten aldrig fick frågan och bordet stod still, och ett filter som släppte igenom alla när det skulle lämna några utanför. Den hittade också sådant som inte var fel, för skriptet tryckte bort kortets ord innan det läste dem. Två egna fel följde med på vägen, en dubbel debitering och en röd körning som ändå skickades upp; båda är lagade och står i lärdomarna.
+
+Sent på kvällen kom det sista som fattades: sidan hade läst kortfilen för egen räkning och aldrig lämnat den vidare till de botar den själv skapar. Nu får varje bot den, vid ett gemensamt bord, i ett rum, när en ny tar över en plats och när ett sparat bord öppnas, och sidan väntar högst två sekunder på en fil som är på väg. Med en bot som gör sin egen del gick Condemn the Sins of the Father, Edge Vitiation, Brick Laying och Consignment to Duat rätt i webbläsaren, en gång var, och Ångra tog tillbaka allt. På vägen dit syntes att en handling mot flera av en och samma motståndares vampyrer hade utlysts mot ingen alls.
+
+Sist mättes hela kortpoolen om, och nu räknas ett kort som sagt bara när orden står på scenen. Då föll fjorton rader ut: orden från ett kort som spelas i någon annans tur, som Direct Intervention, sparades men syntes inte förrän nästa handling. Det är lagat. Siffrorna efteråt: 2562 verkningar gjorda, 1210 sagda, 18 frågade, 4 tysta, 0 fel och 100 som mätningen inte kan ställa upp.
+
+**Ihop med v2.7.8, samma natt.** Nu hör en sida som kommer tillbaka allt den missade en gång till, och då får det som den gör av sig själv inte göras en gång till. Tre partier med en låtsasbot vid bordet spelades hela och sedan avbrutna vid varje slags meddelande, med omladdning, död flik och en annan webbläsare. Den som betalar för någon annans kort betalar en gång och får tillbaka en gång, det som ett kort har lovat står kvar i en ny webbläsare, och en bot som frågar vad en handling kostar får ett svar och inte två.
+
+Det avbrutna partiet hittade också något som inget helt parti hade visat: bara den som skapat bordet sade att sidan gör kortens bokföring, och bara tills den laddades om. Alla andra sade nej, eftersom sidan såg efter i spelarens egna inställningar, där turneringsläget är på från början, i stället för i rummets. Då gjorde botarna aldrig sin egen del av deras kort. Och ett hål i själva v2.7.8 lagades: en sida som laddats om och tappade linjen en gång till innan den hunnit få veta något fick höra sina egna rader som om de vore nya.
+
+**Två granskningar, natten till den 25 december.** En läste korten och en läste koden och flödena, var för sig, och tillsammans hittade de tretton fel som inget prov hade sagt något om. Ett pris som står i kortets text betalades inte när handlingen lyckades. Poolen som en omröstning flyttat stod kvar som något att göra en gång till. Ett kort mot den som blockerar kunde spelas innan boten hade sagt vem det var, och då var det bortkastat. Av en mening där halva var gjord sades hela, så den som följde den fick en blod för mycket. Och en gåva som skulle gälla till nästa upplåsning vaknade till liv igen i de andras turer.
+
+Varje fel lagades som en klass och inte som ett kort. Måttet fick lära sig att se dem: på sidan som granskarna läste hittade det 177 rader av samma slag, från ett pris som ingen betalar till en rad som säger att något har hänt fast det lämnades till någons hand. Raden säger nu vad som är gjort och ber om resten.
+
+Den som skulle prova en av vakterna hittade ett fel till på köpet. Ett kort som låser varje olåst vampyr numrerade dem efter ordningen, och när sidan dog efter den första var listan en annan: den andra vampyren fick den förstas nummer och servern hoppade över den. Nu heter en begäran efter verkan, mål och vilket ögonblick i handlingen det är, och samma namn gäller när sidan gör det vid spelarens eget tryck som när dess nästa liv hör om det.
+
+Osäkert: en bot hör inte att en av dess vampyrer inte får rösta, för den räknar efter sina egna rader. Rösterna får spelarna då räkna av själva.
+
 ## [INGET FALLER EMELLAN] (24 december 2026, klient v2.7.8, srv-2.7.6, bot v0.7.4)
 
 W43 (nätets halva), W44, W46 och W47: vad som händer när linjen bryts, sidan laddas om, fliken dödas eller servern dör mitt i ett parti.
