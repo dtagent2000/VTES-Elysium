@@ -7285,7 +7285,7 @@ class Bot {
     return _xo ? 'extra' : res;
   }
   async _dodgeDamage(myVamp, stale){   // a round in which I dodged: what still reaches their minion is my additional strike and my crows, and a person may prevent that as in any other round. Nothing of the kind, no step
-    if(!(((this._xr && this._xr.dealtX) | 0) || (this._carrionCrows && (this._carrionCrows.n | 0)))) return;
+    if(!(((this._xr && this._xr.dealtX) | 0) || (this._carrionCrows && (this._carrionCrows.n | 0))) && !(this._phasesOn() && this._evExtra(this._combatOpp()))) return;      // v0.7.6: ... but the additional strike that it may still gain
     let d = await this._phaseDamage(); for(let g = 0; d === 'extra' && g < 4 && !stale(); g++){ await this._xPairs(myVamp); if(stale()) return; d = await this._phaseDamage(); }
   }
   _phaseNudge(who, txt, kind, rd){                         // called from _onChat / _onLog / the tally handler with the human's activity
