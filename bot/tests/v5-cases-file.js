@@ -12,6 +12,11 @@ const blocksWith = who => seat('Viktor', 2, [], [V(who, 4)]), blocks = blocksWit
   F('Improvised Flamethrower', 'stays in the hand: nobody carries out what happens to its bearer at long range', hand('Improvised Flamethrower', P), [], { not: [[1, /equips Improvised Flamethrower/]] });
   F('Web of Knives Recruit', 'stays in the hand: nobody burns its training counters', hand('Web of Knives Recruit', bh), [], { not: [[1, /plays Web of Knives Recruit/]] });
   F("Fueled by Heart's Blood", 'stays in the hand: nobody burns its counters', hand("Fueled by Heart's Blood", P), [], { not: [[1, /plays Fueled by Heart's Blood/]] }); }
+/* ---- 'another' is neither the one that uses the card nor the one it lies on ---- */
+{ const told = e => JSON.stringify((JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'elysium-cards.json'), 'utf8')).cards[e.id] || {}).words || []).toLowerCase(), W = {}, is = (e, w) => (W[e.id] = W[e.id] || told(e)).includes(w), ser = crypt(e => !e.fx && is(e, 'seraph')), bh = crypt(e => !e.fx && e.cap >= 4 && is(e, 'black hand') && !is(e, 'seraph')), sab = crypt(e => e.sect === 'Sabbat' && e.cap >= 5 && !e.fx && !e.title);
+  F('Tattoo Signal', 'it does not unlock the vampire it lies on', one([V(ser, 5)], null, { me: { board: [{ name: 'Tattoo Signal', on: ser }] } }), [], { not: [[1, /unlocks .*Tattoo Signal/]] });
+  F('Tattoo Signal', '... but another one of the Black Hand', one([V(ser, 5), V(bh, 4)], null, { me: { board: [{ name: 'Tattoo Signal', on: ser }] } }), [[1, new RegExp('^' + q(bh) + ' unlocks .*Tattoo Signal')]], { not: [[1, new RegExp('^' + q(ser) + ' unlocks .*Tattoo Signal')]] });
+  F('Local 1111', 'its blood goes to another vampire, or to nobody', one([V(sab, 1)], null, { me: { board: [{ name: 'Local 1111', on: sab }] }, spec: { setup: loves('Local 1111') } }), [], { not: [[1, /uses Local 1111/]] }); }
 /* ---- numbers that hold ---- */
 { const a = full('Adonai'), s = full('Allanyan Serata'), i = full('Anatole, Prophet of Gehenna');
   F('Adonai', '+1 bleed', one([V(a, 4)]), [[1, new RegExp('^' + q(a) + ' bleeds for 2\\.$')]]);

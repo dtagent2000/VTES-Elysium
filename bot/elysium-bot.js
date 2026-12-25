@@ -17429,7 +17429,7 @@ const IP = {
   /* the places that weigh a use */
   _ipMyAct(v, step, blocker){  // my action as it is under way (its form as it was announced: _ipStealth), or the bleed a planner thinks of
     const av = this._actingVamp && this._actingVamp.v === v ? this._actingVamp : null, f = av && this._ipForm && this._ipForm.av === av ? this._ipForm : null, a = this._ipMine(v, f ? f.kind : av && av.hunt ? 'hunt' : 'bleed', f ? f.dir : av && av.hunt ? false : true); a.step = step;
-    if(blocker) a.att = av && this._lastBlockerName ? { by: this._lastBlockerSeat | 0, cid: this._lastBlockerId || null, name: this._lastBlockerName } : { by: a.tg[0] || this.preySeat(), cid: null, name: null }; return a; },
+    if(blocker) a.att = av && this._lastBlockerName ? { by: this._lastBlockerSeat | 0, cid: this._lastBlockerId || null, name: this._lastBlockerName } : { by: a.tg[0] || this.preySeat(), cid: null, name: '?' }; return a; },   // somebody blocks, and who it is I have not heard yet: an attempt without any name the rules file takes for one that has not been declared (1.6.0)
   _ipStealthUses(v, played){   // as the stealth finders know a card: { name, s, fromBoard, ip }
     if(!v) return []; return this._ipGives(v, 'stealth', { a: this._ipMyAct(v, 'attempt', true), need: 'stealth' }, 1).filter(x => !(played && played.has(FX_NORM(x.name)))).map(x => ({ name: x.name, s: x.n, fromBoard: x.cid, ip: x, price: x.price })); },
   _ipInterceptUses(v, played, p){   // ... and the intercept finders

@@ -33,6 +33,7 @@ that nobody can come to, a level that asks for Maleficia (`tests/lines-unseen.js
 
 Seven faults of the play event's kind (a lost bonus that comes back, a bleed below 0, a contest after the last yield, an ally's last life, a rush at a vampire in torpor, a second attempt of the same minion, a No that answers
 what it names) stand in the handoff with their rulings.
+- **Beside rules engine 1.6.0** (client v2.7.9's file, copied in): an attempt to block that has no name yet is there one that has not been declared, and the bots weigh their stealth at *Block!*, a line before the name comes. Six cases of the card bench were red (Dmitri Borodin, Abraham DuSable, Under My Skin ..); the attempt they weigh has a stand-in name now (`_ipMyAct`).
 
 ## What three matches beside a person showed (24-25 Dec; an independent player in the human seat, client v2.7.9: two won with 3 VP, one five-player table at one screen)
 Every price was paid once, and a hundred comparisons of a bot's own board with what the player saw were equal but one. What was wrong is mended, each with a case that was red:
