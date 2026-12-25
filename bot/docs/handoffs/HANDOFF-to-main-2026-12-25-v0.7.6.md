@@ -47,6 +47,10 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
 - **What a bot's minion took is a line of its own, in your shape**: `NAME combat — X takes 3 (loses 1 blood, now 0) and goes to torpor.` What it costs its Methuselah (Tension in the Ranks, Fame) comes behind it. The words about the bot's own strike
   are said again only where they are news (`… for 4 — dodged, 0 dealt.`).
 - **`No block`** is said with "no block. Any bleed modifiers?", so your Stage can offer them. **A bot that is ousted in a fight closes it.** The board goes out right behind the question, with what the announcement has cost.
+- **Cards of an ousted Methuselah on somebody else's minion.** On a minion, a master or an event is controlled by whoever played it and leaves with them; a minion card (Pulled Fangs) is controlled by the minion's controller and stays
+  [LSJ 20060821]. A bot takes such a card (Fame) off its own minion. When a bot is ousted it says in the chat to each person who has one: `NAME: my Fame on X leaves the game with me — please take it off.` Your `ousted()` clears the cards in the
+  player's own area; we found nothing there that takes their Fame off another player's minion. A bot's Pentex(TM) Subversion now names its target in `as.tg`, as its Haven Uncovered does.
+- **`CARD was not played yet: it comes back to my hand`**: a modifier played as the action is announced, when the action card itself is cancelled as it is played.
 - **`there is no combat, and my Blight is back in my hand.`**: what a bot had played before range for a combat that Change of Target or Psychomachia has called off.
 
 ## 4. Seen in your rules file while we read with it (1.7.0 and 1.8.0)

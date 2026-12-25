@@ -51,13 +51,18 @@ heaviest (Direct Intervention ×12, votes, fights): some 300 matches, no crash, 
 - Direct Intervention was played 72 times in 32 matches of those decks: at the bleed card or its modifier, a bounce that sends a bleed on, a referendum.
 The card bench takes such a disagreement of two sides' books for a failure from now on.
 
-## What the first review pass found (16 things, all mended, each with a case that was red)
+## What the first review pass found (16 things, answered: mended with a case that was red, or listed: register 4.37, 4.45, 12.13)
 - **At a block**: a ban on reactions or blocks held from the announce alone, or not to the end of the action; after a block that did not end the action the wrong Methuselah was asked, or the blocker tried again.
 - **In a fight**: Drawing Out the Beast followed its player into the next combat; damage outside the strikes (Outside the Hourglass) sent a vampire to torpor on one side only; a combat that Telepathic Tracking or Psyche! goes on with still paid what
   comes "after combat" [RTR 20020501] [ANK 20250613], and a person's was fought by nobody; "cannot use additional strikes" (Blight, Rigor Mortis) is kept; a range that a card sets goes with the card when that is cancelled.
 - **In a referendum**: "Holding for ..." was heard as a vote, and another bot voted under a Hold. "It resolves" from a person now closes a bot's polls once the other bots have voted; between bots, and at pace 0, at once as before.
 - **A toll at an attempt that stands** (Tenebrous Form [OBT], Where the Veil Thins [OBL]) was paid, or the attempt resigned, before the card could be cancelled, and a cancel gave nothing back; a bot with Direct Intervention resigned without weighing it.
 - **The card bench checks each case's books** (`tests/books.js`): who is down fights on, damage announced and never booked, a barred minion that blocks, two ranges in one round. On the bytes that the review read it sees seven of the sixteen.
+
+## What the second pass and the match on the finished version added
+- **An ousted Methuselah's Fame stayed on a bot's minion**, and a bot's own Haven Uncovered on a minion that had left the game stayed in play. A master goes with whoever played it, a minion card stays with the minion [LSJ 20060821].
+- A modifier played as an action is announced comes back when the action card is cancelled; Approximation of Loyalty no longer weighs on the choice of the next action; "Still holding" and "Resuming" are no votes.
+- The beat for a Telepathic Tracking is not waited for where that hand is empty (`roundGraceMs`, 0 switches it off; between bots at pace 0 it is needed, or the round that the card begins is fought by one side only).
 
 ## What the last match beside v0.7.5 showed (register 11.28–11.30, 4.40, 4.44, 13.25)
 - **Three moments of a fight that a person did not have**: damage is prevented one card at a time until they stop [rulebook: damage resolution]; every round has its end, also one that another follows and one that a vampire has
