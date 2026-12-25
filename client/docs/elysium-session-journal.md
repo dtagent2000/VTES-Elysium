@@ -14,7 +14,7 @@ På slutet togs varje villkor i det nya bort en gång för sig, med proven bredv
 
 Ett fel hittades av den som bygger nästa etapp. Vid en skärm vet sidan inte hur mycket botarna läser av det som händer, för uppgiften står bara i serverns lista. Sedan v2.7.9 har den därför trott att de inget läser och lämnat deras del åt spelaren. Proven hade inte sett det, för de skrev själva in uppgiften i listan. Vägen är nu gången med en riktig bot, kort för kort.
 
-Kvar står några kort som sidan frågar om i stället för att se själv, bland dem de som brinner när en vampyr byter ägare. Vad botarna behöver göra är skrivet till deras halva. Inget är provat i en match mellan människor, vid ett nätbord med riktiga botar, i Firefox, i Safari eller på en telefon, och ingen som inte har skrivit något av det har läst det än.
+Kvar står några kort som sidan frågar om i stället för att se själv, bland dem de som brinner när en vampyr byter ägare. Vad botarna behöver göra är skrivet till deras halva. Inget är provat i en match mellan människor, i Firefox, i Safari eller på en telefon, och ingen som inte har skrivit något av det har läst det än.
 
 ## [EN HANDLING FORTSÄTTER] (25 december 2026, klient v2.7.11, regelfilen 1.8.0)
 
