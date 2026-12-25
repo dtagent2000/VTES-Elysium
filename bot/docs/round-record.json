@@ -191,6 +191,15 @@
   "NOT RUN": 0
  },
  "seconds": 1800,
+ "ci": {
+  "head": "fcb8d59",
+  "runs": [
+   "3023/0",
+   "3023/0",
+   "3023/0"
+  ],
+  "gates": "success"
+ },
  "egress": "40 findings in 6 passes (Opus 8, 10; Fable 9, 7, 3, 3), 40 fixed",
  "note": "the one FAIL is doc-budget on this entry's own pending lines, which this record fills"
 }
