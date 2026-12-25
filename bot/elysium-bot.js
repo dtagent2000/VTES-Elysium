@@ -1262,7 +1262,7 @@ class Bot {
      `free` counter on screen from the first render (any ± click shares a
      tally) while a helpers-ON human has to open Block/Vote/Combat first --
      so the proxy fired MORE readily on the table it was meant to exclude,
-     never at all offline (hotBridge relays no tally), and the v2.6.111
+     never at all offline (hotBridge relayed no tally then), and the v2.6.111
      helper-policy bug had been supplying the seed by accident. The lines are
      the bot's own protocol -- the equivalent of a human saying "Unlock" aloud
      so the table can Hold on... and play into the phase -- and belong to the
@@ -6457,8 +6457,8 @@ class Bot {
     if(when === 'lockedBlock'){ const s = this._v5SiegeFor(vamp, p); if(s) return { idx: -1, name: s.name, cost: null, maneuverGrant: false, intercept: 1, counter: s.card.id }; }   // V5C: Under Siege -- a card in play
     return null;
   }
-  async _playUnlockReact(vamp, un, live){  // N1: splice/ash/pay + TRULY unlock (wake's stronger sibling) + the [ANI] maneuver-grant rider
-    await this._pace();
+  async _playUnlockReact(vamp, un, live, beat){  // N1: splice/ash/pay + TRULY unlock (wake's stronger sibling) + the [ANI] maneuver-grant rider
+    await this._pace(beat);
     if(live && !live()) return false;   // v0.6.222 (the egress review): the block route's action resolved under the beat -- the card stays in hand
     if(un.counter){ const sc = this.board.find(x => x && x.id === un.counter); if(sc) this._v5SiegeSpend(sc, this.pending); } else {   // V5C: Under Siege's counter
     this.hand.splice(un.idx, 1); this._drawOwed = (this._drawOwed || 0) + 1;
@@ -6476,13 +6476,13 @@ class Bot {
     this.push();
     return true;
   }
-  async _maybePostBlockUnlock(blocker, act){   // N1: Cats' Guidance -- after block resolution, a LOCKED blocker with a postBlock unlock refreshes the wall
+  async _maybePostBlockUnlock(blocker, act, key){   // N1: Cats' Guidance -- after block resolution, a LOCKED blocker with a postBlock unlock refreshes the wall
+    const live = () => key === undefined || this._v5ActKey() === key;   // v0.7.6 (the simulation of the round): 'after block resolution' is over when the next action is announced, or the turn. The card comes at the short beat, ahead of the acting seat's next one; too late, it stays in the hand
     if(this._v5QueueOn() && !(await this._v5QueueWait())) return;   // V5C: 'once all combats are over', Hedonism's queued one included [ANK 20250613]
     { const bl = this._blockedLockVamp; if(bl && blocker && bl.id === blocker.id){ this._blockedLockVamp = null; return; } }   // v0.6.241: an action Mirror Walk [THA] ended before block resolution has no 'after block resolution' (Cats' Guidance [ani] stays in hand)
-    if(!blocker || !blocker.locked || blocker.zone !== 'ready' || this.out) return;
+    if(!blocker || !blocker.locked || blocker.zone !== 'ready' || this.out || !live()) return;
     const un = this._bestUnlockReactFor(blocker, 'postBlock', act || { kind: null });   // v0.6.233 (the egress review, finding 7): a play, so the action it followed (its kind, read at the verdict) -- never _dirOk's no-action estimate
-    if(!un) return;
-    await this._playUnlockReact(blocker, un);
+    if(!un || !(await this._playUnlockReact(blocker, un, live, 'fx'))) return;
     this.note('Trainbot: ' + blocker.name + ' unlocks (' + un.name + ') \u2014 the wall refreshes.');
   }
   _wakeCard(){                       // a usable "may block/react as though untapped" card (On the Qui Vive & co) -- cost-free, disc-free today, but read cost/req anyway for future cards in this family. v0.6.13 (restlist read): TYPE-FILTERED to react/mod -- Aye (a MASTER granting wake) and No Secrets From the Magaji (an ACTION) carry fx.wake as grants and were playable from hand in the reaction window
@@ -8220,14 +8220,15 @@ class Bot {
   }
   _writeTally(extra){                // v0.6.7 (server v2.6.17 pairing): send ONLY the fields the caller owns -- the server now PRESERVES absent fields while the mode is unchanged, so the old merge-fill (which carried our last-OBSERVED copy of the OTHER side's counter) is exactly what raced: our stealth write could clobber the defender's just-written intercept under whole-state last-write-wins. `mode` is always sent (the server keys preservation on it). Our own state syncs via the broadcast echo -- the server echoes tally to the sender too (empirically verified 16 July; log lines are NOT echoed, tally/chat/say ARE).
     const mode = (extra && extra.mode) || (this.tally && this.tally.mode) || null;
-    const o = Object.assign({ t: 'tally', mode }, extra); { const rc = this._refCall; if(rc && !rc.closed && mode === 'vote'){ if(o.a !== undefined) rc.seenA = o.a | 0; if(o.b !== undefined) rc.seenB = o.b | 0; } }   /* what stands on it now, by my own hand: a hotseat sends no echo (_refUntold) */ if(mode === 'combat' || o.res) (this._tallyTag = this._tallyTag || new WeakMap()).set(o, this._tallyEp | 0); this.send(o);
+    const o = Object.assign({ t: 'tally', mode }, extra); { const rc = this._refCall; if(rc && !rc.closed && mode === 'vote'){ if(o.a !== undefined) rc.seenA = o.a | 0; if(o.b !== undefined) rc.seenB = o.b | 0; } }   /* what stands on it now, by my own hand, before the echo is here (_refUntold) */ if(mode === 'combat' || o.res) (this._tallyTag = this._tallyTag || new WeakMap()).set(o, this._tallyEp | 0); this.send(o);
     /* v0.6.113 (THE HELPER GATE): MIRROR the write locally, with the server's own
        merge rule (same mode preserves absent fields; a mode change starts fresh).
-       Online the echo lands ~immediately and is idempotent over this. Offline
-       (hotBridge) there IS no echo -- and since the bot is now the resolver-holder
+       The echo comes to the writer too, online and (client v2.6.122+) at a
+       hotseat, and is idempotent over this; _tallyMine reads an older one. The
+       write may still wait in my queue -- and since the bot is the resolver-holder
        whenever nobody else is (a contested window declares its verdict from
-       this.tally at the clock), a write the bot cannot read back would leave it
-       declaring from a stale or empty counter. The old 'READ-ONLY, never written'
+       this.tally at the clock), it would declare from a stale or empty counter
+       until then. The old 'READ-ONLY, never written'
        rule on this.tally was a guard against a bot INVENTING the other side's
        number; a bot recording its OWN write is exactly what the server would
        have told it anyway. */
@@ -9764,7 +9765,7 @@ class Bot {
     if(unIc){
       this._setTallyB(unIc + this._equipIntercept(blocker, p) + this._hostedIntercept(blocker, p) + this._cryptIntercept(blocker, p));
       this.send({ t: 'log', html: '<b>' + esc(blocker.name) + '</b> attempts to block with +' + unIc + ' intercept (<b>' + esc(plan.un.name) + '</b>).', play: this._evTryLine(blocker) });
-      if(humanActor){ try { this._interceptSecondLook(); } catch(e){ this.o.log('second look error:', e.message); } }   // v0.6.223 (the egress review): a stealth raise booked inside the route's beat -- online the counter's echo looks again, offline nothing echoes
+      if(humanActor){ try { this._interceptSecondLook(); } catch(e){ this.o.log('second look error:', e.message); } }   // v0.6.223 (the egress review): a stealth raise booked inside the route's beat -- looked at now, as the counter's echo will again
     } else if(unPaid){   // v0.6.228: the attempt's line names the card (L12.attemptIcp, Second Tradition's shape); the blood shows on the board
       p.reacted.add(unPaid.key); blocker.blood = (blocker.blood | 0) - unPaid.cost;
       this._setTallyB(unPaid.n + baseIcp);
@@ -9902,8 +9903,8 @@ class Bot {
           blockerVamp.locked = true; this.push(); this._emit('no-combat', { vamp: blockerVamp.name, actor: oppName, why: 'torpor' }); this._v5AtPost = null; this._atFree(); return; }
         this._myBlockOf = { vamp: oppName, at: Date.now(), id: blockerVamp.id, up: !blockerVamp.locked };   // v0.6.217: the vampire my block stopped -- its Change of Target ends the combat I begin here (_onCot)
         if(!nl) blockerVamp.locked = true;                        // v0.4.3 (rulebook): "If a block attempt is successful, then the blocking minion LOCKS and enters combat" -- the wake path arrives here already locked, idempotent either way
-        const _cp = this._resolveCombat(blockerVamp, oppName), _ctok = this._combatTok;   // v0.6.221 (the egress review): the token _resolveCombat set before its first await -- a later combat of mine owns the grant
-        _cp.then(() => { if(this._combatTok === _ctok) this._reactManeuverGrant = false; return this._maybePostBlockUnlock(blockerVamp, act); }).catch(e => this.o.log('resolveCombat error:', e.message)).then(() => { this._v5AtPost = null; this._atFree(); });   // M2: my successful block becomes combat, blocker's side; N1: the .then chain clears the Guard Dogs maneuver-grant deterministically and runs the Cats' Guidance post-block refresh
+        const _key = this._v5ActKey(), _cp = this._resolveCombat(blockerVamp, oppName), _ctok = this._combatTok;   // v0.6.221 (the egress review): the token _resolveCombat set before its first await -- a later combat of mine owns the grant
+        _cp.then(() => { if(this._combatTok === _ctok) this._reactManeuverGrant = false; return this._maybePostBlockUnlock(blockerVamp, act, _key); }).catch(e => this.o.log('resolveCombat error:', e.message)).then(() => { this._v5AtPost = null; this._atFree(); });   // M2: my successful block becomes combat, blocker's side; N1: the .then chain clears the Guard Dogs maneuver-grant deterministically and runs the Cats' Guidance post-block refresh
       }
     }
     else { this.pending.contested = false; this.pending.blockerVamp = null; this.pending.routeVamp = null; this.pending._refused = null; this._again(this.pending); if(!(this.pending.role === 'predator' && this.pending.waitingFor)) this._reactWindow(); }   // v0.6.221 (D-113): my failed attempt is over -- a later block's success verdict (another seat's) is not my combat (the Toreador report's stray blocker) // action continues, bleed still live -- M2: try again (another card, or give up -> Pass). v0.6.107: a PREDATOR-role window stays shut until the prey has declined (rulebook order)
@@ -13026,7 +13027,7 @@ class Bot {
     if(d.spend && st) this._queueStealthSpend(st, av, a);   // v0.6.152: after the beat
     else this._contestArm(a);   // v0.7.0: my last word on this counter
   }
-  /* v0.6.147 THE TALLY NET. Online the server relays every tally to every seat; the client's hotseat bridge (v2.6.121) drops the verb, so at a hotseat table
+  /* v0.6.147 THE TALLY NET. Online the server relays every tally to every seat; the client's hotseat bridge dropped the verb before v2.6.122, so at a hotseat table
      the actor never saw the blocker's intercept, the blocker never saw the actor's stealth, the v0.6.143 first look waited for a tally that never came
      (measured through the real bridge: 0 stealth cards, 0 second looks in 35 block attempts) and the verdict was declared from half a counter. The net
      stands down the moment ANY foreign tally has arrived since the attempt; otherwise it rebuilds the other side's number from the frozen LOG lines, which
@@ -13160,7 +13161,7 @@ class Bot {
       });
       return;
     }
-    else if(st && !a.contested && botBlocker){   // v0.6.147 (THE HOTSEAT NET): the look is DEFERRED to the blocker's tally -- remember that, so a tally that never comes (a relay that drops it: the client's hotBridge, v2.6.121) cannot silence the actor. The blocker's own attempt LINE arms the short net (_tallyNetActor); this belt covers a line that never comes either.
+    else if(st && !a.contested && botBlocker){   // v0.6.147 (THE HOTSEAT NET): the look is DEFERRED to the blocker's tally -- remember that, so a tally that never comes (a relay that drops it: the client's hotBridge before v2.6.122) cannot silence the actor. The blocker's own attempt LINE arms the short net (_tallyNetActor); this belt covers a line that never comes either.
       av._deferred = { who, at: Date.now() }; av._lookKey = null;
       const beltMs = Math.max(1200, Math.round((this.o.askSecs || 3) * 600)); clearTimeout(av._netT);
       av._netT = setTimeout(() => { try { this._tallyNetActor(who, null, av, a); } catch(e){ this.o.log('tally net error:', e.message); } }, beltMs); if(av._netT.unref) av._netT.unref();
@@ -13358,7 +13359,7 @@ class Bot {
         const nb = Math.min(99, im[1] ? (cur.b | 0) + n : n);
         this._emit('intercept-chat', { from: who, text: txt, b: nb, prev: cur.b | 0, a: cur.a | 0 });
         this.o.log('intercept by chat from ' + who + ': "' + txt + '" \u2192 intercept ' + nb + ' (was ' + (cur.b | 0) + ')');
-        this._setTallyB(nb);                                   // write + local mirror (offline has no echo)
+        this._setTallyB(nb);                                   // write + local mirror (the echo comes later)
         this.note(who + ' has ' + nb + ' intercept (booked on the counter).');
         this._stealthSecondLook();                             // judge the real counter now; the online echo is deduped by state
         this._restartAskTimer();
@@ -13377,7 +13378,7 @@ class Bot {
         this._emit('stealth-chat', { from: who, text: txt, a: na, prev: cur.a | 0, b: cur.b | 0 });
         this.o.log('stealth by chat from ' + who + ': "' + txt + '" \u2192 stealth ' + na + ' (was ' + (cur.a | 0) + ')');
         this._writeTally({ mode: 'block', a: na });
-        if(this.tally && this.tally.mode === 'block') this.tally = Object.assign({}, this.tally, { a: na }); else this.tally = { mode: 'block', a: na, b: cur.b | 0 };   // local mirror (offline has no echo)
+        if(this.tally && this.tally.mode === 'block') this.tally = Object.assign({}, this.tally, { a: na }); else this.tally = { mode: 'block', a: na, b: cur.b | 0 };   // local mirror (the echo comes later)
         this._aAt = Date.now(); this._aWho = who;   // v0.6.223: the human's own move -- a route still in its beat reads it as their fresh stealth (_commitBlock's aFresh), as it reads their counter
         this.note(who + ' has ' + na + ' stealth (booked on the counter).');
         if(this._vWait) this._vWait.arm();   // v0.6.204 (F10): the actor's move restarts the verdict clock, typed as on the counter (my own counter write is not heard as theirs)
