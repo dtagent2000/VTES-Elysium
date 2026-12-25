@@ -21588,7 +21588,7 @@ function cmbMenu(c){   // the vampire's right-click Combat submenu (v2.6.134 lay
   else it.push({ label:'Press to continue', noUndo:true, fn:()=>cmbPress(c,'continue') }, { label:'Press to end', noUndo:true, fn:()=>cmbPress(c,'end') });
   return it;
 }
-function cmbGoesOn(){ return avr.pr==='continue' && !avr.ce && !cmbWounded(avr).length; }   // v2.6.135: an uncancelled press to continue, no combat-ends strike, nobody wounded
+function cmbGoesOn(){ return avr.pr==='continue' && !avr.ce && !cmbWounded(avr).length && !stgFell(stgAct()); }   // v2.6.135: an uncancelled press to continue, no combat-ends strike, nobody wounded
 /* ===== Duel view (v2.6.19): both combatants side by side while combat is open =====
    Own side manageable, opponent's view-only -- the authority model: a cid resolving in
    state.cards is YOURS (full affordances: the ct-stepper IS the canonical counter mutation
@@ -22081,7 +22081,7 @@ function stgReset(){                                                            
    is ready-made lines.
    Not kept: what is painted, what lasts no longer than a message, and Undo. The small clocks: the outcome line and the window after an action run on for what is
    left of them; what presses a button by itself after a wait ('Any blocks?', a Pass for a bot, 'to the strikes') begins its wait again. */
-const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need began soft wrote ib lone bv far going asking books fall win noWin prior'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
+const STG_NOT=new Set('html htmlAt born hand marked discardEl deckN deckK low hs pm q overT who res again need began soft wrote ib lone bv far going asking books fall win noWin prior fell0'.split(' ')), STG_MARKS=['_recruited','_modeTxt','_spent','_xfBase'];
 function stgPack(){
   try{
     const o={}, ids={}, at=new Map([[ids, [null,'c']]]), marks={}; useTables().forEach(W=>{ if(W.lib) at.set(W.lib, [null,'lib']); ['U','By','known','held'].forEach(k=>{ if(W[k]) at.set(W[k], [null,'gone']); }); }); state.cards.forEach(c=>{ ids[c.id]=c; at.set(c, [ids, c.id]); const m={}; STG_MARKS.forEach(k=>{ if(c[k]!==undefined && c[k]!==null && c[k]!=='') m[k]=c[k]; }); if(Object.keys(m).length) marks[c.id]=m; });
@@ -23447,7 +23447,7 @@ function stgKeepOpen(m){                                                        
 }
 function stgKeptDone(){                                                           // ... and close when I have answered. The bot has left: where the Stage would wait for its word there is none to wait for
   const h=stg.kept, a=stgAct(); if(!h) return; if(h.L ? avr.mode!=='combat' : !a || a.n!==h.n || a.step!=='fight' || avr.mode!=='combat'){ stg.kept=null; return; }
-  if(h.L){ const c=a && a.n===h.n && a.step==='fight' && !_telling ? stgEnder(a) : null; if(!_ps && !(c && stgEndsWith(c))) stgKeptGo(); return; }
+  if(h.L){ const c=a && a.n===h.n && a.step==='fight' && !_telling ? stgEnder(a) : null; if(_ps || (c && stgEndsWith(c))){ h.at=0; return; } if(!h.at){ h.at=Date.now(); setTimeout(stgKick, 430); } else if(Date.now()-h.at>400) stgKeptGo(); return; }      // a moment later: what I have just played may have sent the other one to torpor, and that board is on its way
   const g=stgGroup(); if(g==='end'){ if(!cmbGoesOn()){ stg.kept=null; stgFightOn(); } return; } const v=g==='range' || g==='press' ? stgFightAsk(a, stgT(), stgMe()) : null; if(v && v.wait) stgFightOn();
 }
 function stgEnder(a){ const X=stgFightSide(a, stgMe()); return X.me ? stgCard(stgMe(), X[X.me].cid, X[X.me].name) : null; }
@@ -23457,11 +23457,12 @@ function stgEndFor(c, worth){                                                   
 }
 function stgEndsWith(c){ return stgEndFor(c, true).length+useFor('end').length>0 || useByNow().some(z=>!z.x && !z.bot && [].concat(z.b.l.when||[]).some(w=>w==='roundEnd' || w==='combatEnd')); }
 function stgKeepEnd(m){                                                           // a round has its end, also one that is over before its time [rulebook:7-end-of-round-in-combat]. A bot asks nobody then: it goes from the presses straight on to the next round, and closes the combat at once when one of the two has gone down. Where my hand or my table has something for that moment, what the bot has written waits until I have had it. true: it waits
-  const h=stg.kept; if(h && h.L && h.who===m.who){ h.L.push(m); return true; } const a=stgAct(), T=stgT(), s=m.kept ? 0 : RULES.seatNamed(T, m.who); if(!s || !T.bot[s] || !a || net.spect || _telling || !stgAuto() || (m.mode && (m.rd|0)<=(avr.rd|0)) || ((avr.ph|0)<3 && !avr.ce)) return false;
+  const h=stg.kept; if(h && h.L && h.who===m.who){ h.L.push(m); return true; } const a=stgAct(), T=stgT(), s=m.kept ? 0 : RULES.seatNamed(T, m.who); if(!a && s && T.bot[s] && m.mode==='combat' && Date.now()-(stg.fell0||0)<3000){ tallySendNull(); return true; }       // the bot's next step of a combat that has ended so (stgFellEnds) was on its way
+  if(!s || !T.bot[s] || !a || net.spect || _telling || !stgAuto() || (m.mode && (m.rd|0)<=(avr.rd|0)) || ((avr.ph|0)<3 && !avr.ce)) return false;
   const X=stgFightSide(a, stgMe()), c=stgEnder(a), k=a.n+':'+_cmbSerial+':'+(avr.rd|0); if(!c || X[X.me==='a' ? 'b' : 'a'].seat!==s || stg.ended===k ) return false;
   const was=avr; avr=Object.assign({}, avr, { ph:6 }, m.mode ? { pr:'continue' } : null); _useW=null; if((was.ph|0)<5) cmbWatch(was, avr, false); if(!stgEndsWith(c)){ _useW=null; return false; } stg.kept={ n:a.n, who:m.who, L:[m] }; avrRender(); stgKick(); return true;
 }
-function stgKeptGo(){ const h=stg.kept; stg.kept=null; if(!h || avr.mode!=='combat') return; if(h.L){ h.L.forEach(m=>MP_HANDLERS.tally(Object.assign({}, m, { kept:1 }))); return; } MP_HANDLERS.tally(Object.assign({}, h.m, { kept:1 })); const m={ t:'tally', mode:null, a:0, b:0, ph:0, rd:1, res:1 }; if(mpUp()) mpSend(m); else hotTallySend(m); }   // the closing as it came, for this screen and for the table
+function stgKeptGo(){ const h=stg.kept; stg.kept=null; if(!h || avr.mode!=='combat') return; if(h.L){ if(h.L[h.L.length-1].mode && stgFell(stgAct())) stgFellEnds(stgAct()); else h.L.forEach(m=>MP_HANDLERS.tally(Object.assign({}, m, { kept:1 }))); return; } MP_HANDLERS.tally(Object.assign({}, h.m, { kept:1 })); const m={ t:'tally', mode:null, a:0, b:0, ph:0, rd:1, res:1 }; if(mpUp()) mpSend(m); else hotTallySend(m); }   // the closing as it came, for this screen and for the table
 function stgFightDo(verb, arg, e){
   const a=stgAct(), me=stgMe(), X=stgFightSide(a, me), c=X.me ? stgCard(me, X[X.me].cid, X[X.me].name) : null;
   switch(verb){
@@ -23829,7 +23830,13 @@ function stgStrikeOnWay(o, seat, lab){                                          
   const n=+((/ (\d+)$/.exec(lab)||[])[1]||0), h=stg.struck && stg.struck[seat]; if(!n || !h || Date.now()-h.at>1600 || (avr[o]|0) || (avr['g'+o]|0) || cmbDodged(avr, o==='a' ? 'b' : 'a')) return false; return !/^Steal/.test(lab);
 }
 function stgFightGone(){                                                           // whoever fights mine has been ousted, and the minion went with them: the combat is at its end, wherever it stood
-  const a=stgAct(), me=stgMe(); if(_telling || !a || a.step!=='fight' || avr.mode!=='combat' || ((avr.ph|0)>=6 && avr.pr!=='continue')) return; const X=stgFightSide(a, me); if(X.me && stgOut(X[X.me==='a' ? 'b' : 'a'].seat)) cmbSet({ ph:6, pr:'end' });
+  const a=stgAct(), me=stgMe(); if(_telling || !a || a.step!=='fight' || avr.mode!=='combat' || ((avr.ph|0)>=6 && avr.pr!=='continue')) return; const X=stgFightSide(a, me); if(X.me && (stgOut(X[X.me==='a' ? 'b' : 'a'].seat) || (((avr.ph|0)<3 || (avr.ph|0)>=5) && !(stg.kept||{}).L && stgFell(a)))){ const p=avr.ph|0; if(p<3 && stgFell(a)) stgFellEnds(a); else cmbSet({ ph:6, pr:'end' }); }                      // before the strikes of a round there is nothing in it whose end anybody could use
+}
+function stgFell(a){                                                               // 'if one or both of the combatants are no longer ready .. then the round and the combat end immediately. This is true at any point during combat' [rulebook:resolve-strike]: not only by damage, a card may have sent one to torpor or burned it (Disarm)
+  const X=a && a.step==='fight' ? stgFightSide(a, stgMe()) : null; return X ? [X.a, X.b].find(x=>!!x.c && /^(?:torpor|ash|burned)$/.test(x.c.zone))||null : null;
+}
+function stgFellEnds(a){                                                           // ... then and there, in the line that a bot reads: it does not look after a minion of its own that has gone while it asks on, and would open the counters again. Whose minion it is says it, or for a bot the one it fights
+  const x=stgFell(a); if(x.seat===stgMe() || stgT().bot[x.seat]) log('Combat ends \u2014 <b>'+esc(x.c.name)+'</b>.'); if((avr.ph|0)<6 || avr.pr) cmbSet({ ph:6, pr:'end' }); stgFightOn(); stg.fell0=Date.now();
 }
 function stgFightAsk(a, T, me){
   const X=stgFightSide(a, me); if(avr.mode!=='combat'){ const w=T.bot[X.a.seat] ? X.a.seat : T.bot[X.b.seat] ? X.b.seat : 0; if(w && X.me!=='a') return Object.assign(stgWaitFor([w], T, 'begins the combat'), X.me ? { more:[{ do:'fOpen', label:'Begin it', txt:true }] } : {}); return X.me ? { q:'', B:[{ do:'fOpen', label:'Begin the combat', pri:true }] } : stgWaitFor([X.a.seat], T, 'begins the combat'); }
