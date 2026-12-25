@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* test-v5-cards.js v1.2.0 (25 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
+/* test-v5-cards.js v1.3.0 (25 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
    docs/specs/spec-v5-complete-2026-12-22.md) played by the bots' real code on the abstract table, and what the table then shows.
 
    test-card-scenarios.js proves a NUMBER from the exactness record; this bench proves a card's own SENTENCE: the state that calls for
@@ -12,12 +12,12 @@
    vampire's own text taken off it: a case that is still green proves nothing about the card, unless it says that nothing happens (a list to
    read, no failure). A case in which a bot waits out a safety net, or another bot's answer, fails whatever else it shows: two bots that do not hear each
    other; so does one that leaves the shared counter open, or whose books do not agree (an `invariant flag`: a pool or a strike that two sides count
-   differently; `flag: true` where the case plants one). --key runs
+   differently; tests/books.js: what the lines of a fight and of an action say against each other; `flag: true` where the case plants one). --key runs
    the positions of zero-vtes's tests alone (tests/answer-key.json: each test's class).
 
    Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--newgame] [--without] [--key] [--bot FILE]   (exit 1 on a failure)                              */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
-const path = require('path');
+const path = require('path'), books = require('./tests/books.js');
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 if(arg('--bot')) T.useBot(arg('--bot'));
 const FX = T.fxData();
@@ -89,6 +89,7 @@ async function main(){
       for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
       if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }
       if(!why) why = told;
+      if(!why && !c.flag && !arg('--bot')){ const b = books(r)[0]; if(b) why = 'the two sides\u2019 books do not agree: ' + b; }
       if(!why && again) why = await secondGame(c, bots, r);
     } catch(e){ why = 'threw: ' + (e && e.stack || e); }
     if(why) bad++; else ok++;
