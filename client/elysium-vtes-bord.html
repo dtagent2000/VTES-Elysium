@@ -21773,7 +21773,7 @@ function stgFeed(by, f){
   { const a=stgS().act; if(a && stg.still && stg.still.on && stg.still.n===a.n && by===a.tg[0] && by!==stgMe() && f.k==='say' && /^(?:No reaction|No|Pass)$/.test(f.p)) stg.still={ n:a.n, on:false }; }   // the one it was put to has answered
   if(f.k!=='turn') stgTurnChange();                                                // the seat to act may have changed since the last paint: its turn begins before its first word
   if(f.k==='say' && f.p==='Hold on\u2026' && !stgT().bot[by]) stgStay(by); stgSatDown(); if(f.k==='cmb') f.rd=Math.max(1, avr.rd|0); const T=stgT(), was=stgS().act, st=RULES.step(stgS(), by, f, T.bot[by] ? stgBotT(T) : T); stg.st=st; if(f.k==='play') stg.plays=(stg.plays||[]).concat([{ card:f.card, by, cid:f.cid||null, who:f.name||null, lvl:f.lvl||undefined, n:st.act ? st.act.n : 0, turn:net.turnNo||state.turn||1, at:Date.now() }]).slice(-80); else if(f.k==='turn') stg.plays=st.n ? (stg.plays||[]).filter(x=>x.by!==f.seat) : [];   /* 'only one ... each turn', 'between their unlock phases': a seat's own are forgotten when its turn begins, all of them with a new game */ if(f.k==='say' && st.act){ stg.spoke=stg.spoke||{}; stg.spoke[by]=st.act.n; }
-  try{ useKeep(f); if(f.k==='play' && f.card) useShut(f.card, useAt(f.lvl), by, f.cid||null, st.act, null); if(f.k==='undone' && f.card) useShutOff(by, f.card); if(f.k==='unsaid'){ if(was && st.act.step!==was.step && !_telling) stgResumed(st.act, by); } else if(!_telling){ stgAfter(was, st.act, by, f, T); stgQueueGo(was, st.act); } stgFightHeard(by, f); }catch(e){ dbg('stgAfter', e); } if(!_telling) accHeard(was, st.act, by, f);
+  try{ useKeep(f); if(f.k==='play' && f.card) useShut(f.card, useAt(f.lvl), by, f.cid||null, st.act, null); if(f.k==='undone' && f.card) useShutOff(by, f.card); if(f.k==='unsaid'){ if(was && st.act.step!==was.step && !_telling) stgResumed(st.act, by); } else if(!_telling){ stgAfter(was, st.act, by, f, T); stgQueueGo(st.act); } stgFightHeard(by, f); }catch(e){ dbg('stgAfter', e); } if(!_telling) accHeard(was, st.act, by, f);
   stgOpenSays(); stgKick();
 }
 function stgSpeaker(T, who){ const s=RULES.seatNamed(T, who); return T.open[s] ? 0 : s; }   // v2.7.2: whoever left a seat and looks on still has its name, and does not speak for it
@@ -22068,7 +22068,7 @@ function stgFightAgain(){                                                       
   if(a.loose && S.act && S.blk){ const A=side(S.act); stg.st=Object.assign({}, stgS(), { act:Object.assign({}, a, { by:S.act, name:A.name, cid:A.cid, fight:Object.assign({}, a.fight, { a:A, b:side(S.blk) }) }) }); }
   const k=stgFightKey(); stg.fp={ k, s:stg.fp && stg.fp.k===k ? stg.fp.s : {}, un:true };   // un: what the other side has said in this step was said while the page was away, or its line, so its player is not told to wait for the first word
 }
-function stgTurnChange(){ const s=stgTurn(); if(s!==stg.turn){ accTurn(stg.turn); stg.turn=s; stg.pend=null; stgFeed(s, { k:'turn', seat:s }); playGivenSweep(); } }
+function stgTurnChange(){ const s=stgTurn(); if(s!==stg.turn){ accTurn(stg.turn); stg.turn=s; stg.pend=null; stgFeed(s, { k:'turn', seat:s }); playGivenSweep(); if(stg.queue){ stgQueueLost(stg.queue); stg.queue=null; } } }
 const STG_PAINT=new Set('q html htmlAt marked discardEl low'.split(' '));         // what it knows of its own paint. All the rest is of a game
 function stgReset(){                                                              // a new table: whatever the Stage remembers of the old one is forgotten, without being named here -- the actions are numbered from 1 again, and a price that was paid, an answer that was given or a title that was yielded there would be taken for this one's
   clearTimeout(stg.overT); Object.keys(stg).forEach(k=>{ if(!STG_PAINT.has(k)) delete stg[k]; }); _useSeen=null;
@@ -22510,7 +22510,7 @@ function stgLater(job){ if(!localTable) return; const w=job.was, a=job.a; if(!jo
   (net.roster||[]).forEach(p=>{ if(p && !p.bot && !p.out && !p.vacant && p.seat>0 && p.seat!==me){ stg.later=stg.later||{}; stg.later[p.seat]=(stg.later[p.seat]||[]).concat([job]).slice(-200); } }); }
 function stgSatDown(){
   const me=stgMe(); if(stg.seat===me) return; if(stg.seat) (stg.icpBy=stg.icpBy||{})[stg.seat]=stg.icp; else { stg.icpBy={}; stg.mods=stg.bounce=null; } stg.icp=stg.icpBy[me]||null;   // the intercept my minions wait with goes by card id, and an id belongs to one board: each chair has its own
-  stg.seat=me; const J=(stg.later && stg.later[me])||[]; if(stg.later) stg.later[me]=[]; const a=stgAct(); if(a) stgAtNow(a); else stgSweep(); if(!J.length || !stgAuto()) return;
+  stg.seat=me; const J=(stg.later && stg.later[me])||[]; if(stg.later) stg.later[me]=[]; const a=stgAct(); if(a) stgAtNow(a); else stgSweep(); if(stg.queue && stg.queue.waited) stgQueueStart(); if(!J.length || !stgAuto()) return;
   _useSeen=useOn() && cardInfo && me && state.cards.size ? { W:useTable(true), me } : null;                                              // what is done to my board now has happened while I was away: useWatch compares the table with this one, and a card that speaks of it (Fame) is told then
   J.forEach(j=>{ try{ if(j.ends) stgEndsBack(j.ends); else if(j.bill) useBillJob(j.bill); else if(j.stay) useStayHeard(j.stay.seat, j.stay.txt, j.stay.id ? [[j.stay.name, j.stay.id]] : null); else if(j.aside) useAsideHeard(j.aside.seat, j.aside.txt); else if(j.home) useHomeHeard(j.home.seat, j.home.txt); else if(j.hand) useDiscardJob(j.hand); else if(j.dmg) cmbLogTaken(Object.assign({ _live:true }, j.dmg)); else { stgAtNow(j.a); undoGroup(()=>{ stgBooks(j.was, j.a, j.f, stgT()); if(j.over) stgEndNote(j.a); }); } }catch(e){ dbg('stgSatDown', e); } });
 }
@@ -22571,9 +22571,9 @@ async function stgOneFirst(phase){                                              
   const a=stgOpenAct(), me=stgMe(); if(!a || (phase && a.step==='open')) return true; const f=a.step==='fight', v=a.step==='vote', next=!f && !v && (a.ref ? 'referendum' : (RULES.ACTS[a.kind]||{}).fight ? 'combat' : ''), bot=!f && !v && stgOpenBot(a), row=(k, name, sub, label)=>({ seat:me, c:stgCard(me, a.cid, a.name), name, sub, opts:[{ v:k, label }] });
   const r=await playSheet({ q:stgVerb(a, stgT(), me)+'. '+stgOpenFor(a)+'.', note:'One action at a time: it is resolved, or it has ended, before '+(phase ? 'the phase is left' : 'the next one begins')+'.', no:'Back to it',
     rows:(bot ? [] : [f ? row('won', 'The combat is over', 'It is closed for the whole table', 'End it') : v ? row('won', 'Everybody has voted', 'The votes are counted as they stand', 'Count them') : next ? row('won', 'Nobody blocks it', 'Its '+next+' comes first', 'Go on') : row('won', 'It has succeeded', 'Its price is paid, and it has its effect', 'Settle it')]).concat(f ? [] : [row('off', 'It has come to nothing', 'Blocked, cancelled or called off: nothing is paid', 'End it')]) });
-  const is=()=>{ const b=stgAct(); return b && b.n===a.n ? b : null; }, wait=ok=>playUntil(()=>!is() || ok(is()), 4000); if(!r) return false; if(stgMe()!==me) return false; let b=is(); if(!b) return !stgOpenAct();                     // the table has gone on while the question stood
+  const is=()=>{ const b=stgAct(); return b && b.n===a.n ? b : null; }, wait=ok=>playUntil(()=>!is() || ok(is()), 4000); if(!r) return false; let b=is(); if(!b) return !stgOpenAct();                     // the table has gone on while the question stood
   if(r==='off') stgCallOff(b); else if(b.step==='fight'){ if(avr.mode==='combat') avrResolve(); else log(AVR_DEFS.combat.line(0, 0)); } else if(b.step==='vote') stgCount();
-  else { const s=b.step; if(b.ref){ b.order.filter(x=>!b.no[x]).forEach(x=>stgFeed(x, { k:'say', p:'No block' })); stgDo('toVote'); } else if(s!=='react'){ stgSpeak('It resolves'); await wait(x=>x.step!==s); } b=is(); if(b && b.step==='react' && !stgOpenBot(b)) stgTaken(b); }      // at a table with bots 'It resolves' would close an action whose referendum is still to come
+  else { const s=b.step; if(b.ref){ b.order.filter(x=>!b.no[x]).forEach(x=>stgFeed(x, { k:'say', p:'No block' })); stgDo('toVote'); } else if(s!=='react'){ stgSpeak('It resolves'); await wait(x=>x.step!==s); } b=is(); if(b && b.step==='react'){ if(stgOpenBot(b)) await wait(x=>x.step!=='react'); else stgTaken(b); } }      // at a table with bots 'It resolves' would close an action whose referendum is still to come
   return !is();
 }
 function stgHeldBack(f){ if(_undoHold || !stgOpenAct()) return false; stgOneFirst().then(ok=>{ if(ok) f(); }); return true; }      // the doors of the menus and the buttons. A play or a use has asked before its first question
@@ -23324,13 +23324,14 @@ function stgBrings(o, card){
   return ()=>{ if(a.step==='over') setTimeout(()=>stgFightNext(q), 0); else { stg.queue=q; undoNote('queue', q); log(stgQueueSays(q, 'on'), false, false, { play:stgQueueEv(q) }); } };                    // behind the line of the card itself
 }
 function stgFightNext(q){                                                          // the one before it is over
-  const c=state.cards.get(q.cid), t=stgCard(q.to, q.tcid); if(q.me!==stgMe()) return; if(!c || c.zone!=='ready' || !t || t.zone!=='ready'){ if(stg.queue===q) stgQueueLost(q); stg.queue=null; return; }
+  const c=state.cards.get(q.cid), t=stgCard(q.to, q.tcid); if(q.me!==stgMe()) return; if(!c || c.zone!=='ready' || !t || t.zone!=='ready' || stgAct()){ if(stg.queue===q) stgQueueLost(q); stg.queue=null; return; }      // at one screen somebody else may have closed that one: it begins when its player sits down (stgSatDown), and until then their page asks for them
   stg.queue=null; log(stgQueueSays(q), false, false, { play:stgQueueEv(q, true) }); const a=stgAct(); if(a && a.step==='fight'){ stg.brought=q.waited ? { n:a.n, q } : null; stgOpenFight(a); schedulePush(); }
 }
-function stgQueueGo(was, a){                                                       // after each word: is the combat over that mine waits for; or mine itself, which the others were told of
-  const q=stg.queue, b=stg.brought; if(!was || !a || was.n!==a.n || was.step==='over' || a.step!=='over') return; if(b && b.n===a.n){ stg.brought=null; log('<b>'+esc(b.q.name)+"</b>'s queued combat is over (<b>"+esc(b.q.card)+'</b>).'); }
-  if(!q || q.n!==a.n || q.me!==stgMe()) return; q.waited=true; if(a.never || a.out==='ended' || stgEndedBy(a)==='cancelled'){ stg.queue=null; stgQueueLost(q); return; } setTimeout(()=>{ if(stg.queue===q) stgFightNext(q); }, 0);
+function stgQueueGo(a){                                                            // after each word: is the combat over that mine waits for; or mine itself, which the others were told of
+  const q=stg.queue, b=stg.brought; if(!a || a.step!=='over') return; if(b && b.n===a.n){ stg.brought=null; log('<b>'+esc(b.q.name)+"</b>'s queued combat is over (<b>"+esc(b.q.card)+'</b>).'); }
+  if(!q || q.n!==a.n) return; if(a.never || a.out==='ended'){ stg.queue=null; stgQueueLost(q); return; } q.waited=true; stgQueueStart();
 }
+function stgQueueStart(){ const q=stg.queue; setTimeout(()=>{ if(stg.queue===q) stgFightNext(q); }, 0); }
 function stgOpenFight(a){                                                         // the counters of a combat, both combatants named
   const me=stgMe(), F=a.fight, mine=F.a.seat===me ? F.a : F.b.seat===me ? F.b : null, c=mine && stgCard(me, mine.cid, mine.name); if(c){ _cmbLastAct=c.id; _cmbLastBlock=c.id; selectOnly(c); }
   if(avr.mode!=='combat') avrOpen('combat'); if(avr.mode!=='combat') return; if(c && !(avr.duel[cmbMe()]||{}).cid) avrDuelAnnounce(c.id, c.name);
@@ -23514,6 +23515,7 @@ function stgGuide(){
   if(me && localTable){                                                             // a hotseat: whoever has to act sits down
     const Z=(net.roster||[]).filter(p=>p && p.seat!==me && stgHere(p.seat) && stgBroke(p.seat)), z=Z.find(p=>!stgPreyFirst(p.seat))||Z[0]; if(z) return { ph:'Ousted', line:'<b>'+esc(stgCall(z.seat))+'</b> has no pool left.', B:[{ do:'seat', arg:z.seat, label:'Answer as '+stgCall(z.seat), pri:true }] };
     if(stgOut(me) && stgTurn()===me) return hotBotsSeated() ? { ph:'Ousted', line:'You are out of the game.', B:[{ do:'endTurn', label:'Let the bots play on', pri:true }].concat(away, [{ do:'results', label:'Results' }]) } : away.length ? { ph:'Ousted', line:'Your cards are out of the game.', B:away } : null;
+    { const q=stg.queue; if(q && q.waited && q.me!==me) return { ph:'Combat', line:'<b>'+esc(q.name)+'</b> and <b>'+esc(q.obj)+'</b> fight next.', B:[{ do:'seat', arg:q.me, label:'Answer as '+stgCall(q.me), pri:true }] }; }
     if((state.pool|0)>0 || stgOut(me)){ const s=stgTurn(); if(s!==me && stgHere(s)) return { ph:stgOut(me) ? 'Ousted' : 'The turn', line:'<b>'+esc(stgCall(s))+'</b> has the turn.', B:[{ do:'seat', arg:s, label:'Back to '+stgCall(s), pri:true }].concat(away) }; }
   }
   if(!me || !state.cards.size) return null; if(away.length) return { ph:'Ousted', line:'Your cards are out of the game.', B:away };
