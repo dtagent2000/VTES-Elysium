@@ -654,7 +654,7 @@ const L12 = {
   uRescueOld:/^(.+?) attempts to rescue a vampire from torpor\.$/,   // v0.6.127: the CLIENT's frozen action-menu line (no Target suffix = the actor's OWN vampire, undirected) -- it was only short-term memory (actObs); now it opens the prey/predator window like every other undirected action
   uLeave:    /^(.+?) attempts to leave torpor\.(?: Target: .+\.)?$/,   // v0.6.128 (bot grammar): a torpored vampire's own action (+1 stealth, 2 blood). Blocked by a vampire = NO combat, the blocker may diablerise -- bots never do, so a bot answers Pass at once; a human may block
   uEquip:    /^(.+?) (equips|employs) (.+?)\.$/,
-  uRecruit:  /^(.+?) recruits (.+?)(?: \[(.*?)\])?\.$/,   // v0.7.2: an ally that needs no Discipline is announced with empty brackets (War Ghoul []); until then no bot heard such a recruit, so nobody could block it
+  uRecruit:  /^(?!.*: not an action)(.+?) recruits (.+?)(?: \[(.*?)\])?\.$/,   // v0.7.2: an ally that needs no Discipline is announced with empty brackets (War Ghoul []); until then no bot heard such a recruit, so nobody could block it
   uStock:    /^(.+?) plays (.+?) \u2014 (\d+) blood onto an uncontrolled vampire\.$/,
   uTabling:  /^(.+?) plays (.+?) \u2014 puts it in play\.$/,
   uFetch:    /^(.+?) plays (.+?) \[(tha|THA)\] \u2014 fetches (.+?)\.$/,
