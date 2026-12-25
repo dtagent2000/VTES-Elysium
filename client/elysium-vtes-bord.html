@@ -11673,7 +11673,7 @@ function hisLeaves(r, j, X, w){                                                 
   L.filter(i=>!out(i) && !r.jobs.some(z=>z.ask==='choose' && z.only.indexOf(i)>=0)).forEach(i=>r.jobs.push({ k:j.k, K:j.K, only:[i], st:'row', ask:'choose' }));
 }
 function hisWayOut(r, a){                                                                    // as the card is played: can I pay to have it cancelled? The deed waits for the answer
-  const X=hisPick(r.q, a, null, null), Y=X && RULES.inplay.playFor(X.P, X.p, stgMe()), i=Y ? Y.L.find(z=>X.P.E[z].do==='cancel' && X.P.E[z].of==='card' && X.P.E[z].pay) : undefined; if(i===undefined || (_wireIn && _wireIn.n && wireAgo()>HIS_ASK_MS)) return; const e=X.P.E[i], y=e.pay, who=e.by==='foe' || e.by==='blocker' ? hisMyOne(e.by) : null;
+  const X=hisPick(r.q, a, null, null), Y=X && RULES.inplay.playFor(X.P, X.p, stgMe()), i=Y ? Y.L.find(z=>X.P.E[z].do==='cancel' && X.P.E[z].of==='card' && X.P.E[z].pay) : undefined; if(i===undefined) return; const e=X.P.E[i], y=e.pay, who=e.by==='foe' || e.by==='blocker' ? hisMyOne(e.by) : null;
   const p=y.discard ? { discard:y.discard|0, of:y.discardOf||null } : y.pool ? { pool:y.pool|0 } : y.blood || y.life ? { blood:(who && !stgIsVamp(who) ? y.life : y.blood)|0 } : null; if(!p || (p.discard && state.zones.hand.filter(id=>!RULES.inplay.inHand(p.of, useThing((state.cards.get(id)||{}).name)||{}).no.length).length<p.discard) || (p.pool && (state.pool|0)<p.pool) || (p.blood!==undefined && (!who || !p.blood || (who.blood|0)<p.blood))) return;
   r.jobs.push({ k:'out', st:'row', ask:'out', pay:p, who:who ? who.id : null, only:[i], at:Date.now()-wireAgo()+HIS_ASK_MS }); hisSoon();
 }
