@@ -18154,7 +18154,7 @@ async function connectWithRetry(client, tries = 30){
           taken line and, 11 ms behind it, ph 5; 'To the strikes' is ph 3 alone; a strike is its line and then sa and a; Soak says no 'prevents N'), over a counter that is kept as the server keeps it */
     {
       console.log('\n[199] v0.7.6 -- the page leaves a step');
-      const F = 'Anson (G1)', TAKE = [['log', F + ' takes 1 (loses 1 blood, now 5).'], ['tally', { ph: 5, rd: 1 }]], PASS = [['say', 'Pass']], strip = h => String(h || '').replace(/<[^>]+>/g, '');
+      const F = 'Anson (G1)', TAKE = [['log', F + ' takes 1 (loses 1 blood, now 5).'], ['tally', { ph: 5, rd: 1 }]], PASS = [['say', 'Pass']];
       const mk = (acting, o) => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Viktor', persona: 'expert', deckName: 'malkavian', paceMs: 40, chatFloor: 0, chatPaceMs: 40, askSecs: 1, tempoRemindMs: 1500, tempoGiveUpMs: 9000, log: () => {} }, o || {})), W = [], st = { ph: 0, rd: 1 };
         u.seat = 2; u.started = true; u.caps.tally = true; u.push = () => {}; u._emit = () => {}; u.tempo = { mode: 'turn', waitSecs: 1 }; u.players = [{ seat: 1, name: 'Hanna' }, { seat: 2, name: 'Viktor', bot: true }]; u.table = { 1: { pub: { counts: { hand: 5 }, cards: [{ id: 'l1', name: F, kind: 'crypt', zone: 'ready', blood: 6 }] } } };
         const v = { id: 'v1', name: 'Sully', kind: 'crypt', zone: 'ready', locked: true, blood: 4, cap: 4 }; u.board = [v]; u.hand = []; if(acting) u._actingVamp = { v, n: 1, played: new Set() };
