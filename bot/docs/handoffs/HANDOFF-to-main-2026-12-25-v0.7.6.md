@@ -48,7 +48,7 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
   are said again only where they are news (`… for 4 — dodged, 0 dealt.`).
 - **`No block`** is said with "no block. Any bleed modifiers?", so your Stage can offer them. **A bot that is ousted in a fight closes it.** The board goes out right behind the question, with what the announcement has cost.
 - **Cards of an ousted Methuselah on somebody else's minion.** On a minion, a master or an event is controlled by whoever played it and leaves with them; a minion card (Pulled Fangs) is controlled by the minion's controller and stays
-  [LSJ 20060821]. A bot takes such a card (Fame) off its own minion. When a bot is ousted it says in the chat to each person who has one: `NAME: my Fame on X leaves the game with me — please take it off.` Your `ousted()` clears the cards in the
+  ([LSJ 20060821](https://usenet.krcg.org/t/GEASN_3LN5w/#m1), [LSJ 20011229](https://usenet.krcg.org/t/y3OGzIANrNs/#m4)). A bot takes such a card (Fame) off its own minion. When a bot is ousted it says in the chat to each person who has one: `NAME: my Fame on X leaves the game with me — please take it off.` Your `ousted()` clears the cards in the
   player's own area; we found nothing there that takes their Fame off another player's minion. A bot's Pentex(TM) Subversion now names its target in `as.tg`, as its Haven Uncovered does.
 - **`CARD was not played yet: it comes back to my hand`**: a modifier played as the action is announced, when the action card itself is cancelled as it is played.
 - **Damage before range** asks you as a strike's does: `Outside the Hourglass: 2 damage to X before range — prevent what you can, or say Pass.` It ends with `prevents 2 damage.`, `takes N (loses ...` or a Pass; `ph` stays 0. Your `STG_ASKS` has no
@@ -65,6 +65,8 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
 ## 5. Seen on your page in the match of 25 December (v2.7.11)
 - **A cancel that finds no play goes out as if it had one**: `evNewest` found nothing (our ids were a turn ahead, mended here), the player paid for Direct Intervention, and the page said "Viktor sees to this without help". Where there is no `re`, please
   say that the bot has not been told, and what to do.
+- **"Take it" and "To the strikes"**: the bot reads both now as you send them (the taken line, then `ph` 5; `ph` 3 alone). Before range the Stage does not show the 2 damage and has no Take and no Prevent button, and Soak played there says no
+  `prevents N damage.`: the bot goes by the card. A question whose Take button writes `takes N (loses ...` would end the step as at a strike.
 - **Outside the Hourglass at a player's minion**: the page books no damage and offers no prevention in the before-range step (Diversion [for], Flesh of Marble were at hand).
 - **A bot's minion with stealth of its own** (Veneficti, printed +1): our `act` event says `st: 1`, which is all of it, and the counter stands at 1; the Stage says "+2 stealth", as if the printed one came on top.
 - **Psyche! [CEL] after a combat that the other side has ended**: it is offered, played, and no new combat begins on your side.

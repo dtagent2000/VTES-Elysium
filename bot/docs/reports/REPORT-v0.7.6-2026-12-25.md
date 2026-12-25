@@ -22,8 +22,8 @@ A line that is taken is right in every state of the table, or it stays in the ha
 | play | 2,174 of 3,626 (9,155 of 95,279) | 2,329 (4,856) |
 | use, library / crypt | 774 of 1,206 (4,884) / 405 of 769 | 780 (4,791) / 414 |
 | then, library | 346 of 563 (1,677) | 348 (1,581) |
-| cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,172, 690, 529 |
-| cards whose play lines are all acted on, some, none | 1,358, 191, 842 | 1,448, 177, 766 |
+| cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,171, 690, 529 |
+| cards whose play lines are all acted on, some, none | 1,358, 191, 842 | 1,447, 177, 766 |
 
 The count takes a play line for a finder's when any way to play the card at that level is one: it cannot see a rider that nobody carries out. Two cancels in play (Louhi, Esprit de Corps) and a ban (Spiritual Protector) that it counted had never acted; `test-lines.js` found them.
 
@@ -64,9 +64,14 @@ The card bench takes such a disagreement of two sides' books for a failure from 
   server says it (one screen), an `r` makes the page go by the turn it hears the play in. Suite 198 plays it in a room with the real server and the page's own code.
 - A person is asked for an additional strike after every first pair, whoever acts and whatever was dealt, before the press step; and has the moment to prevent the damage of Outside the Hourglass, which a bot prevents too now.
 - A fall that would cost the game locks the Museum; nobody pays blood for a strike and falls by it where that costs pool; a location gives its votes when the caller adds some after all have spoken.
-- **An ousted Methuselah's Fame stayed on a bot's minion**, and a bot's own Haven Uncovered on a minion that had left the game stayed in play. A master goes with whoever played it, a minion card stays with the minion [LSJ 20060821].
+- **An ousted Methuselah's Fame stayed on a bot's minion**, and a bot's own Haven Uncovered on a minion that had left the game stayed in play. A master goes with whoever played it, a minion card stays with the minion ([LSJ 20060821](https://usenet.krcg.org/t/GEASN_3LN5w/#m1), [LSJ 20011229](https://usenet.krcg.org/t/y3OGzIANrNs/#m4)); a bot pays no more for one that a person's page has left lying.
 - A modifier played as an action is announced comes back when the action card is cancelled; Approximation of Loyalty no longer weighs on the choice of the next action; "Still holding" and "Resuming" are no votes.
 - The beat for a Telepathic Tracking is not waited for where that hand is empty (`roundGraceMs`, 0 switches it off; between bots at pace 0 it is needed, or the round that the card begins is fought by one side only).
+- **The page check**: "Take it" is two messages, and the second one ended the question for additional strikes 11 ms after it was put; damage before range was left by no button but Pass; a strike said before the question was asked for again. Suite 199 has
+  the page's own messages for every way out of each step.
+
+**Predictions for the three choices** (D-93), to be read in the next matches and series: *the Museum* is locked in the fights whose loss would take the last pool, and ousts by a fall under Fame or Tension in the Ranks with it unlocked are 0;
+*the paid strike* is made less often only where Fame or Tension lies there, with no change elsewhere; *votes added late* are answered in the referendums with an unlocked vote location at another bot, some of which then fail, and a referendum lasts a beat longer there.
 
 ## What the last match beside v0.7.5 showed (register 11.28–11.30, 4.40, 4.44, 13.25)
 - **Three moments of a fight that a person did not have**: damage is prevented one card at a time until they stop [rulebook: damage resolution]; every round has its end, also one that another follows and one that a vampire has
