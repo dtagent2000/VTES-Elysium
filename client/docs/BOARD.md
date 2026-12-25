@@ -120,7 +120,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W76 | A bot does not hear what was said while its line was dead, so now and then a table waits for a bot that never heard the bleed; the host passes for it. The bot has to number its messages: `client/docs/handoffs/REPLY-to-bot-2026-12-23-numbered-messages.md` |
 | W77 | After a reload the red *Resume* on the start card leads to this browser's copy of the seat and not to the table; a line there says where to go |
 | W78 | A line that stalls for some seconds and goes on without having been found dead brings its words late and without a mark, so a *No block* out of it can answer the next action; and two players who act in the very moment in which a turn passes can have different Stages until the next action |
-| W79 | After a crash, or in another browser: a payment for somebody's card in play that its owner then undoes is not given back by itself, and a row that nobody had pressed yet is gone |
+| W79 | After a crash, or in another browser: a payment for somebody's card in play that its owner then undoes is not given back by itself, and a row that nobody had pressed yet is gone. A contested title that has been paid for in this unlock phase is asked about again, for that it is paid lives on the page alone (`stg.tp`); whoever says yes pays twice |
 | W80 | Until the red strip comes (15 to 19 s after a line has died without a word) nothing says that a press has not got through |
 
 ## 4. To try: nobody has
