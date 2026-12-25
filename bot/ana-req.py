@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-req.py <serie>... | --self-test -- the requirement audit (v1.2.1, 25 Dec 2026: what is played as a round ends comes from its line; v1.2.0: Flight has no levels, a mode's own requirement, a trait the
+# ana-req.py <serie>... | --self-test -- the requirement audit (v1.3.0, 25 Dec 2026: a level that a card in play gives its bearer counts, a Discipline master's; v1.2.1: what is played as a round ends comes from its line; v1.2.0: Flight has no levels, a mode's own requirement, a trait the
 # card file has ('Requires a Black Hand vampire'), and a level that the library closes (`no`) is played by nobody; RULINGS D-150): every card a vampire
 # played -- a `play` row's (modifiers, reactions, combat cards) and an action's (`through`, `blocked`: action and political cards, an
 # equipment, a retainer, an ally) -- against that vampire: a discipline level one of the card's modes asks (the levels from
@@ -13,12 +13,19 @@ HELP = {'stealthOther', 'helperCancel', 'interceptBy', 'helperPrevent', 'allyPum
 bare = lambda n: re.sub(r' \(G[0-9A-Z]+\)$', '', n or '')
 low = lambda s: str(s or '').strip().lower()
 
+def levels(c):                     # the levels that this card gives the minion it lies on: 'This vampire gets +1 level of Presence'
+    return [(low(x), e['n'] if isinstance(e.get('n'), int) else 1) for l in c.get('lines') or [] if l.get('on') == 'holds' for e in l.get('fx') or [] if isinstance(e, dict) and e.get('do') == 'level' and e.get('to') == 'bearer' for x in (e['of'] if isinstance(e.get('of'), list) else [e.get('of')]) if isinstance(x, str)]
+
 def load(path=None):
     fx = json.load(open(path or os.path.join(HERE, 'elysium-cardfx.json')))
     try: words = {k: [low(w) for w in c.get('words') or []] for k, c in json.load(open(os.path.join(HERE, 'elysium-cards.json')))['cards'].items()}
     except (OSError, ValueError, KeyError): words = {}
+    try: gives = {c['name']: g for c in json.load(open(os.path.join(HERE, 'elysium-cards.json')))['cards'].values() for g in [levels(c)] if g}
+    except (OSError, ValueError, KeyError): gives = {}
     by = {}
     for n, e in fx['crypt'].items(): e['words'] = words.get(str(e.get('id'))); by.setdefault(bare(n), []).append(e)
+    for n, g in gives.items():
+        if n in fx['lib']: fx['lib'][n]['gives'] = g
     return fx['lib'], by
 
 def level_ok(at, v):               # 'pot+pre' = both, an upper-case level = superior; None = no discipline
@@ -69,13 +76,20 @@ def action_card(e, d):             # is this row's card the one the vampire play
     if k == 'burnCard' or d.get('inPlay') or (k == 'rush' and d.get('via') not in (None, 'card')): return False
     return bool(ty & {'action', 'political'}) or bool(PUT.get(k, set()) & ty)
 
+def richer(v, g):                  # that vampire with what it was given: a level it had not, or the superior one
+    d = v.get('disc') or {}; has, sup = set(d.get('all') or []), set(d.get('sup') or [])
+    for x, n in g:
+        for _ in range(n): (sup if x in has else has).add(x)
+    return dict(v, disc={'all': sorted(has), 'sup': sorted(sup)})
+
 def audit_rows(rows, lib, crypt, out):
-    deck = {}; ready = {}; title = {}
+    deck = {}; ready = {}; title = {}; got = collections.defaultdict(list)   # got: the levels given, by bot and vampire (None: a master whose row names no vampire)
     for r in rows:
         t, b, d = r.get('type'), r.get('bot'), r.get('data') or {}
         if t == 'manifest': deck[b] = d.get('deck')
         elif t == 'snapshot': ready[b] = [x.get('n') for x in d.get('ready') or [] if isinstance(x, dict)]
         elif t == 'title' and d.get('vamp'): title[bare(d['vamp'])] = d.get('title')
+        elif t == 'ip' and d.get('what') == 'master': got[b, bare(d['on']) if d.get('on') else None] += (lib.get(d.get('card')) or {}).get('gives') or []
         elif t in ('play', 'through', 'blocked') and d.get('card') and d.get('vamp'):
             e = lib.get(d['card']); who = bare(d['vamp'])
             if t != 'play' and not (e and action_card(e, d)): continue
@@ -88,10 +102,13 @@ def audit_rows(rows, lib, crypt, out):
             names = [who] + ([bare(x) for x in ready.get(b) or []] if helps else [])
             best = None
             for nm in names:
+                g = got[b, nm] + got[b, None]
                 for v in crypt.get(nm) or []:
+                    if g: v = richer(v, g)
                     w = faults(e, v, title.get(nm), t == 'play' and d.get('window') not in GENERIC)
                     if best is None or len(w) < len(best): best = w
                 if best == []: break
+            if t != 'blocked' and e.get('gives'): got[b, who] += e['gives']   # an action or a card of its own that it carries
             if best: out['bad'][(d['card'], who, deck.get(b), d.get('window') or d.get('kind') or 'action', '; '.join(best))] += 1
 
 def audit(S, data=None):           # one series directory -> its counts (importable)
@@ -99,11 +116,11 @@ def audit(S, data=None):           # one series directory -> its counts (importa
     out = {'n': 0, 'other': 0, 'matches': 0, 'bad': collections.Counter(), 'unknown': collections.Counter()}
     for f in sorted(glob.glob(S + '/match-*.jsonl')):
         out['matches'] += 1
-        with open(f) as h: audit_rows((json.loads(l) for l in h if '"play"' in l or '"through"' in l or '"blocked"' in l or '"manifest"' in l or '"snapshot"' in l or '"title"' in l), lib, crypt, out)
+        with open(f) as h: audit_rows((json.loads(l) for l in h if '"play"' in l or '"through"' in l or '"blocked"' in l or '"manifest"' in l or '"snapshot"' in l or '"title"' in l or '"ip"' in l), lib, crypt, out)
     return out
 
 def self_test():
-    lib = {'Slam': {'req': {'disc': ['pot']}, 'modes': [{'at': 'pot', 'fx': {}}, {'at': 'POT', 'fx': {}}]}, 'Domain': {'req': {'title': True, 'titles': ['prince', 'justicar']}, 'modes': [{'at': None, 'fx': {}}]},
+    lib = {'Might': {'t': ['master'], 'gives': [('pot', 1)]}, 'Slam': {'req': {'disc': ['pot']}, 'modes': [{'at': 'pot', 'fx': {}}, {'at': 'POT', 'fx': {}}]}, 'Domain': {'req': {'title': True, 'titles': ['prince', 'justicar']}, 'modes': [{'at': None, 'fx': {}}]},
            'Cloak': {'modes': [{'at': 'OBF', 'fx': {'stealthOther': {}}}]}, 'Pair': {'modes': [{'at': 'cel+PRE', 'fx': {}}]}, 'Clan': {'req': {'clan': ['Ravnos'], 'path': None, 'capMin': 5}, 'modes': []}, 'Faith': {'req': {'path': 'Caine'}, 'modes': []},
            'Rally': {'t': ['action'], 'anarchReq': True, 'modes': []}, 'Edict': {'t': ['political'], 'by': {'sect': 'Camarilla', 'titled': True}, 'modes': []}, 'Raid': {'t': ['action'], 'req': {'disc': ['obf']}, 'modes': [{'at': 'obf', 'fx': {}}]}, 'Rank': {'req': {'title': True}, 'modes': []}, 'Gun': {'t': ['equip'], 'req': {'clan': ['Ravnos']}, 'modes': []},
            'Bowl': {'t': ['equip'], 'modes': [{'at': 'aus', 'fx': {}}, {'at': 'AUS', 'fx': {}}]}, 'Doll': {'t': ['equip'], 'req': {'disc': ['nec']}, 'modes': [{'at': 'nec', 'fx': {}}]},
@@ -122,6 +139,9 @@ def self_test():
          (run(P('Wing', 'Cy')), 0, 'Flight has no levels'), (run(P('Wing', 'Ann')), 1, 'planted: no Flight'), (run(P('Shut', 'Ann')), 1, 'planted: a level that the library closes'), (run(('play', {'card': 'Shut', 'vamp': 'Ann', 'window': 'round-end'})), 0, 'the same, played from its line as a round ends'), (run(P('Watch', 'Cy')), 0, 'the trait'), (run(P('Watch', 'Ann')), 1, 'planted: not the trait'), (run(P('Own', 'Bo')), 0, 'its level asks a prince'), (run(P('Own', 'Cy')), 1, 'planted: the level asks a prince'),
          (run(A('Bowl', 'Ann', 'equip')), 0, "'the bearer with Auspex gets': no requirement"), (run(A('Doll', 'Ann', 'equip')), 1, 'planted: an equipment that asks a discipline'),
          (run(('play', {'card': 'Domain', 'vamp': 'Ann', 'window': 'stealth-ip'})), 0, 'a use of a card in play is no play of it (Camarilla Conclave)'), (run(('play', {'card': 'Domain', 'vamp': 'Ann', 'window': 'mod-votes'})), 1, 'planted: the same card from the hand')]
+    M = lambda on=None: ('ip', {'card': 'Might', 'what': 'master', 'on': on})
+    T += [(run(M('Bo'), P('Slam', 'Bo')), 0, 'a level from a master that lies on it'), (run(M('Ann (G6)'), P('Slam', 'Bo')), 1, 'planted: the master lies on another'), (run(M(), P('Slam', 'Bo')), 0, 'a master whose row names no vampire'),
+          (levels({'lines': [{'on': 'holds', 'fx': [{'do': 'level', 'n': 1, 'of': 'pre', 'to': 'bearer'}]}, {'on': 'play'}]}), [('pre', 1)], 'the file names the level')]
     bad = [m for g, w, m in T if g != w]
     print('ana-req --self-test: %d of %d checks passed%s' % (len(T) - len(bad), len(T), ''.join('\n  FAIL ' + m for m in bad))); return 1 if bad else 0
 
