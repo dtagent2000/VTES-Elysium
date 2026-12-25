@@ -18124,6 +18124,28 @@ async function connectWithRetry(client, tries = 30){
         ok(X.length === want.length && want.every((re, i) => re.test(X[i])), '197c the books that two sides keep of one fight, and what an action allows: eight faults are seen, a fight in order is, a rush begins another one, and a cancel that came too late takes nothing back (got ' + JSON.stringify(X) + ')'); }
     }
 
+    /* 198) v0.7.6 -- a person's cancel lands in a real room (the match of 25 Dec 2026: a Direct Intervention that the bot never heard of, for the turn in its ids was one ahead of the table's). The server is the real one, and the
+          card that the person's page names is found by the page's own code (tests/page-ids.js): in a room's first game and in the next one. One screen, and a bot that came into a running game: tests/event-cases.js */
+    {
+      console.log('\n[198] v0.7.6 -- a person\'s cancel in a real room');
+      const pageIds = require('./tests/page-ids.js'), html = fs.readFileSync(path.join(__dirname, 'elysium-vtes-bord.html'), 'utf8'), R = 'cx' + Date.now().toString(36).slice(-6), P = mkClient('Hanna'), DECK = { crypt: [{ name: 'Lucinde, Alastor', qty: 12 }], library: [{ name: 'Govern the Unaligned', qty: 60 }] };
+      const mkBot = tok => new Bot({ server: URL, room: R, pass: 'x', name: 'Viktor', persona: 'expert', paceMs: 60, askSecs: 20, log: () => {}, deck: Object.assign({ name: 'x' }, DECK), rig: { hand: ['Govern the Unaligned', 'Govern the Unaligned'], unc: [], ready: [{ name: 'Lucinde, Alastor', blood: 8 }], pool: 20 } });
+      let bot = mkBot(), at = 0; const strip = x => String(x || '').replace(/<[^>]+>/g, ''), page = () => pageIds(html, 1);
+      /* one turn of the bot's: Hanna passes, hears the bleed as her page does, and plays Direct Intervention at what the page finds */
+      const cancel = async () => { const pg = page(), from = P.inbox.length; let i = from, no = null, id = null; if(!P.inbox.slice(at).some(m => m.t === 'turn' && m.seat === 2)) P.send({ t: 'pass' }); i = at; at = from;
+        for(const t0 = Date.now(); Date.now() - t0 < 15000 && !no; await sleep(30)) for(; i < P.inbox.length; i++){ const m = P.inbox[i]; pg.msg(m); if(!id && m.t === 'chat' && m.who === 'Viktor' && /Block\?/.test(m.msg)){ const j = pg.newest(); id = j ? j.id : 'nothing'; P.send({ t: 'log', html: '<b>Direct Intervention</b> was played.', play: Object.assign({ id: '1-' + pg.net.turnNo + '-9' + i, p: 'master', card: { cid: 'cDI', name: 'Direct Intervention' }, cost: { p: 1 } }, j ? { re: j.id, tg: [{ k: 'play', cid: j.id }] } : null) }); }
+          else if(id && m.t === 'log' && m.who === 'Viktor' && / is cancelled \(Direct Intervention\)/.test(strip(m.html))) no = 'cancelled'; else if(id && m.t === 'log' && m.who === 'Viktor' && /goes through/.test(strip(m.html))) no = 'it goes on'; }
+        return { no: no || 'silence', id, tn: pg.net.turnNo }; }, back = async () => { for(let k = 0; k < 200 && !P.inbox.slice(at).some(m => m.t === 'turn' && m.seat === 1); k++){ const q = P.inbox.filter(m => m.t === 'chat' && m.who === 'Viktor' && /\?/.test(m.msg)).length; if(q !== back.q){ back.q = q; P.send({ t: 'say', i: SAY_NO }); } await sleep(50); } }, SAY_NO = require('./elysium-bot.js').SAY.indexOf('Pass'), X = [];
+      try {
+        await connectWithRetry(P); P.send({ t: 'create', room: R, pass: 'x', name: 'Hanna', lobby: true, v: require('./elysium-bot.js').WIRE_V }); await P.waitFor(m => m.t === 'joined', 'Hanna joined'); P.send({ t: 'seat', seat: 1 }); P.send(Object.assign({ t: 'deck', name: 'h' }, DECK)); await P.waitFor(m => m.t === 'deckok', 'deck');
+        await bot.connect(); await P.waitAny(m => m.t === 'lobby' && (m.players || []).some(q => q.name === 'Viktor' && q.seat === 2 && q.deck), 'Viktor sits'); at = P.inbox.length; P.send({ t: 'start' }); await P.waitAny(m => m.t === 'turn' && m.seat === 1, 'turn 1'); await sleep(300); at = P.inbox.length;
+        X.push(await cancel()); await back(); P.send({ t: 'say', i: SAY_NO }); await sleep(100);
+        at = P.inbox.length; P.send({ t: 'again', end: true }); await sleep(400); P.send({ t: 'start' }); await sleep(800); at = P.inbox.length; X.push(await cancel()); await back();
+      } catch(e){ X.push({ no: 'threw: ' + e.message + ' after ' + P.inbox.slice(-6).map(m => m.t + ' ' + String(m.msg || m.html || '').slice(0, 90)).join(' | ') }); }
+      ok(X.length === 2 && X.every(x => x.no === 'cancelled' && x.id === '2-' + x.tn + '-' + x.id.split('-')[2] && x.tn === 2), '198a the page names the bot\'s card, by the turn that both count, and the bot takes it back: in the first game of a room and in the next one (got ' + JSON.stringify(X) + ')');
+      try { bot.out = true; bot.close(); } catch(e){} try { P.ws.close(); } catch(e){}
+    }
+
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));
     shutdown(failN ? 1 : 0);
   } catch(err){
