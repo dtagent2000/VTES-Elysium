@@ -134,8 +134,6 @@ is a handoff first. Bot-to-bot gaps are marked.
   asks back in words; a bid (Malkavian Time Auction) is the table's to say. [24 Dec, all 483 lines with a part for the bot tried] · human · marks at the round, at the combat's end and at the turn's, as the bot's own riders have. {bot}
 - **4.39 A Spying Mission that is burned for +2 bleed** — nothing can be played after that until the action has resolved [LSJ 19980105]; a bot that has not answered the
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
-- **4.40 A price that sets a minion free of a person's card** — "their controller can burn 2 pool to cancel this card" (Golconda: Inner Peace of a person's on a bot's vampire): the page takes the bots'
-  word for it (`NAME burns 2 pool to cancel CARD.`), and a bot never says it. [client v2.7.11, 25 Dec] · human · a use of the card file with a price and no lock, weighed as `_ipUses` weighs the others. {bot}
 - **4.41 What a person's card gives for a while** (Aura Reading [AUS], Enchanting Gaze, Mistress Fanchon) — the page writes a `use` event with the card's name and no card in play; the bot finds no part of its own in it
   (`_evFind` looks for a play). What the page can move it moves (`ctrl`), the rest stands in words. [client v2.7.11, 25 Dec] · human. {event}
 - **4.42 Less intercept for a kind of minion** (Ailing Spirit, Nightshades, Sense the Sin [DAI] of a person's) — each page counts it for its own minions; a bot counts the kinds that have a term line, and reads no other from
