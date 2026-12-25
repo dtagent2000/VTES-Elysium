@@ -23629,7 +23629,10 @@ function stgWindowSee(){
   const a=stgS().act, w=stg.win, me=stgMe(); if(_telling) return; if(w){ if(w.seat===me && hotHoldBy.size && a && a.n===w.n && (_ps || stgWindowOf(a))) return; stgWindowShut(); return; }
   if(!a || a.step!=='over' || stg.noWin===a.n || hotHoldBy.size || !stgWindowOf(a)) return; stg.win={ n:a.n, seat:me }; stgSpeak('Hold on\u2026');
 }
-function stgWindowShut(){ const w=stg.win, me=net.you||state.playerName||'You'; if(!w) return; stg.win=null; stg.noWin=w.n; if(w.seat===stgMe() && hotHoldBy.has(me)) stgSpeak('Pass'); stgKick(); }
+function stgWindowShut(){                                                          // the bots let go at 'Pass'. But when the table has gone on meanwhile (the same action once more behind its block, or the next one, whose line was on its way), the word would be my answer to what it asks now ('No block'): then the hold is let go in words that answer nothing, and where nobody may chat it ends with my answer
+  const w=stg.win, me=net.you||state.playerName||'You', a=stgS().act, on=a && a.step!=='over'; if(!w) return; stg.win=null; stg.noWin=on && a.n===w.n ? 0 : w.n;
+  if(w.seat===stgMe() && hotHoldBy.has(me)){ if(!on) stgSpeak('Pass'); else if(net.chat && !net.muted) chatSendLine('Carry on'); else if(!a.order.concat(a.tg).includes(w.seat) && a.step!=='vote') stgSpeak('Pass'); } stgKick();
+}
 function stgBehind(a, me){ return !a || a.step!=='over' || a.loose || (a.by===me)!==(stgTurn()===me) || stgLate(a) || stgShut(a) ? [] : stgCan(a.by===me ? 'modifier' : 'reaction', M=>M.after || M.blocked==='after' ? 1 : 0); }   // ... and for the one behind the resolution: 'only usable after action resolution', 'after block resolution'
 function stgMayReact(){                                                            // have I a card in my hand that answers a bleed once the blocks are declined -- a bounce, a reduction, a master for that moment -- and somebody who may play it?
   if(stgWakers().length || useFor('react').length) return true; const M=stgMine().map(c=>Object.assign(playMinion(c), stgAwake(c) ? { locked:false } : {})); return (state.zones.hand||[]).some(id=>{ const c=state.cards.get(id), F=c && playFace(c.name); if(!F) return false; if(F.types.indexOf('Master')>=0) return RULES.modes(F.text, F.types).some(m=>m.late); if(F.types.indexOf('Reaction')<0) return false;
