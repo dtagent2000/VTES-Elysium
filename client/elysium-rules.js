@@ -19,7 +19,7 @@
      node embed-rules.js            (and `node embed-rules.js --check` in CI)
    ============================================================ */
 const RULES=(function(){
-  const VERSION='1.8.0';
+  const VERSION='1.9.0';
   const int=v=>v|0, clamp=(v,lo,hi)=>Math.max(lo, Math.min(hi, v|0));
 
   /* ---------- 1. The turn ---------- */
@@ -1200,6 +1200,7 @@ const RULES=(function(){
   }
   function read(line){
     const t=String(line||'').trim().replace(/^[^\u2014]{1,24}? combat \u2014 (?=\S)/,'');              // a bot's own combat lines begin with 'NAME combat \u2014 '
+    if(/^Undo\. \((?:It resolves|The combat ends|The action ends)\)$/.test(t)) return { k:'unsaid' };        // the acting side takes back its last word on the action, or either side of a combat that it is over: the action stands where it stood before that (1.9.0)
     if(/^Undo\b/.test(t)){ const u=/^Undo\. \((.+)\)$/.exec(t), f=u && read(u[1]); return f && f.k==='vote' ? { k:'unvote', name:f.name, n:f.n, side:f.side } : f && (f.k==='act' || (f.k==='play' && f.card)) ? { k:'undone', name:f.name, card:f.k==='play' ? f.card : undefined } : null; }   // 'Undo. (Nana hunts.)' quotes the line it takes back: an announcement, and then the action never was (1.2.1)
     for(const L of (/: | \u2014 /.test(t) ? [G2,G] : [G])) for(const g of L){ const m=g[0].exec(t); if(m){ const f=g[1](m); if(f.lvl) f.lvl=f.lvl.replace(/\+/g,']['); return f; } } return null;   // a bot writes a level of two Disciplines as [dom+pro], a person's line as [dom][pro]
   }
@@ -1290,6 +1291,7 @@ const RULES=(function(){
     return act;
   }
   function over(a, out, why){ a.step='over'; a.out=out; a.why=why||null; a.att=null; if(out==='success' && a.most && a.kind==='bleed') a.amt=Math.min(a.amt, a.most); }   // most: 'If more than 1 pool is bled with this action, ignore the excess.'
+  function stood(a){ const x=JSON.parse(JSON.stringify(a)); delete x.log; delete x.pre; return x; }      // an action as it stands before the word that ends it (a.pre): where an Undo of that word leads back to (1.9.0)
   function carried(a){ const r=a && a.ref; return !!r && (r.auto || !r.done || r.done.ok); }        // the referendum of a finished political action passed
   function settle(a){                                                                             // after a decline: the next Methuselah in the order, or nobody is left to block
     while(a.at<a.order.length && a.no[a.order[a.at]]) a.at++;
@@ -1315,7 +1317,7 @@ const RULES=(function(){
     if(live && !mine && (f.types||[]).indexOf('Reaction')>=0 && (a.terms||[]).some(x=>x.k==='nextCost' && !x.used)) a.terms=a.terms.map(x=>x.k==='nextCost' && !x.used ? Object.assign({}, x, { used:by }) : x);   // 'the next reaction card this action': this was it, whoever played it
     switch(f.k){
       case 'turn': return Object.assign(fresh(), { turn:int(f.seat), n:st.n });
-      case 'phase': if(by===st.turn || !st.turn){ st.phase=f.p; if(live && a.step!=='fight' && !(f.keep && a.step==='react')) over(a, a.word || a.step==='open' ? 'success' : 'ended', 'phase'); st.bar=null; } return st;   // leaving a phase ends the action in progress. keep (players who do not share a screen): but the bled Methuselah has the impulse now, and may still reduce or bounce it [rulebook:impulse]
+      case 'phase': if(by===st.turn || !st.turn){ st.phase=f.p; if(live && a.step!=='fight' && !(f.keep && a.step==='react')){ if(a.step!=='react') a.pre=stood(a); over(a, a.word || a.step==='open' ? 'success' : 'ended', 'phase'); } st.bar=null; } return st;   // leaving a phase ends the action in progress. keep (players who do not share a screen): but the bled Methuselah has the impulse now, and may still reduce or bounce it [rulebook:impulse]
       case 'passTurn': if(live){ if(a.step==='react') land(a); else over(a,'ended','turn'); } return st;
       case 'bar': { const x={ by, card:f.card, who:f.who }; if(mine && a.step!=='fight') a.bar=x; else st.bar=x; return st; }                                                            // for the action under way, else for the next one this seat announces: never for both
       case 'term': {                                                                             // for the action under way while it can still be blocked or answered, else for the next one this seat announces, as `bar` is
@@ -1369,7 +1371,8 @@ const RULES=(function(){
       case 'lands': if(live && mine && a.step==='react') land(a); return st;                       // 'The bleed goes through: WHO, -N pool': the actor's word that the bled Methuselah has taken it, in other words than ours or by hand (their Stage can be off, their page older). A bot writes it of its own bleed, before it says that it resolves (1.2.1)
       case 'unvote': if(live && a.ref){ const V=a.ref.votes, its=v=>v.seat===by && v.side===f.side, i=V.map(v=>its(v) && v.n===f.n).lastIndexOf(true), j=i<0 ? V.map(v=>its(v) && v.n>f.n).lastIndexOf(true) : -1; if(i>=0) V.splice(i, 1); else if(j>=0) V[j]=Object.assign({}, V[j], { n:V[j].n-f.n }); if(f.obj) a.ref.off=(a.ref.off||[]).concat([{ seat:by, name:f.obj }]); } return st;       // votes that a card gave, and the use of it taken back
       case 'undone': if(live && mine && (f.card ? f.card===a.card || f.card===a.from : a.name===f.name)) a.undone=true; return st;                // its player has taken the announcement back; the word that it is over follows
-      case 'endAction': if(live && mine){ if(f.how) a.how=f.how; if(a.undone && !f.card) st.did=unmade(st.did, a); over(a,'ended',f.card||'void'); } return st;
+      case 'unsaid': if(a && a.pre && (by===a.by || (a.pre.step==='fight' && a.pre.fight && [a.pre.fight.a, a.pre.fight.b].some(x=>x && x.seat===by))) && (a.step==='over' || a.step==='react')) st.act=Object.assign({}, a.pre, { log:a.log }); return st;                                             // 'Undo. (It resolves)': whatever ended it here -- the phrase, the count, the end of its combat -- is taken back, and it is the same action
+      case 'endAction': if(live && mine){ a.pre=stood(a); if(f.how) a.how=f.how; if(a.undone && !f.card) st.did=unmade(st.did, a); over(a,'ended',f.card||'void'); } return st;
       case 'first': if(live) a.first=f.name; return st;                                          // the target of the action is the acting minion of its combat
       case 'cut': if(live && !mine && (!f.of || !a.name || f.of===a.name) && (!f.ref || a.ref)){ if(f.name) note({ what:'cut', name:f.name, card:f.card, lvl:f.lvl }); a.cut=true; if(f.how) a.how=f.how; if(f.burn) a.slain=true; over(a, a.fight && a.fight.via==='block' && !f.of ? 'blocked' : 'ended', f.card); } return st;   // somebody else's card ends the action (of: before the block was resolved, and nothing more can be played on it [RTR 20180719] [ANK 20200207]). One that cancels the combat leaves the block as it is: blocked
       case 'goesOn': if(a && a.by===by && a.blocker && (!a.name || a.name===f.name) && (live || a.out==='blocked')){                                             // 'continue the action as if unblocked': who declined to block does not get another chance, everybody else does, the minion that blocked too [ANK 20190116]: onward(), of row 6
@@ -1379,22 +1382,22 @@ const RULES=(function(){
       case 'cancelCard': if(live && a.card && a.card===f.card){ if(!a.tries && (a.step==='block' || a.step==='open')) a.never=true; if(!a.log.some(x=>x.what==='blocked')) st.did=unmade(st.did, a); over(a,'ended',f.card); } return st;   // canceled as its card is played, the action never was (never): its minion does not lock, and may try again. Not after a block: that attempt has reached its resolution [advanced:3.5.1]
       case 'succeeds': if(live && mine && a.ref && a.step!=='vote' && a.step!=='fight'){ a.att=null; a.word=true; land(a); } return st;
       case 'inner': if(live && a.ref && !a.fight){ a.back=a.step==='vote' ? 'vote' : a.step; a.att=null; a.step='fight'; a.fight={ a:{ seat:by, name:f.name, cid:null }, b:{ seat:a.by, name:a.name, cid:a.cid }, via:'inner' }; } return st;
-      case 'void': if(live){ if(f.never) a.never=true; if(f.never || f.again) st.did=unmade(st.did, a); over(a,'ended','void'); } return st;                                    // one screen's own correction: this action is no longer under way. never: its card was canceled as it was played; again: the action was canceled before it was resolved, and may be tried again [LSJ 20070709]
+      case 'void': if(live){ a.pre=stood(a); if(f.never) a.never=true; if(f.never || f.again) st.did=unmade(st.did, a); over(a,'ended','void'); } return st;                                    // one screen's own correction: this action is no longer under way. never: its card was canceled as it was played; again: the action was canceled before it was resolved, and may be tried again [LSJ 20070709]
       case 'queue': if(live) a.queue=f.end ? null : { seat:by, name:f.name, to:seatNamed(T, f.to), obj:f.obj, card:f.card }; return st;                                           // a combat that waits for the one under way
       case 'undodge': if(live && a.step==='fight') a.fight=Object.assign({}, a.fight, { sure:{ seat:by, name:f.name, card:f.card } }); return st;
-      case 'noEffect': if(a && by===a.by && (live || a.out==='success')){ a.amt=0; a.dud='fizzled'; a.dudTxt=f.txt||null; a.fight=null; over(a, 'success', 'fizzled'); } return st;                    // successful, without effect: no combat, no pool, no price [ANK 20210124]
+      case 'noEffect': if(a && by===a.by && (live || a.out==='success')){ if(live) a.pre=stood(a); a.amt=0; a.dud='fizzled'; a.dudTxt=f.txt||null; a.fight=null; over(a, 'success', 'fizzled'); } return st;                    // successful, without effect: no combat, no pool, no price [ANK 20210124]
       case 'over': if(a && by===a.by && f.how==='blocked' && a.was && (live ? /^(?:block|open)$/.test(a.step) : a.out==='ended' && a.why==='void')){ st.act=Object.assign({}, a.was, { log:a.log }); return st; }      // it was said to go on after its block, and its player has taken that back: it stands blocked again, whoever has tried to block it since, and is no other action when it goes on once more
         if(a && by===a.by && a.step==='over' && a.out==='success' && !a.dud && !a.ref && a.why!=='fight' && (f.how==='short' || f.how==='fizzled')){ a.dud=f.how; a.amt=0; over(a, 'success', f.how); return st; }   // ... in the line after 'It resolves', which has ended the action here already: its player has seen only then that the price cannot be paid in full (v2.7.8)
         if(live && mine && a.step!=='fight'){                                          // the play event: the acting side says in one word what became of its action (planning/SPEC-B-rules.md, 6.5). 'blocked' is read off the verdict and the combat, as ever
-          const h=f.how; if(h==='short' || h==='fizzled'){ a.dud=h; a.amt=0; over(a, 'success', h); } else if(h==='resolved') over(a, 'success', a.kind==='bleed' && a.amt<=0 ? a.nil||'zero' : null);
+          if(a.step!=='react') a.pre=stood(a); const h=f.how; if(h==='short' || h==='fizzled'){ a.dud=h; a.amt=0; over(a, 'success', h); } else if(h==='resolved') over(a, 'success', a.kind==='bleed' && a.amt<=0 ? a.nil||'zero' : null);
           else if(h==='never' || h==='cancelled' || h==='ended' || h==='failed'){ if(h==='never') a.never=true; if(/^(?:never|cancelled)$/.test(h) && outcome(a, h).again) st.did=unmade(st.did, a); over(a, 'ended', h); } } return st;                                   // may the same minion try it again? Row 5: not one that had been blocked before and went on [LSJ 20090220]
       case 'abstain': if(live && a.step==='vote') a.ref.heard[by]=true; return st;
       case 'vote': if(live && a.ref){ if(a.step!=='vote'){ a.step='vote'; a.ref.open=true; } a.ref.votes.push({ seat:by, name:f.name, n:f.n, side:f.side }); if(T.bot && T.bot[by]) a.ref.heard[by]=true; } return st;   // a bot casts everything at once; a player may still add a card's vote or the Edge's, and says when they are done
-      case 'count': if(live && a.ref){ a.ref.done={ f:f.f, a:f.a, ok:f.ok }; a.step='vote'; if(by===a.by || !a.ref.txt) a.ref.counted=true; } return st;
+      case 'count': if(live && a.ref){ if(!a.ref.done) a.pre=stood(a); a.ref.done={ f:f.f, a:f.a, ok:f.ok }; a.step='vote'; if(by===a.by || !a.ref.txt) a.ref.counted=true; } return st;
       case 'refAuto': if(live && a.ref) a.ref.auto=true; return st;
-      case 'result': st.terms=null; if(live && a.ref){ a.ref.done=Object.assign(a.ref.done||{}, { ok:f.ok }); a.ref.card=a.ref.card||f.card; if(f.ok) a.ref.txt=f.txt; over(a, /^blocked$/.test(f.txt) ? 'blocked' : 'success', 'referendum'); } return st;   // the action succeeded before its referendum was held, whichever way that goes (carried)
+      case 'result': st.terms=null; if(live && a.ref){ if(!a.ref.done) a.pre=stood(a); a.ref.done=Object.assign(a.ref.done||{}, { ok:f.ok }); a.ref.card=a.ref.card||f.card; if(f.ok) a.ref.txt=f.txt; over(a, /^blocked$/.test(f.txt) ? 'blocked' : 'success', 'referendum'); } return st;   // the action succeeded before its referendum was held, whichever way that goes (carried)
       case 'cmb': if(live && a.step==='fight') note(Object.assign({}, f, { k:undefined })); return st;
-      case 'fightOver': if(live && a.step==='fight') fightDone(a, a.fight.via==='block' ? 'blocked' : 'success'); return st;
+      case 'fightOver': if(live && a.step==='fight') a.pre=stood(a), fightDone(a, a.fight.via==='block' ? 'blocked' : 'success'); return st;
       case 'tally': {                                                                            // the shared counters opened or closed a stage
         if(f.mode && a && a.step==='over' && a.why==='void' && T.bot && T.bot[by]) return st;    // a bot's late answer to an action its player has called off is no new action
         if(f.mode==='vote'){ if(live && a.ref){ if(a.step!=='vote'){ a.step='vote'; } a.ref.open=true; } else if(!live){ st.act=begin(st, st.turn||by, { kind:'political', name:null }, T); st.n=st.act.n; st.act.loose=true; st.act.step='vote'; st.act.ref.open=true; } return st; }
@@ -1404,7 +1407,7 @@ const RULES=(function(){
         if(f.mode==='block'){ if(live && !a.att && by!==a.by && (a.step==='block' || a.step==='open')){ a.att={ by, name:null, cid:null }; a.step='attempt'; }
           else if(!live){ const who=st.turn||by; if(by===who && T.bot && T.bot[by]) return st;                       // a bot opens the counter ahead of its words: its line follows
             st.act=begin(st, who, { kind:'cardU', name:null, st:0 }, T); st.n=st.act.n; st.act.loose=true; if(by!==who){ st.act.att={ by, name:null, cid:null }; st.act.step='attempt'; } } return st; }   // an action nobody announced in a line
-        if(!f.mode && live){ if(a.step==='fight' && f.from!=='block') fightDone(a, a.fight && a.fight.via==='block' ? 'blocked' : 'success'); else if(a.step==='vote' && f.res && f.from!=='combat') over(a, 'success', 'referendum'); else if(a.step==='attempt' && f.withdrawn){ a.att=null; settle(a); } }
+        if(!f.mode && live){ if(a.step==='fight' && f.from!=='block') a.pre=stood(a), fightDone(a, a.fight && a.fight.via==='block' ? 'blocked' : 'success'); else if(a.step==='vote' && f.res && f.from!=='combat') over(a, 'success', 'referendum'); else if(a.step==='attempt' && f.withdrawn){ a.att=null; settle(a); } }
         return st; }
       case 'say': {
         const w=SAYS[f.p]; if(!w || !live) return st;
@@ -1413,6 +1416,7 @@ const RULES=(function(){
         if(w==='word'){
           if(a.step==='fight') return st;
           if(!mine) return st;
+          if(a.step!=='react') a.pre=stood(a);
           if(a.step==='vote'){ over(a, 'success', 'referendum'); return st; }
           a.att=null; a.word=true;
           if(a.kind==='bleed' && a.tg.length && !a.nil && !(T.bot && T.bot[a.by]) && !a.hush[a.tg[0]]){ a.step='react'; return st; }   // the bled Methuselah still has the last word (reduce, bounce). A bot asks for it before it speaks
