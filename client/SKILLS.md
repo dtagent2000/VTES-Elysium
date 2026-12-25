@@ -376,7 +376,9 @@ A full game in a real browser, one human against the bots, recorded and measured
    copied from the root beside the suite, then `check-versions.js`, the dispatch suite, the protocol lint, the client
    suite, the canary, the error endpoint, the soak `--control`, the served-bytes watchdog test (`test-served-check.js`,
    v2.6.173), both `embed-help --check` and B1 (split and build in `$RUNNER_TEMP` via `SPLIT_SRC` / `SPLIT_OUT`, then
-   `cmp`). `check-versions.js` also fails on a stale `client/SHA256SUMS` since v2.6.173: run `node sha256sums.js` after
+   `cmp`). **Since v2.7.9 the client suite and the loopback run in jobs of their own beside the rest** (`suites`, a matrix): in one
+   job they took 24 to 31 minutes, and a slow machine ran into the limit; a run that is `cancelled` has run out of time.
+   `check-versions.js` also fails on a stale `client/SHA256SUMS` since v2.6.173: run `node sha256sums.js` after
    the last change to a release file.
 2. **Not on the bot project's files:** their re-issued `START-HERE-BOTS.html` turns our embed checks red until we
    re-embed it, which is our job, not a fault in their release. They may add their own workflow beside ours.

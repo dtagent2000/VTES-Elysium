@@ -102,12 +102,6 @@ jobs:
         run: |
           node test-core.js
           node embed-core.js --check
-      - name: Client suite (with the released bot beside it)
-        if: ${{ !cancelled() }}
-        run: node test-client-logic.js
-      - name: Real pages on the real server, through a rejoin, a loaded match and a seat takeover (client v2.6.196)
-        if: ${{ !cancelled() }}
-        run: node test-loopback.js
       - name: A fuzz of every verb a page can send, in one process and over real sockets, and its control (every fault that is planted must be found; srv-2.6.60)
         if: ${{ !cancelled() }}
         run: |
@@ -150,9 +144,33 @@ jobs:
           node elysium-build.js "$RUNNER_TEMP/rebuilt.html"
           cmp elysium-vtes-bord.html "$RUNNER_TEMP/rebuilt.html"
 
+  suites:                       # the two long ones, side by side: in one job with the rest they took 24 to 31 minutes (client v2.7.9)
+    needs: changes
+    if: ${{ needs.changes.outputs.client == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [test-client-logic.js, test-loopback.js]       # the client suite, with the released bot beside it; real pages on the real server, through a rejoin, a loaded match, a seat takeover and every way in which a line, a page or the server can die
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The bot bundle beside the suite (the root release; never committed under client/)
+        run: |
+          cp ../elysium-bot.js ../elysium-cardfx.js ../elysium-cardfx.json ../elysium-twd-profile.js ../elysium-twd-profile.json ../elysium-twd-archetypes.js ../elysium-twd-archetypes.json ../START-HERE-BOTS.html .
+          for f in elysium-cards.js elysium-cards.json; do if [ -f "../$f" ]; then cp "../$f" .; fi; done
+      - name: The suite
+        run: node ${{ matrix.suite }}
+
   client-gates:
     name: ${{ github.event_name == 'pull_request' && 'client-gates' || 'client-gates (not a pull request)' }}      # a hand run on a pull request's branch tests another tree, without the scan: it may not answer for the required check
-    needs: [changes, gates]
+    needs: [changes, gates, suites]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -162,7 +180,8 @@ jobs:
           DECIDED: ${{ needs.changes.result }}
           CLIENT: ${{ needs.changes.outputs.client }}
           GATES: ${{ needs.gates.result }}
+          SUITES: ${{ needs.suites.result }}
         run: |
-          echo "decision: $DECIDED, client paths: ${CLIENT:-?}, gates: $GATES"
-          if [ "$DECIDED" = success ] && [ "$CLIENT" = false ] && [ "$GATES" = skipped ]; then exit 0; fi
-          [ "$DECIDED" = success ] && [ "$CLIENT" = true ] && [ "$GATES" = success ]
+          echo "decision: $DECIDED, client paths: ${CLIENT:-?}, gates: $GATES, suites: $SUITES"
+          if [ "$DECIDED" = success ] && [ "$CLIENT" = false ] && [ "$GATES" = skipped ] && [ "$SUITES" = skipped ]; then exit 0; fi
+          [ "$DECIDED" = success ] && [ "$CLIENT" = true ] && [ "$GATES" = success ] && [ "$SUITES" = success ]
