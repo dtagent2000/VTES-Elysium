@@ -11537,7 +11537,7 @@ function hisDo(r, j, w, X){                                                     
 }
 function hisUntell(r){ const its=x=>!!x && x.of===r.seat && x.card===r.q.name; if(its(stg.left)) stg.left=null; if(stg.lefts) stg.lefts=stg.lefts.filter(x=>!its(x)); }
 function hisTell(r, txt){ if(!txt) return; useLeft(r.q.name, txt); if(stg.left && stg.left.card===r.q.name) stg.left.of=r.seat; }        // what is left to my own hands, and whose card it is
-const hisKey=o=>o.op+'|'+(o.cid||(o.to||{}).cid||'');
+const hisKey=o=>[o.op, o.cid||(o.to||{}).cid||'', o.n===undefined ? '' : o.n].join('|');
 function hisGo(r, j, a, sure){                                                               // this moment has come: worked out on the table as it is now, held against it, and done, asked or said
   if(j.k==='owe') return hisOwe(r, j); const me=stgMe(), X=j.z ? null : hisWork(r, j.k==='now' ? null : j.K||[j.k], j.only||null, a); let w=j.z ? hisByLine(r, j) : null, why=''; r.went=true; if(X){ hisNext(r, X, a); why=sure ? '' : hisDoubt(r, X, a);
     Object.keys(X.seats).map(Number).filter(s=>s!==me).forEach(s=>{ const o=X.seats[s]; (stg.later=stg.later||{})[s]=(stg.later[s]||[]).concat([{ his:{ r:Object.assign({}, r, { jobs:[], me:s }), j:{ k:j.k, K:j.K, only:j.only||null }, w:Object.assign({ txt:hisSays(X, o.fx) }, o), why } }]).slice(-200); });
@@ -11641,7 +11641,7 @@ function hisSaid(seat, tx){                                                     
   if(_telling || !hisBot(seat) || !hisWrites(seat) || !hisOn()) return; let z=null; for(const [rx, f] of HIS_LINES){ const m=rx.exec(tx); if(m){ z=f(m); break; } } const me=stgMe(), to=z ? RULES.seatNamed(stgT(), z.to) : 0; if(!to || (to!==me && !stgHere(to))) return;
   const a=stgS().act, H=hisKeep(stg.his), nm=norm(z.card), at=H.filter(x=>x.seat===seat && x.turn===replTurn() && norm(x.name)===nm).slice(-1)[0], r=to===me && at ? at : { id:at ? at.id : 'L'+(stg.hisN=(stg.hisN|0)+1), seat, me:to, name:z.card, q:Object.assign({ seat, name:z.card, cid:null, p:'use', at:[], tg:[] }, at ? at.q : null), n:a ? a.n : 0, turn:replTurn(), jobs:[] }, j={ k:'line', z, txt:tx, st:'due' };
   if(to!==me){ (stg.later=stg.later||{})[to]=(stg.later[to]||[]).concat([{ his:{ r, j } }]).slice(-200); return; } if(r!==at) H.push(r); stg.his=H; if(z.o.op==='put'){ Object.assign(j, { st:'wait', at:Date.now()-wireAgo()+HIS_BEAT_MS }); r.jobs.push(j); hisSoon(); return; }          // a bot may hand the card over as well (`give`): it is made here when it has not come by then
-  const W=hisByLine(r, j); if(W && r.jobs.some(x=>(x.did||[]).indexOf(hisKey(W.ops[0]))>=0)) return; r.jobs.push(j); hisUntell(r); hisGo(r, j, a && a.n===r.n ? a : null);
+  const W=hisByLine(r, j); if(W && r.jobs.some(x=>!x.z && (x.did||[]).indexOf(hisKey(W.ops[0]))>=0)) return; r.jobs.push(j); hisUntell(r); hisGo(r, j, a && a.n===r.n ? a : null);          // !x.z: what the event has brought about already. Two lines of one card are two deeds
 }
 function hisByLine(r, j){                                                                    // ... on the table as it is now. null: there is no such card here
   const z=j.z, is=(k, n)=>!!k && !k.faceDown && norm(k.name)===norm(n), up=k=>/^(?:ready|torpor)$/.test(k.zone), A=[...state.cards.values()], M=z.ash ? A.filter(k=>k.zone==='ash' && is(k, z.ash)) : z.off ? A.filter(k=>up(k) && is(k, z.card) && is(state.cards.get(k.host), z.off)) : z.on ? A.filter(k=>up(k) && is(k, z.on)) : [{ id:null }];
