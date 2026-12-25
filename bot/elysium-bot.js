@@ -10316,7 +10316,7 @@ class Bot {
   _roundSay(line, tail){             // a round's line, to a bot or at a table without the steps as it always was. A person who has walked the steps has heard my strike, and their page reads what my minion took in one shape alone: 'X takes 3 (loses 1 blood, now 0) and goes to torpor.' (register 4.44: Taste of Vitae counted nothing). Then what the loss costs me: 'burns 1 pool (Tension in the Ranks ..)' comes behind it
     if(!this._phasesOn()){ if(this._combatNoteToBot()) this.note('Trainbot combat \u2014 ' + line); else this.chat('Trainbot combat \u2014 ' + line + (tail ? this._combatTell(tail) : '')); return this._lineOut(); }
     const m = /^(?:(.*) dealt; )?(.+?)(?: (dodges .+?):)? takes (\d+ \(loses \d+ blood, now \d+\))\.(?: (.+))?$/.exec(line), say = t => this.note('Trainbot combat \u2014 ' + t); if(!m){ say(line); return this._lineOut(); }
-    if(m[1] && / \u2014 .+, 0$/.test(m[1])) say(m[1] + ' dealt.'); if(m[3]) say(m[2] + ' ' + m[3] + '.'); const end = m[5] || '';
+    if(m[1] && (/ \u2014 .+, 0$/.test(m[1]) || /\d drains off at capacity/.test(m[1]))) say(m[1] + ' dealt.'); if(m[3]) say(m[2] + ' ' + m[3] + '.'); const end = m[5] || '';
     say(m[2] + ' takes ' + m[4] + (/ goes to torpor \(/.test(end) ? ' and goes to torpor.' : / is burned| is BURNED/.test(end) ? ' and is burned.' : '.')); if(/BURNED/.test(end)) say(end); this._lineOut(); }
   _lineOut(){ const L = this._afterLine; this._afterLine = null; (L || []).forEach(f => { if(!this.out) f(); }); }
   _behindLine(f){ if(this._afterLine) this._afterLine.push(f); else f(); }      // what a loss costs me, told and paid behind the line that tells the loss (_takenLine opens the list, _roundSay closes it)
