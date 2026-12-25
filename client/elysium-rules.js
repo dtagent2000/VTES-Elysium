@@ -1134,7 +1134,7 @@ const RULES=(function(){
     [/^(.+?) recruits (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?\.$/, m=>({ k:'act', kind:'recruit', name:m[1], card:m[2], lvl:m[3]||null })],   // a bot writes 'recruits Some Ally [].' for an ally that needs no Discipline
     [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]+)\])? \u2014 (\d+) blood onto an uncontrolled vampire\.$/, m=>({ k:'act', kind:'cardU', name:m[1], card:m[2], lvl:m[3]||null })],
     // stealth and intercept in words (the counters hold the numbers)
-    [/^(.+?) (?:plays|burns|locks) (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?(?: \([^()]*\))?: \+(\d+) (stealth|intercept)\.$/, m=>({ k:'boost', name:m[1], card:/^\d+ (?:blood|life|pool)\b/.test(m[2]) ? null : m[2], lvl:m[3]||null, n:+m[4], what:m[5] })],
+    [/^(.+?) (?:plays|burns|locks) (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?(?: \(([^()]*)\))?: \+(\d+) (stealth|intercept)\.$/, m=>{ const pays=/^\d+ (?:blood|life|pool)\b/.test(m[2]), o={ k:'boost', name:m[1], card:pays ? null : m[2], lvl:m[3]||null, n:+m[5], what:m[6] }; if(pays && m[4]) o.via=m[4]; return o; }],      // via: 'burns 1 blood (CARD)', the card in play whose use it is
     // combat
     [/^(.+?) (?:locks and )?is the acting minion this combat \((.+?)\)\./, m=>({ k:'first', name:m[1], card:m[2] })],
     [/^Combat: (\d+) vs (\d+) damage dealt\.$/, m=>({ k:'fightOver', a:+m[1], b:+m[2] })],
@@ -1345,7 +1345,7 @@ const RULES=(function(){
       case 'reduce': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? f.total : Math.max(0, a.amt-f.n); note({ what:'reduce', n:f.n, name:f.name, card:f.card }); } return st;
       case 'bounce': note({ what:'bounce', to:f.to, name:f.name }); return st;                    // the re-announce that follows moves the target
       case 'fizzle': if(live && mine){ a.amt=0; a.nil=f.card||'zero'; a.att=null; if(a.step!=='fight') a.step='open'; } return st;             // the bleed is not successful, the action is, as soon as its player says so: nothing can be played before that any more [LSJ 19980105] [LSJ 20110502]
-      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card }); if(live && a.att && a.att.by===by && !a.att.name && f.what==='intercept'){ a.att.name=f.name||null; a.att.cid=f.cid||null; } return st;       // a bot that has shouted may give its blocker a card before the line that names it: the card's line is then the one that does
+      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card, via:f.via }); if(live && a.att && a.att.by===by && !a.att.name && f.what==='intercept'){ a.att.name=f.name||null; a.att.cid=f.cid||null; } return st;       // a bot that has shouted may give its blocker a card before the line that names it: the card's line is then the one that does
       case 'play': if(!live) st.lead={ by, name:f.name||null, card:f.card };                     // a play right before an announcement is what the action was made with (1.2.1)
         if(live && mine && a.step!=='fight') a.hush={}; if(a) a.log.push({ by, what:'play', name:f.name, cid:f.cid||null, card:f.card, lvl:f.lvl }); return st;                    // one played after the resolution is still part of the action [advanced:2.3.1]
       case 'attempt': {

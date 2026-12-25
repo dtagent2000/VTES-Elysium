@@ -5282,7 +5282,7 @@ const RULES=(function(){
     [/^(.+?) recruits (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?\.$/, m=>({ k:'act', kind:'recruit', name:m[1], card:m[2], lvl:m[3]||null })],   // a bot writes 'recruits Some Ally [].' for an ally that needs no Discipline
     [/^(.+?) plays (.+?)(?: \[([A-Za-z+\]\[ ]+)\])? \u2014 (\d+) blood onto an uncontrolled vampire\.$/, m=>({ k:'act', kind:'cardU', name:m[1], card:m[2], lvl:m[3]||null })],
     // stealth and intercept in words (the counters hold the numbers)
-    [/^(.+?) (?:plays|burns|locks) (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?(?: \([^()]*\))?: \+(\d+) (stealth|intercept)\.$/, m=>({ k:'boost', name:m[1], card:/^\d+ (?:blood|life|pool)\b/.test(m[2]) ? null : m[2], lvl:m[3]||null, n:+m[4], what:m[5] })],
+    [/^(.+?) (?:plays|burns|locks) (.+?)(?: \[([A-Za-z+\]\[ ]*)\])?(?: \(([^()]*)\))?: \+(\d+) (stealth|intercept)\.$/, m=>{ const pays=/^\d+ (?:blood|life|pool)\b/.test(m[2]), o={ k:'boost', name:m[1], card:pays ? null : m[2], lvl:m[3]||null, n:+m[5], what:m[6] }; if(pays && m[4]) o.via=m[4]; return o; }],      // via: 'burns 1 blood (CARD)', the card in play whose use it is
     // combat
     [/^(.+?) (?:locks and )?is the acting minion this combat \((.+?)\)\./, m=>({ k:'first', name:m[1], card:m[2] })],
     [/^Combat: (\d+) vs (\d+) damage dealt\.$/, m=>({ k:'fightOver', a:+m[1], b:+m[2] })],
@@ -5493,7 +5493,7 @@ const RULES=(function(){
       case 'reduce': if(live && a.kind==='bleed'){ a.amt=f.total!=null ? f.total : Math.max(0, a.amt-f.n); note({ what:'reduce', n:f.n, name:f.name, card:f.card }); } return st;
       case 'bounce': note({ what:'bounce', to:f.to, name:f.name }); return st;                    // the re-announce that follows moves the target
       case 'fizzle': if(live && mine){ a.amt=0; a.nil=f.card||'zero'; a.att=null; if(a.step!=='fight') a.step='open'; } return st;             // the bleed is not successful, the action is, as soon as its player says so: nothing can be played before that any more [LSJ 19980105] [LSJ 20110502]
-      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card }); if(live && a.att && a.att.by===by && !a.att.name && f.what==='intercept'){ a.att.name=f.name||null; a.att.cid=f.cid||null; } return st;       // a bot that has shouted may give its blocker a card before the line that names it: the card's line is then the one that does
+      case 'boost': note({ what:f.what, n:f.n, name:f.name, card:f.card, via:f.via }); if(live && a.att && a.att.by===by && !a.att.name && f.what==='intercept'){ a.att.name=f.name||null; a.att.cid=f.cid||null; } return st;       // a bot that has shouted may give its blocker a card before the line that names it: the card's line is then the one that does
       case 'play': if(!live) st.lead={ by, name:f.name||null, card:f.card };                     // a play right before an announcement is what the action was made with (1.2.1)
         if(live && mine && a.step!=='fight') a.hush={}; if(a) a.log.push({ by, what:'play', name:f.name, cid:f.cid||null, card:f.card, lvl:f.lvl }); return st;                    // one played after the resolution is still part of the action [advanced:2.3.1]
       case 'attempt': {
@@ -10022,9 +10022,9 @@ function playWhen(F, md, c, now){                                               
 }
 function playLate(F, md, p, q){ return !!_useF.lib && playHelp() && RULES.inplay[q||'playLate']({ lib:_useF.lib }, { name:F.name, types:F.types, text:F.text }, { as:p, at:(md && md.at)||[] }); }          // 'Only usable when this anarch diablerizes a vampire': the card file has its moment behind the resolution. q: 'playAwaits', is it aimed at the one who attempts to block?
 function playThen(now){                                                            // the table as RULES.amiss reads it, the same for every card and every minion
-  const a=now.a, me=stgMe(), T=stgT(), Q=a && a.step==='attempt' ? RULES.ask(stgS(), T, { mode:avr.mode, a:avr.a|0, b:avr.b|0 }) : null, L=a ? (a.log||[]) : [], P=L.filter(x=>x.what==='play' && x.card!==a.card);
+  const a=now.a, me=stgMe(), T=stgT(), Q=a && a.step==='attempt' ? RULES.ask(stgS(), T, { mode:avr.mode, a:avr.a|0, b:avr.b|0 }) : null, L=a ? (a.log||[]) : [], P=L.filter(x=>x.what==='play' && x.card!==a.card), early=n=>{ const F=n && _useF.lib && playFace(n), e=F && _useF.lib.find(F.text, F.name); return !!e && e.lines.some(l=>l.on==='use' && [].concat(l.when||[]).indexOf('announce')>=0); };      // early: what a card in play gives as the action is announced leaves that moment open for the next one
   return { me, T, a, pool:a && a.tg && a.tg[0] ? stgPool(a.tg[0]) : 0, late:now.late, fight:now.fight, begun:stgBegun(a), need:Q ? Q.what : null, acting:playSeen(a), blocker:playSeen(a && (a.att||a.blocker)), edge:!!state.edge, purse:state.pool|0, turn:net.turnNo||state.turn||1, plays:stg.plays||[],
-    regular:L.some(x=>/^(?:stealth|intercept|reduce|bounce)$/.test(x.what)) || P.some(x=>!stgMoment(x).announced), limited:!!a && a.kind==='bleed' && stgBlNow(a).limited===true };
+    regular:L.some(x=>/^(?:stealth|intercept|reduce|bounce)$/.test(x.what) && !early(x.via||x.card)) || P.some(x=>!stgMoment(x).announced), limited:!!a && a.kind==='bleed' && stgBlNow(a).limited===true };
 }
 function playSeen(x){ const c=x && stgCard(x.by, x.cid, x.name); return c && c.name && !c.faceDown ? playMinion(c, x.by) : null; }                     // a minion the action names ({ by, cid, name }), if it can be seen: a bot's board may still show it face down
 function stgMoment(x){ const i=x.card && cardInfo && cardInfo.get(norm(x.card)); return i && i.text ? RULES.moment(i.text, stgModeOf(x.card, x.lvl)) : {}; }   // the moment of a card that has been played, at the level its line names
@@ -23359,7 +23359,7 @@ async function stgAskX(a, F, md, D, w){                                         
   _undoHold++; try{ if(r.x){ stgBloodBy(w, -r.x, esc(F.name)); stgNote('\u2212'+r.x+' blood: '+F.name, true); } stgFightCard(n, F, md, Object.assign({}, D, { x:r.x })); } finally { _undoHold--; } stgKick();
 }
 function stgXFit(m){                                                              // the least X that stops what is still open of the damage my combatant takes: 'prevent 1+X' of 1 damage is X=0, and a blood more is burned for nothing
-  const a=stgAct(), me=stgMe(), X=a && a.step==='fight' && avr.mode==='combat' ? stgFightSide(a, me) : null; if(!m || !m.prevent && m.prevent!==0 || !m.plusX || !X || !X.me || stgFightStep(a, me)!=='damage') return undefined; const v=cmbSideDamage(avr, X.me); return Math.max(0, (m.soft ? v.openN : m.hard ? v.openG : v.openN+v.openG)-m.prevent);
+  const a=stgAct(), me=stgMe(), X=a && a.step==='fight' && avr.mode==='combat' ? stgFightSide(a, me) : null; if(!m || m.prevent==null || !m.plusX || !X || !X.me) return undefined; const v=cmbSideDamage(avr, X.me); return Math.max(0, (m.soft ? v.openN : m.hard ? v.openG : v.openN+v.openG)-m.prevent);
 }
 function stgStops(m, v, x){                                                       // how much damage this level stops now. v: cmbSideDamage, with what is still open: there is nothing to play it on once all is prevented [advanced:4.5.1]
   if(!(m.soft ? v.openN : m.hard ? v.openG : v.openN+v.openG)) return 0; return m.prevent===99 ? (m.hard ? 0 : Math.max(0, v.openN-(v.env|0)))+v.openG : m.prevent+(m.plusX ? x|0 : 0);   // 'Prevent all damage from the opposing minion's strike': not what comes from elsewhere
@@ -23600,9 +23600,9 @@ function stgMustBtn(m, pri, who){                                               
    block on what they have heard (v2.7.12). stg.with: { cid, turn, L: [{ id, p | md, tg }] } */
 function stgIf(f, g){ const st=stg.st, m=stg.mods, h=_useH; try{ stg.st=RULES.step(stgS(), stgMe(), f, stgT()); _useW=_useH=null; return g(); } finally { stg.st=st; stg.mods=m; _useW=null; _useH=h; } }                                                // the table as it would stand with this said
 function stgWithOf(c){                                                            // -> [{ id, name, label, title, f }]: what could be played as an action of this minion is announced. f: the announcement it goes with
-  const T=stgT(), me=stgMe(), to=T.name[RULES.preyOf(T, me)]; if(!c || stgAct() || !cardInfo || !T.live.some(s=>T.bot[s])) return []; const W=useTable(); if(W.withs && W.withs.k===c.id) return W.withs.L; const out=[], add=x=>{ if(!out.some(y=>y.id===x.id)) out.push(x); };
+  const T=stgT(), me=stgMe(), to=T.name[RULES.preyOf(T, me)]; if(!c || !cardInfo || !T.live.some(s=>T.bot[s])) return []; const W=useTable(); if(W.withs && W.withs.k===c.id) return W.withs.L; const out=[], add=x=>{ if(!out.some(y=>y.id===x.id)) out.push(x); };
   if(useAll().some(u=>[].concat(u.l.when||[]).indexOf('announce')>=0) || (state.zones.hand||[]).some(id=>{ const k=state.cards.get(id); return !!k && /\bas (?:the|this|an?) action is announced\b/.test(String((stgInfo(k)||{}).text||'')); }))
-    [{ kind:'bleed', n:stgBleedOf(c, me), to }, { kind:'hunt' }, { kind:'political' }, { kind:'card', to }, { kind:'card' }].forEach(z=>{ if(!stgIsVamp(c) && /^(?:hunt|political)$/.test(z.kind)) return; const f=Object.assign({ k:'act', name:c.name, cid:c.id }, z); stgIf(f, ()=>{
+    [{ kind:'bleed', n:stgBleedOf(c, me), to }, { kind:'hunt' }, { kind:'political' }, { kind:'card', to }, { kind:'card' }].forEach(z=>{ const f=Object.assign({ k:'act', name:c.name, cid:c.id }, z); stgIf(f, ()=>{
       useFor('announce').forEach(u=>{ if((u.by.length && !u.by.some(b=>!b.why.length)) || [].concat(u.l.fx||[]).some(e=>e.do==='cancel')) return; const g=RULES.inplay.gist(u); add({ id:'u'+useKey(u), name:u.name, label:u.name+(g.does ? ': '+g.does : '')+(g.price ? ' ('+g.price+')' : ''), title:u.txt, f }); });
       stgCan('modifier', M=>M.announced ? 1 : 0).forEach(x=>{ if(x.M.indexOf(c)>=0) add({ id:'h'+x.c.id, name:x.c.name, label:x.c.name, title:String((stgInfo(x.c)||{}).text||'').slice(0, 300), md:x.pick(c) ? null : x.of(c), f }); }); }); });
   W.withs={ k:c.id, L:out }; return out;
@@ -23614,7 +23614,7 @@ async function stgWithAsk(c, x){                                                
   const D={ p:'modifier', who:c, md, x:null, tg:null }, W=stgIf(x.f, ()=>playWant(F, D)), t=W ? await stgIf(x.f, ()=>playAim(k, F, D, W)) : undefined; return t===null ? null : { md, tg:t||null };
 }
 async function stgWithSet(c, id){
-  const on=stgWithOn(c), put=L=>{ stg.with={ cid:c.id, turn:replTurn(), L }; stgKick(); }, x=stgWithOf(c).find(x=>x.id===id); if(on.some(z=>z.id===id)) return put(on.filter(z=>z.id!==id)); if(!x) return; const z=await stgWithAsk(c, x); if(z && !stgAct() && state.cards.get(c.id)===c) put(stgWithOn(c).filter(y=>y.id!==id).concat([Object.assign({ id }, z)]));
+  const on=stgWithOn(c), put=L=>{ stg.with={ cid:c.id, turn:replTurn(), L }; stgKick(); }, x=stgWithOf(c).find(x=>x.id===id); if(on.some(z=>z.id===id)) return put(on.filter(z=>z.id!==id)); if(!x) return; const z=await stgWithAsk(c, x); if(z) put(stgWithOn(c).filter(y=>y.id!==id).concat([Object.assign({ id }, z)]));
 }
 function stgWithBtns(c){
   const L=stgWithOf(c), on=stgWithOn(c), its=x=>on.find(z=>z.id===x.id), S=L.filter(its), whom=x=>{ const z=its(x), t=z && (z.tg||(z.p||{}).aim), k=t && t.cid && stgCard(t.seat, t.cid); return k ? ', '+(k.faceDown ? 'the card you chose' : k.name) : ''; };
@@ -23622,9 +23622,9 @@ function stgWithBtns(c){
 }
 function stgWithMenu(c, e){ const on=stgWithOn(c); showMenu(stgWithOf(c).map(x=>({ label:(on.some(z=>z.id===x.id) ? '\u2713 ' : '')+x.label, title:x.title, noUndo:true, fn:()=>stgWithSet(c, x.id) })), e.clientX, e.clientY); }
 async function stgWithGo(a){                                                      // the action has been announced a moment ago: what was chosen for it goes with it
-  const c=state.cards.get(a.cid), L=stgWithOn(c), live=()=>{ const b=stgAct(); return !!b && b.n===a.n && b.by===stgMe() && b.step==='block'; }, no=n=>toast((n||'That card')+': not with this action.'); if(!L.length) return; stg.with=null;
-  for(const z of L){ if(!live()) return; const key=z.id.slice(1); if(z.id[0]==='u'){ const u=useFor('announce').find(x=>useKey(x)===key); if(u) await useGo(u, z.p); else no((useFind(key)||{}).name); }
-    else { const k=state.cards.get(key); if(!k || k.zone!=='hand') continue; if(stgCan('modifier', M=>M.announced ? 1 : 0).some(x=>x.c===k)) await playCard(k, { actor:c, md:z.md, tg:z.tg ? { seat:z.tg.seat, cid:z.tg.cid||null, name:z.tg.name||(stgCard(z.tg.seat, z.tg.cid)||{}).name||null } : undefined }); else no(k.name); } }
+  const c=state.cards.get(a.cid), L=stgWithOn(c), no=n=>toast((n||'That card')+': not with this action.'); stg.with=null;
+  for(const z of L){ const key=z.id.slice(1); if(z.id[0]==='u'){ const u=useFor('announce').find(x=>useKey(x)===key); if(u) await useGo(u, z.p); else no((useFind(key)||{}).name); }
+    else { const k=state.cards.get(key); if(!k) continue; if(stgCan('modifier', M=>M.announced ? 1 : 0).some(x=>x.c===k)) await playCard(k, { actor:c, md:z.md, tg:z.tg ? { seat:z.tg.seat, cid:z.tg.cid||null, name:z.tg.name||(stgCard(z.tg.seat, z.tg.cid)||{}).name||null } : undefined }); else no(k.name); } }
 }
 function stgActs(c, P){                                                           // the actions of the selected minion, with the numbers it would act with
   const T=stgT(), me=stgMe(), v=stgIsVamp(c), must=P.must.some(m=>m.c===c), others=P.must.length && !must, bl=stgBleedOf(c, me), prey=RULES.preyOf(T, me), B=[];
@@ -23810,14 +23810,15 @@ function stgOwnIn(a, me){ const x=!a ? null : a.by===me ? a : (a.att||a.blocker|
 function stgBefore(a, me){ return !a || a.step!=='fight' || stgBegun(a) ? [] : stgCan(a.by===me ? 'modifier' : 'reaction', M=>M.blocked && M.blocked!=='after' ? 1 : 0); }   // the cards of mine for this moment: 'if this vampire is blocked, before block resolution'. While I hold one for my own minion, my screen does not open the combat by itself
 /* What I can play behind an action of a bot, and at no other moment ('Only usable by a locked vampire who has blocked, after block resolution'): while it is on offer the page holds the table in my name, as a player does by hand with 'Hold on', and lets it go when I have played or said that there is nothing more. The bot was in its
    next phase a second and a half after the combat, before anybody could have read the button (v2.7.12). Somebody else who holds the table holds it for me as well */
-function stgWindowOf(a){ const me=stgMe(), h=stg.kept; if(h && h.L && a && a.n===h.n && a.step==='fight' && a.by!==me && !h.L[h.L.length-1].mode && !!stgT().bot[a.by] && !net.spect) return 1; return !a || a.step!=='over' || a.loose || !me || a.by===me || !stgT().bot[a.by] || net.spect || !hx('on') ? 0 : stgBehind(a, me).length+(stgLate(a) || stgShut(a) || stgTurn()===me ? 0 : useFor('after').length); }
+function stgWindowOf(a){ const me=stgMe(), h=stg.kept; if(h && h.L && a.by!==me && !h.L[h.L.length-1].mode) return 1; return !a || a.step!=='over' || a.loose || !me || a.by===me || !stgT().bot[a.by] || net.spect || !hx('on') ? 0 : stgBehind(a, me).length+(stgLate(a) || stgShut(a) || stgTurn()===me ? 0 : useFor('after').length); }
 function stgWindowSee(){
   const a=stgS().act, w=stg.win, me=stgMe(); if(_telling) return; if(w){ if(w.seat===me && hotHoldBy.size && a && a.n===w.n && (_ps || stgWindowOf(a))) return; stgWindowShut(); return; }
-  if(!a || (a.step!=='over' && !(stg.kept||{}).L) || stg.noWin===a.n || hotHoldBy.size || !stgWindowOf(a)) return; stg.win={ n:a.n, seat:me }; stgSpeak('Hold on\u2026');
+  if(!a || stg.noWin===a.n || hotHoldBy.size || !stgWindowOf(a)) return; stg.win={ n:a.n, seat:me }; stgSpeak('Hold on\u2026');
 }
 function stgWindowShut(){                                                          // the bots let go at 'Pass'. But when the table has gone on meanwhile (the same action once more behind its block, or the next one, whose line was on its way), the word would be my answer to what it asks now ('No block'): then the hold is let go in words that answer nothing, and where nobody may chat it ends with my answer
   const w=stg.win, me=net.you||state.playerName||'You', a=stgS().act, on=a && a.step!=='over'; if(!w) return; stg.win=null; stg.noWin=on && a.n===w.n ? 0 : w.n;
-  if(w.seat===stgMe() && hotHoldBy.has(me)){ if(!on) stgSpeak('Pass'); else if(net.chat && !net.muted) chatSendLine('Carry on'); else if(!a.order.concat(a.tg).includes(w.seat) && a.step!=='vote') stgSpeak('Pass'); } stgKick();
+  if(w.seat!==stgMe()){ if(hotHoldBy.has(stgName(w.seat))) hotHoldRelease(); }      // somebody else has sat down at this screen
+  else if(hotHoldBy.has(me)){ if(!on) stgSpeak('Pass'); else if(net.chat && !net.muted) chatSendLine('Carry on'); else if(!a.order.concat(a.tg).includes(w.seat)) stgSpeak('Pass'); } stgKick();
 }
 function stgBehind(a, me){ return !a || a.step!=='over' || a.loose || (a.by===me)!==(stgTurn()===me) || stgLate(a) || stgShut(a) ? [] : stgCan(a.by===me ? 'modifier' : 'reaction', M=>M.after || M.blocked==='after' ? 1 : 0); }   // ... and for the one behind the resolution: 'only usable after action resolution', 'after block resolution'
 function stgMayReact(){                                                            // have I a card in my hand that answers a bleed once the blocks are declined -- a bounce, a reduction, a master for that moment -- and somebody who may play it?
@@ -23831,7 +23832,7 @@ function stgStrikeOnWay(o, seat, lab){                                          
   const n=+((/ (\d+)$/.exec(lab)||[])[1]||0), h=stg.struck && stg.struck[seat]; if(!n || !h || Date.now()-h.at>1600 || (avr[o]|0) || (avr['g'+o]|0) || cmbDodged(avr, o==='a' ? 'b' : 'a')) return false; return !/^Steal/.test(lab);
 }
 function stgFightGone(){                                                           // whoever fights mine has been ousted, and the minion went with them: the combat is at its end, wherever it stood
-  const a=stgAct(), me=stgMe(); if(_telling || !a || a.step!=='fight' || avr.mode!=='combat' || ((avr.ph|0)>=6 && avr.pr!=='continue')) return; const X=stgFightSide(a, me); if(X.me && (stgOut(X[X.me==='a' ? 'b' : 'a'].seat) || (((avr.ph|0)<3 || (avr.ph|0)>=5) && !(stg.kept||{}).L && stgFell(a)))){ const p=avr.ph|0; if(p<3 && stgFell(a)) stgFellEnds(a); else cmbSet({ ph:6, pr:'end' }); }                      // before the strikes of a round there is nothing in it whose end anybody could use
+  const a=stgAct(), me=stgMe(); if(_telling || !a || avr.mode!=='combat' || ((avr.ph|0)>=6 && avr.pr!=='continue')) return; const X=stgFightSide(a, me); if(X.me && (stgOut(X[X.me==='a' ? 'b' : 'a'].seat) || (((avr.ph|0)<3 || (avr.ph|0)>=5) && !(stg.kept||{}).L && stgFell(a)))){ const p=avr.ph|0; if(p<3 && stgFell(a)) stgFellEnds(a); else cmbSet({ ph:6, pr:'end' }); }                      // before the strikes of a round there is nothing in it whose end anybody could use
 }
 function stgFell(a){                                                               // 'if one or both of the combatants are no longer ready .. then the round and the combat end immediately. This is true at any point during combat' [rulebook:resolve-strike]: not only by damage, a card may have sent one to torpor or burned it (Disarm)
   const X=a && a.step==='fight' ? stgFightSide(a, stgMe()) : null; return X ? [X.a, X.b].find(x=>!!x.c && /^(?:torpor|ash|burned)$/.test(x.c.zone))||null : null;
