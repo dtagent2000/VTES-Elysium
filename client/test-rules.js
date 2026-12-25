@@ -400,6 +400,7 @@ console.log('\nAnswers in chat, and what lies around an action');
 test('chat that is an answer, and only the whole message', () => {
   eq([R.hear('No votes from me.'), R.hear(' abstain '), R.hear('no block'), R.hear('It resolves.'), R.hear('Block!')], [{ k:'abstain' }, { k:'abstain' }, { k:'say', p:'No block' }, { k:'say', p:'It resolves' }, { k:'say', p:'Block!' }]);
   eq([R.hear('no block from me unless you bleed for 5'), R.hear('pass the salt'), R.hear('')], [null, null, null]);
+  eq([R.hear('no block. Any bleed modifiers? I may still react to the total \u2014 say "no" or "it resolves" when you are done (no clock \u2014 I wait for you)'), R.hear('Trainbot: no block. Any bleed modifiers? I may still react.')], [{ k:'say', p:'No block' }, { k:'say', p:'No block' }], 'v1.9.0: a bot that holds a bounce back says it nowhere else');
 });
 test('a bot that says it has no votes has voted', () => {
   const B = { live:[1,2,3], name:{ 1:'Ann', 2:'Bob', 3:'Cid' }, bot:{ 2:true, 3:true } }; let st = play(B, [[1,'Nana calls a political action.'],[2, say('No block')],[3, say('No block')],[1,'Referendum terms \u2014 X: no pool changes.']]);
