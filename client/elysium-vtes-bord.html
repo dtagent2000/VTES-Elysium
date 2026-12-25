@@ -15731,6 +15731,7 @@ async function passNow(){
       else { const H=net.hot; await camPan(camDir(mySeat(), nxt, camSeats()), CAM_SWEEP_MS, ()=>{ if(net.hot===H) setActivePlayer(nxt, {quiet:true}); }); if(net.hot!==H) return; }   // v2.6.180: the camera pans to the next player's table (at once where camBlocked says no). v2.7.3: and the table can be left while it does
     }
     if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }          // v2.6.180: the new turn's mat glows at once
+    if(!gone && typeof hotBridge!=='undefined') try{ hotBridge.began(nxt); }catch(_e){ dbg('hotBridge.began', _e); }
     resetTurnTracking(); const _nn=esc((net.roster.find(q=>q.seat===nxt)||{}).name||('Seat '+nxt)); if(gone) stgKick(); else startYourTurn();
     log('<span class="sysline">'+(!gone ? '\u25b6 '+turnLabel()+' \u2014 '+_nn+'.' : stgEnded() ? 'The game is over.' : _nn+' is out of the game. Pass lets the bots play on.')+'</span>');
   }
@@ -18679,11 +18680,11 @@ async function hotSpawnBots(botSeats, players, boardMode){
     if(_firstHuman>1){
       try{ await hotRunBotTurns(0, _firstHuman, {skipCounterFor:1}); }catch(_e){}
       if(!left()) hotFirstHumanTurn(_firstHuman);
-    }
+    } else hotBridge.began(_firstHuman);
   }catch(e){ hotSpawning=false; try{ await uiAlert('Bot spawn failed: '+(e&&e.message||e)+'. The table works without them \u2014 the \ud83e\udd16 seats just will not act.','Bot spawn failed'); }catch(_e){} }
 }
 function hotFirstHumanTurn(seat){                              // the opening sweep's handover: the first human's turn begins with the usual cue
-  hotSweep=null; net.turnSeat=seat; hotTurnTallyClear(); tallyStaleClose('turn'); advanceTurnCounter(seat); if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }   // cli-2.6.164 (the review): it starts clean, as every later turn does (the sweep's last bot could leave a tally behind)
+  hotSweep=null; net.turnSeat=seat; try{ hotBridge.began(seat); }catch(_e){ dbg('hotBridge.began', _e); } hotTurnTallyClear(); tallyStaleClose('turn'); advanceTurnCounter(seat); if(net.view==='ov'){ try{ renderL3(); }catch(_e){} }   // cli-2.6.164 (the review): it starts clean, as every later turn does (the sweep's last bot could leave a tally behind)
   resetTurnTracking(); startYourTurn();
   log('<span class="sysline">\u25b6 '+turnLabel()+' \u2014 '+esc((net.roster.find(q=>q.seat===seat)||{}).name||('Seat '+seat))+'.</span>');
 }
@@ -20358,6 +20359,7 @@ const hotBridge = {
     return true;
   },
   turn(seat){ Object.keys(this.seats).forEach(k => this.toBot(+k, { t: 'turn', seat })); },
+  began(seat){ if(seat>0 && !this.seats[seat]) Object.keys(this.seats).forEach(k => this.toBot(+k, { t: 'turn', seat })); },      // v2.7.9: a player's turn begins, and the bots hear it as the server tells them of every turn. They were told of their own turns alone, so for the whole of a player's turn each of them took it for the last bot's: what a card of theirs does in that player's unlock phase never came
 };
 // load-time init -- and the hotseat fragment's ");"-tail fingerprint (split_client.py line 88) stays true:
 hotBridge.reset([]);

@@ -13782,6 +13782,11 @@ testA('v2.7.9 Spying Mission [OBF]: my bleed is unsuccessful and burns no pool. 
   eq([S.act().step, S.act().amt, t.btns().map(x => x.label).join('/')].join(), 'open,0,It resolves', t.plain()); const M = await t.sinceA(() => t.press('It resolves')); await t.tick(20); eq([S.act(), A.state.edge].join(), ',false', M.join(' | ')); assert(!M.some(x => /adds \+0|Edge/.test(x)), M.join(' | ')); t.end();
 });
 
+testA('v2.7.9 at one screen the bots hear when a player\u2019s turn begins, as they do from the server: each of them once, after the bots before that player have had theirs (they took the whole of it for the last bot\u2019s turn, and what a card of theirs does in a player\u2019s unlock phase never came)', async () => {
+  const C = makeClock(), A = loadClient(CLIENT, { clock: C }), turns = [], told = [], HB = A.hotBridge; A.uiDialog = () => Promise.resolve(false); A.uiConfirm = () => Promise.resolve(false); A.toast = () => {}; A.conv.tournament = true; fakes202(A, turns)(); HB.toBot = (s, m) => { if (m.t === 'turn') told.push(s + ' hears ' + m.seat); };
+  A.pass(); await C.run(3000); HB.onPass(2); await C.run(3000); eq([turns.join(), told.join()].join(' | '), '2,3 | ', 'a bot has it'); HB.onPass(3); await C.run(3000); eq([A.net.turnSeat, turns.join(), told.join()].join(' | '), '1 | 2,3 | 2 hears 1,3 hears 1'); A.pass(); await C.run(3000); HB.onPass(2); await C.run(3000); HB.onPass(3); await C.run(3000); eq(told.length, 4, 'and once in the next round'); A.leaveHotseat();
+});
+
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was
   for (const [name, fn] of asyncTests){
