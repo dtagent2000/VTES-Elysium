@@ -12017,10 +12017,14 @@ function applyUndoEntry(s){   // handle the non-snapshot undo steps (draw sentin
   }
   return false;
 }
+function undoRead(seat, s){                                             // has that bot read my strike? It goes by the line and resolves it at once, long before its own counters say so. One of this tab says what it waits for; one of another has had the line within a moment
+  const b=stgT().bot[seat] && botPanelSeats().map(r=>botPanelRead(r.bot)).find(x=>x.name===stgName(seat)); return b ? !/^combat step (?:strike|xs)\b/.test(b.waitingFor) : !!stgT().bot[seat] && Date.now()-(s.at||0)>400;
+}
 function undoStuck(s){                                                 // why the last step is not to be taken back, or '' (v2.7.12). In a combat: its counters have moved on from there (a bot resolves the strikes a moment after mine), and a card would come back whose effect stays; or it was played before the combat, in somebody else's action
   const a=stgAct(), j=(s||{}).j, m=(s||{}).m, X=a && a.step==='fight' && avr.mode==='combat' ? stgFightSide(a, stgMe()) : null; if(!s || s.s===undefined) return '';
   if(a && a.by!==stgMe() && (a.step==='fight' || a.step==='vote') && undoEarlier(s, a)) return 'Undo does not reach behind '+(a.step==='fight' ? 'the block: the combat has begun.' : 'the vote.'); if(!X || !X.me || !j) return ''; const on='The combat has gone on from there: nothing of it can be taken back. What is wrong is put right by hand.';
   if(j.hurt && stgT().bot[X[X.me==='a' ? 'b' : 'a'].seat]) return j.hurt.q.done ? on : ''; if(j.wound) return !stgT().bot[X[X.me==='a' ? 'b' : 'a'].seat] && cmbPairKey(avr)+':'+cmbMe()!==j.wound ? on : ''; if(!j.avr || !m || !m.avr) return '';                       // what the page has taken off my minion is mine to put right, beside a bot as well (a vampire that is burned with all its cards): there the combat stands as it is
+  if(j.avr['s'+X.me] && m.avr['s'+X.me]!==j.avr['s'+X.me] && undoRead(X[X.me==='a' ? 'b' : 'a'].seat, s)) return on;
   const moved=AVR_CMB_KEYS.concat(['a','b','ph']).filter(k=>m.avr[k]!==j.avr[k]); return moved.length && (avr.rd!==j.avr.rd || avr.ph!==j.avr.ph || moved.some(k=>avr[k]!==j.avr[k])) ? on : '';
 }
 function undoLive(s){ const a=stgAct(); return !!(a && a.step==='fight' && avr.mode==='combat' && s.m && s.m.n===a.n); }
@@ -22182,7 +22186,7 @@ function stgWorth(F, md, now){                                                  
 }
 function stgBest(L){ if(avr.mode!=='combat' || !L.length) return L[L.length-1]||null; const g=stgFightStep(stgAct(), stgMe()), n=L.map(m=>stgDoes(m, g)), top=Math.max(...n); return L[n.lastIndexOf(top)]; }   // of the levels a minion can play: the last one that is for the step on show, else the last one
 function stgHandFor(types, c, key){                                               // [{ c, mode, n }] -- the cards in hand of these types whose mode gives `key` and that minion c may play now, by the rules and at the price of the table as it stands (the sheet asks the same: RULES.misses, playBill, playWhen); the best level of each, dearest effect first
-  if(!c || !cardInfo) return []; const p=types.indexOf('Combat')>=0 ? 'combat' : types.indexOf('Reaction')>=0 ? 'reaction' : 'modifier', A=p==='combat' ? null : stgS().act, m=Object.assign(playMinion(c), { acting:!!A && A.by===stgMe() && A.cid===c.id }, stgAwake(c) ? { locked:false } : {}), K=p==='reaction' ? stgTermsOn(c) : null, now=playNow(), out=[], seen={}; if(K && K.reactWhy) return [];
+  if(!c || !cardInfo || handHid()) return []; const p=types.indexOf('Combat')>=0 ? 'combat' : types.indexOf('Reaction')>=0 ? 'reaction' : 'modifier', A=p==='combat' ? null : stgS().act, m=Object.assign(playMinion(c), { acting:!!A && A.by===stgMe() && A.cid===c.id }, stgAwake(c) ? { locked:false } : {}), K=p==='reaction' ? stgTermsOn(c) : null, now=playNow(), out=[], seen={}; if(K && K.reactWhy) return [];
   (state.zones.hand||[]).forEach(id=>{ const k=state.cards.get(id), F=k && playFace(k.name), i=F && stgInfo(k); if(!F || seen[k.name] || !types.some(t=>F.types.includes(t)) || RULES.playedBefore(A, c, k.name)) return;
     const V=x=>typeof key==='function' ? key(x, i) : x[key], own=x=>{ const P=RULES.players(F.text, p, x); return !(p==='modifier' && P.other==='only') && !(p==='combat' && P.out==='only'); };   // a level that is for another minion than this one is not hers, the one beside it is
     const M=RULES.usable(F.text, p, F.types).map(x=>playMd(F, x, c)).filter(x=>!x.reflex && V(x) && own(x) && (p!=='combat' || stgFits(x)) && !(x.after && A && A.step!=='over') && !(K && stgIdle(F, x, K)) && !playWhen(F, x, c, now).length && !useSure(useStops(F, x, c, p)).length && (S=>!RULES.misses(F, S.m, p, x, { blood:playBill(F, p, x, c, null, { m, seen:S }).blood }).length)(useSeen(F, x, c, m, p))); if(!M.length) return;   // a level for after the action waits for it
@@ -23561,7 +23565,7 @@ function stgGuide(){
   if(!hx('guide') || (_passBusy && stgTurn()===me)) return null; { const E=stgEnded();   // a pass that has not landed yet (the bots' round, the camera on its way home) begins no turn
      if(E) return { ph:'Game over', line:E, B:[{ do:'results', label:'Results', pri:true }] }; }
   const broke=me && state.cards.size>0 && (state.pool|0)<=0 && !stgOut(me), first=broke ? stgPreyFirst(me) : 0;   // whoever's turn it is: at 0 pool a Methuselah is ousted at once [rulebook:ousting-a-methuselah]
-  if(broke && !first){ const F=stg.fall, n=F && F.seat===me && F.live ? Math.max(1, Math.ceil((F.until-Date.now())/1000)) : 0, S=stgSaves();
+  if(broke && !first){ const F=stg.fall, n=F && F.seat===me && F.live ? Math.max(1, Math.ceil((F.until-Date.now())/1000)) : 0, S=handHid() ? [] : stgSaves();
     return { ph:'Ousted', line:'You have no pool left'+(n ? ': out of the game in <b>'+n+'</b> second'+(n===1 ? '' : 's') : '')+'.', B:S.map((c,i)=>({ do:'play', arg:c.id, label:c.name, crd:true, pri:!i })).concat([{ do:'oust', label:'Leave the game', pri:!S.length }], n ? [{ do:'stay', label:'Not yet', txt:true, title:'Somebody can still keep you in the game: then you say yourself when you are out' }] : []) }; }
   const away=me && stgOut(me) && stgLies() ? [{ do:'away', label:'Put the cards away', title:'Your cards go back into the crypt and the library' }] : [];
   if(me && localTable){                                                             // a hotseat: whoever has to act sits down
@@ -23634,7 +23638,8 @@ function stgOustNow(){                                                          
   state.edge=false; updateEdge(); removeEdgeToken(); endYourTurn(); if(state.phase>=0) setPhase(-1); sfxFinalDeath(); log('<b>'+esc(stgMyName())+'</b> has no pool left and is <b>ousted</b>!'); const six=oustTold(0); if(stgMyTable()) stg.fell=Object.assign({}, stg.fell, { [me]:{ six:netGame() ? due : six } }); if(localTable) hotPushBoardNow(); else pushSoon(); stgKick();
 }
 function stgRisen(me){                                                             // my pool is back (Undo, or a hand on the counter): so am I, and what the oust has given goes back with it
-  const F=stg.fell[me], q=rosterMe(); stg.fell=Object.assign({}, stg.fell); delete stg.fell[me]; if(!q || !q.out) return; if(netGame()) mpSend({ t:'hostUnoust', seat:me }); else unoustHot(); if(!F.six) return;
+  const F=stg.fell[me], q=rosterMe(); stg.fell=Object.assign({}, stg.fell); delete stg.fell[me]; if(state.phase>=0 && stgTurn() && stgTurn()!==me) setPhase(-1, { restore:true }); if(!q || !q.out) return;                      // the board that comes back is of my turn, and somebody else's may have come meanwhile: my next one begins at its beginning
+  if(netGame()) mpSend({ t:'hostUnoust', seat:me }); else unoustHot(); if(!F.six) return;
   const n=stgPool(F.six)-6; if(n>0 && useSetPool(F.six, n)) return; log('The 6 pool that <b>'+esc(stgName(F.six))+'</b> has had for it '+(n>0 ? 'goes' : 'is spent, and goes')+' back by hand.');
 }
 function stgLies(){ return ['ready','torpor','uncontrolled','hand','ash','burned'].some(z=>(state.zones[z]||[]).some(id=>{ const c=state.cards.get(id); return c && !c.controller; })); }   // I am out, and my cards still lie here
@@ -23765,7 +23770,7 @@ function stgHandBtns(L, actor, fmt){ stg.hand=stg.hand||{}; if(handHid()) return
 /* The buttons above ask for a number of one minion. These ask for a moment, of everybody: playCands says who may play the card, playWhen
    whether now is the time, and f(moment, level, minion, card) what it is worth here (0: it is for something else). */
 function stgCan(p, f){ if(stgOut(stgMe())) return [];                                                             // -> [{ c, mode, n, M:[the minions that may play it] }], the dearest effect first, each card once
-  const now=playNow(), out=[], seen={}; if(net.spect || !cardInfo) return out; (state.zones.hand||[]).forEach(id=>{ const k=state.cards.get(id), F=k && playFace(k.name); if(!F || seen[k.name] || RULES.part(F.types, now)!==p) return; seen[k.name]=1; const R=[];
+  const now=playNow(), out=[], seen={}; if(net.spect || !cardInfo || handHid()) return out; (state.zones.hand||[]).forEach(id=>{ const k=state.cards.get(id), F=k && playFace(k.name); if(!F || seen[k.name] || RULES.part(F.types, now)!==p) return; seen[k.name]=1; const R=[];
     playCands(F, p, now).forEach(x=>{ const V=x.L ? x.L.filter(l=>!l.off.length && !l.late.length).map(l=>l.md) : x.why.some(w=>w!=='is locked' || !stgAwake(x.c)) ? [] : RULES.usable(F.text, p).filter(md=>RULES.mayUse(md, x.m) && !playWhen(F, md, x.c, now).length); V.forEach(md=>{ const n=+f(RULES.moment(F.text, md), md, x.c, F)||0; if(n>0 && !stgNoOne(F, md, x.c, p)) R.push({ m:x.c, mode:md, n }); }); });
     if(!R.length) return; const n=Math.max(...R.map(r=>r.n)), B=R.filter(r=>r.n===n); out.push({ c:k, mode:B[B.length-1].mode, n, M:[...new Set(B.map(r=>r.m))], of:m=>(B.filter(r=>r.m===m).pop()||B[B.length-1]).mode, pick:m=>stgEven(F, m ? R.filter(r=>r.m===m) : R) }); });
   return out.sort((a,b)=>b.n-a.n);
@@ -24218,6 +24223,7 @@ function oneHere(){ return !net.spect && (!localTable || (net.roster||[]).filter
 /* a screen that others see: a hand lies with its backs up until its player reaches for it, and again as soon as they let go. Nothing switches that on or off: handCover works it out wherever a hand is laid, raised or sunk, or the panel opens or closes */
 function handShared(){ return localTable && !net.spect && !oneHere(); }
 function handOut(){ return board.classList.contains('l4rim') ? rimIsUp('hand') : board.classList.contains('l2dockopen'); }   // does its player hold it up? At the edge: raised, or pinned; else: the panel is open
+/* A hand that lies covered offers nothing, and nothing is held back for it: neither a window of the bots (stgWindowOf) nor the end of a round (stgKeepEnd) waits for a card that the Stage may not name (stgHandFor, stgCan; v2.7.12) */
 function handHid(){ return handShared() && tbl.hid===stgMe(); }                    // v2.7.4: ... and has nobody reached for it since its player sat down? Until then the Stage names no card of it, and a phone shows it to nobody: the last player is still looking
 function handCover(){ const out=handOut(), on=handShared() && !out; board.classList.toggle('handveil', on); if(out && tbl.hid && !PHN.on) handSeen(); if(on) viewLet(true); handTipShow(); }
 function handSeen(){ tbl.hid=0; logOwn(); stgKick(); phKick(); }                     // v2.7.4: its player has reached for it: the Stage may name its cards, and the lines that are theirs alone are there again. phKick: the Stage passes a repaint on only when it says something new itself
