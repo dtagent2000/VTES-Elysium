@@ -18101,6 +18101,17 @@ async function connectWithRetry(client, tries = 30){
         ok(X[2].some(t => / \u2014 dodged, 0 dealt\.$/.test(t)), '196d ...and what became of my strike is still said where it is news (got ' + JSON.stringify(X[2]) + ')'); }
     }
 
+    /* 197) v0.7.6 -- what the first review of the round led to, the parts the card bench cannot see (tests/v5-cases-moments.js and tests/event-cases.js have the rest): (a) 'no more action modifiers on this
+          action' ends with that action, though nobody asks for one in the next */
+    {
+      console.log('\n[197] v0.7.6 -- what is kept past its time');
+      const mk = o => { const u = new Bot(Object.assign({ server: 'ws://127.0.0.1:1', room: 'x', pass: 'x', name: 'Viktor', persona: 'expert', deckName: 'malkavian', paceMs: 0, askSecs: 0.05, log: () => {} }, o || {}));
+        u.seat = 2; u.turnSeat = 2; u.started = true; u.caps.tally = true; u.push = () => {}; u.say = () => {}; u.note = () => {}; u.chat = () => {}; u.sent = []; u.send = m => u.sent.push(m); u._emit = () => {}; return u; };
+      // a) the ban of an earlier action, asked again only when the next one is over (Freak Drive)
+      { const u = mk(), v = { id: 'v1', name: 'Sully', kind: 'crypt', zone: 'ready', blood: 5 }; u.board = [v]; u._acting = true; const a1 = u._actingVamp = { v, n: 1 }; u._modsShut = { av: a1, card: 'Approximation of Loyalty' }; const X = [u._modsOver()]; u._actingVamp = null; X.push(u._modsOver()); u._actingVamp = { v, n: 1 }; u._announceTallyA(0); u._actingVamp = null; X.push(u._modsOver());
+        ok(X.join() === 'true,true,false', "197a 'no more action modifiers can be played on this action': in that action, and after its resolution [LSJ 19981028], not after the next one, in which none was asked for (got " + X.join() + ')'); }
+    }
+
     console.log('\n' + passN + '/' + failN + (failN ? ' — FAIL' : ' — all green'));
     shutdown(failN ? 1 : 0);
   } catch(err){
