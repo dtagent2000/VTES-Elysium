@@ -85,7 +85,7 @@ function windowFor(fam, e, mo){
 function vampireFor(e, mo){
   const r = e.req || {}, want = { exact: true, noText: true };
   const own = new Set(String(mo.at || '').toLowerCase().split('+').filter(Boolean));
-  const others = [...new Set((e.modes || []).filter(m2 => m2 !== mo && m2.at).flatMap(m2 => String(m2.at).toLowerCase().split('+')))].filter(x => !own.has(x));
+  const others = [...new Set((e.modes || []).filter(m2 => m2 !== mo && m2.at && !(m2.fx || {}).cuts).flatMap(m2 => String(m2.at).toLowerCase().split('+')))].filter(x => !own.has(x));
   if(others.length) want.without = others;   // the mode alone: a vampire with another mode's discipline would play that mode when it is worth more (Skullduggery's [pre] beside its [obf])
   const cost = costOf(e, mo);
   if(r.words) want.words = r.words;
