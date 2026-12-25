@@ -6477,10 +6477,10 @@ class Bot {
     return true;
   }
   async _maybePostBlockUnlock(blocker, act, key){   // N1: Cats' Guidance -- after block resolution, a LOCKED blocker with a postBlock unlock refreshes the wall
-    const live = () => key === undefined || this._v5ActKey() === key;   // v0.7.6 (the simulation of the round): 'after block resolution' is over when the next action is announced, or the turn. The card comes at the short beat, ahead of the acting seat's next one; too late, it stays in the hand
+    const live = () => (key === undefined || this._v5ActKey() === key) && blocker.locked && blocker.zone === 'ready' && !this.out;   // v0.7.6 (the simulation of the round): 'after block resolution' is over when the next action is announced, or the turn. The card comes at the short beat, ahead of the acting seat's next one; too late, it stays in the hand
     if(this._v5QueueOn() && !(await this._v5QueueWait())) return;   // V5C: 'once all combats are over', Hedonism's queued one included [ANK 20250613]
     { const bl = this._blockedLockVamp; if(bl && blocker && bl.id === blocker.id){ this._blockedLockVamp = null; return; } }   // v0.6.241: an action Mirror Walk [THA] ended before block resolution has no 'after block resolution' (Cats' Guidance [ani] stays in hand)
-    if(!blocker || !blocker.locked || blocker.zone !== 'ready' || this.out || !live()) return;
+    if(!blocker || !live()) return;
     const un = this._bestUnlockReactFor(blocker, 'postBlock', act || { kind: null });   // v0.6.233 (the egress review, finding 7): a play, so the action it followed (its kind, read at the verdict) -- never _dirOk's no-action estimate
     if(!un || !(await this._playUnlockReact(blocker, un, live, 'fx'))) return;
     this.note('Trainbot: ' + blocker.name + ' unlocks (' + un.name + ') \u2014 the wall refreshes.');
