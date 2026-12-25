@@ -123,7 +123,12 @@ jobs:
         run: |
           if [ ! -f ../bot/test-lines.js ]; then echo "the bots at the root do not read it yet"; exit 0; fi
           T=$(mktemp -d); cp -r ../bot "$T/bot"; cp elysium-rules.js elysium-vtes-bord.html elysium-server.js ELYSIUM-PROTOCOL.md "$T/bot/"; cd "$T/bot"
-          node test-lines.js; node test-v5-cards.js; node test-play-event.js --no-wire
+          curl -fsSL --retry 3 -o vtes-v5.json https://static.krcg.org/data/v5/vtes.json
+          curl -fsSL --retry 3 -o expansions.json https://static.krcg.org/data/v5/expansions.json
+          node krcg-v5.js
+          node test-lines.js
+          node test-v5-cards.js
+          node test-play-event.js --no-wire
       - name: Section 12 canary
         if: ${{ !cancelled() }}
         run: node test-bot-canary.js

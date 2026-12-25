@@ -81,11 +81,9 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
 - **Mutant isolation** — `python3 tools/mutants/mutate-v0_6_198.py /tmp/mut`: every mutant of a new rule must FAIL at least one
   assertion, not hang (race any await a mutant could leave pending against a short sleep).
 - **The arena** — `node elysium-bot-arena.js --matches N --bots K --personas expert,… --decks hacking,sewer,… --start-pool 30
-  --match-timeout 600 --trace ./serie-x [--seed N] [--fixed-seats] [--knob k=v] [--knob SEAT:k=v]`. Seating is random per match by
-  default (`--seed` repeats, `--fixed-seats` = deck order). Decks: hacking (the tournament benchmark), sewer, malkavian, tremere,
-  nosferatu, ventrue. `--knob` is whitelisted (`WL`; another name is ignored with a warning; not `aggression` / `blockShy`). Timer-bound (~2.5 % of a core each), so many run in parallel; 4p30 ≈ 2–4 min, 5p30 ≈ 3–4 min on the real
-  clock. Launch it detached (one process per match) and poll its trace directory. Pre-flight: one match before any series on a change that
-  reads live protocol state, and read the new emit rows.
+  --match-timeout 600 --trace ./serie-x [--seed N] [--fixed-seats] [--knob k=v] [--knob SEAT:k=v]`: the real server and the real clock (4p30 ≈ 2–4 min), seating
+  random per match (`--fixed-seats` = deck order); `--knob` is whitelisted (`WL`; another name is ignored with a warning). Launch it detached and poll its trace directory. One match before any series on a
+  change that reads live protocol state.
 - **The mirror bench** (`docs/reports/REPORT-bench-controls-sim-2026-11-03.md`) —
   `node elysium-bot-sim.js --bench SPEC --trace DIR`: SPEC `none` (the negative control), `persona=NAME`, `knob=k=v[+k=v]`; the
   variant sits in each seat of every seating once (24 × 4 = 96 for the starters; `--design design-balanced-serie-bal1.txt` = the old
@@ -113,16 +111,11 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   (a master counts only through `MASTER_KEYS`; two version sites, bump both). Every `fx.` key the bot reads is in its `CLASS` map; a
   new one prints the ⚠ line — classify it in the same round. With `vtes.json` beside it a FULL card needs a mode for every discipline
   line of its text; without it that check is skipped. The ledger reads the same verdicts (`coverDeck()`).
-- **cardfx** — `node cardfx-compile.js --report` (needs `vtes.json`); read the inherited / mismatch / X lists and the whole-mode
-  refusals (a mode a pattern refused, with its unread sentence: D-134); run `test-cardfx.js`
-  BEFORE the suite after adding an fx key. Audit curated vs auto before touching a curated field: compile once without the
-  overlay and once with, diff the field per curated name. An entry with `"merge": true` (spec-card-sweep §4.4) carries its remainder
-  only, over the compiled entry: a mode meets the compiled one at its `at` and `when` (`nth` from 1 picks one of several), `add`
-  appends, `drop` deletes, `null` deletes a key; a mode meeting none where one sits at its `at` fails the compile (name the
-  `when`, or `add`; a `when` changes by `drop` and `add`), as does each case `mergeHand` lists; the report's `merged entries`
-  lines name each layer's changes. Political cards: `e.ref.pool` (terms), `e.ref.tags`, `e.ref.fx`;
-  never a referendum outcome in `modes[].fx`. Adding a family: `refTerms()` / `REF_PER` / `actWhen()` in the compiler + the NEG
-  list in `test-cardfx.js`. `req.titles`, `req.unmodelled` (callers fail closed).
+- **cardfx** — `node cardfx-compile.js [--report]` (needs `vtes.json`) makes the library: `cardfx-file.js` turns the card file's lines into it, and the
+  hand entries (`cardfx-curated.json`) go over them; the report names what a hand entry changes; `cardfx-file.js --card NAME | --left` shows what was made of a card and what was left, `gen-line-count.js [--crypt]` which lines the bots act on. Run `test-cardfx.js` BEFORE the
+  suite after adding an fx key. An entry with `"merge": true` (spec-card-sweep §4.4) carries its remainder only: a mode meets the one below at its
+  `at` and `when` (`nth` from 1 picks one of several), `add` appends, `drop` deletes, `null` deletes a key; one that meets none fails the compile. Political
+  cards: `e.ref.pool` (terms), `e.ref.tags`, `e.ref.fx`; never a referendum's outcome in `modes[].fx`. `req.titles`, `req.unmodelled` (callers fail closed).
 - **The sharing register** (`cardfx-sharing.json`, D-125) — each hand-only key (an fx key on library hand entries only) has a
   row: `unique` (its one card's entries), `shared` (the library cards that print the effect by KRCG's text, two or more, every hand
   entry carrying it among them; owed while the key is hand-only or a named card lacks it: counted, not gated) or `backlog` (not asked
@@ -146,7 +139,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   on the abstract table; a question no bot answers and a counter left open fail it too. `--missing` names the V5 cards with no case, `--without`
   the cases still green without their card (each must say that nothing happens), `--key` runs zero-vtes's positions alone
   (`tests/answer-key.json`), `--newgame` plays each case twice with the same bots (the same lines, no field carried over: `GAME_MARKS`, the bench's
-  `SESSION`). A new card gets its case with its entry, a new line its example in the canary's section 11.
+  `SESSION`). A new card gets its case with its entry, a new line its example in the canary's section 11 and its event (`node test-play-event.js [--only WORDS] [--kinds]`).
 - **The precons in the bot** — a changed or new `deck-*.json`: `node gen-precon.js --embed` (writes the V5_DECKS block), then `--check`.
 - **The card chain** (D-147) — `node gen-reader-gate.js --list` and `node test-card-scenarios.js [--card NAME] [--list] [--bot F]`
   (on `elysium-bot-abstract.js`: `runWindow(spec)` plays one turn on a built state); a new family adds its READERS and its windows
