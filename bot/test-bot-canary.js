@@ -591,6 +591,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
    ['TERM_noReact', "Unleashing the Bestial Soul — Viktor's Afifa, The Herald (G4) cannot play reaction cards this action."],
    ['TERM_toll', "Unthinkable Humiliation — minions burn 1 blood or life to attempt to block this action."],
    ['TERM_malus', "Unthinkable Humiliation — minions get −1 intercept this action."],
+   ['TERM_noEnds', 'Mind of the Wilds — if this action is blocked, the blocking minion cannot strike: combat ends.'],
    ['TERM_reactCost', "Consign to Oblivion — reaction cards cost +1 blood or life this action and are not replaced until it ends."],
    ['TERM_nextCost', "Unleashing the Bestial Soul — the next reaction card this action costs +1 blood or life."],
    ['TERM_capMax', "Rexton \"Savage\" Abernathy (G6) — vampires with capacity 3 or less cannot block this action."],
