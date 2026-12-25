@@ -60,6 +60,10 @@ The card bench takes such a disagreement of two sides' books for a failure from 
 - **The card bench checks each case's books** (`tests/books.js`): who is down fights on, damage announced and never booked, a barred minion that blocks, two ranges in one round. On the bytes that the review read it sees seven of the sixteen.
 
 ## What the second pass and the match on the finished version added
+- **A person's cancel card never reached a bot's card**, in no room and in no round before this: the turn in the bots' play ids was one ahead of the table's, and the page looks for a card of this turn. The ids carry the server's own number now; where no
+  server says it (one screen), an `r` makes the page go by the turn it hears the play in. Suite 198 plays it in a room with the real server and the page's own code.
+- A person is asked for an additional strike after every first pair, whoever acts and whatever was dealt, before the press step; and has the moment to prevent the damage of Outside the Hourglass, which a bot prevents too now.
+- A fall that would cost the game locks the Museum; nobody pays blood for a strike and falls by it where that costs pool; a location gives its votes when the caller adds some after all have spoken.
 - **An ousted Methuselah's Fame stayed on a bot's minion**, and a bot's own Haven Uncovered on a minion that had left the game stayed in play. A master goes with whoever played it, a minion card stays with the minion [LSJ 20060821].
 - A modifier played as an action is announced comes back when the action card is cancelled; Approximation of Loyalty no longer weighs on the choice of the next action; "Still holding" and "Resuming" are no votes.
 - The beat for a Telepathic Tracking is not waited for where that hand is empty (`roundGraceMs`, 0 switches it off; between bots at pace 0 it is needed, or the round that the card begins is fought by one side only).

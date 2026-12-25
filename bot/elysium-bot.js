@@ -5619,7 +5619,7 @@ class Bot {
     if(this._famedMine && this._famedMine.size){   // the 1/unlock drain -- OWN-unlock settle only (documented UNDER-claim v1)
       let drained = 0;
       this._famedMine.forEach(nm => { if(this.board.some(c => c && c.kind === 'crypt' && c.zone === 'torpor' && c.name === nm && this._markedOn(c, 'fameOnTarget'))) drained++; });
-      if(drained > 0){ this.pool = Math.max(0, this.pool - drained); this.push(); this.note('Trainbot: Fame \u2014 a vampire of mine with it is in torpor: I burn ' + drained + ' pool in my unlock phase.'); if(this.pool <= 0 && !this.out){ this._oust(false); return; } }   // v0.6.202 (the v0.6.140 audit): Fame's unlock drain can oust me too
+      if(drained > 0){ this.pool = Math.max(0, this.pool - drained); this.push(); this.note('Trainbot: Fame drains ' + drained + ' pool: a vampire of mine with it is in torpor.'); if(this.pool <= 0 && !this.out){ this._oust(false); return; } }   // v0.6.202 (the v0.6.140 audit): Fame's unlock drain can oust me too
     }
     { const n5 = this._v5FameElse(); if(n5 > 0){ this.pool = Math.max(0, this.pool - n5); this.push(); this.note('Trainbot: Fame drains ' + n5 + ' (each Methuselah, while that vampire is in torpor).'); if(this.pool <= 0 && !this.out){ this._oust(false); return; } } }   // V5C
   }

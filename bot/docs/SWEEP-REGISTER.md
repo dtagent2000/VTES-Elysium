@@ -290,7 +290,7 @@ Who may answer an action or a card, and in which window; a line read after its w
   question a strike answers (part C §9.3, §9.4). {event}
 - **12.12 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
   chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
-- **12.13 Cards between damage before range and its resolution** — both minions may play any number of cards before the damage of Outside the Hourglass [TEM] is resolved, another of the same too [ANK 20170930]; a bot's minion
+- **12.13 Cards between damage before range and its resolution** (what prevents it is played since the match of 25 Dec) — both minions may play any number of cards before the damage of Outside the Hourglass [TEM] is resolved, another of the same too [ANK 20170930]; a bot's minion
   takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
 
 ## 13. Choices around a card (Claude's priors; not rules)
@@ -356,7 +356,8 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
 - **13.24 Two of four actions on the theft of a location** — the same match: with its prey at 8 pool and everybody there locked, a bot spent two actions and 2 blood on taking The Rack
   ("steal: 8.24") and bled not at all in that turn; in the turn before, the same two had bled for 2. What the location gives is weighed, what the actions would have done is not. {bot}
 - **13.26 A rescue into Tension in the Ranks** — at 3 and at 5 pool, 2 blood for a vampire with none, and each time one of the two was in torpor again a turn later, for one more pool. [the same match] {bot}
-
+- **13.27 Choices seen in the match of 25 Dec 2026 on v0.7.6** — a capacity 1 vampire sent twice into an unlocked vampire of 10; Pentex(TM) Subversion (2 of 7 pool) so that a bleed of 1 is not blocked; Smiling Jack played at 2 pool; a vampire of 9
+  that pays 4 blood to rescue two small ones beside a predator that fights; 2R aggravated for 1 blood not taken against 3 blood, where it would have cost the prey pool. The Museum, the paid strike and Versailles of that match are mended. {bot}
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless
 card text says otherwise). ... Whenever an effect changes your hand size ... immediately discard down to or draw up to match your

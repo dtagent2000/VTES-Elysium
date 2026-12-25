@@ -19,7 +19,7 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   *Answers*: a card is cancelled as it is played, a bot's as a person's. *At a block*: attempts that fail, actions that end or go on. *In a referendum*: what comes before and beside the votes. *In a combat*: what holds for the
   round or the combat; strikes that steal, last or cannot be prevented. *Piles*, and what comes with a card as it enters play. *What a card forbids* is kept, a person's too.
   *A fight beside a person* (register 11.28–11.30, 4.40, 4.44): one prevention at a time, an end of every round, additional strikes; a line their page reads. The Museum in defence (13.25).
-  Mended: bans in a fight, strike cards that cost more, the cost of a cancelled action card, a master at somebody else's minion that did nothing, cards played for a combat that never was. The card bench reads each case's books.
+  Mended: bans in a fight, strike cards that cost more, the cost of a cancelled action card, a master at somebody else's minion that did nothing, cards played for a combat that never was. The card bench reads each case's books. A person's cancel finds a bot's card (the ids carry the table's turn).
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-v0.7.6-2026-12-25.md`, `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.

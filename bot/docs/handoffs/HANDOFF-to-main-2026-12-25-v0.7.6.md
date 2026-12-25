@@ -41,7 +41,7 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
   failed. Your window arms with the announce that comes again: for them it need offer no block.
 - **A cancelled card of a bot's is taken back whole**, and a cancelled strike is chosen again.
 - **A fight, step by step** (the last match of 25 Dec). *Damage:* a card that prevents a part no longer ends the step; your "Take it", a Pass or your counters do, and it ends by itself when nothing is left to prevent.
-  With no damage at all a minion that may gain an additional strike is asked `Any additional strikes?` at `ph` 4 (you know the phrase), and the press question then says `Any presses? An additional strike comes first.`
+  A minion that may gain an additional strike is asked `Any additional strikes?` once in each round, after the damage and before the press step, whoever acts; the counter stands at `ph` 4 then (you know the phrase).
   *The end of the round* (`ph` 6) comes in every round: also when the bot's vampire has gone to torpor, and before a next round. **For the latter there are two phrases you do not know: `Anything at the end of this round?` and
   `I have nothing at the end of this round.`** (your table of phrases: `fight`, 6). Until you read them your "Round 2" button works as it is: the bot takes your counters in the next round for the answer.
 - **What a bot's minion took is a line of its own, in your shape**: `NAME combat — X takes 3 (loses 1 blood, now 0) and goes to torpor.` What it costs its Methuselah (Tension in the Ranks, Fame) comes behind it. The words about the bot's own strike
@@ -51,6 +51,8 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
   [LSJ 20060821]. A bot takes such a card (Fame) off its own minion. When a bot is ousted it says in the chat to each person who has one: `NAME: my Fame on X leaves the game with me — please take it off.` Your `ousted()` clears the cards in the
   player's own area; we found nothing there that takes their Fame off another player's minion. A bot's Pentex(TM) Subversion now names its target in `as.tg`, as its Haven Uncovered does.
 - **`CARD was not played yet: it comes back to my hand`**: a modifier played as the action is announced, when the action card itself is cancelled as it is played.
+- **Damage before range** asks you as a strike's does: `Outside the Hourglass: 2 damage to X before range — prevent what you can, or say Pass.` It ends with `prevents 2 damage.`, `takes N (loses ...` or a Pass; `ph` stays 0. Your `STG_ASKS` has no
+  such phrase: until it has, the player prevents by hand and says Pass.
 - **`there is no combat, and my Blight is back in my hand.`**: what a bot had played before range for a combat that Change of Target or Psychomachia has called off.
 
 ## 4. Seen in your rules file while we read with it (1.7.0 and 1.8.0)
@@ -59,3 +61,12 @@ Sense the Sin [DAI]. In our register: 7 (12.12: the bot still says such a strike
 - **Your new line for a cancel takes the level into the card's name** (`elysium-rules.js` l. 1165 in v2.7.11): `Artemis plays Hide the Mind [OBF] — cancels Viktor's Deflection (its cost is not paid).` is read as the card
   "Hide the Mind [OBF]". Sudden Reversal and Wash have no level; Hide the Mind, Touch of Clarity, False Resonance, Approximation of Loyalty and the like do: ` (?:\[([A-Za-z+\]\[ ]+)\] )?` before the dash, and `lvl`. The
   same line ends in `(its cost is still paid).` where the card does not spare the price (Blessed Blade, I am Legion, Santaleous): `(?:not|still)`. Our `test-play-event.js` counts the lines with a level until a release of yours reads them.
+
+## 5. Seen on your page in the match of 25 December (v2.7.11)
+- **A cancel that finds no play goes out as if it had one**: `evNewest` found nothing (our ids were a turn ahead, mended here), the player paid for Direct Intervention, and the page said "Viktor sees to this without help". Where there is no `re`, please
+  say that the bot has not been told, and what to do.
+- **Outside the Hourglass at a player's minion**: the page books no damage and offers no prevention in the before-range step (Diversion [for], Flesh of Marble were at hand).
+- **A bot's minion with stealth of its own** (Veneficti, printed +1): our `act` event says `st: 1`, which is all of it, and the counter stands at 1; the Stage says "+2 stealth", as if the printed one came on top.
+- **Psyche! [CEL] after a combat that the other side has ended**: it is offered, played, and no new combat begins on your side.
+- Your guide quotes `(uncurated — adjust if needed)` (l. 3569): the bot says `(I know this card by its text alone — tell me if I play it wrong).` now.
+- Small: Claws of the Dead's button does not say at which level it plays; a second Drawing Out the Beast is offered while one is in effect; the main button is "To the influence phase" while a minion can still act.
