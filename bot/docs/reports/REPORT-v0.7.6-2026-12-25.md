@@ -15,13 +15,15 @@ A line that is taken is right in every state of the table, or it stays in the ha
 | **In a referendum**: before the votes, beside them, instead of them | 7 | 193 | Poison Pill 54, Confusion of the Eye [OBF] 30, Cryptic Rider 28, Closed Session 24, Telepathic Vote Counting 20 |
 | **What a combat card gives for the round or the combat; strikes** | 36 | 636 | Terror Frenzy 51, Flesh of Marble 50, Breath of the Dragon 45, Drawing Out the Beast 44, Skin of Steel [FOR] 36 |
 | **What a card forbids to whoever answers** | 8 | 142 | Guardian Vigil [for] 26, Blind Spot 24, Crocodile's Tongue 24, Perfect Clarity 12 |
+| **What comes with a card as it enters play; a card that goes on** | 7 | 194 | Fear of Mekhet 63, Leather Jacket 40, Helicopter 33, Cooler 32 |
 
 | lines acted on, of all (uses left) | v0.7.5 | v0.7.6 |
 |---|---|---|
-| play | 2,174 of 3,626 (9,155 of 95,279) | 2,320 (5,054) |
+| play | 2,174 of 3,626 (9,155 of 95,279) | 2,327 (4,860) |
 | use, library / crypt | 774 of 1,206 (4,884) / 405 of 769 | 780 (4,791) / 414 |
-| cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,165, 694, 532 |
-| cards whose play lines are all acted on, some, none | 1,358, 191, 842 | 1,440, 177, 774 |
+| then, library | 346 of 563 (1,677) | 348 (1,581) |
+| cards of the library with all, some, none of their lines | 1,082, 715, 594 | 1,171, 690, 530 |
+| cards whose play lines are all acted on, some, none | 1,358, 191, 842 | 1,447, 177, 767 |
 
 The count takes a play line for a finder's when any way to play the card at that level is one: it cannot see a rider that nobody carries out. Two cancels in play (Louhi, Esprit de Corps) and a ban (Spiritual Protector) that it counted had never acted; `test-lines.js` found them.
 
@@ -30,6 +32,8 @@ The count takes a play line for a finder's when any way to play the card at that
 - **An action card's cost was kept when the card was cancelled** (Rewind Time [tem]); a cancelled master that is paid for was not; a woken blocker was unlocked by Change of Target.
 - **A bot's own votes stood as the polls opened**, so nobody at a page could play Poison Pill or Confusion of the Eye. With a person at the table a bot's referendum waits up to 3 s first (`beforeVotesMs`; a Hold freezes it).
 - **A person's Vox Domini** gave the caller its card and its vampire back.
+- **A master of the card file at somebody else's minion** was paid for and did nothing there: the other bot never heard of its part (From a Sinking Ship).
+- **Baseball Bat** left out that the minion unlocks at the end of the turn.
 - Two lines of the file: Direct Intervention #0 and Fortschritt Library #0 named a rest that is the rulebook's own rule.
 
 ## Beside a person's page (client v2.7.11, `onward`)
@@ -38,11 +42,11 @@ Crocodile's Tongue at my blocker; Sense the Sin [DAI]. A person's Golconda is bo
 is in the register: 4.41–4.43, 10.30, 12.12. New lines: `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
 
 ## What stays in the hand, and why
-- **An engine of its own**: The Erciyes Fragments 125, Trap 62, Dark Influences 62, Life Boon 61, The Embrace 57, Alamut 35, Storage Annex 27 (a card under a card), Two Wrongs 16.
+- **A kind that is not one of this round's**: a referendum whose terms are points, a choice or a card that stays (Revolutionary Council 108, Disputed Territory 64, Eat the Rich 64, Rumors of Gehenna 51), and the uses.
+- **An engine of its own**: The Erciyes Fragments 125, Ossian 119, The Uncoiling 67, Trap 62, Dark Influences 62, Life Boon 61, The Embrace 57, Alamut 35, Storage Annex 27 (a card under a card), Two Wrongs 16.
 - **One reader for one card**: Millicent Smith 48, Field Training 43 (a Discipline that is chosen), Domain of Evernight [tem] 31, Funeral Wake 27, Gift of Sleep [obe] 28 (against allies alone).
 - **Worth nothing to a bot as it plays**: Infernal Pursuit [CEL] 45 and Aura Reading 43 (a bot replaces its combat's cards after it, and an open hand tells it nothing).
 - **Harm to its own side**: Meld with the Land [vic] 24, Burst of Sunlight 12. **A diablerie**: Amaranth 25 (O-15). **The imbued**: React with Conviction, Determine, Angel of Berlin.
-- Uses (426 lines, 4,791) were not this round's.
 
 ## Rulings it stands on
 Perfect Clarity [LSJ 20010621] [LSJ 20010830]; Blind Spot, only while the chosen one acts, and is a vampire [LSJ 20090302]; before the votes [rulebook: polling], none on an automatic pass [PIB 20150105] [LSJ 19980107]; Poison Pill [ANK 20180719-2]

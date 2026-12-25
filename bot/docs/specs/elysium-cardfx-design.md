@@ -472,6 +472,9 @@ card in play without a target of its own it hangs on who controls the card: burn
 | `lasts` | the number of the line that says what a combat card gives for the round or the combat (`ipLasts`; the block `LAST`): it lies on the table of `RULES.inplay` while it lasts, on both sides |
 | `noPrevent`, `strikeFx.op: 'steal'`, `strikeFx.stay`, `afterEnds.blood`, `preventRound`, `quarry: 'new'` | of a strike or an answer to it: its damage cannot be prevented, it takes the equipment, who is struck does not unlock as normal, burns blood when the combat is over; prevention for the round; another round |
 | `ashT`, `spot` | so many cards of the target's ash heap leave the game; Blind Spot |
+| `enters: { unlockEnd, blood }` | what an action does as it brings its card into play: its minion unlocks at the end of the turn (Leather Jacket, Repo Man), so much blood lies on the card (Cooler) |
+
+**A master at another Methuselah's minion** carries the number of its line in its event (`m`): the target's own bot does its part with the line that it is played (`_mastHeard`; not when it has been cancelled).
 
 **What it need not keep** is taken out in one place for both readers (`ipNorm`): what a strike does to the opponent falls with a dodge (`dodged: false`:
 our riders wait for the hit), and the part of a price that the text asks for (`price.fixed`) is one that nothing here makes cheaper.
