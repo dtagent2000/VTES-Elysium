@@ -33,7 +33,7 @@ Two files, no dependency in either: the page (`elysium-vtes-bord.html`, 2.5 MB o
         v
   +-------------------- one small machine --------------------+
   |  elysium-server.js: rooms, seats, hidden piles, passwords |
-  |  two JSON files and one error log on the disk             |
+  |  two JSON files, a journal, one error log on the disk     |
   +-----------------------------------------------------------+
 ```
 
@@ -49,7 +49,7 @@ A player can also run the server at home and leave out Cloudflare, or open the p
 4. **A file to a page.** A saved game, a settings file, a deck: somebody else may have written it.
 5. **KRCG to a page.** Card names, texts and pictures. Treated as foreign text; nothing of it is run.
 6. **A bot to a page.** The bot's code comes from the same server as the page and runs inside the page of whoever added it, so it is trusted as the page is. What it *says* takes the way of another player's lines.
-7. **The disk to the server.** The server reads back what it wrote. Names, boards, settings and times go through the same cleaning as if they came from a stranger; the cards of a pile, the ledger's lines and the open counters are taken as they stand. Whoever can write those files runs the server.
+7. **The disk to the server.** The server reads back what it wrote. Names, boards, settings and times go through the same cleaning as if they came from a stranger; the cards of a pile, the ledger's lines, the open counters and what is kept for a seat are taken as they stand. Whoever can write those files runs the server.
 
 ## 4. Who can do what
 
@@ -74,13 +74,14 @@ A player can also run the server at home and leave out Cloudflare, or open the p
 | The WebSocket | `wsAttach`: the frame rules of RFC 6455, at most 64 frames and 256 KB a message. Bytes that are no UTF-8 are read as the replacement character, and the line stays open. Frames that are not masked are still accepted (plan, item 5). Then `JSON.parse`; `t` must be a string and one of the table's own names |
 | `hello`, `create`, `join` | Passwords by hash in constant time, with limits (§7, §8); names through `cleanName`; every option of a new room is one of a fixed set or a number within bounds |
 | The verbs of a seat | §6 |
+| `back`, `ping` | What a page says when its line is there again (`backFor`): which copy of its seat it has, and what it had asked for without an answer, at most 200 requests. Each of them goes the way of any other, is taken once whoever brings it, and counts against the limit. What it is told is what was kept for that seat and what has happened in the game since its copy. What was said or shown to everybody (the chat, a hand that was revealed) it is told only if whoever sits there was at the table then (`wasThere`), whatever the page says that it has heard |
 | `Origin` of the upgrade | An allowlist (`--origin`), against other people's pages that open sockets with their visitors' browsers. A program sends none and is let in |
 | `CF-Connecting-IP`, `X-Forwarded-For` | Believed only with `--trust-proxy`, and only from loopback. Without the flag everybody behind a tunnel has one address, and the limits by address mean little |
 | `Host` | Goes into the page policy's header after a check of its form |
 | `POST /client-error` | 64 KB, ten in ten minutes; every field by name, cut to length, numbers made numbers (`errRecord`, `dumpRecord`). Written to a log that nothing draws as HTML |
 | `GET /images/…`, the bot's four files, the page | A picture's name is letters, digits and dashes with one of four endings; the other files are a fixed list. Nothing else of the disk can be named |
 | `GET /client-errors.txt`, `/admin/maintenance` | The admin password, in the address; a wrong one is answered like a page that is not there, to the letter |
-| Its own two files, at the start | `roomUnsnap`, `saveUnsnap`: every name and board through the cleaning again |
+| Its own files, at the start | `roomUnsnap`, `saveUnsnap`: every name and board through the cleaning again, also what the journal has changed (`journalRead`) |
 
 **Into a page**
 
@@ -99,15 +100,15 @@ There is no `postMessage`, no frame and no window that another page can talk to.
 
 ## 6. The verbs, and what becomes of a peer's words
 
-The server's rule for a text is: cut it to a length, take out what could end a tag or an attribute, and send it on as text. It is a second wall. **name**: 24 characters without `< > "`. **card text**: 64 characters without `< > =` (a few cards have quotes in their name). **id**: 32 letters, digits, `-` and `_`. **log HTML**: the three tags of `sanRemote`. **board**, **deck**, **card**: a new object built field by field from what the old one had. An answer `err` to the sender is always possible and left out; `joined` stands for the whole answer to a join, with everything that lies on the table. *Any seat* means a seat of this room, and only for itself.
+The server's rule for a text is: cut it to a length, take out what could end a tag or an attribute, and send it on as text. It is a second wall. **name**: 24 characters without `< > "`. **card text**: 64 characters without `< > =` (a few cards have quotes in their name). **id**: 32 letters, digits, `-` and `_`. **log HTML**: the three tags of `sanRemote`. **board**, **deck**, **card**: a new object built field by field from what the old one had. An answer `err` to the sender is always possible and left out; `joined` stands for the whole answer to a join, with everything that lies on the table. *Any seat* means a seat of this room, and only for itself. What goes to a seat whose line is down is kept for that seat and told when it is back, to nobody who takes the seat over but its cards, its pool and the Edge. *The sender's next page*: a page that died before its board had come here is told what it had done.
 
 <!-- table: verbs -->
 | Verb | Who | What comes in is cut down to | What goes out | Worth knowing |
 |---|---|---|---|---|
 | `again` | host or referee, after the start | yes or no | `joined` → each seat, `joined` → the watchers, `sys` → all, `roster` → all, `roomList` → who looks for a table | a game that is not over ends only with `end: true`; a new salt, so that no hand and no board of the old game counts in the new one |
-| `board` | any seat | board, yes or no | `ledgerLive` → the others, `board` → the others | the board is the page’s own word (weakness 1) |
+| `board` | any seat | board, yes or no | `edgeTake` → sender, `ledgerLive` → the others, `board` → the others | the board is the page’s own word (weakness 1) |
 | `botcfg` | any seat | tempo | `botcfg` → all | not a bot |
-| `bounty` | any seat | number, yes or no | `sys` → all, `bounty` → one seat, `roster` → all, `tally` → all, `turn` → all |  |
+| `bounty` | any seat | number, yes or no | `gone` → the sender’s next page, `sys` → all, `bounty` → one seat, `roster` → all, `tally` → all, `turn` → all |  |
 | `browse` | any seat | fixed choice | `pileList` → sender, `sys` → all |  |
 | `chat` | any seat | text, at most 300 characters, as it is: the page escapes it | `chat` → all | not when muted, not when the room’s chat is off; a watcher too |
 | `closeRoom` | host or referee | — | `closed` → all, `roomList` → who looks for a table |  |
@@ -115,39 +116,39 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `decide` | any seat | — | `decide` → all |  |
 | `deck` | any seat, not under a tournament lock | deck, card text | `dealt` → sender, `deckok` → sender, `lobby` → all, `sys` → all, `roster` → all, `tally` → all, `turn` → all |  |
 | `delSave` | host or referee | — | `saveList` → sender | a save of this room’s name and password |
-| `demote` | host or referee | name | `roomList` → who looks for a table, `demoted` → one seat, `tally` → all, `turn` → all, `sys` → all, `roster` → all, `lobby` → all | as `kick` |
+| `demote` | host or referee | name | `roomList` → who looks for a table, `board` → the others, `demoted` → one seat, `tally` → all, `turn` → all, `sys` → all, `roster` → all, `lobby` → all | as `kick` |
 | `draw` | any seat | — | `drew` → sender | one card a message, at any time; nobody else is told (weakness 1) |
 | `drawCrypt` | any seat | — | `drew` → sender | as `draw` |
-| `edgePass` | any seat, after the start | number, place | `edgePass` → one seat |  |
-| `edgeTake` | any seat, after the start | yes or no | `edgeTake` → the others |  |
+| `edgePass` | any seat, after the start | number, place | `edgePass` → one seat, `gone` → the sender’s next page, `board` → the others |  |
+| `edgeTake` | any seat, after the start | yes or no | `edgeTake` → the others, `edgeTake` → sender, `board` → the others |  |
 | `fx` | any seat, after the start | fixed choice, card, yes or no, card text, number, name | `fx` → the others |  |
 | `give` | any seat | number, id, card text, name | `given` → one seat, `gave` → sender |  |
 | `handEscrow` | any seat | a sealed text, at most 200,000 characters | — | given back to this seat alone, or to whoever takes it over |
 | `hostOust` | host or referee | number | `sys` → all, `bounty` → one seat, `forceOust` → one seat, `roster` → all, `tally` → all, `turn` → all |  |
 | `hostPass` | host or referee, after the start | number | `tally` → all, `turn` → all, `sys` → all |  |
 | `hostSetClock` | host or referee, after the start | yes or no, number | `clock` → all, `sys` → all, `timeup` → all |  |
-| `hostSetPool` | host or referee | number | `board` → all, `forceSetPool` → one seat, `sys` → all |  |
-| `hostUnoust` | host or referee | number | `sys` → all, `roster` → all, `tally` → all, `turn` → all |  |
-| `kick` | host or referee | name, number | `err kicked` → one seat, `roomList` → who looks for a table, `tally` → all, `turn` → all, `sys` → all, `roster` → all, `lobby` → all | not oneself; not a seat that is reconnecting |
-| `leave` | any seat | — | `roomList` → who looks for a table, `sys` → the others, `roster` → the others, `lobby` → the others, `tally` → the others, `turn` → the others, `closed` → the others | a watcher too |
+| `hostSetPool` | host or referee | number | `forceSetPool` → one seat, `sys` → all |  |
+| `hostUnoust` | host or referee | number | `sys` → all, `board` → the others, `roster` → all, `tally` → all, `turn` → all |  |
+| `kick` | host or referee | name, number | `err kicked` → one seat, `roomList` → who looks for a table, `board` → the others, `tally` → all, `turn` → all, `sys` → all, `roster` → all, `lobby` → all | not oneself; not a seat that is reconnecting |
+| `leave` | any seat | — | `roomList` → who looks for a table, `sys` → the others, `roster` → the others, `lobby` → the others, `board` → the others, `tally` → the others, `turn` → the others, `closed` → the others | a watcher too |
 | `ledgerGet` | any seat | — | `ledger` → sender |  |
 | `listSaves` | host or referee | — | `saveList` → sender |  |
 | `loadMatch` | host or referee, before the start | policy | `err` → one seat, `took` → sender, `helperPolicy` → sender, `board` → sender, `joined` → one seat, `joined` → the watchers, `sys` → all, `roster` → all, `roomList` → who looks for a table | a save of this room’s name and password, by one who played in it under the same name (which a referee never has) |
 | `log` | any seat | what is played, key by key (PROTOCOL 12.3), log HTML | `log` → the others | free text under the sender’s name; a mute does not cover it (weakness 7) |
 | `logTo` | any seat, after the start | number, log HTML | `logTo` → one seat | as `log`, to one seat |
 | `mute` | host or referee | name, yes or no | `muted` → one seat, `sys` → all, `roster` → all, `lobby` → all |  |
-| `openHand` | any seat, after the start | card text, fixed choice, number | `openHandRevoke` → the others, `openHandGrant` → the others, `openHandRevoke` → one seat, `openHandGrant` → one seat |  |
+| `openHand` | any seat, after the start | card text, fixed choice | `openHandRevoke` → the others, `openHandGrant` → the others, `openHandRevoke` → one seat, `openHandGrant` → one seat |  |
 | `pass` | any seat, after the start | — | `tally` → all, `turn` → all | only the seat that has the turn |
-| `pileBulk` | any seat | card text | `pileN` → sender | as `pileReturn` |
-| `pileReturn` | any seat | card text, fixed choice | `pileN` → sender | any card name: the server does not know which cards are the deck’s (weakness 1) |
+| `pileBulk` | any seat | id, card text | `gone` → the sender’s next page, `pileN` → sender | as `pileReturn` |
+| `pileReturn` | any seat | card text, id, fixed choice | `gone` → the sender’s next page, `pileN` → sender | any card name: the server does not know which cards are the deck’s (weakness 1) |
 | `pileTake` | any seat | fixed choice, card text | `drew` → sender, `sys` → all |  |
 | `pileTop` | any seat | fixed choice, number | `drew` → sender | as `draw` |
 | `promote` | host or referee | name, number | `took` → one watcher, `sys` → all, `roster` → all, `tally` → all, `turn` → all, `joined` → one watcher, `lobby` → all |  |
-| `recall` | any seat | number, id | `recall` → one seat | routed; the holder’s page gives a card back only to the player whose it is |
-| `recalled` | any seat | number, id, yes or no, card text, fixed choice | `recalled` → one seat | routed |
+| `recall` | any seat | number, id, fixed choice | `recall` → one seat | routed; the holder’s page gives a card back only to the player whose it is |
+| `recalled` | any seat | number, id, fixed choice, card text, yes or no | `gone` → the sender’s next page, `recalled` → one seat | routed |
 | `redeal` | any seat, after the start | — | `dealt` → sender, `sys` → all | under the tournament lock only when nothing was laid or sealed from this seat in this game and its cards went out on another line; the table is told (weakness 1: that nothing was laid is the page’s own word) |
 | `reveal` | any seat | fixed choice, number | `revealed` → sender, `sys` → all |  |
-| `revealHand` | any seat, after the start | card text, log HTML, fixed choice, number | `revealHand` → the others, `revealHand` → one seat, `log` → the others, `log` → the watchers |  |
+| `revealHand` | any seat, after the start | card text, log HTML, fixed choice, number, name | `revealHand` → the others, `revealHand` → one seat, `log` → the others |  |
 | `roll` | any seat | number | `roll` → all |  |
 | `saveMatch` | host or referee, after the start | card text, yes or no | `matchSaved` → sender, `sys` → all | a room with a password |
 | `say` | any seat | number, what is played, key by key (PROTOCOL 12.3) | `say` → all |  |
@@ -155,9 +156,9 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 | `setHelperPolicy` | host or referee | policy | `helperPolicy` → all, `sys` → all |  |
 | `shufPile` | any seat | fixed choice | `pileN` → sender |  |
 | `start` | host or referee, before the start | — | `roomList` → who looks for a table, `started` → all, `tally` → all, `turn` → all, `sys` → all, `dealt` → each seat, `roster` → all |  |
-| `tally` | any seat, after the start | fixed choice, number, id, card text, counters | `tally` → all |  |
+| `tally` | any seat, after the start | fixed choice, number, id, card text, counters | `sys` → all, `tally` → sender, `tally` → all |  |
 | `tool` | any seat | fixed choice | `tool` → all, `tally` → all, `turn` → all, `sys` → all, `roster` → all |  |
-| `unoust` | any seat, not under a tournament lock | — | `sys` → all, `roster` → all, `tally` → all, `turn` → all |  |
+| `unoust` | any seat, not under a tournament lock | — | `sys` → all, `board` → the others, `roster` → all, `tally` → all, `turn` → all |  |
 | `vp` | any seat, not under a tournament lock | number | `ledgerLive` → the others, `sys` → all, `roster` → all |  |
 <!-- end -->
 
@@ -166,12 +167,12 @@ The server's rule for a text is: cut it to a length, take out what could end a t
 <!-- table: sinks -->
 | What a string becomes | Places |
 |---|---|
-| `innerHTML` | 188 |
+| `innerHTML` | 190 |
 | an address (`src`, `href`, `location`, `window.open`) | 60 |
 | a style (`cssText`, `background`) | 15 |
 | `document.write` (the help in a tab of its own) | 1 |
 | `insertAdjacentHTML` | 1 |
-| functions that put an argument of theirs there | 35 |
+| functions that put an argument of theirs there | 37 |
 | excused, each with its reason | 18 |
 <!-- end -->
 
@@ -200,6 +201,9 @@ The rule there: a constant, a number, or something that went through an escaper.
 | cards on a board | 400 | `MAX_PUB_CARDS` |
 | characters of a card’s name | 64 | `MAX_NAME` |
 | rows of a room’s ledger | 800 | `LEDGER_CAP` |
+| lines and other public words of a room that are kept for whoever is away | 400 | `SAID_MAX` |
+| words to one seat that are kept until its copy has them (what belongs to it, cards above all: eight times as many) | 150 | `KEPT_MAX` |
+| requests that a page may ask again when its line is back; five cost as much as one message | 200 | `BACK_MAX` |
 | saved matches | 50 | `MAX_SAVES` |
 | saved matches of a room name and password | 3 | `SAVES_PER_GROUP` |
 | reports, and wrong admin keys, of one address in ten minutes | 10 | `ERR_MAX` |
@@ -226,17 +230,18 @@ The rule there: a constant, a number, or something that went through an escaper.
 
 | File | Holds | Until |
 |---|---|---|
-| `elysium-rooms.json` | Every room as it stands: names, hashes, tokens, decks, the hidden piles **in order and in plain text**, boards with the face-down cards named, sealed hands | Written moments after each change; a room goes from it when it closes |
+| `elysium-rooms.json` | Every room as it stands: names, hashes, tokens, decks, the hidden piles **in order and in plain text**, boards with the face-down cards named, sealed hands, the last lines, and what is kept for each seat (a card that was just drawn, a hand that was shown to it) | Written moments after each change; a room goes from it when it closes |
+| `elysium-journal-<n>.jsonl` | What has changed since that file was written, one line a request, of the same kind. Written before anybody is told | The next `elysium-rooms.json`, a moment later |
 | `elysium-saves.json` | The same of every saved match, without tokens | 90 days after the last save or load |
 | `elysium-errors.log`, `.1` | Crash and problem reports, the server's own errors | 60 days, or 4 MB |
 | `maintenance.json` | The maintenance window, while there is one | It ends |
 
-All in one directory, the only one the service may write to; the code belongs to another user. Whoever reads the first file can play every seat of every room. A backup of it is as secret as the file.
+All in one directory, the only one the service may write to; the code belongs to another user. Whoever reads the first two can play every seat of every room. A backup of it is as secret as the file.
 
 ## 10. Known weaknesses
 
 1. **The rules are not enforced, and a page's own cards are its own word.** That is by design (the table is the referee), but know how far it goes: a changed page can draw as many cards as it likes without a word to the table, put a card into its library that its deck never had, and write any pool and any pile count on its board. What the server does write by itself is the ledger of every public change, and a line for every search.
-2. **An empty seat is protected by the room's password alone.** Whoever knows it and a player's name takes the seat while the player is away, hand included; and a host can give an empty seat to a friend, who then reads the hand. The table is told both times.
+2. **An empty seat is protected by the room's password alone.** Whoever knows it and a player's name takes the seat while the player is away, hand included; and a host can give an empty seat to a friend, who then reads the hand. The table is told both times. Two people who use one name and the same password are one person to the server: whoever comes in like that is told, since srv-2.7.3, also what was said to that player alone, and shown to everybody, while their line was down. A friend whom the host puts into the seat is not: they hear what has happened in the game, and of what was said and shown only what they were there for.
 3. **Whoever runs the server can know every card.** Sealed hands do not change that.
 4. **The page policy does not block yet.** Until it does, one missed escape is a script in every tab at the table. There has been one (v2.6.162), and v2.6.200's gate found 33 more fields that a dishonest *server* could have used, and three in a saved game.
 5. **The gate is no proof.** It has found every slip planted in it and is blind to two shapes we know of; the server's own few lines of HTML and the bot's file are not looked at.
