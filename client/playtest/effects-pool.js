@@ -209,6 +209,7 @@ function scene(W, L, run) {
   if (part === 'combat' && !P.foe) P.foe = like(W, Z, Object.assign({ kind: 'minion' }, flat(D.foe || {}), { acting: undefined }), PREY, {});
   /* the aims, and everybody that an effect speaks of */
   const good = l.aim && l.aim.for, seatFor = f => f.side === 'mine' ? 1 : bot && !f.for ? PRED : f.for || f.good ? 1 : PREY; ['aim', 'aim2'].forEach(k => { if (!l[k]) return; const f = merge(flat(l[k]), D[k] ? flat(D[k]) : {}) || flat(l[k]); P[k] = kindOf(f) === 'seat' ? seatP(Z, f.side === 'mine' ? 1 : f.side === 'predator' ? PRED : bot && !f.other ? 3 : PREY) : like(W, Z, f, seatFor(f), {}); });
+  if (run.or !== undefined && (l.or[run.or].fx || []).some(x => x.do === 'strike' && x.kind === 'weapon' && !x.for)) like(W, Z, { kind: 'equipment', on: 'self' }, 1, {});      // 'or use a melee weapon strike': it bears one
   arr(D.self.has).forEach(h => { if (h && h.named && h.n !== 0) for (let i = 0; i < (h.n || 1); i++) like(W, Z, { kind: 'card', named: h.named, on: 'self' }, 1, {}); });
   if (Z.oot && P.aim && P.aim.seat === 1 && P.aim.minion) P.blocker = P.aim; if (Z.oot && (Z.w === 'combat' || FIGHT[Z.w] !== undefined)) { P.foe = P.actor; if (!P.blocker || P.blocker.seat !== 1) P.blocker = V; }
   if (!P.foe && J(l).includes('"foe"')) { if (part === 'reaction') P.foe = P.actor; else if (part === 'modifier') P.foe = P.blocker || P.foe; }
