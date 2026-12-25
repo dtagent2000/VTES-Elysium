@@ -472,8 +472,8 @@ test('freeReadySpot: a locked card is measured rotated (wider, shorter)', () => 
   API.move(a, 'ready', { x: 400, y: 300, faceDown: false });
   a.locked = true;
   const boxes = API.occupiedFeltBoxes();
-  const b = boxes.find(q => Math.abs(q.x - 400) < 1);
-  assert(b, 'the locked card is on the felt');
+  const b = boxes.find(q => Math.abs(q.x + q.w / 2 - (400 + API.CW / 2)) < 1);
+  assert(b, 'the locked card is on the felt, turned about its middle (v2.7.12)');
   eq(b.w, API.CH, 'a rotated card is CH wide');
   eq(b.h, API.CW, 'and CW tall');
 });
@@ -8156,7 +8156,7 @@ const LIC_FIXTURE = [
   { id: 11, name: 'Catalina Vega', _name: 'Catalina Vega', printed_name: 'Catalina Vega', types: ['Vampire'], card_text: 'Camarilla.', capacity: 5, disciplines: ['obf', 'pre'], clans: ['Toreador'] },
   { id: 12, name: 'Lost in Crowds', _name: 'Lost in Crowds', printed_name: 'Lost in Crowds', types: ['Action Modifier'], card_text: '[obf] +1 stealth.\n[OBF] As above, but for +2 stealth.', disciplines: ['obf'] }
 ];
-testA('v2.6.177 a card DRAGGED from the hand to the table writes the menu\'s play line: the level the chooser asked, the acting vampire and the aim (used, so it clears when that action resolves) -- and the clone carries the level; Cancel in the chooser keeps the card in hand with nothing logged or sent (v2.6.176: the drag wrote its own line with no level and no target, so an aim set before a drag rode the NEXT line, and the bots never read a dragged Grand Ball\'s pair)', async () => {
+testA('v2.6.177 a card DRAGGED from the hand to the table writes the menu\'s play line: the level the chooser asked, the acting vampire, and no aim of a card that has none (v2.7.12) -- and the clone carries the level; Cancel in the chooser keeps the card in hand with nothing logged or sent (v2.6.176: the drag wrote its own line with no level and no target, so an aim set before a drag rode the NEXT line, and the bots never read a dragged Grand Ball\'s pair)', async () => {
   const { A, T, cat, fx, kinds } = fxTable(); A.processCardData(LIC_FIXTURE, 'fixture');
   const lines = captureLog(A); A.toast = () => {};
   const asked = []; let answer = 1; A.PLAY.sheet = o => { asked.push(o); return Promise.resolve(answer && o.rows[0].opts[0].v); }; A.uiDialog = o => Promise.resolve(null);
@@ -8165,11 +8165,11 @@ testA('v2.6.177 a card DRAGGED from the hand to the table writes the menu\'s pla
   T.clear(); await A.dropCard(lic, { x: 500, y: 300, ox: 0, oy: 0 });
   eq(lic.zone, 'ready', 'the drag played it');
   eq(asked.map(o => o.q.replace(/<[^>]+>/g, '')).join(), 'There is no action. Catalina Vega plays Lost in Crowds anyway?', 'Catalina has obf and nothing more: one level (v2.6.194), and one question, for there is no action (v2.6.195)'); asked.length = 0;
-  eq(lines.text().filter(l => /Lost in Crowds/.test(l)).pop(), 'Catalina Vega plays Lost in Crowds [obf]. Target: B2\'s Sully.', 'the menu\'s line: the acting vampire, the level, the aim (v2.6.176: "Catalina Vega plays Lost in Crowds.")');
-  eq(A.state.targetUsed, true, 'the aim is used by this line');
+  eq(lines.text().filter(l => /Lost in Crowds/.test(l)).pop(), 'Catalina Vega plays Lost in Crowds [obf].', 'the menu\'s line: the acting vampire and the level (v2.6.176: "Catalina Vega plays Lost in Crowds."). The aim is not for a card that has none of its own (v2.7.12)');
+  eq(A.state.targetUsed, false, 'v2.7.12: the aim waits for the action it is meant for');
   eq(kinds(), 'fx,board,log', 'a bot seat gets the clone, the board and the line, as from the menu');
-  eq(fx()[0].verb, '[obf]', 'the clone carries the level too'); eq(fx()[0].target && fx()[0].target.name, 'Sully');
-  A.setPhase(3); eq(A.net.rtarget, null, 'the used aim is gone when that action resolves (v2.6.175\'s rule, now for a dragged card too)');
+  eq(fx()[0].verb, '[obf]', 'the clone carries the level too'); eq(fx()[0].target && fx()[0].target.name || '', '', 'and points at nobody');
+  A.setPhase(3); assert(A.net.rtarget, 'still set: nothing has used it');
   const lic2 = A.makeCard('Lost in Crowds', 'lib'); A.move(lic2, 'hand'); A.setRTarget({ seat: 2, cid: 'c9', who: 'B2', name: 'Sully', faceDown: false }, true);
   const n0 = lines.lines.length; answer = null; T.clear(); A.state.selected.clear(); A.state.anchor = null; cat.locked = false; const cat2 = A.makeCard('Catalina Vega', 'crypt'); A.move(cat2, 'ready', { x: 300, y: 60, faceDown: false }); T.clear(); await A.dropCard(lic2, { x: 500, y: 300, ox: 0, oy: 0 }); eq(asked.map(o => o.q.replace(/<[^>]+>/g, '')).join(), 'There is no action. Who plays Lost in Crowds anyway?', 'two who could: who plays it?');
   eq(lic2.zone, 'hand', 'Cancel in the chooser: the card stays in hand'); eq(lines.text().slice(n0).filter(l => /Lost in Crowds|play/.test(l)).join(' | '), '', 'no play line'); eq(T.got[2].filter(m => m.t === 'fx' || (m.t === 'log' && /Lost in Crowds|play/.test(m.html))).map(m => m.t).join(','), '', 'no clone and no play line sent (a board push on its debounce, or an unrelated line, may pass)');

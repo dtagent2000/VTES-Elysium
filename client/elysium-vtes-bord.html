@@ -10283,8 +10283,8 @@ function playOut(c, F, D, o){
     qrPhasePlayed.add(c.id); sfxPlayCard(); cardFx(c, 'play', { target:host });
   } else {
     const r=zoneRect('ready'), q=o.x!==undefined ? { x:o.x, y:o.y } : nudgeFree(r.x+r.w/2-CW/2, r.y+r.h/2-CH/2); move(c, 'ready', { x:q.x, y:q.y, faceDown:!!o.faceDown, disp:o.x!==undefined }); updateBadges(c);
-    if(who && isMinion(who) && !D.plain && who.zone==='ready') selectOnly(who); tagPlayed(c, who||null);
-    log(o.faceDown ? (who ? cardRefCap(who)+' plays a card face down.' : 'A card was played face down.') : playLineHtml(c, who, !!own && !D.plain && D.p!=='action'), false, false, { play:ev });                                                           // the aim on the table is the action's: what is played inside it says whom it is for in a line of its own (stgFor), or is for nobody
+    if(who && isMinion(who) && !D.plain && who.zone==='ready') selectOnly(who); const bare=!!own && !D.plain && D.p!=='action'; tagPlayed(c, who||null, bare);
+    log(o.faceDown ? (who ? cardRefCap(who)+' plays a card face down.' : 'A card was played face down.') : playLineHtml(c, who, bare), false, false, { play:ev });                                                           // the aim on the table is the action's: what is played inside it says whom it is for in a line of its own (stgFor), or is for nobody
   }
   if(!o.faceDown && F && D.p==='action' && D.does && !D.special) fetchNamed(F.name, D.does.pick);
   if(!o.faceDown && F) try{ stgPlayed(c, D, F, U); }catch(_e){ dbg('stgPlayed', _e); }   // its cost, what it adds to the counters, the action it begins, where it ends up
@@ -16046,7 +16046,7 @@ function resolvePlayedActions(){                           // the current action
   state.zones.ready.forEach(id=>{ const c=state.cards.get(id); if(c && c.actSt==='played'){ c.actSt='resolved'; any=true; } });
   if(any){ schedulePush(); renderAltIfOpen(); }
 }
-function tagPlayed(c, actorOverride){                       // any card played to the ready region — decide its action state by type (not by phase, which the player may not have set)
+function tagPlayed(c, actorOverride, bare){                       // any card played to the ready region — decide its action state by type (not by phase, which the player may not have set)
   const a=actorOverride||null;                                      // v2.6.194: the one who plays it (it was the selected card, whatever it was)
   if(isAction(c)){ resolvePlayedActions(); c.actSt='played'; }      // a true action (DB on) — and it closes the previous one
   else if(a && !isMaster(c)) c.actSt='played';                      // a modifier/reaction by the acting minion (or, DB off, any minion play outside the Master phase)
@@ -16059,7 +16059,7 @@ function tagPlayed(c, actorOverride){                       // any card played t
     const nowClan=activeClan();
     if(nowClan && nowClan!==prevClan) log('Clan affiliation for <b>'+escapeHtml(clanLogName())+'</b> changed to <b>'+escapeHtml(nowClan)+'</b>.');
   }
-  const _tp=curTargetCard(c);
+  const _tp=bare ? null : curTargetCard(c);                         // bare: the aim on the table is the action's and not this card's (v2.7.12), so its picture points at nobody, as its line names nobody
   const _mv=c._modeTxt||'';   // v2.6.50 (R1 port): the bracketed mode text rides the fx verb (animation label) -- free string, empty when no choice was made
   if(actorOverride && _tp && (!_tp.id || _tp.id!==actorOverride.id)) cardFx(c, 'play', { actor: actorOverride, target: _tp, verb:_mv });   // acting vampire AND a set target -> "V plays card on target"
   else if(actorOverride) cardFx(c, 'play', { actor: actorOverride, verb:_mv });
@@ -25684,7 +25684,7 @@ function occupiedFeltBoxes(skipId){
       (b.pub.cards||[]).forEach(c=>{
         if(c.host || !(c.zone==='ready'||c.zone==='uncontrolled'||c.zone==='torpor')) return;
         const _p = l4XY(c), pos = l2pub.on ? pubXform(_p.x, _p.y) : _p;   // published coords are canonical — the same mapping renderL4OppCards applies
-        out.push({ x:pos.x, y:pos.y, w:s*(c.locked?CH:CW), h:s*(c.locked?CW:CH) });
+        const w=s*(c.locked?CH:CW), h=s*(c.locked?CW:CH); out.push({ x:pos.x+(s*CW-w)/2, y:pos.y+(s*CH-h)/2, w, h });      // about its middle, as cardTransform turns it
       });
     });
   }
