@@ -7,8 +7,8 @@
 2. **Undo of it**: `NAME’s action ends unsuccessfully.` with the event `over`, how `blocked`. The action stands blocked again, and is the same one when it goes on once more.
 
 ## A card that is cancelled
-3. **A cancel names the play it cancels** (`re`, `tg:[{k:'play', cid}]`). A bot's own line (`NAME plays CARD — cancels NAME's X (its cost is not paid).`) names none; the page now reads it as a play, so that a person's Wash is played on the bot's card and not on the one that it had cancelled. The other way round is the bot's: `NAME’s CARD is cancelled` at a card of its own that had cancelled X means that X stands after all [advanced:1.8.1].
-4. **Buying oneself free** (Golconda: Inner Peace: "their controller can burn 2 pool to cancel this card"): the page takes the bot's word, `NAME burns 2 pool to cancel CARD.` No bot says it to a person's Golconda yet.
+3. **A cancel names the play it cancels** (`re`, `tg:[{k:'play', cid}]`), and so does yours since v0.7.5. A line without an event (`NAME plays CARD — cancels NAME's X (its cost is not paid).`, v0.7.4 and before) is read as a play now, so that a person's Wash is played on the bot's card and not on the one that it had cancelled. The other way round is the bot's: `NAME’s CARD is cancelled` at a card of its own that had cancelled X means that X stands after all [advanced:1.8.1].
+4. **Buying oneself free** (Golconda: Inner Peace: "their controller can burn 2 pool to cancel this card"): the page takes the bot's word, `NAME burns 2 pool to cancel CARD.` No bot up to v0.7.5 says it to a person's Golconda.
 5. **Cards that may not be played** (Dark Influences, Determine, Approximation of Loyalty [PRE], Perfect Clarity [THA], Thoughts Betrayed [DOM]): `RULES.inplay.shuts` gives them for the action or the turn, `bars` with `of:'play'` for the combat. Every person's page holds to them; beside a bot the words stand on the Stage.
 
 ## In a combat
