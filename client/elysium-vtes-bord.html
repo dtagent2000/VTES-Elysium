@@ -16867,7 +16867,7 @@ function stgRetellOne(m){
   else if(m.t==='log'){ stgCounted(m); if(!wireStale(seatOfName(m.who), 'act')) bleedInTrack(m.who, m.html); stgLine(m.who, m.html, m.play); stgSeenLine(m.who, m.html); }
   else if(m.t==='say'){ hotHoldMark(m.who||'?', m.i|0); if(SAY[m.i|0]==='It resolves') bleedIn=null; stgSay(m.who, m.i|0, m.play); }
   else if(m.t==='chat'){ hotHoldMark(m.who||'?', -1, m.msg); stgChatIn(m.who, m.msg); stgAsksIt(m.who, m.msg); }   // a bot in somebody else's tab that has asked and has no answer yet still waits for it
-  else if(m.t==='tally'){ const pv=avr; stg.counted=null; avr=avrOf(m, pv); cmbWatch(pv, avr, !!m.res); stg.who=m.who||null; stg.res=m.res; avrRender(); stg.who=null; stg.res=0; }
+  else if(m.t==='tally'){ const pv=avr; stg.counted=null; avr=avrOf(m, pv); cmbWatch(pv, avr, !!m.res); stg.who=m.who||null; stg.res=m.res; avrRender(); stg.who=null; stg.res=0; const me=stgMe(), k=m.who===stgMyName() && stg.struck && stg.struck[me] && (stgFightSide(stgAct(), me)||{}).me; if(k && avr.mode==='combat' && !avr['s'+k]) delete stg.struck[me]; }      // counters of mine without my strike, after its line: it was taken back
 }
 function useActs(by){ const T=replTurn(); if(by) (state.uses||[]).forEach(x=>{ if(x.turn!==T) return; if(typeof x.act==='number') x.act+=by; if(typeof x.fight==='string') x.fight=stgMoved(x.fight, by); if(/^a\d+$/.test(x.last||'')) x.last='a'+Math.max(0, +x.last.slice(1)+by); }); }      // 'once each action' and 'once each combat' go by the action's number
 function stgMoved(k, by){ return String(k).replace(/^(a?)(\d+)(?=:)/, (m, a, n)=>a+Math.max(0, +n+by)); }                                                       // '3:0', 'a3:1:paid': what is known by the number of its action
@@ -16881,7 +16881,7 @@ function stgRetold(){                                                          /
   if(!_toldAny) return; _toldAny=false; setTimeout(()=>{ if(stg.counted && stg.counted===avr.mode){ stg.counted=null; _toldAny=true; mpSend({ t:'tally', mode:null, a:0, b:0, ph:0, rd:1, res:1 }); stgRetold(); return; }   /* that word was never said */
     const a=stgAct(), me=stgMe(); if(!me || !stgAuto()) return; if(!a){ stgSweep(); return; }   /* it was over when the page died, and its cards were on their way to the ash heap */
     if(a.step==='attempt' && a.att && a.att.by===me && avr.mode!=='block' && hx('resBlock')){ avr=avrFresh('block'); avrRender(); avrPush(); stgSeedBlock(a, me); return; } if(a.step!=='fight' || !hx('resCombat')) return;
-    if(avr.mode==='combat') stgStruck(); else if(a.by===me && !stgBefore(a, me).length){ stg.done['a'+a.n+':fight']=1; stgOpenFight(a); } }, 400);   /* also when it is marked as done: it was about to be */
+    if(avr.mode==='combat'){ stgStrikeLost(a, me); stgStruck(); } else if(a.by===me && !stgBefore(a, me).length){ stg.done['a'+a.n+':fight']=1; stgOpenFight(a); } }, 400);   /* also when it is marked as done: it was about to be */
 }
 /* The Stage's books: what only this page knows of the turn under way. The lines say what has happened, and a page that has lost its memory is told them again; they do not
    say which card on the table is used up (u) nor what my action was taken with (d), nor any of STG_BOOKS (s): what Undo keeps with each step (stgMemo), what is marked as done,
@@ -21345,7 +21345,7 @@ async function cmbAskN(title, def){ const v=await cmbAsk(title, 'How much?', def
 function cmbNums(title, fn){   // v2.6.134 (Johan): the Bleed pattern -- 1 2 3 4 and N...
   return [1,2,3,4].map(n=>({ label:String(n), noUndo:true, fn:()=>fn(n) })).concat([{ label:'N\u2026', noUndo:true, fn:async()=>{ const n=await cmbAskN(title); if(n!=null) fn(n); } }]);
 }
-function cmbStrike(kind, c, x){   // v2.6.134: no prompts -- the amount comes from the menu
+function cmbStrike(kind, c, x, said){   // v2.6.134: no prompts -- the amount comes from the menu. said: its line has gone out already (stgStrikeLost)
   c=c||cmbMyCard(); if(!c) return;
   x=Math.max(0, Math.min(99, x==null ? 1 : (x|0)));
   const N=cardRefCap(c); let line, lab, dmg=0, ends=false, dodge=false, ranged=false;
@@ -21358,7 +21358,7 @@ function cmbStrike(kind, c, x){   // v2.6.134: no prompts -- the amount comes fr
   else if(kind==='ends'){ line=CMB_LINE.ends(N); lab='Combat ends'; ends=true; }
   else return;
   const side=cmbEnsure(c);
-  log(line);
+  if(!said) log(line);
   if(!side || avr.mode!=='combat') return;
   const o=side==='a'?'b':'a', f={}; f['s'+side]=lab;
   if(!ranged && avr.rng==='long') dmg=0;                // rulebook: hand strikes are effective only at close range (a weapon / other strike: the player gives the number)
@@ -23185,6 +23185,10 @@ function stgXLater(c){                                                          
 function stgStruck(){ const a=stgAct(), X=stgFightSide(a, stgMe()), o=X.me==='a' ? 'b' : 'a', T=stgT();
   if(stg.xq && a && stg.xq.n===a.n && stg.xq.rd===(avr.rd|0) && X.me && stgLabel(X.me, stgMe())){ const q=stg.xq; stg.xq=null; setTimeout(()=>{ for(let k=0;k<q.k;k++) cmbExtra(state.cards.get(q.cid)); }, 150); }
   if(X.me && stgLabel(X.me, stgMe())) stg.due=null; if(!X.me || avr.mode!=='combat' || (avr.ph|0)!==3 || !stgLabel(X.me, stgMe())) return; if(!T.bot[X[o].seat] && (stgLabel(o, X[o].seat) || !stgMayStrike(o))) avrPhaseTo(4); }   // both have chosen: the strikes resolve together, on to damage (a bot moves the table itself)
+function stgStrikeLost(a, me){                                                     // the line of my strike has gone out, and this page died before its number did: the counters get it now, and nobody is asked twice (v2.7.11)
+  const k=stgFightSide(a, me).me, h=stg.struck && stg.struck[me], m=h && h.k===stgStruckKey() && /^(Hand|Weapon|Strike|Aggravated|Steal|Dodge|Combat ends)(?: (\d+))?$/.exec(h.lab), c=k && stgFightSide(a, me)[k].c;
+  if(m && c && !avr['s'+k] && (avr.ph|0)<=3) cmbStrike({ Hand:'hand', Weapon:'weapon', Strike:'strike', Aggravated:'agg', Steal:'steal', Dodge:'dodge', 'Combat ends':'ends' }[m[1]], c, m[2], true);
+}
 function stgArms(c){                                                              // [{ k, i, s, key }]: what my combatant can strike with beside its hands, by what is printed: its weapons, and what it or a card on it makes possible ('This ally can strike: 1R damage.')
   const me=stgMe(), L=[]; [c].concat(stgKids(c, me)).forEach(k=>{ const i=stgInfo(k)||{}, t=k.kind==='crypt' ? i.text||'' : stgLines(k).join('\n'), w=k!==c && (/Equipment/.test(i.types||'') || /\brepresents an equipment card\b/.test(t)); RULES.arms(t, w).forEach((s,n)=>{ s.src=k.id; s.weapon=k!==c && (w || /\bbecomes an? (?:\w+ )?weapon\b/.test(t)); L.push({ k, i:n, s, key:me+':'+k.id+':'+n }); }); }); return L;
 }

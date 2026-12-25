@@ -8249,7 +8249,8 @@ testA('v2.6.177 a bot\'s instant answer to a human\'s card lands BELOW the human
   const t = lines.text(), iPlay = t.indexOf('Fame was played. Target: B2\'s Sully.'), iAns = t.findIndex(l => /locks Meditative Grove/.test(l));
   assert(iPlay >= 0 && iAns >= 0, 'both lines are in the log: ' + JSON.stringify(t.slice(-4)));
   assert(iPlay < iAns, 'the human\'s play line comes first, the bot\'s answer after it (v2.6.176: the answer was written above the line it answers): ' + JSON.stringify(t.slice(-4)));
-  eq(heard.join(','), 'fx,board,log', 'the bot had all three before its answer was written');
+  eq(heard.slice(0, 3).join(','), 'fx,board,log', 'the bot had all three before its answer was written');
+  eq([heard.length, t.slice(-1)[0].replace(/\u2019/g, "'"), fame.zone].join(' | '), "4 | Your Fame is cancelled (B2's Meditative Grove): what it did is taken back. | ash", 'v2.7.11: and its answer is heard: the card goes to the ash heap, and the table is told');
   lines.restore(); A.localTable = false; T.HB.reset([]);
 });
 
