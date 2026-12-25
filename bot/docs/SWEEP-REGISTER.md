@@ -136,7 +136,7 @@ is a handoff first. Bot-to-bot gaps are marked.
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
 - **4.40 A price paid as the action is announced shows late** — a blood for Club Illusion was missing on the person's page for 25 s, until the block question was over. [the last match of 25 Dec] · human · the board is pushed behind the announcement. {bot}
 - **4.44 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; and "burns 1 pool (Tension in the Ranks ..)" comes before "goes to
-  torpor", so the page asks for the pool again. [the same match] · human · one shape for both hands; the torpor first. {bot}
+  torpor", which may be why the page asks for the pool again. [the same match] · human · one shape for both hands; the torpor first. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -350,7 +350,8 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   Prince, and three more bots said nothing either. BOARD, "Blood-hunt voting". {bot}
 - **13.24 Two of four actions on the theft of a location** — the same match: with its prey at 8 pool and everybody there locked, a bot spent two actions and 2 blood on taking The Rack
   ("steal: 8.24") and bled not at all in that turn; in the turn before, the same two had bled for 2. What the location gives is weighed, what the actions would have done is not. {bot}
-- **13.25 Garibaldi-Meucci Museum is never locked in defence** — six fights of an Anarch against its controller, the last of which cost her the game; `_w5GaribaldiEndFor` is asked for her own blocked actor alone. [the last match of 25 Dec] {bot}
+- **13.25 Garibaldi-Meucci Museum is not locked against a person's vampire that a card made an Anarch** — six fights of one that Anarch Convert had made so ("NAME becomes Anarch") against its controller, the last of which cost her the game;
+  against a bot's Anarch it was locked. `_v5RangeEnd` asks `_vampSect` of both, and no bot reads that line. [the last match of 25 Dec] · human {bot}
 - **13.26 A rescue into Tension in the Ranks** — at 3 and at 5 pool, 2 blood for a vampire with none, and each time one of the two was in torpor again a turn later, for one more pool. [the same match] {bot}
 
 ## 14. Hand size and replacement
