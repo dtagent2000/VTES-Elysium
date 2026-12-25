@@ -9837,62 +9837,22 @@ function updateTargetBtn(){
 }
 $('#btnTarget').addEventListener('click',toggleTarget);
 
-/* nudgeFree(wx, wy) — find a spot in the ready region that doesn't completely
-   cover an existing card.  Tries up to 8 spiral offsets; if all overlap, returns
-   a position with a small guaranteed peek margin so stacking is always visible.
-   wx/wy are display coords (same space as zoneRect). */
-function nudgeFree(wx, wy){
-  if(l4on()) return l4FreeSpot(wx, wy);
-  const MIN_PEEK = 20;   // minimum visible strip of any underlying card (px)
-  const r = zoneRect('ready');
-  // Collect display positions of cards already in ready
-  const occupied = [];
-  state.zones.ready.forEach(id=>{
-    const oc = state.cards.get(id); if(!oc || oc.host) return;   // skip children — they ride their host and shouldn't push new cards away
-    // Convert from canonical back to display
-    const dp = pubXform ? pubXform(oc.x, oc.y) : { x: oc.x, y: oc.y };
-    occupied.push({ x: dp.x, y: dp.y });
-  });
-  function overlaps(tx, ty){
-    return occupied.some(o=>{
-      const dx = Math.abs(tx - o.x), dy = Math.abs(ty - o.y);
-      return dx < (CW - MIN_PEEK) && dy < (CH - MIN_PEEK);
-    });
-  }
-  // Clamp helper: keep the card inside the ready zone
-  function clamp(tx, ty){
-    return {
-      x: Math.max(r.x, Math.min(r.x + r.w - CW - 4, tx)),
-      y: Math.max(r.y, Math.min(r.y + r.h - CH - 4, ty))
-    };
-  }
-  // Try the requested position first, then up to 8 nudges in expanding spiral
-  const tries = [
-    { dx: 0,           dy: 0 },
-    { dx:  MIN_PEEK*2, dy:  MIN_PEEK },
-    { dx: -MIN_PEEK*2, dy: -MIN_PEEK },
-    { dx:  MIN_PEEK,   dy: -MIN_PEEK*2 },
-    { dx: -MIN_PEEK,   dy:  MIN_PEEK*2 },
-    { dx:  CW*0.6,     dy:  CH*0.25 },
-    { dx: -CW*0.6,     dy: -CH*0.25 },
-    { dx:  CW*0.6,     dy: -CH*0.5 },
-    { dx: -CW*0.6,     dy:  CH*0.5 },
-  ];
-  for(const t of tries){
-    const p = clamp(wx + t.dx, wy + t.dy);
-    if(!overlaps(p.x, p.y)) return p;
-  }
-  // Fallback: guaranteed small offset so at least MIN_PEEK of the bottom card shows
-  const ang = Math.random() * Math.PI * 2;
-  return clamp(wx + Math.cos(ang) * MIN_PEEK * 1.5, wy + Math.sin(ang) * MIN_PEEK * 1.5);
+/* nudgeFree(wx, wy): a place for a card in the ready region: the nearest one to (wx, wy) that is clear of every card there, as it lies: a locked one lies on its side, and is wider than it is high (v2.7.12: a vampire that was brought out was laid over it).
+   Where no place is clear, the one that leaves the most of each card in sight. wx/wy are display coords (same space as zoneRect). */
+function nudgeFree(wx, wy, skip){                                                  // skip: the card itself, when it lies on the felt already
+  if(l4on()) return l4FreeSpot(wx, wy, skip);
+  const r=zoneRect('ready'), s=l2pub.on ? l2pub.s : 1, w=CW*s, h=CH*s, B=occupiedFeltBoxes(skip), x1=Math.max(r.x, r.x+r.w-w-4), y1=Math.max(r.y, r.y+r.h-h-4), at={ x:Math.max(r.x, Math.min(x1, wx)), y:Math.max(r.y, Math.min(y1, wy)) };
+  const lies=(x, y)=>B.reduce((m, b)=>Math.max(m, Math.max(0, Math.min(x+w, b.x+b.w)-Math.max(x, b.x))*Math.max(0, Math.min(y+h, b.y+b.h)-Math.max(y, b.y))/(b.w*b.h)), 0); let best={ x:at.x, y:at.y, c:lies(at.x, at.y), d:0 }; if(best.c<0.01) return at;      // how much of the card it hides most
+  const X=[], Y=[]; for(let x=r.x; x<x1; x+=12) X.push(x); X.push(x1); for(let y=r.y; y<y1; y+=12) Y.push(y); Y.push(y1);
+  Y.forEach(y=>X.forEach(x=>{ const d=(x-at.x)*(x-at.x)+(y-at.y)*(y-at.y), c=lies(x, y), k=c<0.01 ? 0 : c; if(k<best.c-0.02 || (k<=best.c+1e-9 && (best.c>=0.01 ? k<0.01 || d<best.d : k===0 && d<best.d))) best={ x, y, c:k, d }; })); return { x:best.x, y:best.y };
 }
 /* v2.6.199: the free board is one felt, and what is played with a double-click or from a menu lands in the middle of it for everybody. Only one's own cards
    were looked at, at a size they do not have there, so the masters of four players lay in one pile and the topmost alone was seen. */
-function l4FreeSpot(wx, wy){
-  const s=(l2pub.on ? l2pub.s : 1)*L4_CARD_S, w=CW*s, h=CH*s, W=board.clientWidth||1004, H=board.clientHeight||616, L=[], add=(x, y)=>L.push(l2pub.on ? pubXform(x, y) : { x, y });
-  ['ready','uncontrolled','torpor'].forEach(z=>state.zones[z].forEach(id=>{ const c=state.cards.get(id); if(c && !c.host) add(c.x, c.y); }));
-  (net.roster||[]).forEach(p=>{ const b=!p.vacant && p.seat!==mySeat() && net.boards && net.boards[p.seat], K=(b && b.pub && b.pub.cards)||[], R=pubRiders(K); K.forEach(k=>{ if(k && COUNTER_ZONES.includes(k.zone) && !R.has(k.id)){ const at=l4XY(k); add(at.x, at.y); } }); });
-  const at=(x, y)=>({ x:Math.max(0, Math.min(W-w, x)), y:Math.max(0, Math.min(H-h, y)) }), covers=(q, f)=>L.some(o=>Math.abs(q.x-o.x)<w*f && Math.abs(q.y-o.y)<h*f);
+function l4FreeSpot(wx, wy, skip){
+  const s=(l2pub.on ? l2pub.s : 1)*L4_CARD_S, w=CW*s, h=CH*s, W=board.clientWidth||1004, H=board.clientHeight||616, L=[], add=(x, y, lk)=>{ const p=l2pub.on ? pubXform(x, y) : { x, y }; L.push(lk ? { x:p.x+(w-h)/2, y:p.y+(h-w)/2, w:h, h:w } : { x:p.x, y:p.y, w, h }); };        // a locked card lies on its side
+  ['ready','uncontrolled','torpor'].forEach(z=>state.zones[z].forEach(id=>{ const c=state.cards.get(id); if(c && !c.host && c.id!==skip) add(c.x, c.y, c.locked); }));
+  (net.roster||[]).forEach(p=>{ const b=!p.vacant && p.seat!==mySeat() && net.boards && net.boards[p.seat], K=(b && b.pub && b.pub.cards)||[], R=pubRiders(K); K.forEach(k=>{ if(k && COUNTER_ZONES.includes(k.zone) && !R.has(k.id)){ const at=l4XY(k); add(at.x, at.y, k.locked); } }); });
+  const at=(x, y)=>({ x:Math.max(0, Math.min(W-w, x)), y:Math.max(0, Math.min(H-h, y)) }), covers=(q, f)=>L.some(o=>q.x>o.x-w*f && q.x<o.x+o.w*f && q.y>o.y-h*f && q.y<o.y+o.h*f);
   for(const [f, step, far] of [[1.04, 0.36, 11], [0.75, 0.8, 7]]) for(let ring=0; ring<far; ring++) for(let i=0, n=ring ? 8 : 1; i<n; i++){ const a=(i*3%8)*Math.PI/4, q=at(wx+Math.cos(a)*ring*w*step, wy+Math.sin(a)*ring*h*step); if(!covers(q, f)) return q; }   // clear of every card, or else with a quarter of each in sight
   const a=Math.random()*Math.PI*2; return at(wx+Math.cos(a)*w*0.4, wy+Math.sin(a)*h*0.4);
 }
@@ -17723,8 +17683,8 @@ const MP_HANDLERS = {
     undoStack.length=0; updateUndoBtn();
     layout();
     const nm=cardRef(c);
-    log(hostC ? '<b>'+esc(m.from)+'</b> plays '+nm+' on your board (on '+cardRefCap(hostC)+').' : nm.replace(/^a /,'A ')+' comes to you from <b>'+esc(m.from)+'</b>.', true);
-    toast(hostC ? String(m.from||'')+' plays a card on your board' : (m.faceDown ? 'A card' : m.name)+' comes to you from '+String(m.from||''));
+    log(nm.replace(/^a /,'A ')+(hostC ? ' comes onto '+cardRefCap(hostC) : ' comes to you')+' from <b>'+esc(m.from)+'</b>.', true);              // v2.7.12: played there by them, or stolen by mine: the message does not say which, and these words are right for both
+    toast((m.faceDown ? 'A card' : m.name)+(hostC ? ' comes onto '+(hostC.faceDown ? 'a card of yours' : hostC.name) : ' comes to you')+' from '+String(m.from||''));
   },
   gave(m){
     const pend=giveFor(m);
@@ -22751,7 +22711,7 @@ function stgMergedLine(c, s){ return stgMerged(c, s) ? String((stgInfo(stgTop(c,
 function stgAnarchPrice(c){ const n=RULES.anarchCost(stgAnarchs(c), [...state.cards.values()].filter(k=>!k.faceDown && (k.zone==='ready' || k.zone==='torpor') && !useReads(k, stgMe(), 'bans')).map(k=>(stgInfo(k)||{}).text)), P=useRuled('prices', { by:useWho(c), act:'anarch', dir:false, to:null }).filter(z=>useElsewhere('anarch', z)); return P.length ? RULES.inplay.pays({ pool:0, blood:n }, P).blood : n; }
 function stgAnarch(c){ const n=stgAnarchPrice(c); if(n) stgBloodBy(c, -n, 'becomes Anarch'); c.counters=(c.counters||[]).concat(['Anarch']); renderCounters(c); schedulePush(); stgNote(n ? '\u2212'+n+' blood' : 'No blood paid', true); }   // [rulebook:advanced-rules-become-anarch]
 function stgReady(c, out){                                                       // into the ready region: on the free board it lies where it lies -- a vampire that comes out steps one row toward the middle -- and on a Structured board clear of the Stage
-  if(freeBoard()){ const y=(c.y||0), dy=!out ? 0 : (y>250 ? -1 : 1)*(tableLarge() ? 72 : 64), p=pubXform(c.x||0, y+dy); move(c,'ready', dy ? { x:p.x, y:p.y, faceDown:false } : { faceDown:false }); return; }   // move() takes display coordinates for the ready region
+  if(freeBoard()){ const y=(c.y||0), dy=!out ? 0 : (y>250 ? -1 : 1)*(tableLarge() ? 72 : 64), p=(q=>dy ? nudgeFree(q.x, q.y, c.id) : q)(pubXform(c.x||0, y+dy)); move(c,'ready', dy ? { x:p.x, y:p.y, faceDown:false } : { faceDown:false }); return; }   // move() takes display coordinates for the ready region
   const r=zoneRect('ready'), p=nudgeFree(r.x+24, r.y+Math.min(64, Math.max(24, r.h-CH-8))); move(c,'ready',{ x:p.x, y:p.y, faceDown:false });
 }
 function stgLoose(name){ return (state.zones.ready||[]).map(id=>state.cards.get(id)).filter(k=>k && k.kind!=='crypt' && !k.host && k.name===name).pop()||null; }
@@ -25669,7 +25629,7 @@ function occupiedFeltBoxes(skipId){
   for(const z of zs) for(const id of state.zones[z]){
     const c=state.cards.get(id);
     if(!c || c.id===skipId || !Number.isFinite(c.tx)) continue;   // tx/ty are the post-transform display coords place() stamped; a card that has never been laid out has none
-    out.push({ x:c.tx, y:c.ty, w:s*(c.locked?CH:CW), h:s*(c.locked?CW:CH) });   // real footprint: a locked card is rotated 90°, so it is wider and shorter (same box attachTargetAt hit-tests with)
+    const w=s*(c.locked?CH:CW), h=s*(c.locked?CW:CH); out.push({ x:c.tx+(s*CW-w)/2, y:c.ty+(s*CH-h)/2, w, h });   // real footprint: a locked card is rotated 90° about its middle, so it is wider and shorter (same box attachTargetAt hit-tests with)
   }
   if(l4on() && pilesAway()){
     const me=mySeat();
