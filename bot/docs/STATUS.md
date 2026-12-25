@@ -22,5 +22,5 @@
 ## Not yet consumed from main
 - **Client v2.6.193–198** (#127, #134–#136: the Stage, bots at the open table, `client/elysium-rules.js`, a seat that comes back): its replies are
   answered in the v0.7.0–v0.7.3 handoffs, what they ask of us is on BOARD. Left: `askHumansTotal` as our default (BOARD C5) and the rest of the parity test.
-- **v2.7.8** (a line that breaks loses nothing: `back`, `said`): a bot that comes back does not ask for what it missed.
+- **v2.7.8** (a line that breaks loses nothing: `back`, `said`): a bot that comes back does not ask for what it missed. **v2.7.10**: its line "does not unlock as normal in its next unlock phase" (register 4.38).
 - **v2.6.189's reply** of 26 Nov answers eight handoffs: they go to history; `bot/README.md` is to name the root `LICENSE`.

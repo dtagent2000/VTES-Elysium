@@ -2,7 +2,7 @@
 # release.sh -- the release ritual's mechanics (HARNESS "The release ritual"; RULINGS D-139, 26 Nov 2026). From anywhere:
 #   1. BOT_VERSION in bot/elysium-bot.js (the line carries the version only; the note is the CHANGELOG's, by hand) and STATUS's
 #      version line (`**Bot vX.Y.Z**`, the line doc-budget checks; its date and round name stay the round's to rewrite);
-#   2. START-HERE-BOTS.html: the version chip, the footer's version and its date (the footer's counts stay the round's to check);
+#   2. START-HERE-BOTS.html: the version chip, the footer's version and its date, and beside which client and server (our copies'); the footer's counts stay the round's to check;
 #   3. the bundle copied from bot/ to the repository root (deploy = copy, never an edit at the root), each copy compared;
 #   4. main's check-versions.js run in client/ (a read-only use of main's gate: the root equals the two halves);
 #   5. the release bytes' sha256 for the PR.
@@ -26,6 +26,8 @@ sed -i "s/^const BOT_VERSION = '$old';/const BOT_VERSION = '$new';/" "$B/elysium
 grep -q "^const BOT_VERSION = '$new';" "$B/elysium-bot.js" || { echo "FAIL  BOT_VERSION not set"; fail=1; }
 today=$(LC_ALL=C date +'%-d %B %Y')
 sed -i -E "s/bot v$old · client/bot v$new · client/; s#bot <b>v$old</b>#bot <b>v$new</b>#; s/ · [0-9]{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) [0-9]{4}\. Bots are/ · $today. Bots are/" "$B/START-HERE-BOTS.html"
+cv=$(grep -oE "^const VERSION *= *'[0-9.]+'" "$B/elysium-vtes-bord.html" | head -1 | grep -oE '[0-9]+(\.[0-9]+)+'); sv=$(grep -oE "^const VERSION *= *'[0-9.]+'" "$B/elysium-server.js" | head -1 | grep -oE '[0-9]+(\.[0-9]+)+')   # beside which client and server: our copies of main's release
+sed -i -E "s/(bot v$new · client v)[0-9.]+/\1$cv/; s#(client <b>v)[0-9.]+(</b> / server srv-)[0-9.]+#\1$cv\2$sv#" "$B/START-HERE-BOTS.html"; grep -q "client <b>v$cv</b> / server srv-$sv," "$B/START-HERE-BOTS.html" || { echo "FAIL  START-HERE-BOTS.html: the client's and the server's version"; fail=1; }
 n=$(grep -c "v$new" "$B/START-HERE-BOTS.html"); [ "$n" -ge 2 ] && echo "ok    START-HERE-BOTS.html: chip and footer v$new, $today" || { echo "FAIL  START-HERE-BOTS.html: $n of 2 version strings set"; fail=1; }
 grep -q "^const BOT_VERSION = '$new';" "$B/elysium-bot.js" && echo "ok    BOT_VERSION $old -> $new"
 sed -i "s/\*\*Bot v$old\*\*/**Bot v$new**/" "$B/docs/STATUS.md"
