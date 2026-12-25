@@ -1868,7 +1868,7 @@ body.stgband #stgBand{ grid-column:2; grid-row:1; display:flex; align-items:cent
 body.stgband #deckName.inband{ display:none }                                        /* the row says it */
 body.stgband #stage.slim{ display:flex; flex-direction:column; justify-content:center; min-height:var(--stg-band); max-width:var(--stg-slim,860px); background:none; border-color:transparent; box-shadow:none; border-radius:0 }
 body.stgband #stage.slim[hidden]{ display:none }
-body.stgband #stage.slim.two{ padding-bottom:7px; background:linear-gradient(180deg, rgba(27,20,13,.985), rgba(13,10,7,.985)); border-color:#3a2f1d; border-top-color:transparent; box-shadow:0 14px 34px rgba(0,0,0,.58); border-radius:0 0 12px 12px }   /* what a card has left to do stands under the line, lower than the row */
+body.stgband #stage.slim.two{ padding-top:11px; padding-bottom:7px; background:linear-gradient(180deg, rgba(27,20,13,.985), rgba(13,10,7,.985)); border-color:#3a2f1d; border-top-color:transparent; box-shadow:0 14px 34px rgba(0,0,0,.58); border-radius:0 0 12px 12px }   /* what a card has left to do stands under the line, lower than the row */
 body.stgband #stage.slim::before{ left:12%; right:12%; top:-1px; opacity:.55 }
 body.stgband #stage.slim .stgRow{ min-height:0; padding:0 8px }
 body.stgband #stage.slim.same .stgPh, body.stgband #stage.slim.same .stgSep{ display:none }   /* the phase stands at the left end already */
@@ -8755,7 +8755,7 @@ function youRead(h){
 function log(msg, localOnly, privateLine, opts){
   if(!localOnly && net.num && typeof msg==='string' && wireEcho(msg)) return;   // v2.7.8: this page wrote it before it died, and the table has it
   const raw=msg; if(localTable && typeof msg==='string') msg=clogAt(msg, mySeat());   // v2.6.197: one screen, several seats: whose card it is, for the seat that reads the line later
-  if(_undoCap && typeof msg==='string'){ _undoCap.label=msg; _undoCap=null; }   // auto-label the pending undo entry with the action's own log line
+  if(_undoCap && typeof msg==='string' && !/^Clan affiliation for /.test(msg)){ _undoCap.label=msg; _undoCap=null; }   // auto-label the pending undo entry with the action's own log line
   if(!privateLine) curLines.push(msg);   // private lines (e.g. hand reveals) show live but are never archived to turnLogs
   if(!privateLine && !(opts&&opts.noRing)){ const _p=String(msg).replace(/<[^>]*>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&'); errRing.push({t:Date.now(), m:_p.slice(0,500)}); if(errRing.length>RING_MAX) errRing.shift(); }   // B-54: report/crash context ring -- HTML stripped; chat opts out; private lines never enter
   const li=document.createElement('li'); li.innerHTML=youRead(msg); if(privateLine) logFor(li, (opts && opts.to)||[mySeat()]);

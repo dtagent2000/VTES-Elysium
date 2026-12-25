@@ -15119,6 +15119,9 @@ testA('v2.7.12 what a card in play does by itself at the end of a round holds th
     await t.took(1, 1); await t.on({ ph: 5, pr: 'continue' }); await t.next(); const r = [A.avr.rd + '.' + A.avr.ph + ' ' + t.labels().replace(/^Maneuver.*/, '-')]; if (press) { await t.press(press); await t.tick(20); r.push(A.avr.rd + '.' + A.avr.ph + ' ' + (g.counters || []).join()); } t.end(); return r.join(' / '); };
   eq([await go('roundEnd', '+1 counter'), await go('combatEnd')].join(' // '), '1.6 Round 2*|+1 counter|Skip / 2.0 rush // 2.0 -');
 });
+testA('v2.7.12 Undo is named after what was done, and not after the line that another clan has the most of my vampires now, which may stand before it', async () => {
+  const t = rowTable({ seats: [['You'], ['B2', true]] }), { A } = t, n = t.put('Nana Stage', 'crypt', 'ready', 4); A.pushUndo(); A.log('Clan affiliation for <b>You</b> changed to <b>Ventrue</b>.'); A.log('<b>Nana Stage</b> goes to the uncontrolled region.'); A.move(n, 'uncontrolled'); A.undo(); await t.tick(5); eq(t.told(/^Undo/).join(), 'Undo. (Nana Stage goes to the uncontrolled region.)'); eq(n.zone, 'ready'); t.end();
+});
 
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was
