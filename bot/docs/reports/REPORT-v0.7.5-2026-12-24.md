@@ -58,11 +58,13 @@ in play was held against the requirement for *playing* it (3). Each has a plante
 ## Measured
 - **Ten decks from tournaments since 2025, one a main clan** (none of them ours): one deck with the file against four without, the same seatings and deals: **+0.22 ± 0.08 VP a match** (n 300, seed 1701; the run before the
   review's mends +0.27 ± 0.08). By deck from +0.73 (Lasombra) to −0.27 (Ministry, ± 0.33). The bytes are `be9130f`'s, before the last look back and the join with the event.
-- **Four starters, 240 matches** against v0.7.3: @SIM@
-- @GATES@
+- **Four starters, 240 matches** against v0.7.4, whose bot plays as v0.7.3's: 157 go another way and 83 the same (52 and 188 before the last match's three mends), and no invariant, ledger or card fault in either (`ana-gates.py`, 9 of 9);
+  the fourteen other precons beside them, 15 matches each: 14 of 14 without a fault.
+- `tools/gates.sh` with both simulations on the release's bytes (`3228645c`): every gate green, `test-play-event.js` 187 of 187 with 8,082 events of ours in order, the V5 bench 994 of 994, `test-lines.js` 3,189 lines and none wrong; CI's suite 3,023/0 three times.
 
 ## The reviews
-@REVIEWS@ Besides, the lead of the build read 280 random cards against what the bots do with them, seven lots of 40: 1, 2, 3, 1, 3, 1 and 0 faults, all mended but one (an event "does not affect" Karen Suadela: nobody
+Six passes by readers who had written nothing of it: the cards (8 findings), the play event (10), a later pass over the mends of both (9), the release as it stands (7), its mends (3), and what the last match had mended (3). All are
+mended, each fault of the code with a case that was red before. Besides, the lead of the build read 280 random cards against what the bots do with them, seven lots of 40: 1, 2, 3, 1, 3, 1 and 0 faults, all mended but one (an event "does not affect" Karen Suadela: nobody
 keeps it off; out of the count).
 
 ## Left, on BOARD
