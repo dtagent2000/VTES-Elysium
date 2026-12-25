@@ -11870,10 +11870,10 @@ async function connectWithRetry(client, tries = 30){
            '161k the event log types ARCHON_BURN (kind archon) and a location’s intercept lock (kind intercept, n 2) (got ' + JSON.stringify({ eA, eL }) + ')');
         ok(n1 === 1 && n2 === 1 && n3 === 2 && u._obs === obsBefore && !phantom,
            '161k ...Channel 10’s counter runs on the table’s action rows (a card’s play line is no second action); Archon’s line is no action of its seat: no phantom minion, the bleed’s memory kept (got ' + JSON.stringify({ n1, n2, n3, obsKept: u._obs === obsBefore, phantom }) + ')');
-        const d = mkU161(); d.board = [V('k1', 'Crow (G5)')]; d.hand = ['Direct Intervention']; const di = d._deadHandIndex(d.board);
-        d.hand = ['Sudden Reversal']; const diSr = d._deadHandIndex(d.board);   // v0.6.232 (D-122): Sudden Reversal has its consumer now (_srFor) -- no longer dead
+        const d = mkU161(); d.board = [V('k1', 'Crow (G5)')]; d.hand = ['Life Boon']; const di = d._deadHandIndex(d.board);
+        const diSr = Math.max(...['Sudden Reversal', 'Direct Intervention', 'Wash'].map(n => { d.hand = [n]; return d._deadHandIndex(d.board); }));   // v0.6.232 (D-122): Sudden Reversal has its consumer (_srFor) -- no longer dead; v0.7.6: Direct Intervention and Wash have theirs
         d._ootDebt = 1; d._fgOwed = 2; d._dispatch({ t: 'started', players: d.players });
-        ok(di === 0 && diSr === -1 && (d._ootDebt | 0) === 0 && (d._fgOwed | 0) === 0, '161k ...an out-of-turn master the bot never plays (Direct Intervention) is a dead card the discard phase cycles, Sudden Reversal not since v0.6.232; a new game owes no out-of-turn action and no Family Gathering blood (got ' + JSON.stringify({ di, diSr, debt: d._ootDebt, fg: d._fgOwed }) + ')'); }
+        ok(di === 0 && diSr === -1 && (d._ootDebt | 0) === 0 && (d._fgOwed | 0) === 0, '161k ...an out-of-turn master the bot never plays (Life Boon) is a dead card the discard phase cycles, Sudden Reversal not since v0.6.232, Direct Intervention and Wash not since v0.7.6; a new game owes no out-of-turn action and no Family Gathering blood (got ' + JSON.stringify({ di, diSr, debt: d._ootDebt, fg: d._fgOwed }) + ')'); }
     }
 
     /* 162) v0.6.217 -- V5 WAVE 4 (RULINGS D-106): the masters on a vampire, Toreador Grand Ball and Toreador's last cards. A title CARD
@@ -12303,11 +12303,11 @@ async function connectWithRetry(client, tries = 30){
           for (; j < src.length; j++){ if (src[j] === '(') d++; else if (src[j] === ')' && --d === 0) break; }
           const m = /this\._cryptStealthMod\(v, ([^()]+?)\)/.exec(src.slice(i, j + 1));
           got.push(m ? m[1] : 'none @ line ' + src.slice(0, i).split('\n').length); }
-        const want = ["'leaveTorpor', false", "'political', false", "'hunt', false", "'hunt', false", "'stock', false", "'ownRescue', false", "'enemyRescue', true",   // v0.6.232: + Week of Nightmares' special hunt (_wonHunt), a hunt
+        const want = ["'leaveTorpor', false", "'political', false", 'ENGINE', "'hunt', false", "'hunt', false", "'stock', false", "'ownRescue', false", "'enemyRescue', true",   // v0.6.232: + Week of Nightmares' special hunt (_wonHunt), a hunt
           "'recruit', false", "'strength', false", "att ? 'attach' : 'employ', false", "'burnCard', true",   // v0.6.236 (B2): + the attach finder's card and Biothaumaturgic Experiment [tha]'s employ (one undirected announce)
           "'rutor', false", "'creep', false", "'rush', true", "'rush', true", "'rush', true",   // v0.6.236 (the Banu Haqim pilot): + the card rush's announce (Haven / granted, the card rush, Deep Song)
           "act.isRetainer ? 'employ' : 'equip', false", "'fetch', false", "'peek', !act.supMode", "'pool', true", "'bleed'",
-          "'ca', !!act.dir", 'ENGINE', 'ENGINE', 'ENGINE'];   // v0.7.0: the card engine's one announce for every card action; then its fight announce (an ally's own: no crypt text), its cancelled block going on with the stealth of the action it continues, and an ally's card action
+          "'ca', !!act.dir", 'ENGINE', 'ENGINE', 'ENGINE'];   // v0.7.6: the first ENGINE is an action that goes on after a block (_goOnPlay), with the stealth it had. v0.7.0: the card engine's one announce for every card action; then its fight announce (an ally's own: no crypt text), its cancelled block going on with the stealth of the action it continues, and an ally's card action
         for(let k = 0; k < want.length; k++) if(want[k] === 'ENGINE' && /^none @ line /.test(got[k] || '')) got[k] = 'ENGINE';
         ok(JSON.stringify(got) === JSON.stringify(want),
            '163h every one of the 21 announces passes its kind and form to _cryptStealthMod: leave torpor, political, hunt (and Week of Nightmares\u2019 special hunt, v0.6.232), stock, own rescue undirected; enemy rescue, card burn, the three rushes (v0.6.236: + a rush card\u2019s), pool directed; recruit, strength, the attach / the experiment\u2019s employ (v0.6.236), Rutor’s Hand, tabling, equip / employ, fetch undirected; Revelations by its mode; the bleed (got ' + JSON.stringify(got) + ')'); }

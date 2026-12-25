@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-req.py <serie>... | --self-test -- the requirement audit (v1.2.0, 23 Dec 2026: Flight has no levels, a mode's own requirement, a trait the
+# ana-req.py <serie>... | --self-test -- the requirement audit (v1.2.1, 25 Dec 2026: what is played as a round ends comes from its line; v1.2.0: Flight has no levels, a mode's own requirement, a trait the
 # card file has ('Requires a Black Hand vampire'), and a level that the library closes (`no`) is played by nobody; RULINGS D-150): every card a vampire
 # played -- a `play` row's (modifiers, reactions, combat cards) and an action's (`through`, `blocked`: action and political cards, an
 # equipment, a retainer, an ally) -- against that vampire: a discipline level one of the card's modes asks (the levels from
@@ -62,7 +62,7 @@ def faults(e, v, title=None, play=False):      # what the card asks that this va
     if q.get('capMin') and (v.get('cap') or 0) < q['capMin']: w.append('capacity %d+, not %s' % (q['capMin'], v.get('cap')))
     return w
 
-GENERIC = {'after', 'card-action'}   # windows of cards that a line of the card file plays, not a level of the library
+GENERIC = {'after', 'card-action', 'round-end'}   # windows of cards that a line of the card file plays, not a level of the library (round-end: Disarm, Pulled Fangs)
 PUT = {'equip': {'equip', 'retainer'}, 'recruit': {'ally'}}   # what an action puts in play, by its kind
 def action_card(e, d):             # is this row's card the one the vampire played for the action (not a card in play it used or burned)
     ty, k = set(e.get('t') or []), d.get('kind')
@@ -119,7 +119,7 @@ def self_test():
          (run(A('Rally', 'Ann')), 0, 'an action by an Anarch'), (run(A('Rally', 'Bo')), 1, 'planted: an action that asks an Anarch'), (run(A('Rally', 'Bo', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Rally', 'Bo', 'burnCard')), 0, 'an action to burn it is no play of it'),
          (run(A('Edict', 'Bo', 'political')), 0, 'called by a titled vampire of the sect'), (run(A('Edict', 'Ann', 'political')), 1, 'planted: called by another'), (run(A('Raid', 'Ann')), 1, 'planted: an action card without the discipline'),
          (run(P('Rank', 'Ann')), 1, 'planted: any title'), (run(A('Gun', 'Ann', 'equip')), 1, 'planted: an equipment of another clan'), (run(A('Gun', 'Ann', 'equip', t='blocked')), 1, 'planted: the same, blocked'), (run(A('Gun', 'Ann', 'rush', via='grant')), 0, 'a card in play that grants the action'),
-         (run(P('Wing', 'Cy')), 0, 'Flight has no levels'), (run(P('Wing', 'Ann')), 1, 'planted: no Flight'), (run(P('Shut', 'Ann')), 1, 'planted: a level that the library closes'), (run(P('Watch', 'Cy')), 0, 'the trait'), (run(P('Watch', 'Ann')), 1, 'planted: not the trait'), (run(P('Own', 'Bo')), 0, 'its level asks a prince'), (run(P('Own', 'Cy')), 1, 'planted: the level asks a prince'),
+         (run(P('Wing', 'Cy')), 0, 'Flight has no levels'), (run(P('Wing', 'Ann')), 1, 'planted: no Flight'), (run(P('Shut', 'Ann')), 1, 'planted: a level that the library closes'), (run(('play', {'card': 'Shut', 'vamp': 'Ann', 'window': 'round-end'})), 0, 'the same, played from its line as a round ends'), (run(P('Watch', 'Cy')), 0, 'the trait'), (run(P('Watch', 'Ann')), 1, 'planted: not the trait'), (run(P('Own', 'Bo')), 0, 'its level asks a prince'), (run(P('Own', 'Cy')), 1, 'planted: the level asks a prince'),
          (run(A('Bowl', 'Ann', 'equip')), 0, "'the bearer with Auspex gets': no requirement"), (run(A('Doll', 'Ann', 'equip')), 1, 'planted: an equipment that asks a discipline'),
          (run(('play', {'card': 'Domain', 'vamp': 'Ann', 'window': 'stealth-ip'})), 0, 'a use of a card in play is no play of it (Camarilla Conclave)'), (run(('play', {'card': 'Domain', 'vamp': 'Ann', 'window': 'mod-votes'})), 1, 'planted: the same card from the hand')]
     bad = [m for g, w, m in T if g != w]
