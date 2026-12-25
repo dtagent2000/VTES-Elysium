@@ -22155,8 +22155,8 @@ function fetchTop(crypt){                                                       
 /* 'Reveal the top card of your crypt. If it is a Hecata, draw it and add 1 blood to it; otherwise, move it to the bottom of your crypt.' (v2.7.11): nobody knows the card before it lies there, so what hangs on it comes in a second pass, judged by the card itself (RULES.inplay, due 'turned').
    A server deals it out as a draw does; unless something moves it, it goes back on top of its pile. then(it): that second pass */
 function turnTop(o, name, then){
-  const me=stgMe(), cr=o.from==='crypt', who='<b>'+esc(name)+'</b>: '; if(!(netGame() ? (cr ? net.cryptN : net.libN)|0 : state.zones[o.from].length)){ log(who+'no card is left in the '+o.from+'.'); return; }
-  const up=c=>{ if(!c || stgMe()!==me) return; if(o.drawn && c.zone!=='uncontrolled'){ move(c, 'uncontrolled'); state.cryptDrawHistory.push(c.id); } log(who+'<b>'+esc(c.name)+'</b>, the top card of the '+o.from+', is '+(o.drawn ? 'drawn and ' : '')+'revealed.');
+  const me=stgMe(), cr=o.from==='crypt', who='<b>'+esc(name)+'</b>: '; if(!(netGame() ? (cr ? net.cryptN : net.libN)|0 : state.zones[o.from].length)){ log(who+'no card is left in the '+(cr ? 'crypt' : 'library')+'.'); return; }
+  const up=c=>{ if(!c || stgMe()!==me) return; if(o.drawn && c.zone!=='uncontrolled'){ move(c, 'uncontrolled'); state.cryptDrawHistory.push(c.id); } log(who+'<b>'+esc(c.name)+'</b>, the top card of the '+(cr ? 'crypt' : 'library')+', is '+(o.drawn ? 'drawn and ' : '')+'revealed.');
     const it=Object.assign({ types:[], text:'' }, useThing(c.name), { seat:me, id:c.id, name:c.name, zone:'uncontrolled', v:cr ? Object.assign(playMinion(Object.assign({}, c, { faceDown:false }), me), { zone:'uncontrolled' }) : null }); if(o.stays && !o.drawn && c.zone!==o.from) move(c, o.from); then(it); };
   if(netGame()) _fetchQ=_fetchQ.then(()=>fetchTop(cr)).then(up).catch(e=>dbg('turnTop', e)); else up(state.cards.get(state.zones[o.from].at(-1)));
 }
