@@ -14,7 +14,7 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #n)** — D-154, D-155; BOARD's first line, a kind of line at a time. 155 play lines more are acted on (2,329 of 3,626);
+- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #152)** — D-154, D-155; BOARD's first line, a kind of line at a time. 155 play lines more are acted on (2,329 of 3,626);
   the lines still left fell from 9,155 uses in tournament decks to 4,856.
   *Answers*: a card is cancelled as it is played, a bot's as a person's. *At a block*: attempts that fail, actions that end or go on. *In a referendum*: what comes before and beside the votes. *In a combat*: what holds for the
   round or the combat; strikes that steal, last or cannot be prevented. *Piles*, and what comes with a card as it enters play. *What a card forbids* is kept, a person's too.
