@@ -11,7 +11,7 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **An age on an event** (Torpid Blood #2): the rules file knows it from 1.7.0 on. *Done when* our copy is that one.
 - **What has no model**: the prisci's shared block, counters by name and owner, blood hunts, one action directed at several Methuselahs. *Done when* each has one, or its reason.
 - **The old library's hand entries** (297 cards, 90 vampires): the finders and planners read them beside the file; 1,366 of their facts it says too. *Done when* the last key that the file says is gone, and the old file with it.
-- **What the file says in words**: 405 lines on 322 cards (`rest` 204, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
+- **What the file says in words**: 404 lines on 321 cards (`rest` 203, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
   word, or its ruling.
 - **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8).
   *Done when* each is a row's case, on both sides.
@@ -34,8 +34,8 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 - **Client v2.7.5**: `born` on a card (a vampire that a card made). *Done when* it has its case.
 
 ## Product line (the owner's order, 19–20 Oct 2026; spec-cleanup §7)
-- **What the last series say of the bots' judgement** (register 13.14, 13.15, 13.10): they expect about three times the bleed that
-  gets through, one block in thirteen is made by another body than the one that was weighed, and no bot blocks a recruit. *Done when* each has its prediction and a paired measure.
+- **The bots' judgement, by the last series and a match** (register 13.10, 13.14, 13.15, 13.18–13.20): they expect three times the bleed that
+  gets through, one block in thirteen is another body's than was weighed, no bot blocks a recruit or burns the Edge for a vote. *Done when* each has a paired measure.
 - **The chat round's rulings** (D-137, O-51): the owner rules every bot line and the questions R1–R9 in the ruling doc (O-51);
   the recorder is `tools/chat-record.js` + `tools/ana-chat.py`. *Done when*
   each line has his ruling and what he asks for is built, with a recording before and after. Docs: D-64, D-137, O-51.

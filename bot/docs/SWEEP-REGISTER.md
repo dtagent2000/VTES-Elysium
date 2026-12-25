@@ -313,6 +313,14 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
   Freak Drive or a location's lock meanwhile, on the pool it had before its bleed ousted the prey ("survival" at 6 pool, with 6 more on the way). [v0.7.3's first try at 11.23,
   where every bot waited for its phrase: 24 of the 240 parted, 21 of them at Freak Drive, and a match took as long as before] · reachable (ventrue, tremere) · the bot weighs when its
   phrase has left, as it does since v0.7.3 where a person sits. {choice}
+- **13.18 No bot burns the Edge for a vote** — the Edge is one vote in a referendum [rulebook: political actions], and no code of the bots' spends it. In the
+  test match of 25 Dec (v0.7.5) a bot with the Edge was outvoted 5 to 4 twice in a row by its own prey, who went from 1 pool to 4 and took 1 of its last 3: with
+  the Edge burned both referendums fail. A price for the Edge (the pool of the next unlock, who takes it), then one more vote where it turns the result. {bot}
+- **13.19 Pool spent at the end of a losing game** — the same match: at 5 pool under a predator that had bled for 7 the turn before a bot paid 2 for a Vessel and a Wider
+  View; at 7 pool, heads-up, 2 for a Pentex(TM) Subversion on a minion that lay locked, with nobody unlocked on that side ("cannot block" buys nothing this turn);
+  one transfer went on a Wider View's swap and three lapsed, where four burn it for 2 pool. Same root as O-52. {bot}
+- **13.20 The last pool's own defence** — at 4 pool, with three vampires of its predator's about to unlock, a bot bled with all four of its own (3, 1, 1, 1) and kept
+  nobody at home; at 1 to 3 pool the keep-home price does not rise fast enough. Measure on tables where a bot stands at 5 pool or less. {bot}
 
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless
