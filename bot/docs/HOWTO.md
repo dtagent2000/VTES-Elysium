@@ -136,7 +136,7 @@ it (a 403 on CONNECT), clone `dtagent2000/VTES-Elysium-data` beside the monorepo
   or not by a coin, one regression reads them all; 800 matches (15 min) give ±0.05 VP a factor. A no-op factor beside the real ones.
 - **The V5 card bench** (D-150) — `node test-v5-cards.js [--card NAME] [--verbose] [--lines] [--log] [--grammar] [--newgame] [--missing] [--without] [--key]`:
   a case for each sentence no other test holds (`tests/v5-cases-*.js`: who holds what, the lines the table must hear, how the boards end)
-  on the abstract table; an unanswered question, an open counter and a contradiction (`tests/books.js`) fail it too. `--missing` names the V5 cards with no case, `--without`
+  on the abstract table; an open question or counter and a contradiction (`tests/books.js`) fail it too. `--missing` names the V5 cards with no case, `--without`
   the cases still green without their card (each must say that nothing happens), `--key` runs zero-vtes's positions alone
   (`tests/answer-key.json`), `--newgame` plays each case twice with the same bots (the same lines, no field carried over: `GAME_MARKS`, the bench's
   `SESSION`). A new card gets its case with its entry, a new line its example in the canary's section 11 and its event (`node test-play-event.js [--only WORDS] [--kinds]`).
