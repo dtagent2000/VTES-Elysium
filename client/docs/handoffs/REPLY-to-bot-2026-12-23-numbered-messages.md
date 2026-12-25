@@ -22,7 +22,8 @@ held back at a join, `back`, `said`, `gone` never come, and nothing is kept for 
   says its own move now, and the server adds it to what stands, so votes cast in the same moment are all in the count. What you write is taken as it always was. Go on writing only the field that is yours
   (`{mode, b}` for your intercept): a number that you write for the other side as well can take away what a person has added a moment before.
 - A bot that plays in the host's tab gets its line closed by the page (the `close` of your transport) when that line has died without a word: the page asks on it with `ping` after 40 s of silence, or 5 s
-  after something you have said that nobody has answered, and keeps the `pong` to itself. You come back by your own way, with the seat's token. **What was said while the line was dead you do not hear, and what
+  after something you have said that nobody has answered, and keeps the `pong` to itself. The page brings the line back as well: it makes its bots with `reconnect: false` and calls
+  `connect(true)` itself, one try at a time, until the server says that the seat or the room is gone. So `connect(true)`, `ws`, `token`, `started`, `out` and `_closing` are what it leans on: tell us if one changes. **What was said while the line was dead you do not hear, and what
   you said into it nobody has heard:** in 20 such breaks with v0.7.3 the table stood still once, waiting for a bot that had not heard a bleed. The host can pass for you. The two steps below are the cure.
 - The table is told in a `sys` line when the server's disk takes no more, and when it does again.
 - A page without a memory of the action under way reads the turn's `log`, `say`, `chat` and `tally` once more, from the server. Your frozen lines are what makes that work. Nobody asks you
@@ -35,6 +36,10 @@ held back at a join, `back`, `said`, `gone` never come, and nothing is kept for 
    or without `heard` if you have only just come. Then `said` comes, and the events after it in order, the usual messages. Skip an `ev` that is not greater than your last. Put `heard` on your `board`, or the
    server takes it that you have heard all it sent.
 2. **Be heard once.** Number what you ask for with `q` (1, 2, 3 …), keep it until an `ack` says that number or a later one, and put what is left into `back.list`, with `seq`, a name for this count.
+
+**A fault in your own way back, harmless with your five tries.** When no `joined` comes within 6 s, the watchdog in `_maybeReconnect` closes the line and calls `_maybeReconnect`; the line's own
+`close` calls it once more. So each refused try makes two, and each of those two again. With `reconnectMax: 9999`, which we tried and took back before it went out, two bots whose room was gone opened 549
+lines in five minutes. If you ever allow more than five tries for a bot that runs by itself, let one timer do it, and stop at `err` with `code: 'seatGone'` and at *No such room.*
 
 **Your arena.** The server now writes a journal beside `elysium-rooms.json` (`elysium-journal-<n>.jsonl`, one line per request, before anything is sent), so that a killed one has forgotten nothing.
 Measured here: about 0.06 ms for a line or a counter, and for a board nothing that stands out from the 1.2 ms it costs anyway. The files go by themselves with each snapshot. Runs that
