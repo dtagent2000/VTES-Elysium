@@ -36,6 +36,25 @@ The count takes a play line for a finder's when any way to play the card at that
 - **Baseball Bat** left out that the minion unlocks at the end of the turn.
 - Two lines of the file: Direct Intervention #0 and Fortschritt Library #0 named a rest that is the rulebook's own rule.
 
+## What matches between random decks showed
+The benches play a card in a position that calls for it. So the simulation was given decks of what is new: a crypt around two Disciplines, 34 of 75 cards out of those that v0.7.5 kept in the hand, and four decks around the
+heaviest (Direct Intervention ×12, votes, fights): 132 matches, no crash, no wait that ran out, and `ana-gates.py` found what no bench had:
+- **A combat that never was** (Change of Target, Psychomachia [pre]): a blocker that had played a card before range heard of it 20 seconds later, locked all that time, and the card was gone. It hears it at once now, and the card (the ones that
+  last, and every strength pump) comes back with its price.
+- **A strike with a weapon that is taken with first strike** counted as damage in the striker's books; "the opposing minion simply loses their strike altogether" [rulebook: first strike].
+- **After Tangle Atropos' Hand** the bot took the same action into the same blocker. The rules let it [LSJ 20070709]; it does something else now, and an action that was blocked once and went on is not repeated [LSJ 20090220].
+- Vox Domini's pool was paid without a word; a price that a card in play changes was booked twice; a person's cancel of Torn Signpost was refused as too late.
+- Direct Intervention was played 72 times in 32 matches of those decks: at the bleed card or its modifier, a bounce that sends a bleed on, a referendum.
+The card bench takes such a disagreement of two sides' books for a failure from now on.
+
+## What the last match beside v0.7.5 showed (register 11.28–11.30, 4.40, 4.44, 13.25)
+- **Three moments of a fight that a person did not have**: damage is prevented one card at a time until they stop [rulebook: damage resolution]; every round has its end, also one that another follows and one that a vampire has
+  left in torpor (Taste of Vitae) [rulebook: end of round]; a minion that may gain an additional strike is asked, also where it takes no damage.
+- **Lines their page can use**: what a bot's minion took stands by itself, the torpor in the same sentence, and Tension in the Ranks and Fame are paid behind it. "No block" goes with "Any bleed modifiers?". The board goes out behind the
+  question with what the announcement has cost. A bot that is ousted in a fight closes it.
+- **Garibaldi-Meucci Museum in defence**: it was asked for, but a vampire that had become an Anarch was not seen as one, and the strength printed on it (Matasuntha: +2) was not in the estimate.
+- A person's Drawing Out the Beast gives the bot's vampire its strength and, in the press step, its damage.
+
 ## Beside a person's page (client v2.7.11, `onward`)
 Read now: unpreventable damage by card and level; who may not vote, who does not unlock as normal; a referendum that passes by itself; cards that may not be played again (Dark Influences, Determine, Shape Mastery); Perfect Clarity;
 Crocodile's Tongue at my blocker; Sense the Sin [DAI]. A person's Golconda is bought off for 2 pool where the vampire is worth more. My cancel of a person's master names the play. All benches are green on that release's rules file (1.8.0) as well. The rest

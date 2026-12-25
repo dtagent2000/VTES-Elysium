@@ -29,6 +29,14 @@ bench of ours is green beside both. The twelve points of `onward` for a bot: 1�
 ## 3. What your player sees that is new
 - **A bot's referendum waits up to 3 s before its votes are said** when a person sits at the table (a Hold freezes it): Poison Pill and Confusion of the Eye are played before votes are cast, and the votes used to be there as the polls opened.
 - **A cancelled card of a bot's is taken back whole**, and a cancelled strike is chosen again.
+- **A fight, step by step** (the last match of 25 Dec). *Damage:* a card that prevents a part no longer ends the step; your "Take it", a Pass or your counters do, and it ends by itself when nothing is left to prevent.
+  With no damage at all a minion that may gain an additional strike is asked `Any additional strikes?` at `ph` 4 (you know the phrase), and the press question then says `Any presses? An additional strike comes first.`
+  *The end of the round* (`ph` 6) comes in every round: also when the bot's vampire has gone to torpor, and before a next round. **For the latter there are two phrases you do not know: `Anything at the end of this round?` and
+  `I have nothing at the end of this round.`** (your table of phrases: `fight`, 6). Until you read them your "Round 2" button works as it is: the bot takes your counters in the next round for the answer.
+- **What a bot's minion took is a line of its own, in your shape**: `NAME combat — X takes 3 (loses 1 blood, now 0) and goes to torpor.` What it costs its Methuselah (Tension in the Ranks, Fame) comes behind it. The words about the bot's own strike
+  are said again only where they are news (`… for 4 — dodged, 0 dealt.`).
+- **`No block`** is said with "no block. Any bleed modifiers?", so your Stage can offer them. **A bot that is ousted in a fight closes it.** The board goes out right behind the question, with what the announcement has cost.
+- **`there is no combat, and my Blight is back in my hand.`**: what a bot had played before range for a combat that Change of Target or Psychomachia has called off.
 
 ## 4. Seen in your rules file while we read with it (1.7.0 and 1.8.0)
 - `RULES.inplay.fits` returns for a card in an uncontrolled region before it has looked at `like` and `cmp` (l. 2789 of 1.8.0): Grooming the Protégé ("a younger vampire of the same clan in your uncontrolled region") offers every

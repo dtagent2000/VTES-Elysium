@@ -14,12 +14,12 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #n)** — D-154, D-155; BOARD's first line, a kind of line at a time, the heaviest first. 153 play lines more are acted on (2,327 of 3,626);
+- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #n)** — D-154, D-155; BOARD's first line, a kind of line at a time. 153 play lines more are acted on (2,327 of 3,626);
   the lines still left fell from 9,155 uses in tournament decks to 4,860.
-  *Answers*: a card is cancelled as it is played, a bot's as a person's, and taken back whole. *At a block*: attempts that fail, actions that end or go on, what is asked of the blocker. *In a referendum*: what comes before
-  and beside the votes; a bot's waits up to 3 s for a person. *In a combat*: what holds for the round or the combat, on both sides; strikes that steal, last or cannot be prevented. *Piles*, and what comes with a card
-  as it enters play. *What a card forbids* is kept, a person's too. Rules mended: bans of a card in play in a fight, strike cards that cost more, an action card's cost when it is cancelled,
-  a master at somebody else's minion that did nothing.
+  *Answers*: a card is cancelled as it is played, a bot's as a person's. *At a block*: attempts that fail, actions that end or go on. *In a referendum*: what comes before and beside the votes. *In a combat*: what holds for the
+  round or the combat; strikes that steal, last or cannot be prevented. *Piles*, and what comes with a card as it enters play. *What a card forbids* is kept, a person's too.
+  *A fight beside a person* (register 11.28–11.30, 4.40, 4.44): one prevention at a time, an end of every round, additional strikes; a line their page reads. The Museum in defence (13.25).
+  Mended: bans in a fight, strike cards that cost more, the cost of a cancelled action card, a master at somebody else's minion that did nothing, cards played for a combat that never was. The card bench fails when two sides' books differ.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-v0.7.6-2026-12-25.md`, `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
