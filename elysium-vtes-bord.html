@@ -7405,11 +7405,11 @@ const RULES=(function(){
     const LEVEL=/^(?:\[[^\]]+\](?: or )?\s*)+/, BUT=/^As (?:\[[^\]]+\] ?)*above, but\b/, ITS_PLACE=/^(?:If [^,]+, )?(?:Strike: )?(?:[Yy]ou can )?[Pp]ut this card (?:on|in|under|with)\b(?:(?! and )[^.;])*(?:; it (?:becomes|is) [^.]*)?\.?$/;
     const plain=s=>{ const x=String(s).replace(LEVEL,''); return BUT.test(x) && /^As (?:\[[^\]]+\] ?)*above, but (?:for|at|with)\b/.test(x) ? x : x.replace(/^As (?:\[[^\]]+\] ?)*above, (?:(?:and|but) )?(?=\w)/,'').replace(/^\w/, z=>z.toUpperCase()); };
     /* the sentences for the effects of a play line that nobody has done. done(e, i): it has been seen to. come: the moments that are here already. Into out: { i, at, txt, ifs } */
-    const HITS=(e, x)=>TELLS[e.do] ? TELLS[e.do].test(x) : false, usual=(l, S)=>arr(l.s).filter(i=>S[i] && !ONLY_HEAD.test(plain(S[i])));
-    const AS_WELL={ counter:/\bstuns?\b|\bcounters?\b/i, cannot:/\bimmune\b|\bunblockable\b|\bno effect\b|\bwithout\b|\bdo(?:es)? not\b|\bonly\b|\bprevents? (?:that|this|the)\b/i, must:/\bmust\b|\bhas to\b|\bif able\b|\bcannot\b|\bmandatory\b|\byields?\b/i, is:/\bbecomes?\b|\bconsidered\b|\bis (?:now )?an?\b|\bcounts?\b|\bloses?\b|\btitles?\b|\btreated\b|\brepresents?\b/i, hunt:/\bhunt/i, diab:/\bdiabler/i, rescue:/\btorpor\b/i, level:/\blevel\b|\bsuperior\b/i, capacity:/\bcapacity\b/i, retarget:/\btarget\b|\bbleed/i, play:/\bplays?\b/i, vp:/\bvictory point/i, pass:/\bpass/i, mpa:/\bmaster phase action/i, transfers:/\btransfer/i, control:/\bsteal(?!th)/i };                  // the words that speak of these, for a play alone
+    const HITS=(e, x)=>TELLS[e.do] ? TELLS[e.do].test(x) : false, usual=(l, S)=>arr(l.s).filter(i=>S[i] && !ONLY_HEAD.test(plain(S[i]).replace(/^\u24b9 /,'')));
+    const AS_WELL={ counter:/\bstuns?\b|\bcounters?\b/i, cannot:/\bimmune\b|\bunblockable\b|\bno effect\b|\bwithout\b|\bdo(?:es)? not\b|\bonly\b|\bprevents? (?:that|this|the)\b/i, must:/\bmust\b|\bhas to\b|\bif able\b|\bcannot\b|\bmandatory\b|\byields?\b/i, is:/\bbecomes?\b|\bconsidered\b|\bis (?:now )?an?\b|\bcounts?\b|\bloses?\b|\btitles?\b|\btreated\b|\brepresents?\b/i, hunt:/\bhunt/i, diab:/\bdiabler/i, rescue:/\btorpor\b/i, level:/\blevel\b|\bsuperior\b/i, burn:/\bdestroy/i, capacity:/\bcapacity\b/i, retarget:/\btarget\b|\bbleed/i, play:/\bplays?\b/i, vp:/\bvictory point/i, pass:/\bpass/i, mpa:/\bmaster phase action/i, transfers:/\btransfer/i, control:/\bsteal(?!th)/i }, alsoBy=e=>e.do==='control' && e.of==='edge' ? /\bEdge\b/ : AS_WELL[e.do]||null;                  // the words that speak of these, for a play alone
     function wordsFor(l, E, S, done, e, sure){                                                              // which of its sentences speak of this effect
       const I=usual(l, S); let K=I.filter(i=>HITS(e, S[i])); const narrow=f=>{ const N=K.filter(f); if(N.length) K=N; }; if(typeof e.of==='string') narrow(i=>S[i].toLowerCase().indexOf(e.of.toLowerCase())>=0); { const but=K.filter(i=>BUT.test(S[i].replace(LEVEL,''))); if(but.length && plain(S[but[but.length-1]]).indexOf('As ')!==0) K=but.slice(-1); }
-      if(!K.length && sure && AS_WELL[e.do]) K=I.filter(i=>AS_WELL[e.do].test(S[i])); if(K.length) return K; const free=I.filter(i=>!E.some((z, k)=>done(z, k) && HITS(z, S[i]))); return sure ? I.filter(i=>!/^\+\d+ stealth action\.?$/.test(plain(S[i]))) : free;
+      if(!K.length && sure && alsoBy(e)) K=I.filter(i=>alsoBy(e).test(S[i])); if(K.length) return K; const free=I.filter(i=>!E.some((z, k)=>done(z, k) && HITS(z, S[i]))); return sure ? I.filter(i=>!/^\+\d+ stealth action\.?$/.test(plain(S[i]))) : free;
     }
     /* ---- a sentence of which a part is done ----
        'This vampire unlocks, the action fails, and ..': of what a card says in one sentence only that part is said which nobody has done, in the card's own words. Said whole, a player would do the rest of it a second time.
@@ -7433,7 +7433,7 @@ const RULES=(function(){
       const hit=t=>HITS(e, t) || (e.do==='cancel' && /\bended\b/i.test(t)), all=T.map((t, i)=>i).filter(i=>T[i]), in1=re=>all.filter(i=>re.test(T[i])); let L=all.filter(i=>hit(T[i])); const near=f=>{ const N=L.filter(i=>f(T[i])); if(N.length) L=N; }, has=re=>{ if(re) near(t=>re.test(t)); };
       if(e.do==='strike' && !e.for) return !clause ? in1(/(?:^|[^a-z])Strike: |\bas a strike\b/) : /^(?:special|burn)$/.test(e.kind||'') ? [] : in1(e.kind==='dodge' ? /\bdodge\b/i : e.kind==='ends' ? /\bcombat ends\b/i : e.kind==='steal' ? /\bsteal(?!th)/i : e.kind==='hand' ? /\bhand strike\b/i : /\bdamage\b/i); if(e.do==='strike' && e.aggr===true){ const A=in1(/\baggravated\b/i); if(A.length) return A; }
       if(e.do==='cannot' && typeof e.of==='string'){ const re=BARS_OF[e.of]||new RegExp('\\b'+e.of.split(' ')[0].replace(/\W/g,''), 'i'); return (L.length ? L : in1(AS_WELL.cannot)).filter(i=>re.test(T[i])); }
-      if(!L.length && AS_WELL[e.do]) L=in1(AS_WELL[e.do]); if(e.max!==undefined) has(/\bexcess\b|\bno more than\b|\bmaximum\b/i); if(!clause) near(t=>{ const x=plain(t), m=LEAD.exec(x), y=m ? x.slice(m[0].length) : ''; return !m || hit(y) || (!!AS_WELL[e.do] && AS_WELL[e.do].test(y)); }); if(typeof e.of==='string') near(t=>t.toLowerCase().indexOf(e.of.toLowerCase())>=0); else if(e.of && e.of.kind) near(t=>t.toLowerCase().indexOf(e.of.kind)>=0); if(e.to && typeof e.to==='object'){ const W=arr(e.to.titles).concat(arr(e.to.clans), arr(e.to.sects), arr(e.to.words)); near(t=>W.some(w=>t.toLowerCase().indexOf(String(w).toLowerCase())>=0)); if(e.to.kind) near(t=>t.toLowerCase().indexOf(e.to.kind)>=0); }
+      const also=alsoBy(e); if(!L.length && also) L=in1(also); if(e.max!==undefined) has(/\bexcess\b|\bno more than\b|\bmaximum\b/i); if(!clause) near(t=>{ const x=plain(t), m=LEAD.exec(x), y=m ? x.slice(m[0].length) : ''; return !m || hit(y) || (!!also && also.test(y)); }); if(typeof e.of==='string') near(t=>t.toLowerCase().indexOf(e.of.toLowerCase())>=0); else if(e.of && e.of.kind) near(t=>t.toLowerCase().indexOf(e.of.kind)>=0); if(e.to && typeof e.to==='object'){ const W=arr(e.to.titles).concat(arr(e.to.clans), arr(e.to.sects), arr(e.to.words)); near(t=>W.some(w=>t.toLowerCase().indexOf(String(w).toLowerCase())>=0)); if(e.to.kind) near(t=>t.toLowerCase().indexOf(e.to.kind)>=0); }
       if(typeof e.from==='string' && e.do==='put') has(TO_PLACE[e.from]); if(typeof e.n==='number' && e.n){ const k=Math.abs(e.n), w=['','one','two','three','four','five'][k]; has(new RegExp('(?:^|[^\\d])'+k+'\\b')); if(w) near(t=>new RegExp('(?:^|[^\\d])'+k+'\\b|\\b'+w+'\\b','i').test(t)); } if(typeof e.to==='string') has(e.do==='put' ? TO_PLACE[e.to] : TO_WHOM[e.to]); Object.keys(e.pay||{}).forEach(k=>has(IN_PRICE[k])); return L;
     }
     function partOf(s, left, did, more, goes){
@@ -7459,7 +7459,7 @@ const RULES=(function(){
     }
     function sayOf(W, l, E, S, done, q, as, come, out, sure, more){                                  // sure: a play. Then it is a function too: has this effect been done? (parted). more: there is more to come into `out`, and the sentences are parted when all of it is there
       const I=usual(l, S), put=(i, at, ifs, raw, k)=>{ const txt=raw||plain(S[i]), had=out.find(x=>x.i===i && x.at===at); if(had){ if(k!==undefined && had.fx) had.fx.push(k); return; } out.push({ i, at, txt, ifs:arr(ifs), fx:raw ? null : k===undefined ? [] : [k], had:k!==undefined }); };
-      E.forEach((e, k)=>{ if(done(e, k)) return; const waits=arr(e.if).some(x=>WAITS.indexOf(Object.keys(x)[0])>=0), at=arr(come).length ? 'now' : e.when && arr(l.when).indexOf(e.when)<0 ? (as==='combat' && LATE[e.when]==='fight' ? 'now' : LATE[e.when]||'now') : waits && as!=='combat' ? 'fight' : 'now'; if(at==='now' && allOf(W, sure ? stillAsks(W, e, come) : e.if, q, null).is===false) return; wordsFor(l, E, S, done, e, sure).filter(i=>!(l.goes && ITS_PLACE.test(plain(S[i])) && !(sure && e.do==='put' && e.of==='card') && !(e.do!=='put' && (HITS(e, S[i]) || (sure && AS_WELL[e.do] && AS_WELL[e.do].test(S[i])))))).forEach(i=>put(i, at, sure ? arr(e.if).filter(z=>!BYGONE.test(Object.keys(z)[0])) : e.if, undefined, k)); });       // 'Put this card on that vampire to prevent that vampire from going to torpor': where it goes the page sees to, and the rest of the sentence nobody does
+      E.forEach((e, k)=>{ if(done(e, k)) return; const waits=arr(e.if).some(x=>WAITS.indexOf(Object.keys(x)[0])>=0), at=arr(come).length ? 'now' : e.when && arr(l.when).indexOf(e.when)<0 ? (as==='combat' && LATE[e.when]==='fight' ? 'now' : LATE[e.when]||'now') : waits && as!=='combat' ? 'fight' : 'now'; if(at==='now' && allOf(W, sure ? stillAsks(W, e, come) : e.if, q, null).is===false) return; wordsFor(l, E, S, done, e, sure).filter(i=>!(l.goes && ITS_PLACE.test(plain(S[i])) && !(sure && e.do==='put' && e.of==='card') && !(e.do!=='put' && (HITS(e, S[i]) || (sure && !!alsoBy(e) && alsoBy(e).test(S[i])))))).forEach(i=>put(i, at, sure ? arr(e.if).filter(z=>!BYGONE.test(Object.keys(z)[0])) : e.if, undefined, k)); });       // 'Put this card on that vampire to prevent that vampire from going to torpor': where it goes the page sees to, and the rest of the sentence nobody does
       arr(l.rest).forEach(i=>{ if(I.indexOf(i)>=0 && !out.some(x=>x.i===i) && !(l.goes && ITS_PLACE.test(plain(S[i]))) && !E.some(z=>(z.do==='attempt' || z.do==='wake') && HITS(z, S[i]))) put(i, 'now'); });
       if(out.length) I.forEach(i=>{ if(BUT.test(S[i].replace(LEVEL,'')) && !out.some(x=>x.i===i) && !E.some((z, k)=>done(z, k) && (HITS(z, S[i]) || (sure && couldBe(z, [S[i]], false).length>0)))) put(i, out[0].at, out[0].ifs, S[i].replace(LEVEL,'')); }); if(sure && !more) out.splice(0, out.length, ...parted(l, E, S, out, sure)); return out;                                                 // 'As above, but queue no combat.' belongs to what stands above it
     }
@@ -16081,7 +16081,7 @@ function hotGivenToHuman(seat, given){                        // a bot's `give` 
   const id=given.gid||('g'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36));
   if(!hotInjectCard(seat, { id, name:given.name, kind:given.kind, x, y, locked:given.locked, faceDown:given.faceDown, blood:given.blood, blue:given.blue, green:given.green, counters:given.counters, owner:given.owner, as:given.faceDown ? undefined : given.as }, given.attachTo)) return;
   const who=((net.roster||[]).find(q=>q.seat===seat)||{}).name||('seat '+seat);
-  log('<b>'+esc(given.from)+'</b> plays <b>'+esc(given.name)+'</b> on <b>'+esc(who)+'</b>\u2019s board.', true);
+  log(given.attachTo ? '<b>'+esc(given.from)+'</b> plays <b>'+esc(given.name)+'</b> on <b>'+esc(who)+'</b>\u2019s board.' : '<b>'+esc(given.name)+'</b> goes from <b>'+esc(given.from)+'</b> to <b>'+esc(who)+'</b>.', true);
   if(typeof net.view==='number') renderRemote(net.view); else if(net.view==='ov') renderL3(); else if(net.view==='l2') renderL2(); else if(net.view==='l4') updateL4Opponents();
 }
 /* v2.6.159 (the bot project's 15-16 Oct handoffs, bot v0.6.199-201): five more of the server's relays, both
@@ -17071,8 +17071,8 @@ const MP_HANDLERS = {
     undoStack.length=0; updateUndoBtn();
     layout();
     const nm=cardRef(c);
-    log('<b>'+esc(m.from)+'</b> plays '+nm+' on your board'+(hostC?' (on '+cardRefCap(hostC)+')':'')+'.', true);
-    toast(String(m.from||'')+' plays a card on your board');
+    log(hostC ? '<b>'+esc(m.from)+'</b> plays '+nm+' on your board (on '+cardRefCap(hostC)+').' : nm.replace(/^a /,'A ')+' comes to you from <b>'+esc(m.from)+'</b>.', true);
+    toast(hostC ? String(m.from||'')+' plays a card on your board' : (m.faceDown ? 'A card' : m.name)+' comes to you from '+String(m.from||''));
   },
   gave(m){
     const pend=giveFor(m);
@@ -17082,7 +17082,7 @@ const MP_HANDLERS = {
       const nm=c.faceDown?'a face-down card':'<b>'+esc(c.name)+'</b>';
       const _t=undoTop(), _e=_t && _t===pend.step ? _t : undoStep(); (_e.gives=_e.gives||[]).push({ seat:pend.seat, cid:pend.gid, id:c.id, name:c.name, kind:c.kind }); undoNote('play', c.name); if(!_e.label) _undoCap=_e;   // part of the step it was given in, unless something else has been done since
       _playBy=pend.by||null; try{ destroyLocal(c, {keepUndo:true}); } finally { _playBy=null; } updateUndoBtn();
-      _undoTick=_e; Promise.resolve().then(()=>{ if(_undoTick===_e) _undoTick=null; }); log('Plays '+nm+" on <b>"+esc(m.to)+"</b>'s "+(pend.att?'<b>'+esc(pend.att)+'</b>':'board')+'.', false, false, { play:evGiven(c, pend.gid) }); giveDone(pend.then);
+      _undoTick=_e; Promise.resolve().then(()=>{ if(_undoTick===_e) _undoTick=null; }); log(pend.on ? nm.replace(/^a /,'A ')+' goes to <b>'+esc(m.to)+'</b>.' : 'Plays '+nm+" on <b>"+esc(m.to)+"</b>'s "+(pend.att?'<b>'+esc(pend.att)+'</b>':'board')+'.', false, false, { play:evGiven(c, pend.gid) }); giveDone(pend.then);
     }
     renderAltIfOpen();
   },
@@ -25844,12 +25844,13 @@ function giveTo(seat, surfaceEl, targetEl, clientX, clientY, c){   // THE govern
   if(c.zone==='hand'){ playCard(c, { seat, cid, rx, ry }).then(ok=>{ if(!ok) layout(); }); return; }   // v2.6.194: out of the hand there is one way
   giveCard(c, seat, cid, rx, ry, activeAnchor());
 }
+function givesOn(c, cid){ return !cid && c.zone!=='hand' && !c._ev; }      // v2.7.9: a card that lies in play changes hands (it is stolen, The Coven goes round): nobody plays it, and no line or clone says so. Read as a master played, a bot's Sudden Reversal met it
 function giveCard(c, seat, cid, rx, ry, actor, then){       // v2.6.194: the give itself. actor: the minion that plays the card, if a minion does. then: what the play does besides, once the card is there. -> false: the card stays
   if(net.hot && !inRoom()){ const ok=giveHot(seat, cid, rx, ry, c, actor); if(ok) giveDone(then); return ok; }   // hotseat has no server -> apply the give locally
   if(wayWaits(c)) return false;
   const _gid=mintGid();   // giver-assigned id (v2.6.45: monotonic mintGid), so both sides reference the same card (enables recall + undo of the give)
   const _tc=cid ? (((net.boards[seat]&&net.boards[seat].pub&&net.boards[seat].pub.cards)||[]).find(k=>k.id===cid)) : null;
-  giveAsk({ id:c.id, att: _tc ? (_tc.faceDown ? null : _tc.name) : null, gid:_gid, seat, by:_playBy, then, step:undoStep() });
+  const _on=givesOn(c, cid); giveAsk({ id:c.id, att: _tc ? (_tc.faceDown ? null : _tc.name) : null, gid:_gid, seat, by:_playBy, then, on:_on||undefined, step:undoStep() });
   mpSend({ t:'give', seat, gid:_gid, cid:c.id,
            attachTo: cid,
            rx, ry,
@@ -25858,7 +25859,7 @@ function giveCard(c, seat, cid, rx, ry, actor, then){       // v2.6.194: the giv
                   counters:[...c.counters], owner:c.owner||'', as:c.as||undefined } }); wayShow();
   const _rn=(net.roster.find(p=>p.seat===seat)||{}).name||('Seat '+seat);   // cross-table play animation: clone + recipient arrow, like any normal play
   const _ga=actor||null;
-  cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { actor:_ga?fxCardInfo(_ga):null, target:_tc?{name:_tc.name,kind:_tc.kind,faceDown:_tc.faceDown}:null, onto:{seat, who:_rn} }); return true;
+  if(_on) cardFx({name:c.name, kind:c.kind, faceDown:false}, 'lock', { verb:'goes to '+_rn }); else cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { actor:_ga?fxCardInfo(_ga):null, target:_tc?{name:_tc.name,kind:_tc.kind,faceDown:_tc.faceDown}:null, onto:{seat, who:_rn} }); return true;
 }
 function giveDone(then){ if(!then) return; _undoHold++; try{ then(); } finally { _undoHold--; } }   // in the step of the give
 function giveAsk(g){ const k=state.cards.get(g.id); if(k && state.selected.has(k.id)) deselect(k); g.at=Date.now(); const p=net.giving; if(p) (p.q=p.q||[]).push(g); else net.giving=g; }   // online: the server answers every give, 'gave' or an error, in the order it was asked (joined: none of them comes any more)
@@ -26090,28 +26091,30 @@ function giveHot(seat, hostCid, rx, ry, c, actor){           // hotseat give: no
   const id='g'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
   const owner=c.owner||net.you||'';
   let attached=false, tgtInfo=null;
-  const _actorC=actor||null;                          // v2.6.194: the minion that plays it, when a minion does
+  const _on=givesOn(c, hostCid), _actorC=actor||null;                          // v2.6.194: the minion that plays it, when a minion does
   const _actor=_actorC ? fxCardInfo(_actorC) : null;
   const _inj=hotInjectCard(seat, { id, name:c.name, kind:c.kind, born:c.born||undefined, x, y, locked:!!c.locked, faceDown:false, blood:c.blood|0, blue:c.blue|0, green:c.green|0, counters:[...c.counters], owner, as:c.as||undefined }, hostCid);   // 1+2) place on the target's private board + public mat (shared with the take-back undo path)
   if(!_inj) return false;                              // unreadable board JSON -> abort; nothing changed
   attached=_inj.attached; tgtInfo=_inj.tgtInfo; x=_inj.x; y=_inj.y;
   const _step=undoStep(); (_step.gives=_step.gives||[]).push({ seat, cid:id, id:c.id, name:c.name, kind:c.kind });   // reversed by pulling the card back off the opponent's board (undoGiven)
   destroyLocal(c, {keepUndo:true}); updateUndoBtn();   // 3) remove from your hand + persist your own board
-  qrPhasePlayed.add(id);                               // count this cross-table play for the tutorial's target-play gate (the card lives on the opponent's board, so it never shows in your own Played tab)
+  if(!_on) qrPhasePlayed.add(id);                               // count this cross-table play for the tutorial's target-play gate (the card lives on the opponent's board, so it never shows in your own Played tab)
   const ms=mySeat(); if(net.hot.boards[ms]!=null) net.hot.boards[ms]=serializeGame();
   layout();                                            // 4) re-render the current view (any view) + the Alt strip
   if(typeof net.view==='number') renderRemote(net.view); else if(net.view==='ov') renderL3(); else if(net.view==='l2') renderL2(); else if(net.view==='l4') updateL4Opponents();   // re-render the current view so the given card shows on the target's board. Reachable in L4 hotseat via qrGiveToTarget (play-from-hand onto a set target): the card is injected into the target's pub above, and updateL4Opponents()->renderL4OppCards() paints it onto their Classic mat. (number/ov/l2 added earlier; l4 was the last gap.)
   renderAltIfOpen();                                   // keep the Quick React / Alt strip in sync (drop the played card, refresh minions)
   const who=(net.roster.find(p=>p.seat===seat)||{}).name||('seat '+seat);
+  if(_on){ giveMoved(c.name, c.kind, who); return true; }
   cardFx({name:c.name, kind:c.kind, faceDown:false}, 'play', { actor:_actor, target:tgtInfo, onto:{seat, who} });   // same clone animation as a normal play, now including the acting vampire
   const _aN=(_actor && !_actor.faceDown && _actor.name)?_actor.name:null;
   const _tN=(tgtInfo && !tgtInfo.faceDown && tgtInfo.name)?tgtInfo.name:null;
   log((_aN?('<b>'+esc(_aN)+'</b> plays '):'Plays ')+'<b>'+esc(c.name)+'</b> on '+(_tN?('<b>'+esc(who)+'</b>\u2019s <b>'+esc(_tN)+'</b>'):('<b>'+esc(who)+'</b>\u2019s board'))+'.', false, false, { play:evGiven(c, id) });
   toast('Played a card on '+who+'\u2019s board'); return true;
 }
+function giveMoved(name, kind, who){ cardFx({ name, kind, faceDown:false }, 'lock', { verb:'goes to '+who }); log('<b>'+esc(name)+'</b> goes to <b>'+esc(who)+'</b>.'); toast(name+' goes to '+who+'.'); }
 function giveHotToBot(seat, hostCid, rx, ry, c, actor){
   if(((net.roster||[]).find(q=>q.seat===seat)||{}).out){ toast('That player is ousted \u2014 the card stays with you'); return false; }   // v2.6.123: the bot's `given` receiver returns early when it is out, and we destroy our copy below -- the card would simply have ceased to exist        // v2.6.122: human -> bot give (Fame / Pentex dropped on a bot). The server's `given` shape (srv 863); undoGiven takes it back
-  const who=(net.roster.find(p=>p.seat===seat)||{}).name||('seat '+seat);
+  const who=(net.roster.find(p=>p.seat===seat)||{}).name||('seat '+seat), _on=givesOn(c, hostCid);
   const tc=hostCid ? (((net.boards[seat]||{}).pub||{}).cards||[]).find(k=>k.id===hostCid) : null;
   const _actorC=actor||null, _actor=_actorC ? fxCardInfo(_actorC) : null;
   const ci=v=>Math.max(0,Math.min(99,parseInt(v,10)||0));
@@ -26122,6 +26125,7 @@ function giveHotToBot(seat, hostCid, rx, ry, c, actor){
   const info={ name:c.name, kind:c.kind }, step=undoStep(); (step.gives=step.gives||[]).push({ seat, cid:gid, id:c.id, name:c.name, kind:c.kind });
   destroyLocal(c, {keepUndo:true}); updateUndoBtn();
   renderAltIfOpen();
+  if(_on){ giveMoved(info.name, info.kind, who); return true; }
   const tgtInfo=tc?{name:tc.name, kind:tc.kind, faceDown:!!tc.faceDown}:null;
   cardFx({name:info.name, kind:info.kind, faceDown:false}, 'play', { actor:_actor, target:tgtInfo, onto:{seat, who} });
   const _aN=(_actor && !_actor.faceDown && _actor.name)?_actor.name:null, _tN=(tgtInfo && !tgtInfo.faceDown && tgtInfo.name)?tgtInfo.name:null;
