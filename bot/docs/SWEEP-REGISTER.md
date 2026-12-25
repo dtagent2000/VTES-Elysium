@@ -135,7 +135,7 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.39 A Spying Mission that is burned for +2 bleed** — nothing can be played after that until the action has resolved [LSJ 19980105]; a bot that has not answered the
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
 - **4.40 A price paid as the action is announced shows late** — a blood for Club Illusion was missing on the person's page for 25 s, until the block question was over. [the last match of 25 Dec] · human · the board is pushed behind the announcement. {bot}
-- **4.41 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; and "burns 1 pool (Tension in the Ranks ..)" comes before "goes to
+- **4.44 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; and "burns 1 pool (Tension in the Ranks ..)" comes before "goes to
   torpor", so the page asks for the pool again. [the same match] · human · one shape for both hands; the torpor first. {bot}
 
 ## 5. Maneuvers: direction and source

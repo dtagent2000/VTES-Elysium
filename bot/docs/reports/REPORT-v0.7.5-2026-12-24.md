@@ -48,7 +48,7 @@ Every price was paid once, and a hundred comparisons of a bot's own board with w
 
 The fourth was played on the finished build beside client v2.7.10, the bots with tournament decks (Lasombra, Tzimisce, Ministry; the player with Gangrel, 4 VP in round 9): no game that stood still, no price unpaid, no card against its text, some seventy
 comparisons of the boards equal. Three faults are mended, each with a case that was red: **a block that held was declared failed**, because the bot's own first number came back after it had written the next; **a rescued vampire without blood did not hunt**,
-though it must; and **a bleed that its own Methuselah makes smaller** (Andre LeRoux) was taken whole. What is left has numbers in the register: 4.40, 4.41, 11.28 to 11.30, 13.25, 13.26.
+though it must; and **a bleed that its own Methuselah makes smaller** (Andre LeRoux) was taken whole. What is left has numbers in the register: 4.40, 4.44, 11.28 to 11.30, 13.25, 13.26.
 How the bots played, good and bad, is in the play notes (`.claude/skills/bot-play-notes`) and in the register: 10.14, 11.25 to 11.30, 13.18 to 13.26.
 
 ## Three audits that read a right play as wrong
