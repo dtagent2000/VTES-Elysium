@@ -21260,7 +21260,7 @@ function cmbNewRound(){   // v2.6.129: a fresh round -- range back to close unle
 }
 function avrCanPush(){ return !(net.spect || (!mpUp() && !hotBotsSeated())); }   // cli-2.6.164: who has a table to send to
 function avrSendCancel(){ clearTimeout(_avrSendT); _avrSendT=null; _avrDirty=null; }   // cli-2.6.164 (the review): every path that drops the pending send drops what it would have carried -- a stale _avrDirty froze later counters and was written back over the table
-function avrSendNow(){ if(!_avrSendT) return; avrSendCancel(); const _m={ t:'tally', mode:avr.mode, a:avr.a|0, b:avr.b|0, ph:avr.ph|0, rd:avr.rd|0 }; _avrSentAt=Date.now(); if(mpUp()) mpSend(avrMove(_m)); else hotTallySend(_m); }
+function avrSendNow(){ if(!_avrSendT) return; avrSendCancel(); if(stgHoldsStill()) return; const _m={ t:'tally', mode:avr.mode, a:avr.a|0, b:avr.b|0, ph:avr.ph|0, rd:avr.rd|0 }; _avrSentAt=Date.now(); if(mpUp()) mpSend(avrMove(_m)); else hotTallySend(_m); }
 function avrPush(){ if(!avrCanPush()) return; clearTimeout(_avrSendT); _avrSendT=setTimeout(avrSendNow, net.num && Date.now()-_avrSentAt>=120 ? 0 : 120); if(net.num && _wireIn) avrSendNow(); }   // v2.6.122: offline the bot seats ARE the table -- a human's counters reached nobody (avrPush returned unless inRoom)   // scroll bursts coalesce; whole-state messages make the debounce lossless (the last one carries everything). Spectators watch, never write. v2.6.37 (the owner): 'free' behaves exactly like Block/Vote/Combat -- shared, any seat may adjust -- no special-casing, so the table never sees it act differently. v2.7.8: the first of a burst goes at once, and so does what an event has led to (`re`: a page that goes through it again adds it once)
 /* v2.7.8: two who count at once. The whole counter goes out, as ever, and the last one written stood: votes that were cast into a line that was dead, or in the
    same half-second as somebody else's, were in every log and not in the count. So a page says besides what of it is its own move (`d`, for each side) and on
@@ -23036,7 +23036,7 @@ function stgAskedOf(q, a, me){ return !!(a && a.by!==0 && (q.what==='fight' ? (a
 function stgAsksIt(who, msg){ { const s=RULES.seatNamed(stgT(), who); if(s && !net.spect && hx('on') && usePickAsked(s, msg)) return true; }                                                     // a bot's question in chat, put to me: the Stage asks it, so the bubble and the log need not. A bot in somebody else's tab has no status() here -- its words are kept as its question
   if(net.spect || !hx('on') || !hx('resCombat')) return false; const T=stgT(), s=RULES.seatNamed(T, who), a=stgAct(), me=stgMe(); if(!s || !T.bot[s] || !a) return false;
   if(a.by===s && a.tg[0] && /Any reaction(?: before it resolves)?\?/.test(String(msg||''))){ stg.still={ n:a.n, on:true }; if(a.tg[0]===me && !stgLocalBot(s)){ stg.rq=stg.rq||{}; stg.rq[s]={ name:who, seat:s, step:'', what:'block', ph:-1, x:false, names:[stgMyName()], n:a.n }; } stgKick(); return false; }   // a new window of the same action: a modifier came after the blocks. v2.6.199: a bot that runs in another player's tab has no status() here, so its words are kept as its question: my Stage had read them and had no button, and the bot waits without a clock
-  const h=STG_ASKS.find(x=>x[0].test(String(msg||''))); if(!h) return false; const q={ name:who, seat:s, step:'', what:h[1], ph:h[2], x:!!h[3], names:[stgMyName()], n:a.n }; if(!stgAskedOf(q, a, me)) return false;
+  const h=STG_ASKS.find(x=>x[0].test(String(msg||''))); if(!h) return false; const q={ name:who, seat:s, step:'', what:h[1], ph:h[2], x:!!h[3], names:[stgMyName()], n:a.n }; if(!stgAskedOf(q, a, me)) return false; if(q.what==='fight' && q.ph===6 && avr.mode==='combat' && (avr.ph|0)<3 && stg.ended===a.n+':'+_cmbSerial+':'+((avr.rd|0)-1)) return true;      // about the end of a round that I have ended already: it was on its way as I did
   if(!stgLocalBot(s)){ stg.rq=stg.rq||{}; stg.rq[s]=q; } if(/^pool/.test(h[1])) (stg.askW=stg.askW||{})[s]=h[1]; stgKick(); return true;
 }
 function stgPace(){                                                               // a bot of this tab in an exchange with me: its questions stand on the Stage, so its next words need not wait for a chat bubble to be read (o.chatPaceMs, the bot's own option; put back when the exchange is over)
@@ -23051,7 +23051,7 @@ function stgBots(){                                                             
     return { name:st.name, seat:RULES.seatNamed(stgT(), st.name), step:st.step, what, names, ph:i, x:!!X && X[1]==='x', bot:r.bot }; }).filter(x=>x.what && x.names.length));
 }
 function stgLocalBot(s){ const n=stgName(s); return botPanelSeats().some(r=>botPanelRead(r.bot).name===n); }   // is this seat's bot running in this tab? Then its status() says when it waits for me
-function stgBotAsks(what){ if(what==='fight' && (stg.kept||{}).L) return null; const me=stgMyName(); return stgBots().find(b=>b.names.indexOf(me)>=0 && !playTells(b) && (!what || b.what===what || (Array.isArray(what) && what.indexOf(b.what)>=0)))||null; }
+function stgBotAsks(what){ if(what==='fight' && stgHoldsStill()) return null; const me=stgMyName(); return stgBots().find(b=>b.names.indexOf(me)>=0 && !playTells(b) && (!what || b.what===what || (Array.isArray(what) && what.indexOf(b.what)>=0)))||null; }
 
 function stgBleedIn(){                                                            // the bleed under way as the engine knows it, in the shape the bot ring and the reaction menus read (bleedOnLocal). Between people 'It resolves' is the actor's word, not the end: the target may still react
   stgTurnChange(); const a=stgAct(), T=stgT(); return a && a.kind==='bleed' && a.step!=='fight' && a.tg[0] && a.name && T.name[a.tg[0]] ? { actor:T.name[a.by], vamp:a.name, n:a.amt|0, target:T.name[a.tg[0]], turn:net.turnSeat|0 } : null;
@@ -23469,8 +23469,12 @@ function stgLabel(k, seat){                                                     
 function stgMayStrike(k){ return (avr.sp|0)<=1 || (avr['x'+k]|0)>=(avr.sp|0)-1; }   // [rulebook:advanced-rules-additional-strikes]: in a later pair only the minions with additional strikes choose one
 function stgStrikeKey(){ const a=stgAct(); return 'a'+(a ? a.n : 0)+':'+stgMe()+':strike'+(avr.rd|0)+':'+(avr.sp|0); }      // what my strike of this pair costs has been paid: with the action's number in front it goes with the Stage's books (stgWay)
 function stgStruckKey(){ const a=stgAct(); return (a ? a.n : 0)+':'+(avr.rd|0)+':'+(avr.sp|0); }
+/* The round that I have ended ('Round 2', or 'End the combat'): the bot of this tab is in the next one at once, and its counters are on their way for a second or two. Until they are here nothing of the round that is over is written, and no question of the bot's is taken for one about it. For five seconds: a bot that has gone writes no more (v2.7.12) */
+function stgRoundKey(){ const a=stgAct(); return (a ? a.n : 0)+':'+_cmbSerial+':'+(avr.rd|0); }
+function stgRoundEnded(){ return avr.mode==='combat' && !!stg.ended && stg.ended===stgRoundKey() && Date.now()-(stg.endedAt||0)<5000; }
+function stgHoldsStill(){ return avr.mode==='combat' && (!!(stg.kept||{}).L || stgRoundEnded()); }                      // ... and while a bot's next round waits for my word about the end of this one (stgKeepEnd), the table has that round and not mine
 function stgSticky(){                                                             // 'to the strikes' covers every step before them, until the other side does something: a bot asks step by step
-  const s=stg.sticky, a=stgAct(); if(!s || !a || a.n!==s.n || avr.mode!=='combat' || (avr.rd|0)!==s.rd || avr.rng!==s.rng){ stg.sticky=null; return; }
+  const s=stg.sticky, a=stgAct(); if(!s || !a || a.n!==s.n || avr.mode!=='combat' || (avr.rd|0)!==s.rd || avr.rng!==s.rng || (avr.ph|0)>=4 || stgHoldsStill()){ stg.sticky=null; return; }
   if(s.by!==stgMe()) return; const b=stgBotAsks('fight'); if(b && b.ph>=0 && b.ph<3){ if(!s.at){ s.at=Date.now(); setTimeout(stgKick, 360); return; } if(Date.now()-s.at>350){ s.at=0; if((avr.ph|0)<3) avrPhaseTo(3); else avrPush(); } } else s.at=0;
 }
 function stgFightHeard(by, f){                                                    // the other side's words in a combat: a pass counts for this step, anything played takes both passes back
@@ -23485,7 +23489,7 @@ function stgFightHeard(by, f){                                                  
 }
 function stgOff(what){ const a=stgAct(), o=stg.off; return a && o && o.k===a.n+':'+(avr.rd|0) && o.what===what ? o.by : 0; }   // whose maneuver (or press) was the last of this round: a minion cannot play two in a row [rulebook:2-determine-range-in-combat, rulebook:6-press-in-combat]
 function stgPressKept(){                                                          // a bot writes all of the counters at once, and a write that was on its way when I pressed wipes my press: the table heard it, so it stands
-  stgKeptDone(); const a=stgAct(), p=stg.pr; if(!a || a.step!=='fight' || avr.mode!=='combat' || !p || p.k!==a.n+':'+(avr.rd|0) || (avr.ph|0)<5 || avr.pr===p.to || avr.ce) return; cmbSet({ pr:p.to });
+  stgKeptDone(); const a=stgAct(), p=stg.pr; if(!a || a.step!=='fight' || avr.mode!=='combat' || stgHoldsStill() || !p || p.k!==a.n+':'+(avr.rd|0) || (avr.ph|0)<5 || avr.pr===p.to || avr.ce) return; cmbSet({ pr:p.to });
 }
 function stgKeepOpen(m){                                                          // a bot closes the counters of a combat it has asked me nothing in: it does not know my combatant, walks alone and ends on its own clock (some 20 s). The steps are mine to walk, so they stay while my question stands, or when I have pressed to continue -- and the table gets the counters back. true: the closing is kept for later
   const a=stgAct(), T=stgT(), s=m.mode || m.kept ? 0 : RULES.seatNamed(T, m.who); if(!s || !T.bot[s] || !a || a.step!=='fight' || avr.mode!=='combat' || avr.ce || net.spect || !stgWanted(a) || !stgAlone(a)) return false;
@@ -23507,7 +23511,7 @@ function stgKeepEnd(m){                                                         
   const h=stg.kept; if(h && h.L && h.who===m.who){ h.L.push(m); return true; } const a=stgAct(), T=stgT(), s=m.kept ? 0 : RULES.seatNamed(T, m.who); if(!a && s && T.bot[s] && m.mode==='combat' && Date.now()-(stg.fell0||0)<3000){ tallySendNull(); return true; }       // the bot's next step of a combat that has ended so (stgFellEnds) was on its way
   if(!s || !T.bot[s] || !a || net.spect || _telling || !stgAuto() || (m.mode && (m.rd|0)<=(avr.rd|0)) || ((avr.ph|0)<3 && !avr.ce)) return false;
   const c=stgEnder(a), k=a.n+':'+_cmbSerial+':'+(avr.rd|0); if(!c || stg.ended===k) return false;
-  const was=avr; avr=Object.assign({}, avr, { ph:6 }, m.mode ? { pr:'continue' } : null); _useW=null; if((was.ph|0)<5) cmbWatch(was, avr, false); if(!stgEndsWith(c)){ _useW=null; return false; } stg.kept={ n:a.n, who:m.who, L:[m] }; avrRender(); stgKick(); return true;
+  const was=avr; avr=Object.assign({}, avr, { ph:6 }, m.mode ? { pr:'continue' } : null); _useW=null; if((was.ph|0)<5) cmbWatch(was, avr, false); if(!stgEndsWith(c)){ _useW=null; return false; } stg.kept={ n:a.n, who:m.who, L:[m] }; avrSendCancel(); avrRender(); stgKick(); return true;
 }
 function stgKeptGo(){ const h=stg.kept; stg.kept=null; if(!h || avr.mode!=='combat') return; if(h.L){ if(h.L[h.L.length-1].mode && stgFell(stgAct())) stgFellEnds(stgAct()); else h.L.forEach(m=>MP_HANDLERS.tally(Object.assign({}, m, { kept:1 }))); return; } MP_HANDLERS.tally(Object.assign({}, h.m, { kept:1 })); const m={ t:'tally', mode:null, a:0, b:0, ph:0, rd:1, res:1 }; if(mpUp()) mpSend(m); else hotTallySend(m); }   // the closing as it came, for this screen and for the table
 function stgFightDo(verb, arg, e){
@@ -23516,7 +23520,7 @@ function stgFightDo(verb, arg, e){
     case 'fOpen': if(a) stgOpenFight(a); return;
     case 'fJoin': cmbPick(e); return;
     case 'fPass': stgFightPass(); return;
-    case 'fOn': { if((stg.kept||{}).L){ stgKeptGo(); return; } const b=stgBotAsks('fight'); if(((avr.ph|0)===6 || (b && b.ph===6)) && a) stg.ended=a.n+':'+_cmbSerial+':'+(avr.rd|0); if(b && b.ph===6){ stgSpeak('Pass'); return; } stgFightOn(); return; }   // a bot that waits before the combat ends closes it itself
+    case 'fOn': { if((stg.kept||{}).L){ stgKeptGo(); return; } const b=stgBotAsks('fight'); if(stgRoundEnded()) return; const end=((avr.ph|0)===6 || (b && b.ph===6)) && a ? stgRoundKey() : ''; if(b && b.ph===6){ avrSendCancel(); stgSpeak('Pass'); if(end){ stg.ended=end; stg.endedAt=Date.now(); setTimeout(stgKick, 5050); } return; } if(end){ stg.ended=end; stg.endedAt=0; } stgFightOn(); return; }   // a bot that waits before the combat ends closes it itself
     case 'fRange': if(c && !avr.rl && arg!==(avr.rng||'close')) cmbManeuver(c, arg); return;                    // v2.7.12: with the line that a maneuver writes, for a bot goes by that: it struck on at long range while this board stood at close
     case 'fMan': cmbManeuver(c); return;
     case 'fHand': stgStrike(c, { base:'strength', n:0, hand:true }); return;
@@ -23897,7 +23901,7 @@ function stgFightAsk(a, T, me){
   if(ba) stg.phased=a.n; const g=stgFightStep(a, me), alone=bot && stgAlone(a), both=foeLab && stgLabel(X.me, me);         // a bot that does not know my combatant (an ally of mine) asks nothing step by step: its strike on the table is all it says, and the steps are mine to walk
   const stuck=stg.sticky && stg.sticky.by===me && stg.sticky.n===a.n && stg.sticky.rd===(avr.rd|0) && stg.sticky.rng===avr.rng;
   if((P[me] && !(ba && ba.seat===foe.seat)) || (g==='range' && stuck)) return stgWaitFor([foe.seat], T, g==='range' ? 'may maneuver' : g==='press' ? 'may press' : 'has the word');
-  if(bot && !ba && !(stg.kept||{}).L && stgLocalBot(foe.seat) && !(g==='strike' && foeLab) && !(alone && both)) return Object.assign(stgWaitFor([foe.seat], T, g==='end' ? 'ends the combat' : 'is thinking'), { more:[{ do:'fOn', label:g==='end' ? 'End it' : 'Next step', txt:true }] });
+  if(bot && !ba && !(stg.kept||{}).L && stgLocalBot(foe.seat) && !(g==='strike' && foeLab) && !(alone && both)) return Object.assign(stgWaitFor([foe.seat], T, g==='end' && !stgRoundEnded() ? 'ends the combat' : 'is thinking'), { more:stgRoundEnded() ? [] : [{ do:'fOn', label:g==='end' ? 'End it' : 'Next step', txt:true }] });
   const more1=()=>stgXtra() ? stgHandFor(['Combat'], c, m=>m.strike ? 0 : m.extra||(m.extraX ? .5 : 0)) : [], xlab=x=>x.c.name+' +'+(x.mode.extraX ? 'X strikes' : x.n+' strike'+(x.n===1 ? '' : 's'));
   const late=()=>(stg.hit||{}).k===stgStruckKey() && stg.hit.s.hand ? stgHandBtns(stgFisted(c), c, x=>x.c.name+stgElse(x, c)) : [];   // my hand strike is on the table, and nothing of its damage is taken
   const what=g==='range' ? 'maneuver' : g==='press' ? 'press' : '', last=what ? stgOff(what) : 0, seatOf=w=>w==='a' ? X[X.lead].seat : X[X.lead==='a' ? 'b' : 'a'].seat, sideOf=s=>s===X[X.lead].seat ? 'a' : 'b', who=what ? RULES.turn({ step:what==='press' ? 'press' : 'range', moves:last ? [{ by:sideOf(last) }] : [] }).who : 'a', first=seatOf(who), twice=!!last && last===me;   // whose turn it is (row 9): the acting minion first; after a maneuver or a press, the one it was played against
