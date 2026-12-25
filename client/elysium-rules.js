@@ -19,7 +19,7 @@
      node embed-rules.js            (and `node embed-rules.js --check` in CI)
    ============================================================ */
 const RULES=(function(){
-  const VERSION='1.5.0';
+  const VERSION='1.5.1';
   const int=v=>v|0, clamp=(v,lo,hi)=>Math.max(lo, Math.min(hi, v|0));
 
   /* ---------- 1. The turn ---------- */
@@ -1367,7 +1367,8 @@ const RULES=(function(){
       case 'queue': if(live) a.queue=f.end ? null : { seat:by, name:f.name, to:seatNamed(T, f.to), obj:f.obj, card:f.card }; return st;                                           // a combat that waits for the one under way
       case 'undodge': if(live && a.step==='fight') a.fight=Object.assign({}, a.fight, { sure:{ seat:by, name:f.name, card:f.card } }); return st;
       case 'noEffect': if(a && by===a.by && (live || a.out==='success')){ a.amt=0; a.dud='fizzled'; a.dudTxt=f.txt||null; a.fight=null; over(a, 'success', 'fizzled'); } return st;                    // successful, without effect: no combat, no pool, no price [ANK 20210124]
-      case 'over': if(live && mine && a.step!=='fight'){                                          // the play event: the acting side says in one word what became of its action (planning/SPEC-B-rules.md, 6.5). 'blocked' is read off the verdict and the combat, as ever
+      case 'over': if(a && by===a.by && a.step==='over' && a.out==='success' && !a.dud && !a.ref && a.why!=='fight' && (f.how==='short' || f.how==='fizzled')){ a.dud=f.how; a.amt=0; over(a, 'success', f.how); return st; }   // ... in the line after 'It resolves', which has ended the action here already: its player has seen only then that the price cannot be paid in full (v2.7.8)
+        if(live && mine && a.step!=='fight'){                                          // the play event: the acting side says in one word what became of its action (planning/SPEC-B-rules.md, 6.5). 'blocked' is read off the verdict and the combat, as ever
           const h=f.how; if(h==='short' || h==='fizzled'){ a.dud=h; a.amt=0; over(a, 'success', h); } else if(h==='resolved') over(a, 'success', a.kind==='bleed' && a.amt<=0 ? 'zero' : null);
           else if(h==='never' || h==='cancelled' || h==='ended' || h==='failed'){ if(h==='never') a.never=true; if(/^(?:never|cancelled)$/.test(h) && outcome(a, h).again) st.did=unmade(st.did, a); over(a, 'ended', h); } } return st;                                   // may the same minion try it again? Row 5: not one that had been blocked before and went on [LSJ 20090220]
       case 'abstain': if(live && a.step==='vote') a.ref.heard[by]=true; return st;

@@ -2,6 +2,30 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [INGET FALLER EMELLAN] (24 december 2026, klient v2.7.8, srv-2.7.6, bot v0.7.4)
+
+W43 (nätets halva), W44, W46 och W47: vad som händer när linjen bryts, sidan laddas om, fliken dödas eller servern dör mitt i ett parti.
+
+**Mätt först, på main.** Riktiga sidor mot den riktiga servern, och ett brott vid vart tredje meddelande i fyra scener: 368 av 570 partier slutade fel. Ett kort som drogs försvann, ett kort som gavs bort låg på två bräden, Edge fick två ägare, poolen för en utslagen spelare kom aldrig.
+
+**En regel i stället för många lagningar.** Allt som går mellan en plats och resten av bordet är en händelse med ett nummer. Servern behåller den tills platsens egen kopia säger att den är med. Kopian plus de senare händelserna är platsen, vilken sida den än öppnas på. Det sidan ber om har också ett nummer och tas en gång, även om den frågar igen för att svaret försvann.
+
+**Skrivet först, sagt sedan.** Servern skriver varje begäran i en journal innan någon får svar, så en server som dödas har inte glömt något den har sagt.
+
+**Scenen är tillbaka** efter en omladdning, i en annan webbläsare och på en annan enhet, på det steg där de andra är, och ingen betalar två gånger. Det turen har använt (överföringar, masterhandlingen, kast) är som det var.
+
+**En linje som dött utan ett ord märks** efter 12 till 18 sekunder om man gjort något, annars efter knappt en minut, och tre sekunder efter att nätet eller fliken är tillbaka.
+
+**Gamla sidor och bottar** talar som förut med den nya servern, och en ny sida talar som förut med en gammal server.
+
+**Granskningen.** Fyra omgångar, av läsare som inte byggt något av det. Den första spelade runt 1 900 slumpade partier med avbrott och fann 17 fel, fyra att laga före släpp. Alla var borta i den andra titten, med samma skript och frön. Den andra granskade fogen mot v2.7.5 till v2.7.7 och sade nej en gång till: efter F5 krävdes en betald kostnad igen, en värds beslut från en död linje stängde bordet minuter senare, en handling från ett kort i spel tappade sin effekt efter en krasch, och ett betalt blockförsök kostade igen. Lagat, och provat med skripten som visade felen. Slumpade partier i det läge den såg: 6 av 210 fel, alla sex en server som dödats med full disk, vilket är dokumenterat. Med v2.7.7 går 25 av 40 fel.
+
+**Den tredje omgången** gällde lagningarna, som ingen annan hade läst när PR:en öppnades. De bröt inget, men lämnade rester: med en sida som dog försvann villkoren för en omröstning som ett kort i spel kallar till, det som ett kort lovat för senare i handlingen, en gräns per strid, och ett betalt blockförsök på en långsam linje. Var för sig hade det blivit fyra lagningar till av samma slag. I stället jämfördes allt som sidan visste före med allt den visste efter, fält för fält, och nu gäller en regel: det som bara sidan vet om turen står med namn i `STG_BOOKS` och följer med brädet, för platsen själv. Vid sidan av hittades att bottarna, som skulle fortsätta ringa upp, fördubblade sina försök när rummet var borta: 549 linjer på fem minuter från två bottar. Nu är det sidan som ringer åt dem, ett försök i taget. Och vad en sida råkar ut för på vägen tillbaka hade ingen prövat. Bröts den en gång till där tog den sig för en som hade suttit kvar hela tiden, med tom Stage och ett bord som stod still, eller fick sina egna gärningar berättade för sig som nyheter. Med ett andra brott vid varje meddelande på vägen tillbaka gick 11 av 60 partier fel, och nu inget av 216. En fjärde läsare, av bara den ändringen, hittade tre saker till i samma tiondels sekund: ett kort som försvann, en fras som bara den som sade den hade hört, och en åskådare som togs för en nykomling. De slumpade partierna med brott i par hittade en: ett kort som drogs, och skickades hem av en oust innan någon kopia hade det, låg två gånger i biblioteket.
+
+**Grindar:** client 1269/0 med bot v0.7.4 och kortfilen bredvid (v2.7.7 mot den 1255/14), `test-loopback.js` 199/0, även med brott på dubbelt så många ställen (`ELY_CUTS=2`; v2.7.7 / srv-2.7.5 mot den 114/85), core 10/0, rules 1256/0, dispatch 217/0 (srv-2.7.5 mot den 190/27), protocol 8/0, canary 580/0, endpoint 73/0, served-check 55/0, fuzzen och `html-gate` med sina kontroller, säkerhetskartans tabeller, soak `--control`, inbäddningarna, B1 byte för byte, namnskanningen. Uppgraderingen från v2.7.7 och från det som ligger ute (v2.6.192 / srv-2.6.54), och vägen tillbaka, är spelade mitt i ett parti.
+
+**Osäkert.** Full disk och dödad server på samma gång ger bordet som det var vid senaste skrivningen. En bot hör inte vad som sades medan dess linje var död. En sida som dör i samma ögonblick som man trycker kan tappa trycket. Inte provat: Firefox, Safari, en riktig telefon, riktiga nät, ett parti mellan människor. På tavlan: W75 till W81.
+
 ## [VÄRDSKAPET GÅR VIDARE] (23 december 2026, klient v2.7.7, srv-2.7.5, regelmotorn 1.5.0, bot v0.7.3)
 
 De avslutande svaren ligger i #123, #124 och #125, ett i varje tråd. Granskningarnas egna prov kördes oförändrade på `main` och ger nu de värden de väntade sig.
