@@ -138,10 +138,9 @@ Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a
 - **5.1 A maneuver one way from a before-range card** — Dark Steel, and the second half of Angel's Gift (the first, a melee weapon of the hand, is played): their lines
   have no key, so the bots do not play them. (Equipment's is read: Blade of Bellona.) [pilot; the evening's list, D-135] · latent (no deck holds them) · the
   before-range step grants it (`_brNext`). {card}
-- **5.4 Counters by posture and against a human** — only chase decks counter to close; a snipe without a ranged card keeps the
-  close range it was given; against a human the bot maneuvers to long and reads the human's maneuver after it decided (the phase
-  walk's range step, v0.6.165). Wave 1 had said the finders only maneuver to long; wave 2's back-and-forth (R-41) built the chase
-  half. [w1; w2] · reachable (banuhaqim is a snipe deck) / human. {choice}
+- **5.4 Counters by posture** — only chase decks counter to close; a snipe without a ranged card keeps the close range it was given. (Beside a
+  person the maneuvers go back and forth since v0.7.5, as they do between bots: whoever acts first, each may be answered.) [w1; w2] · reachable
+  (banuhaqim is a snipe deck). {choice}
 
 ## 6. Records by name
 A card in play is known by its name where its record should follow the card (its id). No entry is open.
@@ -240,6 +239,12 @@ Who may answer an action or a card, and in which window; a line read after its w
   150 ms after the target's word or the end of its time, 0.8 s where the bleed would oust (at the target of a bounce too). "Hold on…" until then, and during the
   target's window, gives them as long as they want; but nobody asks them. [v0.7.3, reading 11.20] · human · the word that the acting seat waits for says who may
   still block, and by what right (part C). {event}
+- **11.25 A person who fights a bot has no time for a card once both strikes are chosen** — Claws of the Dead and its like may be played then [RTR 19960112], but the
+  bot resolves 0.1 s after the person's strike. Played before the strike they do the same, so it costs the surprise and nothing else. [test match, 25 Dec]
+  · human · a short wait where the person's hand can hold such a card. {bot}
+- **11.26 What a person may play after a block is over** (Cats' Guidance [ani]: "a locked vampire who has blocked, after block resolution") — the bot goes on 1.5 s
+  after the combat. "Hold on…" gives them the time, and nobody tells them; main's page is to say it for its player when the hand holds such a card (its v2.7.11).
+  [test match, 25 Dec] · human. {event}
 
 ## 12. Combat's steps
 - **12.1 Additional strikes, v2** — one source a round per side (Quickness [CEL]'s outside-the-limit rider never stacks); no impulse
