@@ -40,7 +40,25 @@ All with a local copy of KRCG's v5 file (never in git), from `client/`:
 - **Breaks:** `node test-loopback.js`, scenes `atMe` (three pages) and `botAtMe` (a bot at the table), with a reload, a crash or a lost line at any event.
 - **The cases:** `ELY_ONLY='^v2\.7\.13' node test-client-logic.js`; each was red on the page before, and each guard of the module has been taken out once and made one of them red.
 
-@@FIGURES@@
+**The figures** (25 December):
+
+| | v2.7.11 | this branch, persons at the other seats | bots of step 7 there |
+|---|---|---|---|
+| 560 effects of played cards at another board: done | 180 | 376 | 374 |
+| said in the card's words | 7 | 69 | 71 |
+| asked | 48 | 28 | 28 |
+| silent | 294 | 62 | 62 |
+| wrong | 6, and 89 promises that nobody kept | 2 | 4 |
+| unseen in the tool's scene | 25 | 23 | 23 |
+| the bots' bench: of 786 seats that are hit, as the bot itself has it | 611 | - | 654 |
+
+Of what is silent about half is damage in a fight, which stands on the counters, and most of the rest an aim in an ash heap (section 5, 4). The two that are wrong beside persons are the tool's own
+arithmetic: Predator's Transformation (it counts the bleed as well) and Tainted Vitae (the hunt's own 1). On the bench no position is worse than before the last changes.
+Gates on this page: client 1506/0 with bot v0.7.5 beside (three parts: 618, 456, 432), loopback 240/0; rules 1354/0, dispatch 217/0, canary 584/0, core 10/0, protocol 8/0, endpoint 73/0, served-check 55/0, the fuzz and `html-gate.js` with their controls,
+the map's tables, the embed checks, B1 byte-identical, soak `--control` fired, the public scan. `check-versions.js` says *drift*: the pages' headers name v2.7.11 until the release's pages are written.
+Breaks: 82 games of the two scenes, each as the whole one. Beside bots v0.7.6 five live plays were right (Coma, Shroud of Decay, Vessel, Disarm, Catatonic Fear); the bots' line, event and card
+benches are green on this rules file. **Not run:** a browser, a match, anything beside v2.7.12.
+**A red case on a busy machine:** the page refills the hand 260 ms after a card has left it, so a case that counts the hand or reads the last lines sees seven draws when the machine stands still for that long. One of v2.7.13's was red so once and holds the refill now (`state.replHold`); v2.7.11's *a card of mine that somebody cancels as it is played* can still be, and is green alone.
 
 ## 4. The merge with v2.7.12 (branch `match`)
 `git merge-tree --write-tree --name-only match at-my-board` shows it without touching a worktree. Ten places, all of them two additions to one line:
