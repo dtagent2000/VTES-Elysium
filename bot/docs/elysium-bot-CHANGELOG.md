@@ -23,14 +23,12 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-v0.7.6-2026-12-25.md`, `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
-- **v0.7.5, the bots read the card file, and the play event (24 Dec 2026, bot v0.7.5; PR #148)** — D-151, D-154, D-155; the shared plan's part A, rounds 4 to 6, and part C, W27; the register's entries under it
-  (31 `{card}`, 28 `{event}` whole and seven in part), 4.4, 6.1 and 11.24.
-  *The card file*: the library is made from it, and what lies in play is carried out from its lines: 1,796 of the library's 2,390 cards and 949 vampires, a line at a time, with their limits, requirements, prices and what falls
-  due. A card is played whole or kept in hand (242 are). Rules mended: allies that were no minions, Creeping Sabotage's clan, strikes that burn or send to torpor, limits that all copies share. `ana-gates.py` 1.4.1; new gate: `test-lines.js`.
-  *The play event*: with client v2.7.0 a person's play comes as facts beside its line. An action is one record, a No answers what it names, a forbidden block is refused with the reason; a card that is cancelled and a play that
-  is taken back are undone. What a person's card does to a bot happens once: at a page that says step 7 (client v2.7.9) by the page or by the bot, each its share; no bot asks for pool that the card file knows. Every play of ours carries its event, and a card in play says how it was played (`as`). Without the field all is as before. New gate: `test-play-event.js`.
-  *Gates:* (pending)
-  *Egress:* (pending)
+- **v0.7.5, the bots read the card file, and the play event (24 Dec 2026, bot v0.7.5; PR #148)** — D-151, D-154, D-155; the register's `{card}` and `{event}` entries, 4.4, 6.1, 11.24.
+  What we play comes from the card file, a line at a time with its limits, requirements, prices and what falls due: 1,796 of the library's 2,390 cards, 949 vampires. A card is played whole or kept in hand (242 are).
+  With client v2.7.0 a person's play comes as facts beside its line; what it does to a bot happens once, at their page or at ours, and what is cancelled or taken back is undone. Every play of ours carries its event.
+  New gates: `test-lines.js`, `test-play-event.js`.
+  *Gates:* `tools/gates.sh --sim --smokes` on `bot-v0.7.5` `6468370` + the working tree (25 Dec; bytes `3228645c` / `cfaba565` / cardfx `36299852`): PASS 26 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 157, SAME-PLAY 83 · 0.7.4 -> 0.7.5, with the version put back: 240 matches: DIVERGED 157, SAME-PLAY 83 · ana-gates PASS (9 of 9) · bytes 3228645c cfaba565 36299852). CI's suite ×3: not read. the one FAIL is doc-budget on this entry's own pending lines, which this record fills
+  *Egress:* 40 findings in 6 passes (Opus 8, 10; Fable 9, 7, 3, 3), 40 fixed
   *Report:* `reports/REPORT-v0.7.5-2026-12-24.md`, `handoffs/HANDOFF-to-main-2026-12-23-play-event.md`.
 - **v0.7.4, the card file (23 Dec 2026, bot v0.7.4, no change of play; PR #146)** — D-153 to D-155; the shared plan's part A, rounds 1 to 3.
   `elysium-cards.json` / `.js`: every card of the library and the crypt line by line, how it is played and what it does in play, for the client's
