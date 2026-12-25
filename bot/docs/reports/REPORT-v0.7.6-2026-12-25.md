@@ -57,7 +57,7 @@ The card bench takes such a disagreement of two sides' books for a failure from 
 
 ## Beside a person's page (client v2.7.11, `onward`)
 Read now: unpreventable damage by card and level; who may not vote, who does not unlock as normal; a referendum that passes by itself; cards that may not be played again (Dark Influences, Determine, Shape Mastery); Perfect Clarity;
-Crocodile's Tongue at my blocker; Sense the Sin [DAI]. A person's Golconda is bought off for 2 pool where the vampire is worth more. My cancel of a person's master names the play. All benches are green on that release's rules file (1.8.0) as well. The rest
+Crocodile's Tongue at my blocker; Sense the Sin [DAI]. A person's Golconda is bought off for 2 pool where the vampire is worth more. My cancel of a person's master names the play. All benches are green on that release's rules file (1.8.0) as well, but for one line of theirs that takes the level of a cancel into the card's name (handoff, 4). The rest
 is in the register: 4.41–4.43, 10.30, 12.12. New lines: `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
 
 ## What stays in the hand, and why

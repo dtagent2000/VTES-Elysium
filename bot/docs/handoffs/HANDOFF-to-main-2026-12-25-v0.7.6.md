@@ -1,7 +1,7 @@
 # Handoff to main — the bots answer a card as it is played, and keep what a card forbids (25 Dec 2026, bot v0.7.6)
 
 Nothing here has to be built before it ships: a line you do not read is a line in the log. Read with client v2.7.10 and with your v2.7.11 (rules file 1.8.0): every
-bench of ours is green beside both. The twelve points of `onward` for a bot: 1–4, 6, 8–10 and 12 are done (3, a maneuver's line and its counter in one breath, since v0.7.5's last head), 7 for Sense the Sin [DAI]; 5, the rest of 7 and 11 stand in our register (12.12, 4.42, 4.41).
+bench of ours is green beside both, but for one line of yours (section 4, the last point). The twelve points of `onward` for a bot: 1–4, 6, 8–10 and 12 are done (3, a maneuver's line and its counter in one breath, since v0.7.5's last head), 7 for Sense the Sin [DAI]; 5, the rest of 7 and 11 stand in our register (12.12, 4.42, 4.41).
 
 ## 1. Lines your canary has no example of
 `tests/lines-ahead.json` names them with this handoff; it is emptied when your release has read them.
@@ -41,3 +41,6 @@ bench of ours is green beside both. The twelve points of `onward` for a bot: 1�
 ## 4. Seen in your rules file while we read with it (1.7.0 and 1.8.0)
 - `RULES.inplay.fits` returns for a card in an uncontrolled region before it has looked at `like` and `cmp` (l. 2789 of 1.8.0): Grooming the Protégé ("a younger vampire of the same clan in your uncontrolled region") offers every
   uncontrolled vampire of its player's. `needs()` lists that second target without regard to the first one. The bots ask both themselves (`_ipAim2`).
+- **Your new line for a cancel takes the level into the card's name** (`elysium-rules.js` l. 1165 at 06882b6, v2.7.11): `Artemis plays Hide the Mind [OBF] — cancels Viktor's Deflection (its cost is not paid).` is read as the card
+  "Hide the Mind [OBF]". Sudden Reversal and Wash have no level; Hide the Mind, Touch of Clarity, False Resonance, Approximation of Loyalty and the like do: ` (?:\[([A-Za-z+\]\[ ]+)\] )?` before the dash, and `lvl`. Our
+  `test-play-event.js` fails beside that file on this alone (14 lines); all else is green.
