@@ -14,14 +14,12 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
-- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #152)** — D-154, D-155; BOARD's first line, a kind of line at a time. 155 play lines more are acted on (2,329 of 3,626);
-  the lines still left fell from 9,155 uses in tournament decks to 4,856.
-  *Answers*: a card is cancelled as it is played, a bot's as a person's. *At a block*: attempts that fail, actions that end or go on. *In a referendum*: what comes before and beside the votes. *In a combat*: what holds for the
-  round or the combat; strikes that steal, last or cannot be prevented. *Piles*, and what comes with a card as it enters play. *What a card forbids* is kept, a person's too.
-  *A fight beside a person* (register 11.28–11.30, 4.40, 4.44): one prevention at a time, an end of every round, additional strikes; a line their page reads. The Museum in defence (13.25).
-  Mended: bans in a fight, strike cards that cost more, the cost of a cancelled action card, a master at somebody else's minion that did nothing, cards played for a combat that never was. The card bench reads each case's books. A person's cancel finds a bot's card (the ids carry the table's turn).
-  *Gates:* (pending)
-  *Egress:* (pending)
+- **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #152)** — D-154 to D-156. 155 play lines more are acted on (2,329 of 3,626); those left fell from 9,155 uses in tournament decks to 4,856.
+  New: cancels as a card is played; answers at a block and before the votes; what holds for a round or a combat; piles; bans.
+  Beside a person: one prevention at a time, every round has its end, additional strikes; their cancel finds a bot's card in an online room.
+  Mended: bans in a fight, cards of a fight that never was, Fame of an ousted Methuselah. The card bench compares two sides' books.
+  *Gates:* `tools/gates.sh --sim --smokes` on `bot-v0.7.6` `ce5b9d4` (25 Dec; bytes `00862dc5` / `3cd53f78` / cardfx `29ef02d2`): PASS 26 · FAIL 1 · SKIPPED 0 (doc-budget FAIL; sim-240 240 matches: DIVERGED 52, SAME-PLAY 171, SAME-PLAY* 17 · 0.7.5 -> 0.7.6, with the version put back: 240 matches: DIVERGED 52, SAME-PLAY 171, SAME-PLAY* 17 · ana-gates PASS (9 of 9) · bytes 00862dc5 3cd53f78 29ef02d2). CI's suite ×3: not read. the FAIL: this entry's own pending lines
+  *Egress:* 35 findings in 6 passes (Opus 9, 7; Fable 7, 9, 3, 0), 35 answered; a match and three checks at the page
   *Report:* `reports/REPORT-v0.7.6-2026-12-25.md`, `handoffs/HANDOFF-to-main-2026-12-25-v0.7.6.md`.
 - **v0.7.5, the bots read the card file, and the play event (24 Dec 2026, bot v0.7.5; PR #148)** — D-151, D-154, D-155; the register's `{card}` and `{event}` entries, 4.4, 6.1, 11.24.
   What we play comes from the card file, a line at a time with its limits, requirements, prices and what falls due: 1,796 of the library's 2,390 cards, 949 vampires. A card is played whole or kept in hand (242 are).

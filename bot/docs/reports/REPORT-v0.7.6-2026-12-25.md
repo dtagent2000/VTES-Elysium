@@ -99,7 +99,7 @@ Perfect Clarity [LSJ 20010621] [LSJ 20010830]; Blind Spot, only while the chosen
 Oubliette, dodged [LSJ 19980526] [RTR 20041202]; a blocker that is not locked after a block that fails [LSJ 20030902-1]; Guardian Vigil [ANK 20180926] [ANK 20181122-2]; one queue of combats [ANK 20250613].
 
 ## The footprint
-**The four starters, 240 matches against v0.7.5** (`tools/gates.sh --sim`): 197 are played as before and 43 go another way, all of them by one card. The starters hold no card that this round plays, so the round ought to leave them alone, and does.
+**The four starters, 240 matches against v0.7.5** (`tools/gates.sh --sim`): on the final bytes 188 are played as before and 52 go another way. In some 40 the first difference is Cats' Guidance. In the rest it is a choice a little later; the one that was followed back (match 6) began at a Majesty, whose fight now stays open for the beat below. The starters hold no card that this round plays.
 - **Cats' Guidance** [ani] ("Only usable by a locked vampire who has blocked, after block resolution"): the bot played it a full beat after the fight, and between bots the next action was chosen or before the table by then in 55 of 180 plays. It comes
   at the short beat now, ahead of that action (181 of 181), and stays in the hand when the action, or the turn, has come first.
 - A match lasts 6 seconds longer of 1,930: a strike that ends the combat gives the others the moment to cancel it before the fight is closed.
