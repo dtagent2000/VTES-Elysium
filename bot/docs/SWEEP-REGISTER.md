@@ -140,7 +140,7 @@ is a handoff first. Bot-to-bot gaps are marked.
   [client v2.7.11, 25 Dec] · human · a loss for one named minion is no term yet. {event}
 - **4.43 A person's Dark Influences that lies in play** — "The next card played that would cancel another Methuselah's minion card as it is played is canceled": a bot plays its cancel into it, and the person's page says that it is
   cancelled. What the card forbids for the turn is kept (`_shuts`). [the round, 25 Dec] · human · weighed before a cancel is played. {bot}
-- **4.45 A modifier played as the action is announced is met by no bot's cancel** — its term is told before the announce, when no action is known yet (Iron Heart [POT][PRE] at Seduction or Unleashing the Bestial Soul).
+- **4.45 A modifier played as the action is announced is met by no bot's cancel** — told before the announce, when no action is known yet (Iron Heart [POT][PRE] at Seduction or Unleashing the Bestial Soul).
   [the first review pass, 25 Dec] · latent (no deck holds Iron Heart) · the cancel weighed once the announce is heard. {bot}
 
 ## 5. Maneuvers: direction and source
@@ -290,8 +290,8 @@ Who may answer an action or a card, and in which window; a line read after its w
   question a strike answers (part C §9.3, §9.4). {event}
 - **12.12 A weapon that is burned with first strike** (Donnybrook [obf], Canine Horde [ANI], Shattering Blow [POT] of a person's) — the page burns the weapon as the strikes land and says that its strike is lost; the bot that had
   chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
-- **12.13 Cards between damage before range and its resolution** — both minions may play any number of cards and effects before the damage of Outside the Hourglass [TEM] is resolved, another one of the same included [ANK 20170930]; a bot's minion that is
-  hit takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
+- **12.13 Cards between damage before range and its resolution** — both minions may play any number of cards before the damage of Outside the Hourglass [TEM] is resolved, another of the same too [ANK 20170930]; a bot's minion
+  takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).
