@@ -135,8 +135,8 @@ is a handoff first. Bot-to-bot gaps are marked.
 - **4.39 A Spying Mission that is burned for +2 bleed** — nothing can be played after that until the action has resolved [LSJ 19980105]; a bot that has not answered the
   bleed yet does not know that, and may still bounce or reduce it. [the round's review, 25 Dec] · human · what comes at the moment of success (`when: resolve`) opens no window. {event}
 - **4.40 A price paid as the action is announced shows late** — a blood for Club Illusion was missing on the person's page for 25 s, until the block question was over. [the last match of 25 Dec] · human · the board is pushed behind the announcement. {bot}
-- **4.44 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; and "burns 1 pool (Tension in the Ranks ..)" comes before "goes to
-  torpor", which may be why the page asks for the pool again. [the same match] · human · one shape for both hands; the torpor first. {bot}
+- **4.44 Two lines of a fight that main's page cannot use** — "X strikes (hands) for 1 dealt; X takes 3 (loses 3 blood ..)" misses its pattern, so a Taste of Vitae counts nothing; "burns 1 pool (Tension in the Ranks ..)" comes before "goes to torpor".
+  [the same match] · human · one shape for both hands; the torpor first. {bot}
 
 ## 5. Maneuvers: direction and source
 Which way a maneuver goes, and where a maneuver comes from (a card, equipment, a grant).
@@ -254,10 +254,9 @@ Who may answer an action or a card, and in which window; a line read after its w
 - **11.27 A choice that my unlock phase asks of a person is not waited for** — Gnaeus Aemilius Augustinus ("your prey chooses a ready minion they control; the chosen minion takes 1
   unpreventable damage"): the bot asks in a line and a bubble and is in its minion phase 6 s later, also at a table without a clock; the page's button for it went with the phase. The person
   did it by hand. [the second match of 25 Dec] · reachable (lasombra) · `_v5OwnUnlockPhase` waits on the tempo's clock for their line or their board, as a bill does. {bot}
-- **11.28 Three moments of a fight are missing for a person** — (a) their first prevention ends the damage step: the bot writes the next step 0.1 to 0.5 s later, where damage is prevented one card at a time until they stop
-  [rulebook: damage resolution]; (b) no end of the round: the bot is in the next one, or has closed the fight with its vampire in torpor, before Taste of Vitae can be played [rulebook: end of round, also when combat ends early]; (c) after the
-  damage it asks "Any presses?" and never for an additional strike, though it takes one that comes late. [the last match of 25 Dec: 4 of 6 Taste of Vitae had to be forced] · human · the step ends on their word. {bot}
-- **11.29 "No block. Any bleed modifiers?" stands in the chat only** — the page's Stage stays at "decides whether to block" and offers its player no modifier. [the same match] · human · the frozen phrase beside it. {bot}
+- **11.28 Three moments of a fight are missing for a person** — (a) their first prevention ends the damage step, 0.1 to 0.5 s later; (b) no end of the round before the next one, or before the fight is closed: 4 of 6 Taste of Vitae had to be
+  forced; (c) after the damage no question for an additional strike, though one that comes late is taken. [rulebook: damage resolution, end of round] [the last match of 25 Dec] · human · the step ends on their word. {bot}
+- **11.29 "No block. Any bleed modifiers?" stands in the chat only** — the page offers its player no modifier. [the same match] · human · the frozen phrase beside it. {bot}
 - **11.30 A bot that is ousted in a fight leaves it open** — "Hanna is thinking" stood for 70 s, until the person pressed on. [the same match] · human · the combat's last line and the close go out with the oust. {bot}
 
 ## 12. Combat's steps

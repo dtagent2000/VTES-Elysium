@@ -5,12 +5,12 @@ Format: **ask**: why. *Done when* condition. Docs: the pages a round touches. Th
 (or a few that belong together — the combining rule). Questions for the owner are not here: they are `RULINGS.md` O-lines.
 
 ## The cards (D-154, D-155; the shared plan, #128, part A §8 and part E §10)
-- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 242 that it could play only in part, 1,749 uses in tournament decks since 2015; first The Erciyes Fragments, Ossian, The Uncoiling, Fear
-  of Mekhet. And some 220 lines of vampires that have to happen and do not. *Done when* each is carried out, or ruled to stay in the hand.
+- **The cards a bot keeps in its hand** (`gen-line-count.js`, `--why`): 242 that it could play only in part, 1,749 uses in tournament decks since 2015. And some
+  220 lines of vampires that have to happen and do not. *Done when* each is carried out, or ruled to stay.
 - **Nobody can save a bot**: with no pool left it is out before anybody could play Life Boon (61 decks). *Done when* it waits for it.
 - **What has no model**: the prisci's shared block, counters by name and owner, blood hunts, one action directed at several Methuselahs. *Done when* each has one, or its reason.
 - **The old library's hand entries** (297 cards, 90 vampires): the finders and planners read them beside the file; 1,366 of their facts it says too. *Done when* the last key that the file says is gone, and the old file with it.
-- **What the file says in words**: 404 lines on 321 cards (`rest` 203, `left` 117, `text` 133), 55 cards with a sentence in no line. *Done when* each has its
+- **What the file says in words**: 404 lines on 321 cards, 55 cards with a sentence in no line. *Done when* each has its
   word, or its ruling.
 - **What an engine has to do between the cards**: 57 points from the director's answers since 2023 (the shared plan, part B §8).
   *Done when* each is a row's case, on both sides.
