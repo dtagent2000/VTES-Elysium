@@ -9,8 +9,8 @@ const BL = pv({ disc: 'for', minCap: 5, without: ['ani', 'pro', 'obf', 'cel', 'd
 /* a recruit that asks for no Discipline: 'VAMP recruits CARD [].' */
 { const G = pv({ clan: 'Gangrel', minCap: 5 }), B1 = pv({ clan: 'Brujah', minCap: 5 });
   const spec = (card, v) => ({ acting: 1, seats: [seat('Hanna', 30, [card], [{ name: v, blood: 5 }]), seat('Viktor', 30, [], [{ name: BL, blood: 5 }], { board: [{ name: 'Raven Spy', on: BL }] }), IDLE], setup: blocks(2) });
-  add('Double Deuce', 'the prey may block its recruit', spec('Double Deuce', G), [[1, /recruits Double Deuce \[\]\.$/], [2, /attempts to block/], [1, /block succeeds\.$/]], { not: [[1, /Double Deuce enters play/]] });
-  add('47th Street Royals', 'the prey may block its recruit', spec('47th Street Royals', B1), [[1, /recruits 47th Street Royals \[\]\.$/], [2, /attempts to block/], [1, /block succeeds\.$/]], { not: [[1, /47th Street Royals enters? play/]] }); }
+  add('Double Deuce', 'the prey may block its recruit', spec('Double Deuce', G), [[1, /recruits Double Deuce\.$/], [2, /attempts to block/], [1, /block succeeds\.$/]], { not: [[1, /Double Deuce enters play/]] });
+  add('47th Street Royals', 'the prey may block its recruit', spec('47th Street Royals', B1), [[1, /recruits 47th Street Royals\.$/], [2, /attempts to block/], [1, /block succeeds\.$/]], { not: [[1, /47th Street Royals enters? play/]] }); }
 
 /* a retainer that comes by a card's effect: no action, so nobody is asked and nobody answers */
 { const A = T.pickVampire({ sect: 'Anarch', disc: 'ani', minCap: 5 });

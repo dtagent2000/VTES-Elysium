@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* test-v5-cards.js v1.1.0 (22 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
+/* test-v5-cards.js v1.3.0 (25 Dec 2026) -- THE V5 CARD BENCH: each card of the V5 library round (RULINGS D-150,
    docs/specs/spec-v5-complete-2026-12-22.md) played by the bots' real code on the abstract table, and what the table then shows.
 
    test-card-scenarios.js proves a NUMBER from the exactness record; this bench proves a card's own SENTENCE: the state that calls for
@@ -11,12 +11,13 @@
    forbidden line has the shape of one that is. --without plays each case once more with its card taken out of every hand, library and board, or a
    vampire's own text taken off it: a case that is still green proves nothing about the card, unless it says that nothing happens (a list to
    read, no failure). A case in which a bot waits out a safety net, or another bot's answer, fails whatever else it shows: two bots that do not hear each
-   other; so does one that leaves the shared counter open. --key runs
+   other; so does one that leaves the shared counter open, or whose books do not agree (an `invariant flag`: a pool or a strike that two sides count
+   differently; tests/books.js: what the lines of a fight and of an action say against each other; `flag: true` where the case plants one). --key runs
    the positions of zero-vtes's tests alone (tests/answer-key.json: each test's class).
 
    Usage: node test-v5-cards.js [--card NAME (or its start)] [--verbose] [--missing] [--grammar] [--newgame] [--without] [--key] [--bot FILE]   (exit 1 on a failure)                              */
 const T = require('./elysium-bot-abstract.js');           // first: it installs the virtual clock before the bot is required
-const path = require('path');
+const path = require('path'), books = require('./tests/books.js');
 const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 if(arg('--bot')) T.useBot(arg('--bot'));
 const FX = T.fxData();
@@ -63,7 +64,7 @@ async function secondGame(c, bots, r){
 const mute = e => !T.hasLines(e.id);   // a vampire with no text of its own, in the card file either
 module.exports = { loves, esc, crypt, mute, DEATH, POWER, CAINE, CATHARI, stakes, T, FX, add, pv, IDLE, seat, on, card1, bloodOf, everOn, CASES };
 
-for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules', 'v5-cases-file', 'v5-cases-limits', 'v5-cases-whole', 'v5-cases-register']) require(path.join(__dirname, 'tests', f + '.js'));
+for(const f of ['v5-cases-terms', 'v5-cases-allies', 'v5-cases-actions', 'v5-cases-politics', 'v5-cases-combat', 'v5-cases-bleed', 'v5-cases-gear', 'v5-cases-more', 'v5-cases-riders', 'v5-cases-crypt', 'v5-cases-crypt2', 'v5-cases-audit', 'v5-cases-review', 'v5-cases-key', 'v5-cases-table', 'v5-cases-rules', 'v5-cases-file', 'v5-cases-limits', 'v5-cases-whole', 'v5-cases-register', 'v5-cases-cancel', 'v5-cases-hand', 'v5-cases-moments']) require(path.join(__dirname, 'tests', f + '.js'));
 
 /* a bot's console is its host's to read: outside debug no line of it names a card the bot holds, nor opens with one's name in small letters */
 const named = (b, m) => b && !b._debugHand ? b.hand.find(n => m.includes(n) || new RegExp('^' + esc(n) + '\\s*[:(]', 'i').test(m.replace(/\u2019/g, "'"))) : null;
@@ -78,7 +79,7 @@ async function main(){
     if(!mine(c)) continue;
     let r = null, why = null, bots = null, told = null;
     try {
-      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { const nm = named(bots && bots[st - 1], m); if(nm && !told) told = 'seat ' + st + "'s console names " + nm + ', a card in its hand: ' + m; if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
+      const errs = []; r = await T.runWindow(Object.assign({}, c.spec, { tailMs: 3000, setup: (b, h) => { bots = b; if(c.spec.setup) c.spec.setup(b, h); }, log: (st, m) => { const nm = named(bots && bots[st - 1], m); if(nm && !told) told = 'seat ' + st + "'s console names " + nm + ', a card in its hand: ' + m; if(/\berror:/.test(m) || (/within the safety net|^no answer from a bot/.test(m) && !arg('--bot')) || (/^invariant flag/.test(m) && !c.flag && !arg('--bot'))) errs.push(st + ': ' + m); if(argv.includes('--log')) console.log('        ' + st + ' ' + m); } }));
       if(argv.includes('--grammar')){ const G = T.bot().V5_GRAMMAR; for(const l of r.lines) if(l.tier === 'log') for(const k in G) if(G[k].test(l.txt)) (HEARD[k] || (HEARD[k] = { n: 0, ex: l.txt })).n++; }
       if(argv.includes('--grammar')){ r.lines.forEach(l => SAID.add(l.txt)); (c.not || []).forEach(([, re]) => FORBID.push([c, re])); }
       if(errs.length) why = errs.length && 'a bot error: ' + errs[0];
@@ -88,6 +89,7 @@ async function main(){
       for(const [st, re] of (c.not || [])) if(!why && T.linesOf(r, st, re).length) why = 'heard: ' + T.linesOf(r, st, re)[0].txt;
       if(!why && c.check){ const x = c.check(r); if(x !== true) why = String(x); }
       if(!why) why = told;
+      if(!why && !c.flag && !arg('--bot')){ const b = books(r)[0]; if(b) why = 'the two sides\u2019 books do not agree: ' + b; }
       if(!why && again) why = await secondGame(c, bots, r);
     } catch(e){ why = 'threw: ' + (e && e.stack || e); }
     if(why) bad++; else ok++;

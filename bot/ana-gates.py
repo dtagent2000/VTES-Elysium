@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# ana-gates.py v1.4.1 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
+# ana-gates.py v1.4.2 <dir>... -- the series audits as gates: one PASS / FAIL line each, exit 1 when any fails (round C2, 11 Nov 2026;
 #   spec-cleanup-2026-10-20.md T10). The release gate on the 240-match client design (CLAUDE.md "Gates"): run it on the new bytes'
 #   sim directory beside `ana-sim-diff.py OLD NEW`. It imports the audits -- ana-block.py, ana-ledger.py, ana-inv.py, ana-windows.py,
 #   ana-combat2.py, each one's audit(S) -- so every count has one source. What fails:
@@ -32,6 +32,7 @@
 #   --self-test: a clean synthetic series PASSes every gate; each planted fault turns its own line FAIL (the game's end included).
 #   v1.4.0 (23 Dec 2026, bot v0.7.3): the ninth gate, `fought`, and STOLE > VICTIM LOST is a fault like its opposite (Theft of Vitae at an
 #   ally with 1 life was the lead's last cause). A block that nobody fought hid in the handshake's rounding: one combat in 4,000.
+#   v1.4.2 (25 Dec 2026): `fought` waits some beats longer for the blocker's row; `block` ends an action that is cancelled (ana-block.py).
 #   v1.4.1 (24 Dec 2026): `ledger` knows a ceiling on the pool a bleed burns (Protected Resources), `needs` a use of a card in play.
 #   v1.3.0 (22 Dec 2026, bot v0.7.2): the eighth gate, `heard`. In 36 games of the V5 decks v0.7.1 left 48 questions unanswered, 46 of them
 #   the recruit of an ally that needs no Discipline: no bot could block it, and no other gate said a word.
@@ -42,7 +43,7 @@
 #   weapon and I took 0, Blood Rage / Blood Fury / Bollix / Soul Burn) and the ledger's information line counts it, with no bump then.
 import collections, glob, importlib.util, json, os, re, shutil, sys, tempfile
 
-VERSION = '1.4.1'
+VERSION = '1.4.2'
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def _load(name):
@@ -94,7 +95,8 @@ def _fought(rows):   # v1.4.0 -> (the bots' blocks that stood, what was wrong wi
         if mine is None:
             if not any(x.get('type') in ('blocked-lock-end', 'cot-cancelled') and t <= x['t'] <= t + 5000 for x in rows): bad.append('%s blocked by %s: no combat' % (d.get('vamp'), d.get('by')))
             continue
-        foes = {(x['bot'], x['data'].get('vamp')) for x in cr if x['bot'] != r['bot'] and x['data'].get('opp') == d.get('vamp') and abs(x['t'] - mine['t']) < 4000}
+        near = lambda a, b: {(x['bot'], x['data'].get('vamp')) for x in cr if x['bot'] != r['bot'] and x['data'].get('opp') == d.get('vamp') and a < x['t'] - mine['t'] < b}
+        foes = near(-4000, 4000) or near(0, 15000)   # v1.4.2: a card that is played as the damage comes puts the row of the other side some beats later (Skin of Steel)
         if len(foes) > 1 or (not foes and mine.get('strike') is not None): bad.append('%s blocked by %s: %s' % (d.get('vamp'), d.get('by'), '%d minions fought it' % len(foes) if foes else 'it fought alone'))
     return n, bad
 

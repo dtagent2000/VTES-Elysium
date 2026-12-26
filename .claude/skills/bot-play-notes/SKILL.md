@@ -162,6 +162,13 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Seen: a blocked Govern the Unaligned's blood came back to the actor (the cost is paid only on success), and Majesty's combat
     end dealt no damage either way (a combat-ends strike resolves first) [C1b match, 3720.0, 4676.3].
 
+- **What a match with v0.7.6 showed** (25 Dec: won with 4 VP in nine rounds; a second table for the votes).
+  - Seen: a pool bill is not in the bots' reading of a fight: at 2 pool with Fame and Tension in play the Garibaldi-Meucci Museum
+    stayed unlocked, and The unnamed burned blood to strike and fell for it (mended in part; the rest is register 13.27).
+  - Seen: a 1-capacity Anarch Convert bleeds into an unlocked vampire of 7 or 10; Smiling Jack at 2 pool.
+  - For the player: a scene set up on purpose (a card put into the hand, the messages left real) finds in ten minutes what a match
+    does not reach in fifty: three faults of a fight's steps came that way, none from the whole match.
+
 ## Open questions for the knowledge and meta layers
 - **The bounce.**
   - Today a first target always bounces a total of 2 or more, and any total when its pool is at the edge (at or under the

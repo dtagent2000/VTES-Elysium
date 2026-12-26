@@ -2,6 +2,24 @@
 
 *Journalen skrivs på svenska, med den nyaste posten först. De 190 posterna från 4 augusti till 26 november 2026 är frysta, hela och ordagranna, i det privata data-repot (`dtagent2000/VTES-Elysium-data`, `client-history/elysium-session-journal-2026-11-26.md`; se `docs/history/README.md`). Från 27 november bär journalen inga chattcitat och inga namn på privatpersoner, och ägaren nämns efter roll.*
 
+## [BORDET VÄNTAR] (25 december 2026, klient v2.7.12, regelfilen 1.9.0)
+
+Fyra matcher mot botarna, spelade från människans stol, gav en lista på vad sidan gjorde fel eller lät bli. Den här utgåvan är den listan, i den ordning som det hade kostat spelaren.
+
+Det mesta hade samma orsak. Sidan gick vidare över något som spelaren fortfarande hade. En handling som väntade på ett svar försvann när nästa började. Ett kort som bara kan spelas bakom en blockering, eller i slutet av en rond, hade inget ögonblick, för boten var redan i nästa fas. Ett ångrat slag gav tillbaka kortet men lät slaget stå. Nu frågar sidan vad det blev av den handling som är öppen, erbjuder kortet när det går att spela, och ber botarna vänta så länge det gör det. Ett ångrat resultat leder tillbaka dit handlingen stod, på allas sidor.
+
+Den regeln har en baksida, och den kostade mest tid. Den som håller ett bord måste alltid släppa det. Säger sidan sitt vanliga ord för att släppa när bordet redan har gått vidare, så blir ordet ett svar på nästa fråga, och spelaren har avstått från att blockera utan att veta om det. Och när två människor delar en skärm kan den som bad botarna vänta redan ha lämnat stolen. Allt som hänger på vem som sitter vid skärmen behövde en väg för att någon annan sätter sig.
+
+På slutet togs varje villkor i det nya bort en gång för sig, med proven bredvid. Av 308 var det drygt tvåhundra som inget prov märkte. De lästes ett och ett, och bakom dem låg elva fel som ingen match hade visat. En köad strid försvann när den andra vid skärmen avslutade den första. Skada från en tidigare rond gick att ångra bort. Ett eget villkor förbjöd klor i ett extra slag, vilket reglerna tillåter. Ett slag som valdes om i ett extra par räknades två gånger, och det hade det gjort länge.
+
+Ett fel hittades av den som bygger nästa etapp. Vid en skärm vet sidan inte hur mycket botarna läser av det som händer, för uppgiften står bara i serverns lista. Sedan v2.7.9 har den därför trott att de inget läser och lämnat deras del åt spelaren. Proven hade inte sett det, för de skrev själva in uppgiften i listan. Vägen är nu gången med en riktig bot, kort för kort.
+
+Kvar står några kort som sidan frågar om i stället för att se själv, bland dem de som brinner när en vampyr byter ägare. Vad botarna behöver göra är skrivet till deras halva. Inget är provat i en match mellan människor, i Firefox, i Safari eller på en telefon.
+
+Dagen efter lästes utgåvan av två som inte hade skrivit något av den, och en tredje spelade den vid den riktiga sidan i ett rum på servern. Läsarna hittade att den som trycker på *Round 2* innan boten hunnit ikapp svarade på nästa ronds frågor utan att veta om det, och att en vampyr som bränts kunde komma tillbaka genom fel kort. Spelaren hittade det som ingen provbänk hade kunnat se. Alla prov hade haft botarna i samma flik som spelaren, och där läser sidan botens eget tillstånd. En gäst i någon annans rum har bara botens ord och räknare att gå på, och för gästen stannade striden vid botens första slag. Det hade den gjort i flera utgåvor.
+
+Två saker följer med härifrån. Allt som hänger på hur sidan följer en bot provas med boten i en annan flik också. Och ett ångrande är helt eller vägrat: poängen tillbaka medan den utslagna sitter kvar utanför är sämre än inget alls.
+
 ## [EN HANDLING FORTSÄTTER] (25 december 2026, klient v2.7.11, regelfilen 1.8.0)
 
 En blockerad handling är inte alltid över. Form of Mist, Psychomachia och ett tjugotal kort till låter den fortsätta som om ingen hade blockerat, och de stod först på listan över vad ett spelat kort bara säger. Regelfilen kunde det redan och botarna skriver raden, men en människas egen handling tog slut där den blockerades. Nu erbjuds det bakom striden, i kortets namn och till kortets pris, och det som inget kostar går av sig självt. Det är samma handling, med sitt nummer och sin stealth, och den får blockeras en gång till. Allt som blocket hade satt igång läggs undan och kommer tillbaka om handlingen ändå stannar.

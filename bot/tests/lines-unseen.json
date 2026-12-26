@@ -2,7 +2,8 @@
   "library": {
     "Barrenness #1": "nobody of the crypt has Maleficia ([mal] is no Discipline), and no card here gives it",
     "Greater Curse #1": "nobody of the crypt has Maleficia",
-    "Greater Curse #2": "nobody of the crypt has Maleficia"
+    "Greater Curse #2": "nobody of the crypt has Maleficia",
+    "Unlicensed Taxicab #1": "an action that takes it from another minion, and the bots take no equipment that way"
   },
   "crypt": {}
 }

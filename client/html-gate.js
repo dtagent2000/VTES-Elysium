@@ -42,6 +42,7 @@ const EXCUSED = [                                                      // [funct
   ['undoTo', 's.label', 'a line of our own log: log() keeps the line it was given, and what log() is given is looked at wherever it is called'],
   ['undoTo', 'x.html', 'the lines of the step that is taken back, as log() kept them: the same as s.label, one for each play'],
   ['useUnowe', 'o.html', 'the line that useOwe() has written, where it is looked at'],
+  ['useUnaside', 'o', 'the line that useOpDo() has written of a vampire that goes to the uncontrolled region, where it is looked at'],
   ['stgArms', 'k.id', 'the number of the card a strike is made with, on a plain object: no picture\u2019s address'],
   ['stgTermSay', 'RULES.termSays(x, own)', 'the rules engine writes this line (elysium-rules.js), and what a card\u2019s text gives it is escaped right before'],
   ['helpStandalone', 'css', 'a block of this page itself (#helpCss): nothing writes to it'],

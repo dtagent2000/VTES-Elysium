@@ -85,7 +85,7 @@ function windowFor(fam, e, mo){
 function vampireFor(e, mo){
   const r = e.req || {}, want = { exact: true, noText: true };
   const own = new Set(String(mo.at || '').toLowerCase().split('+').filter(Boolean));
-  const others = [...new Set((e.modes || []).filter(m2 => m2 !== mo && m2.at).flatMap(m2 => String(m2.at).toLowerCase().split('+')))].filter(x => !own.has(x));
+  const others = [...new Set((e.modes || []).filter(m2 => m2 !== mo && m2.at && !(m2.fx || {}).cuts).flatMap(m2 => String(m2.at).toLowerCase().split('+')))].filter(x => !own.has(x));
   if(others.length) want.without = others;   // the mode alone: a vampire with another mode's discipline would play that mode when it is worth more (Skullduggery's [pre] beside its [obf])
   const cost = costOf(e, mo);
   if(r.words) want.words = r.words;
@@ -147,7 +147,7 @@ function scenarioFor(card, e, mo, win, crypt){
   }
   if(win.w === 'B'){
     const N = mo.fx.bleed + plusIfFor(mo, 'bleed', V, crypt);
-    return { what: 'B: +' + N + ' bleed', spec: { acting: 1, seats: [me, { name: 'Viktor', pool: preyPool, hand: [], ready: [{ name: blocker, blood: 4, locked: true }] }, IDLE] },
+    return { what: 'B: +' + N + ' bleed', spec: { acting: 1, seats: [me, Object.assign({ name: 'Viktor', pool: preyPool, hand: [], ready: [{ name: blocker, blood: 4, locked: true }] }, mo.fx && mo.fx.ashT ? { board: Array.from({ length: mo.fx.ashT }, () => ({ name: 'Dodge', zone: 'ash' })) } : null), IDLE] },
       check: r => { const re = new RegExp('^' + esc(V) + ' plays ' + esc(card) + ':(?: burns the Edge for)? \\+(\\d+) bleed\\.$'), l = T.linesOf(r, 1, re)[0], m = l && l.txt.match(re);
         const ann = T.linesOf(r, 1, new RegExp('^' + esc(V) + ' bleeds for (\\d+)\\.$'))[0], T0 = (ann ? +ann.txt.match(/for (\d+)\.$/)[1] : 1) + N;   // v1.2.0: the bleed as announced (a printed +1 bleed of the vampire's own is a line of the card file now) plus the card's
         const add = T.linesOf(r, 1, new RegExp('^' + esc(V) + ' adds \\+' + N + ' bleed \\(= ' + T0 + '\\)\\.$'))[0], blood = l ? T.bloodAt(r, 1, V, l) : null, paid = blood === bloodFor(e, crypt, V, mo) - cost;
