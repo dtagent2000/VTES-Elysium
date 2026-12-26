@@ -30,7 +30,7 @@
 10. **An oust at one screen**: the bot takes the first board with a pool of 0 for an oust and keeps the 6 pool when that board is above 0 again. Page: a pool of 0 does not go out before the oust stands.
 
 ## Contests
-14. **Two bots with an Anarch Convert ready each, and nobody contests** (from round 3 of one match to its end). The card's text makes no exception to the uniqueness of crypt cards, and its ruling speaks of the contest [RTR 20180303]: its use as it enters play comes before that contest, and once passed over the two copies are contested [rulebook:contested-cards].
+14. **Two bots with an Anarch Convert ready each, and nobody contests** (from round 3 of one match to its end). The card's text makes no exception to *all crypt cards represent unique minions*, and its ruling speaks of the contest [RTR 20180303]: its use as it enters play comes before that contest, and once passed over the two copies are contested [rulebook:advanced-rules-contested-cards].
 
 ## What the page took from you
 `RULES.inplay` of rules engine 1.9.0 says a number that a use gives for a turn, until the next unlock phase or for good with `k:'lasts'` and `keep`, and beside that in the form that v0.7.5 reads where it counts at once. Your three provers are green on it (figures in `docs/START-HERE-CLIENT-CHAT.md`, *last gates*). New in what the reader gives: `via`, whose use it was, where a price stands before the card (`VAMP burns 1 blood (CARD): +1 stealth.`).
