@@ -16,7 +16,7 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 
 - **The trial with zero-vtes (26 Dec 2026, bot v0.7.6, no bot change; PR #155)** — D-156, widened by the owner to its engine in the game (D-129, D-153 stand until he rules).
   Four uses tried: a table that the engine runs under our own page, a calculator beside the free table, a shadow that follows it, a judge of our rules. The first fits best and needs no change to the engine; a bot there is small.
-  The judge found one clause of ours undone (register 10.31). Proposed: a third kind of table, three rounds to prove itself, v0.7.7 waiting.
+  The judge found one latent clause of ours undone (register 10.31). `tests/lines-ahead.json` is empty: client v2.7.13 reads the seven lines, and `main` was red on it. Proposed: a third kind of table, three rounds to prove itself, v0.7.7 waiting.
   *Gates:* (pending)
   *Egress:* (pending)
   *Report:* `reports/REPORT-engine-trial-2026-12-26.md`.
