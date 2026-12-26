@@ -17,8 +17,8 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 - **The two bots compared (26 Dec 2026, bot v0.7.6, no bot change; PR #156)** — the gap the engine trial left: today's bot beside the small one, by 80 games a side, the same positions put to both, and two blind readings.
   Two readers of eight games graded today's 5.75 and 6.5 of 10 as company, the small one 3.75 and 4.5: an indication, not a proof. Move by move they are level where they differ. The small one's first work is written down.
   Register 14.9 (a hand of eight, active) and 13.28 (pool spent when nearly out).
-  *Gates:* (pending)
-  *Egress:* (pending)
+  *Gates:* `tools/gates.sh` on `bots-compared` `431b359` (26 Dec; bytes `00862dc5` / `3cd53f78` / cardfx `29ef02d2`): PASS 22 · FAIL 1 · SKIPPED 0 (doc-budget FAIL). CI's suite ×3: not read. the one FAIL is doc-budget on this entry's own pending lines, which this record fills
+  *Egress:* 12 findings (stale-doc 7, unproven 5) in 1 pass (Fable), 12 answered
   *Report:* `reports/REPORT-bots-compared-2026-12-26.md`.
 - **The trial with zero-vtes (26 Dec 2026, bot v0.7.6, no bot change; PR #155)** — D-156, widened by the owner to its engine in the game (D-129, D-153 stand until he rules).
   Four uses tried: a table that the engine runs under our own page, a calculator beside the free table, a shadow that follows it, a judge of our rules. The first fits best and needs no change to the engine; a bot there is small.

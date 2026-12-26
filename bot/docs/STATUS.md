@@ -5,12 +5,12 @@
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 26 Dec): `main` `17a765e` carries bot v0.7.6 at the root, with client v2.7.13 / srv-2.7.6. Open pull requests: #155 `engine-trial` (draft); the private data repo: #21 `engine-trial-2026-12-26`.
+**Deploy state** (read at the round's end, 26 Dec): `main` `6f10c20` carries bot v0.7.6 at the root, with client v2.7.13 / srv-2.7.6. Open pull requests: #156 `bots-compared` (draft); the private data repo: #22 `bots-compared-2026-12-26`.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
 ## Last gates (`docs/round-record.json`)
-`tools/gates.sh` on `engine-trial` `e87092e` (26 Dec; bytes `00862dc5` / `3cd53f78` / cardfx `29ef02d2`): PASS 22 · FAIL 1 · SKIPPED 0 — check 55 of 55 scripts parse · lint clean · canary 298/0 · canary-root 599/0 · cardfx 576/0 · cards 15/0 · precon 18 precons, no problems · ledger-self 85/0 · table-self abstract table 1.3.0: 6/0 (451 ms) · reader 871 rows, 346 gated, 262 read, 3 unread (3 listed, 0 new), 0 stale, 81 no value · self-test 9/0 · bench 821 kept rows, 194 with a scenario, 248 scenarios, 248 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · v5-cards V5 card bench: 1247/1247 (623 cards) · play-event our own lines: 10457 events of 45 kinds over 1247 positions, all in order; in 24 · rules-parity rules parity: 5/5 · ana-gates-self 49/0 · ana-req-self 39/0 · ana-hindsight-self ana-hindsight self-test: ok · coin-self 5/0 · hb1 11/0 (0 skip) · doc-budget FAIL · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files. CI's suite ×3: not read. the one FAIL is doc-budget on this entry's own pending lines, which this record fills
+`tools/gates.sh` on `bots-compared` `431b359` (26 Dec; bytes `00862dc5` / `3cd53f78` / cardfx `29ef02d2`): PASS 22 · FAIL 1 · SKIPPED 0 — check 55 of 55 scripts parse · lint clean · canary 298/0 · canary-root 599/0 · cardfx 576/0 · cards 15/0 · precon 18 precons, no problems · ledger-self 85/0 · table-self abstract table 1.3.0: 6/0 (403 ms) · reader 871 rows, 346 gated, 262 read, 3 unread (3 listed, 0 new), 0 stale, 81 no value · self-test 9/0 · bench 821 kept rows, 194 with a scenario, 248 scenarios, 248 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · v5-cards V5 card bench: 1247/1247 (623 cards) · play-event our own lines: 10457 events of 45 kinds over 1247 positions, all in order; in 24 · rules-parity rules parity: 5/5 · ana-gates-self 49/0 · ana-req-self 39/0 · ana-hindsight-self ana-hindsight self-test: ok · coin-self 5/0 · hb1 11/0 (0 skip) · doc-budget FAIL · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files. CI's suite ×3: not read. the one FAIL is doc-budget on this entry's own pending lines, which this record fills
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-155)
