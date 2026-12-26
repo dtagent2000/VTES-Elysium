@@ -2,15 +2,15 @@
  "schema": 1,
  "tool": "tools/gates.sh",
  "date": "2026-12-26",
- "branch": "engine-trial",
- "head": "e87092e",
+ "branch": "bots-compared",
+ "head": "431b359",
  "dirty": false,
  "base": "origin/main",
- "merge_base": "17a765e",
+ "merge_base": "6f10c20",
  "flags": [],
  "changed": {
-  "all": 7,
-  "bot": 7
+  "all": 4,
+  "bot": 4
  },
  "bytes": {
   "elysium-bot.js": "00862dc5",
@@ -28,7 +28,7 @@
    "gate": "lint",
    "result": "PASS",
    "count": "lint: clean",
-   "seconds": 12
+   "seconds": 8
   },
   {
    "gate": "canary",
@@ -52,7 +52,7 @@
    "gate": "cards",
    "result": "PASS",
    "count": "15/0",
-   "seconds": 20
+   "seconds": 17
   },
   {
    "gate": "precon",
@@ -69,7 +69,7 @@
   {
    "gate": "table-self",
    "result": "PASS",
-   "count": "abstract table 1.3.0: 6/0 (451 ms)",
+   "count": "abstract table 1.3.0: 6/0 (403 ms)",
    "seconds": 1
   },
   {
@@ -82,19 +82,19 @@
    "gate": "bench",
    "result": "PASS",
    "count": "821 kept rows, 194 with a scenario, 248 scenarios, 248 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0",
-   "seconds": 6
+   "seconds": 5
   },
   {
    "gate": "v5-cards",
    "result": "PASS",
    "count": "V5 card bench: 1247/1247 (623 cards)",
-   "seconds": 73
+   "seconds": 76
   },
   {
    "gate": "play-event",
    "result": "PASS",
    "count": "our own lines: 10457 events of 45 kinds over 1247 positions, all in order; in 24",
-   "seconds": 43
+   "seconds": 39
   },
   {
    "gate": "rules-parity",
@@ -106,7 +106,7 @@
    "gate": "ana-gates-self",
    "result": "PASS",
    "count": "49/0",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "ana-req-self",
@@ -136,7 +136,7 @@
    "gate": "doc-budget",
    "result": "FAIL",
    "count": "doc-budget: FAIL",
-   "seconds": 0
+   "seconds": 1
   },
   {
    "gate": "public-scan-self",
@@ -163,7 +163,7 @@
   "SKIPPED": 0,
   "NOT RUN": 0
  },
- "seconds": 167,
- "egress": "8 findings (stale-doc 5, unproven 2, rule-missed 1) in 1 pass (Fable), 8 answered; an independent review of the trial itself before it (Fable)",
+ "seconds": 159,
+ "egress": "12 findings (stale-doc 7, unproven 5) in 1 pass (Fable), 12 answered",
  "note": "the one FAIL is doc-budget on this entry's own pending lines, which this record fills"
 }
