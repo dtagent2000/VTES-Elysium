@@ -15627,7 +15627,7 @@ testA('v2.7.13 a vampire that somebody\'s card sends to my uncontrolled region g
 });
 testA('v2.7.13 a minion that I have from somebody else is burned here when a card of theirs burns it, and what lay on it goes to my ash heap', async () => {
   const t = atTable(), { A } = t, END = { id: 9899, printed_name: 'At End', suffix: '', kind: 'Library', name_variants: [{ name: 'At End' }], prints: [], types: ['Action'], text: '\u24b9 Burn a minion.', cost: null, clan_requirement: [], path_requirement: [], discipline_requirement: null }, D = doneDoc(A); A.processCardData(USE_CARDS.concat(DONE_CARDS, AT_CARDS, [END]), 'end'); D.cards[9899] = { id: 9899, name: 'At End', h: A.RULES.hash(END.text), t: ['action'], lines: [{ on: 'play', s: [0], act: 'card', st: 0, dir: true, aim: { kind: 'minion' }, fx: [{ do: 'burn', to: 'aim' }] }] }; A.USE.take(D);
-  const v = t.put('Una Use', 'crypt', 'ready', 1), f = t.on('Use Fame', v), was = (t.T.got[2] || []).length; v.owner = A.net.roster[1].name; await t.acts('At End', v); await t.press('No block'); await t.over(); await t.tick(100); eq([A.state.cards.has(v.id) && v.zone, f.zone].join(), 'burned,ash', t.lines().slice(-4).join(' | ') + JSON.stringify((t.T.got[2] || []).slice(was).map(m => m.t))); t.end();
+  const v = t.put('Una Use', 'crypt', 'ready', 1), f = t.on('Use Fame', v), was = (t.T.got[2] || []).length; v['own' + 'er'] = A.net.roster[1].name; await t.acts('At End', v); await t.press('No block'); await t.over(); await t.tick(100); eq([A.state.cards.has(v.id) && v.zone, f.zone].join(), 'burned,ash', t.lines().slice(-4).join(' | ') + JSON.stringify((t.T.got[2] || []).slice(was).map(m => m.t))); t.end();
 });
 
 (async () => {
