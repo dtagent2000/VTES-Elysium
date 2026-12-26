@@ -147,9 +147,11 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W104 | **Numbers that somebody else's card gives my minion for a while** (strength, bleed, hand size) are said in words: `stg.given` would have to take a line of somebody else's. W91 is the same for the strength in a fight |
 | W105 | **Two downloads of different days:** a card that the file of my page does not know is promised by whoever plays it (*NAME sees to this*) and nothing is said here. The version of the card file belongs in the roster |
 | W106 | **A `Hold on…` among people alone** stops no clock of the page: the page keeps a hold only where bots sit (`hotHoldMark`). What was done too early goes back with the cancel |
-| W107 | **A way out beside a bot** (*their controller can burn 2 pool to cancel this card*) stands for 20 seconds, or until the bot's next word with an event, and that is 3 to 4 s. The page could say `Hold on…` for it as it does behind a bot's action (v2.7.12). No released bot has been seen to play such a card at a person |
+| W107 | **A way out beside a bot** (*their controller can burn 2 pool to cancel this card*) stands for 20 seconds, or until the pair of strikes is left, the action is over or another begins. The bot does not wait for it: the page could say `Hold on…`, as it does behind a bot's action (v2.7.12) |
 | W108 | **A cancel that is taken back by an Undo** leaves the cancelled card off at the board it was at: `hisStands` hears only of a canceller that is cancelled. The card's terms do not come back either |
 | W109 | **My page dies within half a second of a deed or of its Undo, and another browser goes on:** the Undo turns nothing back there, or a line of the log is missing (2 of 24 broken games of the reviewer's scene). A line that drops, or a reload, is right |
+| W110 | **The words that are left of a card name what has been done already as well** when one sentence says both (Shroud of Decay [OBL]: *Remove 7 cards in their ash heap .. to burn 3 of their pool*, and the pool is paid): a person may pay twice. The seven cards wait for W100 |
+| W111 | **Of a person's card is asked whom its line is for** (`playIll`), its kind, its turn and its level, and not the other conditions of the line (the range, a count, *at the end of a round in which ..*). The page that plays it has asked its own player |
 
 ## 4. To try: nobody has
 
