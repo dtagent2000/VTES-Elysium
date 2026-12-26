@@ -14,8 +14,8 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-155)
-1. **A trial round with zero-vtes as answer key and judge** (D-156), then **all of V5** (BOARD's first section).
-2. The method is weighed; the owner chooses more cards or **the knowledge and meta layers**.
+1. **The owner rules on the engine table** (D-129, D-153; `reports/REPORT-engine-trial-2026-12-26.md`): a third kind of table run by zero-vtes, with new small bots and three rounds to prove itself. He plays the trial page first.
+2. On a yes: its first round, and v0.7.7 waits. On a no: **all of V5** (BOARD's first section), then the method is weighed.
 3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
 4. **What main's releases unlock** (BOARD, "When main has shipped"); step 8 of the play event comes with client v2.7.13.
 5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie); O-36 and O-52 to close.

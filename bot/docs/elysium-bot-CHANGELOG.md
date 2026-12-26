@@ -14,6 +14,12 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **The trial with zero-vtes (26 Dec 2026, bot v0.7.6, no bot change; PR #155)** — D-156, widened by the owner to its engine in the game (D-129, D-153 stand until he rules).
+  Four uses tried: a table that the engine runs under our own page, a calculator beside the free table, a shadow that follows it, a judge of our rules. The first fits best and needs no change to the engine; a bot there is small.
+  The judge found one clause of ours undone (register 10.31). Proposed: a third kind of table, three rounds to prove itself, v0.7.7 waiting.
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `reports/REPORT-engine-trial-2026-12-26.md`.
 - **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #152)** — D-154 to D-156. 155 play lines more are acted on (2,329 of 3,626); those left fell from 9,155 uses in tournament decks to 4,856.
   New: cancels as a card is played; answers at a block and before the votes; what holds for a round or a combat; piles; bans.
   Beside a person: one prevention at a time, every round has its end, additional strikes; their cancel finds a bot's card in an online room.

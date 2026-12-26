@@ -226,6 +226,7 @@ A printed mode, target or rider the bots do not play on their own cards, or do n
 - **10.29 My own defence is weighed without the action** — the five places that estimate an answer to a bleed call `_equipIntercept` with no
   action, so an intercept that hangs on it is never counted (Corpse Balloon's +1). [carried since 28 Nov] · latent (no deck). {bot}
 - **10.30 Crocodile's Tongue and True Love's Face wait at a person's blocker** — the blocker may pay to cancel them as they are played, and a person's page has no word for that: held in the hand against a person. [the round, 25 Dec] · human. {event}
+- **10.31 Childe of the Revolution finds only an Oblivion master** — `_v5BornMaster` takes a Discipline master whose entry has `fx.discUp`, and only one card has it; the search is a "can", so nothing illegal. `gen-line-count.js` counts the line as acted on. [the engine as judge, 26 Dec] · missed. {card}
 
 ## 11. Windows: who is asked, and when
 Who may answer an action or a card, and in which window; a line read after its window closed.
