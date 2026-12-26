@@ -59,7 +59,7 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; 15: the tests' own debts, 23 Dec; Claude orders the rounds, D-137).
-Active entries: none (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them; the play event 11.24). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+Active entries: 14.9 (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them; the play event 11.24). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder
@@ -293,7 +293,6 @@ Who may answer an action or a card, and in which window; a line read after its w
   chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
 - **12.13 Cards between damage before range and its resolution** (what prevents it is played since the match of 25 Dec) — both minions may play any number of cards before the damage of Outside the Hourglass [TEM] is resolved, another of the same too [ANK 20170930]; a bot's minion
   takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
-- **13.25 Pool spent when nearly out** — 113 masters and transfers of 80 games left their payer below 6 pool, one 3 to 1; two blind readers name it this bot's first fault. O-52 asks about the masters. [the bots compared, 26 Dec] · judgement. {bot}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).
@@ -360,6 +359,7 @@ Decisions on Claude's priors; each needs a design to the owner before it changes
 - **13.26 A rescue into Tension in the Ranks** — at 3 and at 5 pool, 2 blood for a vampire with none, and each time one of the two was in torpor again a turn later, for one more pool. [the same match] {bot}
 - **13.27 Choices seen in the match of 25 Dec 2026 on v0.7.6** — a capacity 1 vampire sent twice into an unlocked vampire of 10; Pentex(TM) Subversion (2 of 7 pool) so that a bleed of 1 is not blocked; Smiling Jack played at 2 pool; a vampire of 9
   that pays 4 blood to rescue two small ones beside a predator that fights; 2R aggravated for 1 blood not taken against 3 blood, where it would have cost the prey pool. The Museum, the paid strike and Versailles of that match are mended. {bot}
+- **13.28 Pool spent when nearly out** — in 80 games 122 masters and 5 influence phases left the payer below 6 pool, one 3 to 1. The masters' half is O-52's, measured on 22 Dec: no matter. Two blind readers name the other half, transfers under some 10 pool that bring nobody: not counted yet. [the bots compared, 26 Dec] · judgement. {bot}
 ## 14. Hand size and replacement
 The rulebook, drawing cards: "Whenever you play a card from your hand, you draw another from your library to replace it (unless
 card text says otherwise). ... Whenever an effect changes your hand size ... immediately discard down to or draw up to match your
@@ -380,7 +380,7 @@ found these.
 - **14.8 A bot's card is replaced when its action is over**, not at once as the rulebook has it: through an action, its block and its combat it plays with the hand that it began with (`_flushDraws` comes after the action, `_replaceLate`
   after somebody else's). Legal cards go unseen in a long fight, and what gives more cards in one is worth nothing to it: Infernal Pursuit, Aura Reading [AUS]. [the round of v0.7.6, 25 Dec] · missed · a draw after each play that
   nothing holds back (`_replHold`); the finders keep indices of the hand over a beat, and those have to be names first. {bot}
-- **14.9 Eight cards in the hand to the game's end** — after Ashur Tablets' retrieval a bot does not discard down to seven: 11 of 80 games, the hacking and pathpower decks. Against the rule quoted at the top. [the bots compared, 26 Dec] · active. {bot}
+- **14.9 Eight cards in the hand turn after turn** — against the rule quoted at the top, in 16 of 80 games. hacking (9 games): `_ashurResolve` puts Ashur Tablets' card in the hand and nobody discards down. pathpower (2) and malkavian (5) hold no such card: not looked into. [the bots compared, 26 Dec] · active. {bot}
 
 ## 15. Tests, gates and traces (no play change)
 - **15.1 What the scenario bench does not reach** — the 22 bleed cards the action scorer keeps (its "kept" class) and the cards played only through a

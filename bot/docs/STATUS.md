@@ -14,7 +14,7 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-155)
-1. **The owner rules on the engine table** (D-129, D-153; `reports/REPORT-engine-trial-2026-12-26.md`): a third kind of table, new small bots, three rounds to prove itself. He plays the trial page first.
+1. **The owner rules on the engine table** (D-129, D-153; `reports/REPORT-engine-trial-2026-12-26.md`): a third kind of table, new small bots, three rounds to prove itself. He plays the trial page first. Beside today's bot: `reports/REPORT-bots-compared-2026-12-26.md`.
 2. Yes: its first round; v0.7.7 waits. No: **all of V5** (BOARD), then the method is weighed.
 3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
 4. **What main's releases unlock** (BOARD, "When main has shipped"); step 8 of the play event is in client v2.7.13.

@@ -14,6 +14,12 @@ The two pending lines are `tools/round.py save`'s to render, from `docs/round-re
 The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds without a release to C1) are frozen in
 `history/elysium-bot-CHANGELOG-to-v0.6.243.md`.
 
+- **The two bots compared (26 Dec 2026, bot v0.7.6, no bot change; PR #156)** — the gap the engine trial left: today's bot beside the small one, by 80 games a side, the same positions put to both, and two blind readings.
+  Two readers of eight games graded today's 5.75 and 6.5 of 10 as company, the small one 3.75 and 4.5: an indication, not a proof. Move by move they are level where they differ. The small one's first work is written down.
+  Register 14.9 (a hand of eight, active) and 13.28 (pool spent when nearly out).
+  *Gates:* (pending)
+  *Egress:* (pending)
+  *Report:* `reports/REPORT-bots-compared-2026-12-26.md`.
 - **The trial with zero-vtes (26 Dec 2026, bot v0.7.6, no bot change; PR #155)** — D-156, widened by the owner to its engine in the game (D-129, D-153 stand until he rules).
   Four uses tried: a table that the engine runs under our own page, a calculator beside the free table, a shadow that follows it, a judge of our rules. The first fits best and needs no change to the engine; a bot there is small.
   The judge found one latent clause of ours undone (register 10.31). `tests/lines-ahead.json` is empty: client v2.7.13 reads the seven lines, and `main` was red on it. Proposed: a third kind of table, three rounds to prove itself, v0.7.7 waiting.
