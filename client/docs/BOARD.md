@@ -132,6 +132,12 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W89 | **The Peace of Khetamon called by Aabbt Kindred** cannot name a bot's vampire in torpor (*there is none*): `useShield` takes the choice of a referendum's terms for a directed action |
 | W90 | **Eagle's Sight [AUS]** is not offered when a bot bleeds somebody else: the page asks a card for its moment only where its player may answer the action, and this one makes that so |
 | W91 | **What a rival's combat card does to the strength of my minion** (Drawing Out the Beast, Blight, Disease, Song of Serenity) is not on the hands of my combatant: a bot counts it for its own, the page of a person does not. The damage of such a card is taken since v2.7.12 (`hurtNow`); a point that is added to a strike as it is resolved (Twisting the Knife) and one that hangs on what a strike has done (Necrosis, Dagon's Call) are still their player's to say |
+| W92 | **A reload while the page holds the table for a card** (`Hold on…` behind a bot's action) loses the card's moment: the bots go on as the line drops (*the holder left the table*), and the page that comes back says `Hold on…` and `Pass` within 0.1 s and offers nothing. Both sides: the bots would have to wait for a holder who is on the way back, the page to remember what it held for (with W86) |
+| W93 | **What a third player sees of a bot's action**: the stealth that a bot's bleed of somebody else has is on the counter and not on the Stage, which says it only to the one who is bled |
+| W94 | **An action that was cancelled as it was played counts as performed** in the words under the next one: *its second bleed this turn* after Direct Intervention had cancelled the first [advanced:3.5.1] |
+| W95 | **A second copy of a crypt card in play is not offered to bring out** while the first is in play or in torpor (`stgOwnCopy`). For Anarch Convert that hides a legal play: its use as it enters play comes before the contest [RTR 20180303]. A double-click brings it out |
+| W96 | **The words of a card whose damage has been dealt with** (Outside the Hourglass) stay under the Stage with their *Done* after the damage was prevented or taken |
+| W97 | **Undo of *You lose N pool*** (a bot's bleed that has gone through) leaves nothing on the Stage that says it is owed still |
 
 ## 4. To try: nobody has
 
