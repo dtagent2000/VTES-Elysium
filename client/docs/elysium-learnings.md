@@ -1,10 +1,14 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.7.12 / server v2.7.6 / bot v0.7.5 tested beside the suite, last updated 25 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.12 / server v2.7.6 / bot v0.7.6 tested beside the suite, last updated 26 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
 
 **25 Dec 2026 (THE TABLE WAITS — v2.7.12):**
+- **A bot in my tab is not the bot that a guest meets.** In the tab the page reads the bot's own state; from another tab it has its words and its counters. Every case, every rig and every match had the bots in the tab, and a guest's fight had stood still at the first strike for many releases. A change to how the page follows a bot is tried both ways.
+- **The suite's live bots were not the bots that people play.** They were loaded without the rules file, so they read no card file and said an older step. Compare what a live seat *says it reads* with what a browser's says.
+- **Every hold needs a way out that can be seen.** Three tables stood still in the reviews, each with something kept back and no button for it. Whoever writes a hold writes its button in the same breath, and asks when that button is hidden: a covered hand, a line that has not come, a question from another tab.
+- **An Undo that is half is worse than none.** Pool back and the oust left standing: list what the word set off on *other* pages, and refuse when one of them will not give it back.
 - **Take each condition out once, and then read the ones that stay green.** 308 conditions of the new functions, each alone with the cases beside it, and 204 were seen by none of them. That is no list of things to delete: eleven of them stood beside a fault. The question that found it was always the same, *what would happen at a table if this were not here*, and then doing it.
 - **A tool that says "green" may have asked too few.** The slipping tool runs the cases that a pattern names, and a narrow pattern makes everything green. Before a guard is called needless, run it with the cases of the whole subject.
 - **Two people at one screen are a table of their own.** A held table, a queued combat, a clock: each belonged to a seat and was looked after by the page of whoever sat there. Then somebody else sat down. Whatever is kept for a seat needs its line in `stgSatDown`.

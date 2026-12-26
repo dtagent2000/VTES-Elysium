@@ -14,7 +14,11 @@ På slutet togs varje villkor i det nya bort en gång för sig, med proven bredv
 
 Ett fel hittades av den som bygger nästa etapp. Vid en skärm vet sidan inte hur mycket botarna läser av det som händer, för uppgiften står bara i serverns lista. Sedan v2.7.9 har den därför trott att de inget läser och lämnat deras del åt spelaren. Proven hade inte sett det, för de skrev själva in uppgiften i listan. Vägen är nu gången med en riktig bot, kort för kort.
 
-Kvar står några kort som sidan frågar om i stället för att se själv, bland dem de som brinner när en vampyr byter ägare. Vad botarna behöver göra är skrivet till deras halva. Inget är provat i en match mellan människor, i Firefox, i Safari eller på en telefon, och ingen som inte har skrivit något av det har läst det än.
+Kvar står några kort som sidan frågar om i stället för att se själv, bland dem de som brinner när en vampyr byter ägare. Vad botarna behöver göra är skrivet till deras halva. Inget är provat i en match mellan människor, i Firefox, i Safari eller på en telefon.
+
+Dagen efter lästes utgåvan av två som inte hade skrivit något av den, och en tredje spelade den vid den riktiga sidan i ett rum på servern. Läsarna hittade att den som trycker på *Round 2* innan boten hunnit ikapp svarade på nästa ronds frågor utan att veta om det, och att en vampyr som bränts kunde komma tillbaka genom fel kort. Spelaren hittade det som ingen provbänk hade kunnat se. Alla prov hade haft botarna i samma flik som spelaren, och där läser sidan botens eget tillstånd. En gäst i någon annans rum har bara botens ord och räknare att gå på, och för gästen stannade striden vid botens första slag. Det hade den gjort i flera utgåvor.
+
+Två saker följer med härifrån. Allt som hänger på hur sidan följer en bot provas med boten i en annan flik också. Och ett ångrande är helt eller vägrat: poängen tillbaka medan den utslagna sitter kvar utanför är sämre än inget alls.
 
 ## [EN HANDLING FORTSÄTTER] (25 december 2026, klient v2.7.11, regelfilen 1.8.0)
 
