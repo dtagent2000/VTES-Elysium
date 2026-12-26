@@ -15418,6 +15418,12 @@ testA('v2.7.12 Undo does not reach behind the pass of my turn at a table on the 
   const A = loadClient(CLIENT), toasts = []; A.toast = m => toasts.push(String(m)); A.uiDialog = () => Promise.resolve(true); A.net.status = 'in'; A.net.deckUp = true; A.net.you = 'You'; A.net.roster = [{ seat: 1, name: 'You' }, { seat: 2, name: 'Bo' }]; sentLog(A); A.net.turnSeat = 1; A.state.phase = 4; await A.pass(); A.net.turnSeat = 2; const now = () => [A.state.phase, A.state.pool].join(), was = now();
   A.pushUndo(); A.state.pool -= 1; A.log('Something of mine.'); A.undo(); eq(now(), was, 'my own step in their turn'); A.undo(); eq(now(), was, 'and no further: ' + toasts.slice(-1)); assert(/^Your turn has passed/.test(toasts.slice(-1)[0]), toasts.join(' | ')); A.net.status = 'off';
 });
+testA('v2.7.12 damage before range that has been taken, or prevented, leaves no words of its card under the Stage as if it were still to do, also when the bot sets its counters back to that step afterwards', async () => {
+  for (const how of ['Take it', 'Fight Hide', '']) { const t = await HOUR.table({ bot: true }, 'Fight Hour'); t.W({ ph: 3 }); await t.tick(10); if (how) { await t.press(how); await t.tick(10); } t.W({ ph: 1 }); await t.tick(10); t.W({ ph: 0 }); await t.tick(20); eq(/inflicts 2 damage/.test(t.plain()), !how, (how || 'not seen to') + ': ' + t.plain()); t.end(); }
+});
+testA('v2.7.12 a counter that a hand turns in the seconds after "Round 2", beside a bot that stays in the round, goes to the table when they are over; when the bot has gone on it does not', async () => {
+  const L = []; for (const on of [false, true]) { const t = fightCounts(await fightTable({ bot: true })), { A, S } = t; t.W({ ph: 5, pr: 'continue', a: 1, sa: 'Hand', sb: 'Hand 1' }); t.T.from(2, { t: 'chat', msg: 'Anything at the end of this round?' }); await t.tick(10); await t.press('Round 2'); await t.tick(20); const n = t.T.got[2].length, tallies = () => t.T.got[2].slice(n).filter(m => m.t === 'tally' && (m.a | 0) === 3).length; A.avr.a = 3; A.avrPush(); await t.tick(400); const early = tallies(); if (on) t.W({ rd: 2, ph: 0, pr: null }); S.stg.endedAt -= 4000; await t.tick(5200); L.push([early, tallies()].join()); t.end(); } eq(L.join(' | '), '0,1 | 0,0');
+});
 
 (async () => {
   const LIMIT = (+process.env.ELY_TEST_SECS || 120) * 1000;                                               // v2.6.195: a test that waits for something that never comes fails by itself; it used to stop the whole suite, and nobody saw which one it was

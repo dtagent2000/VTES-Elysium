@@ -136,8 +136,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W93 | **What a third player sees of a bot's action**: the stealth that a bot's bleed of somebody else has is on the counter and not on the Stage, which says it only to the one who is bled |
 | W94 | **An action that was cancelled as it was played counts as performed** in the words under the next one: *its second bleed this turn* after Direct Intervention had cancelled the first [advanced:3.5.1] |
 | W95 | **A second copy of a crypt card in play is not offered to bring out** while the first is in play or in torpor (`stgOwnCopy`). For Anarch Convert that hides a legal play: its use as it enters play comes before the contest [RTR 20180303]. A double-click brings it out |
-| W96 | **The words of a card whose damage has been dealt with** (Outside the Hourglass) stay under the Stage with their *Done* after the damage was prevented or taken |
-| W97 | **Undo of *You lose N pool*** (a bot's bleed that has gone through) leaves nothing on the Stage that says it is owed still |
+| W96 | **Undo of *You lose N pool*** (a bot's bleed that has gone through) leaves nothing on the Stage that says it is owed still |
 
 ## 4. To try: nobody has
 
