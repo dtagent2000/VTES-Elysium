@@ -317,7 +317,8 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
     ok(!!m && m[1] === 'Toreador Grand Ball' && m[2] === 'minions', 'bot L12.blockBar reads the Grand Ball\'s bar (minions)'); }
   { const m = 'Combat ends — Saulot’s Guiding Wisdom.'.match(L12.combatEnds || /$^/);
     ok(!!m && m[1] === 'Saulot’s Guiding Wisdom', 'bot L12.combatEnds reads a combat ended before range'); }
-  ok(CLIENT.includes("return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+targetSuffix();"), 'client source names the minion that plays a card in its card-play line (the fragment a human\'s Change of Target rides on), and nobody for its Methuselah\'s own cards');
+  ok(CLIENT.includes("return (a ? cardRefCap(a)+' plays '+cardRef(c)+lv+'.' : cardRef(c)+lv+' was played.')+(bare ? '' : targetSuffix());"), 'client source names the minion that plays a card in its card-play line (the fragment a human\'s Change of Target rides on), and nobody for its Methuselah\'s own cards');
+  ok(CLIENT.includes("const bare=!!own && !D.plain && D.p!=='action';") && CLIENT.includes('own=D.p && RULES.byMinion(D.p)'), 'client source: only a modifier, a reaction and a combat card go without the aim that lies on the table (v2.7.12): a master names its target, which the bots read of the Toreador Grand Ball');
 
   const { Bot, sayIdx } = require('./elysium-bot.js');
   const B = s => '<b>' + s + '</b>', CL = (id, s) => '<b class="clog" data-cid="' + id + '">' + s + '</b>';
@@ -569,7 +570,7 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   ok(sec12.includes('since v2.6.177, a drag') && sec12.includes('`VAMP plays CARD.` / `CARD was played.`'), 'section 12 documents the card-play line and that a drag writes it (v2.6.177)');
   ok(CLIENT.includes('this._q.push({ seat, r, txt: JSON.stringify(msg) }); this._arm(); },') && CLIENT.includes('else Promise.resolve().then(() => B.drain());'), 'client source: the bridge queues a message at the send and delivers it in a drain after the sender\'s code (v2.6.177)');
   const dc = CLIENT.slice(CLIENT.indexOf('async function dropCard(c,d){'), CLIENT.indexOf('function groupDrop(c,d){'));
-  ok(dc.includes("await playCard(c, { on:target, x:X, y:Y })") && dc.includes("await playCard(c, { x:X, y:Y })") && CLIENT.includes("function playFromHand(c, faceDown){ return playCard(c, { faceDown:!!faceDown }); }") && CLIENT.split('playLineHtml(c, who)').length === 2, 'client source: a drag and the menu\'s Play go the same way (playCard) and write one play line (v2.6.177, v2.6.194)');
+  ok(dc.includes("await playCard(c, { on:target, x:X, y:Y })") && dc.includes("await playCard(c, { x:X, y:Y })") && CLIENT.includes("function playFromHand(c, faceDown){ return playCard(c, { faceDown:!!faceDown }); }") && CLIENT.split('playLineHtml(c, who, bare)').length === 2, 'client source: a drag and the menu\'s Play go the same way (playCard) and write one play line (v2.6.177, v2.6.194)');
 }
 
 /* ---- 11) v2.6.187: the bot ring's Bounce. A human the bleed is aimed at sends it on to another Methuselah (Deflection and
@@ -776,7 +777,12 @@ ok(!!(L12.debugOff && 'Ann (bot) leaves DEBUG mode: the table is in Tournament m
   const V75 = [   // bot v0.7.5 (HANDOFF-to-main-2026-12-23-card-file.md, section 1): what a card read from the shared card file keeps from blocking, for a group
     ['TERM_titled', 'Propaganda ' + D + ' titled vampires cannot block this action.', { k: 'term', t: 'bars', card: 'Propaganda', who: 'titled vampires' }], ['TERM_alliesBut', 'Force of Personality ' + D + ' non-zombie allies cannot block this action.', { k: 'term', t: 'bars', card: 'Force of Personality', who: 'non-zombie allies' }]
   ];
-  [['v0.7.1', V71], ['v0.7.5', V75]].forEach(([v, L]) => L.forEach(x => { if (!V5_GRAMMAR || V5_GRAMMAR[x[0]]) V5.push(x); else { console.log('  \u25cb bot older than ' + v + ': it does not write ' + x[0]); if (v === 'v0.7.5') { const f = RULES ? RULES.read(x[1]) : null; ok(!!f && Object.keys(x[2]).every(k => f[k] === x[2][k]), 'the client reads ' + x[0] + ' already: "' + x[1] + '" (' + JSON.stringify(f) + ')'); } } }));
+  const V76 = [   // bot v0.7.6 (HANDOFF-to-main-2026-12-25-v0.7.6.md, section 1). null: the page has it from elsewhere. UNPREV: the event has the card, and what it forbids is read off that; STAY: read by useStayHeard, for the one whose minion it is; TERM_noEnds and TERM_foeNo: the ban comes with the card itself (RULES.inplay.bars and shuts), and the line is for people
+    ['UNPREV', "The damage of Hiromitsu Asano (G6)'s strike cannot be prevented (Blood Sweat).", null], ['STAY', 'Coma: ' + V + ' does not unlock as normal in its next unlock phase.', null], ['NOVOTE', 'Confusion of the Eye ' + D + ' ' + V + ' cannot cast votes or ballots this action.', Object.assign({ k: 'term', t: 'noVote', card: 'Confusion of the Eye', turn: false }, VO)],
+    ['UNVOTE', 'Viktor: Amenophobis (G4) abstains (2 votes for cancelled).', { k: 'unvote', name: 'Viktor', n: 2, side: 'for' }], ['TERM_noEnds', 'Mind of the Wilds ' + D + ' if this action is blocked, the blocking minion cannot strike: combat ends.', null],
+    ['TERM_immune', 'Perfect Clarity ' + D + ' reaction cards that require Dominate or Presence do not affect the acting minion this action.', { k: 'term', t: 'immune', card: 'Perfect Clarity' }], ['TERM_foeNo', 'Perfect Clarity ' + D + ' minions that fight the acting minion cannot play cards that require Dominate or Presence this action.', null],
+  ];
+  [['v0.7.1', V71], ['v0.7.5', V75], ['v0.7.6', V76]].forEach(([v, L]) => L.forEach(x => { if (!V5_GRAMMAR || V5_GRAMMAR[x[0]]) V5.push(x); else { console.log('  \u25cb bot older than ' + v + ': it does not write ' + x[0]); if (v === 'v0.7.5') { const f = RULES ? RULES.read(x[1]) : null; ok(!!f && Object.keys(x[2]).every(k => f[k] === x[2][k]), 'the client reads ' + x[0] + ' already: "' + x[1] + '" (' + JSON.stringify(f) + ')'); } } }));
   if (!V5_GRAMMAR) console.log('  \u25cb bot older than v0.7.0: it has none of the 43 lines of section 15, so only the client\'s reading of them is checked');
   else ok(Object.keys(V5_GRAMMAR).every(k => V5.some(x => x[0] === k)), 'every line of the bots\' V5 grammar has its example here (new: ' + Object.keys(V5_GRAMMAR).filter(k => !V5.some(x => x[0] === k)).join(', ') + ')');
   V5.forEach(([k, line, want]) => { if (V5_GRAMMAR) ok(V5_GRAMMAR[k] && V5_GRAMMAR[k].test(line), 'the bots still write ' + k + ' so: "' + line + '"'); const f = RULES ? RULES.read(line) : undefined;
