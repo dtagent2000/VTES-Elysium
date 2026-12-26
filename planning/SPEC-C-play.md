@@ -158,6 +158,21 @@ in full pays what it can and has no effect (`short`) [LSJ 20090224] [ANK 2021012
    where its player is the host, it sets the bot's pool as well, and the bot leaves that line alone; from any other player a bot that says 7 has its pool back on that line. The bot takes back its share on the `undo` that names the play, or the `over`.
 
    The promise takes the card file and the page's helpers. A page without them says 6 (beside a server that does not have the file, or with the bookkeeping switched off). A bot needs the file too: the page that makes it hands it over (option `cards`) before the bot sits down.
+8. **What somebody else's card does at a person's board is done by that person's page, once** *(25 December, written by the client half: client v2.7.13)*. A seat that says 8 takes over what the shared card file says that a card of
+   another player's, from the hand or in play, does at its board. It works that out itself, from the event of step 7: the file's line, played once more from the writer's chair. It takes nobody's word for what the card does.
+   - **Whoever plays the card** leaves all of it to that seat, and tells their own player so (`NAME sees to this: …`; a bot drops its chat line to that player). What went another way goes that way still: pool that the seat loses
+     (`CARD: NAME burns N pool.`), the terms of a referendum, a strike's damage and what it steals (the counters), what a card asks of those who answer (`term`), a card in play that is burned or taken by an action (`theft`), a rescue, a
+     diablerie, a stun, and `ctrl` for a card of the writer's own that lies there.
+   - **When:** an action's at the `over` that says `resolved`, with the choices that stand on it; a strike's as the strike lands; any other card's when nobody can cancel it any more: once the table has gone on, or after a moment of
+     silence. What waits for a block, the end of the combat or of the action comes then.
+   - **What its player chooses** (*their controller chooses*) that player is asked by their own page. The table goes on meanwhile.
+   - **What the table does not bear out** is not done but asked: a card that cannot be played now, by that minion, at that target or for that price, as far as anybody can see. A bot's word is taken.
+   - **An Undo, a cancel:** the `undo` that names the play or its `over`, and the cancel that names the play, turn back what the seat has done for it. What cannot come back it says.
+
+   A seat does this for a person's page that says 8, and for a bot that says 7 or 8: what a bot writes since step 7 is enough. A page that says 7 tells its player to see to it by hand at the other board, and a second hand would do it twice.
+   For the same reason nobody says 7 for a person any more: a page that keeps the promise of this step keeps that of step 7, and one that does not (no card file, no bookkeeping) says 6.
+
+   *What the event has to say for it* is what step 7 asks for: the level, `m` where two lines share it, `o`, `x`, `tg`. What it does not say is told in the card's words and not done.
 
 Each step ships with the client's suite holding one play of each kind against its line, and with the canary's examples doubled: the line, and the field beside it. The
 bots read a step when it is on `main`; until then nothing changes for them.

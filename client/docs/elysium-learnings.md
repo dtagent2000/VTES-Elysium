@@ -1,8 +1,17 @@
 # Elysium - Learnings & Working Notes
 
-> **This doc reflects Elysium v2.6.129 (client v2.7.12 / server v2.7.6 / bot v0.7.6 tested beside the suite, last updated 26 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
+> **This doc reflects Elysium v2.6.129 (client v2.7.13 / server v2.7.6 / bot v0.7.6 tested beside the suite, last updated 26 December 2026).** Always work from the newest copy: if an older project snapshot disagrees with the chat's latest delivered output, the higher version number wins.
 
 > **Compaction note (2026-09-09):** the June–July per-version learning sections (v1.5 … v2.5.x) are reduced to a title-only index at the end of this document; their full text, and the 25 July bot-harness recipe, live verbatim in `elysium-learnings-archive-2026-09-09.md` (NOT in the project — ask Johan for it when a title needs its story). Everything from the launch week onward, and the timeless sections (Technical learnings, pitfalls, how Johan works, the cheat sheet, the z-index map), is complete.
+
+**26 Dec 2026 (AT MY BOARD — v2.7.13):**
+- **Two branches that each teach the page the same thing merge without a conflict.** Damage before range and the torpor of a strike were mended on one branch by a step of the fight and a button, and on the other by a reader of the event. Git was content, and both would have acted. After such a merge list the *functions* that the other side added, and ask of each: does mine do this as well?
+- **A long line in conflict is merged token by token** (each token on a line of its own, `git merge-file`): of fifteen conflicts in lines of a thousand characters four were left, each two additions side by side.
+- **A pause can tell what is in a hand.** To wait longer because I hold a card that could cancel is kind to me and an announcement to the table.
+- **The step that is not mine.** To tidy an Undo step away because nothing has changed, know that it is the one just made: inside a group no new one is made, and the top one is somebody's from before.
+- **A case that quotes a word otherwise than the wire does tests nothing.** The Undo of an end was green for a day because the case wrote it in curly quotes, and the reader of the lines passed over it.
+- **Ask whom a line is for, and not only which line it is.** The rules file uses a line's conditions to choose between lines, and hands the only one back whether they hold or not. An ally went to torpor.
+- **A case that counts the hand or the last lines races its refill** (0.26 s): sixteen of them, one red in every other run of CI. The helper of those cases holds the refill now, and a case that wants it says so (`repl`).
 
 **25 Dec 2026 (THE TABLE WAITS — v2.7.12):**
 - **A bot in my tab is not the bot that a guest meets.** In the tab the page reads the bot's own state; from another tab it has its words and its counters. Every case, every rig and every match had the bots in the tab, and a guest's fight had stood still at the first strike for many releases. A change to how the page follows a bot is tried both ways.
