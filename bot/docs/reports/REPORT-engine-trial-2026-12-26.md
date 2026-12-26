@@ -43,4 +43,4 @@ build at a pinned commit with its notice and hash; a test in the client's suite.
 **We turn back if** after three whole games the owner reaches for the free table; if after three rounds the new bots are still worse company than today's; if the author objects or has not answered in three weeks, or the build breaks for longer than a day; or if online takes more than four rounds.
 
 ## Not tried
-A person at the table; real matches of people as positions; the new bot against today's (they do not speak the same language); the neural bots (their weights could not be fetched here); Firefox, touch, five seats, hot-seat; the same bytes from two builds.
+A person at the table; real matches of people as positions; the new bot against today's (they do not speak the same language); the neural bots (their weights could not be fetched here); Firefox, touch, five seats, hot-seat; the same bytes from builds in two folders (one folder gives the same twice, another differs: the build's paths are in the file).
