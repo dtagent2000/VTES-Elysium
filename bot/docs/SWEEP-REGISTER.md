@@ -293,6 +293,7 @@ Who may answer an action or a card, and in which window; a line read after its w
   chosen it still says the strike. The person takes nothing from it. [client v2.7.11, 25 Dec] · human. {event}
 - **12.13 Cards between damage before range and its resolution** (what prevents it is played since the match of 25 Dec) — both minions may play any number of cards before the damage of Outside the Hourglass [TEM] is resolved, another of the same too [ANK 20170930]; a bot's minion
   takes the damage first, and plays before range only if it stands. [the first review pass, 25 Dec] · reachable · the before-range step asked once more before the hit. {rule 8}
+- **13.25 Pool spent when nearly out** — 113 masters and transfers of 80 games left their payer below 6 pool, one 3 to 1; two blind readers name it this bot's first fault. O-52 asks about the masters. [the bots compared, 26 Dec] · judgement. {bot}
 
 ## 13. Choices around a card (Claude's priors; not rules)
 Decisions on Claude's priors; each needs a design to the owner before it changes (D-87).
@@ -379,6 +380,7 @@ found these.
 - **14.8 A bot's card is replaced when its action is over**, not at once as the rulebook has it: through an action, its block and its combat it plays with the hand that it began with (`_flushDraws` comes after the action, `_replaceLate`
   after somebody else's). Legal cards go unseen in a long fight, and what gives more cards in one is worth nothing to it: Infernal Pursuit, Aura Reading [AUS]. [the round of v0.7.6, 25 Dec] · missed · a draw after each play that
   nothing holds back (`_replHold`); the finders keep indices of the hand over a beat, and those have to be names first. {bot}
+- **14.9 Eight cards in the hand to the game's end** — after Ashur Tablets' retrieval a bot does not discard down to seven: 11 of 80 games, the hacking and pathpower decks. Against the rule quoted at the top. [the bots compared, 26 Dec] · active. {bot}
 
 ## 15. Tests, gates and traces (no play change)
 - **15.1 What the scenario bench does not reach** — the 22 bleed cards the action scorer keeps (its "kept" class) and the cards played only through a
