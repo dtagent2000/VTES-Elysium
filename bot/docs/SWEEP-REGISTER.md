@@ -59,7 +59,7 @@ What those sources hold that is done, or is not a problem, is listed at the end.
 
 **The classes** (1–6: Claude's list of the evening, under the owner's go-ahead, 4 and 5 broadened to another seat's play and a maneuver's
 source; 7–13: the migration's sorting, Claude's; 14: v0.6.238's and v0.6.239's egress reviews; 15: the tests' own debts, 23 Dec; Claude orders the rounds, D-137).
-Active entries: none (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them; the play event 11.24). Missed: none that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
+Active entries: none (v0.7.3 closed 11.21 and 12.11, and 1.6, 8.11 and 11.20 with them; the play event 11.24). Missed: 10.31 (the tzimisce deck); no other that a V5 deck reaches (v0.7.0, D-150, built 8.3, 11.1 and the missed ones; the rest are latent, human or debt).
 The answer key (v0.7.1, `reports/REPORT-answer-key-2026-12-22.md`) names four of its tests by an entry here: 1.1 (closed), 10.10, 11.6, 12.6.
 
 ## 1. Retainers: version and holder

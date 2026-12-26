@@ -1,11 +1,11 @@
 # STATUS — Elysium Bots (the one place for the state, D-142; its marked blocks are generated: `tools/round.py status`, D-145)
 
 <!-- round.py:versions -->
-**Bot v0.7.6** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.16.0, curated 386 · hotseat tool v1.6.0 · coverage tool v1.1.57 · card ledger v1.4.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.4.2 · abstract table v1.3.0 · reader gate v1.2.1 · scenario bench v1.2.0 · the chat tools v1.0.0 · `tools/public-scan.py` v1.2.0 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.7.11 / protocol v2.7.11 / srv-2.7.6; the root's release is client v2.7.11 / srv-2.7.6 (the canary's second run).
+**Bot v0.7.6** · arena v1.4.18 · sim table v1.1.1 · cardfx compiler v1.16.0, curated 386 · hotseat tool v1.6.0 · coverage tool v1.1.57 · card ledger v1.4.0 · precon generator v1.2.0 · `krcg-v5.js` v1.0.0 · `ana-gates.py` v1.4.2 · abstract table v1.3.0 · reader gate v1.2.1 · scenario bench v1.2.0 · the chat tools v1.0.0 · `tools/public-scan.py` v1.2.0 · `tools/round.py` v1.0.1 · the read-only copies in bot/ are client v2.7.11 / protocol v2.7.11 / srv-2.7.6; the root's release is client v2.7.13 / srv-2.7.6 (the canary's second run).
 <!-- /round.py:versions -->
 
 <!-- round.py:deploy -->
-**Deploy state** (read at the round's end, 25 Dec): `main` `a02a582` carries bot v0.7.5 at the root, with client v2.7.11 / srv-2.7.6. Open pull requests: #152 `bot-v0.7.6` (draft); the private data repo: none.
+**Deploy state** (read at the round's end, 26 Dec): `main` `17a765e` carries bot v0.7.6 at the root, with client v2.7.13 / srv-2.7.6. Open pull requests: #155 `engine-trial` (draft); the private data repo: none.
 <!-- /round.py:deploy -->
 
 <!-- round.py:gates -->
@@ -14,8 +14,8 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-155)
-1. **The owner rules on the engine table** (D-129, D-153; `reports/REPORT-engine-trial-2026-12-26.md`): a third kind of table run by zero-vtes, with new small bots and three rounds to prove itself. He plays the trial page first.
-2. On a yes: its first round, and v0.7.7 waits. On a no: **all of V5** (BOARD's first section), then the method is weighed.
+1. **The owner rules on the engine table** (D-129, D-153; `reports/REPORT-engine-trial-2026-12-26.md`): a third kind of table, new small bots, three rounds to prove itself. He plays the trial page first.
+2. Yes: its first round; v0.7.7 waits. No: **all of V5** (BOARD), then the method is weighed.
 3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
 4. **What main's releases unlock** (BOARD, "When main has shipped"); step 8 of the play event comes with client v2.7.13.
 5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie); O-36 and O-52 to close.
