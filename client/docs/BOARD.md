@@ -140,6 +140,13 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W97 | **A guest waits 8 to 13 s for a bot's step** in a combat (*NAME may maneuver*, no button): with a second person at the table the host's bots walk each step at their slow pace (`paceMs` 3100, 4 to 5 s a step), also in an exchange with that guest. In the bot's own tab `stgPace` shortens it for the host alone |
 | W98 | **A block that is pressed before the bot's own *Block?* line has come** stood still for 13 s and then went on by itself; the button that moves it on came late. Seen once |
 | W99 | **`stg.farFight` is never cleared** (by reading): a counter of a bot in another tab at the damage or later, with no strike on it, is dropped as one of a fight that is over (`stgLateBot`). A page that joins or reloads into a fight standing just there would miss it until the next one |
+| W100 | **An aim in somebody's ash heap** (some 17 lines: Emergency Rations, Vulture's Buffet, Trochomancy, Pressing Flesh, Daemonic Possession): the event of the play names no card of an ash heap, so the page that is hit says nothing and whoever plays it has the words. The writer's question (`playWant`) comes first |
+| W101 | **What a played card gives for a while at another board** (Enchanting Gaze, Panacea, Summon Spirit Beast) is asked for by hand: that use lies on no table and has no line of its own |
+| W102 | **A sum of several, with a choice each time** (Smiling Jack, Constant Revolution, The Gate of Acheron) is done by hand at another board: the event has no word for how many |
+| W103 | **What hangs on a strike that nobody has seen dodged** (Oubliette, Loving Agony) is said once the fight is over, and not done: `landOf` knows it while the counters stand, and nobody keeps it |
+| W104 | **Numbers that somebody else's card gives my minion for a while** (strength, bleed, hand size) are said in words: `stg.given` would have to take a line of somebody else's. W91 is the same for the strength in a fight |
+| W105 | **Two downloads of different days:** a card that the file of my page does not know is promised by whoever plays it (*NAME sees to this*) and nothing is said here. The version of the card file belongs in the roster |
+| W106 | **A `Hold on…` among people alone** stops no clock of the page: the page keeps a hold only where bots sit (`hotHoldMark`). What was done too early goes back with the cancel |
 
 ## 4. To try: nobody has
 

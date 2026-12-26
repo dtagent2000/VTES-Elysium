@@ -1,7 +1,14 @@
 # Elysium - Project Context & Working Reference
 
-> **This doc reflects client v2.7.12 / server v2.7.6 / bot v0.7.6 beside the suite (26 December 2026).** Its 214 release entries of 24 Jul to 26 Nov 2026 are frozen, whole and verbatim, in the private data repo's `client-history/elysium-project-context-2026-11-26.md` (`docs/history/README.md`). New entries go on top, newest first; the protocol note and the reference sections follow them.
+> **This doc reflects client v2.7.13 / server v2.7.6 / bot v0.7.6 beside the suite (26 December 2026).** Its 214 release entries of 24 Jul to 26 Nov 2026 are frozen, whole and verbatim, in the private data repo's `client-history/elysium-project-context-2026-11-26.md` (`docs/history/README.md`). New entries go on top, newest first; the protocol note and the reference sections follow them.
 
+> **26 December 2026 (AT MY BOARD — client v2.7.13 / server v2.7.6 unchanged / rules 1.10.0 / bot v0.7.6 beside the suite; no new verb or field, step 8 of the play event):** what somebody else's card does at my board, my page does. The whole design, function by function, is `docs/handoffs/HANDOFF-2026-12-25-at-my-board.md`, section 2; the contract is PROTOCOL 12.3 and `planning/SPEC-C-play.md`, section 8. What the merge with v2.7.12 added to it:
+>
+> - **Damage beside the strikes** has the step of the fight (`hurtNow`), never the event: `HIS_ROAD.damage` asks the rules file (`foeHurt`, given out for it), and `hisRoad` hands the line of the card along (`l`), as `W.passes` does.
+> - **The torpor of a strike** (Disarm, Coma): `useSentNow` keeps quiet about a card whose event the page goes by (`stg.his`). The button of v2.7.12 is left for a bot that says less than step 7.
+> - **The uncontrolled region** goes by its line for everybody: `HIS_ROAD.put`, and `useOpDo` never counts `aside` among what another page does off the event.
+> - **A hold** stops the 1.4 and the 20 seconds (`hisTick`), and they begin anew at the release. The page does not wait because of a card in my own hand: everybody would read that out of the pause, and a cancel that comes later turns the deed back.
+@CTX@>
 > **25 December 2026 (THE TABLE WAITS — client v2.7.12 / server v2.7.6 unchanged / rules 1.9.0 / bot v0.7.6 beside the suite; no new verb or field):** what four matches beside the bots found on the page. Each part, where it sits, what it keeps and what is unsure about it:
 >
 > - **One action at a time.** `stgOpenAct` (is one of mine open, and does the page know it), `stgOpenFor` (whom it waits for), `stgOneFirst(phase)` (asks, then settles or calls off), `stgHeldBack(f)` (does f behind it). Doors: `playCard`, `useGo`, `stgRushAsk`, `minionAct`, `minionBleed`, `phaseLeaveOK`. Quiet with the reminders off. A bot that the word has asked gets four seconds, then the player presses again.
