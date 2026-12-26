@@ -17,8 +17,8 @@ The entries of 9 Sep – 27 Nov 2026 (bot v0.1 to v0.6.243 and the rounds withou
 - **The trial with zero-vtes (26 Dec 2026, bot v0.7.6, no bot change; PR #155)** — D-156, widened by the owner to its engine in the game (D-129, D-153 stand until he rules).
   Four uses tried: a table that the engine runs under our own page, a calculator beside the free table, a shadow that follows it, a judge of our rules. The first fits best and needs no change to the engine; a bot there is small.
   The judge found one latent clause of ours undone (register 10.31). `tests/lines-ahead.json` is empty: client v2.7.13 reads the seven lines, and `main` was red on it. Proposed: a third kind of table, three rounds to prove itself, v0.7.7 waiting.
-  *Gates:* (pending)
-  *Egress:* (pending)
+  *Gates:* `tools/gates.sh` on `engine-trial` `e87092e` (26 Dec; bytes `00862dc5` / `3cd53f78` / cardfx `29ef02d2`): PASS 22 · FAIL 1 · SKIPPED 0 (doc-budget FAIL). CI's suite ×3: not read. the one FAIL is doc-budget on this entry's own pending lines, which this record fills
+  *Egress:* 8 findings (stale-doc 5, unproven 2, rule-missed 1) in 1 pass (Fable), 8 answered; an independent review of the trial itself before it (Fable)
   *Report:* `reports/REPORT-engine-trial-2026-12-26.md`.
 - **v0.7.6, what keeps a card in a bot's hand (25 Dec 2026, bot v0.7.6; PR #152)** — D-154 to D-156. 155 play lines more are acted on (2,329 of 3,626); those left fell from 9,155 uses in tournament decks to 4,856.
   New: cancels as a card is played; answers at a block and before the votes; what holds for a round or a combat; piles; bans.
