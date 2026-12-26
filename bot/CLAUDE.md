@@ -126,7 +126,7 @@ density). The measurement rules (count in the arena, determinism and footprints,
   `docs/specs/spec-knowledge-layer.md`.
 
 ## Pointers
-`docs/STATUS.md` · `docs/BOARD.md` · `docs/RULINGS.md` · `docs/LESSONS.md` · `docs/ARCHITECTURE.md` · `docs/HOWTO.md` ·
+`docs/STATUS.md` · `docs/BOARD.md` · `docs/RESUME-own-rules.md` · `docs/RULINGS.md` · `docs/LESSONS.md` · `docs/ARCHITECTURE.md` · `docs/HOWTO.md` ·
 `docs/HARNESS.md` · `docs/elysium-bot-CHANGELOG.md` · `docs/round-record.json` · `docs/specs/` (the design canon) ·
 `docs/handoffs/` (to main; main's replies in `client/docs/handoffs/REPLY-to-bot-*.md`) · `docs/reports/` (a round's report) ·
 `docs/reviews/` · `docs/coverage/` · `docs/history/README.md`, the frozen records: here the CHANGELOG to v0.6.243, the register
