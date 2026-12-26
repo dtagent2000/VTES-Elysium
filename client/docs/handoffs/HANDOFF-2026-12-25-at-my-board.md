@@ -1,6 +1,6 @@
 # v2.7.13, AT MY BOARD: where the branch stands (25 December 2026)
 
-> **Released on 26 December 2026 as client v2.7.13.** Sections 1 and 2 are the design as it stands; sections 3 to 5 are the state of the branch the day before. The merge with v2.7.12 is done (what met in meaning: `docs/elysium-project-context.md`, top entry), and what is left of section 5 is BOARD W100 to W105.
+> **Released on 26 December 2026 as client v2.7.13.** Sections 1 and 2 are the design as it stands; sections 3 to 5 are the state of the branch the day before. The merge with v2.7.12 is done (what met in meaning: `docs/elysium-project-context.md`, top entry), and what is left of section 5 is BOARD W100 to W105, and what the reviews left W106 to W115.
 
 For whoever goes on with the branch `at-my-board` and has read nothing. The build was brought to a clean stop, not to a merge: the module, its rules, its cases and its
 measures are done and green; the merge with v2.7.12, the release's pages and a few named points are left (sections 4 and 5).

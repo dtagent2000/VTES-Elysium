@@ -8,7 +8,12 @@
 > - **The torpor of a strike** (Disarm, Coma): `useSentNow` keeps quiet about a card whose event the page goes by (`stg.his`). The button of v2.7.12 is left for a bot that says less than step 7.
 > - **The uncontrolled region** goes by its line for everybody: `HIS_ROAD.put`, and `useOpDo` never counts `aside` among what another page does off the event.
 > - **A hold** stops the 1.4 and the 20 seconds (`hisTick`), and they begin anew at the release. The page does not wait because of a card in my own hand: everybody would read that out of the pause, and a cancel that comes later turns the deed back.
-@CTX@>
+> - **The end of somebody else's action, taken back** (`stgLine`): the deed is turned back before the word is read, or `stgEndsBack` finds its step under another one and gives up. `hisOwed(L, end)`: what came with the end is owed again, and is no Undo of mine. A deed takes back only a step that it has made itself (`hisDo`).
+> - **Whoever sits there** (`hisMove`, `hisSat`): an entry belongs to the player who sits at the screen as its moment comes; a bot's line and its event are one play for one who sat at neither.
+> - **A choice made after the word** (`q.late` in `playPut`: a bleed says that it has resolved before its card asks whom): that one effect is asked for by hand, and nobody is said to see to it.
+> - **Whom the line is for** (`playIll` in the rules file, `hisDoubt`): *the opposing vampire* is no ally. **What cannot come back** (`hisLook`, `gone`; `r.threw`): a discard is said, and not asked for twice.
+> - **A way out** outlives a bot's strike in the same breath, until the pair is left (`hisTick`, its second argument).
+>
 > **25 December 2026 (THE TABLE WAITS — client v2.7.12 / server v2.7.6 unchanged / rules 1.9.0 / bot v0.7.6 beside the suite; no new verb or field):** what four matches beside the bots found on the page. Each part, where it sits, what it keeps and what is unsure about it:
 >
 > - **One action at a time.** `stgOpenAct` (is one of mine open, and does the page know it), `stgOpenFor` (whom it waits for), `stgOneFirst(phase)` (asks, then settles or calls off), `stgHeldBack(f)` (does f behind it). Doors: `playCard`, `useGo`, `stgRushAsk`, `minionAct`, `minionBleed`, `phaseLeaveOK`. Quiet with the reminders off. A bot that the word has asked gets four seconds, then the player presses again.

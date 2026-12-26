@@ -8,7 +8,11 @@
 - **Two branches that each teach the page the same thing merge without a conflict.** Damage before range and the torpor of a strike were mended on one branch by a step of the fight and a button, and on the other by a reader of the event. Git was content, and both would have acted. After such a merge list the *functions* that the other side added, and ask of each: does mine do this as well?
 - **A long line in conflict is merged token by token** (each token on a line of its own, `git merge-file`): of fifteen conflicts in lines of a thousand characters four were left, each two additions side by side.
 - **A pause can tell what is in a hand.** To wait longer because I hold a card that could cancel is kind to me and an announcement to the table.
-@LEARN@
+- **The step that is not mine.** To tidy an Undo step away because nothing has changed, know that it is the one just made: inside a group no new one is made, and the top one is somebody's from before.
+- **A case that quotes a word otherwise than the wire does tests nothing.** The Undo of an end was green for a day because the case wrote it in curly quotes, and the reader of the lines passed over it.
+- **Ask whom a line is for, and not only which line it is.** The rules file uses a line's conditions to choose between lines, and hands the only one back whether they hold or not. An ally went to torpor.
+- **A case that counts the hand or the last lines races its refill** (0.26 s): sixteen of them, one red in every other run of CI. The helper of those cases holds the refill now, and a case that wants it says so (`repl`).
+
 **25 Dec 2026 (THE TABLE WAITS — v2.7.12):**
 - **A bot in my tab is not the bot that a guest meets.** In the tab the page reads the bot's own state; from another tab it has its words and its counters. Every case, every rig and every match had the bots in the tab, and a guest's fight had stood still at the first strike for many releases. A change to how the page follows a bot is tried both ways.
 - **The suite's live bots were not the bots that people play.** They were loaded without the rules file, so they read no card file and said an older step. Compare what a live seat *says it reads* with what a browser's says.
