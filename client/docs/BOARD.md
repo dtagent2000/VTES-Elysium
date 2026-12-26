@@ -137,6 +137,8 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W94 | **An action that was cancelled as it was played counts as performed** in the words under the next one: *its second bleed this turn* after Direct Intervention had cancelled the first [advanced:3.5.1] |
 | W95 | **A second copy of a crypt card in play is not offered to bring out** while the first is in play or in torpor (`stgOwnCopy`). For Anarch Convert that hides a legal play: its use as it enters play comes before the contest [RTR 20180303]. A double-click brings it out |
 | W96 | **Undo of *You lose N pool*** (a bot's bleed that has gone through) leaves nothing on the Stage that says it is owed still |
+| W97 | **A guest waits 8 to 13 s for a bot's step** in a combat (*NAME may maneuver*, no button): with a second person at the table the host's bots walk each step at their slow pace (`paceMs` 3100, 4 to 5 s a step), also in an exchange with that guest. In the bot's own tab `stgPace` shortens it for the host alone |
+| W98 | **A block that is pressed before the bot's own *Block?* line has come** stood still for 13 s and then went on by itself; the button that moves it on came late. Seen once |
 
 ## 4. To try: nobody has
 
