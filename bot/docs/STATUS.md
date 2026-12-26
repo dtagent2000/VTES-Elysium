@@ -13,9 +13,9 @@
 `tools/gates.sh` on `bots-compared` `431b359` (26 Dec; bytes `00862dc5` / `3cd53f78` / cardfx `29ef02d2`): PASS 22 · FAIL 1 · SKIPPED 0 — check 55 of 55 scripts parse · lint clean · canary 298/0 · canary-root 599/0 · cardfx 576/0 · cards 15/0 · precon 18 precons, no problems · ledger-self 85/0 · table-self abstract table 1.3.0: 6/0 (403 ms) · reader 871 rows, 346 gated, 262 read, 3 unread (3 listed, 0 new), 0 stale, 81 no value · self-test 9/0 · bench 821 kept rows, 194 with a scenario, 248 scenarios, 248 played right, 0 rows wrong (0 listed, 0 new), 0 stale · self-test 5/0 · v5-cards V5 card bench: 1247/1247 (623 cards) · play-event our own lines: 10457 events of 45 kinds over 1247 positions, all in order; in 24 · rules-parity rules parity: 5/5 · ana-gates-self 49/0 · ana-req-self 39/0 · ana-hindsight-self ana-hindsight self-test: ok · coin-self 5/0 · hb1 11/0 (0 skip) · doc-budget FAIL · public-scan-self 35/0 · round-self 24/0 · public-scan 0 hits in 0 files. CI's suite ×3: not read. the one FAIL is doc-budget on this entry's own pending lines, which this record fills
 <!-- /round.py:gates -->
 
-## Next (the owner's order: D-144, D-145, D-147 – D-155)
-1. **The owner rules on the engine table** (D-129, D-153; `reports/REPORT-engine-trial-2026-12-26.md`): a third kind of table, new small bots, three rounds to prove itself. He plays the trial page first. Beside today's bot: `reports/REPORT-bots-compared-2026-12-26.md`.
-2. Yes: its first round; v0.7.7 waits. No: **all of V5** (BOARD), then the method is weighed. Paused until he rules: `RESUME-own-rules.md`.
+## Next (the owner's order: D-144, D-145, D-147 – D-157)
+1. **The engine track** (D-157; reports of 26 Dec: the engine trial, the bots compared), a stage a chat: (a) the small bot learns the comparison's five lessons, then a new blind reading; (b) a whole game offline from the page's Play menu, with it in the other seats.
+2. Then archetype plans on the engine table, and online. Our own cards are paused, v0.7.7 too: `RESUME-own-rules.md`.
 3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
 4. **What main's releases unlock** (BOARD, "When main has shipped"); step 8 of the play event is in client v2.7.13.
 5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie); O-36 and O-52 to close.

@@ -401,6 +401,7 @@ line; section 9 of part C is kept for what a bot needs of the wire.
   the shared rules. Then it is merged, and both halves go through the whole library together, step by step, with independent review and
   evaluation on the way and playtests of the bots.
 - 23 December 2026: the bot half is to answer for the cards. It takes them next, in a session of its own, while the client half does #123 to #125. Before
+- 26 December 2026: a table run by zero-vtes's engine is tried beside this plan (bot RULINGS D-157); our own engine is paused, not ended (`bot/docs/RESUME-own-rules.md`).
   that the client half reads what was added here once more.
 
 **How the results get there** (the bot half's proposal, for the client half to shape in step 9). The server writes one line a match to a file of

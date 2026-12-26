@@ -1,7 +1,7 @@
 # How to take our own rules up again
 
-Written on 26 December 2026, when the work on teaching our own bots and helpers more cards was paused, not ended, while the owner weighs a table run by zero-vtes's engine
-(`bot/docs/reports/REPORT-engine-trial-2026-12-26.md`, `bot/docs/reports/REPORT-bots-compared-2026-12-26.md`). Nothing has been removed: the free table and these bots are in the download and play as before.
+Written on 26 December 2026, when the work on teaching our own bots and helpers more cards was paused, not ended, to try a table run by zero-vtes's engine (RULINGS D-157;
+`bot/docs/reports/REPORT-engine-trial-2026-12-26.md`, `bot/docs/reports/REPORT-bots-compared-2026-12-26.md`). Nothing has been removed: the free table and these bots are in the download and play as before.
 Every path here is from the repository's root; the `node` commands run in `bot/`.
 
 ## The state to come back to
