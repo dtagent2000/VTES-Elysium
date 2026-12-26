@@ -139,6 +139,7 @@ The plan's items 2 to 4 went with v2.6.200; what is left of it is Q21 to Q24 and
 | W96 | **Undo of *You lose N pool*** (a bot's bleed that has gone through) leaves nothing on the Stage that says it is owed still |
 | W97 | **A guest waits 8 to 13 s for a bot's step** in a combat (*NAME may maneuver*, no button): with a second person at the table the host's bots walk each step at their slow pace (`paceMs` 3100, 4 to 5 s a step), also in an exchange with that guest. In the bot's own tab `stgPace` shortens it for the host alone |
 | W98 | **A block that is pressed before the bot's own *Block?* line has come** stood still for 13 s and then went on by itself; the button that moves it on came late. Seen once |
+| W99 | **`stg.farFight` is never cleared** (by reading): a counter of a bot in another tab at the damage or later, with no strike on it, is dropped as one of a fight that is over (`stgLateBot`). A page that joins or reloads into a fight standing just there would miss it until the next one |
 
 ## 4. To try: nobody has
 
