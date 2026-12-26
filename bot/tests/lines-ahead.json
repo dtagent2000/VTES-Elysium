@@ -1,12 +1,4 @@
 {
   "about": "The bots' lines (V5_GRAMMAR) that the root's client has no example of yet, each with the handoff that carries it: tools/canary-root.sh lets these stand and no other. Empty it when main's release has read them.",
-  "lines": {
-    "UNPREV": "HANDOFF-to-main-2026-12-25-v0.7.6.md",
-    "STAY": "HANDOFF-to-main-2026-12-25-v0.7.6.md",
-    "NOVOTE": "HANDOFF-to-main-2026-12-25-v0.7.6.md",
-    "UNVOTE": "HANDOFF-to-main-2026-12-25-v0.7.6.md",
-    "TERM_noEnds": "HANDOFF-to-main-2026-12-25-v0.7.6.md",
-    "TERM_immune": "HANDOFF-to-main-2026-12-25-v0.7.6.md",
-    "TERM_foeNo": "HANDOFF-to-main-2026-12-25-v0.7.6.md"
-  }
+  "lines": {}
 }
