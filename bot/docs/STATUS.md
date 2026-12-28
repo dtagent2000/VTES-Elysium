@@ -14,8 +14,9 @@
 <!-- /round.py:gates -->
 
 ## Next (the owner's order: D-144, D-145, D-147 – D-157)
-1. **The engine track** (D-157; reports of 26 Dec: the engine trial, the bots compared), a stage a chat: (a) the small bot learns the comparison's five lessons, then a new blind reading; (b) a whole game offline from the page's Play menu, with it in the other seats.
-2. Then archetype plans on the engine table, and online. Our own cards are paused, v0.7.7 too: `RESUME-own-rules.md`.
+1. **The engine track** (D-157): the trial's stages 1 to 4 are done in the private data repository (the small bot, a whole game
+   offline, the bots again, the table's second round); the table's feel is under way (`handoffs/HANDOFF-to-main-2026-12-29-table-feel.md`).
+2. Then archetype plans and online, the order the owner's. Our own cards are paused, v0.7.7 too: `RESUME-own-rules.md`.
 3. **The owner's matches against the new decks** (D-140), the weak ones first (BOARD), and what they teach (the play notes).
 4. **What main's releases unlock** (BOARD, "When main has shipped"); step 8 of the play event is in client v2.7.13.
 5. The owner's answers, then a PR each: O-53 (a late vote), O-15 (diablerie); O-36 and O-52 to close.
