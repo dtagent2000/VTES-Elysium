@@ -6,7 +6,7 @@ in a browser.
 
 ## 1. Unlock and Master phases say when there is nothing
 - **Wanted:** in italics on the Stage, *No effects detected* (either phase, nothing found on the table) and *No master card in
-  hand* (Master phase, a master action left, no master in hand).
+  hand* (Master phase, a master action left, no master in hand). In a Master phase with neither, the second line alone.
 - **Where:** `stgGuide()`, the branches `ph===0` and `ph===1` (lines 23899–23900); `R` is `stgReminders(0)` / `(1)` (23195),
   completed by `useRem` (10650) and drawn by `stgRemHtml` (24337), which draws nothing for an empty list. The Unlock line says
   *Your unlock-phase effects, in the order you like.* also when no reminder stands. `stgTypes(name)` tells a master.
@@ -38,7 +38,7 @@ in a browser.
   top, as do the locked card's rotation and what already sits up there (path badge, counters). Name off must not take the
   blood with it: today both are one plate.
 - **Done when:** with (a) on every face-up card in play is named at its top and no text box is covered by a name; with it off
-  no name; (b) changes the tucked hand alone.
+  no name; (b) changes the tucked hand alone. The defaults are main's to propose; ours: (a) on, (b) off.
 
 ## 4. Blood: two looks, at the right end
 - **Wanted:** a setting: *5/5*, or the drop with one number; either at the RIGHT end (at the left it covers the Discipline
@@ -47,7 +47,7 @@ in a browser.
 - **Watch out:** the left was chosen because a neighbour on the same row lies over the right end. `plateTrim` moves the number
   right when something covers the left; it now has to move it left by what covers the right. Look at attached stacks, locked
   cards, the counters on the right (`.cchips`, `.greenb`), the touch stepper, and allies (*life*).
-- **Done when:** in both looks the number is whole and readable on a crowded row, locked or not, and covers no Discipline.
+- **Done when:** in both looks the number is whole and readable on a crowded row, locked or not, and covers no Discipline. Default: *5/5*, as now.
 
 ## 5. Cards keep their place; the panel and the fan lie over the table
 - **Wanted:** opening the side panel or pinning the hand moves and rescales no card. Seen before and back again; worst with
@@ -64,8 +64,11 @@ in a browser.
   at 2 to 5 seats.
 
 ## 6. Steps of a combat without a move
-- **Wanted:** today the combat panel steps through every formal step, also when the player holds nothing for it. A choice may
-  let such steps go by themselves, but each must still stand as long as a beat.
+- **Wanted:** the combat goes through every formal step at the table's eyes, whoever holds nothing for it: a step that is
+  passed over at once tells what is not in the hand. By the code the panel asks at each step; look for where one is jumped
+  (a range or press step closed by the other side's next word, a strike taken together with the step before it) and mend that.
+  A choice may let steps without a move go by themselves, but each still stands a beat: about as long as a person takes to
+  say *no*, 1 to 2 s, the bots' tempo setting where bots sit.
 - **Where:** `stgFightAsk` (24218): range, strike, damage, press and end each return a question with a button (*To the
   strikes*, *Take it*, *No press*, *End the combat*) whatever the hand holds; `stgFightPass` (23771), `stgSticky` (23795).
 - **Watch out:** a step skipped at once tells the others what is not in the hand (no Immortal Grapple, for one). "No move"

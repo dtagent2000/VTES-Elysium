@@ -68,7 +68,7 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Reasoned: under a predator with more ready vampires than you have pool left to lose, first ask what the next turn's bleeds
     come to, then what may be spent and who stays home.
   - Seen: a big vampire brought out at 10 pool under a strong predator left 6, and 1 two rounds later; the Villein that
-    took blood back came after it [P6].
+    moved blood to pool came after it [P6].
   - Reasoned: take pool back before bringing the next one out. Know the thresholds: Foreshadowing Destruction [DOM] is +3
     only against 9 pool or less, so a master paid from 10 to 9 can be what kills you [P5].
 - **Count the prey's unlocked minions, not its pool.**
@@ -156,7 +156,7 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Reasoned: a Blood Doll in the master phase gives the blood back in time; an unlock that costs the last blood buys a hunt.
 - **Bait needs a blocker that cannot unlock.**
   - Seen: one blocker stopped three bleeds in a turn, with Majesty and then Second Tradition: Domain [P5].
-  - Reasoned: against a Prince or Justicar count Second Tradition, against Presence count Majesty.
+  - Reasoned: against a Prince or Justicar count Second Tradition, against superior Presence count Majesty.
 - **A small bleed into a combat deck can cost a vampire.**
   - Seen: two vampires were lost in combat on bleeds of 1 with too little stealth, which never landed [P7].
   - Reasoned: without the stealth to pass, let that one stay home.
