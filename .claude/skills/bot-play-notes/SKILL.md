@@ -13,7 +13,8 @@ for the owner to RULINGS (HARNESS, the round's step 9). The reports are in `bot/
 and `playtest-claude-game2-2026-11-25.md`, whose numbered points are cited as #n; `playtest-claude-c1b-2026-11-27.md`, cited by
 the rig's seconds; `REPORT-v0.7.5-2026-12-24.md`, its section on the four matches of 24-25 Dec, cited as D1, D1b, D2 and D3 with the
 round: two online tables of three, won in rounds 6 and 8, five at one screen, ousted in round 10, and four online with
-tournament decks, won in round 9). No names of real people
+tournament decks, won in round 9). `P1` … `P7` are seven whole games of 27–28 Dec 2026 against other bots than ours; their reports are in the private
+data repository, and only what holds for the game itself is taken from them. No names of real people
 and no chat quotes in this file (RULINGS D-141): the bots' names are the table's.
 
 **Adding a note:** one entry under its heading, "Seen:" with its source `[game, date]`, then "Reasoned:" when there is more. When a
@@ -52,6 +53,8 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Seen: Claude's Deflection put Tobias's bleed on Mara. It ousted her, and the VP and 6 pool were Claude's [game 1].
   - Seen: Viktor bounced Claude's bleeds onto his own prey Isolde twice, then ousted her [game 2]. Again at the C1b table: Hanna
     moved Claude's bleed of 2 onto her prey Viktor (4200.6), Viktor moved Hanna's 3 onto Claude (3592.7) [C1b match].
+  - Seen: three bleeds of the human's went on from the prey to the prey's prey, 7 pool in all, and gave the human's prey its
+    first oust and 6 pool [P6].
   - Reasoned: a big bleed bounced onto your own prey can be your oust. Where to bounce when your prey is not in reach is the meta
     layer's open lever: the bounce target toward the table threat (RULINGS O-31).
 - **Pool is a clock.**
@@ -64,6 +67,27 @@ later game contradicts a note, change it and say so; never delete it silently.
     both times (register 13.19, 13.20).
   - Reasoned: under a predator with more ready vampires than you have pool left to lose, first ask what the next turn's bleeds
     come to, then what may be spent and who stays home.
+  - Seen: a big vampire brought out at 10 pool under a strong predator left 6, and 1 two rounds later; the Villein that
+    moved blood to pool came after it [P6].
+  - Reasoned: take pool back before bringing the next one out. Know the thresholds: Foreshadowing Destruction [DOM] is +3
+    only against 9 pool or less, so a master paid from 10 to 9 can be what kills you [P5].
+- **Count the prey's unlocked minions, not its pool.**
+  - Seen: all 29 pool that one game's bleeds took went past boards with nobody unlocked [P3]; in another, three turns against
+    such a board gave 20 of the 35 taken [P4].
+  - Reasoned: that is the turn for the pumped bleed. A vote needs no open prey: take the sure bleed now, keep the vote [P4].
+- **Going with everybody is a question about your predator.**
+  - Seen: at 9 pool, after the predator had shown Govern the Unaligned with Foreshadowing Destruction, all four of the
+    human's bled and one wake was kept: ousted [P5].
+  - Reasoned: keep one home, or hold a wake with a bounce or with intercept; a wake alone is half a defence [P5].
+- **Ask whom the survivor hunts.**
+  - Seen: weakening the predator until their predator ousted them worked, and gave that Methuselah 6 pool and the seat
+    behind the human [P1]. A block spent to save a Methuselah across the table at 2 pool was followed by their ousting
+    another, which left the human's new predator nobody else to fear [P5].
+  - Reasoned: before saving or felling somebody across the table, work out the seats and the pool after it.
+- **A bounced bleed past your prey softens your next one.**
+  - Seen: a bleed that the prey sent on was helped to land with one more stealth card (7 pool down to 1), and that
+    Methuselah was the second oust, on the next turn after the prey [P2].
+  - Reasoned: a bet on ousting the bouncer first; if the bleed ousts instead, the VP and 6 pool are the prey's.
 - **Politics.**
   - Seen: Tobias played Toreador Grand Ball, so his other Toreador's non-bleed actions could not be blocked, for his politics
     [game 1, #14]. He ousted Nadja with Kine Resources Contested [game 1].
@@ -77,6 +101,11 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Reasoned: at 4 pool or less a referendum is a lethal action that no bounce answers. Block it, or keep votes for it; the Edge
     is one.
 
+  - Seen: two Kine Resources Contested were stopped by the predator, not the prey [P4]; a vote called without stealth in hand
+    was blocked [P6]. Once the other side's vampires had no blood for Telepathic Misdirection, the votes went through [P4].
+  - Reasoned: a referendum is undirected, so both neighbours may block: count their wakes and their blood, and call it with
+    stealth in hand. Parity Shift needs a target with more pool than you: moving your own pool onto vampires (a Blood Doll in
+    the master phase) can make your prey one [P4].
 ## Tactics: actions and blocks
 - **Take the blocker away before the bleed.**
   - Seen: Nadja put Pentex™ Subversion ("this minion cannot block") on Claude's only unlocked blocker, then bled [game 1, #14].
@@ -114,6 +143,32 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Seen: Viktor ousted Isolde with Conditioning and Daring the Dawn [game 2]. The card says "vampires cannot block this action",
     so allies still can.
   - Reasoned: watch for the turn when your prey is one such bleed from falling.
+
+- **Keep the bounce for the bleed that counts.**
+  - Seen: the predator bled for 3, 1, 1 and 3, and the lethal one came last [P1]. Bounces onto a nearly fallen prey took 4
+    pool and bought the turn that was needed [P7].
+  - Reasoned: hold wake and bounce for the 2, not the 1, unless a second pair is in hand [P3]; against many small vampires
+    take the plain 1 and keep block and bounce for the pumped ones [P2]. Onto an all-locked prey a bounce is worth double
+    [P3]; with two left it has no target and is a dead card [P2].
+- **Count each attacker's blood before the killing turn.**
+  - Seen: Majesty paid with the last blood left a forced hunt, and the bleed of 3 in hand was never played; a Blood Doll was
+    on that vampire [P1]. Freak Drive with the last blood forced a hunt at once and won no blocker [P4].
+  - Reasoned: a Blood Doll in the master phase gives the blood back in time; an unlock that costs the last blood buys a hunt.
+- **Bait needs a blocker that cannot unlock.**
+  - Seen: one blocker stopped three bleeds in a turn, with Majesty and then Second Tradition: Domain [P5].
+  - Reasoned: against a Prince or Justicar count Second Tradition, against superior Presence count Majesty.
+- **A small bleed into a combat deck can cost a vampire.**
+  - Seen: two vampires were lost in combat on bleeds of 1 with too little stealth, which never landed [P7].
+  - Reasoned: without the stealth to pass, let that one stay home.
+- **Long range makes a block harmless.**
+  - Seen: a maneuver to long range and Theft of Vitae made the fight safe, and the cards it used drew new ones [P3].
+- **A wake can be played for the card it draws.**
+  - Seen: heads-up, On the Qui Vive and three Eyes of Argus [AUS] on bleeds that were not going to be blocked dug up Govern
+    and Foreshadowing Destruction [P7].
+  - Reasoned: not Wake with Evening's Freshness, which is replaced only at your next unlock phase.
+- **Before a kill, hand disruption takes the wake first.**
+  - Seen: Revelations the turn before the oust [P2].
+  - Reasoned: a locked minion's reduction or bounce needs its wake: discard the wake, not the card that waits for it.
 
 ## The bots as opponents (what to expect, what to test)
 - **Bounces.**
