@@ -107,6 +107,14 @@ later game contradicts a note, change it and say so; never delete it silently.
     stealth in hand. Parity Shift needs a target with more pool than you: moving your own pool onto vampires (a Blood Doll in
     the master phase) can make your prey one [P4].
 ## Tactics: actions and blocks
+- **Check what remains to be paid when a bleed resolves.**
+  - Seen [engine table, game 5027, 2 Jan 2027, decision 482] — In the human seat I spent the acting vampire's last blood on
+    Conditioning. The bonus resolved, then Govern the Unaligned fizzled. A separate rescore preferred the free Bonding.
+  - Reasoned — A legal modifier can leave the action unpaid. Reserve the cost first, including after a fresh draw.
+- **Count only blood that can actually burn.**
+  - Seen [engine table, game 5027, 2 Jan 2027, decisions 265 and 284] — A bot spent the Edge twice on blood loss against
+    the same vampire. Its second target already had no blood. The alternative could have cost its prey three pool.
+  - Reasoned — Test direct blood removal at zero, one and full blood. Treat payment, combat damage and torpor separately.
 - **Take the blocker away before the bleed.**
   - Seen: Nadja put Pentex™ Subversion ("this minion cannot block") on Claude's only unlocked blocker, then bled [game 1, #14].
   - Reasoned: count the prey's possible blockers before choosing the bleed.
@@ -171,6 +179,11 @@ later game contradicts a note, change it and say so; never delete it silently.
   - Reasoned: a locked minion's reduction or bounce needs its wake: discard the wake, not the card that waits for it.
 
 ## The bots as opponents (what to expect, what to test)
+- **An all-locked prey can redirect a large bleed.**
+  - Seen [engine table, game 5027, 2 Jan 2027, decisions 343–345] — After the predator raised a bleed from three to five,
+    the human seat used On the Qui Vive and Deflection. The new target went from eight pool to three and fell next turn.
+  - Reasoned — Test both the chance of a legal response and which seat gains from the new target. One success says little
+    about how often a locked seat has the pair.
 - **Bounces.**
   - Seen, bots only (the 24 Nov counts, CHANGELOG v0.6.238 and register 4.6: the release bytes' 240 and a five-starter run):
     Malkavian, Tremere and Ventrue hold bounces; Nosferatu and Toreador hold none (the deck lists).
